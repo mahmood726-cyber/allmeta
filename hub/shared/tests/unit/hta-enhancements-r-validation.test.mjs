@@ -104,6 +104,16 @@ test('MCMCDiagnostics.gelmanRubin is the BDA R-hat (not coda\'s df-corrected psr
     }
 });
 
+test('MCMCDiagnostics multivariate psrf equals the Brooks & Gelman (1998) formula computed in R', (t) => {
+    for (const c of fx.mpsrf) {
+        const obj = {}; c.chains.forEach((ch, q) => { obj['p' + q] = ch; });
+        const r = new H.MCMCDiagnostics().analyze(obj);
+        assert.ok(relDiff(r.mpsrf.mpsrf, c.mpsrf_brooks_gelman) < 1e-10, `p = ${c.p}: ${r.mpsrf.mpsrf} vs ${c.mpsrf_brooks_gelman}`);
+        // coda::gelman.diag multiplies the eigenvalue by (1 + 1/Nvar) where Brooks & Gelman have (m + 1)/m
+        t.diagnostic(`p = ${c.p}: page ${r.mpsrf.mpsrf.toFixed(5)}, coda::gelman.diag ${c.mpsrf_coda.toFixed(5)}`);
+    }
+});
+
 test('reported, not asserted: MultivariateMetaAnalysis against mvmeta, CopasSelectionModel against metasens', (t) => {
     const v = fx.mvmeta;
     const f = new H.MultivariateMetaAnalysis().fit(v.y1.map((y, i) => ({ outcome1: { effect: y, se: v.se1[i] }, outcome2: { effect: v.y2[i], se: v.se2[i] }, correlation: 0.5 })));

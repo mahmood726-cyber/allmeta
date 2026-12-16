@@ -1302,8 +1302,12 @@ class MCMCDiagnostics {
 
         const WinvV = this.matrixMultiply(Winv, Vhat);
 
-        // MPSRF is the maximum eigenvalue of W^{-1} * V-hat
-        const eigenvalues = this.computeEigenvalues(WinvV);
+        // MPSRF is the square root of the largest eigenvalue of W^{-1} * V-hat. W^{-1} V-hat is not
+        // symmetric, and the QR iteration in computeEigenvalues() does not return its eigenvalues
+        // (1.0907 where the formula gives 1.1121 on the reference chains). The same
+        // eigenvalues are those of the symmetric matrix L^{-1} V-hat L^{-T}, W = L L^T, found by
+        // Jacobi rotations.
+        const eigenvalues = this.generalisedSymmetricEigenvalues(W, Vhat) || this.computeEigenvalues(WinvV);
         const maxEigen = Math.max(...eigenvalues);
         const mpsrfValue = Math.sqrt(maxEigen);
 
@@ -1317,6 +1321,52 @@ class MCMCDiagnostics {
                            mpsrfValue < 1.2 ? 'Potential convergence issues - consider more iterations' :
                            'Poor multivariate convergence - chains have not mixed'
         };
+    }
+
+    /**
+     * Eigenvalues of W^{-1} V for symmetric V and symmetric positive definite W,
+     * as the eigenvalues of L^{-1} V L^{-T} with W = L L^T (Cholesky), by cyclic Jacobi rotations.
+     * Returns null when W is not positive definite.
+     */
+    generalisedSymmetricEigenvalues(W, V) {
+        const p = W.length;
+        const L = [];
+        for (let i = 0; i < p; i++) {
+            L.push(new Array(p).fill(0));
+            for (let j = 0; j <= i; j++) {
+                let sum = W[i][j];
+                for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+                if (i === j) { if (!(sum > 0)) return null; L[i][i] = Math.sqrt(sum); }
+                else L[i][j] = sum / L[j][j];
+            }
+        }
+        // forward substitution on each column: returns L^{-1} M
+        const lsolve = M => {
+            const X = M.map(r => r.slice());
+            for (let c = 0; c < p; c++) for (let i = 0; i < p; i++) {
+                let sum = M[i][c];
+                for (let k = 0; k < i; k++) sum -= L[i][k] * X[k][c];
+                X[i][c] = sum / L[i][i];
+            }
+            return X;
+        };
+        const Y = lsolve(V);                                   // L^{-1} V
+        const Yt = Y[0].map((_, c) => Y.map(r => r[c]));       // V L^{-T}, transposed
+        const S = lsolve(Yt);                                  // L^{-1} V L^{-T} (symmetric)
+        for (let sweep = 0; sweep < 100; sweep++) {
+            let off = 0;
+            for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) off += S[i][j] * S[i][j];
+            if (off < 1e-30) break;
+            for (let a = 0; a < p - 1; a++) for (let b = a + 1; b < p; b++) {
+                if (Math.abs(S[a][b]) < 1e-300) continue;
+                const theta = (S[b][b] - S[a][a]) / (2 * S[a][b]);
+                const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+                for (let k = 0; k < p; k++) { const x = S[k][a], y = S[k][b]; S[k][a] = c * x - sn * y; S[k][b] = sn * x + c * y; }
+                for (let k = 0; k < p; k++) { const x = S[a][k], y = S[b][k]; S[a][k] = c * x - sn * y; S[b][k] = sn * x + c * y; }
+            }
+        }
+        return S.map((r, i) => r[i]).sort((x, y) => y - x);
     }
 
     /**

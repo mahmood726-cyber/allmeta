@@ -149,6 +149,21 @@ for (nm in names(sets)) { ch <- lapply(sets[[nm]], signif, 12); m <- length(ch);
     num(rhat_bda), num(gd$psrf[1, 1]), num(gd$psrf[1, 2]), num(sum(effectiveSize(ml))), num(effectiveSize(all)), num(gw$z)))
 }
 
+# multivariate psrf for 2 and 4 parameters
+mv_out <- character(0)
+for (pp in c(2, 4)) { m <- 3; n <- 300
+  ch <- lapply(1:m, function(j) { a <- as.numeric(arima.sim(list(ar = 0.5), n)) + (j - 1)*0.4
+    X <- cbind(a, 0.6*a + rnorm(n)); if (pp == 4) X <- cbind(X, rnorm(n, j*0.1), 0.3*X[, 2] + as.numeric(arima.sim(list(ar = 0.8), n))); signif(X, 12) })
+  g <- gelman.diag(mcmc.list(lapply(ch, mcmc)), autoburnin = FALSE)
+  # Brooks & Gelman (1998) eq. 4.1: R^p = (n-1)/n + (m+1)/m * lambda1(W^-1 B/n), m = number of chains.
+  # coda::gelman.diag uses (1 + 1/Nvar) in place of (m+1)/m, so its value is reported separately.
+  Wm <- Reduce(`+`, lapply(ch, var))/m; Bn <- var(t(sapply(ch, colMeans)))
+  bg <- sqrt((n - 1)/n + (m + 1)/m*max(Re(eigen(solve(Wm) %*% Bn, only.values = TRUE)$values)))
+  mv_out <- c(mv_out, sprintf('{"p":%d,"chains":[%s],"mpsrf_brooks_gelman":%s,"mpsrf_coda":%s,"psrf":%s}', pp,
+    paste(sapply(1:pp, function(q) paste0("[", paste(sapply(ch, function(x) paste0("[", paste(formatC(x[, q], digits = 12, format = "g"), collapse = ","), "]")), collapse = ","), "]")), collapse = ","),
+    num(bg), num(g$mpsrf), arr(g$psrf[, 1])))
+}
+
 # ------------------------------------------------------------------ part D: mvmeta and Copas (reported, not asserted)
 suppressMessages({library(mvmeta); library(metasens)})
 set.seed(20261218); k <- 10
@@ -163,4 +178,4 @@ mg0 <- metagen(cy, cse, method.tau = "DL"); cp <- tryCatch(copas(mg0, silent = T
 cpj <- sprintf('{"y":%s,"se":%s,"random":%s,"se_random":%s,"copas_adjusted":%s,"copas_se":%s}', arr(cy), arr(cse), num(mg0$TE.random), num(mg0$seTE.random),
   if (is.null(cp)) "null" else num(cp$TE.adjust), if (is.null(cp)) "null" else num(cp$seTE.adjust))
 
-cat('{"meta":', metaJson, ',\n"survival":[\n', paste(rp_out, collapse = ",\n"), '\n],\n"cure":', cure, ',\n"mcmc":[\n', paste(mc_out, collapse = ",\n"), '\n],\n"mvmeta":', mvj, ',\n"copas":', cpj, '}\n', sep = "")
+cat('{"meta":', metaJson, ',\n"survival":[\n', paste(rp_out, collapse = ",\n"), '\n],\n"cure":', cure, ',\n"mcmc":[\n', paste(mc_out, collapse = ",\n"), '\n],\n"mpsrf":[\n', paste(mv_out, collapse = ",\n"), '\n],\n"mvmeta":', mvj, ',\n"copas":', cpj, '}\n', sep = "")
