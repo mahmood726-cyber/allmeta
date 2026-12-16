@@ -30,14 +30,14 @@ def r_setup_code():
     return "\n".join(expressions)
 
 
-@pytest.mark.parametrize("package", ["metafor", "jsonlite", "meta"])
+@pytest.mark.parametrize("package", ["metafor", "jsonlite", "meta", "Hmisc", "netmeta"])
 def test_r_parity_packages_are_installed(r_setup_code, package):
     calls = re.findall(r"install\.packages\(c\(([^)]*)\)\)", r_setup_code)
     installed = {name for call in calls for name in re.findall(r'[\"\']([^\"\']+)[\"\']', call)}
     assert package in installed, f"pytest job does not install {package}"
 
 
-@pytest.mark.parametrize("package", ["metafor", "jsonlite", "meta"])
+@pytest.mark.parametrize("package", ["metafor", "jsonlite", "meta", "Hmisc", "netmeta"])
 def test_r_parity_packages_are_load_checked(r_setup_code, package):
     assert re.search(rf"\blibrary\(\s*{package}\s*\)", r_setup_code), (
         f"pytest job does not verify library({package})"
