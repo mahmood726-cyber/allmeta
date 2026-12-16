@@ -251,7 +251,7 @@ class PartitionedSurvivalEngine {
         // (the polynomial normalCDF below is only good to 1.5e-7, which shows in long extrapolations)
         const baseSurvival = (typeof AlmTail !== 'undefined' && AlmTail.pnormUpper)
             ? AlmTail.pnormUpper(z)
-            : 1 - this.normalCDF(z);
+            : this.normalCDF(-z); // upper tail by symmetry, no subtraction from 1
         return Math.pow(baseSurvival, hr);
     }
 
