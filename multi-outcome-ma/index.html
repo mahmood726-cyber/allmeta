@@ -66,7 +66,7 @@
     <section class="panel">
       <h2>Studies</h2>
       <label>
-        <span>One row per study: <code>label, y1, se1, y2, se2</code>, and further <code>y, se</code> pairs for 3 or more outcomes (every row the same number of outcomes). Use <code>NA</code> for a missing outcome.</span>
+        <span>One row per study: <code>label, y1, se1, y2, se2</code>, and further <code>y, se</code> pairs for 3 or more outcomes (every row the same number of outcomes). Use <code>NA</code> for a missing outcome. Decimal/scientific notation and Unicode minus are supported; other numeric tokens are rejected.</span>
         <textarea id="src" aria-label="Studies">Trial 1, -0.30, 0.12, -0.40, 0.15
 Trial 2, -0.22, 0.10, -0.35, 0.12
 Trial 3, -0.45, 0.18, -0.55, 0.20
@@ -108,7 +108,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 </main>
 
   <footer>
-    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Three or more outcomes (one <code>y, se</code> pair per outcome per row) are fitted by REML with an unstructured Σ_RE and reproduce metafor::rma.mv(struct="UN") on 30 archived random 3- and 4-outcome sets (pooled μ and SE within 2×10⁻⁶ absolute error, −2 log L<sub>R</sub> no more than 10⁻⁷ above the objective evaluated at metafor's covariance: <code>hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.R</code>). Network multi-outcome synthesis (Achana 2014) is in the <a href="../multi-outcome-nma/">multi-outcome NMA</a> app.
+    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Three or more outcomes (one <code>y, se</code> pair per outcome per row) are fitted by REML with an unstructured Σ_RE and reproduce metafor::rma.mv(struct="UN") on 30 archived random 3- and 4-outcome sets (pooled μ and SE within 2×10⁻⁶ absolute error, −2 log L<sub>R</sub> no more than 10⁻⁷ above the objective evaluated at metafor's covariance: <code>hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.R</code>). The K-variate solver refines the best of five log-Cholesky starts in direct Cholesky coordinates to escape a zero-variance corner. These checks do not guarantee the global REML optimum for every dataset. Network multi-outcome synthesis (Achana 2014) is in the <a href="../multi-outcome-nma/">multi-outcome NMA</a> app.
   </footer>
 
   <script>
@@ -130,11 +130,20 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         if (K === null) K = k;
         else if (k !== K) { errors.push('line ' + (i + 1) + ' ("' + parts[0] + '") has ' + k + ' outcomes; the first row has ' + K); continue; }
         var label = parts[0];
-        function p(s) { var v = s.toUpperCase() === "NA" ? NaN : parseFloat(s); return isFinite(v) ? v : NaN; }
+        function p(s, outcome, field) {
+          s = s.trim().replace(/\u2212/g, "-");
+          if (s.toUpperCase() === "NA") return NaN;
+          var v = Number(s);
+          if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) || !isFinite(v)) {
+            errors.push('line ' + (i + 1) + ' ("' + label + '"), outcome ' + outcome + ' has an invalid ' + field + '; use a finite decimal number or NA');
+            return NaN;
+          }
+          return v;
+        }
         var y = [], se = [];
         for (var j = 0; j < k; j++) {
-          y.push(p(parts[1 + 2 * j]));
-          var sv = p(parts[2 + 2 * j]);
+          y.push(p(parts[1 + 2 * j], j + 1, "effect"));
+          var sv = p(parts[2 + 2 * j], j + 1, "SE");
           se.push(isFinite(sv) && sv > 0 ? sv : NaN);
         }
         if (!y.some(isFinite)) continue;

@@ -460,9 +460,9 @@
   //
   // For K=2 the bivariate path (fitBivariate) is the one the app uses.
 
-  function _unpackParams(K, theta) {
+  function _unpackParams(K, theta, directCholesky) {
     var L = zeros(K, K);
-    for (var k = 0; k < K; k++) L[k][k] = Math.exp(theta[k]);
+    for (var k = 0; k < K; k++) L[k][k] = directCholesky ? theta[k] : Math.exp(theta[k]);
     var idx = K;
     for (var i2 = 1; i2 < K; i2++) for (var j2 = 0; j2 < i2; j2++) L[i2][j2] = theta[idx++];
     var Sigma = zeros(K, K);
@@ -476,8 +476,8 @@
     return { Sigma: Sigma, taus: taus };
   }
 
-  function _replObjective(studies, K, theta) {
-    var u = _unpackParams(K, theta);
+  function _replObjective(studies, K, theta, directCholesky) {
+    var u = _unpackParams(K, theta, directCholesky);
     var mu = _muGivenSigma(studies, u.Sigma, K).mu;
     return _replLogLik(studies, u.Sigma, mu);
   }
@@ -536,11 +536,12 @@
       seedTaus.push(Math.log(Math.max(t, 1e-3)));
     }
     var nOff = K * (K - 1) / 2;
+    var directCholesky = false;
     var f = function (t) {
       // Extreme trial steps can overflow or make the precision numerically singular.
       // Reject those steps without losing a finite solution from this or another start.
       try {
-        var value = _replObjective(studies, K, t);
+        var value = _replObjective(studies, K, t, directCholesky);
         return isFinite(value) ? value : Infinity;
       } catch (e) {
         if (e.message !== "singular") throw e;
@@ -614,9 +615,18 @@
       if (isFinite(r.f) && (!best || r.f < best.f)) best = r;
     });
     if (!best) throw new Error("K-variate REML could not find a finite solution");
+    // A vanishing log-diagonal gradient need not mean a covariance optimum: even all
+    // five starts can stick at tau = 0. Refine in direct Cholesky coordinates, where
+    // joint diagonal/off-diagonal moves can escape that corner. Signed diagonals are
+    // allowed: L L' remains PSD, including at zero. Keep the old fit unless improved.
+    directCholesky = true;
+    var direct = best.theta.map(function (t, i) { return i < K ? Math.exp(t) : t; });
+    var refined = newton(direct, maxIter);
+    if (isFinite(refined.f) && refined.f < best.f) best = refined;
+    else directCholesky = false;
     var theta = best.theta, fCur = best.f;
 
-    var unpackedStd = _unpackParams(K, theta);
+    var unpackedStd = _unpackParams(K, theta, directCholesky);
     var muStd = _muGivenSigma(studies, unpackedStd.Sigma, K);
     studies = studiesOrig;
     var unpacked = { Sigma: _scaleCov(unpackedStd.Sigma, sc), taus: unpackedStd.taus.map(function (t, k) { return t * sc[k]; }) };
