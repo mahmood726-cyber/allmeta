@@ -116,6 +116,16 @@ For publication-quality analyses, we recommend:
 
 ## Validation status (P61 validation archive `dosenma-reproducible`)
 
+- PR #1112 base replay (`19983be2`): **7 failures, 1 pass** across the four tests in
+  `../tests/playwright/b4-dose-response-auto-joint.spec.mjs` and two browsers. The
+  three statistical tests failed in both Chromium and WebKit; the PNG
+  export test passed in Chromium and failed in WebKit. The replay used local-file
+  routing with external requests blocked. It is incorrect to claim all four tests
+  failed on base in both browsers.
+- Auto model averaging refits retained candidates at the final joint-fit offsets
+  and weights, preserving their selected FP powers and spline knots. The regression
+  in `tests/b4-auto-candidate-consistency.test.mjs` checks equivalent-model predictions,
+  current-data AICc scores, and averaged targets/AUCs on a perturbed synthetic sample.
 - The former badges "tests 79/79 passing" and "validated R metafor" are withdrawn. The 79 tests in
   `comprehensive_test_results_v2.json` check that functions and page elements exist or run without error; none of them
   compares a page result with an R result.

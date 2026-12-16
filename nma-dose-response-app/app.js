@@ -8603,10 +8603,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          // The selected model is now the joint solution; under Auto the other candidates stay for model averaging.
+          // Average only fits scored on the same final offsets and weights. The alternatives
+          // came from the last sweep, before the joint solve changed those adjusted outcomes.
           const list = candidateFits[t] || [];
           const at = list.indexOf(selected[t]);
-          candidateFits[t] = modelChoice === "auto" && at >= 0 ? list.map((c, i) => (i === at ? fits[t] : c)) : [fits[t]];
+          candidateFits[t] = modelChoice === "auto" && at >= 0
+            ? list.map((c, i) => (i === at ? fits[t] : refitCandidate(pts, c)))
+              .filter(c => c && Number.isFinite(c.aicc))
+            : [fits[t]];
         });
       }
     }
@@ -9433,6 +9437,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       return fitFracPoly(points, { freeBaseline: state.freeBaseline });
     }
     return finalizeFit(points, fitEmax(points, { freeBaseline: state.freeBaseline }), "emax");
+  }
+
+  // Keep the sweep-selected powers/knots, just as the joint fit does for the
+  // selected curve; model selection is not repeated at the new offsets.
+  function refitCandidate(points, fit) {
+    const design = points.map(p => linearDesign(fit, p.dose, state.freeBaseline));
+    if (!design[0]) return fitModel(points, fit.model);
+    const result = weightedLeastSquares(design, points.map(p => p.value), points.map(p => p.weight));
+    if (!result) return null;
+    const updated = { ...fit };
+    if (fit.model === "log_linear") {
+      updated.e0 = state.freeBaseline ? result.betas[0] : 0;
+      updated.slope = result.betas[state.freeBaseline ? 1 : 0];
+    } else {
+      updated.betas = result.betas;
+    }
+    return finalizeFit(points, updated, fit.model);
   }
 
   function selectBestFit(points, modelChoice) {
