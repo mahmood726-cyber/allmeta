@@ -22,7 +22,7 @@
   var LOG2PI = Math.log(2 * Math.PI);
 
   function _byCluster(rows) {
-    var map = {}, order = [];
+    var map = Object.create(null), order = [];   // "constructor" etc. are ordinary cluster names
     rows.forEach(function (r) { var c = String(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push({ y: +r.y, v: +r.v }); });
     return order.map(function (c) { return map[c]; });
   }
@@ -164,6 +164,14 @@
     var obj = function (p) { return _negLL(clusters, p[0] * p[0], p[1] * p[1]).negLL; };
     var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
     var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
+    // The restricted likelihood can have several maxima (a very imprecise outlying effect makes the DL start tiny):
+    // also start from the spread of the raw effects, all at one level or split, and keep the best.
+    var ym = 0, vy = 0; for (i = 0; i < k; i++) ym += rows[i].y / k; for (i = 0; i < k; i++) vy += (rows[i].y - ym) * (rows[i].y - ym) / Math.max(1, k - 1);
+    var sy = Math.sqrt(vy);
+    if (sy > 0) [[sy, sy / 10], [sy / 10, sy], [sy, sy]].forEach(function (st) {
+      var alt = _nelderMead(obj, st, sy / 4, 300);
+      if (alt.f < opt.f - 1e-6) opt = alt;
+    });
     opt = _nelderMead(obj, opt.x, 0.01, 1000);
     // One cluster: the between-cluster variance adds the same constant to every covariance,
     // which REML cannot separate from the mean, so it is fixed at 0 (as metafor: "Single-level
