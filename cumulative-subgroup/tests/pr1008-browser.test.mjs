@@ -35,6 +35,27 @@ async function open(t) {
   return page;
 }
 
+test('browser: whitespace before a decimal-comma separator warns in results', async t => {
+  const page = await open(t);
+  await page.locator('#f-data').fill('A, -0,22 , 0.14\nB, -0,30 , 0.12\nC, -0,18 , 0.10');
+  await page.waitForFunction(() => window._almLastCumSub()?.k === 3);
+  assert.match(await page.locator('#warn-banner').innerText(), /Line 1:.*decimal comma/);
+  const result = await page.evaluate(() => window._almLastCumSub());
+  assert.equal(result.input_warnings.filter(w => /decimal comma/.test(w)).length, 3);
+});
+
+test('browser: three ML maxima use truthful panel and R wording', async t => {
+  const page = await open(t);
+  await page.locator('#f-data').fill('A,0.92,0.085\nB,0.97,0.108\nC,9.48,1.139\nD,3.64,0.858\nE,1.10,0.036');
+  await page.locator('#cme-panel > summary').click();
+  await page.locator('#cme-method').selectOption('ML');
+  await page.locator('#cme-order').selectOption('row');
+  await page.locator('#cme-run').click();
+  assert.match(await page.locator('#cme-message').innerText(), /likelihood has (?:3|three|multiple) maxima/);
+  assert.doesNotMatch(await page.locator('#cme-message').innerText(), /likelihood has two maxima/);
+  assert.match(await page.locator('#cme-r').textContent(), /likelihood has (?:3|three|multiple) maxima/);
+});
+
 test('browser: non-breaking decimal commas show the warning and export it', async t => {
   const page = await open(t);
   await page.locator('#f-data').fill('A,\u00a0-0,22,\u00a00,14\nB,\u00a0-0,30,\u00a00,12\nC,\u00a0-0,18,\u00a00,10');
