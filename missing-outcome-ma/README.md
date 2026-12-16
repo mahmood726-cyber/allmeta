@@ -45,3 +45,19 @@ Uncertainty about the IMOR itself (White, Higgins and Wood 2008), continuous out
 (informative missingness difference or ratio of means), more than two arms.
 
 Series plan: bundle B1 (pairwise).
+
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
+## When to use
+
+- **Category:** Pairwise MA
+- **Data shape:** standalone (no `ma-studies` bus integration).
+- **Purpose:** IMOR, best/worst case and Gamble-Hollis sensitivity analysis (metasens metamiss).
+
+## Reproducibility
+
+- The R script and the saved R results this page is checked against are in `validate/`; the tests that compare the page with them are listed above.
+- **Download R script** on the page writes an R script that fits the same model to the data currently entered.
+- This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
+
+<!-- ALM-AUTO-README-END -->
