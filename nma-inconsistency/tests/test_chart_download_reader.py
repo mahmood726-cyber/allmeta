@@ -62,3 +62,22 @@ def test_rejects_valid_file_with_wrong_content(fmt, kind):
 def test_rejects_wrong_dimensions(fmt):
     with pytest.raises(ValueError, match="dimensions"):
         compare(payload(fmt, encode(chart(size=(140, 80)), fmt)))
+
+
+@pytest.mark.parametrize("fmt", ["png", "jpg", "pdf"])
+def test_rejects_single_moved_mark_among_unchanged_content(fmt):
+    # Synthetic geometry only: many unchanged rows must not dilute one bad mark.
+    reference = Image.new("RGB", (600, 600), "white")
+    draw = ImageDraw.Draw(reference)
+    for y in range(20, 580, 20):
+        draw.line((40, y, 550, y), fill="black", width=2)
+        draw.rectangle((280, y - 6, 292, y + 6), fill="#236090")
+    actual = reference.copy()
+    draw = ImageDraw.Draw(actual)
+    draw.rectangle((280, 14, 292, 26), fill="white")
+    draw.line((280, 20, 292, 20), fill="black", width=2)
+    draw.rectangle((116, 14, 128, 26), fill="#236090")
+    with pytest.raises(ValueError, match="chart content differs"):
+        compare({"format": fmt,
+                 "data": base64.b64encode(encode(actual, fmt)).decode(),
+                 "reference": base64.b64encode(encode(reference, "png")).decode()})

@@ -31,6 +31,8 @@ async function runChart(mutation) {
         assert.equal(source.split(anchor).length, 2, 'export mutation anchor must be unique');
         const corrupt = mutation.content === 'missing-edges'
           ? "prep.svg.querySelectorAll('line').forEach(node => node.remove());"
+          : mutation.content === 'single-estimate'
+          ? "const mark = prep.svg.querySelector('rect'); if (!(Number(mark.getAttribute('x')) > 280)) throw new Error('expected original estimate position'); mark.setAttribute('x', '116.5');"
           : "prep.svg.querySelectorAll('line[stroke-width]').forEach(node => { node.setAttribute('x1', '120'); node.setAttribute('x2', '120'); }); prep.svg.querySelectorAll('rect:not([y=\"10\"])').forEach(node => node.setAttribute('x', '116.5'));";
         body = Buffer.from(source.replace(anchor, `${anchor}\nif (el.id === '${mutation.id}' && ('${mutation.format}' === 'all' || fmt === '${mutation.format}')) { const before = el.outerHTML; ${corrupt} window.__chartMutations = (window.__chartMutations || 0) + 1; if (el.outerHTML !== before) throw new Error('mutation changed displayed chart'); }`));
       }
@@ -77,7 +79,7 @@ async function runChart(mutation) {
   }
 }
 
-for (const [content, id] of [['missing-edges', 'plus-graph'], ['collapsed-estimates', 'ns-plot']]) {
+for (const [content, id] of [['missing-edges', 'plus-graph'], ['collapsed-estimates', 'ns-plot'], ['single-estimate', 'ns-plot']]) {
   for (const format of ['all', 'svg', 'png', 'jpg', 'pdf']) {
     test(`the chart E2E rejects ${content} in ${format} with the displayed chart intact`, { timeout: 120_000 }, async () => {
       await assert.rejects(runChart({ content, id, format }), /chart download/i,

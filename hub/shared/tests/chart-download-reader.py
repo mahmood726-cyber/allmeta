@@ -55,6 +55,25 @@ def compare(payload):
     if error > 12:
         raise ValueError(f"chart content differs from displayed chart (ink-pixel error {error:.3f} > 12)")
 
+    # Bound the comparison area too: unchanged labels/marks elsewhere must not
+    # dilute a displaced estimate. Check each 32px tile, including partial edge
+    # tiles and added ink outside the reference. JPEG needs more local tolerance
+    # for compression around colored marks (the genuine forest peaks at 18.6).
+    # Keep the global limit unchanged. Empty tiles have nothing to compare.
+    local_limit = 24 if payload["format"] == "jpg" else 12
+    for y in range(0, reference.height, 32):
+        for x in range(0, reference.width, 32):
+            box = (x, y, min(x + 32, reference.width), min(y + 32, reference.height))
+            local_mask = mask.crop(box)
+            if local_mask.getbbox() is None:
+                continue
+            local_error = max(ImageStat.Stat(diff.crop(box), local_mask).mean)
+            if local_error > local_limit:
+                raise ValueError(
+                    f"chart content differs from displayed chart "
+                    f"(tile {box} ink-pixel error {local_error:.3f} > {local_limit})"
+                )
+
 
 if __name__ == "__main__":
     compare(json.load(sys.stdin))
