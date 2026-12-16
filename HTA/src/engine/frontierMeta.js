@@ -2805,6 +2805,9 @@ class HistoricalBorrowing {
             },
             borrowingMetrics: {
                 effectiveBorrowing: borrowingFactor,
+                // Historical patients the prior is worth: prior precision over the precision
+                // of one historical observation (n0 when tau2 = 0). The page prints this.
+                effectiveSampleSize: (historicalData.sd ** 2) / priorVar,
                 interpretation: tau2 < 0.01 ? 'Strong borrowing (high commensurability)' :
                                tau2 < 0.1 ? 'Moderate borrowing' : 'Weak borrowing (conflict detected)'
             }
