@@ -8547,21 +8547,66 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
     }
 
-    // ... and replace it by the exact joint solution for fixed-effect linear models (structure from the sweeps)
+    // ... and replace it by the exact joint solution whenever every selected curve is linear in its parameters
+    // (Log-linear, spline, fractional polynomial), whether chosen explicitly or by Auto: the sweeps only choose the
+    // structure (FP powers, knots) and stop after a fixed number of rounds, which is not the least-squares fit
+    // (on the built-in sample Auto showed 0.484 where weighted least squares gives 0.419). With random effects the
+    // joint solution and the per-treatment tau2 are iterated to their fixed point; if that does not settle, the
+    // sweep result is kept as before.
     let jointSolved = false;
-    if (!randomEffects && !useCovariate && ["log_linear", "rcs", "fp"].includes(modelChoice)) {
-      const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
+    const fitKeys = Object.keys(fits);
+    const allLinear = fitKeys.length > 0 && fitKeys.every(t => linearDesign(fits[t], 1, state.freeBaseline));
+    if (!useCovariate && allLinear) {
+      const reWeights = (tau2s) => baseData.map(r => {
+        const w0 = Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight;
+        const t2 = tau2s[r.treatment];
+        return (w0 > 0 && Number.isFinite(t2) && t2 > 0) ? { ...r, baseWeight: 1 / (1 / w0 + t2) } : r;
+      });
+      // Relative tolerance with a floor on the scale of the sampling variances, so the stopping rule (and so
+      // tau2 and the curves) does not depend on the unit of the outcome.
+      const vars = baseData.map(r => { const w = Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight; return w > 0 ? 1 / w : NaN; })
+        .filter(Number.isFinite).sort((a, b) => a - b);
+      const vScale = vars.length ? vars[Math.floor(vars.length / 2)] : 1;
+      const same = (a, b) => (!Number.isFinite(a) && !Number.isFinite(b))
+        || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 1e-13 * Math.max(Math.abs(a), Math.abs(b)) + 1e-15 * vScale);
+      let tau2Now = randomEffects ? { ...tau2ByTreatment } : {};
+      let joint = null;
+      let tau2Res = null;
+      for (let round = 0; round < (randomEffects ? 500 : 1); round += 1) {
+        const candidate = jointLinearSolve(randomEffects ? reWeights(tau2Now) : baseData, fits, state.freeBaseline);
+        if (!candidate) { joint = null; break; }
+        const res = computeTau2ByTreatment(baseData, { ...fits, ...candidate.fits }, candidate.offsets, {
+          useCovariate, covariateBeta, covariateMean, tau2Method
+        });
+        if (!randomEffects) { joint = candidate; tau2Res = res; break; }
+        const next = res.tau2ByTreatment || {};
+        const keys = new Set([...Object.keys(next), ...Object.keys(tau2Now)]);
+        const settled = [...keys].every(t => same(next[t], tau2Now[t]));
+        if (settled) { joint = candidate; tau2Res = res; break; }
+        tau2Now = { ...next };
+      }
       if (joint) {
         jointSolved = true;
         const studySet = new Set(baseData.map(r => r.study));
         offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
         missingStudies = studySet.size - offsets.size;
+        const selected = { ...fits };
         Object.assign(fits, joint.fits);
-        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
+        if (tau2Res) {
+          tau2ByTreatment = tau2Res.tau2ByTreatment;
+          tau2NotEstimable = tau2Res.tau2NotEstimable || [];
+          globalTau2 = tau2Res.globalTau2;
+          globalI2 = tau2Res.i2;
+          globalH2 = tau2Res.h2;
+        }
+        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
+          // The selected model is now the joint solution; under Auto the other candidates stay for model averaging.
+          const list = candidateFits[t] || [];
+          const at = list.indexOf(selected[t]);
+          candidateFits[t] = modelChoice === "auto" && at >= 0 ? list.map((c, i) => (i === at ? fits[t] : c)) : [fits[t]];
         });
       }
     }
@@ -11517,13 +11562,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       { canvas: dom.networkChart, name: "network.png" },
       { canvas: dom.biasChart, name: "bias.png" }
     ];
-    charts.forEach(item => {
-      if (!item.canvas) return;
-      const url = item.canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = item.name;
-      link.click();
+    // WebKit keeps only the last of several downloads started in the same task (four clicks in one tick
+    // delivered only bias.png), so start them one after another. The images are taken now, at the click.
+    const items = charts.filter(item => item.canvas).map(item => ({ name: item.name, url: item.canvas.toDataURL("image/png") }));
+    items.forEach((item, i) => {
+      setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = item.url;
+        link.download = item.name;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }, i * 300);
     });
   }
 
