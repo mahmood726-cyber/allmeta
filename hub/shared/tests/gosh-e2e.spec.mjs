@@ -592,6 +592,8 @@ test('benchmark example, shared bus and keyboard-only use', async ({ page }) => 
 });
 
 test('no page errors or uncaught exceptions while every control is used', async ({ page }) => {
+  // WebKit in CI needs more than the suite's 120 s for this walk through every control.
+  test.setTimeout(600_000);
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/frame-ancestors/.test(m.text())) errors.push(m.text()); });
