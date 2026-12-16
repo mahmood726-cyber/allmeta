@@ -89,6 +89,13 @@ test('every study significant: the missing limits are said in words; data withou
   await page.fill('#pst-data', 'A 0,3 0.1\nB 0.2 0.1');
   await page.click('#pst-run');
   await expect(page.locator('#pst-status')).toContainText('Refused: line 1');
+  // decimal commas are never read as two numbers ("A; 0,5; 0,04" was once read as effect 0, variance 04)
+  for (const text of ['A; 0,5; 0,04\nB; 0,2; 0,03', 'A, 0,5, 0,04\nB, 0,2, 0,03', 'A, 1,5, 2,5\nB, 0,2, 0,03', '0,5 0,04\n0,2 0,03']) {
+    await page.fill('#pst-data', text); await page.click('#pst-run');
+    await expect(page.locator('#pst-status')).toContainText(/Refused: line 1 .*(decimal commas|decimal point)/); await expect(page.locator('#pst-out')).toBeHidden();
+  }
+  await page.fill('#pst-data', 'Smith, 2020, 0.5, 0.04\nJones, 2021, 0.2, 0.03'); await page.click('#pst-run');
+  await expect(page.locator('#pst-status')).toContainText('p-uniform* fitted to 2 studies');
   await page.fill('#pst-data', 'A 0.3 0.1');
   await page.click('#pst-run');
   await expect(page.locator('#pst-status')).toContainText('Refused: enter at least two studies');
