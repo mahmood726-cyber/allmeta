@@ -1,0 +1,69 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('../../../../', import.meta.url);
+const origin = 'http://127.0.0.1:8000';
+// Synthetic input from the regression report; no research claims depend on it.
+const input = 'A, 3, 500, 8, 500\nB, 1, 200, 5, 200\nC, 2, 100, 3, 100';
+let browser;
+before(async () => { browser = await chromium.launch({ headless: true }); });
+after(async () => { await browser?.close(); });
+
+async function openContext(t) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  t.after(() => context.close());
+  // Serve this checkout from disk and abort every external request.
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const path = decodeURIComponent(url.pathname).replace(/^\//, '');
+    try {
+      const body = await readFile(new URL(path, root));
+      const ext = path.split('.').pop();
+      const contentType = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' }[ext];
+      await route.fulfill({ body, contentType: contentType || 'application/octet-stream' });
+    } catch { await route.fulfill({ status: 404, body: '' }); }
+  });
+  return context;
+}
+
+for (const destination of ['reload', 'fresh browser context']) {
+  test(`Clear all stays empty after ${destination}`, async t => {
+    const context = await openContext(t);
+    const page = await context.newPage();
+    await page.goto(`${origin}/mh-peto/index.html`);
+    await page.locator('#src').fill(input);
+    await page.locator('#btn-run').click();
+    assert.equal(await page.locator('#per-body tr').count(), 3);
+    assert.equal(await page.locator('#pooled-body tr').count(), 2);
+    const populatedUrl = page.url();
+
+    await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+    await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+    assert.equal(await page.locator('#src').inputValue(), '');
+    assert.equal(await page.locator('#pooled-body tr').count(), 0);
+    const clearedUrl = page.url();
+
+    let reopened = page;
+    if (destination === 'reload') {
+      await page.reload();
+    } else {
+      reopened = await (await openContext(t)).newPage();
+      await reopened.goto(clearedUrl);
+    }
+    assert.equal(await reopened.locator('#src').inputValue(), '', 'cleared studies must not return');
+    assert.equal(await reopened.locator('#per-body tr').count(), 0);
+    assert.equal(await reopened.locator('#pooled-body tr').count(), 0);
+    assert.notEqual(clearedUrl, populatedUrl, 'Clear all must replace the populated share state');
+
+    if (destination === 'fresh browser context') {
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      assert.equal(await page.locator('#src').inputValue(), input);
+      assert.equal(await page.locator('#pooled-body tr').count(), 2);
+      assert.equal(page.url(), populatedUrl, 'Undo restores the original share state');
+    }
+  });
+}
