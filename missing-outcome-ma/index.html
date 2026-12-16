@@ -297,7 +297,8 @@
       var o = last.opts, rows = [["section", "assumption", "trial_or_model", "estimate", "se", "lower", "upper", "p_value", "tau2", "Q", "I2", "k", "scale"]];
       var scale = o.sm === "RD" ? "risk difference" : "log " + (o.sm === "OR" ? "odds ratio" : "risk ratio");
       last.list.forEach(function (r) {
-        rows.push(["pooled", r.methodLabel, "common effect", r.common.te, r.common.se, r.common.lower, r.common.upper, r.common.p, "", r.Q, r.I2 == null ? "" : r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
+        var common = r.common || {};
+        rows.push(["pooled", r.methodLabel, "common effect", r.common ? common.te : "not estimable", common.se, common.lower, common.upper, common.p, "", r.Q, r.I2 == null ? "" : r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
         if (r.random) rows.push(["pooled", r.methodLabel, "random effects", r.random.te, r.random.se, r.random.lower, r.random.upper, r.random.p, r.random.tau2, r.Q, r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
         r.rows.forEach(function (s) { rows.push(["trial", r.methodLabel, s.label, s.estimable ? K.numOut(s.te) : "not estimable", s.estimable ? K.numOut(s.se) : "", s.estimable ? K.numOut(s.lower) : "", s.estimable ? K.numOut(s.upper) : "", "", "", "", "", "", scale]); });
       });

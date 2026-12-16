@@ -1,8 +1,8 @@
 # Missing outcome data (missing-outcome-ma)
 
 Sensitivity analysis for missing binary outcome data in a two-arm meta-analysis. The page
-reproduces `metasens::metamiss` (R): informative missingness odds ratios (Higgins, White and
-Wood 2008), the fixed strategies that are special cases of it (missing = no event, missing =
+implements `metasens::metamiss` (R), with the validation scope and differences below:
+informative missingness odds ratios (Higgins, White and Wood 2008), the fixed strategies that are special cases of it (missing = no event, missing =
 event, risk of the control arm, risk of the experimental arm, risk of the own arm, best case,
 worst case) and Gamble-Hollis uncertainty intervals (2005). Trial effects are pooled by inverse
 variance, common and random effects.
@@ -25,6 +25,11 @@ saved in `validate/metamiss-reference.json`.
   5e-15 (1e-6 where R replaces an infinite IMOR by 1e8); common-effect results to 1e-11;
   random-effects results to 1e-4, which is R's stopping tolerance for REML (the test shows the
   page's tau2 is the exact root of the restricted score).
+- `hub/shared/tests/unit/missing-outcome-review.test.mjs`: regression checks for double-zero
+  OR/RR trials in available-case and Gamble-Hollis analyses (excluded, as in R), double-all-event
+  OR trials (excluded), and double-zero RD trials (retained). The original 255-run fixture
+  does not cover double-zero trials. Also checks CSV export of strategies with no estimable
+  trials and line-specific refusal of characters after a closing CSV quote.
 - `hub/shared/tests/missing-outcome-ma.spec.mjs`: the same numbers in the browser, refusals,
   decimal commas, stale results, downloads, accessible names.
 - `hub/shared/tests/missing-outcome-ma-a11y.spec.mjs`: axe-core WCAG 2.1 AA scan.

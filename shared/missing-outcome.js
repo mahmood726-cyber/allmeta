@@ -189,6 +189,11 @@
 
   // Study effect and standard error as meta::metabin reports them (incr = 0.5 in studies with a zero cell).
   function binaryEffect(ee, ne, ec, nc, sm) {
+    // meta::metabin excludes uninformative trials before applying continuity correction.
+    if ((sm === "OR" || sm === "RR") && ee === 0 && ec === 0)
+      return { te: NaN, se: NaN, incr: 0, reason: "neither arm has an observed event" };
+    if (sm === "OR" && ee === ne && ec === nc)
+      return { te: NaN, se: NaN, incr: 0, reason: "both arms have only observed events" };
     var i = (ee === 0 || ec === 0 || ne === ee || nc === ec) ? 0.5 : 0, te, v;
     if (sm === "OR") {
       te = Math.log((ee + i) * (nc - ec + i) / ((ne - ee + i) * (ec + i)));
@@ -285,7 +290,7 @@
       }
       if (!isFinite(row.te) || !(row.se > 0) || !isFinite(row.se)) {
         row.estimable = false;
-        row.reason = method === "GH" ? "the effect or its interval is not finite"
+        row.reason = method === "GH" ? (ac.reason || "the effect or its interval is not finite")
           : (opts.incr === "standard" ? "the effect is not finite under this assumption"
             : "the effect is not finite: an arm has risk 0 or 1 after the metasens zero-cell correction (metasens returns NaN and leaves the study out)");
       }
@@ -350,7 +355,7 @@
     var zc = qnorm(1 - (1 - (opts.level || 0.95)) / 2);
     var rows = studies.map(function (s) {
       var b = binaryEffect(s.ee, s.ne, s.ec, s.nc, opts.sm || "OR");
-      return { label: s.label, te: b.te, se: b.se, incr: b.incr, lower: b.te - zc * b.se, upper: b.te + zc * b.se, estimable: isFinite(b.te) && b.se > 0 && isFinite(b.se) };
+      return { label: s.label, te: b.te, se: b.se, incr: b.incr, lower: b.te - zc * b.se, upper: b.te + zc * b.se, estimable: isFinite(b.te) && b.se > 0 && isFinite(b.se), reason: b.reason || "" };
     });
     var res = pool(rows, opts); res.rows = rows; res.sm = opts.sm || "OR"; res.method = "AC"; res.methodLabel = "Available cases (missing left out)";
     return res;

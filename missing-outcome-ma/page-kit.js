@@ -8,17 +8,20 @@
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
   // Split one line on `delim`, honouring double quotes ("" inside quotes is a literal quote).
-  // Returns null for an unterminated quote.
-  function splitLine(line, delim) {
+  // Returns null for malformed quoting; optionally records the reason in issue.message.
+  function splitLine(line, delim, issue) {
     var out = [], cur = "", q = false, wasQuoted = false, i, ch;
     for (i = 0; i < line.length; i++) {
       ch = line[i];
       if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-      else if (ch === '"' && cur.trim() === "") { q = true; wasQuoted = true; cur = ""; }
       else if (ch === delim) { out.push(wasQuoted ? cur : cur.trim()); cur = ""; wasQuoted = false; }
+      else if (wasQuoted) {
+        if (!/\s/.test(ch)) { if (issue) issue.message = "unexpected character after closing quote"; return null; }
+      }
+      else if (ch === '"' && cur.trim() === "") { q = true; wasQuoted = true; cur = ""; }
       else cur += ch;
     }
-    if (q) return null;
+    if (q) { if (issue) issue.message = "unterminated quote"; return null; }
     out.push(wasQuoted ? cur : cur.trim());
     return out;
   }
@@ -83,9 +86,9 @@
     var nRequired = map.filter(function (m) { return m && m.col && m.col.required !== false; }).length;
     var commaDecimals = 0;
     for (var r = start; r < lines.length; r++) {
-      var L = lines[r], f = splitLine(L.text, delim);
+      var L = lines[r], quoteIssue = {}, f = splitLine(L.text, delim, quoteIssue);
       var bad = function (why) { res.issues.push("line " + L.n + ": " + why); };
-      if (!f) { bad("unterminated quote"); continue; }
+      if (!f) { bad(quoteIssue.message); continue; }
       while (f.length > map.length && f[f.length - 1] === "") f.pop();     // trailing separators
       if (f.length > map.length) {
         if (delim === ",") bad(f.length + " fields, expected " + map.length + ". If the numbers use a decimal comma, separate the columns with semicolons or tabs; if a label contains a comma, put it in double quotes");
