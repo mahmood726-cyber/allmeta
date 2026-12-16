@@ -98,8 +98,9 @@ Third-party material in the repository keeps its own licence:
 - [`r-shiny/shinylive/`](r-shiny/shinylive/): the in-browser R runtime (webR, shinylive and the
   R packages they load), many of them GPL (for example MASS is GPL-2 | GPL-3).
 - [`benchmark/data/`](benchmark/data/) and [`screen/validate/`](screen/validate/): benchmark
-  datasets under their publishers' licences (CC-BY 4.0, and CC-BY-NC 4.0 for the RoB corpus),
-  listed in `benchmark/data/ATTRIBUTION.md`, `benchmark/data/rob/SOURCE.md` and
-  `screen/validate/SOURCE-README.md`.
+  datasets under their publishers' licences, which differ by dataset (for example the screen/validate corpora are CC-BY 4.0, the Cohen
+  2006 corpora are under a custom research licence, Nagtegaal 2019 is CC0 1.0 and the RoB corpus
+  is CC-BY-NC 4.0). Each dataset's licence is listed in `benchmark/data/ATTRIBUTION.md`,
+  `benchmark/data/rob/SOURCE.md` and `screen/validate/SOURCE-README.md`.
 
 The code written for allmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.

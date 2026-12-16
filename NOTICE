@@ -61,6 +61,9 @@ r-shiny/shinylive/
           each package's DESCRIPTION states its licence).
 
 benchmark/data/, screen/validate/
-          Benchmark datasets under their publishers' licences (CC-BY 4.0; the RoB
-          corpus is CC-BY-NC 4.0). See benchmark/data/ATTRIBUTION.md,
+          Benchmark datasets under their publishers' licences, which differ by
+          dataset (for example the screen/validate corpora are CC-BY 4.0, the Cohen
+          2006 corpora are under a custom research
+          licence, Nagtegaal 2019 is CC0 1.0, the RoB corpus is CC-BY-NC 4.0).
+          Each dataset's licence is listed in benchmark/data/ATTRIBUTION.md,
           benchmark/data/rob/SOURCE.md and screen/validate/SOURCE-README.md.
