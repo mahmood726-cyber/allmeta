@@ -696,13 +696,16 @@
 
       // x-axis with ticks at round percentages that resolve the plotted range, and a title.
       svgParts.push('<line class="forest-axis" x1="' + xL + '" y1="' + axisY + '" x2="' + xR + '" y2="' + axisY + '" stroke="currentColor" opacity="0.5"/>');
-      var span = hiP - loP, steps = [0.00001, 0.00002, 0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5];
+      var span = hiP - loP, scale = Math.pow(10, Math.floor(Math.log10(span / 6)));
+      var steps = [1, 2, 5, 10].map(function (n) { return n * scale; });
       var step = steps[steps.length - 1];
       for (var si = 0; si < steps.length; si++) { if (span / steps[si] <= 6) { step = steps[si]; break; } }
-      var digits = Math.max(0, -Math.floor(Math.log10(step * 100) + 1e-9));
+      var digits = Math.min(100, Math.max(0, -Math.floor(Math.log10(step * 100) + 1e-9)));
       if (Number.isFinite(span) && span > 0) {
-        for (var ti = Math.ceil(loP / step - 1e-9); ti * step <= hiP + step * 1e-9; ti++) {
-          var tv = ti * step, xp = X(tv);
+        var firstTick = Math.ceil(loP / step - 1e-9);
+        for (var ti = 0; ti <= 6; ti++) {
+          var tv = (firstTick + ti) * step, xp = X(tv);
+          if (tv > hiP + step * 1e-9) break;
           if (xp < xL - 0.01 || xp > xR + 0.01) continue;
           svgParts.push('<line class="forest-tick" x1="' + xp + '" y1="' + axisY + '" x2="' + xp + '" y2="' + (axisY + 5) + '" stroke="currentColor" opacity="0.5"/>');
           svgParts.push('<text class="forest-tick-label" x="' + xp + '" y="' + (axisY + 17) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (tv * 100).toFixed(digits) + '%</text>');
@@ -734,8 +737,11 @@
       var pl = X(clampP(pooled.poolLo));
       var ph = X(clampP(pooled.poolHi));
       svgParts.push('<text x="' + (padL - 10) + '" y="' + (py + 4) + '" text-anchor="end" font-size="11" fill="currentColor" font-weight="600">Pooled</text>');
-      if (pooled.poolHi >= loP && pooled.poolLo <= hiP)
+      if (pooled.poolHi >= loP && pooled.poolLo <= hiP) {
         svgParts.push('<polygon points="' + pl + ',' + py + ' ' + px + ',' + (py - 8) + ' ' + ph + ',' + py + ' ' + px + ',' + (py + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+        if (pooled.poolLo < loP) svgParts.push(arrow(xL, py, -1));
+        if (pooled.poolHi > hiP) svgParts.push(arrow(xR, py, 1));
+      }
       svgParts.push(offscale(pooled.poolP, py));
       svg.innerHTML = svgParts.join('');
     }
@@ -767,11 +773,18 @@
     }
     function restore(snap) {
       if (!snap) return;
-      // "Clear all" calls restore({}): empty the data (the options stay). It left everything as it was.
-      if (!Object.keys(snap).length) document.getElementById('src').value = '';
+      // Clear keeps its separate Undo snapshot, but removes the persisted draft immediately.
+      if (!Object.keys(snap).length) {
+        document.getElementById('src').value = '';
+        if (window.AlmAutosave) window.AlmAutosave.clear('proportion-ma');
+      }
       if (snap.src   !== undefined) document.getElementById('src').value = snap.src;
       if (snap.trans !== undefined) document.getElementById('trans').value = snap.trans;
       if (snap.tau   !== undefined) document.getElementById('tau-est').value = snap.tau;
+      // Invalid/empty runs return before their URL write. Persist the explicit empty state too,
+      // otherwise reload restores the previous analysis (or the built-in example).
+      window.alm.urlState.write(snapshot());
+      if (window.AlmAutosave) document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }
 

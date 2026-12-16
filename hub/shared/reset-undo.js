@@ -30,7 +30,7 @@
         <button type="button" data-action="undo" disabled>Undo</button>
         <button type="button" data-action="clear">Clear all</button>
         <dialog data-role="confirm-clear">
-          <p>Clear all data? This cannot be undone.</p>
+          <p>Clear all data? Use Undo to restore it before leaving this page.</p>
           <form method="dialog" style="margin-top:.6rem;display:flex;gap:.5rem;justify-content:flex-end">
             <button value="cancel">Cancel</button>
             <button value="confirm">Clear</button>
