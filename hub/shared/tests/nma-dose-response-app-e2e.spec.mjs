@@ -1,6 +1,8 @@
 // nma-dose-response-app end-to-end workflow suite (the B4 "dose-response page"): the core workflow and every
-// control group, driven only by real user events (typing, clicks, selects, checkboxes, file upload), with every
-// download read back and compared with what the page shows. No validation hook (NMAStudio.*, __p61) produces a result.
+// control group, driven only by real user events (typing, clicks, selects, checkboxes, file upload).
+// Selected CSV/JSON/LaTeX values and the DOCX table are compared with the page; DOCX ZIP/XML is parsed,
+// chart PNGs are decoded after opening each chart, and PRISMA template content is checked. This is not a Word rendering or PRISMA compliance audit.
+// No validation hook (NMAStudio.*, __p61) produces a result.
 //
 // Reference numbers for the built-in sample (4 studies, 13 rows; Placebo, DrugA, DrugB, DrugC) are R 4.5.1 values
 // (webR), pinned below with the call that made them:
@@ -14,6 +16,7 @@
 //           I^2 88.63% [77.13, 95.69], selmodel(rma(method = "ML"), type = "stepfun", steps = 0.025): 0.6005.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { assertDocxContent, assertPngContent, assertPrismaContent } from './helpers/nma-download-content.mjs';
 
 const SAMPLE = `study,treatment,dose,effect,se
 S1,Placebo,0,0,0.12
@@ -324,7 +327,7 @@ test('summary CSV, predictions CSV and session JSON carry the numbers, options a
   expect(json.validation.summary).toMatchObject({ rowsTotal: 13, rowsUsed: 13, studiesTotal: 4, treatmentsTotal: 4 });
 });
 
-test('LaTeX, Word, chart PNG and template downloads: produced from the current analysis and well formed', async ({ page }) => {
+test('LaTeX, Word, chart PNG and template downloads: report values, archive/XML, image decoding and checklist content', async ({ page }) => {
   await open(page);
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('log_linear');
@@ -335,11 +338,24 @@ test('LaTeX, Word, chart PNG and template downloads: produced from the current a
   expect(tex).toContain(`Global Q (sum of the per-treatment residual Q): ${fmt(Object.values(LOGLIN.q).reduce((a, b) => a + b, 0))} (df = 9`);
   const docx = await download(page, page.locator('#exportDocx'));
   expect(docx.name).toBe('nma-analysis.docx');
-  expect(docx.buf.subarray(0, 2).toString('latin1')).toBe('PK');
-  const names = [];
-  page.on('download', d => names.push(d.suggestedFilename()));
+  const shown = await page.locator('#summaryBody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim())));
+  assertDocxContent(docx.buf, shown.map(r => [r[COL.treatment], r[COL.detail] !== '-' ? r[COL.detail] : r[COL.model], ...[r[COL.slope], r[6], r[COL.aicc], r[COL.sucra], r[COL.pbest]].map(v => v === '-' ? 'N/A' : v)]));
+  // Render each chart before exporting; inactive, never-opened tabs have blank canvases.
+  for (const [name, id] of [['dose', 'doseChart'], ['rank', 'rankChart'], ['network', 'networkChart'], ['bias', 'biasChart']]) {
+    await page.locator(`#chartTabs [data-tab-button="${name}"]`).click();
+    await expect.poll(() => page.locator('#' + id).evaluate(canvas => {
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let ink = 0; for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) ink++;
+      return ink;
+    })).toBeGreaterThan(500);
+  }
+  const charts = [];
+  const collectChart = d => charts.push(d);
+  page.on('download', collectChart);
   await page.locator('#exportCharts').click();
-  await expect.poll(() => names.filter(n => n.endsWith('.png')).sort()).toEqual(['bias.png', 'dose-response.png', 'network.png', 'ranking.png']);
+  await expect.poll(() => charts.map(d => d.suggestedFilename()).sort()).toEqual(['bias.png', 'dose-response.png', 'network.png', 'ranking.png']);
+  page.off('download', collectChart);
+  for (const chart of charts) await assertPngContent(page, readFileSync(await chart.path()));
   await tab(page, 'export');
   const table = (await download(page, page.locator('#exportLatexTable'))).buf.toString('utf8');
   expect(table).toContain('Number of studies & 4 & ---');
@@ -351,6 +367,7 @@ test('LaTeX, Word, chart PNG and template downloads: produced from the current a
   await tab(page, 'model');
   const prisma = await download(page, page.locator('#exportPRISMA'));
   expect(prisma.name).toBe('PRISMA-NMA-checklist.md');
+  assertPrismaContent(prisma.buf);
 });
 
 test('export status tells the truth when there is nothing to export', async ({ page }) => {
