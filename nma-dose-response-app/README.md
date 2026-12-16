@@ -137,6 +137,11 @@ For publication-quality analyses, we recommend:
 - Study bootstrap draws receive distinct replicate IDs, keeping each draw's arms together and estimating a separate
   study offset even when the same source study is drawn repeatedly. Regression coverage is in
   `tests/review-918-blockers.test.mjs`; these specific checks do not establish general interval or rank calibration.
+- Auto reports the selected joint network fit. Its Target MA, AUC MA and model weights are withheld because a
+  jointly fitted, identified and jointly scored model ensemble is not available. Summary cells show `-`, JSON
+  exports use `null`, and CSV exports use `NaN` for these averages. Target and AUC still describe the selected fit;
+  a manually selected model retains its single-model summaries. Regression coverage is in
+  `tests/review-918-model-average.test.mjs`.
 
 ## Method References
 

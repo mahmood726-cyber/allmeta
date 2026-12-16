@@ -8997,10 +8997,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     residualDf = feJoint ? feJoint.df : NaN;
     globalI2 = residualDf > 0 ? (globalQ > residualDf ? (globalQ - residualDf) / globalQ : 0) : NaN;
     globalH2 = residualDf > 0 ? globalQ / residualDf : NaN;
-    if (autoPick && jointSolved) {        // the other candidates, for the model average, at the joint study offsets
-      const others = fitAllTreatments(adjusted, "auto").candidates;
-      Object.keys(others).filter(t => candidateFits[t]).forEach(t => candidateFits[t].push(...others[t].filter(c => c.model !== fits[t].model)));
-    }
+    // Auto selects a joint fit, but has no retained, jointly scored ensemble.
+    // Conditional refits at its offsets can revive unidentified curves. Withhold
+    // averaging candidates (including the selected model) until that ensemble exists.
+    if (autoPick) candidateFits = {};
 
     return {
       fits,
@@ -10242,6 +10242,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
       ? dose => {
+        if (state.modelChoice === "auto") return NaN;
         const avg = computeModelAveragePrediction(referenceCandidates, dose);
         return Number.isFinite(avg) ? avg : predictModel(referenceFit, dose);
       }
@@ -10257,6 +10258,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fit = fits[treatment];
       if (!fit) return;
       const avgPredict = dose => {
+        if (state.modelChoice === "auto") return NaN;
         const avg = computeModelAveragePrediction(state.fitCandidates?.[treatment], dose);
         return Number.isFinite(avg) ? avg : predictModel(fit, dose);
       };
@@ -11525,6 +11527,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       refreshTau2Panel();
       setStatus("Random-effects fit did not converge; results withheld.", "warn");
       return;
+    }
+    if (state.modelChoice === "auto") {
+      state.validation.warnings.push("Auto: Target MA, AUC MA and model weights are withheld because a jointly fitted, identified and jointly scored model ensemble is not available. Target and AUC describe the selected joint fit.");
     }
     // the same rule (curveParamsAtBound) that holds the parameter fixed in the df and the heterogeneity design
     const atLimit = Object.keys(state.fits).filter(t => {
