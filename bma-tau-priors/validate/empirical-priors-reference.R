@@ -3,9 +3,12 @@
 #
 #   BAYESMETA_SRC=/path/to/bayesmeta/R ALMEP_PART=0 Rscript empirical-priors-reference.R > part0.txt   # tables
 #   ... ALMEP_PART=1, 2, 3                                                                               # posteriors
-#   node empirical-priors-reference-build.mjs part0.txt part1.txt part2.txt part3.txt
+#   ... ALMEP_PART=4 (optionally ALMEP_SET=1..13 for one data set at a time)                           # Rhodes, looser tolerance
+#   node empirical-priors-reference-build.mjs part0.txt part1.txt part2.txt part3.txt part4_*.txt
 #
 # Part 0: every setting of bayesmeta::TurnerEtAlPrior and RhodesEtAlPrior (parameters, density, CDF, quantiles).
+# Part 4: the 52 fits with a Rhodes prior again as bayesmeta(..., rel.tol.integrate = 1e-6). With bayesmeta's default
+# (2^16 * .Machine$double.eps = 1.5e-11) integrate() stops in every one of them, here and on desktop R 4.6.0.
 # Parts 1 to 3: 13 data sets x 8 priors. For each, bayesmeta(y, sigma, tau.prior = <prior>$dprior) (flat prior on mu),
 # and the same posterior by adaptive quadrature written here (stats::integrate on u = log tau, uniroot), sharing no code
 # with bayesmeta or with the page: mean, SD, median, central and shortest 95% intervals of mu, tau and of the effect in
@@ -118,6 +121,22 @@ own <- function(y, v, fam, par) {      # par: location and scale of log(tau)
   res$tau <- list(mean = tau.mean, sd = tau.sd, q = vapply(c(0.025, 0.5, 0.975), qtau, 0), shortest = shortest(qtau, den.tau, lower0 = 0))
   res$theta <- list(mean = mu.mean, sd = th.sd, q = vapply(c(0.025, 0.5, 0.975), qt, 0), shortest = shortest(qt, den.th))
   res }
+# Part 4: the Rhodes fits again with a looser tolerance of bayesmeta's integrals (rel.tol.integrate = 1e-6; the default
+# is 2^16 * .Machine$double.eps = 1.5e-11, with which every one of them stops, on a desktop R as well).
+bm.rec <- function(b) { S <- b$summary; r <- list()
+  for (nm in c("tau", "mu", "theta")) r[[nm]] <- list(mode = S["mode", nm], median = S["median", nm], mean = S["mean", nm], sd = S["sd", nm], shortest = c(S["95% lower", nm], S["95% upper", nm]),
+    q = tryCatch(if (nm == "tau") b$qposterior(tau.p = c(0.025, 0.5, 0.975)) else if (nm == "mu") b$qposterior(mu.p = c(0.025, 0.5, 0.975)) else b$qposterior(mu.p = c(0.025, 0.5, 0.975), predict = TRUE), error = function(e) rep(NA_real_, 3)))
+  r }
+# ALMEP_SET = 1..13 runs one data set; a fit is given 5 minutes.
+only <- as.integer(Sys.getenv("ALMEP_SET", "0"))
+if (part == 4) for (di in seq_along(datasets)) for (pr in priors) { if (pr$f != "rhodes" || (only > 0 && di != only)) next
+  ds <- datasets[[di]]; t0 <- Sys.time()
+  P <- do.call(RhodesEtAlPrior, pr$args); rec <- list(set = ds$id, prior = pr$id, rel.tol.integrate = 1e-6)
+  b <- tryCatch(withCallingHandlers({ setTimeLimit(elapsed = 300, transient = TRUE); bayesmeta(y = ds$y, sigma = sqrt(ds$v), tau.prior = P$dprior, rel.tol.integrate = 1e-6) }, warning = function(w) { rec$warning <<- conditionMessage(w); invokeRestart("muffleWarning") }), error = function(e) e)
+  setTimeLimit(elapsed = Inf)
+  if (inherits(b, "error")) rec$error <- conditionMessage(b) else rec <- c(rec, bm.rec(b))
+  rec$seconds <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+  out("ALMEPTOL", rec) }
 for (di in seq_along(datasets)) { if ((di - 1) %% 3 + 1 != part) next
   ds <- datasets[[di]]
   for (pr in priors) {

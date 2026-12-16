@@ -35,24 +35,42 @@ Table IV and Table 3 as transcribed from the full text in PubMed Central.
 | Built-in tables against the published tables | 80 + 24 cells and both general settings | identical |
 | Posterior of μ, τ and a new study against exact quadrature in R | 104 fits (13 data sets, 8 priors) | means, medians, limits 3e-13 of the interval width; SDs 2e-13; shortest intervals 3e-11 |
 | Posterior against bayesmeta, Turner priors | 52 fits | τ: 6e-10. μ and new study: means 6e-5, limits up to 5e-3 of the interval width, SDs up to 1% (bayesmeta approximates these on a grid, see below) |
-| Posterior against bayesmeta, Rhodes priors | 52 fits | bayesmeta stopped in all 52 (see below); the page equals the exact quadrature |
+| Posterior against bayesmeta, Rhodes priors, default settings | 52 fits | bayesmeta stopped in all 52, in this R build and on desktop R 4.6.0 (see below); the page equals the exact quadrature |
+| Posterior against bayesmeta, Rhodes priors, `rel.tol.integrate = 1e-6` | 52 fits | 41 complete on desktop R, 11 still stop. For the 38 that completed here: τ limits 1.5e-5 of its interval width; μ 1.1e-3 and new study 3.5e-3 of the width of the interval for μ; SDs see below |
 
-Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (8) and
+Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (9) and
 `hub/shared/tests/bma-tau-priors-empirical.spec.mjs` (5).
 
 ## Where the page differs from R, and why
 
-1. **bayesmeta did not complete any fit with a Rhodes prior.** In the R build used for this reference (R 4.5.1
-   compiled to WebAssembly, bayesmeta 3.5) all 52 calls `bayesmeta(y, sigma, tau.prior = RhodesEtAlPrior(...)$dprior)`
-   stopped inside `integrate()`: "the integral is probably divergent" (21), "extremely bad integrand behaviour" (16),
-   "roundoff error is detected in the extrapolation table" (15). This includes the example on the help page of
-   `RhodesEtAlPrior` itself (dat.normand1999, resource use). The cause is the shape of the prior: a t-distribution on
-   log τ has a density in τ that grows without bound as τ goes to 0 (it is still integrable), and bayesmeta integrates
-   the posterior density over τ from 0. **This has not been repeated on a desktop R**, where `integrate()` may get
-   through; `Rscript -e 'library(bayesmeta); library(metafor); es <- escalc("SMD", m1i=m1i, sd1i=sd1i, n1i=n1i,
-   m2i=m2i, sd2i=sd2i, n2i=n2i, data=dat.normand1999); bayesmeta(es, tau.prior=RhodesEtAlPrior("resource use",
-   "non-pharma", "non-pharma")$dprior)'` settles it. The page integrates on log τ and treats the part next to 0 in
-   closed form, and agrees with the independent R quadrature to 12 digits.
+1. **bayesmeta does not complete any fit with a Rhodes prior at its default settings.** All 52 calls
+   `bayesmeta(y, sigma, tau.prior = RhodesEtAlPrior(...)$dprior)` stopped inside `integrate()`: "the integral is
+   probably divergent" (21), "extremely bad integrand behaviour" (16), "roundoff error is detected in the
+   extrapolation table" (15). This includes the example on the help page of `RhodesEtAlPrior` itself
+   (dat.normand1999, resource use). The reference was run in R 4.5.1 compiled to WebAssembly with bayesmeta 3.5; the
+   same 52 calls were then repeated on a desktop R 4.6.0 with bayesmeta 3.5 and stopped there as well, so this is
+   not a property of the build. The cause is the pairing of the prior with bayesmeta's default tolerance: a
+   t-distribution on log τ has a density in τ that grows without bound as τ goes to 0 (it is still integrable),
+   bayesmeta integrates the posterior density over τ from 0, and it asks `integrate()` for a relative accuracy of
+   `rel.tol.integrate = 2^16 * .Machine$double.eps` (1.5e-11), which the quadrature cannot certify next to that
+   singularity.
+   **With `rel.tol.integrate = 1e-6`** (part 4 of the reference script, stored as `rhodes_tol` in the JSON) 41 of the
+   52 fits complete on desktop R and 11 still stop with "the integral is probably divergent". In the WebAssembly build
+   11 stop with that message as well (7 of them with the resource use / cancer prior; no data set loses all four
+   priors), 38 complete and 3 (dat.hackshaw1998, 37 studies) did not finish within the five minutes allowed per
+   fit. The 38 agree with the page: limits and median of τ within 1.5e-5 of the interval
+   width, mean and limits of μ within 1.1e-3 and limits for a new study within 3.5e-3 of the width of the interval for μ; the desktop run gave the same
+   picture for its 41 (τ 1.5e-5, μ and new study within 0.3%). The page's R code therefore passes
+   `rel.tol.integrate = 1e-6` for these priors and says why. The page itself integrates on log τ and treats the part
+   next to 0 in closed form; it gives a posterior for all 52 and agrees with the independent R quadrature to 12
+   digits.
+   **Posterior SDs with two or three studies.** With two studies and a log-t prior the posterior SDs of τ, μ and a
+   new study are infinite: for large τ the likelihood falls as 1/τ and the prior density as 1/(τ (log τ)^6), so
+   E(τ²) does not exist. The page shows "—" with a note. bayesmeta (at 1e-6, 6 fits) prints NA for the SD of τ but a
+   finite SD for μ and for a new study (for example 1.33 and 2.31 for the "two studies, conflicting" set with the
+   general prior), which is an artefact of where its grid ends. With three studies the SDs exist but the tail is
+   still heavy, and bayesmeta's SDs of μ and of a new study are 2 to 4% too small; from five studies on they are
+   within 1% (see item 2).
 2. **bayesmeta's summaries for μ and for a new study are approximations.** bayesmeta represents the posterior of μ as
    a mixture over a grid of τ values (arguments `delta = 0.01`, `epsilon = 0.0001`). Against exact quadrature its
    posterior SD of μ is up to 0.4% off and that of a new study up to 1%; interval limits move by up to 0.5% of the

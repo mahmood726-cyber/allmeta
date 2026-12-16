@@ -72,6 +72,8 @@ test('the Rhodes cell printed as -3.85: note, implied value on request, R code f
   await page.click('#emp-run');
   const tight = (await cell(page, 'tau.median'))[0];
   await expect(page.locator('#emp-r')).toContainText('RhodesEtAlPrior("mental health outcome", "non-pharmacological", "placebo / control", area = "other")');
+  // bayesmeta's default tolerance stops inside integrate() with these log-t priors, so the R code loosens it
+  await expect(page.locator('#emp-r')).toContainText('bayesmeta(y = y, sigma = sigma, tau.prior = dprior, rel.tol.integrate = 1e-6)');
   await page.getByLabel('Use the implied value').check();
   await expect(page.locator('#emp-out')).toBeEmpty();
   await expect(page.locator('#emp-prior')).toHaveAttribute('data-location', '-2.85');

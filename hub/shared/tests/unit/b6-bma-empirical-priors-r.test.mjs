@@ -119,7 +119,7 @@ test('bayesmeta with the Turner priors (52 fits): tau agrees to 1e-9; its summar
   assert.ok(w.thetaSd > 5e-3 && w.thetaSd < 1.2e-2, 'theta sd ' + w.thetaSd); assert.ok(w.thetaQ < 6e-3, 'theta quantiles ' + w.thetaQ);
 });
 
-test('bayesmeta with the Rhodes priors: all 52 fits stop inside integrate() in the R build used for the reference; the page gives the posterior', () => {
+test('bayesmeta with the Rhodes priors and its default tolerance: all 52 fits stop inside integrate() (also on desktop R 4.6.0, checked separately); the page gives the posterior', () => {
   const kinds = {}; let n = 0;
   for (const f of ref.fits) { if (f.family !== 'rhodes') continue; n++;
     assert.ok(f['bm.error'], f.set + ' ' + f.prior); kinds[f['bm.error']] = (kinds[f['bm.error']] || 0) + 1;
@@ -128,4 +128,24 @@ test('bayesmeta with the Rhodes priors: all 52 fits stop inside integrate() in t
   assert.deepEqual(kinds, { 'extremely bad integrand behaviour': 16, 'roundoff error is detected in the extrapolation table': 15, 'the integral is probably divergent': 21 });
   // this includes the example of bayesmeta's own help page for RhodesEtAlPrior (dat.normand1999)
   assert.ok(ref.fits.some((f) => f.set === 'dat.normand1999 (SMD, k = 9)' && f.family === 'rhodes' && f['bm.error'] === 'the integral is probably divergent'));
+});
+
+test('bayesmeta with the Rhodes priors and rel.tol.integrate = 1e-6: the fits that complete agree with the page; with two studies R prints finite SDs where the true ones are infinite', () => {
+  assert.equal(ref.rhodes_tol.length, 52);
+  let ok = 0; const errs = {}, w = { tau: 0, mu: 0, theta: 0, sd: 0 }; let two = 0;
+  for (const t of ref.rhodes_tol) {
+    assert.equal(t['rel.tol.integrate'], 1e-6);
+    const f = ref.fits.find((g) => g.set === t.set && g.prior === t.prior); assert.ok(f && f.family === 'rhodes', t.set + ' ' + t.prior);
+    if (t.error) { errs[t.error] = (errs[t.error] || 0) + 1; continue; }
+    ok++; const r = post(f), s = scaleOf(f), ts = r.tau.central[1] - r.tau.central[0];
+    w.tau = Math.max(w.tau, absd(t.tau.q[0], r.tau.central[0]) / ts, absd(t.tau.q[1], r.tau.median) / ts, absd(t.tau.q[2], r.tau.central[1]) / ts);
+    w.mu = Math.max(w.mu, absd(t.mu.mean, r.mu.mean) / s, absd(t.mu.q[0], r.mu.central[0]) / s, absd(t.mu.q[2], r.mu.central[1]) / s);
+    w.theta = Math.max(w.theta, absd(t.theta.q[0], r.theta.central[0]) / s, absd(t.theta.q[2], r.theta.central[1]) / s);
+    if (f.y.length === 2) { two++;   // E(tau^2) is infinite: the likelihood falls as 1/tau and the prior as 1/(tau log(tau)^6)
+      assert.equal(r.tau.sd, Infinity); assert.equal(r.mu.sd, Infinity); assert.equal(r.theta.sd, Infinity);
+      assert.ok(Number.isFinite(t.mu.sd) && t.mu.sd > 0 && Number.isFinite(t.theta.sd), t.set + ' ' + t.prior); assert.equal(t.tau.sd, null);
+    } else w.sd = Math.max(w.sd, rel(t.tau.sd, r.tau.sd), rel(t.mu.sd, r.mu.sd), rel(t.theta.sd, r.theta.sd)); }
+  // the three that ran out of time (5 minutes each, k = 37) are slow only in the WebAssembly build; on desktop R they complete (41 of 52)
+  assert.equal(ok, 38); assert.deepEqual(errs, { 'the integral is probably divergent': 11, 'reached elapsed time limit': 3 }); assert.equal(two, 6);
+  assert.ok(w.tau < 3e-5, 'tau ' + w.tau); assert.ok(w.mu < 2e-3, 'mu ' + w.mu); assert.ok(w.theta < 5e-3, 'theta ' + w.theta); assert.ok(w.sd > 2e-2 && w.sd < 5e-2, 'sd ' + w.sd);
 });
