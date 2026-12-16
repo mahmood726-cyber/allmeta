@@ -18,6 +18,7 @@
  * the answer does not depend on units. Both rank-one boundaries are also optimised explicitly.
  * Better solutions discovered by the correlation profile restart the full fit before reporting results,
  * including when intervals are disabled. This finite search does not certify a global optimum.
+ * Fits with severe determinant cancellation or an unconverged scaled gradient are refused.
  *
  * Also returned: enclosing profile-likelihood 95% intervals for the correlation and R squared.
  * These use an asymptotic chi-square cutoff, including at boundaries; small-sample coverage is not guaranteed.
@@ -29,15 +30,19 @@
   "use strict";
 
   var LOG2PI = Math.log(2 * Math.PI);
+  // Require at least half of double precision's significant digits to survive
+  // determinant subtraction. Check relative to the products, not the data units.
+  var MIN_DET_RATIO = Math.sqrt(Number.EPSILON);
 
   // Negative log (restricted) likelihood and the symmetric derivative matrix M, with
   // d(nll) = 0.5 * tr(M dPsi). y: scaled data. Psi given by (a, b, c) = (psi_ss, psi_ff, psi_sf).
   function _core(D, a, b, c, reml, wantM) {
     var k = D.k, i, W11 = 0, W12 = 0, W22 = 0, z1 = 0, z2 = 0, sld = 0;
-    var P = new Array(k);
+    var P = new Array(k), reliable = true;
     for (i = 0; i < k; i++) {
       var v11 = D.v11[i] + a, v22 = D.v22[i] + b, v12 = D.v12[i] + c, det = v11 * v22 - v12 * v12;
       if (!(det > 0) || !(v11 > 0)) return null;
+      if (!(det / (v11 * v22) > MIN_DET_RATIO)) reliable = false;
       var p11 = v22 / det, p22 = v11 / det, p12 = -v12 / det;
       P[i] = [p11, p12, p22];
       W11 += p11; W12 += p12; W22 += p22;
@@ -46,6 +51,7 @@
     }
     var dW = W11 * W22 - W12 * W12;
     if (!(dW > 0)) return null;
+    if (!(dW / (W11 * W22) > MIN_DET_RATIO)) reliable = false;
     var c11 = W22 / dW, c22 = W11 / dW, c12 = -W12 / dW;       // W^-1 = cov(mu)
     var m1 = c11 * z1 + c12 * z2, m2 = c12 * z1 + c22 * z2, q = 0;
     var M11 = 0, M12 = 0, M22 = 0;
@@ -63,7 +69,7 @@
       }
     }
     var nll = 0.5 * (sld + q + (reml ? Math.log(dW) : 0)) + 0.5 * (2 * k - (reml ? 2 : 0)) * LOG2PI;
-    return { nll: nll, M: [M11, M12, M22], mu: [m1, m2], cov: [c11, c12, c22] };
+    return { nll: nll, M: [M11, M12, M22], mu: [m1, m2], cov: [c11, c12, c22], reliable: reliable };
   }
 
   // Objective in the Cholesky factor x = (l11, l21, l22):  Psi = L L'.
@@ -308,6 +314,9 @@
       }
       var fin = _core(D, a, b, c, reml, true);
       if (!fin) return { ok: false, error: "the fitted model could not be evaluated" };
+      // Do not constrain the search at a conditioning cutoff: that would create
+      // an artificial optimum. Refuse its result before computing/reporting CIs.
+      if (!fin.reliable) return { ok: false, error: "the fitted covariance is numerically unreliable (near-singular likelihood arithmetic)" };
       var profile = _profileCI(D, reml, rho == null ? 0 : rho, fin.nll,
         [Math.log(Math.max(a, ZERO)), Math.log(Math.max(b, ZERO))], CHI2_95, input.ci === false || rho == null);
       if (!profile.better) break;
@@ -319,6 +328,7 @@
       best = refined;
     }
     if (refinement === 5) return { ok: false, error: "the likelihood did not stabilise after profile refinement" };
+    if (!(best.gnorm <= 1e-6)) return { ok: false, error: "the fit is numerically unreliable (scaled gradient did not converge)" };
     // back to the user's units
     var psiSS = a * cs * cs, psiFF = b * cf * cf, psiSF = c * cs * cf;
     var muS = D.ms + cs * fin.mu[0], muF = D.mf + cf * fin.mu[1];
