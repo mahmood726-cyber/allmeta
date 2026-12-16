@@ -217,6 +217,11 @@ only); run `node --test hub/shared/tests/unit/nma-dose-workflow-guards.test.mjs`
 the repository root, with `NODE_PATH` pointing to the installed Playwright modules
 if they are outside the normal module search path.
 
+The Results target label uses the accepted analysis dose after clamping and rounding.
+A rejected CSV can clear the main summary while ancillary outputs such as Orwin remain;
+the stale-data warnings therefore retain the last accepted data text. Parsing valid data
+refreshes the main analysis; ancillary tools must be rerun for changed data.
+
 ### Building
 ```bash
 npm run build

@@ -90,8 +90,8 @@
     var c = notice('wf-stale-charts', 'wf-notice wf-stale', chart && chart.parentNode, true);
     var d = notice('wf-stale-side-results', 'wf-notice wf-stale', $('resultsBody'), true);
     var stale = !!input && analysedText != null && norm(input.value) !== norm(analysedText);
-    var text = stale ? 'The data box has changed since these results were computed. Every table, chart and export on ' +
-      'this page still shows the previous data. Press "Parse CSV" with valid data to update them.' : '';
+    var text = stale ? 'The data box has changed since these results were computed. Results still displayed on ' +
+      'this page belong to the previous data. Press "Parse CSV" with valid data to update the analysis, then rerun ancillary tools such as Orwin.' : '';
     [a, b, c, d].forEach(function (el) { if (el) { setText(el, text); show(el, stale); } });
   }
   function noteData() {
@@ -99,8 +99,9 @@
     if (!s || !input || s.rawData === analysedData) return;
     analysedData = s.rawData;
     // Acceptance can produce no fitted curves and no success status (Run Analysis).
-    // A refused parse that clears rawData also clears the corresponding outputs.
-    analysedText = Array.isArray(analysedData) && analysedData.length ? input.value : null;
+    // A refused parse can clear rawData while ancillary outputs (such as Orwin) remain.
+    // Keep their provenance until valid data are accepted again.
+    if (Array.isArray(analysedData) && analysedData.length) analysedText = input.value;
   }
 
   // ---- 3. nothing to export --------------------------------------------------------------------------
@@ -153,7 +154,7 @@
     }
     setText($('resultBestTreatment'), best || dash);
     if (best) {
-      var dose = $('targetDoseNumber') ? $('targetDoseNumber').value : '';
+      var dose = s.targetDose;
       var bestCell = '';
       Array.prototype.forEach.call($('summaryBody').querySelectorAll('tr'), function (tr) {
         if (tr.children[0].textContent.trim() === best) bestCell = tr.children[col].textContent.trim();
