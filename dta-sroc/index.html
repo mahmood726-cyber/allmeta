@@ -217,6 +217,7 @@
     const LS_KEY = "dta-sroc-v1";
 
     const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
+    let renderedHash = null;
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
     const EXAMPLE_TITLE = "Example SROC - diagnostic test";  // ASCII-safe for btoa/url-state
@@ -680,6 +681,7 @@
           // Too long for a link: remove the old one, which would reopen an earlier state.
           if (!linked) window.alm.urlState.clear();
         }
+        renderedHash = window.location.hash;
       } catch(e) { /* url-state unavailable for this state */ }
       const linkNote = document.getElementById("link-status");
       if (linkNote) linkNote.textContent = linked ? "" : "These data are too long for a share link, so the address no longer carries this analysis. Use Save input session (JSON) to pass it on.";
@@ -828,9 +830,12 @@
 
     // Initial load. A share link wins over the state saved in this browser, and it has to be read
     // before the first render, which rewrites the address from the form.
-    let fromLink = null;
-    try { fromLink = window.alm && window.alm.urlState ? window.alm.urlState.read() : null; } catch (e) { fromLink = null; }
-    if (fromLink && typeof fromLink.data !== "string") fromLink = null;
+    function readLink() {
+      let state = null;
+      try { state = window.alm && window.alm.urlState ? window.alm.urlState.read() : null; } catch (e) { return null; }
+      return state && typeof state.data === "string" ? state : null;
+    }
+    const fromLink = readLink();
     if (fromLink) writeState(fromLink);
     const loaded = fromLink ? true : loadSaved();
     if (!loaded) {
@@ -839,6 +844,15 @@
     }
     attach();
     render();
+    window.addEventListener("hashchange", function () {
+      // render() writes hashes too. Read the live address, not a queued event's
+      // old URL, so rapid edits and Back/Forward cannot replay stale state.
+      if (window.location.hash === renderedHash) return;
+      const incoming = readLink();
+      if (!incoming) return;
+      writeState(incoming);
+      render();
+    });
 
     // ---- Cycle 2.2 shared module init -----------------------------------
 
