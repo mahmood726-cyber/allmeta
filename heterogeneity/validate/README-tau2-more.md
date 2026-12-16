@@ -1,0 +1,56 @@
+# More tau² estimators panel (metafor `rma()`: HSk, PMM, DLIT, SJIT, GENQ, GENQM)
+
+The heterogeneity page reports tau² by PM, REML, ML, EB, SJ, HE, HS and DL. The panel "More τ² estimators" below the
+leave-one-out table adds the six further estimators of `metafor::rma()`, for the studies of the last analysis run. The
+page's existing output is not changed.
+
+Files: `../tau2-more-panel.js` (engine `AlmTau2More` and the panel; it reuses Farebrother's algorithm and the root
+finder of `../tau2-ci-panel.js`), `tau2-more-reference.R`, `tau2-more-reference-build.mjs`, `tau2-more-reference.json`,
+`hub/shared/tests/unit/b1-heterogeneity-tau2-more-r.test.mjs`, `hub/shared/tests/heterogeneity-tau2-more.spec.mjs`.
+
+## What is computed
+
+| Row | Estimator | R |
+|---|---|---|
+| HSk | Hunter-Schmidt with the small-sample factor k/(k-1) | `rma(yi, vi, method = "HSk")` |
+| PMM | median-unbiased Paule-Mandel: generalised Q equal to the median of chi²(k-1) | `rma(yi, vi, method = "PMM")` |
+| DLIT | iterated DerSimonian-Laird | `rma(yi, vi, method = "DLIT")` |
+| SJIT | iterated Sidik-Jonkman | `rma(yi, vi, method = "SJIT")` |
+| GENQ | generalised-Q moment estimator with weights 1/SE, 1 or 1/variance | `rma(yi, vi, weights = a, method = "GENQ")` |
+| GENQM | median-unbiased GENQ (distribution of Q by Farebrother's algorithm) | `rma(yi, vi, weights = a, method = "GENQM")` |
+
+Each row gives tau² (truncated at 0), metafor's standard error of tau², tau, I², H² and the pooled estimate with its
+95% z interval. For GENQ and GENQM the pooled estimate is weighted by the same weights, because `rma(weights = )` does
+both; the row says so. GENQ with equal weights is HE and with 1/variance is DL (unit test).
+
+## How it was checked against R
+
+`tau2-more-reference.R` runs 48 data sets (11 from metafor, edge cases, 24 simulated sets with 4 to 200 studies), each
+estimator twice: with metafor 4.8-0's default control and with tight control (threshold 1e-13, tol 1e-13, a search
+range that covers the data): 960 fits of the six estimators plus HE, DL and PM for cross-checks.
+
+- HSk and GENQ (closed form): tau², SE, I², H², pooled estimate and interval equal R within 1e-11 (384 fits).
+- PMM and GENQM against R with tight tolerance (192 fits): within 2e-7 (limited by R's absolute tolerance and by the
+  1e-10 accuracy of Farebrother's series); the PMM equation holds on the page to 1e-9.
+- DLIT and SJIT: the tau² that R prints by default is reproduced to 1e-11 in all 96 fits (the page runs the same
+  iteration with the same stopping rule), and with tight control R arrives at the limit the page shows beside it,
+  which is the Paule-Mandel solution.
+
+## Where `rma()` falls short by default (pinned in the unit test)
+
+- **PMM and GENQM stop at an absolute tolerance of 1.2e-4** (`.Machine$double.eps^0.25`). The printed tau² differs from
+  the solution by up to 9.5e-5 here, more than 0.1% in 21 of 188 fits. Because the tolerance is absolute it depends on
+  the unit: with the BCG effects in thousandths the PMM solution is 3.4e-7 and R prints 8.8e-5 (257 times too large);
+  for GENQM it prints 0 in two fits where the solution is positive. `control = list(tol = 1e-12)` cures it, and the
+  R code offered by the page passes it.
+- **PMM and GENQM search only up to `max(100, 10 * mad(yi)^2)`** and stop with "Value of 'tau2.max' too low" beyond
+  (4 fits, a data set with one far outlier). The page solves the equation and says that R stops.
+- **DLIT and SJIT stop when tau² changes by less than 1e-5** (absolute). The printed value is not the limit: it differs
+  from it by more than 1e-6 (relative) in 58 of 96 fits, and SJIT prints a small positive tau² in 11 fits where the
+  limit is 0. The page shows R's value and the limit.
+
+## Limits
+
+GENQM needs Farebrother's series, which becomes slow for a hundred or more studies with very unequal weights; past a
+work limit the row says "Not computed" rather than showing a doubtful number (R can take minutes there). All
+intervals for the pooled estimate are z intervals; the Knapp-Hartung interval of the main analysis is unchanged above.
