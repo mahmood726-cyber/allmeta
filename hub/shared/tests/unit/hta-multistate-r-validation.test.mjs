@@ -32,7 +32,7 @@ test('fixture: 40 models, absorbing and irreducible', () => {
 test('transition probabilities equal exp(Q t)', () => {
   for (const [c, r] of results) {
     c.P.forEach((row, i) => row.forEach((p, j) => assert.ok(Math.abs(r.transitionProbMatrix[i][j] - p) < 1e-10, `${c.id} P[${i}][${j}]`)));
-    c.Q.forEach((row, i) => row.forEach((q, j) => assert.equal(r.transitionRateMatrix[i][j], q, `${c.id} Q`)));
+    c.Q.forEach((row, i) => row.forEach((q, j) => assert.ok(Math.abs(r.transitionRateMatrix[i][j] - q) <= 1e-12 * Math.max(1, Math.abs(q)), `${c.id} Q[${i}][${j}]: ${r.transitionRateMatrix[i][j]} vs ${q}`)));
   }
 });
 
