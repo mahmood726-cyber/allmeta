@@ -12,3 +12,7 @@ pytest tests/ -q
 ```
 
 The R fixture test (`tests/test_against_mada.py`) compares stored Moses OLS coefficients with R `lm(D ~ S)` and separately checks stored bivariate values against mada `reitsma()`. It does not execute the JavaScript app. Note: mada parameterises on logit(FPR).
+
+## Univariate pooling of DOR and likelihood ratios
+
+The panel "Pooled diagnostic odds ratio and likelihood ratios" (`uni-panel.js`) is the analysis of `mada::madauni()`: DerSimonian-Laird or Mantel-Haenszel pooling of the diagnostic odds ratio, LR+ and LR-, with mada's continuity-correction rules. Its numbers are checked against metafor (`rma(method = "DL")` with `confint()`, and `rma.mh()`) on 348 cases; where mada 0.5.12 prints something else (Q and I² from random-effects weights, a τ² interval that adds the estimate twice, Mantel-Haenszel variances with slips) the panel shows the standard value and quotes mada's. Reference: `validate/madauni-reference.R` and `.json`; test: `hub/shared/tests/unit/dta-madauni-r.test.mjs`.
