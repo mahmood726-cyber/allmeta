@@ -6,6 +6,14 @@ import NMR from '../../shared/nma-meta-regression.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+test('scope documentation includes the shared engine and all original PR files', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const scope = readme.split('## PR #1015 scope')[1] || '';
+  for (const path of ['shared/nma-meta-regression.js', 'nma-meta-reg/index.html',
+    'nma-meta-reg/rcheck.js', 'nma-meta-reg/README.md', 'nma-meta-reg/tests/review-blockers.test.mjs',
+    'hub/shared/tests/nma-meta-reg-e2e.spec.mjs']) assert.ok(scope.includes(path), `Missing scope file: ${path}`);
+});
+
 // Same minimal DOM harness as parity-features.test.cjs; execute the real page and engine.
 function page(src, options = {}) {
   const nodes = Object.create(null);
