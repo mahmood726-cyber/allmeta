@@ -348,6 +348,8 @@
         #alm-recover2x2 .r22-refused { background:var(--warn-soft,#fff4d6); border-left:4px solid var(--warn,#b7791f); padding:0.4rem 0.6rem; border-radius:4px; }
       </style>
     </section>
+    <!-- Effect sizes from raw values of two groups: Cliff's delta, Vargha-Delaney A, Cohen's d (R effsize). -->
+    <section id="alm-dominance" class="panel results" style="grid-column:1/-1" aria-labelledby="dom-title"></section>
   </main>
   <footer>
     References: Borenstein et al., <em>Introduction to Meta-Analysis</em> (2009); Hedges (1981); <a href="https://wviechtb.github.io/metafor/reference/escalc.html">metafor::escalc(SMD, vtype="LS")</a> and <a href="https://wviechtb.github.io/metafor/reference/cmicalc.html">metafor::cmicalc(exact)</a>. The logit constant <code>√3/π ≈ 0.5513</code> (Hasselblad &amp; Hedges, 1995) relates OR and a latent continuous SMD under distributional assumptions. There is <strong>no general HR/IRR-to-OR conversion</strong>. SE is on the log scale for ratios.
@@ -1203,6 +1205,7 @@
 <script src="../shared/upper-tail.js"></script>
 <script src="reliability.js"></script>
 <script src="recover-2x2.js"></script>
+<script src="dominance.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>
@@ -1218,7 +1221,7 @@
         // The reliability panel keeps its own inputs out of the autosave, so the saved keys and the
         // positional idx:N indices of the converter stay exactly as before the panel was added.
         selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]', 'input[type=checkbox]',
-          'input[type=radio]', 'input[type=range]'].map(function (q) { return q + ':not(#alm-reliability *):not(#alm-recover2x2 *)'; }),
+          'input[type=radio]', 'input[type=range]'].map(function (q) { return q + ':not(#alm-reliability *):not(#alm-recover2x2 *):not(#alm-dominance *)'; }),
         onRestore: function () {
           // Select events can convert before the numeric fields are restored.
           if (typeof runConvert === 'function') runConvert();
