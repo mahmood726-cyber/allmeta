@@ -115,7 +115,7 @@
     if (!host) return false;
     var bs = "padding:.4rem .8rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit";
     host.innerHTML = '<h2 style="margin-top:1rem">Check in R</h2>' +
-      '<p class="hint">Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Non-significant FI is not compared.</p>' +
+      '<p class="hint">Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Desktop R compares FI for both significant and non-significant results.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
       '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that refits the current analysis with metafor + fragility::frag.ma and compares stored values at display-scale tolerances">Download R script</button>' +
       '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in your browser (WebR; first run downloads R, a few minutes)">WebR: pooled check only</button></div>' +

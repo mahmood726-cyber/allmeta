@@ -34,6 +34,13 @@
   "use strict";
 
   var Z975 = 1.959963984540054;
+  var MAX_CHANGES = 100000;
+
+  function _limitResult(pooled, mods) {
+    return { FI: null, FQ: null, status: "computation-limit",
+      dir: "computation limit reached (" + MAX_CHANGES + " changes per search); fragility index not determined",
+      pooled: pooled, modifications: mods };
+  }
 
   // escalc for one study (measure OR/RR/RD) with metafor add=1/2, to="only0", drop00=FALSE — the defaults that
   // fragility::frag.ma passes to rma.uni: studies with no events (or only events) in both arms are KEPT with the
@@ -71,6 +78,7 @@
 
   // fragility(studies, {measure}) — studies: [{e1,n1,e0,n0}]. null.val = 0 (log) / 0 (RD).
   // Returns { FI, FQ, dir, pooled:{est,lo,hi}, modifications:[{study,arm,dir}] }.
+  // A search stopped by MAX_CHANGES returns FI/FQ null and status = "computation-limit".
   function fragility(studies, opts) {
     opts = opts || {};
     var measure = opts.measure || "OR";
@@ -92,7 +100,7 @@
     var less = ori.ciHi < 0; // effect below null → move CI upper up toward 0
     var mods = [], moremod = true, guard = 0;
 
-    while (sig && moremod && guard++ < 100000) {
+    while (sig && moremod && guard++ < MAX_CHANGES) {
       // modifiable candidates this step, in frag.ma's order: the control arm of every study first, then the
       // treatment arm of every study. The order decides which change wins a tie and, because the scan stops at
       // the first change that flips significance, which change is the last step.
@@ -125,6 +133,7 @@
       if (best.flip) sig = false;
     }
     var FI = sig ? null : mods.length;
+    if (sig && moremod) return _limitResult({ est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi }, mods);
     return {
       FI: FI, FQ: sig ? null : FI / totalN, dir: sig ? "significance cannot be altered" : "significance altered to non-significance",
       pooled: { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi }, modifications: mods,
@@ -140,15 +149,16 @@
   // Candidates are scanned in frag.ma's order (control arm of every study, then treatment arm), the scan stops at
   // the first change that reaches significance, and ties keep the first candidate. FI is the smaller of the two
   // counts; with equal counts frag.ma reports the "right" search. A search that runs out of possible changes has
-  // no FI; if both do, "non-significance cannot be altered".
+  // no FI; if both do, "non-significance cannot be altered". Hitting the computation limit
+  // is distinct from exhausting possible changes and leaves the index undetermined.
   // (frag.ma caps the second search at the first one's FI + 1 steps to save time; the answer is the same.)
   function _reverseOne(a0, b0, c0, d0, measure, left, cap) {
     var a = a0.slice(), b = b0.slice(), c = c0.slice(), d = d0.slice(), mods = [], guard = 0;
-    while (guard++ < 100000 && mods.length <= cap) {
+    while (guard++ < MAX_CHANGES && mods.length <= cap) {
       var cand = [], i;
       for (i = 0; i < a.length; i++) if (left ? (d[i] > 0) : (c[i] > 0)) cand.push({ s: i, grp: 0 });   // control arm
       for (i = 0; i < a.length; i++) if (left ? (a[i] > 0) : (b[i] > 0)) cand.push({ s: i, grp: 1 });   // treatment arm
-      if (!cand.length) return null;
+      if (!cand.length) return { mods: null, limited: false };
       var best = null;
       for (var j = 0; j < cand.length; j++) {
         var k = cand[j], aT = a.slice(), bT = b.slice(), cT = c.slice(), dT = d.slice();
@@ -162,15 +172,19 @@
       }
       a = best.aT; b = best.bT; c = best.cT; d = best.dT;
       mods.push({ study: best.k.s + 1, arm: best.k.grp === 0 ? "control" : "treatment", dir: best.k.grp === 0 ? (left ? 1 : -1) : (left ? -1 : 1) });
-      if (best.flip) return mods;
+      if (best.flip) return { mods: mods, limited: false };
     }
-    return null;
+    return { mods: null, limited: mods.length >= MAX_CHANGES && mods.length <= cap };
   }
   function _reverse(a, b, c, d, measure, totalN, ori) {
     var pooled = { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi };
-    var L = _reverseOne(a, b, c, d, measure, true, Infinity);
-    var R = _reverseOne(a, b, c, d, measure, false, L ? L.length + 1 : Infinity);
-    if (!L && !R) return { FI: null, FQ: null, dir: "non-significance cannot be altered", pooled: pooled, modifications: [] };
+    var left = _reverseOne(a, b, c, d, measure, true, Infinity), L = left.mods;
+    var right = _reverseOne(a, b, c, d, measure, false, L ? L.length + 1 : Infinity), R = right.mods;
+    if (!L && !R) {
+      if (left.limited || right.limited) return _limitResult(pooled, []);
+      return { FI: null, FQ: null, dir: "non-significance cannot be altered", pooled: pooled, modifications: [] };
+    }
+    // A successful search uses <= MAX_CHANGES steps; a limited search cannot beat it.
     var useLeft = L && (!R || L.length < R.length), mods = useLeft ? L : R;
     return { FI: mods.length, FQ: mods.length / totalN, dir: "non-significance altered to significance",
       toward: useLeft ? "below the null" : "above the null", pooled: pooled, modifications: mods };

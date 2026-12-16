@@ -54,7 +54,7 @@ test('significant results: FI, FQ, direction and the whole modification path = f
   assert.equal(n, 146);
 });
 
-test('non-significant results: FI, FQ, direction and path = frag.ma mod.dir = "both" (82)', () => {
+test('non-significant results: FI, FQ and direction = frag.ma (82); paths except tiny 2 OR/RD', () => {
   let withFI = 0, without = 0, below = 0, above = 0;
   for (const c of R.cases.filter(c => c.dir.startsWith('non-significance'))) {
     const r = F.fragility(studies(c), { measure: c.measure }), tag = `${c.id} ${c.measure}`;

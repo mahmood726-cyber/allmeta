@@ -1,6 +1,6 @@
 // rare-events-glmm: the page's four binomial-normal models (UM.FS, CM.AL, CM.EL in shared/rare-events-glmm.js;
 // UM.RS in rare-events-glmm/umrs.js) on 50 data sets (page example, 9 published metadat sets, 40 simulated),
-// against rare-events-glmm-r-validation.json (built by rare-events-glmm-r-validation.R; R 4.5.1, metafor 4.8-0,
+// against rare-events-glmm-r-validation.json (assembled from separate stages of rare-events-glmm-r-validation.R; R 4.5.1, metafor 4.8-0,
 // lme4 2.0-1). Two references per fit:
 //   metafor   rma.glmm(measure = "OR", model = ...) with its defaults: what a user of R sees;
 //   optimum   who is right where the two differ: lme4's own deviance function evaluated at the page's
@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { finiteMaximum } from './finite-maximum.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../..');
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
@@ -43,7 +44,7 @@ function pageFit(c, m) {
   cache.set(key, out);
   return out;
 }
-const maxOver = (fn) => { let mx = 0, at = ''; for (const c of REF.cases) for (const [v, tag] of fn(c)) if (!(v <= mx)) { mx = v; at = c.id + ' ' + tag; } return { mx, at }; };
+const maxOver = (fn) => finiteMaximum(REF.cases.flatMap(c => fn(c).map(([v, tag]) => [v, c.id + ' ' + tag])));
 
 test('reference: 50 data sets, four models each, both references present', () => {
   assert.equal(REF.cases.length, 50);

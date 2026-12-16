@@ -33,22 +33,29 @@
     return NaN;
   }
 
-  // 2x2 weighted normal equations for y ~ 1 + x with weights w.
+  // Weighted centred sums for y ~ 1 + x. A determinant of the raw normal
+  // equations can cancel even after plain centring when precisions differ.
   function _fit(y, x, w) {
-    var s00 = 0, s01 = 0, s11 = 0, t0 = 0, t1 = 0, i;
+    var s00 = 0, sx = 0, sy = 0, i, anchor = 0;
+    for (i = 1; i < y.length; i++) if (w[i] > w[anchor]) anchor = i;
     for (i = 0; i < y.length; i++) {
-      s00 += w[i]; s01 += w[i] * x[i]; s11 += w[i] * x[i] * x[i];
-      t0 += w[i] * y[i]; t1 += w[i] * x[i] * y[i];
+      s00 += w[i];
+      sx += w[i] * (x[i] - x[anchor]);
+      sy += w[i] * (y[i] - y[anchor]);
     }
-    var det = s00 * s11 - s01 * s01;
-    if (!(Math.abs(det) > 0)) return null;                 // collinear x (all equal) — no slope identifiable
-    var inv = [[s11 / det, -s01 / det], [-s01 / det, s00 / det]]; // (XᵀWX)⁻¹
-    var b0 = inv[0][0] * t0 + inv[0][1] * t1;
-    var b1 = inv[1][0] * t0 + inv[1][1] * t1;
-    return { beta: [b0, b1], cov: inv };
+    var xbar = x[anchor] + sx / s00, ybar = y[anchor] + sy / s00, sxx = 0, sxy = 0;
+    for (i = 0; i < y.length; i++) {
+      var dx = x[i] - xbar;
+      sxx += w[i] * dx * dx;
+      sxy += w[i] * dx * (y[i] - ybar);
+    }
+    if (!(sxx > 0) || !isFinite(sxx) || !isFinite(s00)) return null;
+    var b1 = sxy / sxx, b0 = ybar - b1 * xbar;
+    var inv = [[1 / s00 + xbar * xbar / sxx, -xbar / sxx], [-xbar / sxx, 1 / sxx]];
+    return { beta: [b0, b1], cov: inv, xbar: xbar, ybar: ybar, sumw: s00, sxx: sxx };
   }
-  function _rss(y, x, w, beta) {
-    var r = 0, i; for (i = 0; i < y.length; i++) { var e = y[i] - (beta[0] + beta[1] * x[i]); r += w[i] * e * e; } return r;
+  function _rss(y, x, w, fit) {
+    var r = 0, i; for (i = 0; i < y.length; i++) { var e = (y[i] - fit.ybar) - fit.beta[1] * (x[i] - fit.xbar); r += w[i] * e * e; } return r;
   }
 
   // Paule-Mandel residual τ²: find τ² with Σ w_i(τ²)·resid² = k - 2.
@@ -58,7 +65,7 @@
     function rssAt(t2) {
       var w = se2.map(function (v) { return 1 / (v + t2); });
       var f = _fit(y, x, w); if (!f) return null;
-      return _rss(y, x, w, f.beta);
+      return _rss(y, x, w, f);
     }
     var r0 = rssAt(0); if (r0 == null) return 0;
     if (r0 <= dfree) return 0;                              // no excess residual heterogeneity
@@ -167,17 +174,16 @@
     if (!fit) return { ok: false, error: RANGE_ERR };                 // x is not constant (checked above): singular only numerically
 
     var df = k - 2;
-    var rss = _rss(y, xs, w, fit.beta);
+    var rss = _rss(y, xs, w, fit);
     var q = Math.max(1, rss / df);                          // HKSJ scaling, floored at 1
     var tcrit = qt(0.975, df);
     if (!isFinite(tcrit)) return { ok: false, error: "the t quantile (shared/ma-core.js) did not load, so the Knapp-Hartung t interval cannot be formed" };
-    var sumw = w.reduce(function (a, b) { return a + b; }, 0);
-    var sumwx = 0, i; for (i = 0; i < k; i++) sumwx += w[i] * xs[i];
-    var xbar = sumwx / sumw;
+    var xbar = fit.xbar;
 
     function predict(xstar) {
-      var est = fit.beta[0] + fit.beta[1] * xstar;
-      var v = q * (fit.cov[0][0] + 2 * xstar * fit.cov[0][1] + xstar * xstar * fit.cov[1][1]);
+      var dx = xstar - fit.xbar;
+      var est = fit.ybar + fit.beta[1] * dx;
+      var v = q * (1 / fit.sumw + dx * dx / fit.sxx);
       var se = Math.sqrt(Math.max(0, v));
       return { x: xstar + xc, est: est, se: se, ciLo: est - tcrit * se, ciHi: est + tcrit * se };
     }

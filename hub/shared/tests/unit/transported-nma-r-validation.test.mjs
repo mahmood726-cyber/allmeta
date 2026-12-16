@@ -16,13 +16,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { finiteMaximum } from './finite-maximum.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../..');
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 globalThis.AlmMaCore = require(path.join(root, 'shared/ma-core.js'));
 globalThis.AlmMultiplicativeNMA = require(path.join(root, 'shared/multiplicative-nma.js'));
 const T = require(path.join(root, 'shared/transported-nma-v1.js'));
-// Observed on 46 networks (2,344 league cells per fit): weights 4e-11, ESS 9e-11, tau2 3e-12, estimates 2e-10 of an SE, SEs 7e-11, P-scores 4e-11.
+// Observed on 46 networks (coverage asserted below): weights 4e-11, ESS 9e-11, tau2 3e-12, estimates 2e-10 of an SE, SEs 7e-11, P-scores 4e-11.
 const W_TOL = 1e-9, ESS_TOL = 1e-9, TAU_TOL = 1e-9, EST_TOL = 1e-8, SE_TOL = 1e-9, PS_TOL = 1e-9;
 const REF = JSON.parse(fs.readFileSync(path.join(here, 'transported-nma-r-validation.json'), 'utf8'));
 
@@ -34,7 +35,7 @@ function run(c) {
   return T.run({ studies, rows, treatments: c.treatments, target, higherIsBetter: c.higher });
 }
 const fits = REF.cases.map((c) => ({ c, r: run(c) }));
-const worst = (fn) => { let mx = 0, at = ''; for (const { c, r } of fits) for (const v of fn(c, r)) if (!(v <= mx)) { mx = v; at = c.id; } return { mx, at }; };
+const worst = (fn) => finiteMaximum(fits.flatMap(({ c, r }) => fn(c, r).map(v => [v, c.id])));
 
 test('reference: page example, two real networks, 40 simulated; the page fits every one', () => {
   assert.equal(REF.cases.length, 46);
@@ -61,7 +62,7 @@ for (const which of ['source', 'transported']) {
       for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) if (i !== j) out.push(Math.abs(r[which].league[i][j].se / c[which].se[i][j] - 1));
       return out; });
     const ps = worst((c, r) => c.treatments.map((nm, i) => Math.abs(r[which].pScore[nm] - c[which].pscore[i])));
-    assert.ok(cells >= 1000, String(cells));
+    assert.equal(cells, 1172); // per fit; 2344 across source and transported fits combined
     assert.ok(t.mx <= TAU_TOL, `tau2 ${t.mx} at ${t.at}`);
     assert.ok(est.mx <= EST_TOL, `estimate (in SE units) ${est.mx} at ${est.at}`);
     assert.ok(se.mx <= SE_TOL, `SE (relative) ${se.mx} at ${se.at}`);

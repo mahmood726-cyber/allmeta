@@ -117,6 +117,9 @@
     doi:10.1016/j.jclinepi.2019.03.012. Verified vs the <code>fragility</code> R package in
     <code>fragility/tests/test_frag_ma_parity.py</code> and <code>hub/shared/tests/unit/fragility-r-validation.test.mjs</code>
     (228 analyses run through <code>frag.ma</code> itself, significant and non-significant).
+    There are two path exceptions: <code>tiny 2</code> with OR and RD (two identical rows <code>1,2,1,2</code>).
+    FI and FQ agree, but floating-point near-ties change the study order; full path equality is not claimed for these cases.
+    Each search is limited to 100,000 changes; reaching that computation limit leaves FI and FQ undetermined, not proven impossible.
   </footer>
   <script>
     var EXAMPLE = [
@@ -215,7 +218,9 @@
           return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
         }).join("");
       } else {
-        modsEl.innerHTML = "<li>(none — result is not significant or cannot be flipped)</li>";
+        modsEl.innerHTML = r.status === "computation-limit"
+          ? "<li>(no completed path — computation limit reached)</li>"
+          : "<li>(none — result is not significant or cannot be flipped)</li>";
       }
     }
 
