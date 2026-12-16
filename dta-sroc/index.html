@@ -350,9 +350,10 @@
       el.value = s[k]; } }
 
     const COUNT_FIELDS = ['TP', 'FP', 'FN', 'TN'];
+    const NUMERIC_TOKEN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseCount(value) {
       const token = String(value == null ? '' : value).trim();
-      if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(token)) return NaN;
+      if (!NUMERIC_TOKEN.test(token)) return NaN;
       const count = Number(token);
       return Number.isSafeInteger(count) && count >= 0 ? count : NaN;
     }
@@ -407,7 +408,7 @@
         // Labels may contain commas, so a thousands separator ("1,200") or an extra column moves the
         // leading counts into the label. That cannot be told apart from a label such as "Smith, 2010",
         // so the reading is kept and the row is named in a note.
-        if (offset > 1 && /^[+-]?\d+(\.\d+)?$/.test(parts[offset - 1])) numericTail.push({ line: i + 1, label, read: parts.slice(offset).join(', ') });
+        if (offset > 1 && NUMERIC_TOKEN.test(parts[offset - 1])) numericTail.push({ line: i + 1, label, read: parts.slice(offset).join(', ') });
         if (!byLabel.has(label)) byLabel.set(label, []);
         byLabel.get(label).push(i + 1);
       }
