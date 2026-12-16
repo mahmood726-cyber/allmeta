@@ -167,11 +167,17 @@
 
   // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, with λ < 1e-10 → 0
   // (matches robumeta's eigenval thresholding for rank-deficient leverage blocks).
-  function invSqrtSym(A) {
+  function invSqrtSym(A, requireHierAdjustment) {
     var rEigen = global.AlmRVEEigen;
     if (!rEigen && typeof require === "function") rEigen = require("./rve-eigen.js");
     if (!rEigen) throw new Error("RVE: LAPACK eigen dependency unavailable");
     var n = A.length, eig = rEigen(A), V = eig.vectors;
+    // HIER's matrix has variance-squared units. The absolute robumeta cutoff
+    // can discard genuine positive directions at small scales; even partial
+    // truncation can erase residual information. Refuse that inference.
+    if (requireHierAdjustment && eig.values.some(function (l) { return !Number.isFinite(l) || l < 1e-10; })) {
+      throw new Error("RVE: HIER CR2 adjustment is not estimable at the absolute eigenvalue cutoff (1e-10); inference is unavailable");
+    }
     var d = eig.values.map(function (l) { return l < 1e-10 ? 0 : 1 / Math.sqrt(l); });
     var out = zeros(n, n);
     for (var i = 0; i < n; i++)
@@ -610,7 +616,8 @@
   // robumeta's two moment equations (A1, B1, C1, A2, B2, C2 below), each truncated at 0.
   // Final weights 1/(v + tau2 + omega2) (not constant within a cluster). CR2 adjustment
   // A_j = E_j^(1/2) [E_j^(1/2) (I - X_j Q X_j' W_j) E_j^(3/2)]^(-1/2) E_j^(1/2), E_j = W_j^-1,
-  // eigenvalues < 1e-10 zeroed, and Satterthwaite df, exactly as robumeta (small = TRUE).
+  // Uses robumeta's absolute 1e-10 eigenvalue cutoff, but refuses HIER inference
+  // if any adjustment direction would be discarded or Satterthwaite df is undefined.
   // Input rows and return shape as fitCORR; opts.method "CR2" (default) | "CR1".
   // Returns also tau2, omega2 (rho is null).
   function fitHIER(rows, opts) {
@@ -726,7 +733,7 @@
         }
         // R's eigen() takes the symmetric LAPACK path when isSymmetric(); use the upper triangle.
         for (a = 0; a < kj2; a++) for (b = 0; b < a; b++) inside[a][b] = inside[b][a];
-        var Ih = invSqrtSym(inside);
+        var Ih = invSqrtSym(inside, true);
         var Aj = Ih.map(function (row, a) { return row.map(function (x, b) { return Math.sqrt(Ej[a]) * x * Math.sqrt(Ej[b]); }); });
         Alist.push(Aj);
         // g_j = X_j' W_j A_j e_j
@@ -759,7 +766,11 @@
           var dv = 0; for (var gD = 0; gD < k; gD++) dv += vList[jA][gD] * vList[jB][gD];
           sumSq += dv * dv; if (jA === jB) traceB += dv;
         }
-        dfArr.push(sumSq > 0 ? (traceB * traceB) / sumSq : Math.max(1, m - p));
+        var dfHier = (traceB * traceB) / sumSq;
+        if (!(sumSq > 0) || !Number.isFinite(sumSq) || !Number.isFinite(dfHier) || !(dfHier > 0)) {
+          throw new Error("RVE: HIER Satterthwaite degrees of freedom are not estimable at numerical precision; inference is unavailable");
+        }
+        dfArr.push(dfHier);
       }
     }
     var se2 = []; for (i5 = 0; i5 < p; i5++) se2.push(Math.sqrt(Math.max(0, cov[i5][i5])));
