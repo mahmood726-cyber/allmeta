@@ -88,7 +88,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device. Pooled QTEs, τ², I² and the Wald test reproduce R (metafor rma DL + the same Wald test) on 31 archived cases; the largest observed relative difference is approximately 4.31e-13 (rand2 Wald p): <code>hub/shared/tests/unit/quantile-ma-r-validation.R</code>. A quantile entry or data row that cannot be read is refused by name; an estimate or SE written NA (or left blank) omits that study at that quantile, as metafor does.</p>
+  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device. Pooled QTEs, τ², I² and the Wald test reproduce R (metafor rma DL + the same Wald test) on 31 archived cases; the largest observed relative difference is approximately 4.31e-13 (rand2 Wald p): <code>hub/shared/tests/unit/quantile-ma-r-validation.R</code>. A quantile entry or data row that cannot be read is refused by name; every nonmissing estimate must be finite and every nonmissing SE must be finite and above 0, even when its companion is missing. After validation, NA (or blank) in either cell omits that study at that quantile.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -132,10 +132,10 @@
         var est = [], se = [], missing = function (v) { return v === "" || /^na$/i.test(v); };
         for (var j = 0; j < nQ; j++) {
           var e = c[1 + 2 * j], s = c[2 + 2 * j];
-          // NA or blank in either cell omits this study at this quantile, as metafor drops a row with NA yi or vi.
-          if (missing(e) || missing(s)) { est.push(null); se.push(null); continue; }
-          var badTok = num(e) == null ? e : (num(s) == null || num(s) <= 0) ? s : null;
+          var badTok = !missing(e) && num(e) == null ? e : !missing(s) && (num(s) == null || num(s) <= 0) ? s : null;
           if (badTok != null) throw new Error("Line " + (i + 1) + ' ("' + c[0] + '"), quantile ' + (j + 1) + ': "' + badTok + '" is not a finite estimate with an SE above 0 (write NA for a missing value).');
+          // Validate populated cells before omitting an incomplete pair, as metafor drops a row with NA yi or vi.
+          if (missing(e) || missing(s)) { est.push(null); se.push(null); continue; }
           est.push(num(e)); se.push(num(s));
         }
         out.push({ label: c[0], est: est, se: se });
