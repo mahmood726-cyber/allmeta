@@ -439,6 +439,8 @@
 
   // Fagan nomogram: post-test probabilities from a pre-test probability + LR± (exact Bayes).
   function fagan(lrPos, lrNeg, preProb) {
+    // Normalize accepted numeric strings before validation and strict boundary checks.
+    lrPos = Number(lrPos); lrNeg = Number(lrNeg); preProb = Number(preProb);
     // Probability form, post = pre*LR / (pre*LR + 1 - pre): exact at pre-test 0 and 1
     // when defined. LR Infinity at pre 0 and LR 0 at pre 1 are undefined (NaN).
     if (!(preProb >= 0 && preProb <= 1)) throw new DTAError("pre-test probability must be between 0 and 1");
