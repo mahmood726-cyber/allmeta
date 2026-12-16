@@ -584,13 +584,18 @@
       render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled, fixed: tauEst === 'FE' });
 
       // One decimal of a percentage cannot show a proportion below 0.05% or above 99.95%: say so and give the
-      // pooled values to three significant figures (the table keeps its format; exports hold full precision).
+      // pooled values with enough digits to resolve their distance from the boundary.
+      // The table keeps its format; exports hold full precision.
       var hidden1 = function (v) { return (v > 0 && v < 0.0005) || (v < 1 && v > 0.9995); };
       if (kw && (hidden1(poolP) || hidden1(poolLo) || hidden1(poolHi))) {
-        var sig3 = function (v) { return (100 * v).toPrecision(3) + '%'; };
+        var precisePct = function (v) {
+          // Near 100%, retain three significant figures of the gap to 100%, not of 100 itself.
+          var digits = v > 0.9995 && v < 1 ? 2 - Math.floor(Math.log10(100 * (1 - v))) : null;
+          return (digits === null ? (100 * v).toPrecision(3) : (100 * v).toFixed(Math.min(20, digits))) + '%';
+        };
         kw.textContent = (kw.style.display === 'none' ? '' : kw.textContent + ' ') +
-          'Some values are too small (or too close to 100%) for the one decimal shown in the table: pooled ' + sig3(poolP) +
-          ' (95% CI ' + sig3(poolLo) + ' to ' + sig3(poolHi) + '). The JSON and CSV exports hold full precision.';
+          'Some values are too small (or too close to 100%) for the one decimal shown in the table: pooled ' + precisePct(poolP) +
+          ' (95% CI ' + precisePct(poolLo) + ' to ' + precisePct(poolHi) + '). The JSON and CSV exports hold full precision.';
         kw.style.display = 'block';
       }
 
@@ -638,8 +643,8 @@
     function drawForest(rows, pooled) {
       var svg = document.getElementById('forest');
       // Label column: 160 px fits about 23 characters at 11 px. Longer labels widen the column (up to 48
-      // characters shown, the rest elided with the full label in a <title>), so a label is never cut off at
-      // the left edge of the picture.
+      // characters shown, the rest elided with the full label in a <title>). This character-count heuristic
+      // can still clip unusually wide labels at the left edge.
       var LABEL_FIT = 23, LABEL_MAX = 48;
       var longest = rows.reduce(function (m, r) { return Math.max(m, String(r.label).length); }, 0);
       var padL = longest <= LABEL_FIT ? 160 : Math.ceil(20 + 6.4 * Math.min(longest, LABEL_MAX));
@@ -716,7 +721,10 @@
           if (r.hi > hiP) svgParts.push(arrow(xR, y, 1));
         }
         var sz = 3 + Math.min(r.rel / 4, 7);
-        if (inside(r.p)) svgParts.push('<rect x="' + (X(r.p) - sz) + '" y="' + (y - sz) + '" width="' + (sz * 2) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        if (inside(r.p)) {
+          var squareL = Math.max(xL, X(r.p) - sz), squareR = Math.min(xR, X(r.p) + sz);
+          svgParts.push('<rect x="' + squareL + '" y="' + (y - sz) + '" width="' + (squareR - squareL) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        }
         svgParts.push(offscale(r.p, y));
       });
 
@@ -847,11 +855,11 @@
       return { headers: [], rows: [], warnings: ['CSV rejected: ' + problem + '.'], rejected: problem, text: text };
     }
     function loadUpload(result) {
-      if (!result.rejected) { window.__almLoad(result.rows); return; }
-      document.getElementById('src').value = result.text;
-      refuseNumericRange();
-      document.getElementById('analysis-status').hidden = true;
-      document.getElementById('res-body').innerHTML = '<tr><td colspan="5">CSV rejected: ' + esc(result.rejected) + '. No analysis was run.</td></tr>';
+      // The CSV widget already displays the rejection reason. Refusing an import must not replace
+      // the current analysis or add an Undo point for a change that never happened.
+      if (result.rejected) return;
+      window.alm.resetUndo.snapshot();
+      window.__almLoad(result.rows);
     }
 
     // ---- module init ----
@@ -864,7 +872,6 @@
         { name: 'label',  required: false, type: 'string', example: 'Study A' },
       ],
       onParse: function (result) {
-        window.alm.resetUndo.snapshot();
         loadUpload(result);
       },
       parse: parseUpload,
