@@ -135,6 +135,13 @@ test('Clear confirmation describes the available Undo action', async t => {
   assert.match(text, /Undo/);
 });
 
+test('the Undo wording stays page-local: the shared module keeps its text for other pages', async () => {
+  // gosh and cumulative-subgroup load hub/shared/reset-undo.js, and their frozen replay
+  // manifests pin page text, so the shared default must not change.
+  const shared = await readFile(new URL('hub/shared/reset-undo.js', root), 'utf8');
+  assert.match(shared, /Clear all data\? This cannot be undone\./);
+});
+
 test('README states the actual matrix, parser limitation, Undo and tolerance coverage', async () => {
   const doc = await readFile(new URL('proportion-ma/README.md', root), 'utf8');
   const matrix = spec.slice(spec.indexOf('const R_PRITZ = ['), spec.indexOf('const errorsOf'));
