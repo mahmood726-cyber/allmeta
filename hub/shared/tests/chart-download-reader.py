@@ -24,6 +24,9 @@ def raster(data, expected_format):
 
 
 def compare(payload):
+    # The SVG export must also match the independently captured live chart.
+    if "svg" in payload:
+        compare({"format": "png", "reference": payload["reference"], "data": payload["svg"]})
     data = base64.b64decode(payload["data"], validate=True)
     reference = raster(base64.b64decode(payload["reference"], validate=True), "PNG")
     if payload["format"] == "pdf":
@@ -50,7 +53,7 @@ def compare(payload):
     diff = ImageChops.difference(actual, reference)
     error = max(ImageStat.Stat(diff, mask).mean)
     if error > 12:
-        raise ValueError(f"chart content differs from SVG (ink-pixel error {error:.3f} > 12)")
+        raise ValueError(f"chart content differs from displayed chart (ink-pixel error {error:.3f} > 12)")
 
 
 if __name__ == "__main__":

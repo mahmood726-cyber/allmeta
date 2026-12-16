@@ -23,7 +23,19 @@ async function runChart(mutation) {
     const url = new URL(route.request().url());
     const path = resolve(root, '.' + decodeURIComponent(url.pathname));
     if (url.origin !== origin || !path.startsWith(root + sep)) return route.abort();
-    try { await route.fulfill({ body: readFileSync(path), contentType: mime[extname(path)] || 'application/octet-stream' }); }
+    try {
+      let body = readFileSync(path);
+      if (mutation?.content && path.endsWith(`${sep}chart-export-auto.js`)) {
+        const source = body.toString('utf8');
+        const anchor = 'var prep = prepareSvg(el);';
+        assert.equal(source.split(anchor).length, 2, 'export mutation anchor must be unique');
+        const corrupt = mutation.content === 'missing-edges'
+          ? "prep.svg.querySelectorAll('line').forEach(node => node.remove());"
+          : "prep.svg.querySelectorAll('line[stroke-width]').forEach(node => { node.setAttribute('x1', '120'); node.setAttribute('x2', '120'); }); prep.svg.querySelectorAll('rect:not([y=\"10\"])').forEach(node => node.setAttribute('x', '116.5'));";
+        body = Buffer.from(source.replace(anchor, `${anchor}\nif (el.id === '${mutation.id}' && ('${mutation.format}' === 'all' || fmt === '${mutation.format}')) { const before = el.outerHTML; ${corrupt} window.__chartMutations = (window.__chartMutations || 0) + 1; if (el.outerHTML !== before) throw new Error('mutation changed displayed chart'); }`));
+      }
+      await route.fulfill({ body, contentType: mime[extname(path)] || 'application/octet-stream' });
+    }
     catch { await route.fulfill({ status: 404, body: '' }); }
   });
   const page = await context.newPage();
@@ -58,7 +70,20 @@ async function runChart(mutation) {
     const chart = cases.find(c => c.name.startsWith('chart downloads:'));
     assert.ok(chart, 'chart download E2E case must exist');
     await chart.fn({ page });
-  } finally { await context.close(); }
+  } finally {
+    try {
+      if (mutation?.content) assert.ok(await page.evaluate(() => window.__chartMutations > 0), 'export corruption must execute');
+    } finally { await context.close(); }
+  }
+}
+
+for (const [content, id] of [['missing-edges', 'plus-graph'], ['collapsed-estimates', 'ns-plot']]) {
+  for (const format of ['all', 'svg', 'png', 'jpg', 'pdf']) {
+    test(`the chart E2E rejects ${content} in ${format} with the displayed chart intact`, { timeout: 120_000 }, async () => {
+      await assert.rejects(runChart({ content, id, format }), /chart download/i,
+        `the E2E accepted ${content} in ${format}`);
+    });
+  }
 }
 
 test('the chart E2E accepts genuine downloads', { timeout: 120_000 }, () => runChart());
