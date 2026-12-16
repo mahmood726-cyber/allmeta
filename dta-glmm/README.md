@@ -58,3 +58,19 @@ likelihood-ratio tests of the variance components.
 
 Series plan: the sibling pages dta-sroc and hsroc are in P03, which is already submitted, so this
 page fits no open bundle; it is flagged for a decision (flagship paper or a follow-up DTA paper).
+
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
+## When to use
+
+- **Category:** Diagnostic Test Accuracy
+- **Data shape:** standalone (no `ma-studies` bus integration).
+- **Purpose:** Exact binomial-normal GLMM for sensitivity and specificity (Chu and Cole; lme4 glmer).
+
+## Reproducibility
+
+- The R script and the saved R results this page is checked against are in `validate/`; the tests that compare the page with them are listed above.
+- **Download R script** on the page writes an R script that fits the same model to the data currently entered.
+- This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
+
+<!-- ALM-AUTO-README-END -->
