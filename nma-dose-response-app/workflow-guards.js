@@ -27,7 +27,7 @@
     if (el.hidden !== !on) el.hidden = !on;
   }
   function panelOf(id) { var el = $(id); return el ? el.closest('.panel') : null; }
-  function notice(id, cls, host) {
+  function notice(id, cls, host, first) {
     var el = id ? $(id) : null;
     if (el || !host) return el;
     el = document.createElement('div');
@@ -37,7 +37,8 @@
     el.style.cssText = 'display:none;margin:10px 0 0;padding:8px 12px;border-radius:8px;border:1px solid #ffb703;' +
       'background:rgba(255,183,3,0.12);font-size:13px;line-height:1.45;';
     el.hidden = true;
-    host.appendChild(el);             // at the end of the section, after everything already there
+    if (first) host.insertBefore(el, host.firstChild);
+    else host.appendChild(el);
     return el;
   }
 
@@ -85,10 +86,13 @@
     var input = $('csvInput');
     var a = notice('wf-stale-data', 'wf-notice wf-stale', panelOf('csvInput'));
     var b = notice('wf-stale-results', 'wf-notice wf-stale', panelOf('summaryBody'));
+    var chart = $('chartTabs');
+    var c = notice('wf-stale-charts', 'wf-notice wf-stale', chart && chart.parentNode, true);
+    var d = notice('wf-stale-side-results', 'wf-notice wf-stale', $('resultsBody'), true);
     var stale = !!input && analysedText != null && summaryRows() > 0 && norm(input.value) !== norm(analysedText);
     var text = stale ? 'The data box has changed since these results were computed. Every table, chart and export on ' +
       'this page still shows the previous data. Press "Parse CSV" with valid data to update them.' : '';
-    [a, b].forEach(function (el) { if (el) { setText(el, text); show(el, stale); } });
+    [a, b, c, d].forEach(function (el) { if (el) { setText(el, text); show(el, stale); } });
   }
   function noteStatus() {
     var st = $('status'), input = $('csvInput');
@@ -122,18 +126,25 @@
     setText($('resultI2'), has && i2 ? i2.textContent : dash);
     setText($('resultI2CI'), has ? '95% CI: not computed in this panel' : '95% CI: ' + dash);
     setText($('resultTau2'), has && t2 ? t2.textContent : dash);
-    var sel = $('tau2Method'), re = $('randomEffectsToggle');
-    var label = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/\s*\(recommended\)\s*/, '').trim() : '';
-    setText($('resultTau2Method'), !has ? 'Method: ' + dash : (re && re.checked ? 'Method: ' + label : 'Not estimated (fixed-effect model)'));
+    var stats = Array.isArray(s.lastStats) ? s.lastStats : [];
+    var methodNames = { reml: 'REML', dl: 'DerSimonian-Laird', pm: 'Paule-Mandel', sj: 'Sidik-Jonkman',
+      moment: 'Moment', pm_fixed_residuals: 'Paule-Mandel (fixed residuals)' };
+    var methods = [];
+    stats.forEach(function (row) {
+      var method = methodNames[row.tau2Estimator] || row.tau2Estimator || 'Not reported';
+      if (methods.indexOf(method) < 0) methods.push(method);
+    });
+    var methodLabel = (methods.length > 1 ? 'Methods: ' : 'Method: ') + (methods.join('; ') || 'Not reported');
+    setText($('resultTau2Method'), !has ? 'Method: ' + dash : (s.randomEffects ? methodLabel : 'Not estimated (fixed-effect model)'));
     setText($('resultEgger'), has ? 'Not computed' : dash);
     setText($('resultEggerP'), has ? 'This panel runs no publication-bias test; see the Bias tab.' : "Egger's p: " + dash);
     var best = '', bestVal = NaN, col = columnIndex('Target');
     if (has && col >= 0) {
       var higher = $('higherBetterToggle') ? $('higherBetterToggle').checked : true;
-      Array.prototype.forEach.call($('summaryBody').querySelectorAll('tr'), function (tr) {
-        var v = Number((tr.children[col] || {}).textContent);
-        if (!isFinite(v)) return;
-        if (!best || (higher ? v > bestVal : v < bestVal)) { best = tr.children[0].textContent.trim(); bestVal = v; }
+      stats.forEach(function (row) {
+        var v = row.target;
+        if (!Number.isFinite(v)) return;
+        if (!best || (higher ? v > bestVal : v < bestVal)) { best = row.treatment; bestVal = v; }
       });
     }
     setText($('resultBestTreatment'), best || dash);
@@ -144,7 +155,7 @@
         if (tr.children[0].textContent.trim() === best) bestCell = tr.children[col].textContent.trim();
       });
       setText($('resultSUCRA'), ($('higherBetterToggle') && !$('higherBetterToggle').checked ? 'Lowest' : 'Highest') + ' target effect ' + bestCell +
-        ' at dose ' + dose + (s.reference ? ' relative to ' + s.reference : '') + '. Not a probability; run the bootstrap for SUCRA.');
+        ' at dose ' + dose + (s.relativeMode && s.reference ? ' relative to ' + s.reference : ' (absolute effect)') + '. Not a probability; run the bootstrap for SUCRA.');
     } else {
       setText($('resultSUCRA'), 'SUCRA: ' + dash);
     }

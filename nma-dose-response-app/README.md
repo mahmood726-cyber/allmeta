@@ -206,6 +206,17 @@ npm install
 npm test
 ```
 
+The browser workflow suite in `hub/shared/tests/nma-dose-response-app-e2e.spec.mjs`
+checks selected exported CSV/JSON/LaTeX values against the page, parses DOCX ZIP/XML and
+compares its report table, opens each chart before decoding its PNG, and checks
+PRISMA template content. It does not audit Word rendering or PRISMA compliance. The offline Node
+regressions in `tests/workflow-guards.test.mjs` exercise the Results panel and stale
+warnings and confirm that corrupt DOCX, PNG and PRISMA downloads are rejected.
+They require an installed Playwright Chromium browser and Python 3 (standard library
+only); run `node --test nma-dose-response-app/tests/workflow-guards.test.mjs` from
+the repository root, with `NODE_PATH` pointing to the installed Playwright modules
+if they are outside the normal module search path.
+
 ### Building
 ```bash
 npm run build
