@@ -248,8 +248,8 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       function X(x) { return padL + (W - padL - padR) * (x - xMin) / (xMax - xMin || 1); }
       function Y(y) { return padT + (H - padT - padB) * (1 - (y - yMin) / (yMax - yMin || 1)); }
       var colors = ["#2c5e8a", "#a67b15", "#7a3aa6", "#1f7a44", "#b04444"];
-      // More than five series: the colours repeat, so each further round gets its own dash pattern (line and
-      // legend swatch); two curves never share both colour and dash.
+      // Colours repeat every five series. After the preset dashes, lengthen the second dash for each
+      // further round instead of cycling; the curve and legend swatch use the same colour/dash pair.
       var dashes = ["", "7 3", "2 3", "9 3 2 3", "1 4", "12 4"];
       var single = predictions.length === 1;
       // zero line
@@ -282,7 +282,8 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       var legend = [];
       for (var k = 1; k <= series.length; k++) {
         var col = colors[(k - 1) % colors.length], sk = series[k - 1];
-        var dash = dashes[Math.floor((k - 1) / colors.length) % dashes.length];
+        var round = Math.floor((k - 1) / colors.length);
+        var dash = round < dashes.length ? dashes[round] : "2 2 " + (3 * (round - dashes.length + 1)) + " 2";
         var dashAttr = dash ? '" stroke-dasharray="' + dash : '';
         var pts = predictions.map(function (p) { return { x: p.x, e: sk.get(p) }; });
         if (single) {
@@ -414,13 +415,10 @@ S10, A, B, -0.32, 0.10, 70</textarea>
           '<div class="card"><span class="k">Studies not estimable (excluded)</span><span class="v">' + conv.excluded.length + '</span></div>' : '') +
         (umie && fit.noSlope.length ? '<div class="card" style="grid-column:1/-1">' + esc("No slope (fewer than 2 contrasts, as netmetareg max.ia = FALSE): " + fit.noSlope.join("; ")) + '</div>' : '');
       // Predictions beyond the covariate values of the analysed rows are extrapolations: say so.
-      var obsX = rows.filter(function (r) { return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0 && isFinite(r.covariate) && r.trtA !== r.trtB; })
-        .map(function (r) { return r.covariate; });
-      var xLo = Math.min.apply(null, obsX), xHi = Math.max.apply(null, obsX);
+      var xLo = fit.covariateObserved.min, xHi = fit.covariateObserved.max;
       var outside = fit.predictions.filter(function (q) { return q.x < xLo || q.x > xHi; }).map(function (q) { return q.x; });
       // The export's xRange is the range of the PREDICTION values (engine field, kept as is); a reader took it for
       // the covariate range of the data, which the screen reports separately. Both are now named in the export.
-      fit.covariateObserved = { min: xLo, max: xHi };
       fit.xRangeMeaning = "xRange is the range of the prediction covariate values; covariateObserved is the covariate range of the analysed rows";
       if (outside.length) {
         document.getElementById("summary").innerHTML += '<div class="card" style="grid-column:1/-1">' +

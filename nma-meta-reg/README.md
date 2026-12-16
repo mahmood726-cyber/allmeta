@@ -2,6 +2,12 @@
 
 Treatment × covariate interaction model.
 
+The JSON export's `covariateObserved` range and the extrapolation warning use only rows retained by the
+fitted model, including its study-baseline selection. `xRange` describes the prediction values instead.
+Prediction curves and legend swatches share colour/dash combinations that do not cycle after 30 series;
+regression coverage includes a synthetic nine-treatment UMIE fit with 36 comparisons. Distinct style
+combinations do not guarantee that overlapping curves in a dense plot are visually separable.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma-meta-reg/
