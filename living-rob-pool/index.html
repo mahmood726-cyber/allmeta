@@ -98,9 +98,10 @@
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
-      // Skip the header line if it contains "yi" + "vi" + "rob".
+      // Find the header after any leading blank or comment lines.
       var startIdx = 0;
-      if (lines[0] && /yi.*vi.*rob/i.test(lines[0])) startIdx = 1;
+      while (startIdx < lines.length && (!lines[startIdx].trim() || lines[startIdx].trim().startsWith("#"))) startIdx++;
+      if (lines[startIdx] && /yi.*vi.*rob/i.test(lines[startIdx])) startIdx++;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
