@@ -624,6 +624,12 @@ test('saved draft: Restore brings the main-panel inputs back and refits them', a
   const comp = await rows(page, 'comp-body');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('alm-autosave:component-nma') || '')).toContain('drug | sham');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('alm-autosave:component-nma') || '')).toContain('0.8');
+  // The draft is written on a timer. A draft written between typing the data and choosing sham still
+  // holds the automatic "control", so wait for the one that holds the choice before reloading.
+  await expect.poll(() => page.evaluate(() => {
+    const draft = JSON.parse(localStorage.getItem('alm-autosave:component-nma') || 'null');
+    return draft && draft.values ? draft.values.inactive : null;
+  })).toBe('sham');
   await page.reload();
   await expect(page.locator('#alm-export-mount [data-action="json"]')).toBeVisible();
   await expect(page.locator('#intervention-heading')).toHaveText('Implied intervention effects vs control');
