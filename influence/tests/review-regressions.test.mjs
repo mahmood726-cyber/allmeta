@@ -111,6 +111,35 @@ for (const panel of ['infest', 'radre']) {
   }
 }
 
+test('retained-study reruns preserve imported labels and numeric inputs', async () => withPage(async page => {
+  const csv = 'study,yi,vi\n"Smith,",0.25,0.0064\n"""Jones""",0.18,0.01\nKhan,0.4,0.0225\nExclude,0.9,0.01';
+  await page.locator('#alm-csv-mount input[type=file]').setInputFiles({
+    name: 'retained-labels.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
+  });
+  await page.locator('#body td.study').filter({ hasText: /^Exclude$/ }).waitFor();
+  const labels = ['Smith,', '"Jones"', 'Khan'];
+  assert.deepEqual(await page.locator('#body td.study').allTextContents(), [...labels, 'Exclude']);
+  const retained = await page.evaluate(() => window.__almValidatorStudies().slice(0, 3));
+  await page.locator('#body input.excl').nth(3).check();
+  await page.locator('#btn-excl-apply').click();
+  assert.deepEqual(await page.locator('#body td.study').allTextContents(), labels);
+  assert.deepEqual(await page.evaluate(() => window.__almValidatorStudies()), retained);
+  assert.equal(await page.locator('#input-warn').isVisible(), false);
+  await page.locator('#btn-run').click();
+  assert.deepEqual(await page.evaluate(() => window.__almValidatorStudies()), retained);
+}));
+
+test('shared-bus loading preserves commas and quotes in study labels', async () => withPage(async page => {
+  const studies = [
+    { label: 'Smith,', est: 0.25, se: 0.08 },
+    { label: '"Jones"', est: 0.18, se: 0.1 },
+    { label: 'Khan', est: 0.4, se: 0.15 },
+  ];
+  assert.equal(await page.evaluate(rows => window.MaStudies.write(rows), studies), true);
+  await page.locator('#btn-bus-load').click();
+  assert.deepEqual(await page.evaluate(() => window.__almValidatorStudies()), studies);
+}));
+
 for (const label of ['Smith,', 'Smith,,', 'North,site "A",']) {
   test(`CSV upload preserves the decoded label ${JSON.stringify(label)} through reruns`, async () => withPage(async page => {
     const csv = `study,yi,vi\n"${label.replace(/"/g, '""')}",0.25,0.0064\nJones,0.18,0.01\nKhan,0.4,0.0225`;
