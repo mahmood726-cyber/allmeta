@@ -251,7 +251,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       // Colours repeat every five series. After the preset dashes, lengthen the second dash for each
       // further round instead of cycling; the curve and legend swatch use the same colour/dash pair.
       var dashes = ["", "7 3", "2 3", "9 3 2 3", "1 4", "12 4"];
-      var single = predictions.length === 1;
+      var single = xMin === xMax;
       // zero line
       svg.insertAdjacentHTML("beforeend",
         '<line x1="' + X(xMin) + '" x2="' + X(xMax) + '" y1="' + Y(0) + '" y2="' + Y(0) +
@@ -287,9 +287,11 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         var dashAttr = dash ? '" stroke-dasharray="' + dash : '';
         var pts = predictions.map(function (p) { return { x: p.x, e: sk.get(p) }; });
         if (single) {
-          // One prediction value has no line to draw: show the estimate as a marker with its interval, the
-          // series spread a little around the tick so they do not hide each other.
-          var cx = X(pts[0].x) + 20 + (k - 1) * 14;
+          // One distinct prediction value has no line to draw. Spread markers within the plot width,
+          // retaining the usual spacing for small networks and room for the final marker's radius.
+          var startX = padL + 20;
+          var step = Math.min(14, (W - padR - 4 - startX) / Math.max(1, series.length - 1));
+          var cx = startX + (k - 1) * step;
           svg.insertAdjacentHTML("beforeend",
             '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y(pts[0].e.ci_lo) + '" y2="' + Y(pts[0].e.ci_hi) + '" stroke="' + col + dashAttr + '" stroke-width="2"/>' +
             '<circle cx="' + cx + '" cy="' + Y(pts[0].e.estimate) + '" r="4" fill="' + col + '"/>');
