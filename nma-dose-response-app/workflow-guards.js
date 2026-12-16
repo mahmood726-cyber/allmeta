@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var FRESH = /^(Sample loaded\.|Parsed \d+ rows\.|Loaded .+\.)$/;
+  var analysedData = null;      // rawData is replaced on acceptance, not when model options change
   var analysedText = null;      // the content of the data box when the results on screen were computed
   var qualityBase = null;       // the data-quality message as app.js last wrote it
   var timer = null;
@@ -89,14 +89,18 @@
     var chart = $('chartTabs');
     var c = notice('wf-stale-charts', 'wf-notice wf-stale', chart && chart.parentNode, true);
     var d = notice('wf-stale-side-results', 'wf-notice wf-stale', $('resultsBody'), true);
-    var stale = !!input && analysedText != null && summaryRows() > 0 && norm(input.value) !== norm(analysedText);
+    var stale = !!input && analysedText != null && norm(input.value) !== norm(analysedText);
     var text = stale ? 'The data box has changed since these results were computed. Every table, chart and export on ' +
       'this page still shows the previous data. Press "Parse CSV" with valid data to update them.' : '';
     [a, b, c, d].forEach(function (el) { if (el) { setText(el, text); show(el, stale); } });
   }
-  function noteStatus() {
-    var st = $('status'), input = $('csvInput');
-    if (st && input && FRESH.test(st.textContent.trim())) analysedText = input.value;
+  function noteData() {
+    var s = state(), input = $('csvInput');
+    if (!s || !input || s.rawData === analysedData) return;
+    analysedData = s.rawData;
+    // Acceptance can produce no fitted curves and no success status (Run Analysis).
+    // A refused parse that clears rawData also clears the corresponding outputs.
+    analysedText = Array.isArray(analysedData) && analysedData.length ? input.value : null;
   }
 
   // ---- 3. nothing to export --------------------------------------------------------------------------
@@ -168,11 +172,8 @@
   function schedule() { if (timer == null) timer = setTimeout(refresh, 30); }
 
   function start() {
-    var mo = new MutationObserver(function (records) {
-      for (var i = 0; i < records.length; i++) {
-        var t = records[i].target;
-        if (t && (t.id === 'status' || (t.parentNode && t.parentNode.id === 'status'))) noteStatus();
-      }
+    var mo = new MutationObserver(function () {
+      noteData();
       schedule();
     });
     ['status', 'summaryBody', 'qualityWarnings', 'diagTau2', 'diagI2'].forEach(function (id) {
@@ -182,7 +183,7 @@
     document.addEventListener('input', schedule, true);
     document.addEventListener('change', schedule, true);
     document.addEventListener('click', schedule, false);
-    noteStatus();
+    noteData();
     refresh();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
