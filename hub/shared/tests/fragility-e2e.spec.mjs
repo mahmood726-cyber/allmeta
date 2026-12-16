@@ -11,8 +11,10 @@
 //              confidence limit furthest, and stops at the first change that removes significance), with
 //              every pooled fit made by metafor::rma.uni(measure, method, test, level, add, to, drop00, tau2);
 //   exhaustive a brute-force search over every combination of m toward-null single-event changes, m = 1, 2, ...,
-//              again fitted by rma.uni: the true minimum number of changes. It was run on the small data sets
-//              (k = 2 and k = 3); there the greedy count equals the minimum.
+//              again fitted by rma.uni: the minimum number of toward-null changes. It was run on the small data sets
+//              (k = 2 and k = 3); there the greedy count equals that minimum. Changes away from the null can
+//              remove significance sooner by raising heterogeneity (k = 2 OR/RR: study B treatment 5 -> 1, four
+//              changes); the published rule, and this page, count toward-null changes only.
 // It is a reimplementation of the published rule, not the fragility package itself: agreement shows the page
 // and an independent metafor-based search agree, FI by FI and step by step.
 import { test, expect } from '@playwright/test';
@@ -79,11 +81,15 @@ test('built-in example: pooled estimate, prediction interval, FI, FQ and the pat
   await expect(row(page, 'Pooled RR (DL)')).toHaveText('0.440 (95% CI 0.300–0.646)');
   await expect(row(page, 'Fragility index')).toHaveText('16');
   await expect(row(page, 'Fragility quotient')).toHaveText('0.01661');
+  //   exp(b -/+ qt(.975, 4) * sqrt(tau2 + se^2)) = 0.255996, 0.757113
+  await expect(row(page, '95% prediction interval')).toHaveText('0.256–0.757');
   expect(await path(page)).toEqual([['Row 3 · Study C · treatment arm · +1 event', 15], ['Row 3 · Study C · control arm · −1 event', 1]]);
-  // RD: est=-0.090902 [-0.130606, -0.051197] FI=21 (16 single-event changes over all five studies, then study 4 control -1 x6)
+  // RD: est=-0.090902 [-0.130606, -0.051197] FI=21 (15 single-event changes over all five studies, then study 4 control -1 x6)
   await page.locator('#measure').selectOption('RD');
   await page.locator('#btn-run').click();
   await expect(row(page, 'Pooled RD (DL)')).toHaveText('-0.091 (95% CI -0.131–-0.051)');
+  //   b -/+ qt(.975, 4) * sqrt(tau2 + se^2) = -0.147147, -0.034657
+  await expect(row(page, '95% prediction interval')).toHaveText('-0.147–-0.035');
   await expect(row(page, 'Fragility index')).toHaveText('21');
   const p = await path(page);
   expect(p.slice(0, 2)).toEqual([['Row 4 · Study D · treatment arm · +1 event', 1], ['Row 2 · Study B · treatment arm · +1 event', 2]]);
@@ -100,7 +106,7 @@ test('direction of effect: with the arms swapped the estimate inverts and the ch
   expect(await path(page)).toEqual([['Row 3 · Study C · control arm · +1 event', 14], ['Row 3 · Study C · treatment arm · −1 event', 2], ['Row 3 · Study C · control arm · +1 event', 1]]);
 });
 
-test('two studies: FI equals the exhaustive minimum for OR, RR and RD', async ({ page }) => {
+test('two studies: FI equals the exhaustive toward-null minimum for OR, RR and RD', async ({ page }) => {
   await open(page);
   // R greedy / exhaustive on e1=c(8,5), n1=c(100,90), e0=c(18,14), n0=c(100,95):
   //   OR est=0.372346 [0.188537, 0.735354] FI=5 (minimum 5)   RR est=0.416720 [0.225806, 0.769046] FI=5 (minimum 5)
@@ -465,7 +471,7 @@ test('trajectory panel: one step per change, ending where significance is lost; 
   await expect(page.locator('#b3-plot svg circle')).toHaveCount(5 * 2 * 2);
 });
 
-test('changing the data, the measure or loading the example clears every panel and disables every export', async ({ page }) => {
+test('changing the data, the measure: clears every panel and disables every export; the example recomputes the main result and keeps the main export enabled', async ({ page }) => {
   await open(page);
   for (const t of ['Optional fragility sensitivity analysis', 'Optional interval and data handling sensitivity', 'Optional modification trajectory and heterogeneity']) await panel(page, t).locator('summary').click();
   const runAll = async () => {
