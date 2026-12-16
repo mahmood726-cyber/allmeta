@@ -1430,7 +1430,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="advanced-pb">
                         <span class="nav-icon">🎭</span>
-                        Copas/RoBMA
+                        Publication bias (simplified)
                     </a>
                     <a href="#" class="nav-item" data-section="fabrication">
                         <span class="nav-icon">🔍</span>
@@ -3941,6 +3941,7 @@
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Summary Statistics</h4>
+                            <p id="dta-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                             <div id="dta-summary" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px;">
                                 <div style="text-align: center; padding: 16px; background: #f8fafc; border-radius: 8px;">
                                     <div style="font-size: 24px; font-weight: bold; color: var(--primary);" id="dta-sensitivity">-</div>
@@ -3969,7 +3970,7 @@
                 <!-- Advanced Publication Bias Section -->
                 <section id="section-advanced-pb" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Advanced Publication Bias (Copas, RoBMA, Andrews-Kasy)</h2>
+                        <h2>Publication Bias Sensitivity (simplified methods)</h2>
                         <div>
                             <button class="btn btn-primary" id="btn-run-advanced-pb">Run Analysis</button>
                         </div>
@@ -3981,10 +3982,10 @@
                                 <div class="info-item">
                                     <label>Primary Method</label>
                                     <select id="pb-method" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Primary Method">
-                                        <option value="copas">Copas Selection Model</option>
-                                        <option value="robma">RoBMA (Robust Bayesian MA)</option>
-                                        <option value="andrews-kasy">Andrews-Kasy</option>
-                                        <option value="mathur-vanderweele">Mathur-VanderWeele E-value</option>
+                                        <option value="copas">Selection-weighted mean (simplified, Copas-style)</option>
+                                        <option value="robma">Model-averaged estimate, BIC weights (simplified, RoBMA-style)</option>
+                                        <option value="andrews-kasy">P-value bin reweighting (simplified, Andrews-Kasy-style)</option>
+                                        <option value="mathur-vanderweele">E-value for the pooled estimate (no bias adjustment)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
@@ -4007,6 +4008,7 @@
                                         <div style="font-size: 24px; font-weight: bold;" id="pb-adjusted">-</div>
                                     </div>
                                 </div>
+                                <p id="pb-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                                 <div id="pb-detailed-results" style="margin-top: 16px;"></div>
                             </div>
                         </div>
@@ -4157,7 +4159,7 @@
                                         <option value="ivw">Inverse Variance Weighted (IVW)</option>
                                         <option value="mr-egger">MR-Egger</option>
                                         <option value="weighted-median">Weighted Median</option>
-                                        <option value="mr-presso">MR-PRESSO</option>
+                                        <option value="mr-presso">Outlier-removed IVW (simplified, MR-PRESSO-style)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
@@ -4178,6 +4180,7 @@
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Results</h4>
+                            <p id="mr-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                             <div id="mr-results" style="margin-top: 12px;">
                                 <table style="width: 100%; border-collapse: collapse;">
                                     <thead>
@@ -4346,7 +4349,7 @@
                                 <div class="info-item">
                                     <label>Context</label>
                                     <select id="threshold-context" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Context">
-                                        <option value="nma">NMA Treatment Ranking</option>
+                                        <option value="nma">NMA ranking: distance to the best treatment (simplified)</option>
                                         <option value="cea">Cost-Effectiveness Decision</option>
                                     </select>
                                 </div>
@@ -4367,6 +4370,7 @@
 
                         <div class="card">
                             <h4>Threshold Analysis Results</h4>
+                            <p id="threshold-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
                             <div id="threshold-results" style="margin-top: 12px;">
                                 <table style="width: 100%; border-collapse: collapse;">
                                     <thead>
@@ -4515,6 +4519,7 @@
     <script src="src/ui/outputFormat.js"></script>
     <script src="src/ui/app.js"></script>
     <script src="src/ui/advancedSynthesis.js"></script>
+    <script src="src/ui/methodLabels.js"></script>
     <script src="src/ui/advancedUI.js"></script>
     <script src="src/ui/synthesisPlots.js"></script>
     <script src="src/ui/beginnerMode.js"></script>

@@ -189,6 +189,16 @@ class AdvancedFeaturesUI {
             advPbBtn.addEventListener('click', () => this.runAdvancedPubBias());
         }
 
+        // Notes for the methods that are simplified versions of a published method
+        [['pb-method', 'pb-method-note', 'pb:'], ['mr-method', 'mr-method-note', 'mr:'], ['threshold-context', 'threshold-method-note', 'threshold:']]
+            .forEach(([selectId, noteId, prefix]) => {
+                const select = document.getElementById(selectId);
+                if (!select) return;
+                const refresh = () => this.showMethodNote(noteId, prefix + select.value);
+                select.addEventListener('change', refresh);
+                refresh();
+            });
+
         // Fabrication Detection
         const fabBtn = document.getElementById('btn-run-fabrication');
         if (fabBtn) {
@@ -2045,6 +2055,7 @@ class AdvancedFeaturesUI {
             } else {
                 results = engine.bivariate(data);
             }
+            this.showMethodNote('dta-method-note', model === 'bivariate' && data.length < 4 ? 'dta:bivariate-small' : null);
 
             if (model === 'network-dta') {
                 const top = (results.rankings || [])[0];
@@ -2102,6 +2113,7 @@ class AdvancedFeaturesUI {
 
             const data = maData.map(study => ({ effect: study.yi, se: study.sei }));
             const method = document.getElementById('pb-method')?.value || 'copas';
+            this.showMethodNote('pb-method-note', `pb:${method}`);
             const cutoffsRaw = String(document.getElementById('pb-cutoffs')?.value || '0.05,0.10');
             const cutoffs = cutoffsRaw.split(',').map(v => this.parseNumber(v.trim(), NaN)).filter(Number.isFinite);
 
@@ -2120,9 +2132,9 @@ class AdvancedFeaturesUI {
                 chartValues = (results.modelWeights || []).map(weight => weight.weight);
                 chartLabel = 'Posterior Model Weight';
                 details = `
-                    <p><strong>P(H1):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
-                    <p><strong>P(Publication Bias):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
-                    <p><strong>BF(effect):</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
+                    <p><strong>Model weight for an effect (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
+                    <p><strong>Model weight for publication bias (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
+                    <p><strong>Weight ratio, effect vs none:</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
                 `;
             } else if (method === 'andrews-kasy') {
                 results = engine.andrewsKasy(data, { cutoffs: cutoffs.length > 0 ? cutoffs : [0.05, 0.10] });
@@ -2132,7 +2144,7 @@ class AdvancedFeaturesUI {
                 chartLabel = 'Relative Publication Weight';
                 details = `
                     <p><strong>Adjusted SE:</strong> ${this.formatNum(results.adjustedSE, 4)}</p>
-                    <p><strong>Robust CI:</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
+                    <p><strong>Widened interval (1.5 times the usual width):</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
                 `;
             } else if (method === 'mathur-vanderweele') {
                 results = engine.mathurVanderWeele(data);
@@ -2332,7 +2344,7 @@ class AdvancedFeaturesUI {
                 const result = engine.mrPresso(data, { nDistributions: 500 });
                 slope = result.correctedEstimate?.estimate || 0;
                 outputRows.push({
-                    method: 'MR-PRESSO (corrected)',
+                    method: this.methodLabel('mr:mr-presso', 'Outlier-removed IVW (simplified, MR-PRESSO-style)'),
                     estimate: result.correctedEstimate?.estimate,
                     ci: result.correctedEstimate?.ci95,
                     pValue: result.correctedEstimate?.pValue
@@ -2548,7 +2560,8 @@ class AdvancedFeaturesUI {
                         </tr>
                     `;
                 }).join('');
-                this.app.showToast('NMA threshold analysis completed', 'success');
+                this.showMethodNote('threshold-method-note', 'threshold:nma');
+                this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
             }
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
@@ -2611,6 +2624,22 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`Federated MA failed: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * Show (or clear) the note that says what a simplified method computes.
+     * Wording lives in src/ui/methodLabels.js.
+     */
+    showMethodNote(noteId, key) {
+        const labels = typeof HTAMethodLabels !== 'undefined' ? HTAMethodLabels : null;
+        const el = document.getElementById(noteId);
+        if (!labels || !el) return false;
+        return labels.render(el, key);
+    }
+
+    methodLabel(key, fallback) {
+        const entry = typeof HTAMethodLabels !== 'undefined' ? HTAMethodLabels.get(key) : null;
+        return entry ? (entry.rowLabel || entry.label) : fallback;
     }
 
     showUnavailableMethod(methodName) {
