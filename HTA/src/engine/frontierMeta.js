@@ -5107,7 +5107,8 @@ class PartitionedSurvival {
             costs = { preProg: 5000, postProg: 3000 }
         } = options;
 
-        const nCycles = Math.ceil(timeHorizon / cycleLength);
+        // the allowance stops rounding (a monthly cycle entered as 0.0833333333333333) adding a cycle past the horizon
+        const nCycles = Math.ceil(timeHorizon / cycleLength - 1e-9);
         const results = [];
 
         for (let t = 0; t < nCycles; t++) {
@@ -5115,10 +5116,12 @@ class PartitionedSurvival {
             const timeNext = (t + 1) * cycleLength;
 
             // State occupancy from survival curves
-            const pfsMid = (pfsCurve(time) + pfsCurve(timeNext)) / 2;
-            const osMid = (osCurve(time) + osCurve(timeNext)) / 2;
-
-            // Ensure OS >= PFS (biological constraint)
+            // Half-cycle correction = the trapezoid rule: state membership over a cycle is
+            // the average of its start and end. Without it, membership at the cycle start.
+            // (Before, the trapezoid was always used AND the first and last cycles were then
+            // halved again, which under-counted life-years.)
+            const pfsMid = halfCycleCorrection ? (pfsCurve(time) + pfsCurve(timeNext)) / 2 : pfsCurve(time);
+            const osMid = halfCycleCorrection ? (osCurve(time) + osCurve(timeNext)) / 2 : osCurve(time);
             const osAdjusted = Math.max(osMid, pfsMid);
 
             // State membership
@@ -5150,12 +5153,10 @@ class PartitionedSurvival {
         }
 
         // Apply half-cycle correction if requested
-        let finalResults = results;
-        if (halfCycleCorrection) {
-            finalResults = this.applyHalfCycleCorrection(results);
-        }
+        const finalResults = halfCycleCorrection
+            ? results.map(r => ({ ...r, halfCycleCorrected: true }))
+            : results;
 
-        // Totals
         const totals = {
             lyPreProg: finalResults.reduce((s, r) => s + r.lyPreProg, 0),
             lyPostProg: finalResults.reduce((s, r) => s + r.lyPostProg, 0),
@@ -5249,9 +5250,14 @@ class SurvivalModelAveraging {
         };
 
         // Averaged hazard
+        // Hazard of the averaged survival curve: the density of the mixture over its
+        // survival, sum(w S h) / sum(w S). (A plain weighted mean of the hazards is not
+        // the hazard of the averaged curve.)
         const averagedHazard = (t) => {
-            return survivalModels.reduce((sum, model, i) =>
-                sum + weights[i] * model.hazardFunction(t), 0);
+            const num = survivalModels.reduce((sum, model, i) =>
+                sum + weights[i] * model.survivalFunction(t) * model.hazardFunction(t), 0);
+            const den = averagedSurvival(t);
+            return den > 0 ? num / den : NaN;
         };
 
         return {
