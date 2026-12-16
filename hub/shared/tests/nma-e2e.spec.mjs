@@ -335,17 +335,18 @@ test('a treatment name containing a vertical bar is analysed and drawn', async (
   await expect(page.locator('#svg-host svg line')).toHaveCount(2);
 });
 
-// Corners of a text element's box in SVG user units (works for rotated labels too).
+// Corners of each label's box and the frame of the picture, both in screen pixels (getBoundingClientRect). Screen
+// rectangles are compared, not SVG matrices: Firefox and Chromium disagree on getCTM() of the outermost <svg>, which
+// made an earlier version of this check report a label 23 px below the picture in Firefox only.
 const LABEL_GEOMETRY = () => {
-  const svg = document.querySelector('#svg-host svg'), vb = svg.viewBox.baseVal;
+  const svg = document.querySelector('#svg-host svg'), f = svg.getBoundingClientRect();
   const circles = [...svg.querySelectorAll('circle')];
   const labels = circles.map((c) => {
-    const t = c.nextElementSibling, b = t.getBBox(), m = t.getCTM().inverse().multiply(svg.getCTM()).inverse();
-    const pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(m); return [q.x, q.y]; };
-    return { name: t.textContent, fill: t.getAttribute('fill'), width: b.width, r: +c.getAttribute('r'),
-      box: [pt(b.x, b.y), pt(b.x + b.width, b.y), pt(b.x + b.width, b.y + b.height), pt(b.x, b.y + b.height)] };
+    const t = c.nextElementSibling, b = t.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    return { name: t.textContent, fill: t.getAttribute('fill'), width: b.width, r: cr.width / 2,
+      box: [[b.left, b.top], [b.right, b.top], [b.right, b.bottom], [b.left, b.bottom]] };
   });
-  return { vb: [vb.x, vb.y, vb.width, vb.height], labels };
+  return { vb: [f.left, f.top, f.width, f.height], labels };
 };
 function overlap(a, b) { // separating-axis test for two convex quadrilaterals
   for (const poly of [a, b]) for (let i = 0; i < 4; i++) {
