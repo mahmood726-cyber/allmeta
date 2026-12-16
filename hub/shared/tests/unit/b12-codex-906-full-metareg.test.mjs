@@ -41,6 +41,14 @@ const demo = {
 // Synthetic regression fixture checks positive R2 and the zero residual-tau2 boundary.
 const explained = { yi: [-1, -.6, -.1, .4, .8, 1.2], vi: [.02, .1, .03, .2, .04, .07], x: [1, 2, 3, 4, 5, 6] };
 const cases = { demo, explained };
+// Synthetic CSV from review #906: both arms have N=100 in every study.
+const constantStudies = [[10, 20], [15, 25], [30, 35], [40, 20], [50, 40], [60, 30]]
+  .map(([events_t, events_c]) => ({ events_t, events_c, n_t: 100, n_c: 100 }));
+const constant = {
+  yi: constantStudies.map(s => Math.log(s.events_t * (s.n_c - s.events_c) / ((s.n_t - s.events_t) * s.events_c))),
+  vi: constantStudies.map(s => 1 / s.events_t + 1 / (s.n_t - s.events_t) + 1 / s.events_c + 1 / (s.n_c - s.events_c)),
+  x: constantStudies.map(s => s.n_t + s.n_c),
+};
 const scratch = path.join(REPO, '.codex-scratch');
 fs.mkdirSync(scratch, { recursive: true });
 const rVector = values => `c(${values.join(',')})`;
@@ -88,6 +96,31 @@ function matches(actual, expected) {
   }
 }
 for (const build of BUILDS) {
+  test(`Full Analysis refuses constant sample sizes: ${build}`, () => {
+    const c = page(build);
+    c.AppState.results = { ...constant, studies: constantStudies, tau2: c.estimateTau2_DL(constant.yi, constant.vi).tau2 };
+    let result;
+    if (c.runFullAnalysis) {
+      c.runFullAnalysis();
+      assert.equal(c.AppState.results.fullAnalysisComplete, true);
+      result = c.AppState.results.metareg;
+    } else {
+      result = c.metaRegression(constant.yi, constant.vi, constant.x, 'Sample Size', 'DL');
+    }
+    assert.equal(result.available, false, JSON.stringify(result));
+    assert.match(result.warning, /Covariate must vary between studies/);
+    assert.equal(result.covariate, 'Sample Size');
+    for (const key of keys) assert.equal(result[key], undefined, `${key} must not be reported`);
+  });
+  test(`Full Analysis refuses constant moderators after filtering: ${build}`, () => {
+    const c = page(build);
+    const result = c.metaRegression([0, ...constant.yi], [1, ...constant.vi],
+      [NaN, ...constant.x], 'Filtered moderator', 'DL');
+    assert.equal(result.available, false, JSON.stringify(result));
+    assert.match(result.warning, /Covariate must vary between studies/);
+    assert.equal(result.covariate, 'Filtered moderator');
+    for (const key of keys) assert.equal(result[key], undefined, `${key} must not be reported`);
+  });
   test(`Full Analysis BCG sample-size regression vs metafor: ${build}`, () => {
     const c = page(build);
     c.AppState.results = { ...demo, studies, tau2: c.estimateTau2_DL(demo.yi, demo.vi).tau2 };
