@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { finiteMaximum } from './finite-maximum.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../..');
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
@@ -34,7 +35,7 @@ function run(c) {
   return T.run({ studies, rows, treatments: c.treatments, target, higherIsBetter: c.higher });
 }
 const fits = REF.cases.map((c) => ({ c, r: run(c) }));
-const worst = (fn) => { let mx = 0, at = ''; for (const { c, r } of fits) for (const v of fn(c, r)) if (!(v <= mx)) { mx = v; at = c.id; } return { mx, at }; };
+const worst = (fn) => finiteMaximum(fits.flatMap(({ c, r }) => fn(c, r).map(v => [v, c.id])));
 
 test('reference: page example, two real networks, 40 simulated; the page fits every one', () => {
   assert.equal(REF.cases.length, 46);
