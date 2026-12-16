@@ -31,6 +31,42 @@ async function openContext(t) {
 }
 
 for (const destination of ['reload', 'fresh browser context']) {
+  for (const measure of ['OR', 'RR', 'RD']) {
+    test(`Undo to empty ${measure} stays empty after ${destination}`, async t => {
+      const context = await openContext(t);
+      const page = await context.newPage();
+      await page.goto(`${origin}/mh-peto/index.html`);
+      await page.locator('#measure').selectOption(measure);
+      await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+      await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+      assert.equal(await page.locator('#src').inputValue(), '');
+
+      await page.locator('#src').fill(input);
+      await page.locator('#btn-run').click();
+      assert.equal(await page.locator('#per-body tr').count(), 3);
+      assert.equal(await page.locator('#pooled-body tr').count(), measure === 'OR' ? 2 : 1);
+      const populatedUrl = page.url();
+
+      await page.getByRole('button', { name: 'Undo', exact: true }).click();
+      assert.equal(await page.locator('#src').inputValue(), '');
+      assert.equal(await page.locator('#pooled-body tr').count(), 0);
+      const emptyUrl = page.url();
+
+      let reopened = page;
+      if (destination === 'reload') {
+        await page.reload();
+      } else {
+        reopened = await (await openContext(t)).newPage();
+        await reopened.goto(emptyUrl);
+      }
+      assert.equal(await reopened.locator('#src').inputValue(), '', 'undone studies must not return');
+      assert.equal(await reopened.locator('#measure').inputValue(), measure);
+      assert.equal(await reopened.locator('#per-body tr').count(), 0);
+      assert.equal(await reopened.locator('#pooled-body tr').count(), 0);
+      assert.notEqual(emptyUrl, populatedUrl, 'Undo must replace the populated share state');
+    });
+  }
+
   test(`Clear all stays empty after ${destination}`, async t => {
     const context = await openContext(t);
     const page = await context.newPage();
