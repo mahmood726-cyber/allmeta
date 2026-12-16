@@ -3445,6 +3445,28 @@ class EditorialStandards {
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
         const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
 
+        // The shared core (shared/ma-core.js, checked against metafor) supplies the
+        // iterative and moment estimators. The local versions below are kept only
+        // as a fallback when the core is not loaded: several of them are not the
+        // named estimator (REML does not converge to the REML solution, ML is
+        // REML times 0.95, EB / SJ / HS are unweighted moment formulas).
+        let core = typeof globalThis !== 'undefined' ? globalThis.AlmMaCore : null;
+        if (!core && typeof require === 'function') {
+            try { core = require('../../../shared/ma-core.js'); } catch (e) { core = null; }
+        }
+        if (core && typeof core.tau2REML === 'function') {
+            const est = (fn, reference) => ({ estimate: fn(effects, variances), reference });
+            return {
+                DL: est(core.tau2DL, 'DerSimonian & Laird (1986)'),
+                PM: est(core.tau2PM, 'Paule & Mandel (1982)'),
+                REML: est(core.tau2REML, 'REML'),
+                ML: est(core.tau2ML, 'ML'),
+                EB: est(core.tau2PM, 'Morris (1983)'), // the empirical Bayes estimator solves the same equation as Paule-Mandel
+                SJ: est(core.tau2SJ, 'Sidik & Jonkman (2005)'),
+                HS: est(core.tau2HS, 'Hunter & Schmidt (2004)')
+            };
+        }
+
         return {
             DL: {
                 estimate: Math.max(0, (Q - (k - 1)) / c),
