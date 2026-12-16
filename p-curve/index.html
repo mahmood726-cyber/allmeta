@@ -228,6 +228,8 @@
         <pre id="comb-rcall" tabindex="0" aria-label="R code for the combined p-values"></pre>
       </div>
     </section>
+    <!-- Albatross and Schweder-Spjotvoll plots of p-values: metap albatros(), schweder(). -->
+    <section id="alm-pplots" class="panel" style="grid-column:1/-1;min-width:0"></section>
   </main>
   <footer>
     <abbr data-gloss="p-curve">p-curve</abbr>: Simonsohn U, Nelson LD, Simmons JP. p-curve: a key to the file-drawer. <em>J Exp Psychol Gen</em> 2014;143:534-547. Simonsohn U, Simmons JP, Nelson LD. Better p-curves. <em>J Exp Psychol Gen</em> 2015;144:1146-1152. <strong>Methods:</strong> inputs are two-sided <em>p</em>-values; 0&nbsp;&lt;&nbsp;<em>p</em>&nbsp;&lt;&nbsp;.05 are used. Right skew is tested by <abbr data-gloss="Fisher">Fisher's method</abbr> on pp&nbsp;=&nbsp;<em>p</em>/.05 (the 2014 paper) and by <abbr data-gloss="Stouffer">Stouffer's method</abbr> <code>Z = &Sigma;&Phi;&#8315;&sup1;(pp)/&radic;k</code> on pp&nbsp;=&nbsp;20<em>p</em> (full) and 40<em>p</em> (half, <em>p</em>&lt;.025), as in the p-curve app 4.x. Flatness is the 33%-power test of the app 4.x: the non-centrality giving 1/3 two-sided power at &alpha;=.05 (normal for <em>z</em>; non-central <em>t</em> at the common df), pp33 conditional on <em>p</em>&lt;.05 (full) or <em>p</em>&lt;.025 (half), combined by Stouffer; a small flatness <em>p</em> means the curve is <em>flatter</em> than 33% power. pp-values are bounded to [2.2&times;10&#8315;&sup1;&#8310;, 1&minus;2.2&times;10&#8315;&sup1;&#8310;] as in the app 4.x. Binomial tests and the power estimate of the app 4.x are not computed. <abbr data-gloss="p-uniform">p-uniform</abbr>: van Assen MALM, van Aert RCM, Wicherts JM. <em>Psychol Methods</em> 2015;20:293-309 &mdash; computed as puniform 0.2.8 <code>puniform(yi = z, vi = 1, side = "right", method = "P")</code> with z = &Phi;&#8315;&sup1;(1 &minus; <em>p</em>/2) (estimate, Irwin-Hall 95% CI, test of no effect; &delta; in z-units). Normal, <em>t</em> and non-central <em>t</em> distributions are ports of the R nmath algorithms. (A legacy binomial pp&le;0.5 screen is retained in the exported JSON only, for schema back-compat, and is not shown.)
@@ -964,7 +966,8 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'p-curve' });
+      AlmAutosave.install({ appKey: 'p-curve', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (x) { return x + ':not(#alm-pplots *)'; }) });
     }
   });
 })();
@@ -974,5 +977,7 @@
 <script src="../shared/upper-tail.js"></script>
 <script src="combine-p.js"></script>
 <script src="combine-p-ui.js"></script>
+<script src="p-plots.js"></script>
+<script src="p-plots-ui.js"></script>
 </body>
 </html>
