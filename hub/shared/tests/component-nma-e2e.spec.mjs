@@ -634,13 +634,9 @@ test('saved draft: Restore brings the main-panel inputs back and refits them', a
   await fitButton(page).click();
   expect(await head(page, 'comp-head')).toEqual(['Component', 'Effect', 'SE', '80% CI']);
   await expect(page.locator('#het-summary')).toContainText('Common-effect model.');
-  // The restored selector cannot hold "sham" before the data is back; whatever it shows, heading and table agree.
-  const inactive = await page.locator('#inactive').inputValue();
-  if (inactive === 'sham') expect(await rows(page, 'comp-body')).toEqual(comp);
-  else {
-    await expect(page.locator('#intervention-heading')).toHaveText('Implied intervention effects vs no components');
-    await expect(page.locator('#inactive-note')).toBeVisible();
-  }
+  await expect(page.locator('#inactive')).toHaveValue('sham');
+  expect(await rows(page, 'comp-body')).toEqual(comp);
+  await expect(page.locator('#intervention-heading')).toHaveText('Implied intervention effects vs sham');
 });
 
 test('Load from bus: two-arm studies arrive as contrast rows and are fitted; multi-arm and empty buses are refused', async ({ page }) => {
