@@ -6,7 +6,7 @@
  *     Σ_c = σ²₃·1·1ᵀ + diag(σ²₂ + v_i),
  * i.e. a level-3 (between-cluster) variance σ²₃ shared by all rows in a cluster, plus a
  * level-2 (within-cluster, between-unit) variance σ²₂. μ is GLS; (σ²₂, σ²₃) by REML
- * (Nelder-Mead on √variance, kept ≥0). Each cluster block is inverted in closed form via
+ * (Nelder-Mead on √variance, with boundary checks and multiple starts). Each cluster block is inverted in closed form via
  * Sherman-Morrison (the σ²₃ term is rank-1), so it scales to large clusters.
  *
  * fit(rows) — rows: [{ cluster, y, v }, …]. Returns
@@ -89,6 +89,23 @@
     var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
     var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
     opt = _nelderMead(obj, opt.x, 0.01, 1000);
+    // A single interior start can miss a better boundary (even with one repeated
+    // cluster). Fit both axes explicitly, include the origin, then restart the
+    // unrestricted fit from each boundary to check competing interior basins.
+    var candidates = [{ x: [0, 0], f: obj([0, 0]) }], starts = [opt];
+    [0, 1].forEach(function (axis) {
+      var point = function (x) { var p = [0, 0]; p[axis] = x[0]; return p; };
+      var edge = _nelderMead(function (x) { return obj(point(x)); }, [Math.sqrt(t0)], Math.sqrt(t0) / 2, 1500);
+      var p = point(edge.x);
+      candidates.push({ x: p, f: edge.f });
+      starts.push(_nelderMead(obj, p, Math.sqrt(t0) / 2, 1500));
+    });
+    candidates = candidates.concat(starts);
+    opt = candidates[0];
+    candidates.forEach(function (candidate) {
+      // Prefer an exact zero boundary over roundoff-equivalent interior fits.
+      if (candidate.f < opt.f - 1e-12) opt = candidate;
+    });
     var s2w = opt.x[0] * opt.x[0], s2b = opt.x[1] * opt.x[1];
     var fin = _negLL(clusters, s2w, s2b);
     var se = Math.sqrt(1 / fin.infoMu);

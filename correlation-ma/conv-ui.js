@@ -10,12 +10,20 @@
   function fmt(x) { return typeof x === "number" && isFinite(x) ? x.toFixed(4) : "—"; }
   function list(msgs) { return msgs.length ? "<ul>" + msgs.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" : ""; }
   function setData(text) {
-    var box = $("f-data"); box.value = text;
+    var box = $("f-data"); if (box.disabled) return false;
+    box.value = text;
     box.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  function fileLocked() {
+    if (!$("f-data").disabled) return false;
+    $("alm-conv-filemsg").innerHTML = "<p>File not loaded while validation replay owns the studies. Please try again after validation finishes.</p>";
+    return true;
   }
   var SEP = { ",": "comma", ";": "semicolon", "\t": "tab" };
 
   function loadFile(name, text) {
+    if (fileLocked()) return;
     var note = $("alm-conv-filemsg");
     var p = C.parseTable(String(text).replace(/^﻿/, ""));
     var msgs = p.rejected.map(function (x) { return "Row " + x.row + " (" + x.text + "): " + x.reason + " — not loaded."; });
@@ -54,6 +62,7 @@
       "<p><button type='button' id='alm-conv-add'>Add converted rows to the studies</button> <span id='alm-conv-msg' role='status'></span></p>";
     $("alm-conv-file").addEventListener("change", function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
+      if (fileLocked()) { e.target.value = ""; return; }
       var rd = new FileReader();
       rd.onload = function () { loadFile(f.name, rd.result); e.target.value = ""; };
       rd.onerror = function () { $("alm-conv-filemsg").textContent = "Could not read " + f.name + "."; };
@@ -64,7 +73,10 @@
       var res = preview(), ok = res.filter(function (x) { return !x.error; }), bad = res.length - ok.length;
       if (!ok.length) { $("alm-conv-msg").textContent = "Nothing added: no line converted."; return; }
       var cur = $("f-data").value.replace(/\s+$/, "");
-      setData((cur ? cur + "\n" : "") + ok.map(function (x) { return x.line; }).join("\n"));
+      if (!setData((cur ? cur + "\n" : "") + ok.map(function (x) { return x.line; }).join("\n"))) {
+        $("alm-conv-msg").textContent = "Rows not added while validation replay owns the studies. Please try again after validation finishes.";
+        return;
+      }
       $("alm-conv-msg").textContent = "Added " + ok.length + " row" + (ok.length === 1 ? "" : "s") + " to the studies" + (bad ? "; " + bad + " line" + (bad === 1 ? " was" : "s were") + " not converted and left out." : ".");
     });
   }
