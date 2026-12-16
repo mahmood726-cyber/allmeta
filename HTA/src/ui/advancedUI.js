@@ -877,7 +877,7 @@ class AdvancedFeaturesUI {
         document.getElementById('calibration-progress').style.display = 'block';
 
         try {
-            this.calibrationEngine.onProgress = (iteration, maxIter, currentFit) => {
+            this.calibrationEngine.progressCallback = (iteration, maxIter, currentFit) => {
                 const pct = Math.round((iteration / maxIter) * 100);
                 const bar = document.getElementById('calibration-progress-bar');
                 const text = document.getElementById('calibration-progress-text');
@@ -885,10 +885,11 @@ class AdvancedFeaturesUI {
                 if (text) text.textContent = `${pct}% (fit: ${currentFit?.toFixed(4) || '-'})`;
             };
 
+            const inputs = this.toEngineCalibrationInputs(calibParams, targets);
             const results = await this.calibrationEngine.calibrate(
                 this.app.project,
-                calibParams,
-                targets,
+                inputs.params,
+                inputs.targets,
                 { method, maxIterations: maxIter }
             );
 
@@ -902,6 +903,44 @@ class AdvancedFeaturesUI {
             document.getElementById('calibration-progress').style.display = 'none';
             this.app.showToast(`Error: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * Translate the panel's rows into what CalibrationEngine.calibrate reads.
+     * The panel has no state or standard-error column, so:
+     *  - "State Proportion" takes the state from the target name (a state id or label);
+     *  - "Survival" is overall survival (1 - proportion dead) unless the name is a state;
+     *  - time is in years and is converted to a whole number of cycles;
+     *  - the standard error is the engine default, 10% of the observed value.
+     */
+    toEngineCalibrationInputs(calibParams, targets) {
+        const project = this.app.project;
+        const cycleLength = project.settings?.cycle_length || 1;
+        const states = project.states || {};
+        const findState = (name) => {
+            const key = String(name).trim().toLowerCase();
+            return Object.keys(states).find(id =>
+                id.toLowerCase() === key || String(states[id]?.label ?? '').toLowerCase() === key);
+        };
+        const params = calibParams.map(p => ({ id: String(p.name).trim(), lower: p.bounds[0], upper: p.bounds[1] }));
+        const engineTargets = targets.map(t => {
+            if (!Number.isFinite(t.time)) {
+                throw new Error(`Target "${t.name}": enter a time`);
+            }
+            const target = { id: t.name, observed: t.observed, weight: t.weight, time: Math.round(t.time / cycleLength) };
+            const state = findState(t.name);
+            if (t.type === 'state_proportion') {
+                if (!state) {
+                    throw new Error(`Target "${t.name}": name a model state (${Object.keys(states).join(', ')})`);
+                }
+                return { ...target, type: 'prevalence', state };
+            }
+            if (t.type === 'survival') {
+                return state ? { ...target, type: 'survival', state } : { ...target, type: 'cumulative_survival' };
+            }
+            return { ...target, type: t.type };
+        });
+        return { params, targets: engineTargets };
     }
 
     getCalibrationParameters() {
@@ -950,29 +989,29 @@ class AdvancedFeaturesUI {
 
         // Summary
         document.getElementById('calib-converged').textContent = results.converged ? 'Yes' : 'No';
-        document.getElementById('calib-iterations').textContent = results.iterations;
+        document.getElementById('calib-iterations').textContent = results.iterations ?? results.samples ?? results.totalEvaluations ?? '-';
         document.getElementById('calib-log-likelihood').textContent = results.logLikelihood?.toFixed(4) || '-';
 
         // Goodness of fit
         const gof = results.goodnessOfFit;
         if (gof) {
-            document.getElementById('calib-r2').textContent = gof.r2?.toFixed(4) || '-';
-            document.getElementById('calib-rmse').textContent = gof.rmse?.toFixed(4) || '-';
-            document.getElementById('calib-aic').textContent = gof.aic?.toFixed(2) || '-';
-            document.getElementById('calib-bic').textContent = gof.bic?.toFixed(2) || '-';
+            document.getElementById('calib-r2').textContent = (gof.rSquared ?? gof.r2)?.toFixed(4) || '-';
+            { const el = document.getElementById('calib-rmse'); if (el) el.textContent = gof.rmse?.toFixed(4) || '-'; }
+            { const el = document.getElementById('calib-aic'); if (el) el.textContent = gof.aic?.toFixed(2) || '-'; }
+            { const el = document.getElementById('calib-bic'); if (el) el.textContent = gof.bic?.toFixed(2) || '-'; }
         }
 
         // Calibrated parameters
         const paramBody = document.getElementById('calib-param-results-body');
         let paramHtml = '';
-        for (const [name, value] of Object.entries(results.calibratedParameters || {})) {
+        for (const [name, value] of Object.entries(results.parameters || results.calibratedParameters || {})) {
             const original = this.app.project.parameters[name]?.value || '-';
             paramHtml += `
                 <tr>
                     <td>${name}</td>
                     <td>${original}</td>
                     <td><strong>${value.toFixed(6)}</strong></td>
-                    <td>${results.uncertainty?.[name]?.se?.toFixed(6) || '-'}</td>
+                    <td>${(results.posteriorSDs?.[name] ?? results.uncertainty?.[name]?.se)?.toFixed(6) || '-'}</td>
                 </tr>
             `;
         }
@@ -986,7 +1025,7 @@ class AdvancedFeaturesUI {
             const pctDiff = (diff / target.observed * 100).toFixed(1);
             targetHtml += `
                 <tr>
-                    <td>${target.name}</td>
+                    <td>${target.name ?? target.id}</td>
                     <td>${target.observed.toFixed(4)}</td>
                     <td>${target.predicted.toFixed(4)}</td>
                     <td class="${Math.abs(diff) < 0.01 ? 'good-fit' : 'poor-fit'}">${pctDiff}%</td>
