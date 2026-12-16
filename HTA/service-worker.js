@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   '../shared/vendor/chart-4.4.1.umd.min.js',
   '../shared/vendor/d3-7.9.0.min.js',
   '../shared/ma-core.js',
+  '../shared/dta-bivariate.js',
   '../shared/upper-tail.js',
   './src/engine/metaMethods.js',
   './src/engine/nma.js',

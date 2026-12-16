@@ -3,6 +3,11 @@
 if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
     globalThis.AlmTail = require('../../../shared/upper-tail.js');
 }
+// Bivariate diagnostic accuracy model (shared/dta-bivariate.js, which reproduces mada::reitsma):
+// index.html loads it; under Node it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmDTABivariate && typeof require === 'function') {
+    try { globalThis.AlmDTABivariate = require('../../../shared/dta-bivariate.js'); } catch (e) { /* older bundle */ }
+}
 
 /**
  * HTA Artifact Standard v0.5 - Frontier Edition
@@ -656,6 +661,40 @@ class DTAMetaAnalysis {
             correlationStructure = 'unstructured'
         } = options;
 
+        // Reitsma bivariate model by REML (shared/dta-bivariate.js, as mada::reitsma).
+        // The unweighted moment calculation below is only the fallback for fewer
+        // than four studies or a fit that does not converge.
+        if (!options.momentsOnly && covariates.length === 0) {
+            const fit = this._reitsmaFit(data);
+            if (fit) {
+                const out = this.bivariate(data, { ...options, momentsOnly: true });
+                const covMu = fit.covMu, Psi = fit.Psi;
+                const within = (key) => data.reduce((sum, st) => {
+                    const c = fit.correctionApplied ? fit.correction : 0;
+                    return sum + (key === 'se' ? 1 / (st.tp + c) + 1 / (st.fn + c) : 1 / (st.tn + c) + 1 / (st.fp + c));
+                }, 0) / data.length;
+                out.estimator = 'REML (Reitsma bivariate model, as mada::reitsma)';
+                out.pooledEstimates = {
+                    sensitivity: { estimate: fit.sens, ci95: fit.sensCI },
+                    specificity: { estimate: fit.spec, ci95: fit.specCI },
+                    // correlation of the two pooled logits (sensitivity with specificity)
+                    correlation: -covMu[0][1] / Math.sqrt(covMu[0][0] * covMu[1][1])
+                };
+                out.betweenStudyVariance = { tau2_Se: Psi[0][0], tau2_Sp: Psi[1][1], covariance: -Psi[0][1] };
+                out.sroc = {
+                    parameters: fit.hsroc ? { ...fit.hsroc, slope: fit.srocSlope, intercept: fit.srocIntercept } : null,
+                    auc: fit.auc ? fit.auc.rg[0] : NaN,          // Rutter-Gatsonis SROC, FPR 0.01 to 0.99 (mada::AUC)
+                    partialAuc: fit.auc ? fit.auc.rg[1] : NaN,
+                    dor: fit.dor                                  // diagnostic odds ratio at the summary point
+                };
+                out.heterogeneity = {
+                    I2_Se: Psi[0][0] / (Psi[0][0] + within('se')) * 100,
+                    I2_Sp: Psi[1][1] / (Psi[1][1] + within('sp')) * 100
+                };
+                return out;
+            }
+        }
+
         // Extract logit-transformed Se and Sp
         const logitData = data.map(study => {
             const tp = study.tp, fp = study.fp, fn = study.fn, tn = study.tn;
@@ -743,6 +782,30 @@ class DTAMetaAnalysis {
             scaleParameter = true
         } = options;
 
+        // Without covariates the HSROC model is the bivariate model in another
+        // parameterisation (Harbord et al. 2007), so the same REML fit is used and
+        // converted (Rutter-Gatsonis parameters as mada reports them).
+        if (!options.momentsOnly && covariates.length === 0) {
+            const fit = this._reitsmaFit(data);
+            if (fit && fit.hsroc) {
+                const out = this.hsroc(data, { ...options, momentsOnly: true });
+                out.estimator = 'REML (Reitsma bivariate model converted to HSROC, as mada::reitsma)';
+                out.parameters = {
+                    Lambda: fit.hsroc.Lambda,
+                    Theta: fit.hsroc.Theta,
+                    beta: fit.hsroc.beta,
+                    sigma2_alpha: fit.hsroc.sigma2alpha,
+                    sigma2_theta: fit.hsroc.sigma2theta
+                };
+                out.summaryPoint = { sensitivity: fit.sens, specificity: fit.spec };
+                out.srocCurve = {
+                    equation: 'logit(Se) = Lambda * exp(-beta / 2) + exp(-beta) * logit(1 - Sp)',
+                    auc: fit.auc.rg[0]
+                };
+                return out;
+            }
+        }
+
         // Transform to HSROC parameterization
         const hsrocData = data.map(study => {
             const tp = study.tp, fp = study.fp, fn = study.fn, tn = study.tn;
@@ -800,6 +863,21 @@ class DTAMetaAnalysis {
             },
             nStudies: data.length
         };
+    }
+
+    _reitsmaFit(data) {
+        const core = typeof globalThis !== 'undefined' ? globalThis.AlmDTABivariate : null;
+        if (!core || !Array.isArray(data) || data.length < 4) return null;
+        try {
+            const rows = data.map(st => ({ tp: +st.tp, fp: +st.fp, fn: +st.fn, tn: +st.tn }));
+            const fit = core.fit(rows, { method: 'reml' });
+            if (!fit || fit.converged === false || !Number.isFinite(fit.sens) || !Number.isFinite(fit.spec)) return null;
+            // mada's default: 0.5 is added to every cell of every study when any cell is zero
+            fit.correctionApplied = rows.some(r => r.tp === 0 || r.fp === 0 || r.fn === 0 || r.tn === 0);
+            return fit;
+        } catch (e) {
+            return null;
+        }
     }
 
     /**
