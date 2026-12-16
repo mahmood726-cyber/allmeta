@@ -236,10 +236,10 @@
         if (header) continue;
         const label=parts.slice(0,-2).join(", ") || ("Study "+(studies.length+1));
         const row="Line "+(i+1)+" ("+(parts.length<3 ? parts[0] : label)+"): ";
-        // Tab-separated fields whose numbers use decimal commas ("A<TAB>-0,20<TAB>0,10") are certain evidence of a
+        // Tab-separated fields with either numeric field using a decimal comma ("A<TAB>-0,20<TAB>0,10") are certain evidence of a
         // decimal-comma locale. Splitting them at the commas read estimate 0, SE 10 and pooled it: refuse instead.
         const tabs=raw.split(/\s*\t\s*/);
-        if (tabs.length>=3 && decimalComma.test(tabs[tabs.length-2]) && decimalComma.test(tabs[tabs.length-1])) {
+        if (tabs.length>=3 && (decimalComma.test(tabs[tabs.length-2]) || decimalComma.test(tabs[tabs.length-1]))) {
           warnings.push("Line "+(i+1)+" ("+tabs.slice(0,-2).join(", ")+"): decimal commas are not accepted; write "+
             tabs[tabs.length-2].replace(",",".")+", "+tabs[tabs.length-1].replace(",",".")+" (decimal points)"); continue;
         }
@@ -478,6 +478,16 @@
       return t;
     }
 
+    function fmtTick(value, ticks) {
+      const step = ticks.length>1 ? Math.abs(ticks[1]-ticks[0]) : Math.abs(value)||1;
+      const decimals = Math.max(2, -Math.floor(Math.log10(step)));
+      if (decimals<=4) return fmt(value, decimals);
+      // Scientific notation keeps tiny scales compact; precision follows the tick spacing.
+      if (value===0) return "0";
+      const precision = Math.min(15, Math.max(2, Math.floor(Math.log10(Math.abs(value)))+decimals));
+      return value.toExponential(precision);
+    }
+
     // ---- Baujat plot ----
     function buildBaujat(studies, tau2, mu, sw) {
       // X_i = w_i * (y_i - mu)^2, contribution to Q
@@ -546,12 +556,12 @@
       const xTicks = niceTicks(xMin, xMax, 5);
       for (const t of xTicks) {
         parts.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        parts.push("<text x=\""+x(t)+"\" y=\""+(axisY+18)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        parts.push("<text x=\""+x(t)+"\" y=\""+(axisY+18)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#5c6470\">"+fmtTick(t,xTicks)+"</text>");
       }
       const yTicks = niceTicks(yMin, yMax, 5);
       for (const t of yTicks) {
         parts.push("<line x1=\""+L+"\" y1=\""+y(t)+"\" x2=\""+(L-4)+"\" y2=\""+y(t)+"\" stroke=\"#15181d\"/>");
-        parts.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+4)+"\" text-anchor=\"end\" font-size=\"13\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        parts.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+4)+"\" text-anchor=\"end\" font-size=\"13\" fill=\"#5c6470\">"+fmtTick(t,yTicks)+"</text>");
       }
       // Axis labels
       parts.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+42)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#15181d\">Squared Pearson residual (contribution to Q at the fitted τ²)</text>");
