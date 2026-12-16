@@ -80,3 +80,22 @@ test('browser: two-study ML panel warns and CSV contains two maxima', async t =>
   assert.equal(rows[2][rows[0].indexOf('lik_maxima')], '2');
   assert.match(await page.locator('#cme-r').textContent(), /for \(s in list\(c\(2, 1\.623288/);
 });
+
+test('browser: stationary ML boundary minimum produces no multiple-maxima warning', async t => {
+  const page = await open(t);
+  await page.locator('#f-data').fill('A,0,1\nB,6.75,2.8284271247461903');
+  await page.locator('#cme-panel > summary').click();
+  await page.locator('#cme-method').selectOption('ML');
+  await page.locator('#cme-run').click();
+  assert.doesNotMatch(await page.locator('#cme-message').innerText(), /two maxima/);
+  await page.evaluate(() => {
+    const original = URL.createObjectURL;
+    window.__csvBlobs = [];
+    URL.createObjectURL = blob => { window.__csvBlobs.push(blob); return original(blob); };
+  });
+  await page.locator('#cme-csv').click();
+  const csv = await page.evaluate(() => window.__csvBlobs.at(-1).text());
+  const rows = csv.trim().split('\r\n').map(row => JSON.parse('[' + row + ']'));
+  assert.equal(rows[2][rows[0].indexOf('lik_maxima')], '1');
+  assert.doesNotMatch(await page.locator('#cme-r').textContent(), /likelihood has two maxima|tau2.init/);
+});
