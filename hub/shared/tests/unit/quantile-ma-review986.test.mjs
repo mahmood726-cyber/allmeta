@@ -56,6 +56,37 @@ for (const token of ['1e309', '-1e309']) {
   }
 }
 
+for (const missing of ['NA', '']) {
+  for (const field of ['estimate', 'SE']) {
+    const tokens = field === 'estimate' ? ['1e309', '-1e309', 'oops'] : ['1e309', '-1e309', 'oops', '-1', '0'];
+    for (const token of tokens) {
+      test(`quantile-ma: invalid ${field} ${token} is refused beside missing ${JSON.stringify(missing)}`, () => {
+        const p = loadPage('quantile-ma/index.html', { shared });
+        p.fire('btn-example');
+        assert.ok(p.ctx.__lastQMA);
+        assert.match(p.el('plot').innerHTML, /<svg/);
+        p.el('f-quantiles').value = '0.25,0.75';
+        p.el('f-data').value = data(field === 'estimate' ? `${token},${missing}` : `${missing},${token}`);
+        p.fire('btn-run');
+        assert.equal(p.ctx.__lastQMA, null, 'a missing companion must not hide invalid input');
+        const out = text(p.el('result').innerHTML);
+        assert.match(out, /Line 1 \("A"\), quantile 1/);
+        assert.ok(out.includes(`"${token}"`));
+        assert.equal(p.el('plot').innerHTML, '');
+      });
+    }
+  }
+  test(`quantile-ma: missing SE ${JSON.stringify(missing)} still omits a valid negative estimate`, () => {
+    const p = loadPage('quantile-ma/index.html', { shared });
+    p.el('f-quantiles').value = '0.25,0.75';
+    p.el('f-data').value = data(`-5,${missing}`);
+    p.fire('btn-run');
+    assert.equal(p.ctx.__lastQMA.profile[0].est, 10);
+    assert.equal(p.ctx.__lastQMA.profile[0].k, 2);
+    assert.equal(p.ctx.__lastQMA.profile[1].k, 3);
+  });
+}
+
 test('quantile-ma: documented maximum relative difference covers every R comparison', () => {
   const ref = JSON.parse(readFileSync(new URL('./quantile-ma-r-validation.json', import.meta.url), 'utf8'));
   let max = 0;
