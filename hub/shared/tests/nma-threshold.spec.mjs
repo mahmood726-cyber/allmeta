@@ -1,0 +1,186 @@
+// nma "Threshold analysis" panel in a real browser: thresholds on the page against nmathresh
+// (threshold-reference.json), every example, stale results, refusals, CSV, R code, keyboard use,
+// and that the page's own analysis is left alone.
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const REF = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', 'nma', 'validate', 'threshold-reference.json'), 'utf8'));
+const SETS = Object.fromEntries(REF.sets.map(s => [s.name, s]));
+const open = async (page) => { await page.goto('/nma/index.html'); await page.waitForSelector('#alm-nmathresh #thr-run'); };
+const attr = (page, key) => page.locator(`#alm-nmathresh [data-key="${key}"]`).first().getAttribute('data-value');
+const num = (v) => (v === 'Infinity' ? Infinity : v === '-Infinity' ? -Infinity : Number(v));
+const rv = (x) => (x === 'Inf' ? Infinity : x === '-Inf' ? -Infinity : x);
+const close = (a, b, tol = 1e-8) => a === b || Math.abs(a - b) <= tol * Math.max(1e-9, Math.abs(b));
+const boxText = (s) => ['studlab; treat1; treat2; TE; seTE'].concat(s.study.map((st, i) => [st, s.t1[i], s.t2[i], s.te[i], s.se[i]].join('; '))).join('\n');
+const refTh = (set, tau2, pred) => REF.th.find(c => c.set === set && c.tau2 === tau2 && !c.error && pred(c.opts));
+async function checkAgainst(page, c, label) {
+  expect(await attr(page, 'kstar'), label).toBe(c.kstar.join('|'));
+  for (let i = 0; i < c.lo.length; i++) {
+    for (const [side, r, nw] of [['lo', rv(c.lo[i]), c.loNew[i]], ['hi', rv(c.hi[i]), c.hiNew[i]]]) {
+      const js = num(await attr(page, `p.${i}.${side}`));
+      if (Math.abs(r) > 1e8 && isFinite(r)) { expect(isFinite(js), `${label} #${i} ${side}`).toBe(false); continue; }   // rounding noise in R
+      expect(close(js, r), `${label} #${i} ${side}: page ${js}, R ${r}`).toBe(true);
+      expect(await attr(page, `p.${i}.${side}new`), `${label} #${i} ${side} new`).toBe(nw === 'NA' ? '' : nw.split(', ').join('|'));
+    }
+  }
+}
+
+test('default example (glucose-lowering drugs): thresholds equal nma_thresh', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await open(page);
+  await expect(page.locator('#thr-out')).toBeHidden();
+  await expect(page.locator('#thr-csv')).toBeDisabled();
+  await expect(page.locator('#thr-opt')).toHaveValue('min');
+  await page.fill('#thr-data', boxText(SETS.Senn2013));
+  await page.click('#thr-run');
+  const c = refTh('Senn2013', 0, o => !o.optMax && o.trtRank === 1 && o.mcid === 0 && !o.trtSub);
+  await expect(page.locator('#thr-table tbody tr')).toHaveCount(c.lo.length);
+  await checkAgainst(page, c, 'Senn2013');
+  await expect(page.locator('#thr-plot svg')).toHaveCount(1);
+  await expect(page.locator('#thr-plot svg circle, #thr-plot svg path')).toHaveCount(c.lo.length);
+  // treatment effects against netmeta
+  const nm = REF.nm.find(n => n.set === 'Senn2013');
+  await page.locator('#thr-out details').first().locator('summary').click();
+  for (let i = 0; i < nm.d.length; i++) expect(close(Number(await attr(page, 'd.' + (i + 1))), nm.d[i], 1e-9)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('other networks and options equal nma_thresh', async ({ page }) => {
+  await open(page);
+  const cases = [
+    ['smokingcessation', 0, o => o.optMax && o.trtRank === 1 && o.mcid === 0 && !o.trtSub, { opt: 'max' }],
+    ['smokingcessation', 0, o => o.optMax && o.trtRank === 2 && o.mcid === 0 && !o.trtSub, { opt: 'max', rank: 2 }],
+    ['Franchini2012', 0, o => !o.optMax && o.trtRank === 1 && o.mcid > 0 && o.mcidType === 'change' && !o.trtSub, { opt: 'min', mcidType: 'change' }],
+    ['Stowe2010', 0, o => !o.optMax && o.trtRank === 1 && o.mcid > 0 && o.mcidType === 'decision' && !o.trtSub, { opt: 'min', mcidType: 'decision' }],
+    ['Linde2015', 't', o => o.optMax && o.trtRank === 1 && o.mcid === 0 && !o.trtSub, { opt: 'max' }],
+  ];
+  for (const [set, tauSel, pred, ui] of cases) {
+    const tau2 = tauSel === 't' ? REF.nm.find(n => n.set === set).tau2 : 0;
+    const c = refTh(set, tau2, pred);
+    expect(c, set).toBeTruthy();
+    await page.fill('#thr-data', boxText(SETS[set]));
+    await page.selectOption('#thr-opt', ui.opt);
+    await page.fill('#thr-rank', String(ui.rank || 1));
+    await page.fill('#thr-tau2', String(tau2));
+    await page.fill('#thr-mcid', String(c.opts.mcid));
+    if (ui.mcidType) await page.selectOption('#thr-mcidtype', ui.mcidType);
+    await page.click('#thr-run');
+    await expect(page.locator('#thr-status')).toHaveText(`Thresholds for ${c.lo.length} study results.`);
+    await checkAgainst(page, c, set + ' ' + JSON.stringify(c.opts));
+  }
+});
+
+test('every example loads, sets the direction and computes', async ({ page }) => {
+  await open(page);
+  const names = await page.locator('#thr-example option').evaluateAll(os => os.map(o => o.value));
+  expect(names).toEqual(['Senn2013', 'smokingcessation', 'Dong2013']);
+  const dir = { Senn2013: 'min', smokingcessation: 'max', Dong2013: 'min' };
+  for (const n of names) {
+    await page.selectOption('#thr-example', n);
+    await expect(page.locator('#thr-opt')).toHaveValue(dir[n]);
+    await expect(page.locator('#thr-out')).toBeHidden();
+    await page.click('#thr-run');
+    const c = refTh(n, 0, o => o.optMax === (dir[n] === 'max') && o.trtRank === 1 && o.mcid === 0 && !o.trtSub);
+    expect(await attr(page, 'kstar'), n).toBe(c.kstar.join('|'));
+    await expect(page.locator('#thr-table tbody tr')).toHaveCount(c.lo.length);
+  }
+});
+
+test('results are cleared when an input changes', async ({ page }) => {
+  await open(page);
+  for (const change of [
+    () => page.selectOption('#thr-opt', 'max'), () => page.fill('#thr-rank', '2'), () => page.fill('#thr-tau2', '0.01'),
+    () => page.fill('#thr-mcid', '0.05'), () => page.selectOption('#thr-mcidtype', 'change'), () => page.locator('#thr-data').pressSequentially('\n')]) {
+    await page.selectOption('#thr-example', 'smokingcessation');
+    await page.fill('#thr-rank', '1'); await page.fill('#thr-tau2', '0'); await page.fill('#thr-mcid', '0');
+    await page.click('#thr-run');
+    await expect(page.locator('#thr-out')).toBeVisible();
+    await change();
+    await expect(page.locator('#thr-out')).toBeHidden();
+    await expect(page.locator('#thr-csv')).toBeDisabled();
+    await expect(page.locator('#thr-status')).toContainText('Inputs changed');
+    expect(await page.evaluate(() => window._almNmaThresh())).toBeNull();
+  }
+});
+
+test('bad lines and impossible requests are refused with a reason; nothing is calculated on partial data', async ({ page }) => {
+  await open(page);
+  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0,8, 0,25\n');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('1 line left out');
+  await expect(page.locator('#thr-notice')).toContainText('decimal commas');
+  await expect(page.locator('#thr-out')).toBeHidden();
+  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, D, C, 0.8, 0.25\n');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('not connected');
+  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns1, C, A, 0.8, 0.25\n');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('needs all 3 comparisons');
+  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
+  await page.fill('#thr-rank', '5');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('rank cannot be above');
+  await page.fill('#thr-rank', '2'); await page.fill('#thr-mcid', '0.1');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('only the best treatment');
+  await page.fill('#thr-rank', '1'); await page.fill('#thr-mcid', '0'); await page.fill('#thr-tau2', '-1');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('τ² must be 0 or above');
+  await page.fill('#thr-tau2', '0'); await page.fill('#thr-data', '');
+  await page.click('#thr-run');
+  await expect(page.locator('#thr-notice')).toContainText('No comparisons');
+  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
+  await page.locator('#thr-run').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#thr-status')).toHaveText('Thresholds for 2 study results.');
+  expect(await attr(page, 'kstar')).toBe('A');   // default direction of the first example: smallest effect is best
+});
+
+test('CSV and R code carry the analysis', async ({ page }) => {
+  await open(page);
+  await page.selectOption('#thr-example', 'smokingcessation');
+  await page.click('#thr-run');
+  const lo0 = await attr(page, 'p.0.lo');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#thr-csv')]);
+  expect(dl.suggestedFilename()).toBe('nma-thresholds.csv');
+  const csv = fs.readFileSync(await dl.path(), 'utf8').split('\n');
+  expect(csv[0].startsWith('study,treatment,baseline,effect,se')).toBe(true);
+  expect(csv[1].split(',')[7]).toBe(lo0 === '-Infinity' ? '-Inf' : lo0);
+  await page.locator('#thr-out details').nth(1).locator('summary').click();
+  const code = await page.locator('#thr-rcode').textContent();
+  expect(code).toContain('library(nmathresh)');
+  expect(code).toContain('nma_thresh(mean.dk = d, lhood = V, post = post, nmatype = "fixed", X = X, opt.max = TRUE, trt.code = trt)');
+  expect(code).toContain('trt <- c("A", "B", "C", "D")');
+});
+
+test('the page keeps its own analysis', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await open(page);
+  const before = await page.locator('main > section').first().innerHTML();
+  await page.click('#thr-run');
+  await page.fill('#thr-tau2', '0.02');
+  expect(await page.locator('main > section').first().innerHTML()).toBe(before);
+  expect(await page.evaluate(() => document.getElementById('alm-nmathresh').parentElement.tagName)).toBe('MAIN');
+  expect(await page.locator('#alm-nmathresh').count()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('phone width: the panel does not make the page wider than it already is', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page);
+  const base = await page.evaluate(() => { const s = document.getElementById('alm-nmathresh'); s.style.display = 'none'; const w = document.documentElement.scrollWidth; s.style.display = ''; return w; });
+  await page.click('#thr-run');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(Math.max(390, base));
+});
+
+test('axe: no violations in the panel', async ({ page }) => {
+  let AxeBuilder;
+  try { AxeBuilder = (await import('@axe-core/playwright')).default; } catch (e) { test.skip(true, 'axe-core is not installed here'); }
+  await open(page);
+  await page.click('#thr-run');
+  const r = await new AxeBuilder({ page }).include('#alm-nmathresh').analyze();
+  expect(r.violations.map(v => v.id + ': ' + v.nodes.length)).toEqual([]);
+});
