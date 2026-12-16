@@ -340,7 +340,7 @@
       ...Object.entries(res.network)]) lines.push(['', 'statistic', key, f(v), '', '', '', '', ''].join(','));
     // What the limits and estimates above depend on: without these rows the file did not say which confidence level
     // "lower"/"upper" are, which component was inactive, whether tau was preset, or which model the screen showed.
-    for (const [key, v] of [['level', String(res.level)], ['inactive', res.inactive ? q(res.inactive) : 'none'],
+    for (const [key, v] of [['level', String(res.level)], ['inactive', res.inactive ? q(res.inactive) : ''],
       ['tau_preset', res.tauPreset === null || res.tauPreset === undefined ? 'none' : String(res.tauPreset)],
       ...(res.model ? [['model_shown', res.model]] : [])]) lines.push(['', 'setting', key, v, '', '', '', '', ''].join(','));
     return lines.join('\n') + '\n';
