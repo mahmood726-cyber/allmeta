@@ -38,6 +38,57 @@ async function open(page) {
 }
 const tab = (page, name) => page.locator(`.main-nav-tab[data-main-tab="${name}"]`).click();
 
+for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
+  for (const [typed, accepted] of [['100', 35], ['-5', 0], ['10.123', 10.1]]) {
+    test(`${entry}: Results labels the accepted dose after entering ${typed}`, async t => {
+      const page = await pageFor(t);
+      await page.goto(`/nma-dose-response-app/${entry}`);
+      await expect(page.locator('#status')).toHaveText('Sample loaded.');
+      await tab(page, 'model');
+      await page.locator('#modelSelect').selectOption('log_linear');
+      await page.locator('#targetDoseNumber').fill(typed);
+      await page.locator('#targetDoseNumber').press('Tab');
+      await expect(page.locator('#targetDose')).toHaveValue(String(accepted));
+      assert.equal(await page.evaluate(() => window._nmaState.targetDose), accepted);
+      await page.locator('#resultsToggle').click();
+      const best = await page.evaluate(() => window._nmaState.lastStats.reduce((a, b) => a.target > b.target ? a : b));
+      const effect = await page.locator('#summaryBody tr').filter({
+        has: page.locator('td:first-child', { hasText: new RegExp(`^${best.treatment}$`) })
+      }).locator('td').nth(20).textContent();
+      await expect(page.locator('#resultBestTreatment')).toHaveText(best.treatment);
+      await expect(page.locator('#resultSUCRA')).toContainText(`Highest target effect ${effect.trim()} at dose ${accepted} `);
+    });
+  }
+
+  test(`${entry}: rejected numeric CSV keeps warnings beside surviving Orwin results`, async t => {
+    const page = await pageFor(t);
+    await page.goto(`/nma-dose-response-app/${entry}`);
+    await expect(page.locator('#status')).toHaveText('Sample loaded.');
+    const sample = await page.locator('#csvInput').inputValue();
+    await tab(page, 'bias');
+    await page.locator('#runOrwin').click();
+    const orwin = await page.locator('#failsafeResult').textContent();
+    assert.match(orwin, /Orwin N=/);
+    await tab(page, 'data');
+    await page.locator('#csvInput').fill(sample.replace('0.28', 'abc'));
+    await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
+    await page.locator('#parseCsv').click();
+    await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+    assert.deepEqual(await page.evaluate(() => window._nmaState.rawData), []);
+    await tab(page, 'bias');
+    await expect(page.locator('#failsafeResult')).toBeVisible();
+    await expect(page.locator('#failsafeResult')).toHaveText(orwin);
+    await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
+    await expect(page.locator('.charts-content .wf-stale')).toBeVisible();
+    // Restoring the analysed data makes the retained result current again.
+    await tab(page, 'data');
+    await page.locator('#csvInput').fill(sample);
+    await page.locator('#parseCsv').click();
+    await expect(page.locator('#summaryBody tr')).toHaveCount(4);
+    await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(0);
+  });
+}
+
 test('unfitted reference keeps the Results target explicitly absolute', async t => {
   const page = await pageFor(t);
   await open(page);
