@@ -53,6 +53,49 @@ async function state(page) {
 const undo = page => page.locator('#alm-undo-mount [data-action="undo"]').click();
 const run = page => page.locator('#btn-run').click();
 
+test('Undo after CSV import restores the unrun textarea draft', async t => {
+  const page = await open(t);
+  await page.locator('#src').fill(FIVE);
+  await page.locator('#alm-csv-mount input[type=file]').setInputFiles({
+    name: 'three.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('study,yi,sei\nA,0.1,0.2\nB,0.2,0.3\nC,0.3,0.4\n'),
+  });
+  await page.waitForFunction(() => window._almLastGosh()?.k === 3);
+  await undo(page);
+  const restored = await state(page);
+  assert.equal(restored.src, FIVE);
+  assert.equal(restored.result.k, 5);
+  assert.equal(restored.result.n_subsets, 2 ** 5 - 1);
+});
+
+test('Undo restores manually requested exact results with sampling selected', async t => {
+  const page = await open(t);
+  await page.locator('#src').fill(K16);
+  await page.locator('#model').selectOption('FE');
+  await run(page);
+  await page.locator('#enum-mode').selectOption('sample');
+  await page.locator('#n-sample').fill('200');
+  await run(page);
+  assert.equal((await state(page)).result.n_subsets, 200);
+  await page.locator('#exact-run').click();
+  await page.waitForFunction(() => window._almLastGosh()?.enumeration === 'exact-streamed');
+  const previous = await state(page);
+  assert.equal(previous.result.n_subsets, 2 ** 16 - 1);
+  assert.equal(previous.mode, 'sample');
+  await page.locator('#src').fill(FIVE);
+  await run(page);
+  await undo(page);
+  // Allow asynchronous recomputation, but fail immediately if no exact run was requested.
+  await page.waitForFunction(() => window._almLastGosh()?.enumeration === 'exact-streamed' ||
+    document.getElementById('exact-progress').hidden);
+  const restored = await state(page);
+  assert.equal(restored.result.n_subsets, previous.result.n_subsets);
+  // Worker timings describe this computation, not the saved analysis.
+  delete previous.result.exact.timing;
+  if (restored.result.exact) delete restored.result.exact.timing;
+  assert.deepEqual(restored, previous);
+});
+
 test('published corpus replay preserves the analysis saved for Undo', { timeout: 180000 }, async t => {
   const page = await open(t);
   const original = await state(page);
