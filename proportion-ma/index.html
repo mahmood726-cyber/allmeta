@@ -776,6 +776,8 @@
       // Clear keeps its separate Undo snapshot, but removes the persisted draft immediately.
       if (!Object.keys(snap).length) {
         document.getElementById('src').value = '';
+        var pasteBox = document.querySelector && document.querySelector('#alm-csv-mount textarea');
+        if (pasteBox) pasteBox.value = '';
         if (window.AlmAutosave) window.AlmAutosave.clear('proportion-ma');
       }
       if (snap.src   !== undefined) document.getElementById('src').value = snap.src;
@@ -862,9 +864,21 @@
       } catch (error) { problem = error.message; }
       // The shared parser reads the validated records, re-quoted, not the original text: it does not allow a space
       // before an opening quote, so re-reading the text could split a quoted label into extra studies (Codex #755).
-      if (!problem) return window.alm.csvUpload.parse(records.map(function (record) {
-        return record.map(function (field) { return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field; }).join(',');
-      }).join('\n'), columns);
+      if (!problem) {
+        var parsed = window.alm.csvUpload.parse(records.map(function (record) {
+          return record.map(function (field) { return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field; }).join(',');
+        }).join('\n'), columns);
+        // A metadata comma can split a semicolon/tab header into several fields.
+        // Validate the mapped required columns before an upload can replace the analysis.
+        var missing = columns.filter(function (column) {
+          return column.required && parsed.rows.length && !Object.prototype.hasOwnProperty.call(parsed.rows[0], column.name);
+        });
+        if (!missing.length) return parsed;
+        problem = 'missing required columns: ' + missing.map(function (column) { return column.name; }).join(', ');
+        var header = records[0].join(',');
+        if (/[;\t]/.test(header)) problem += '; the header looks ' + (header.indexOf('\t') >= 0 ? 'tab' : 'semicolon') +
+          '-separated. Save the file as comma-separated CSV with the columns events,total,label';
+      }
       return { headers: [], rows: [], warnings: ['CSV rejected: ' + problem + '.'], rejected: problem, text: text };
     }
     function loadUpload(result) {
