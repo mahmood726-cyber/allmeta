@@ -18,15 +18,13 @@
 
 // Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines; under Node it is required here.
 if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
-    try { globalThis.AlmTail = require('../../../shared/upper-tail.js'); } catch (e) { /* series fallbacks below */ }
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
 }
 function upperNormal(z) {
-    var T = (typeof globalThis !== 'undefined') ? globalThis.AlmTail : null;
-    return T ? T.pnormUpper(z) : 1 - normalCDF(z);
+    return globalThis.AlmTail.pnormUpper(z);
 }
 function upperGamma(a, x) {
-    var T = (typeof globalThis !== 'undefined') ? globalThis.AlmTail : null;
-    return T ? T.pgammaUpper(x, a) : 1 - lowerIncompleteGamma(a, x);
+    return globalThis.AlmTail.pgammaUpper(x, a);
 }
 // 32-point Gauss-Legendre rule on [0, 1]
 var GL32 = (function() {
