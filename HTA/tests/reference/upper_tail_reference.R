@@ -6,7 +6,7 @@ out <- list(
   R = R.version.string,
   metareg_qm = f(stat = 5168.757575757576, df = 1, p = pchisq(5168.757575757576, 1, lower.tail = FALSE)),
   mr_ivw_q   = f(stat = 3000, df = 4, p = pchisq(3000, 4, lower.tail = FALSE)),
-  gray       = f(stat = 18.94270480489817, df = 1, p = pchisq(18.94270480489817, 1, lower.tail = FALSE)),
+  gray       = f(stat = 19.094457729127658, df = 1, p = pchisq(19.094457729127658, 1, lower.tail = FALSE)),  # Gray statistic as cmprsk::cuminc (was the old page statistic 18.9427)
   rmst_z     = f(stat = 2.9792765713993137, p = 2 * pnorm(2.9792765713993137, lower.tail = FALSE)),
   fe_z       = f(stat = 31.671487630794214, p = 2 * pnorm(31.671487630794214, lower.tail = FALSE)),
   egger_t    = f(stat = 2.3469387755102034, df = 1, p = 2 * pt(2.3469387755102034, 1, lower.tail = FALSE)),
