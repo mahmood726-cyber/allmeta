@@ -535,13 +535,16 @@ test('share link and reload: the address reopens the same data, options, title a
   const other = await context.newPage();
   // a second profile would have no saved state; clear this one so only the link can restore
   await other.goto(PAGE);
+  await loadExample(other, 'AuditC');
   await other.evaluate(() => localStorage.clear());
-  await other.goto(link.replace(/#.*$/, '') + '?fresh=1' + link.slice(link.indexOf('#')));
+  await other.goto(link);
   await expect(other.locator('#f-title')).toHaveValue('IAQ — smoking (Šmíd ≥ 1)');
   await expect(other.locator('#f-method')).toHaveValue('ml');
   await expect(card(other, 'k')).toHaveText('20');
   await expect(card(other, 'Summary Se (ML)')).toHaveText(MADA.IAQ.ml.se);
   await expect(card(other, 'AUC (partial AUC)')).toHaveText(MADA.IAQ.ml.auc);
+  await other.reload();
+  await expect(card(other, 'Summary Se (ML)')).toHaveText(MADA.IAQ.ml.se);
   await other.close();
   // a review too large for a link must not keep the previous analysis in the address bar
   await page.locator('#f-data').fill(Array.from({ length: 150 }, (_, i) => `Study ${i + 1}, ${60 + i % 30}, ${10 + i % 7}, ${15 + i % 11}, ${140 + i % 50}`).join('\n'));
