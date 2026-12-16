@@ -103,16 +103,23 @@
     const yi = yiIn.map((y) => flip * y), sd = viIn.map(Math.sqrt), ycv = sd.map((s) => zcv * s);
     // puniform: significant when the one-sided p-value is below alpha / 2; the likelihood splits at y > y_cv
     const sig = yi.map((y, i) => y > ycv[i]);
-    const ksig = sig.filter(Boolean).length;
+    // hybrid method: a study marked as not conventional (a preregistered replication, published whatever its result)
+    // contributes the ordinary normal density, without truncation
+    let trunc = yi.map(() => true);
+    if (opts.conventional !== undefined) {
+      if (!Array.isArray(opts.conventional) || opts.conventional.length !== k) fail('The list that marks the conventional studies must have one entry per study.');
+      trunc = opts.conventional.map((c, i) => { if (c !== 0 && c !== 1 && c !== true && c !== false) fail('Study ' + (i + 1) + ': mark it as conventional (1) or replication (0).'); return !!c; });
+    }
+    const kconv = trunc.filter(Boolean).length, ksig = sig.filter((v, i) => v && trunc[i]).length;
     // When every study is significant (or none is), the log-likelihood has a ridge: as the effect goes to minus
     // (plus) infinity with tau2 growing in proportion, each study's distance from its critical value becomes
     // exponential with one common rate, and the log-likelihood tends to sup = k log(k / gap) - k, gap = sum |y - y_cv|.
     let ridge = null;
-    if (ksig === k || ksig === 0) {
+    if (kconv === k && (ksig === k || ksig === 0)) {
       const gap = yi.reduce((a, y, i) => a + Math.abs(y - ycv[i]), 0);
       ridge = { dir: ksig === k ? -1 : 1, gap, rate: k / gap, sup: gap > 0 ? k * Math.log(k / gap) - k : Infinity };
     }
-    return { yi, vi: viIn.slice(), sd, ycv, sig, k, ksig, flip, zcv, alpha, side, ridge };
+    return { yi, vi: viIn.slice(), sd, ycv, sig, trunc, k, kconv, ksig, flip, zcv, alpha, side, ridge };
   }
 
   // log-likelihood, gradient and Hessian in (d, tau2)
@@ -122,7 +129,8 @@
       const v = M.vi[i] + tau2, s = Math.sqrt(v), r = M.yi[i] - d, u = (M.ycv[i] - d) / s;
       // G(u) = log Q(u) (significant) or log Phi(u) (not significant); G1, G2 its derivatives
       let G, G1, G2;
-      if (M.sig[i]) { const lam = hazardUpper(u); G = logUpper(u); G1 = -lam; G2 = -lam * (lam - u); }
+      if (!M.trunc[i]) { G = 0; G1 = 0; G2 = 0; }
+      else if (M.sig[i]) { const lam = hazardUpper(u); G = logUpper(u); G1 = -lam; G2 = -lam * (lam - u); }
       else { const mu = hazardUpper(-u); G = logUpper(-u); G1 = mu; G2 = -mu * (u + mu); }
       f += -LOG_SQRT_2PI - 0.5 * Math.log(v) - 0.5 * r * r / v - G;
       if (order > 0) {
@@ -292,16 +300,103 @@
     const pchisq1 = (x) => 2 * pnorm(Math.sqrt(x), false);
     if (o.optima > 1) notes.push('The log-likelihood has ' + o.optima + ' local maxima for these data; the highest is reported.');
     if (o.tau2 === 0) notes.push('The between-study variance is estimated at its boundary 0.');
-    if (M.ksig === 0) notes.push('No study is statistically significant at this level, so there is no selection on significance to correct for; the estimate rests on the truncated distribution of the non-significant studies only.');
-    if (M.ksig === M.k) notes.push('Every study is statistically significant. The estimate then depends entirely on how far the effects lie above their critical values, and is often very uncertain.');
+    if (M.kconv < M.k) { /* hybrid: the notes on all or no significant studies do not apply */ }
+    else if (M.ksig === 0) notes.push('No study is statistically significant at this level, so there is no selection on significance to correct for; the estimate rests on the truncated distribution of the non-significant studies only.');
+    if (M.kconv === M.k && M.ksig === M.k) notes.push('Every study is statistically significant. The estimate then depends entirely on how far the effects lie above their critical values, and is often very uncertain.');
     if (M.k < 10) notes.push('With ' + M.k + ' studies the estimates are imprecise, the between-study variance in particular.');
     const f = M.flip;
+    // Wald: standard errors from the inverse of the observed information (exact second derivatives) in (effect, tau2),
+    // as puniform::hybrid() does with a numerical Hessian. At tau2 = 0 this is the same matrix evaluated on the boundary.
+    const H = o.H, det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+    const v00 = -H[1][1] / det, v11 = -H[0][0] / det;
+    // like R's sqrt(diag(solve(H))): each entry on its own, so one can exist when the other does not
+    const se = v00 > 0 ? Math.sqrt(v00) : NaN, seTau2 = v11 > 0 ? Math.sqrt(v11) : NaN;
+    const seTauFixed = H[0][0] < 0 ? Math.sqrt(-1 / H[0][0]) : NaN;          // standard error of the effect with tau2 held at its estimate
+    const zWald = f * o.d / se;
     return {
+      se, seTau2, seTauFixed, zWald, pWald: Number.isFinite(zWald) ? 2 * pnorm(Math.abs(zWald), false) : NaN,
+      waldLower: f * o.d - z * se, waldUpper: f * o.d + z * se, kconv: M.kconv, conventional: M.trunc,
       k: M.k, ksig: M.ksig, side: M.side, alpha: M.alpha, level,
       est: f * o.d, lower: f > 0 ? dLo : -dHi, upper: f > 0 ? dHi : -dLo, tau2: o.tau2, tau2Lower: tLo, tau2Upper: tHi,
       L0, p0: pchisq1(L0), Lhet, pHet: 0.5 * pchisq1(Lhet), logLik: ll, logLik0: ll0, logLikNoHet: llNoHet,
       score: [f * o.g[0], o.g[1]], optima: o.optima, significant: M.sig, notes,
     };
+  }
+
+  // ---------- hybrid method for conventional studies and replications (van Aert & van Assen 2018) ----------
+  // puniform::hybrid(control = list(implementation = "two")). q_i = P(Y > y_i | Y > y_cv,i) for a conventional
+  // (significant) study and P(Y > y_i) for a replication, at effect d with variance v_i (no between-study variance).
+  // Estimate: sum q_i = k / 2. 95% limits: sum q_i = c and k - c, with c the 2.5% point of the sum of k uniforms
+  // (Irwin-Hall; the table of puniform's get_cv_P(), k up to 100, normal approximation beyond).
+  const CV_IRWIN = [
+    0.025, 0.2236068, 0.5313293, 0.8801117, 1.2461056, 1.624144, 2.0123298, 2.4083589, 2.8107664, 3.2185166,
+    3.6308158, 4.0470508, 4.466735, 4.8894743, 5.3149446, 5.7428752, 6.1730373, 6.6052357, 7.0393019, 7.4750896,
+    7.9124706, 8.3513318, 8.791573, 9.2331047, 9.6758467, 10.119727, 10.56468, 11.0106467, 11.4575729, 11.9054094,
+    12.3541107, 12.8036353, 13.2539447, 13.7050034, 14.1567786, 14.6092396, 15.062358, 15.5161073, 15.9704626, 16.4254007,
+    16.8808999, 17.3369397, 17.7935008, 18.2505652, 18.7081158, 19.1661363, 19.6246116, 20.0835271, 20.5428692, 21.0026248,
+    21.4627816, 21.9233278, 22.3842521, 22.845544, 23.3071933, 23.7691902, 24.2315254, 24.6941901, 25.1571758, 25.6204742,
+    26.0840778, 26.5479788, 27.0121703, 27.4766452, 27.9413969, 28.4064191, 28.8717057, 29.3372507, 29.8030484, 30.2690934,
+    30.7353804, 31.2019042, 31.66866, 32.135643, 32.6028487, 33.0702724, 33.53791, 34.0057574, 34.4738104, 34.9420652,
+    35.410518, 35.8791651, 36.3480031, 36.8170284, 37.2862377, 37.7556278, 38.2251955, 38.6949378, 39.1648517, 39.6349343,
+    40.1051829, 40.5755946, 41.0461668, 41.516897, 41.9877825, 42.4588211, 42.9300102, 43.4013476, 43.872831, 44.3444582];
+  const cvIrwin = (k) => (k <= 100 ? CV_IRWIN[k - 1] : k * 0.5 + qnorm(0.025) * Math.sqrt(k / 12));
+  // P(sum of k uniforms <= x), exact; the smaller tail is summed to limit cancellation (k <= 25)
+  function irwinHallCdf(x, k) {
+    if (x <= 0) return 0; if (x >= k) return 1;
+    if (x > k / 2) return 1 - irwinHallCdf(k - x, k);
+    let sum = 0, binom = 1;
+    for (let j = 0; j <= Math.floor(x); j++) { sum += (j % 2 ? -1 : 1) * binom * Math.pow(x - j, k); binom = binom * (k - j) / (j + 1); }
+    let fact = 1; for (let j = 2; j <= k; j++) fact *= j;
+    return sum / fact;
+  }
+  function feMeta(yi, vi) {
+    let sw = 0, swy = 0; yi.forEach((y, i) => { sw += 1 / vi[i]; swy += y / vi[i]; });
+    const est = swy / sw, se = Math.sqrt(1 / sw), z = est / se, zc = qnorm(0.025, false);
+    return { est, se, lower: est - zc * se, upper: est + zc * se, z, p: 2 * pnorm(Math.abs(z), false), k: yi.length };
+  }
+  /**
+   * Hybrid, hybrid^0 and hybrid^R, with the fixed-effect analysis of all studies and of the replications only.
+   * conventional: 1 (conventional study, must be significant in the direction of `side`) or 0 (replication) per study.
+   */
+  function hybrid(yiIn, viIn, conventional, opts) {
+    opts = opts || {};
+    const M = prepare(yiIn, viIn, Object.assign({}, opts, { conventional })), k = M.k, f = M.flip;
+    if (M.kconv === 0) fail('The hybrid method needs at least one conventional study.');
+    if (M.kconv === k) fail('The hybrid method needs at least one replication (a study published whatever its result). With conventional studies only, use p-uniform*.');
+    M.trunc.forEach((t, i) => { if (t && !M.sig[i]) fail('Study ' + (i + 1) + ' is marked conventional but is not statistically significant in the ' + (f > 0 ? 'positive' : 'negative') + ' direction at this level. The hybrid method conditions each conventional study on being significant; the maximum-likelihood analysis above does not need that.'); });
+    const qAt = (d) => M.yi.map((y, i) => {
+      const s = M.sd[i];
+      return M.trunc[i] ? Math.exp(logUpper((y - d) / s) - logUpper((M.ycv[i] - d) / s)) : pnorm((y - d) / s, false);
+    });
+    const total = (d) => qAt(d).reduce((a, b) => a + b, 0);
+    // total(d) rises from 0 to k: one root for every target strictly between
+    const solve = (target) => {
+      const fn = (d) => total(d) - target, w = Math.max(...M.sd);
+      let lo = Math.min(...M.yi) - w, hi = Math.max(...M.yi) + w, flo = fn(lo), fhi = fn(hi), step = w;
+      for (let it = 0; flo > 0 && it < 200; it++, step *= 2) { lo -= step; flo = fn(lo); }
+      step = w; for (let it = 0; fhi < 0 && it < 200; it++, step *= 2) { hi += step; fhi = fn(hi); }
+      if (!(flo <= 0 && fhi >= 0)) return NaN;
+      return flo === 0 ? lo : fhi === 0 ? hi : brent(fn, lo, hi, flo, fhi);
+    };
+    const cv = cvIrwin(k), d = solve(k / 2), lo = solve(cv), hi = solve(k - cv);
+    const q0 = qAt(0), x = q0.reduce((a, b) => a + b, 0), ave = x / k;
+    // test of no effect as puniform prints it: exact for two studies, a normal approximation for more
+    let stat, p;
+    if (k === 2) { stat = x < 1 ? x : 2 - x; p = x < 1 ? 0.5 * x * x : -0.5 * x * x + 2 * x - 1; }
+    else { stat = (x - k * 0.5) / Math.sqrt(k / 12); p = pnorm(stat); }
+    p = p > 0.5 ? (1 - p) * 2 : p * 2;
+    const cdf = k <= 25 ? irwinHallCdf(x, k) : NaN, pExact = Number.isFinite(cdf) ? 2 * Math.min(cdf, 1 - cdf) : NaN;
+    const mirror = (r) => (f > 0 ? r : Object.assign({}, r, { est: -r.est, lower: -r.upper, upper: -r.lower, z: r.z === undefined ? undefined : -r.z }));
+    const hy = mirror({ est: d, lower: lo, upper: hi }); hy.statistic = stat; hy.p = p; hy.pExact = pExact; hy.sumQ = x;
+    const conv = M.yi.map((y, i) => i).filter((i) => M.trunc[i]), repl = M.yi.map((y, i) => i).filter((i) => !M.trunc[i]);
+    const pick = (ix) => feMeta(ix.map((i) => M.yi[i]), ix.map((i) => M.vi[i]));
+    const feAll = mirror(pick(M.yi.map((y, i) => i))), feRepl = mirror(pick(repl)), feConv = mirror(pick(conv));
+    // hybrid^0: 0 when the conventional and replication results together are less extreme than expected under no effect
+    const hy0 = ave > 0.5 ? { est: 0, lower: NaN, upper: NaN, statistic: NaN, p: NaN, setToZero: true } : Object.assign({ setToZero: false }, hy);
+    // hybrid^R: the replications alone unless the conventional studies together are significant at alpha / 2 (two-sided)
+    const useHybrid = feConv.p < M.alpha / 2;
+    const hyR = useHybrid ? Object.assign({ usesHybrid: true }, hy) : { usesHybrid: false, est: feRepl.est, lower: feRepl.lower, upper: feRepl.upper, statistic: feRepl.z, p: feRepl.p };
+    return { k, kconv: M.kconv, side: M.side, alpha: M.alpha, cv, q0, ave, hybrid: hy, hybrid0: hy0, hybridR: hyR, fixed: feAll, replications: feRepl, conventionalP: feConv.p };
   }
 
   function rScript(opts) {
@@ -321,6 +416,6 @@
       ['side', r.side, '', '', '', ''].join(','), ['alpha', r.alpha, '', '', '', ''].join(','), ['level', r.level, '', '', '', ''].join(',')].join('\r\n') + '\r\n';
   }
 
-  g.AlmPuniStar = { fit, rScript, toCSV, _loglik: loglik, _prepare: prepare, _hazardUpper: hazardUpper, _logUpper: logUpper };
+  g.AlmPuniStar = { fit, hybrid, rScript, toCSV, _irwinHallCdf: irwinHallCdf, _cvIrwin: cvIrwin, _loglik: loglik, _prepare: prepare, _hazardUpper: hazardUpper, _logUpper: logUpper };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmPuniStar;
 })(typeof window !== 'undefined' ? window : globalThis);

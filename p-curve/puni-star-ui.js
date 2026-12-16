@@ -22,6 +22,18 @@
     return Number(t);
   }
 
+  /* "0,5, 0,04" split at commas would be read as other numbers without complaint. A comma-separated line is taken
+   * to use decimal commas when a number that would be used has a leading zero ("04"), or when the field before the
+   * used numbers is a number too and none of them has a decimal point. `used` counts the trailing fields read. */
+  function decimalCommas(text, f, used) {
+    if (/[;\t]/.test(text) || !/,/.test(text)) return false;
+    if (/\d,\d+\s+[-+]?\d/.test(text)) return true;                              // "0,5 0,04"
+    const nums = f.slice(-used).filter((t) => NUM.test(t));
+    if (nums.some((t) => /^[-+]?0\d/.test(t))) return true;
+    const before = f[f.length - used - 1];
+    return before !== undefined && /^[-+]?\d+$/.test(before) && nums.length >= 2 && nums.every((t) => /^[-+]?\d+$/.test(t));
+  }
+
   /* One study per line: [label] effect spread, separated by spaces, tabs, commas or semicolons. The last two fields
    * are the numbers; anything before them is the study's label. A first line without any digit is a heading. */
   function readData() {
@@ -29,8 +41,9 @@
     const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
     const labels = [], yi = [], vi = [], spread = [];
     lines.forEach((l, idx) => {
-      const sep = /[,;\t]/.test(l.text) ? /[,;\t]/ : /\s+/;
+      const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
       const f = l.text.split(sep).map((t) => t.trim()).filter((t) => t !== '');
+      if (decimalCommas(l.text, f, 2)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 2], b = f[f.length - 1];
       if (f.length < 2 || !NUM.test(a) || !NUM.test(b)) {
         if (idx === 0 && !/\d/.test(l.text)) return;                                  // heading line: no digit in it

@@ -216,6 +216,81 @@ Study 20 0.4031 0.01573</textarea>
         <pre id="pst-rcall" tabindex="0" aria-label="R code for p-uniform star"></pre>
       </div>
     </section>
+    <section id="alm-hybrid" class="panel" aria-labelledby="hyb-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-hybrid .hyb-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-hybrid button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-hybrid button.primary { background:var(--accent); color:#fff; }
+        #alm-hybrid button:focus-visible, #alm-hybrid select:focus-visible, #alm-hybrid input:focus-visible, #alm-hybrid textarea:focus-visible, #alm-hybrid [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-hybrid button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-hybrid [hidden] { display:none !important; }
+        #alm-hybrid table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-hybrid caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-hybrid tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-hybrid td, #alm-hybrid thead th { text-align:right; } #alm-hybrid thead th:first-child { text-align:left; }
+        #alm-hybrid td.hyb-text, #alm-hybrid thead th.hyb-text { text-align:left; }
+        #alm-hybrid pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-hybrid textarea { min-height:10rem; }
+        #alm-hybrid .hyb-refused { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-hybrid .hyb-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="hyb-title">Hybrid method: conventional studies with replications (<code>puniform::hybrid</code>)</h2>
+      <p id="hyb-note" class="hint">Separate from the panels above, with its own data. For an original (conventional) study that was published because it was significant, analysed together with one or more replications that were published whatever they found (van Aert &amp; van Assen). The conventional studies are corrected for selection on significance; the replications are taken as they are. Two analyses of the R package <code>puniform</code> 0.2.8: its maximum-likelihood method, which also estimates the between-study variance, and the original hybrid, hybrid⁰ and hybridᴿ estimators. The example is made up.</p>
+      <label for="hyb-data"><span>Studies, one per line: label (optional), effect, standard error or variance, then c (conventional) or r (replication)</span>
+        <textarea id="hyb-data" spellcheck="false" aria-describedby="hyb-data-hint">study, effect, variance, type
+Original A, 0.62, 0.04, c
+Original B, 0.48, 0.02, c
+Original C, 0.95, 0.09, c
+Replication 1, 0.21, 0.02, r
+Replication 2, 0.1, 0.03, r
+Replication 3, 0.33, 0.015, r
+Replication 4, -0.05, 0.05, r</textarea>
+        <span class="hint" id="hyb-data-hint">The last entry on a line is <code>c</code> for a conventional study or <code>r</code> for a replication (1 and 0 also work); the two numbers before it are the effect and its standard error or variance, as chosen below. Separate with spaces, tabs, commas or semicolons; use a decimal point.</span></label>
+      <div class="hyb-controls">
+        <label for="hyb-scale"><span>The second number is the</span>
+          <select id="hyb-scale"><option value="var" selected>Variance (squared standard error)</option><option value="se">Standard error</option></select></label>
+        <label for="hyb-side"><span>The conventional studies looked for an effect that is</span>
+          <select id="hyb-side"><option value="right" selected>Positive (side = "right")</option><option value="left">Negative (side = "left")</option></select></label>
+        <label for="hyb-alpha"><span>Two-sided significance level of the studies</span>
+          <input id="hyb-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label for="hyb-level"><span>Confidence level (maximum-likelihood table)</span>
+          <input id="hyb-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="hyb-run">Run hybrid method</button>
+        <button type="button" id="hyb-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="hyb-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="hyb-out" hidden>
+        <div class="hyb-scroll" tabindex="0" role="region" aria-label="Hybrid method, maximum likelihood">
+          <table id="hyb-ml">
+            <caption>Maximum likelihood (the default of <code>hybrid()</code>)</caption>
+            <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Standard error</th><th scope="col" id="hyb-wald-head">95% interval (Wald)</th><th scope="col">Wald test</th><th scope="col" id="hyb-prof-head">95% interval (profile likelihood)</th><th scope="col">Likelihood-ratio test</th></tr></thead>
+            <tbody id="hyb-ml-body"></tbody>
+          </table>
+        </div>
+        <p id="hyb-used" class="hint"></p>
+        <div id="hyb-two-wrap" class="hyb-scroll" tabindex="0" role="region" aria-label="Hybrid, hybrid zero and hybrid R estimators">
+          <table id="hyb-two">
+            <caption>Hybrid, hybrid⁰ and hybridᴿ (no between-study variance; 95% intervals)</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Test of no effect</th><th scope="col">p</th><th scope="col" class="hyb-text">Note</th></tr></thead>
+            <tbody id="hyb-two-body"></tbody>
+          </table>
+        </div>
+        <p id="hyb-two-note" class="hint"></p>
+        <div id="hyb-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="hyb-notes" class="hint"></ul></div>
+        <p class="hint">Hybrid: the effect at which the conditional probabilities of the studies (the last column below, shown at effect 0) sum to half the number of studies. Hybrid⁰ sets the estimate to 0 when their average at effect 0 is above 0.5. Hybridᴿ uses the replications alone unless the conventional studies are significant at half the significance level. The page solves every equation exactly; <code>hybrid()</code> stops its searches at about 0.0001, looks for limits only within fixed distances of the estimate, and for more than two studies prints a normal approximation of the p-value (the exact one is shown beside it).</p>
+        <div class="hyb-scroll" tabindex="0" role="region" aria-label="Studies used by the hybrid method">
+          <table id="hyb-study-table">
+            <caption>Studies as used</caption>
+            <thead><tr><th scope="col">Study</th><th scope="col" class="hyb-text">Type</th><th scope="col">Effect</th><th scope="col">Standard error</th><th scope="col">z</th><th scope="col" class="hyb-text">Significant</th><th scope="col">Conditional probability at effect 0</th></tr></thead>
+            <tbody id="hyb-studies"></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="hyb-rcall" tabindex="0" aria-label="R code for the hybrid method"></pre>
+      </div>
+    </section>
     <section class="panel" id="rcheck-panel">
       <h2>Check in R</h2>
       <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity (base-R p-curve formulas; puniform 0.2.8 for p-uniform) and prints each next to the page's value with an honest MATCH/MISMATCH line. <em>Verify in R</em> runs the same script in this browser with WebR; puniform is not available in WebR, so there the five p-uniform quantities are reported as not checked.</p>
@@ -955,6 +1030,7 @@ Study 20 0.4031 0.01573</textarea>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="puni-star.js"></script>
 <script src="puni-star-ui.js"></script>
+<script src="hybrid-ui.js"></script>
 
 <script>
 (function () {
