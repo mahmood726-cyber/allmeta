@@ -236,12 +236,12 @@
         if (header) continue;
         const label=parts.slice(0,-2).join(", ") || ("Study "+(studies.length+1));
         const row="Line "+(i+1)+" ("+(parts.length<3 ? parts[0] : label)+"): ";
-        // Tab-separated fields with either numeric field using a decimal comma ("A<TAB>-0,20<TAB>0,10") are certain evidence of a
-        // decimal-comma locale. Splitting them at the commas read estimate 0, SE 10 and pooled it: refuse instead.
+        // Tabs identify columns, not numeric locale: a comma may be a decimal mark or a thousands separator.
+        // Refuse the ambiguous input without guessing the intended magnitude.
         const tabs=raw.split(/\s*\t\s*/);
         if (tabs.length>=3 && (decimalComma.test(tabs[tabs.length-2]) || decimalComma.test(tabs[tabs.length-1]))) {
-          warnings.push("Line "+(i+1)+" ("+tabs.slice(0,-2).join(", ")+"): decimal commas are not accepted; write "+
-            tabs[tabs.length-2].replace(",",".")+", "+tabs[tabs.length-1].replace(",",".")+" (decimal points)"); continue;
+          warnings.push("Line "+(i+1)+" ("+tabs.slice(0,-2).join(", ")+"): ambiguous numeric commas: decimal commas are not accepted, and commas may also be thousands separators. "+
+            "Confirm the intended values: use a decimal point for decimals and remove thousands separators (for example, 1,200 could mean 1.2 or 1200)."); continue;
         }
         if (parts.length<3) {
           warnings.push(row+"need label, estimate and SE fields"+(raw.includes(";") ? " separated by commas or tabs (semicolons are not field separators)" : "")); continue;
@@ -859,7 +859,7 @@
           : typeof p.data !== "string" ? "it has no study data"
           : !Array.from(select.options).some(o => o.value === p.tau2) ? "its τ² estimator is not one this page offers"
           : "";
-        if (problem) { render(); addWarning("Import rejected: " + problem + ". Nothing was changed."); return; }
+        if (problem) { addWarning("Import rejected: " + problem + ". Nothing was changed."); return; }
         if (window.alm && window.alm.resetUndo) window.alm.resetUndo.snapshot();
         writeState({ data: p.data, tau2: p.tau2 }); render();
       };
