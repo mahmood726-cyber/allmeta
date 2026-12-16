@@ -52,3 +52,19 @@ Moderators; a correlation between the two random effects of UM.RS (metafor does 
 either); the inverse-variance and Mantel-Haenszel methods for rates, which are on other pages.
 
 Series plan: bundle B1 (pairwise).
+
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
+## When to use
+
+- **Category:** Pairwise MA
+- **Data shape:** standalone (no `ma-studies` bus integration).
+- **Purpose:** Poisson-normal mixed model for rates and rate ratios (metafor rma.glmm IRLN / IRR).
+
+## Reproducibility
+
+- The R script and the saved R results this page is checked against are in `validate/`; the tests that compare the page with them are listed above.
+- **Download R script** on the page writes an R script that fits the same model to the data currently entered.
+- This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
+
+<!-- ALM-AUTO-README-END -->
