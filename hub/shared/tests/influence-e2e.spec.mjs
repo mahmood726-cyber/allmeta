@@ -471,7 +471,7 @@ test('CSV upload and paste: quoted labels, BOM and CRLF are read; a semicolon fi
   await mount.locator('input[type=file]').setInputFiles(file('ok.csv', '﻿study,yi,vi\r\n"Smith, J",0.25,0.0064\r\nJones,0.18,0.01\r\nKhan,0.40,0.0225\r\nLee,0.9,0.01\r\n'));
   await expect(page.locator('#body tr')).toHaveCount(5);
   await expect(page.locator('#body td.study')).toHaveText(['Smith, J', 'Jones', 'Khan', 'Lee']);
-  expect(await page.locator('#src').inputValue()).toBe('0.25, 0.08, Smith, J\n0.18, 0.1, Jones\n0.4, 0.15, Khan\n0.9, 0.1, Lee'); // SE = sqrt(vi)
+  expect(await page.locator('#src').inputValue()).toBe('0.25, 0.08, "Smith, J"\n0.18, 0.1, Jones\n0.4, 0.15, Khan\n0.9, 0.1, Lee'); // SE = sqrt(vi); quote comma-bearing labels for lossless reruns.
   // Columns in another order, an extra column.
   await mount.locator('input[type=file]').setInputFiles(file('order.csv', 'yi,vi,study,year\n0.25,0.0064,A,2001\n0.18,0.01,B,2002\n0.40,0.0225,C,2003\n'));
   await expect(page.locator('#body td.study')).toHaveText(['A', 'B', 'C']);

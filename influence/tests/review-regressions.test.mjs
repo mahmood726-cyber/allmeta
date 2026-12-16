@@ -88,3 +88,43 @@ test('documented influence E2E coverage matches the selector and reference metho
   assert.ok(readme.includes('EE, DL, HE, HS, SJ, ML, REML, EB, PM'), 'README must state the actual E2E method coverage');
   assert.match(readme, /HSk is not offered or covered by this suite/);
 });
+
+for (const panel of ['infest', 'radre']) {
+  for (const [name, input] of [
+    ['thousands separators', '1,234, 0.5\n1,100, 0.4\n1,300, 0.6'],
+    ['decimal commas', '0,25, 0.08\n0,18, 0.10\n0,40, 0.15'],
+  ]) {
+    test(`${panel} alone warns about ${name} and clears warnings after correction`, async () => withPage(async page => {
+      await page.locator('#src').fill(input);
+      await page.locator(`#${panel}-run`).click();
+      assert.match(await page.locator(`#${panel}-status`).textContent(), /k = 3/);
+      const warning = page.locator(`#${panel}-warn`);
+      assert.equal(await warning.isVisible(), true, 'panel calculated ambiguous input without a warning');
+      const text = await warning.textContent();
+      for (const line of [1, 2, 3]) assert.match(text, new RegExp(`line ${line} has 3 comma-separated fields`));
+      assert.match(text, /decimal comma or a thousands separator/);
+      await page.locator('#src').fill('0.25, 0.08, Smith\n0.18, 0.10, Jones\n0.40, 0.15, Khan');
+      await page.locator(`#${panel}-run`).click();
+      assert.match(await page.locator(`#${panel}-status`).textContent(), /k = 3/);
+      assert.equal(await warning.isVisible(), false);
+    }));
+  }
+}
+
+for (const label of ['Smith,', 'Smith,,', 'North,site "A",']) {
+  test(`CSV upload preserves the decoded label ${JSON.stringify(label)} through reruns`, async () => withPage(async page => {
+    const csv = `study,yi,vi\n"${label.replace(/"/g, '""')}",0.25,0.0064\nJones,0.18,0.01\nKhan,0.4,0.0225`;
+    await page.locator('#alm-csv-mount input[type=file]').setInputFiles({
+      name: 'quoted-label.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
+    });
+    // Wait for the file reader to finish by checking a second, unambiguous label.
+    await page.locator('#body td.study').filter({ hasText: /^Jones$/ }).waitFor();
+    assert.equal(await page.locator('#body td.study').first().textContent(), label);
+    await page.locator('#btn-run').click();
+    assert.equal(await page.locator('#body td.study').first().textContent(), label);
+    await page.locator('#infest-run').click();
+    assert.equal(await page.locator('#infest-body th').first().textContent(), label);
+    await page.locator('#radre-run').click();
+    assert.ok((await page.locator('#radre-r').textContent()).includes(label.replace(/"/g, '\\"')));
+  }));
+}
