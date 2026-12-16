@@ -527,11 +527,16 @@ test('keyboard only: type the data, run with Enter on the button, and change bot
   await page.keyboard.press('Enter');
   await expect(page.locator('#res-body tr')).toHaveCount(4);
   await page.locator('#trans').focus();
-  await page.locator('#trans').selectOption('ft'); // a select changed from the keyboard fires the same change event
+  await page.keyboard.press('Home');
+  await expect(page.locator('#trans')).toHaveValue('ft');
   await expect(page.locator('#trans')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#tau-est')).toBeFocused();
   await expect(pooledRow(page)).toContainText('11.7%'); // PFT + PM on these three studies (metafor: 0.1171)
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tau-est')).toHaveValue('DL');
+  await expect(page.locator('#het')).toContainText('τ²');
 });
 
 test('no page errors or uncaught exceptions while every control is used', async ({ page }) => {

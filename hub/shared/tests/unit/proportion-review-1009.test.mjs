@@ -45,6 +45,81 @@ const snapshot = page => page.evaluate(() => ({
   hash: location.hash,
 }));
 
+// Synthetic upload fixtures exercise delimiters and persistence, not statistical reference values.
+for (const [name, sep] of [['semicolon', ';'], ['tab', '\t']]) {
+  for (const via of ['paste', 'file']) {
+    test(`metadata comma cannot bypass ${name} ${via} rejection`, async t => {
+      const page = await open(t);
+      const initial = await page.locator('#src').inputValue();
+      await run(page, sample);
+      const previous = await snapshot(page);
+      const csv = [`events${sep}total${sep}author, year`, `5${sep}50${sep}A`, `10${sep}60${sep}B`].join('\n');
+      if (via === 'paste') {
+        await page.locator('#alm-csv-mount textarea').fill(csv);
+        await page.locator('#alm-csv-mount button[data-action=parse-paste]').click();
+      } else {
+        await page.locator('#alm-csv-mount input[type=file]').setInputFiles({ name: 'studies.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+      }
+      // Wait for FileReader completion on either acceptance or rejection.
+      await page.waitForFunction(src => document.getElementById('src').value !== src ||
+        document.querySelector('#alm-csv-mount [data-section=warnings]').textContent.includes('CSV rejected'), previous.src);
+      assert.deepEqual(await snapshot(page), previous, 'rejected upload must preserve input, fit, plot, table and URL');
+      const warning = await page.locator('#alm-csv-mount [data-section=warnings]').textContent();
+      assert.match(warning, /CSV rejected/);
+      assert.match(warning, new RegExp(name));
+      await page.locator('#alm-undo-mount button[data-action=undo]').click();
+      assert.equal(await page.locator('#src').inputValue(), initial, 'rejected upload must not add an Undo step');
+    });
+  }
+
+  test(`comma CSV may contain ${name} punctuation in metadata`, async t => {
+    const page = await open(t);
+    await page.locator('#alm-csv-mount textarea').fill(`events,total,label,"author${sep} year"\n5,50,A,Example\n10,60,B,Example`);
+    await page.locator('#alm-csv-mount button[data-action=parse-paste]').click();
+    assert.equal(await page.evaluate(() => window._almLastPropMA().k), 2);
+    assert.doesNotMatch(await page.locator('#alm-csv-mount [data-section=warnings]').textContent(), /CSV rejected/);
+  });
+}
+
+for (const savedFirst of [true, false]) {
+  test(`Clear removes pasted CSV after ${savedFirst ? 'completed' : 'pending'} autosave and Undo still works`, async t => {
+    const page = await open(t);
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    const csv = 'events,total,label\n5,50,A\n10,60,B';
+    await page.locator('#alm-csv-mount textarea').fill(csv);
+    await page.locator('#alm-csv-mount button[data-action=parse-paste]').click();
+    const parsed = await page.locator('#src').inputValue();
+    if (savedFirst) {
+      await page.clock.fastForward(1000);
+      assert.equal(await page.evaluate(() => window.AlmAutosave.peek('proportion-ma').values['idx:1']), csv);
+    }
+    await page.locator('#alm-undo-mount button[data-action=clear]').click();
+    await page.locator('#alm-undo-mount button[value=confirm]').click();
+    await page.clock.fastForward(1000);
+    const draft = await page.evaluate(() => window.AlmAutosave.peek('proportion-ma'));
+    assert.ok(!draft || Object.values(draft.values).every(value => value !== csv), 'autosave must not resurrect the cleared upload');
+    assert.equal(await page.locator('#alm-csv-mount textarea').inputValue(), '');
+    assert.equal(await page.locator('#src').inputValue(), '');
+    assert.equal(await page.evaluate(() => window._almLastPropMA()), null);
+    await page.locator('#alm-undo-mount button[data-action=undo]').click();
+    assert.equal(await page.locator('#src').inputValue(), parsed);
+    assert.equal(await page.locator('#res-body tr.pooled-row').count(), 1);
+    await page.clock.fastForward(1000);
+    assert.equal(await page.evaluate(() => window.AlmAutosave.peek('proportion-ma').values.src), parsed);
+    // Clear again and verify reload/Restore cannot bring either input back.
+    await page.locator('#alm-undo-mount button[data-action=clear]').click();
+    await page.locator('#alm-undo-mount button[value=confirm]').click();
+    await page.clock.fastForward(1000);
+    await page.reload();
+    const restore = page.getByRole('button', { name: 'Restore', exact: true });
+    if (await restore.count()) await restore.click();
+    assert.equal(await page.locator('#alm-csv-mount textarea').inputValue(), '');
+    assert.equal(await page.locator('#src').inputValue(), '');
+    assert.equal(await page.locator('#res-body tr.pooled-row').count(), 0);
+  });
+}
+
 for (const [name, sep] of [['semicolon', ';'], ['tab', '\t']]) {
   for (const via of ['paste', 'file']) {
     test(`rejected ${name} ${via} preserves the analysis and Undo history`, async t => {
