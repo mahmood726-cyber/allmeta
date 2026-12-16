@@ -8811,7 +8811,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       Object.keys(fits).forEach(t => {
         // with dose 0 only (placebo) there is no curve to choose
         const dosed = baseData.some(r => r.treatment === t && r.dose > 0);
-        if (!Number.isFinite(fits[t].aicc) || !(dosed || model === "log_linear")) return;
+        // Conditional AICc can be unavailable in small networks with an identified
+        // joint fit. Let the joint scorer below determine eligibility and ranking.
+        if (!(dosed || model === "log_linear")) return;
         (candidates[t] = candidates[t] || {})[model] = fits[t];
       });
     });
