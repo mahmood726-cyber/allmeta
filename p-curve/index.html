@@ -291,6 +291,122 @@ Replication 4, -0.05, 0.05, r</textarea>
         <pre id="hyb-rcall" tabindex="0" aria-label="R code for the hybrid method"></pre>
       </div>
     </section>
+    <section id="alm-snapshot" class="panel" aria-labelledby="snap-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-snapshot .snap-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:0.6rem; margin:0.4rem 0; }
+        #alm-snapshot fieldset { border:1px solid var(--border); border-radius:6px; margin:0.5rem 0; padding:0.4rem 0.7rem; min-width:0; }
+        #alm-snapshot legend { font-weight:600; padding:0 0.3rem; }
+        #alm-snapshot button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-snapshot button.primary { background:var(--accent); color:#fff; }
+        #alm-snapshot button:focus-visible, #alm-snapshot select:focus-visible, #alm-snapshot input:focus-visible, #alm-snapshot [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-snapshot button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-snapshot [hidden] { display:none !important; }
+        #alm-snapshot table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-snapshot caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-snapshot tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-snapshot td, #alm-snapshot thead th { text-align:right; } #alm-snapshot thead th:first-child { text-align:left; }
+        #alm-snapshot pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-snapshot .snap-refused { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-snapshot .snap-scroll { overflow-x:auto; }
+        #alm-snapshot h3 { margin:1rem 0 0.3rem; font-size:1rem; }
+      </style>
+      <h2 id="snap-title">Snapshot hybrid: one original study and its replication (<code>puniform::snapshot</code>, <code>req_ni_r</code>)</h2>
+      <p id="snap-note" class="hint">Separate from the panels above, with its own inputs. For one original study that was published because it was significant and one replication of it (van Aert &amp; van Assen). It gives the probability that the true effect is zero, small, medium or large (r = 0, 0.1, 0.3, 0.5, or d = 0, 0.2, 0.5, 0.8; equal prior probabilities), once with the original study corrected for having been selected on significance (the snapshot) and once taking both studies at face value (naive). It also gives the sample size a planned replication needs. Effects are analysed as Fisher's z or Hedges' g, as the R package does.</p>
+      <label for="snap-measure"><span>What the two studies report</span>
+        <select id="snap-measure"><option value="COR" selected>A correlation and the sample size</option><option value="MD">Two groups: means, standard deviations and group sizes</option><option value="MDT">Two groups: a t value and group sizes</option></select></label>
+      <fieldset id="snap-original"><legend>Original study</legend>
+          <div class="snap-fields" data-measure="COR">
+            <label for="snap-o-r"><span>Correlation r</span><input id="snap-o-r" type="text" inputmode="decimal" autocomplete="off" value="0.35"></label>
+            <label for="snap-o-n"><span>Sample size</span><input id="snap-o-n" type="text" inputmode="numeric" autocomplete="off" value="40"></label>
+          </div>
+          <div class="snap-fields" data-measure="MD" hidden>
+            <label for="snap-o-m1"><span>Mean, group 1</span><input id="snap-o-m1" type="text" inputmode="decimal" autocomplete="off" value="10.5"></label>
+            <label for="snap-o-sd1"><span>Standard deviation, group 1</span><input id="snap-o-sd1" type="text" inputmode="decimal" autocomplete="off" value="4.1"></label>
+            <label for="snap-o-n1"><span>Size of group 1</span><input id="snap-o-n1" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+            <label for="snap-o-m2"><span>Mean, group 2</span><input id="snap-o-m2" type="text" inputmode="decimal" autocomplete="off" value="8.2"></label>
+            <label for="snap-o-sd2"><span>Standard deviation, group 2</span><input id="snap-o-sd2" type="text" inputmode="decimal" autocomplete="off" value="3.9"></label>
+            <label for="snap-o-n2"><span>Size of group 2</span><input id="snap-o-n2" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+          </div>
+          <div class="snap-fields" data-measure="MDT" hidden>
+            <label for="snap-o-t"><span>t value (group 1 minus group 2)</span><input id="snap-o-t" type="text" inputmode="decimal" autocomplete="off" value="2.3"></label>
+            <label for="snap-o-tn1"><span>Size of group 1</span><input id="snap-o-tn1" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+            <label for="snap-o-tn2"><span>Size of group 2</span><input id="snap-o-tn2" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+          </div>
+      </fieldset>
+      <fieldset id="snap-replication"><legend>Replication (not needed for the sample size below)</legend>
+          <div class="snap-fields" data-measure="COR">
+            <label for="snap-r-r"><span>Correlation r</span><input id="snap-r-r" type="text" inputmode="decimal" autocomplete="off" value="0.08"></label>
+            <label for="snap-r-n"><span>Sample size</span><input id="snap-r-n" type="text" inputmode="numeric" autocomplete="off" value="250"></label>
+          </div>
+          <div class="snap-fields" data-measure="MD" hidden>
+            <label for="snap-r-m1"><span>Mean, group 1</span><input id="snap-r-m1" type="text" inputmode="decimal" autocomplete="off" value="9.4"></label>
+            <label for="snap-r-sd1"><span>Standard deviation, group 1</span><input id="snap-r-sd1" type="text" inputmode="decimal" autocomplete="off" value="4.0"></label>
+            <label for="snap-r-n1"><span>Size of group 1</span><input id="snap-r-n1" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+            <label for="snap-r-m2"><span>Mean, group 2</span><input id="snap-r-m2" type="text" inputmode="decimal" autocomplete="off" value="9.0"></label>
+            <label for="snap-r-sd2"><span>Standard deviation, group 2</span><input id="snap-r-sd2" type="text" inputmode="decimal" autocomplete="off" value="4.2"></label>
+            <label for="snap-r-n2"><span>Size of group 2</span><input id="snap-r-n2" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+          </div>
+          <div class="snap-fields" data-measure="MDT" hidden>
+            <label for="snap-r-t"><span>t value (group 1 minus group 2)</span><input id="snap-r-t" type="text" inputmode="decimal" autocomplete="off" value="0.8"></label>
+            <label for="snap-r-tn1"><span>Size of group 1</span><input id="snap-r-tn1" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+            <label for="snap-r-tn2"><span>Size of group 2</span><input id="snap-r-tn2" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+          </div>
+      </fieldset>
+      <div class="snap-fields">
+        <label for="snap-alpha"><span>Two-sided significance level of the original study</span>
+          <input id="snap-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="snap-run">Calculate probabilities</button>
+        <button type="button" id="snap-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="snap-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="snap-out" hidden>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="Posterior probabilities of the four true effects">
+          <table id="snap-table">
+            <caption>Probability of each true effect, given both studies</caption>
+            <thead><tr><th scope="col">True effect</th><th scope="col">Size</th><th scope="col">Snapshot (original corrected for selection)</th><th scope="col">Naive (both studies at face value)</th></tr></thead>
+            <tbody id="snap-body"></tbody>
+          </table>
+        </div>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="The two studies as analysed">
+          <table id="snap-studies">
+            <caption>The two studies as analysed</caption>
+            <thead><tr><th scope="col">Study</th><th scope="col" id="snap-es-head">Effect</th><th scope="col">Variance</th><th scope="col">z</th><th scope="col">Smallest effect that counts as significant</th></tr></thead>
+            <tbody id="snap-studies-body"></tbody>
+          </table>
+        </div>
+        <div id="snap-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="snap-notes" class="hint"></ul></div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="snap-rcall" tabindex="0" aria-label="R code for the snapshot"></pre>
+      </div>
+      <h3 id="snap-req-title">Sample size for a planned replication</h3>
+      <p class="hint">The total sample size at which the replication will, with the chosen power, give the true effect a probability above the chosen value. Uses the original study above; the replication fields are ignored. For two groups the total is split equally.</p>
+      <div class="snap-fields">
+        <label for="snap-pprob"><span>Probability the true effect should reach</span>
+          <input id="snap-pprob" type="text" value="0.75" inputmode="decimal" autocomplete="off"></label>
+        <label for="snap-pow"><span>Power (chance of reaching it)</span>
+          <input id="snap-pow" type="text" value="0.8" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="snap-req-run">Calculate sample size</button>
+      </div>
+      <p id="snap-req-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="snap-req-out" hidden>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="Required replication sample size">
+          <table id="snap-req-table">
+            <caption>Total replication sample size needed, by true effect</caption>
+            <thead><tr><th scope="col" rowspan="2">True effect</th><th scope="colgroup" colspan="3">Using the original study</th><th scope="colgroup" colspan="3">Replication alone</th></tr>
+              <tr><th scope="col">R (<code>req_ni_r</code>)</th><th scope="col">Exact</th><th scope="col">Exact power at R's size</th><th scope="col">R (<code>req_ni_r</code>)</th><th scope="col">Exact</th><th scope="col">Exact power at R's size</th></tr></thead>
+            <tbody id="snap-req-body"></tbody>
+          </table>
+        </div>
+        <p class="hint">R estimates the power from 1,000 points and stops its search anywhere the estimate equals the target, so its size can be a little below or above the smallest size that works. The exact columns integrate the same model and give the smallest size whose power reaches the target (an even number for two groups).</p>
+        <div id="snap-req-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="snap-req-notes" class="hint"></ul></div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="snap-req-rcall" tabindex="0" aria-label="R code for the replication sample size"></pre>
+      </div>
+    </section>
     <section class="panel" id="rcheck-panel">
       <h2>Check in R</h2>
       <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity (base-R p-curve formulas; puniform 0.2.8 for p-uniform) and prints each next to the page's value with an honest MATCH/MISMATCH line. <em>Verify in R</em> runs the same script in this browser with WebR; puniform is not available in WebR, so there the five p-uniform quantities are reported as not checked.</p>
@@ -1031,6 +1147,8 @@ Replication 4, -0.05, 0.05, r</textarea>
 <script src="puni-star.js"></script>
 <script src="puni-star-ui.js"></script>
 <script src="hybrid-ui.js"></script>
+<script src="snapshot.js"></script>
+<script src="snapshot-ui.js"></script>
 
 <script>
 (function () {

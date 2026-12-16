@@ -416,6 +416,6 @@
       ['side', r.side, '', '', '', ''].join(','), ['alpha', r.alpha, '', '', '', ''].join(','), ['level', r.level, '', '', '', ''].join(',')].join('\r\n') + '\r\n';
   }
 
-  g.AlmPuniStar = { fit, hybrid, rScript, toCSV, _irwinHallCdf: irwinHallCdf, _cvIrwin: cvIrwin, _loglik: loglik, _prepare: prepare, _hazardUpper: hazardUpper, _logUpper: logUpper };
+  g.AlmPuniStar = { fit, hybrid, rScript, toCSV, _irwinHallCdf: irwinHallCdf, _cvIrwin: cvIrwin, _loglik: loglik, _prepare: prepare, _hazardUpper: hazardUpper, _logUpper: logUpper, _pnorm: pnorm, _qnorm: qnorm };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmPuniStar;
 })(typeof window !== 'undefined' ? window : globalThis);
