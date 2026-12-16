@@ -131,7 +131,10 @@ For publication-quality analyses, we recommend:
   "advanced" modules. Beyond the specific regression fixtures, treat these as unvalidated.
 - The main network fit estimates one residual tau^2 with the selected estimator from the joint design, including study
   offsets and curve parameters. For Emax and sigmoid Emax, it uses the fitted curve's Jacobian; parameters at search
-  limits are held fixed in this design. Random-effects fitting alternates curve and tau^2 estimation. Results are
+  limits are held fixed in this design. Interior ED50 and Hill estimates, even near a limit, retain their parameter
+  counts and Jacobian columns; only endpoint roundoff is tolerated. The search evaluates exact endpoints and keeps
+  one only when its objective is no worse. Regression coverage is in `tests/review-918-interior-boundary.test.mjs`.
+  Random-effects fitting alternates curve and tau^2 estimation. Results are
   withheld with a warning if that iteration does not converge within 100 rounds; a reported fit retains the tau^2
   used for its weights. An unestimable tau^2 can fall back to sampling weights only when no positive tau^2 was applied.
 - Study bootstrap draws receive distinct replicate IDs, keeping each draw's arms together and estimating a separate

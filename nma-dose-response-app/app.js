@@ -8608,6 +8608,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         }
         const res = nelderMead(rss, best.x, { maxIterations: 400, tolerance: 1e-10, initialStep: pass === 0 ? 0.1 : 0.02 });
         if (res.fx < best.fx) best = res;
+        // Evaluate exact endpoints: the optimiser can stop just inside an active
+        // constraint. Fix it there only if the endpoint actually fits as well.
+        [ [lo, hi], ...(hill ? [[Math.log(0.1), Math.log(100)]] : []) ].forEach((limits, k) => {
+          limits.forEach(limit => {
+            const x = best.x.slice(); x[k] = limit;
+            const fx = rss(x);
+            if (fx <= best.fx) best = { x, fx };
+          });
+        });
         out[t] = fitAt(best.x);
         curveCols[t] = colsOf(t, out[t]);
         current = best.fx;
@@ -8636,6 +8645,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         if (improved) { x = res.x; fx = res.fx; }
         if (small) break;
       }
+      const limits = search.flatMap(t => [[spec[t].lo, spec[t].hi]].concat(spec[t].hill ? [[Math.log(0.1), Math.log(100)]] : []));
+      limits.forEach((ends, k) => ends.forEach(limit => {
+        const candidate = x.slice(); candidate[k] = limit;
+        const value = rssAll(candidate);
+        if (value <= fx) { x = candidate; fx = value; }
+      }));
       split(x).forEach((part, a) => { out[search[a]] = fitOf(search[a], part); });
     }
     return out;
@@ -8648,7 +8663,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const out = { ed50: false, hill: false };
     const pos = (doses || []).filter(d => d > 0);
     if (!fit || !["emax", "hill"].includes(fit.model) || !pos.length) return out;
-    const near = (x, b) => Math.abs(Math.log(x / b)) <= 1e-4;
+    // Allow only accumulated floating-point roundoff at an endpoint, not an optimisation tolerance:
+    // a nearby interior estimate still consumes df and a Jacobian column.
+    const near = (x, b) => Math.abs(x / b - 1) <= 512 * Number.EPSILON;
     out.ed50 = near(fit.ed50, 5 * Math.max(...pos)) || near(fit.ed50, 0.01 * Math.min(...pos));
     out.hill = fit.model === "hill" && (near(fit.hill, 100) || near(fit.hill, 0.1));
     return out;
