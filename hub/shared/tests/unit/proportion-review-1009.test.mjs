@@ -34,6 +34,18 @@ async function run(page, src) {
   await page.locator('#src').fill(src);
   await page.locator('#btn-run').click();
 }
+// The confirm dialog runs Clear from its 'close' event, which the browser queues as a task after the
+// click returns. Wait for that event (our listener runs after reset-undo's), so the assertions below
+// see the cleared page and not the moment before it.
+async function confirmClear(page) {
+  await page.evaluate(() => {
+    const dlg = document.querySelector('#alm-undo-mount dialog[data-role=confirm-clear]');
+    window.__clearClosed = new Promise(resolve => dlg.addEventListener('close', () => resolve(), { once: true }));
+  });
+  await page.locator('#alm-undo-mount button[data-action=clear]').click();
+  await page.locator('#alm-undo-mount button[value=confirm]').click();
+  await page.evaluate(() => window.__clearClosed);
+}
 const snapshot = page => page.evaluate(() => ({
   src: document.getElementById('src').value,
   result: window._almLastPropMA(),
@@ -94,8 +106,7 @@ for (const savedFirst of [true, false]) {
       await page.clock.fastForward(1000);
       assert.equal(await page.evaluate(() => window.AlmAutosave.peek('proportion-ma').values['idx:1']), csv);
     }
-    await page.locator('#alm-undo-mount button[data-action=clear]').click();
-    await page.locator('#alm-undo-mount button[value=confirm]').click();
+    await confirmClear(page);
     await page.clock.fastForward(1000);
     const draft = await page.evaluate(() => window.AlmAutosave.peek('proportion-ma'));
     assert.ok(!draft || Object.values(draft.values).every(value => value !== csv), 'autosave must not resurrect the cleared upload');
@@ -108,8 +119,7 @@ for (const savedFirst of [true, false]) {
     await page.clock.fastForward(1000);
     assert.equal(await page.evaluate(() => window.AlmAutosave.peek('proportion-ma').values.src), parsed);
     // Clear again and verify reload/Restore cannot bring either input back.
-    await page.locator('#alm-undo-mount button[data-action=clear]').click();
-    await page.locator('#alm-undo-mount button[value=confirm]').click();
+    await confirmClear(page);
     await page.clock.fastForward(1000);
     await page.reload();
     const restore = page.getByRole('button', { name: 'Restore', exact: true });
