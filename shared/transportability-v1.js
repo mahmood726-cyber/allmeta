@@ -33,22 +33,29 @@
     return NaN;
   }
 
-  // 2x2 weighted normal equations for y ~ 1 + x with weights w.
+  // Weighted centred sums for y ~ 1 + x. A determinant of the raw normal
+  // equations can cancel even after plain centring when precisions differ.
   function _fit(y, x, w) {
-    var s00 = 0, s01 = 0, s11 = 0, t0 = 0, t1 = 0, i;
+    var s00 = 0, sx = 0, sy = 0, i, anchor = 0;
+    for (i = 1; i < y.length; i++) if (w[i] > w[anchor]) anchor = i;
     for (i = 0; i < y.length; i++) {
-      s00 += w[i]; s01 += w[i] * x[i]; s11 += w[i] * x[i] * x[i];
-      t0 += w[i] * y[i]; t1 += w[i] * x[i] * y[i];
+      s00 += w[i];
+      sx += w[i] * (x[i] - x[anchor]);
+      sy += w[i] * (y[i] - y[anchor]);
     }
-    var det = s00 * s11 - s01 * s01;
-    if (!(Math.abs(det) > 0)) return null;                 // collinear x (all equal) — no slope identifiable
-    var inv = [[s11 / det, -s01 / det], [-s01 / det, s00 / det]]; // (XᵀWX)⁻¹
-    var b0 = inv[0][0] * t0 + inv[0][1] * t1;
-    var b1 = inv[1][0] * t0 + inv[1][1] * t1;
-    return { beta: [b0, b1], cov: inv };
+    var xbar = x[anchor] + sx / s00, ybar = y[anchor] + sy / s00, sxx = 0, sxy = 0;
+    for (i = 0; i < y.length; i++) {
+      var dx = x[i] - xbar;
+      sxx += w[i] * dx * dx;
+      sxy += w[i] * dx * (y[i] - ybar);
+    }
+    if (!(sxx > 0) || !isFinite(sxx) || !isFinite(s00)) return null;
+    var b1 = sxy / sxx, b0 = ybar - b1 * xbar;
+    var inv = [[1 / s00 + xbar * xbar / sxx, -xbar / sxx], [-xbar / sxx, 1 / sxx]];
+    return { beta: [b0, b1], cov: inv, xbar: xbar, ybar: ybar, sumw: s00, sxx: sxx };
   }
-  function _rss(y, x, w, beta) {
-    var r = 0, i; for (i = 0; i < y.length; i++) { var e = y[i] - (beta[0] + beta[1] * x[i]); r += w[i] * e * e; } return r;
+  function _rss(y, x, w, fit) {
+    var r = 0, i; for (i = 0; i < y.length; i++) { var e = (y[i] - fit.ybar) - fit.beta[1] * (x[i] - fit.xbar); r += w[i] * e * e; } return r;
   }
 
   // Paule-Mandel residual τ²: find τ² with Σ w_i(τ²)·resid² = k - 2.
@@ -58,7 +65,7 @@
     function rssAt(t2) {
       var w = se2.map(function (v) { return 1 / (v + t2); });
       var f = _fit(y, x, w); if (!f) return null;
-      return _rss(y, x, w, f.beta);
+      return _rss(y, x, w, f);
     }
     var r0 = rssAt(0); if (r0 == null) return 0;
     if (r0 <= dfree) return 0;                              // no excess residual heterogeneity
@@ -149,6 +156,15 @@
     var target = input.target;
     if (!Number.isFinite(target)) return { ok: false, error: "target modifier value (x*) is required" };
 
+    // The model is fitted on the modifier centred at its plain mean (the same model: only the intercept moves).
+    // With the raw values the 2x2 normal equations cancel when the modifier is far from 0 relative to its spread:
+    // the built-in example with 1e7 added to every modifier value and to x* gave a transported effect of -1.708
+    // instead of -1.738 (hub/shared/tests/unit/transportability-r-validation.test.mjs).
+    var xc = 0, ci; for (ci = 0; ci < k; ci++) xc += xs[ci] / k;
+    var xraw = xs;
+    xs = xs.map(function (v) { return v - xc; });
+    if (Math.max.apply(null, xs) === Math.min.apply(null, xs)) xs = xraw, xc = 0;   // spread lost to rounding: keep the raw values
+    var targetRaw = target; target = target - xc;
     var y = rows.map(function (s) { return s.est; });
     var se2 = rows.map(function (s) { return s.se * s.se; });
     var tau2 = _tau2PM(y, xs, se2);
@@ -158,26 +174,25 @@
     if (!fit) return { ok: false, error: RANGE_ERR };                 // x is not constant (checked above): singular only numerically
 
     var df = k - 2;
-    var rss = _rss(y, xs, w, fit.beta);
+    var rss = _rss(y, xs, w, fit);
     var q = Math.max(1, rss / df);                          // HKSJ scaling, floored at 1
     var tcrit = qt(0.975, df);
     if (!isFinite(tcrit)) return { ok: false, error: "the t quantile (shared/ma-core.js) did not load, so the Knapp-Hartung t interval cannot be formed" };
-    var sumw = w.reduce(function (a, b) { return a + b; }, 0);
-    var sumwx = 0, i; for (i = 0; i < k; i++) sumwx += w[i] * xs[i];
-    var xbar = sumwx / sumw;
+    var xbar = fit.xbar;
 
     function predict(xstar) {
-      var est = fit.beta[0] + fit.beta[1] * xstar;
-      var v = q * (fit.cov[0][0] + 2 * xstar * fit.cov[0][1] + xstar * xstar * fit.cov[1][1]);
+      var dx = xstar - fit.xbar;
+      var est = fit.ybar + fit.beta[1] * dx;
+      var v = q * (1 / fit.sumw + dx * dx / fit.sxx);
       var se = Math.sqrt(Math.max(0, v));
-      return { x: xstar, est: est, se: se, ciLo: est - tcrit * se, ciHi: est + tcrit * se };
+      return { x: xstar + xc, est: est, se: se, ciLo: est - tcrit * se, ciHi: est + tcrit * se };
     }
 
     var slopeSE = Math.sqrt(q * fit.cov[1][1]);
     var tSlope = fit.beta[1] / slopeSE;
     var pSlope = _tsf2(tSlope, df);
     var atTrial = predict(xbar);
-    var trans = predict(target);
+    var trans = predict(target); trans.x = targetRaw;
 
     // Unmeasured-modifier sensitivity: the residual transported-effect shift
     // that would move the nearer CI bound to the null (analysis scale).
@@ -188,7 +203,7 @@
     var biasToNull = (trans.ciLo > 0 || trans.ciHi < 0) ? Math.abs(nearBound) : 0;
 
     return {
-      ok: true, k: k, tau2: tau2, q: q, df: df, trialMean: xbar,
+      ok: true, k: k, tau2: tau2, q: q, df: df, trialMean: xbar + xc,
       slope: { est: fit.beta[1], se: slopeSE, ciLo: fit.beta[1] - tcrit * slopeSE, ciHi: fit.beta[1] + tcrit * slopeSE, t: tSlope, p: pSlope },
       atTrialMean: atTrial,
       transported: trans,
