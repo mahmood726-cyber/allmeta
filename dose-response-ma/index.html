@@ -232,6 +232,8 @@
       });
     }
 
+    // Used by the fractional polynomial panel (fracpol-panel.js) so that it reads the rows exactly as this page does.
+    window._almDoseResponseParse = function (text) { return parse(text, false); };
     function syncControls() {
       var shape = $("f-shape").value, proc = $("f-proc").value, cov = $("f-cov").value, mod = $("f-mod").checked;
       var custom = shape === "splinec"; $("f-knots").hidden = !custom; $("l-knots").hidden = !custom;
@@ -466,5 +468,7 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="fracpol.js"></script>
+<script src="fracpol-panel.js"></script>
 </body>
 </html>
