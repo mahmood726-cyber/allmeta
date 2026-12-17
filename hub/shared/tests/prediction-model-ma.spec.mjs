@@ -211,6 +211,10 @@ test('controls have accessible names and the page does not scroll sideways at 39
   }
   await example(page, 'mixedoe:OE');
   const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
+  // Name what sticks out, so a failure on another browser says which control it is.
+  const out = await page.evaluate(() => [...document.querySelectorAll('select, input, textarea, button, .tablewrap, svg, .panel, .toolbar, .msg')]
+    .filter(el => el.getBoundingClientRect().right > window.innerWidth + 0.5).map(el => el.id || el.className || el.tagName));
+  expect(out).toEqual([]);
   expect(w.doc).toBeLessThanOrEqual(w.win);
   await expect(page.locator('#plot svg')).toHaveAttribute('role', 'img');
 });
