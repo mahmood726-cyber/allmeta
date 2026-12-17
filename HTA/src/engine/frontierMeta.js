@@ -8,6 +8,14 @@ if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require =
 if (typeof globalThis !== 'undefined' && !globalThis.AlmDTABivariate && typeof require === 'function') {
     try { globalThis.AlmDTABivariate = require('../../../shared/dta-bivariate.js'); } catch (e) { /* older bundle */ }
 }
+// Publication-bias sensitivity analysis of Mathur & VanderWeele (shared/pubbias-sensitivity.js, which reproduces
+// PublicationBias::pubbias_meta and pubbias_svalue) and the threshold analysis of Phillippo et al.
+// (nmaThreshold.js, which reproduces nmathresh::nma_thresh): index.html loads them; under Node they are required here.
+if (typeof globalThis !== 'undefined' && typeof require === 'function') {
+    if (!globalThis.AlmMaCore) { try { globalThis.AlmMaCore = require('../../../shared/ma-core.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmPubBiasSens) { try { globalThis.AlmPubBiasSens = require('../../../shared/pubbias-sensitivity.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmNmaThresh) { try { globalThis.AlmNmaThresh = require('./nmaThreshold.js'); } catch (e) { /* older bundle */ } }
+}
 
 // Copas selection model (shared/copas-core.js, a port of metasens::copas) and the
 // Andrews-Kasy publication-probability model (shared/andrews-kasy.js): index.html loads
@@ -1342,15 +1350,31 @@ class AdvancedPublicationBias {
     }
 
     /**
-     * Mathur-VanderWeele Sensitivity Analysis
-     * Reference: Mathur & VanderWeele (2020)
-     * Sensitivity analysis for unmeasured confounding in meta-analysis
+     * Mathur-VanderWeele sensitivity analysis for publication bias
+     * Reference: Mathur & VanderWeele (2020), J R Stat Soc C 69:1091-1119 (R package PublicationBias),
+     * with the E-value of VanderWeele & Ding (2017) for the uncorrected and the corrected estimate.
+     *
+     * Assumption: "affirmative" studies (p < alphaSelect, estimate in the favoured direction) are published
+     * selectionRatio times as often as the others. Returned under `publicationBias`:
+     *   uncorrected / corrected   pooled estimate at selection ratio 1 and at selectionRatio (pubbias_meta)
+     *   worstCase                 the nonaffirmative studies only
+     *   sValue                    selection ratio needed to move the estimate, and its interval, to q (pubbias_svalue)
+     *   curve                     corrected estimate over a grid of selection ratios
+     * The data are taken as log risk ratios for the E-values (as before).
      */
     mathurVanderWeele(data, options = {}) {
         const {
-            selectionRatio = 1,        // Assumed ratio of publication probabilities
-            confoundingBias = 0,       // Assumed confounding bias
-            threshold = 0              // Threshold for "meaningful" effect
+            selectionRatio = 1,        // affirmative studies are published this many times as often
+            confoundingBias = 0,       // assumed mean confounding bias (same scale as the effects)
+            threshold = 0,             // value the E-value shifts the estimate to
+            modelType = 'robust',      // 'robust' (robumeta weights and standard errors) or 'fixed'
+            favorPositive = null,      // null: the direction of the pooled estimate
+            alphaSelect = 0.05,
+            ciLevel = 0.95,
+            small = true,
+            q = 0,                     // value the S-value shifts the estimate to
+            selectionRatioMax = 200,
+            clusters = null
         } = options;
 
         const effects = data.map(d => d.effect);
@@ -1360,17 +1384,21 @@ class AdvancedPublicationBias {
         // Standard meta-analysis
         const standard = this._randomEffectsMA(effects, ses);
 
-        // Adjust for selection
-        const adjustedForSelection = standard.mu / selectionRatio;
-
-        // Adjust for confounding
-        const adjustedForConfounding = standard.mu - confoundingBias;
-
         // E-value: minimum confounding strength to explain away result
         const eValue = this._calculateEValue(standard.mu, standard.se, threshold);
 
-        // Sensitivity contour: combinations of selection/confounding that would nullify result
-        const sensitivityContour = this._generateSensitivityContour(standard.mu, standard.se, threshold);
+        // Correction for publication bias
+        const publicationBias = this._mathurVanderWeelePublicationBias(effects, ses, {
+            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters
+        });
+        const corrected = publicationBias.corrected;
+        const adjustedForSelection = corrected ? corrected.estimate : NaN;
+        const eValueCorrected = corrected
+            ? this._eValueFromLimits(corrected.estimate, corrected.ciLower, corrected.ciUpper, threshold)
+            : null;
+
+        // Shift by an assumed mean confounding bias
+        const adjustedForConfounding = standard.mu - confoundingBias;
 
         return {
             method: 'mathur-vanderweele',
@@ -1379,6 +1407,7 @@ class AdvancedPublicationBias {
                 se: standard.se,
                 ci95: [standard.mu - this._normalQuantile(0.975) * standard.se, standard.mu + this._normalQuantile(0.975) * standard.se]
             },
+            publicationBias,
             sensitivityAnalysis: {
                 adjustedForSelection,
                 adjustedForConfounding,
@@ -1389,9 +1418,74 @@ class AdvancedPublicationBias {
                 ci: eValue.ci,
                 interpretation: `Unmeasured confounding with RR ≥ ${eValue.point.toFixed(2)} could explain the result`
             },
-            sensitivityContour,
+            eValueCorrected,
+            sensitivityContour: (publicationBias.curve || []).map(p => ({
+                selectionRatio: p.selectionRatio, estimate: p.estimate, ciLower: p.ciLower, ciUpper: p.ciUpper
+            })),
             nStudies: n
         };
+    }
+
+    /**
+     * PublicationBias::pubbias_meta and pubbias_svalue through shared/pubbias-sensitivity.js.
+     * When the correction cannot be estimated (no affirmative or no nonaffirmative study), `error` says why
+     * and `corrected` is null.
+     */
+    _mathurVanderWeelePublicationBias(effects, ses, opts) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmPubBiasSens) || null;
+        if (!core) return { error: 'The publication-bias sensitivity module is not loaded.', corrected: null, curve: [] };
+        const base = {
+            yi: effects, vi: ses.map(s => s * s), cluster: opts.clusters || undefined,
+            modelType: opts.modelType, favorPositive: opts.favorPositive, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small
+        };
+        const out = {
+            selectionRatio: opts.selectionRatio, modelType: opts.modelType, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small, q: opts.q, corrected: null, uncorrected: null,
+            worstCase: null, sValue: null, curve: [], warnings: [], error: null
+        };
+        try {
+            const m = core.meta({ ...base, selectionRatio: opts.selectionRatio, returnWorstMeta: true });
+            out.corrected = m.stats;
+            out.worstCase = m.worst;
+            out.uncorrected = opts.selectionRatio === 1 ? m.stats : core.meta({ ...base, selectionRatio: 1 }).stats;
+            out.favorPositive = m.favorPositive;
+            out.k = m.k;
+            out.kAffirmative = m.kAffirmative;
+            out.kNonaffirmative = m.kNonaffirmative;
+            out.affirmative = m.affirmative;
+            out.warnings = m.warnings;
+            out.curve = core.curve(base);
+            out.rCode = core.rCode(base, opts.selectionRatio, opts.q);
+        } catch (e) {
+            out.error = e.userMessage || e.message;
+            return out;
+        }
+        try {
+            const s = core.svalue({ ...base, q: opts.q, selectionRatioMax: opts.selectionRatioMax });
+            out.sValue = { estimate: s.estimate, ci: s.ci, selectionRatioMax: s.selectionRatioMax };
+        } catch (e) {
+            out.sValue = { error: e.userMessage || e.message };
+        }
+        return out;
+    }
+
+    /**
+     * E-value (VanderWeele & Ding 2017) for a log risk ratio with given interval limits, as
+     * EValue::evalues.RR(exp(est), exp(lo), exp(hi), true = exp(threshold)).
+     */
+    _eValueFromLimits(effect, lo, hi, threshold) {
+        const nullRR = Math.exp(Number.isFinite(threshold) ? threshold : 0);
+        const eOf = (rr) => {
+            let ratio = rr / nullRR;
+            if (ratio < 1) ratio = 1 / ratio;
+            return ratio + Math.sqrt(ratio * (ratio - 1));
+        };
+        const rr = Math.exp(effect), ciLow = Math.exp(lo), ciHigh = Math.exp(hi);
+        let ci;
+        if (ciLow <= nullRR && ciHigh >= nullRR) ci = 1;
+        else ci = rr > nullRR ? eOf(ciLow) : eOf(ciHigh);
+        return { point: eOf(rr), ci };
     }
 
     // Helper methods
@@ -3228,13 +3322,13 @@ class SurvivalMetaAnalysis {
 
 class ThresholdAnalysis {
     constructor() {
-        this.methods = ['nma-threshold', 'invariant-regions'];
+        this.methods = ['nma-threshold-phillippo', 'nma-threshold', 'invariant-regions'];
     }
 
     /**
-     * NMA Threshold Analysis
-     * Reference: Phillippo et al (2019)
-     * How much could estimates change before decision changes?
+     * Distance to the best treatment (simplified; NOT the threshold analysis of Phillippo et al.,
+     * which is phillippoThreshold below): differences in point estimates from the best treatment,
+     * also divided by each treatment's standard error.
      */
     nmaThreshold(nmaResults, options = {}) {
         const {
@@ -3299,6 +3393,59 @@ class ThresholdAnalysis {
             },
             robustness,
             decisionCertainty: Math.min(...robustness.map(r => r.robustnessRatio))
+        };
+    }
+
+    /**
+     * NMA threshold analysis of Phillippo et al. (2018, J R Stat Soc A 181:843-867; 2019, Ann Intern Med 170:538-546)
+     * at study level: how far could each study's result move, through bias or sampling error, before the
+     * recommended treatment changes? Reproduces nmathresh::nma_thresh() on a network meta-analysis of the
+     * study contrasts (generalised least squares, multi-arm studies with their covariance).
+     *
+     * @param {Array} rows  [{study, t1, t2, te, se}], te = effect of t1 against t2; a k-arm study gives all its comparisons
+     * @param {Object} options  higherIsBetter (default true), tau2 (between-study variance, default 0),
+     *                          reference, rank (which position to examine, default 1), mcid, mcidType
+     */
+    phillippoThreshold(rows, options = {}) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmNmaThresh) || null;
+        if (!core) throw new Error('The NMA threshold module is not loaded.');
+        const {
+            higherIsBetter = true, tau2 = 0, reference = null, rank = 1, mcid = 0, mcidType = 'decision'
+        } = options;
+        const res = core.analyse(rows, {
+            optMax: higherIsBetter, tau2, reference, trtRank: rank, mcid, mcidType
+        });
+        const zCrit = 1.959963984540054;
+        return {
+            method: 'nma-threshold-phillippo',
+            currentBest: res.kstar,
+            higherIsBetter,
+            tau2: res.tau2,
+            rank: res.trtRank,
+            mcid: res.mcid,
+            treatments: res.estimates.map(e => ({ treatment: e.treatment, effect: e.d, se: e.se })),
+            reference: res.fit.treatments[0],
+            // one entry per data point: a study's comparison of an arm with its baseline arm
+            thresholds: res.points.map(p => ({
+                study: p.study,
+                treatment: p.k,
+                baseline: p.b,
+                estimate: p.y,
+                se: p.se,
+                ci95: [p.ciLo, p.ciHi],
+                thresholdLower: p.lo,           // negative: how far the estimate can fall
+                thresholdUpper: p.hi,           // positive: how far it can rise
+                invariantInterval: [p.invLo, p.invHi],
+                newBestLower: p.loNewKstar,
+                newBestUpper: p.hiNewKstar,
+                // smaller of the two thresholds in standard errors: below 1.96 the 95% interval reaches past it
+                robustnessRatio: Math.min(Math.abs(p.lo), Math.abs(p.hi)) / p.se,
+                sensitive: p.sensitive
+            })),
+            nSensitive: res.points.filter(p => p.sensitive).length,
+            zCrit,
+            rCode: core.rCode(res),
+            csv: core.csv(res)
         };
     }
 

@@ -11,7 +11,7 @@
  */
 
 // Invalidate cache-first scripts together when the synthesis contracts change.
-const CACHE_NAME = 'hta-pro-v1.0.5-copas-andrews-kasy';
+const CACHE_NAME = 'hta-pro-v1.0.5-copas-ak-threshold-pubbias';
 const RUNTIME_CACHE = 'hta-pro-runtime-v1.0.0';
 
 // Core files to cache on install
@@ -27,6 +27,8 @@ const PRECACHE_URLS = [
   '../shared/copas-core.js',
   '../shared/andrews-kasy.js',
   '../shared/upper-tail.js',
+  '../shared/pubbias-sensitivity.js',
+  './src/engine/nmaThreshold.js',
   './src/engine/metaMethods.js',
   './src/engine/nma.js',
   './src/ui/app.js',

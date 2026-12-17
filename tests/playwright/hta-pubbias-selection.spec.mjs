@@ -32,13 +32,13 @@ async function run(page, method, { cutoffs, shape } = {}) {
   await page.locator('#btn-run-advanced-pb').click();
 }
 
-test('the dropdown names the two published methods and keeps the two simplified ones labelled', async ({ page }) => {
+test('the dropdown names the three published methods and keeps the simplified one labelled', async ({ page }) => {
   await open(page);
   await expect(page.locator('#pb-method option')).toHaveText([
     'Copas selection model',
     'Model-averaged estimate, BIC weights (simplified, RoBMA-style)',
     'Andrews-Kasy publication-probability model',
-    'E-value for the pooled estimate (no bias adjustment)'
+    'Mathur-VanderWeele sensitivity analysis (selection ratio, S-value, E-value)'
   ]);
   await expect(page.locator('#pb-method-note')).toContainText('metasens');
   await page.locator('#pb-method').selectOption('robma');
