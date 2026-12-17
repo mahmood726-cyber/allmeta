@@ -3356,15 +3356,29 @@ class ThresholdAnalysis {
         const bestStrategy = strategies[bestIndex];
 
         // Find threshold WTP where decision changes
-        const thresholdWTP = [];
-        for (let wtp = 0; wtp <= 100000; wtp += 1000) {
-            const nmbsAtWTP = strategies.map(s =>
-                ceaResults.strategies[s].qalys * wtp - ceaResults.strategies[s].costs
-            );
-            const bestAtWTP = strategies[nmbsAtWTP.indexOf(Math.max(...nmbsAtWTP))];
-            if (thresholdWTP.length === 0 || bestAtWTP !== thresholdWTP[thresholdWTP.length - 1].best) {
-                thresholdWTP.push({ wtp, best: bestAtWTP });
+        // Exact switch points: the best strategy changes where two net-benefit lines
+        // (qalys * wtp - costs) cross on the upper envelope, i.e. at the incremental
+        // cost-effectiveness ratios along the efficiency frontier. (This used to be read
+        // off a grid in steps of 1000, so every switch point was rounded up.)
+        const maxWTP = Number.isFinite(options.maxWTP) ? options.maxWTP : 100000;
+        const q = strategies.map(s => ceaResults.strategies[s].qalys);
+        const c = strategies.map(s => ceaResults.strategies[s].costs);
+        let current = 0;
+        for (let i = 1; i < strategies.length; i++) {
+            if (c[i] < c[current] || (c[i] === c[current] && q[i] > q[current])) current = i;
+        }
+        const thresholdWTP = [{ wtp: 0, best: strategies[current] }];
+        let at = 0;
+        for (let guard = 0; guard < strategies.length; guard++) {
+            let next = -1, nextWTP = Infinity;
+            for (let i = 0; i < strategies.length; i++) {
+                if (!(q[i] > q[current])) continue;
+                const cross = Math.max(at, (c[i] - c[current]) / (q[i] - q[current]));
+                if (cross < nextWTP || (cross === nextWTP && q[i] > q[next])) { next = i; nextWTP = cross; }
             }
+            if (next < 0 || nextWTP > maxWTP) break;
+            current = next; at = nextWTP;
+            thresholdWTP.push({ wtp: nextWTP, best: strategies[current] });
         }
 
         return {
