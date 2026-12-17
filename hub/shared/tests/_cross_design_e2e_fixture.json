@@ -67,6 +67,38 @@
    "r_messages": []
   },
   {
+   "id": "ppv23-hero",
+   "hero": "ppv23_ipd",
+   "text": "Honkanen 1999 (RCT), -0.9722612, 0.70010521, rct\nMaruyama 2010 (RCT), -1.9406631, 2.2874633, rct\nOrtqvist 1998 (RCT), -1.5178076, 1.2024147, rct\nHechter 2012 (cohort), -1.0498, 0.80964004, obs\nJackson 2003 (cohort), -0.5852, 0.06838225, obs\nOchoa-Gondar 2014 (cohort), -0.9676, 0.57517056, obs\nTsai 2015 (cohort), -1.4271, 0.11168964, obs\nVila-Corcoles 2006 (cohort), -0.5108, 0.26635921, obs\nDominguez 2005 (case-control), -1.1882, 0.07219969, obs\nLeventer-Roberts 2015 (case-control), -0.5463, 0.02930944, obs\nVila-Corcoles 2009 (case-control), -1.085, 0.11669056, obs",
+   "alpha": "0.5",
+   "script": "# Cross-design synthesis (allmeta): R check of the three rows on the page.\n# Needs the metafor package. Studies and alpha are those on screen when this code was written.\nlibrary(metafor)\nlabel <- c(\"Honkanen 1999 (RCT)\", \"Maruyama 2010 (RCT)\", \"Ortqvist 1998 (RCT)\", \"Hechter 2012 (cohort)\", \"Jackson 2003 (cohort)\", \"Ochoa-Gondar 2014 (cohort)\", \"Tsai 2015 (cohort)\", \"Vila-Corcoles 2006 (cohort)\", \"Dominguez 2005 (case-control)\", \"Leventer-Roberts 2015 (case-control)\", \"Vila-Corcoles 2009 (case-control)\")\nyi <- c(-0.9722612, -1.9406631, -1.5178076, -1.0498, -0.5852, -0.9676, -1.4271, -0.5108, -1.1882, -0.5463, -1.085)\nvi <- c(0.70010521, 2.2874633, 1.2024147, 0.80964004, 0.06838225, 0.57517056, 0.11168964, 0.26635921, 0.07219969, 0.02930944, 0.11669056)\nobs <- c(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)   # 1 = observational, 0 = RCT\nalpha <- 0.5\nk <- length(yi); out <- c()\n\n# 1. Naive pool: DerSimonian-Laird random effects of all studies; 95% prediction interval with t(k - 1).\nnaive <- rma(yi, vi, method = \"DL\")\nout[c(\"naive_mu\", \"naive_se\", \"naive_ci_lo\", \"naive_ci_hi\", \"naive_tau2\")] <- c(naive$beta[1], naive$se, naive$ci.lb, naive$ci.ub, naive$tau2)\nif (k >= 2) { pr <- predict(rma(yi, vi, method = \"DL\", test = \"t\")); out[c(\"naive_pi_lo\", \"naive_pi_hi\")] <- c(pr$pi.lb, pr$pi.ub) }\n\n# 2. Power prior: each observational study enters the likelihood to the power alpha (weight alpha / (vi + tau2));\n#    tau2 by the moment estimator with the same down-weighting (alpha = 0 leaves the observational studies out).\na <- ifelse(obs == 1, alpha, 1); keep <- a > 0\nif (any(keep)) {\n  y2 <- yi[keep]; v2 <- vi[keep]; a2 <- a[keep]\n  pp_tau2 <- if (length(y2) < 2) 0 else rma(y2, v2, method = \"GENQ\", weights = a2 / v2)$tau2\n  w <- a2 / (v2 + pp_tau2)\n  out[c(\"power_mu\", \"power_se\", \"power_tau2\")] <- c(sum(w * y2) / sum(w), 1 / sqrt(sum(w)), pp_tau2)\n  out[c(\"power_ci_lo\", \"power_ci_hi\")] <- out[\"power_mu\"] + c(-1, 1) * qnorm(0.975) * out[\"power_se\"]\n} else cat(\"Power prior: not estimable (no RCTs and alpha = 0).\\n\")\n\n# 3. Design-bias RE: the RCTs alone give mu and tau2; delta_obs is the observational pool minus the RCT pool,\n#    with the bias variance estimated between the observational studies.\nif (any(obs == 0)) {\n  rct <- rma(yi[obs == 0], vi[obs == 0], method = \"DL\")\n  out[c(\"design_mu\", \"design_se\", \"design_ci_lo\", \"design_ci_hi\", \"design_tau2\")] <- c(rct$beta[1], rct$se, rct$ci.lb, rct$ci.ub, rct$tau2)\n  if (any(obs == 1)) {\n    bias_var <- rma(yi[obs == 1], vi[obs == 1] + rct$tau2, method = \"DL\")$tau2\n    reg <- rma(yi, vi + rct$tau2 + bias_var * obs, mods = ~ obs, method = \"FE\")\n    out[c(\"design_delta_obs\", \"design_delta_se\", \"design_delta_ci_lo\", \"design_delta_ci_hi\", \"design_bias_var\")] <-\n      c(reg$beta[2], reg$se[2], reg$ci.lb[2], reg$ci.ub[2], bias_var)\n  }\n} else cat(\"Design-bias RE: no RCTs, so the page shows the naive pool in that row.\\n\")\nfor (n in names(out)) cat(sprintf(\"%s = %.12g\\n\", n, out[[n]]))\n",
+   "r": {
+    "naive_mu": -0.847178701602,
+    "naive_se": 0.113538588404,
+    "naive_ci_lo": -1.06971024573,
+    "naive_ci_hi": -0.624647157475,
+    "naive_tau2": 0.00835407921746,
+    "naive_pi_lo": -1.17194543861,
+    "naive_pi_hi": -0.522411964595,
+    "power_mu": -0.84156873103,
+    "power_se": 0.147251346746,
+    "power_tau2": 0,
+    "power_ci_lo": -1.13017606733,
+    "power_ci_hi": -0.552961394733,
+    "design_mu": -1.29743795515,
+    "design_se": 0.608898450858,
+    "design_ci_lo": -2.49085698907,
+    "design_ci_hi": -0.104018921224,
+    "design_tau2": 0,
+    "design_delta_obs": 0.432423364231,
+    "design_delta_se": 0.624454568727,
+    "design_delta_ci_lo": -0.791485100456,
+    "design_delta_ci_hi": 1.65633182892,
+    "design_bias_var": 0.0389260680154
+   },
+   "r_messages": []
+  },
+  {
    "id": "heterogeneous",
    "hero": null,
    "text": "Trial A 2011, -0.22, 0.012, rct\nTrial B 2013, -0.05, 0.020, rct\nTrial C 2014, -0.41, 0.031, rct\nTrial D 2016, 0.08, 0.016, rct\nTrial E 2019, -0.30, 0.009, rct\nTrial F 2021, -0.12, 0.044, rct\nRegistry north, -0.52, 0.004, obs\nRegistry south, -0.18, 0.006, obs\nClaims database, -0.71, 0.003, obs\nCohort 2015, -0.35, 0.015, obs\nCohort 2018, -0.02, 0.011, obs",
