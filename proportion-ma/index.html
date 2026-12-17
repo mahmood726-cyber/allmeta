@@ -970,9 +970,14 @@
     // Page-local wording: this page keeps an Undo snapshot, so the shared dialog's
     // "cannot be undone" is not true here. Kept out of hub/shared/reset-undo.js because
     // other pages' frozen replay manifests pin that text.
+    // The wording is cosmetic: if the dialog cannot be found (the unit tests run this script
+    // against stand-in documents with no such element or no selector support), nothing else
+    // on the page may fail because of it.
     (function () {
-      var msg = document.querySelector('#alm-undo-mount dialog[data-role="confirm-clear"] p');
-      if (msg) msg.textContent = 'Clear all data? Use Undo to restore it before leaving this page.';
+      try {
+        var msg = document.querySelector('#alm-undo-mount dialog[data-role="confirm-clear"] p');
+        if (msg) msg.textContent = 'Clear all data? Use Undo to restore it before leaving this page.';
+      } catch (e) { /* shared wording stays */ }
     })();
 
     window.alm.tooltips({
