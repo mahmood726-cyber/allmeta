@@ -121,6 +121,9 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
     function run() {
+      // Clear first, so a refusal never leaves the previous fit on screen.
+      window.__almLastEverything = function () { return null; };
+      ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
       var bs = parseFloat(document.getElementById("f-bias-scale").value);
