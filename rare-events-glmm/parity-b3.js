@@ -14,6 +14,8 @@
  function base(kind,rows,f,opts){
   fit(f);const level=opts.level===undefined?95:Number(opts.level);
   if(!Number.isFinite(level)||level<=0||level>=100)throw Error(`Confidence level: invalid value ${opts.level}`);
+  // 0.95 is a proportion, not 0.95 per cent (metafor reads level = 0.95 as 95%); the batch-1 and UM.RS panels refuse it too.
+  if(level<1)throw Error(`Confidence level: type it in per cent, e.g. 95 (got ${opts.level}; metafor would read it as a proportion)`);
   const effects=B.studyEffects(rows),q=-S.qnorm((1-level/100)/2);
   return {kind,level,q,theta:f.theta,tau2:f.tau2,effects,points:[],lines:[],omitted:effects.filter(r=>r.yi===null||r.vi===null).map(r=>({row:r.row,label:r.label,reason:r.status})),note:'Equal-size study symbols; no GLMM weights. Study log OR uses +0.5 to all four cells only for zero-cell rows; this does not change the likelihood.'};
  }
@@ -22,7 +24,12 @@
   for(const l of p.lines){xs.push(l.x1,l.x2);ys.push(l.y1,l.y2);}
   if(p.pooled){xs.push(p.pooled.lo,p.pooled.hi);ys.push(p.pooled.y);}
   function extent(v){let lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||1)*.08;return [lo-pad,hi+pad];}
-  p.xrange=extent(xs);p.yrange=extent(ys);p.height=p.kind==='forest'?Math.max(340,p.points.length*24+72):340;delete p.effects;return p;
+  p.xrange=extent(xs);p.yrange=extent(ys);
+  // A standard error, a variance or a precision cannot be negative: their axis starts at 0, not at the padding below it
+  // (the funnel's first tick read -0.144 for a standard error).
+  if(p.kind==='funnel')p.yrange[0]=0;
+  if(p.kind==='radial')p.xrange[0]=0;
+  p.height=p.kind==='forest'?Math.max(340,p.points.length*24+72):340;delete p.effects;return p;
  }
  /* FEATURE forest BEGIN */
  P.forest=function(rows,f,opts={}){
@@ -74,7 +81,9 @@
   s+=p.lines.map(line).join('');
   p.points.forEach(v=>{const a=pos(v);if(v.lo!==undefined)s+=line({x1:v.lo,x2:v.hi,y1:v.y,y2:v.y});
    s+=`<circle data-x="${v.x}" data-y="${v.y}" cx="${a.x}" cy="${a.y}" r="4"><title>${esc(v.label)}: x=${v.x}; y=${v.y}${v.lo===undefined?'':`; OR=${Math.exp(v.x)} (${Math.exp(v.lo)}, ${Math.exp(v.hi)})`}</title></circle>`;
-   if(p.kind==='forest')s+=`<text x="5" y="${a.y}" >${esc(String(v.label).slice(0,22))}</text>`;
+   // The margin holds 22 characters. A longer label is cut with a visible mark and kept whole in its tooltip
+   // (two labels that differ only after character 22 were printed identically, with no sign of the cut).
+   if(p.kind==='forest'){const full=String(v.label),cut=full.length>22;s+=`<text x="5" y="${a.y}" >${esc(cut?full.slice(0,21)+'\u2026':full)}${cut?`<title>${esc(full)}</title>`:''}</text>`;}
   });
   if(p.pooled){const v=p.pooled,a=pos(v),lo=pos({x:v.lo,y:v.y}),hi=pos({x:v.hi,y:v.y});s+=`<polygon points="${lo.x},${a.y} ${a.x},${a.y-6} ${hi.x},${a.y} ${a.x},${a.y+6}"><title>Pooled OR ${Math.exp(v.x)} (${Math.exp(v.lo)}, ${Math.exp(v.hi)})</title></polygon><text x="5" y="${a.y}">Pooled GLMM</text>`;}
   for(let i=0;i<=4;i++){

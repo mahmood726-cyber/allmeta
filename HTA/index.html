@@ -2396,7 +2396,7 @@
 
                         <div class="card hta-synthesis-input" style="margin-bottom:24px;">
                             <label for="nma-data-input"><strong>Study arms (CSV or JSON)</strong></label>
-                            <p>Exactly two distinct arms per independent study. Binary OR input: <code>study,treatment,n,events</code>. Continuous SMD input: <code>study,treatment,n,mean,sd</code>. JSON arrays or objects with a <code>studies</code> array are accepted. Multi-arm and time-to-event methods are unavailable in this panel.</p>
+                            <p>Exactly two distinct arms per independent study. Binary OR input: <code>study,treatment,n,events</code>. Continuous SMD input: <code>study,treatment,n,mean,sd</code>. JSON arrays or objects with a <code>studies</code> array are accepted. Multi-arm and time-to-event methods are unavailable in this panel. For network meta-regression add a <code>covariate</code> column holding one study-level number, repeated on both arms of the study.</p>
                             <textarea id="nma-data-input" rows="7" aria-label="Network study arm data" placeholder="study,treatment,n,events&#10;Trial A,A,100,10&#10;Trial A,B,100,20&#10;Trial B,A,100,15&#10;Trial B,C,100,25"></textarea>
                         </div>
                         <p id="nma-analysis-message" role="status" aria-live="polite"></p>
@@ -2437,6 +2437,10 @@
                                 <label for="nma-direction">P-score ranking direction</label>
                                 <select id="nma-direction" aria-label="P-score ranking direction"><option value="higher">Higher outcome values preferred</option><option value="lower">Lower outcome values preferred</option></select>
                             </div>
+                            <div class="info-item" style="margin-top:12px;">
+                                <label for="nma-covariate-model">Network meta-regression (needs a <code>covariate</code> column)</label>
+                                <select id="nma-covariate-model" aria-label="Network meta-regression covariate model"><option value="none">None</option><option value="common">Common treatment-by-covariate interaction</option><option value="treatment">Separate interaction for each treatment</option></select>
+                            </div>
                             <p>MCMC controls are unavailable in this frequentist panel. Select the ranking direction for the clinical outcome before interpreting P-scores.</p>
                         </div>
 
@@ -2459,6 +2463,11 @@
                             <p id="nma-model-description"></p>
                             <div class="hta-synthesis-exports"><button class="btn btn-secondary" id="btn-export-nma-fit" disabled>Download network fit JSON</button><button class="btn btn-secondary" id="btn-export-nma-csv" disabled>Download network results CSV</button></div>
                             <div class="hta-synthesis-table"><table class="data-table"><thead><tr><th>Treatment</th><th>Reference</th><th>Effect (analysis scale)</th><th>95% CI</th><th>SE</th><th>p-value</th></tr></thead><tbody id="nma-study-results-body"></tbody></table></div>
+                            <div id="nma-regression-card" class="card" style="display: none; margin-bottom: 24px;">
+                                <h4>Network meta-regression</h4>
+                                <p id="nma-regression-description"></p>
+                                <div class="hta-synthesis-table"><table class="data-table"><thead><tr><th>Term</th><th>Estimate (analysis scale)</th><th>95% CI</th><th>SE</th><th>p-value</th></tr></thead><tbody id="nma-regression-body"></tbody></table></div>
+                            </div>
                             <!-- Network Plot -->
                             <div class="card" style="margin-bottom: 24px;">
                                 <h4>Network Geometry</h4>
@@ -3369,6 +3378,8 @@
                                 Decomposes complex interventions into individual components to estimate the contribution of each.
                                 Useful for behavioral interventions, multimodal treatments, and combination therapies.
                                 Reference: Welton et al. (2009), Rucker et al. (2020).
+                                Choose the placebo or no-treatment arm under Inactive arm; otherwise its label is fitted as a component.
+                                Studies with more than two arms are not analysed here.
                             </p>
                         </div>
 
@@ -3383,9 +3394,9 @@
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>Reference</label>
-                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Reference">
-                                        <option value="none">No active components</option>
+                                    <label>Inactive arm (placebo / no treatment)</label>
+                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Inactive arm (placebo or no treatment)">
+                                        <option value="none">None (every label is a component)</option>
                                     </select>
                                 </div>
                             </div>
@@ -5616,36 +5627,35 @@
         };
 
         /**
-         * NETWORK META-REGRESSION LIMITATION DOCUMENTATION
-         * Addresses Reviewer 1: Document as future work
+         * NETWORK META-REGRESSION: SCOPE AND REMAINING LIMITATIONS
          *
-         * LIMITATION: Network meta-regression is not yet implemented.
-         * This would allow adjustment for treatment-by-covariate interactions
-         * in network meta-analysis.
+         * Implemented (NetworkMetaAnalysis.runNetworkMetaRegression, Network Meta-Analysis panel):
+         * fixed-effect, contrast-based network meta-regression of two-arm studies on one
+         * study-level covariate, with a common or a treatment-specific treatment-by-covariate
+         * interaction. Checked against metafor::rma(method = "FE") with treatment and
+         * interaction moderators (hub/shared/tests/unit/hta-nmr-r-validation.*).
          *
-         * Planned implementation (future version):
-         * - Bayesian NMA-regression following Dias et al. (2013) NICE TSD 3
-         * - Covariate adjustment for baseline risk
-         * - Treatment-by-covariate interaction modeling
-         * - Frequentist approach following Rücker & Schwarzer (2015)
+         * Not implemented: random-effects or Bayesian network meta-regression
+         * (Dias et al. 2013, NICE DSU TSD 3), baseline-risk adjustment, multi-arm studies,
+         * more than one covariate.
          *
          * References:
          * - Dias S, et al. (2013). NICE DSU Technical Support Document 3
-         * - Rücker G, Schwarzer G. (2015). Stat Med. 34(17):2481-96
+         * - Viechtbauer W. (2010). J Stat Softw. 36(3):1-48 (metafor)
          */
         window.NMALimitations = {
             documented: true,
             limitations: [
                 {
                     feature: 'Network Meta-Regression',
-                    status: 'Not implemented',
+                    status: 'Partial (fixed-effect, two-arm studies, one study-level covariate; checked against metafor)',
                     priority: 'Medium',
                     plannedVersion: '0.6',
                     references: [
                         'Dias S, et al. (2013). NICE DSU TSD 3',
-                        'Rücker G, Schwarzer G. (2015). Stat Med. 34(17):2481-96'
+                        'Viechtbauer W. (2010). J Stat Softw. 36(3):1-48'
                     ],
-                    workaround: 'Perform subgroup NMA stratified by covariate levels'
+                    workaround: 'For random-effects or Bayesian network meta-regression, baseline-risk adjustment or multi-arm studies use R (metafor, gemtc, multinma)'
                 },
                 {
                     feature: 'Individual Patient Data NMA',
@@ -5663,7 +5673,7 @@
                     lastUpdated: '2026-01-19',
                     limitations: this.limitations,
                     note: 'These limitations are documented per PLOS ONE reviewer requirements. ' +
-                          'Users requiring meta-regression should consider R packages netmeta or gemtc.'
+                          'Fixed-effect network meta-regression is available in the Network Meta-Analysis panel; for random-effects or Bayesian meta-regression use R packages metafor, gemtc or multinma.'
                 };
             }
         };
