@@ -1243,11 +1243,11 @@ Test B 2021,72,8,18,202</pre>
                 </div>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
-                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Copas Selection Model</h3>
-                    <p class="card__subtitle">Best-performing bias adjustment (2024 comparative study)</p>
+                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Selection-weighted mean (simplified, Copas-style)</h3>
+                    <p class="card__subtitle" id="copasSimplifiedNote">Simplified: not the Copas selection model. Studies are reweighted by a selection probability over a grid of two parameters, picking the pair with the smallest weighted Q; no selection likelihood is fitted. For the published method see the <a href="../copas/index.html">Copas selection model page</a>.</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run Copas</button>
+                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run simplified adjustment</button>
                     <div id="copasResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
                   </div>
                 </div>
