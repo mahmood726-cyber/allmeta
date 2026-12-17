@@ -19,6 +19,11 @@
 
 'use strict';
 
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines; under Node it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 class GuyotIPDEngine {
     constructor() {
         this.EPSILON = 1e-15;
@@ -81,8 +86,6 @@ class GuyotIPDEngine {
             throw new Error('totalN must be >= 1');
         }
 
-        const rng = this._createRNG(seed);
-
         // Sort KM points by time
         const km = [...kmPoints].sort((a, b) => a.time - b.time);
 
@@ -91,14 +94,9 @@ class GuyotIPDEngine {
             km.unshift({ time: 0, survival: 1.0 });
         }
 
-        // Build at-risk lookup
-        const riskTable = this._buildRiskTable(nRisk, totalN, km);
-
-        // Guyot algorithm: compute events and censoring per interval
-        const intervals = this._computeIntervals(km, riskTable, totalN);
-
-        // Generate individual event/censor times
-        const ipd = this._generateIPD(intervals, totalN, arm, rng);
+        // Guyot et al. (2012), as implemented in IPDfromKM::getIPD. The result is deterministic: the seed is
+        // accepted for compatibility and no longer used.
+        const ipd = this._guyot(km, nRisk, totalN, arm);
 
         // Reconstruct KM from IPD for validation
         const reconstructedKM = this._kaplanMeierFromIPD(ipd);
@@ -121,168 +119,121 @@ class GuyotIPDEngine {
     }
 
     /**
-     * Build interpolated at-risk table
+     * The Guyot et al. (2012) algorithm, following IPDfromKM 0.1.10 (preprocess without its outlier filter,
+     * then getIPD) line by line. Arrays are 1-based to mirror the R source.
+     *
+     * For each interval between two numbers-at-risk, the number censored is adjusted until the reconstructed
+     * number at risk at the start of the next interval equals the published one; events at each curve point
+     * are d = round(n * (1 - S / S_last)); censoring times are spread evenly over the interval.
+     * (What stood here took events = round(n_at_risk * (1 - S_end / S_start)) with the number at risk
+     * interpolated linearly, without the adjustment loop: it was not Guyot's algorithm.)
      */
-    _buildRiskTable(nRisk, totalN, km) {
-        const table = {};
+    _guyot(km, nRisk, totalN, arm) {
+        // R's round(): halves go to the even integer
+        const rnd = x => { const f = Math.floor(x), d = x - f; return d < 0.5 ? f : (d > 0.5 ? f + 1 : (f % 2 === 0 ? f : f + 1)); };
+        // --- preprocess
+        const pts = km.map(p => ({ t: p.time, s: p.survival })).sort((a, b) => a.t - b.t);
+        for (let i = 1; i < pts.length; i++) if (pts[i].s > pts[i - 1].s) pts[i].s = pts[i - 1].s;
+        const TT = [undefined], SS = [undefined];
+        for (let i = 0; i < pts.length;) {
+            let j = i, hi = -Infinity, lo = Infinity;
+            while (j < pts.length && pts[j].t === pts[i].t) { hi = Math.max(hi, pts[j].s); lo = Math.min(lo, pts[j].s); j++; }
+            for (const sv of (hi === lo ? [hi] : [hi, lo])) {
+                if (sv >= 0 && sv <= 1 && pts[i].t >= 0) { TT.push(pts[i].t); SS.push(sv); }
+            }
+            i = j;
+        }
+        if (TT.length === 1 || TT[1] !== 0 || SS[1] !== 1) { TT.splice(1, 0, 0); SS.splice(1, 0, 1); }
+        const total = TT.length - 1;
+        let trisk = [0], nrisk = [totalN];
         if (nRisk && nRisk.length > 0) {
             const sorted = [...nRisk].sort((a, b) => a.time - b.time);
-            for (const r of sorted) {
-                table[r.time] = r.nRisk;
-            }
+            trisk = sorted.map(r => r.time); nrisk = sorted.map(r => r.nRisk);
+            if (trisk[0] > 0) { trisk.unshift(0); nrisk.unshift(totalN); }
+            let nint = nrisk.length;
+            while (nint > 1 && nrisk[nint - 1] === 0 && nrisk[nint - 2] === 0) nint--;
+            trisk = trisk.slice(0, nint); nrisk = nrisk.slice(0, nint);
         }
-        // Ensure time 0
-        if (table[0] === undefined) {
-            table[0] = totalN;
+        const lower = [undefined], upper = [undefined], tRisk = [undefined], nR = [undefined];
+        let prevIv = -1;
+        for (let k = 1; k <= total; k++) {
+            let iv = 0;
+            for (let i = 1; i < trisk.length; i++) if (TT[k] >= trisk[i]) iv = i;
+            if (iv !== prevIv) { lower.push(k); upper.push(k); tRisk.push(trisk[iv]); nR.push(nrisk[iv]); prevIv = iv; }
+            else upper[upper.length - 1] = k;
         }
-        return table;
-    }
-
-    /**
-     * Compute events and censoring per interval (Guyot algorithm)
-     */
-    _computeIntervals(km, riskTable, totalN) {
-        const intervals = [];
-        const nIntervals = km.length - 1;
-
-        // Get at-risk numbers at KM time points
-        const riskTimes = Object.keys(riskTable).map(Number).sort((a, b) => a - b);
-
-        for (let i = 0; i < nIntervals; i++) {
-            const tStart = km[i].time;
-            const tEnd = km[i + 1].time;
-            const sStart = km[i].survival;
-            const sEnd = km[i + 1].survival;
-
-            // Effective at-risk at start of interval
-            let nAtRisk;
-            if (riskTable[tStart] !== undefined) {
-                nAtRisk = riskTable[tStart];
-            } else {
-                // Interpolate from nearest risk table entries
-                nAtRisk = this._interpolateRisk(tStart, riskTimes, riskTable, totalN);
+        const ninterval = lower.length - 1;
+        const endpts = Math.max(...tRisk.slice(1)) < Math.max(...trisk) ? Math.min(...nrisk) : null;
+        // --- getIPD
+        const ncensor = new Array(ninterval + 1).fill(0), lasti = new Array(ninterval + 1).fill(1);
+        const cen = new Array(total + 2).fill(0), nhat = new Array(total + 2).fill(nR[1] + 1);
+        const d = new Array(total + 2).fill(0), KMhat = new Array(total + 2).fill(1);
+        const estCen = (ncen, i) => {
+            const k = upper[i] - lower[i] + 1;
+            const out = new Array(k).fill(0);
+            if (ncen > 0) {
+                const count = Math.max(1, Math.floor(ncen));
+                const ct = [];
+                for (let j = 1; j <= count; j++) ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1));
+                let m = 0;
+                for (let j = lower[i]; j <= upper[i]; j++) {
+                    out[m++] = ct.filter(c => TT[j] <= c && (j === total || c < TT[j + 1])).length;
+                }
             }
-
-            // Number of events in this interval
-            // From KM: S(t_end) = S(t_start) * (1 - d/n)^k for k sub-intervals
-            // Simplified: d = n * (1 - S(t_end)/S(t_start))
-            let nEvents = 0;
-            if (sStart > this.EPSILON) {
-                const survRatio = sEnd / sStart;
-                nEvents = Math.round(nAtRisk * (1 - survRatio));
-                nEvents = Math.max(0, Math.min(nEvents, nAtRisk));
+            return [out, out.reduce((a, b) => a + b, 0)];
+        };
+        const sweep = (i, las, lastInterval) => {
+            for (let k = lower[i]; k <= upper[i]; k++) {
+                if (k === 1) { d[k] = 0; KMhat[k] = 1; }
+                else {
+                    d[k] = KMhat[las] !== 0 ? rnd(nhat[k] * (1 - SS[k] / KMhat[las])) : 0;
+                    KMhat[k] = KMhat[las] * (1 - d[k] / nhat[k]);
+                }
+                nhat[k + 1] = nhat[k] - d[k] - cen[k];
+                if (nhat[k + 1] < 0) { nhat[k + 1] = 0; if (lastInterval) cen[k] = nhat[k] - d[k]; }
+                if (d[k] !== 0) las = k;
             }
-
-            // At-risk at end of interval (for censoring calculation)
-            let nAtRiskEnd;
-            if (riskTable[tEnd] !== undefined) {
-                nAtRiskEnd = riskTable[tEnd];
-            } else {
-                nAtRiskEnd = this._interpolateRisk(tEnd, riskTimes, riskTable, totalN);
+            return las;
+        };
+        let las = 1;
+        for (let i = 1; i < ninterval; i++) {
+            ncensor[i] = rnd(nR[i] * SS[lower[i + 1]] / SS[lower[i]] - nR[i + 1]);
+            let guard = 0;
+            while (((nhat[lower[i + 1]] > nR[i + 1] && ncensor[i] < nR[i] - nR[i + 1] + 1) ||
+                    (nhat[lower[i + 1]] < nR[i + 1] && ncensor[i] > 0)) && guard++ < 10000) {
+                const ec = estCen(ncensor[i], i);
+                for (let k = lower[i]; k <= upper[i]; k++) cen[k] = ec[0][k - lower[i]];
+                ncensor[i] = ec[1];
+                nhat[lower[i]] = nR[i];
+                las = sweep(i, lasti[i], false);
+                ncensor[i] += nhat[lower[i + 1]] - nR[i + 1];
             }
-
-            // Censoring: nAtRisk - nEvents - nAtRiskEnd
-            let nCensored = nAtRisk - nEvents - nAtRiskEnd;
-            nCensored = Math.max(0, nCensored);
-
-            intervals.push({
-                tStart,
-                tEnd,
-                sStart,
-                sEnd,
-                nAtRisk,
-                nEvents,
-                nCensored
-            });
+            nR[i + 1] = nhat[lower[i + 1]];
+            lasti[i + 1] = las;
         }
-
-        return intervals;
-    }
-
-    /**
-     * Interpolate at-risk number for a given time
-     */
-    _interpolateRisk(t, riskTimes, riskTable, totalN) {
-        if (riskTimes.length === 0) return totalN;
-
-        // Find bracketing times
-        let lower = riskTimes[0];
-        let upper = riskTimes[riskTimes.length - 1];
-
-        for (let i = 0; i < riskTimes.length; i++) {
-            if (riskTimes[i] <= t) lower = riskTimes[i];
-            if (riskTimes[i] >= t) { upper = riskTimes[i]; break; }
+        if (ninterval > 1) {
+            let meanC = 0;
+            for (let i = 1; i < ninterval; i++) meanC += ncensor[i] / (ninterval - 1);
+            ncensor[ninterval] = Math.min(
+                meanC * (TT[total] - tRisk[ninterval]) / (tRisk[ninterval] - tRisk[ninterval - 1]),
+                nR[ninterval] - (endpts === null ? 0 : endpts));
         }
-
-        if (lower === upper) return riskTable[lower];
-
-        // Linear interpolation
-        const frac = (t - lower) / (upper - lower);
-        return Math.round(riskTable[lower] + frac * (riskTable[upper] - riskTable[lower]));
-    }
-
-    /**
-     * Generate individual patient data from interval summaries
-     */
-    _generateIPD(intervals, totalN, arm, rng) {
+        {
+            const ec = estCen(ncensor[ninterval], ninterval);
+            for (let k = lower[ninterval]; k <= upper[ninterval]; k++) cen[k] = ec[0][k - lower[ninterval]];
+            nhat[lower[ninterval]] = nR[ninterval];
+            sweep(ninterval, lasti[ninterval], true);
+        }
+        // --- one row per patient: events at the curve point, censored half-way to the next point
         const ipd = [];
-        let id = 1;
-
-        for (const interval of intervals) {
-            const { tStart, tEnd, nEvents, nCensored } = interval;
-
-            // Distribute events uniformly within interval
-            for (let e = 0; e < nEvents; e++) {
-                const frac = nEvents > 1 ? e / (nEvents - 1) : 0.5;
-                // Use rng for slight jitter
-                const jitter = (rng() - 0.5) * 0.01 * (tEnd - tStart);
-                const time = tStart + frac * (tEnd - tStart) + jitter;
-                ipd.push({
-                    id: id++,
-                    time: Math.max(tStart, Math.min(tEnd, time)),
-                    event: 1,
-                    arm
-                });
-            }
-
-            // Distribute censoring uniformly within interval
-            for (let c = 0; c < nCensored; c++) {
-                const frac = nCensored > 1 ? c / (nCensored - 1) : 0.5;
-                const jitter = (rng() - 0.5) * 0.01 * (tEnd - tStart);
-                const time = tStart + frac * (tEnd - tStart) + jitter;
-                ipd.push({
-                    id: id++,
-                    time: Math.max(tStart, Math.min(tEnd, time)),
-                    event: 0,
-                    arm
-                });
-            }
+        for (let i = 1; i <= total; i++) {
+            for (let e = 0; e < d[i]; e++) ipd.push({ id: 0, time: TT[i], event: 1, arm });
+            const tc = i < total ? (TT[i] + TT[i + 1]) / 2 : TT[i];
+            for (let c = 0; c < cen[i]; c++) ipd.push({ id: 0, time: tc, event: 0, arm });
         }
-
-        // If we have fewer patients than totalN, add censored at last time
-        const lastTime = intervals.length > 0
-            ? intervals[intervals.length - 1].tEnd
-            : 0;
-        while (ipd.length < totalN) {
-            ipd.push({
-                id: id++,
-                time: lastTime,
-                event: 0,
-                arm
-            });
-        }
-
-        // If we generated more than totalN, truncate (shouldn't normally happen)
-        if (ipd.length > totalN) {
-            ipd.length = totalN;
-        }
-
-        // Sort by time
-        ipd.sort((a, b) => a.time - b.time);
-
-        // Re-assign sequential IDs
+        for (let c = 0; c < nhat[total + 1]; c++) ipd.push({ id: 0, time: TT[total], event: 0, arm });
+        ipd.sort((a, b) => a.time - b.time || b.event - a.event);
         ipd.forEach((p, i) => { p.id = i + 1; });
-
         return ipd;
     }
 
@@ -439,8 +390,9 @@ class GuyotIPDEngine {
         if (t >= km[km.length - 1].time) return km[km.length - 1].survival;
 
         for (let i = 1; i < km.length; i++) {
-            if (km[i].time >= t) {
-                // KM is a step function: survival is constant between events
+            if (km[i].time > t) {
+                // KM is a right-continuous step function: S(t) at an event time is the value after the drop
+                // (this compared with >=, which returned the value before the drop)
                 return km[i - 1].survival;
             }
         }
@@ -505,136 +457,63 @@ class GuyotIPDEngine {
                     median: Math.log(2) / lambda
                 };
             }
-            case 'weibull': {
-                // MLE via Newton-Raphson for shape (k) and scale (lambda)
-                // Parameterization: f(t) = (k/lambda)(t/lambda)^(k-1) exp(-(t/lambda)^k)
-                let k = 1.0; // shape
-                const maxIter = 100;
-                const tol = 1e-8;
-
-                for (let iter = 0; iter < maxIter; iter++) {
-                    // Given k, MLE of lambda: lambda = (sum(t^k * event_i) / nEvents)^(1/k)
-                    // ... actually, (sum(t^k)/nEvents)^(1/k)
-                    let sumTk = 0, sumTkLogT = 0, sumLogT = 0;
-                    for (let i = 0; i < n; i++) {
-                        const tk = Math.pow(times[i], k);
-                        sumTk += tk;
-                        sumTkLogT += tk * Math.log(times[i]);
-                        if (events[i] === 1) sumLogT += Math.log(times[i]);
-                    }
-
-                    const lambda = Math.pow(sumTk / nEvents, 1 / k);
-
-                    // Profile score for k
-                    const score = nEvents / k + sumLogT - nEvents * sumTkLogT / sumTk;
-
-                    if (Math.abs(score) < tol) {
-                        const logLik = nEvents * Math.log(k) - nEvents * k * Math.log(lambda)
-                            + (k - 1) * sumLogT - sumTk / Math.pow(lambda, k);
-                        const nPar = 2;
-                        return {
-                            parameters: { shape: k, scale: lambda },
-                            logLik,
-                            aic: -2 * logLik + 2 * nPar,
-                            bic: -2 * logLik + nPar * Math.log(n),
-                            median: lambda * Math.pow(Math.log(2), 1 / k)
-                        };
-                    }
-
-                    // Newton step for k (profile)
-                    const d2 = -nEvents / (k * k) - nEvents *
-                        ((sumTk * (sumTkLogT * Math.log(times[0]) || 0)) - sumTkLogT * sumTkLogT) /
-                        (sumTk * sumTk);
-
-                    // Simpler: use bisection-like damped step
-                    const step = Math.min(0.5, Math.max(-0.5, score * 0.1));
-                    k += step;
-                    k = Math.max(0.01, k);
-                }
-
-                // Final estimates
-                let sumTk = 0, sumLogT = 0;
-                for (let i = 0; i < n; i++) {
-                    sumTk += Math.pow(times[i], k);
-                    if (events[i] === 1) sumLogT += Math.log(times[i]);
-                }
-                const lambda = Math.pow(sumTk / nEvents, 1 / k);
-                const logLik = nEvents * Math.log(k) - nEvents * k * Math.log(lambda)
-                    + (k - 1) * sumLogT - sumTk / Math.pow(lambda, k);
-                const nPar = 2;
-                return {
-                    parameters: { shape: k, scale: lambda },
-                    logLik,
-                    aic: -2 * logLik + 2 * nPar,
-                    bic: -2 * logLik + nPar * Math.log(n),
-                    median: lambda * Math.pow(Math.log(2), 1 / k)
-                };
-            }
-            case 'lognormal': {
-                // MLE: mu = mean(log(eventTimes)), sigma = sd(log(eventTimes))
-                // For censored data, use simple EM-like approach
-                const logTimes = [];
-                for (let i = 0; i < n; i++) {
-                    if (events[i] === 1) logTimes.push(Math.log(times[i]));
-                }
-                const mu = logTimes.reduce((a, b) => a + b, 0) / logTimes.length;
-                const sigma = Math.sqrt(
-                    logTimes.reduce((a, v) => a + (v - mu) ** 2, 0) / logTimes.length
-                );
-
-                // Log-likelihood (approximate for censored)
-                let logLik = 0;
-                for (let i = 0; i < n; i++) {
-                    const z = (Math.log(times[i]) - mu) / (sigma + 1e-10);
-                    if (events[i] === 1) {
-                        logLik += -0.5 * z * z - Math.log(sigma + 1e-10)
-                            - Math.log(times[i]) - 0.5 * Math.log(2 * Math.PI);
-                    } else {
-                        const Phi = this._normalCDF(z);
-                        logLik += Math.log(1 - Phi + 1e-15);
-                    }
-                }
-                const nPar = 2;
-                return {
-                    parameters: { mu, sigma },
-                    logLik,
-                    aic: -2 * logLik + 2 * nPar,
-                    bic: -2 * logLik + nPar * Math.log(n),
-                    median: Math.exp(mu)
-                };
-            }
+            case 'weibull':
+            case 'lognormal':
             case 'loglogistic': {
-                // Parameterization: S(t) = 1/(1+(t/alpha)^beta)
-                // Approximate MLE: use log-logistic as logistic on log-scale
-                const logTimes = [];
-                for (let i = 0; i < n; i++) {
-                    if (events[i] === 1) logTimes.push(Math.log(times[i]));
-                }
-                const mu = logTimes.reduce((a, b) => a + b, 0) / logTimes.length;
-                const s = Math.sqrt(
-                    logTimes.reduce((a, v) => a + (v - mu) ** 2, 0) / logTimes.length
-                ) * Math.sqrt(3) / Math.PI; // logistic scale from variance
-
-                const alpha = Math.exp(mu);
-                const beta = 1 / Math.max(s, 0.01);
-
-                let logLik = 0;
-                for (let i = 0; i < n; i++) {
-                    const u = Math.pow(times[i] / alpha, beta);
-                    if (events[i] === 1) {
-                        logLik += Math.log(beta) + (beta - 1) * Math.log(times[i])
-                            - beta * Math.log(alpha) - 2 * Math.log(1 + u);
-                    } else {
-                        logLik += -Math.log(1 + u);
+                // Censored maximum likelihood in u = (a, log b) by damped Newton on central-difference derivatives.
+                // weibull: scale = exp(a), shape = b; lognormal: mu = a, sigma = b; loglogistic: alpha = exp(a), beta = b.
+                // (The log-normal and log-logistic "fits" that stood here used the event times only and ignored
+                // censoring; the Weibull loop moved the shape by 0.1 x score and could stop short.)
+                const upper = z => AlmTail.pnormUpper(z);   // exact upper tail
+                const lt = times.map(Math.log);
+                const ll = u => {
+                    const a = u[0], b = Math.exp(u[1]);
+                    let v = 0;
+                    for (let i = 0; i < n; i++) {
+                        if (distribution === 'weibull') {
+                            const h = Math.exp(b * (lt[i] - a));
+                            v += events[i] === 1 ? Math.log(b) - a + (b - 1) * (lt[i] - a) - h : -h;
+                        } else if (distribution === 'lognormal') {
+                            const z = (lt[i] - a) / b;
+                            v += events[i] === 1 ? -0.5 * z * z - Math.log(b) - lt[i] - 0.5 * Math.log(2 * Math.PI) : Math.log(Math.max(upper(z), 1e-300));
+                        } else {
+                            const l1 = Math.log1p(Math.exp(b * (lt[i] - a)));
+                            v += events[i] === 1 ? Math.log(b) - a + (b - 1) * (lt[i] - a) - 2 * l1 : -l1;
+                        }
                     }
+                    return Number.isFinite(v) ? v : -1e300;
+                };
+                const le = lt.filter((_, i) => events[i] === 1);
+                let u = [le.reduce((s, v) => s + v, 0) / le.length, 0];
+                let fu = ll(u);
+                for (let iter = 0; iter < 200; iter++) {
+                    const h = [1e-4 * (1 + Math.abs(u[0])), 1e-4 * (1 + Math.abs(u[1]))];
+                    const e = (i, j) => ll([u[0] + i * h[0], u[1] + j * h[1]]);
+                    const g = [(e(1, 0) - e(-1, 0)) / (2 * h[0]), (e(0, 1) - e(0, -1)) / (2 * h[1])];
+                    const H00 = (e(1, 0) - 2 * fu + e(-1, 0)) / (h[0] * h[0]);
+                    const H11 = (e(0, 1) - 2 * fu + e(0, -1)) / (h[1] * h[1]);
+                    const H01 = (e(1, 1) - e(1, -1) - e(-1, 1) + e(-1, -1)) / (4 * h[0] * h[1]);
+                    let moved = false, stepMax = 0;
+                    for (let lam = 0; lam < 1e8; lam = lam === 0 ? 1e-4 : lam * 10) {
+                        const A = -H00 + lam * (1 + Math.abs(H00)), D = -H11 + lam * (1 + Math.abs(H11)), B = -H01;
+                        const det = A * D - B * B;
+                        if (!(det > 0) || !(A > 0)) continue;
+                        const s0 = (D * g[0] - B * g[1]) / det, s1 = (A * g[1] - B * g[0]) / det;
+                        const cand = [u[0] + s0, u[1] + s1], fc = ll(cand);
+                        if (fc >= fu - 1e-12) { u = cand; fu = fc; moved = true; stepMax = Math.max(Math.abs(s0), Math.abs(s1)); break; }
+                    }
+                    if (!moved || stepMax < 1e-10) break;
                 }
+                const a = u[0], b = Math.exp(u[1]);
                 const nPar = 2;
+                const parameters = distribution === 'weibull' ? { shape: b, scale: Math.exp(a) }
+                    : distribution === 'lognormal' ? { mu: a, sigma: b } : { alpha: Math.exp(a), beta: b };
                 return {
-                    parameters: { alpha, beta },
-                    logLik,
-                    aic: -2 * logLik + 2 * nPar,
-                    bic: -2 * logLik + nPar * Math.log(n),
-                    median: alpha
+                    parameters,
+                    logLik: fu,
+                    aic: -2 * fu + 2 * nPar,
+                    bic: -2 * fu + nPar * Math.log(n),
+                    median: distribution === 'weibull' ? Math.exp(a) * Math.pow(Math.log(2), 1 / b) : Math.exp(a)
                 };
             }
             default:
