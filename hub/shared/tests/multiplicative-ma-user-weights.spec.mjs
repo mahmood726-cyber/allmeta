@@ -182,8 +182,15 @@ test('the page keeps its own analysis and layout', async ({ page }) => {
 
 test('phone width: the panel does not make the page wider than it already is', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
+  // Width of the page without the panel: the same page loaded with the panel's script held back.
+  // (An earlier version hid and showed the section in place; on the CI WebKit run the click that
+  // followed found the next section lying over the button.)
+  await page.route('**/multiplicative-ma/user-weights-ui.js', (route) => route.abort());
+  await page.goto('/multiplicative-ma/index.html'); await page.waitForSelector('#rcheck-panel');
+  expect(await page.locator('#alm-userw').count()).toBe(0);
+  const base = await page.evaluate(() => document.documentElement.scrollWidth);
+  await page.unroute('**/multiplicative-ma/user-weights-ui.js');
   await open(page);
-  const base = await page.evaluate(() => { const s = document.getElementById('alm-userw'); s.style.display = 'none'; const w = document.documentElement.scrollWidth; s.style.display = ''; return w; });
   await page.click('#uw-run');
   await page.locator('#uw-out details').first().locator('summary').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(Math.max(390, base));
