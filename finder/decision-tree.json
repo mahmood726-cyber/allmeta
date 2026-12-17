@@ -107,7 +107,8 @@
             { "app": "copas",           "why": "Selection-model based bias adjustment." }
         ] },
         { "label": "Dependent effect sizes (multiple ES per study)", "recommend": [
-            { "app": "rve-meta",        "why": "Robust variance estimation (Hedges-Tipton-Johnson 2010) with Tipton small-sample correction." }
+            { "app": "rve-meta",        "why": "Robust variance estimation (Hedges-Tipton-Johnson 2010) with Tipton small-sample correction." },
+            { "app": "crossed-ma",      "why": "Several variance components: effects nested in studies and groups, or crossed with species, raters or years (rma.mv)." }
         ] },
         { "label": "Effect modifiers / subgroups",  "recommend": [
             { "app": "meta-regression",     "why": "Continuous moderator with bubble plot." },
