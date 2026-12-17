@@ -8,7 +8,8 @@
 #alm-struct .almst-block { display:block; margin:.2rem 0 .3rem; }
 #alm-struct .almst-row { margin:.6rem 0; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
 #alm-struct select, #alm-struct input[type=text] { max-width:100%; min-width:0; width:100%; }
-#alm-struct .almst-row select { width:auto; flex:1 1 12rem; }
+/* WebKit gives a select the width of its longest option as its minimum unless its width is a percentage; the flex basis still sets the size in the row. */
+#alm-struct .almst-row select { width:100%; flex:1 1 12rem; }
 #alm-struct .field.check input { width:auto; }
 #alm-struct .tablewrap { contain:inline-size; }
 #alm-struct pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; }

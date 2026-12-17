@@ -175,7 +175,7 @@ test('phone width: the panel does not make the page wider than it is without the
     await expect(page.locator('#tbl-main')).toBeVisible();
     if (withPanel) { await page.locator('#almst-compare').check(); await page.locator('#almst-example').selectOption('ishak'); await expect(page.locator('#almst-status')).toHaveText('Fitted for the current input.', { timeout: 60000 }); }
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
-    const out = withPanel ? await page.evaluate(() => { const lim = document.documentElement.clientWidth; return [...document.querySelectorAll('#alm-struct, #alm-struct > *, #alm-struct .almst-grid > *')].filter(el => el.getBoundingClientRect().right > lim + 0.5).map(el => el.id || el.className || el.tagName); }) : [];
+    const out = withPanel ? await page.evaluate(() => { const lim = document.documentElement.clientWidth; return [...document.querySelectorAll('#alm-struct, #alm-struct > *, #alm-struct .almst-grid > *, #alm-struct select, #alm-struct input, #alm-struct textarea, #alm-struct .tablewrap, #alm-struct svg, #alm-struct pre')].filter(el => el.getBoundingClientRect().right > lim + 0.5).map(el => el.id || el.className || el.tagName); }) : [];
     await ctx.close();
     return { w, out };
   };
