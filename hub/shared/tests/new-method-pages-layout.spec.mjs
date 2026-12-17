@@ -45,7 +45,9 @@ for (const name of PAGES) {
       return { minText: Math.min(...heights), hostRight: h.right, panelRight: panel.right, hostScrolls: host.scrollWidth > host.clientWidth,
                overflowX: getComputedStyle(host).overflowX, tabindex: host.getAttribute('tabindex'), label: host.getAttribute('aria-label') };
     });
-    expect(r.minText, JSON.stringify(r)).toBeGreaterThanOrEqual(9);        // was 6 px
+    // was 6 px. The text box height depends on the system font's metrics (8.9998 px on the CI runner where it is
+    // 9 or more locally), so the bound leaves half a pixel.
+    expect(r.minText, JSON.stringify(r)).toBeGreaterThanOrEqual(8.5);
     expect(r.hostRight).toBeLessThanOrEqual(r.panelRight);                 // the chart box itself stays inside the panel
     expect(r.overflowX).toBe('auto');
     if (r.hostScrolls) { expect(r.tabindex).toBe('0'); expect(r.label).toBeTruthy(); }   // a scrolling box is reachable by keyboard
