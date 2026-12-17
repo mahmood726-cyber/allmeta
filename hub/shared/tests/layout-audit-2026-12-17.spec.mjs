@@ -116,6 +116,9 @@ test('gosh-metareg (phone): the summary cards fit the panel', async ({ page }) =
 
 // HTA: open the demo model, then a section.
 async function htaSection(page, name) {
+  // The first-visit tutorial opens on a timer and covers the page; on WebKit it opened after the clean-up below and
+  // blocked the click. Mark it as seen before the page loads.
+  await page.addInitScript(() => { try { localStorage.setItem('hta-tutorial-completed', 'true'); localStorage.setItem('hta_tutorial_seen', 'true'); } catch (_) {} });
   await page.goto('/HTA/index.html');
   await page.evaluate(() => {
     const x = [...document.querySelectorAll('#tutorial-modal button')].find(b => b.innerText.trim() === '×'); if (x) x.click();
