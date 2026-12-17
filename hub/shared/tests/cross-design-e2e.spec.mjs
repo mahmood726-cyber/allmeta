@@ -223,6 +223,16 @@ test('forest plot: every label, diamond and number is inside the drawing and not
     expect(g.shownW, id).toBeLessThanOrEqual(g.hostW + 0.5);
     if (g.zeroX !== null) expect(g.zeroX, id + ': zero line clear of the labels').toBeGreaterThan(g.labelEdge);
   }
+  // wide glyphs: the label column is sized from measured text width, not a character count (on the CI runner's
+  // wider system font "Comstock + Webster" ran off the left edge)
+  for (const text of ['WWWWWWWWWWWWWWWWWW, 0.35, 0.02, obs\nMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM WWWW, 0.30, 0.01, rct\nB, 0.90, 0.01, rct',
+                      'T1, -123456.789, 4e8, rct\nT2, -234567.891, 5e8, rct\nO1, -345678.912, 6e8, obs']) {
+    await enter(page, text, '0.5');
+    const g = await forestGeometry(page);
+    expect(g.out, 'wide text: outside the drawing').toEqual([]);
+    expect(g.overlaps, 'wide text: overlapping text').toEqual([]);
+    expect(g.diamondOverValue, 'wide text: a diamond covers a pooled number').toBe(false);
+  }
   // long labels are shortened with an ellipsis and keep their full text as a tooltip
   await enter(page, CASE['long-labels'].text, '0.5');
   const first = page.locator('#forest-host text.study-label').first();

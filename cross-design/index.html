@@ -227,11 +227,26 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       // Horizontal forest: one line per study, then one diamond per method with its numbers in a column at the right.
       // The label column is as wide as the longest label needs (long labels are shortened with an ellipsis and keep
       // their full text as a tooltip), and the height always holds the three pooled rows and the axis.
-      var MAXCH = 34, W = 700, padR = SCI ? 215 : 170;
-      function shown(label) { label = String(label || ""); return label.length > MAXCH ? label.slice(0, MAXCH - 1) + "…" : label; }
-      var longest = 11;   // "Power prior" / "Design-bias"
-      rows.forEach(function (r) { longest = Math.max(longest, shown(r.label).length); });
-      var pad = Math.min(250, Math.max(100, Math.round(14 + 6.6 * longest)));
+      // Widths are measured in the browser's own font (a character-count estimate ran off the left edge where the
+      // system font is wider than the one it was tuned on).
+      var MAXCH = 34, W = 700, MAXPAD = 250;
+      var _mc = document.createElement("canvas").getContext("2d");
+      function textW(t, px, bold) { _mc.font = (bold ? "bold " : "") + px + "px system-ui, sans-serif"; return _mc.measureText(t).width; }
+      function shown(label) {
+        label = String(label || "");
+        var out = label.length > MAXCH ? label.slice(0, MAXCH - 1) + "…" : label;
+        while (out.length > 2 && textW(out, 12) > MAXPAD - 16) out = out.slice(0, out.length - 2) + "…";
+        return out;
+      }
+      var widest = Math.max(textW("Power prior", 12, true), textW("Design-bias", 12, true));
+      rows.forEach(function (r) { widest = Math.max(widest, textW(shown(r.label), 12)); });
+      var pad = Math.min(MAXPAD, Math.max(100, Math.ceil(widest * 1.04) + 16));
+      var padR = SCI ? 215 : 170;
+      Object.keys(fits).forEach(function (k) {
+        var f = fits[k];
+        if (f && Number.isFinite(f.mu)) padR = Math.max(padR, Math.ceil(textW(fmt(f.mu, 3) + " (" + fmt(f.ci_lo, 3) + ", " + fmt(f.ci_hi, 3) + ")", 11) * 1.04) + 14);
+      });
+      padR = Math.min(padR, 300);
       var yFirst = 50, yPooled = yFirst + 28 * rows.length + 12, yAxis = yPooled + 22 * 3 + 6, H = yAxis + 34;
       var all = [];
       rows.forEach(function (r) { all.push(r.yi - Z975 * Math.sqrt(r.vi)); all.push(r.yi + Z975 * Math.sqrt(r.vi)); });
