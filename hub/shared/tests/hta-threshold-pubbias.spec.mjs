@@ -143,3 +143,65 @@ test('phone width: neither panel makes the page wider than it was', async ({ pag
     await page.evaluate(() => { document.querySelector('#pb-detailed-results details').open = true; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(before2);
 });
+
+// Independent review, 17 Dec 2026. Numbers checked in R (nmathresh 0.1.6 sourced, netmeta 3.4).
+const PLACEHOLDER_NET = 'study,treat1,treat2,TE,seTE\nStudy 1,Drug A,Placebo,0.50,0.12\nStudy 2,Drug B,Placebo,0.35,0.15\nStudy 3,Drug A,Drug B,0.10,0.20';
+const toastWith = (page, text) => page.locator('.toast, [role="status"], [role="alert"]').filter({ hasText: text }).first();
+
+test('smallest difference that matters: the set is judged against the chosen control, not the alphabetically first treatment', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await open(page, 'threshold');
+    await page.fill('#threshold-data-input', PLACEHOLDER_NET);
+    await page.fill('#threshold-mcid', '0.2');
+    // without a control the rule has nothing to measure "better by 0.2" against: refused, no table
+    await page.click('#btn-run-threshold');
+    await expect(toastWith(page, 'control')).toBeVisible();
+    await expect(page.locator('#threshold-summary')).toBeHidden();
+    // with Placebo as control: nma_thresh(..., mcid = 0.2) with Placebo as treatment 1 gives the set Drug A + Drug B
+    await page.fill('#threshold-reference', 'Placebo');
+    await page.click('#btn-run-threshold');
+    await expect(page.locator('#threshold-results-table tr')).toHaveCount(3);
+    await expect(page.locator('#threshold-summary')).toContainText('Drug A + Drug B');
+    await expect(page.locator('#threshold-summary')).toContainText('effects against Placebo');
+    await expect(page.locator('#threshold-r-code')).toContainText('mcid = 0.2');
+    // a control no treatment beats by the difference: said in words, not an empty name
+    await page.fill('#threshold-mcid', '0.9');
+    await page.click('#btn-run-threshold');
+    await expect(page.locator('#threshold-summary')).toContainText('No treatment');
+    expect(errors).toEqual([]);
+});
+
+test('number fields: a decimal comma is read and reported, an unreadable or empty field is refused, never replaced by a default', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await open(page, 'threshold');
+    await page.fill('#threshold-data-input', PLACEHOLDER_NET);
+    // typed key by key, as a person does: a number field in an English browser drops the comma and reads 0,04 as 4
+    await page.fill('#threshold-tau2', '');
+    await page.locator('#threshold-tau2').pressSequentially('0,04');
+    await page.click('#btn-run-threshold');
+    await expect(page.locator('#threshold-r-code')).toContainText('with tau2 = 0.04');
+    await expect(page.locator('#threshold-summary')).toContainText('τ² 0,04 read as 0.04');
+    await page.fill('#threshold-tau2', 'abc');
+    await page.click('#btn-run-threshold');
+    await expect(toastWith(page, 'τ²')).toBeVisible();
+    await page.fill('#threshold-tau2', '0');
+    await page.fill('#threshold-rank', '1.5');
+    await page.click('#btn-run-threshold');
+    await expect(toastWith(page, 'whole number')).toBeVisible();
+
+    await open(page, 'advanced-pb');
+    const b = mv.sets.find((x) => x.name === 'bcg');
+    await page.evaluate((t) => { document.getElementById('ma-data-input').value = t; }, ['study,effect,se'].concat(b.yi.map((y, i) => `Trial ${i + 1},${y},${Math.sqrt(b.vi[i])}`)).join('\n'));
+    await page.selectOption('#pb-method', 'mathur-vanderweele');
+    await page.fill('#pb-mv-eta', '');
+    await page.click('#btn-run-advanced-pb');
+    await expect(toastWith(page, 'selection ratio')).toBeVisible();
+    await expect(page.locator('#pb-adjusted')).not.toHaveText(/\d/);
+    await page.fill('#pb-mv-eta', '');
+    await page.locator('#pb-mv-eta').pressSequentially('4,5');
+    await page.click('#btn-run-advanced-pb');
+    await expect(page.locator('#pb-detailed-results')).toContainText('Corrected (selection ratio 4.50)');
+    expect(errors).toEqual([]);
+});

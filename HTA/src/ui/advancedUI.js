@@ -1461,6 +1461,18 @@ class AdvancedFeaturesUI {
         return Number.isFinite(n) ? n : fallback;
     }
 
+    /**
+     * Read a number typed in a text field. A decimal comma (0,5) is read as a point and reported;
+     * an empty or unreadable field gives { error } instead of a default value.
+     */
+    readDecimalField(id, label) {
+        const raw = String(document.getElementById(id)?.value ?? '').trim();
+        if (raw === '') return { error: `${label} is empty: enter a number.` };
+        const text = /^[-+]?\d+,\d+$/.test(raw) ? raw.replace(',', '.') : raw;
+        if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(text)) return { error: `${label}: "${raw}" is not a number.` };
+        return { value: Number(text), raw, decimalComma: text !== raw };
+    }
+
     parseBooleanLike(value, fallback = null) {
         if (value === null || value === undefined) return fallback;
         const s = String(value).trim().toLowerCase();
@@ -2242,11 +2254,19 @@ class AdvancedFeaturesUI {
                 `;
             } else if (method === 'mathur-vanderweele') {
                 const direction = document.getElementById('pb-mv-direction')?.value || 'auto';
+                // a field that cannot be read stops the analysis; it is never replaced by a default
+                const eta = this.readDecimalField('pb-mv-eta', 'The selection ratio');
+                const qField = this.readDecimalField('pb-mv-q', 'The value to shift the estimate to (q)');
+                const unread = eta.error || qField.error;
+                if (unread) {
+                    this.app.showToast(unread, 'warning');
+                    return;
+                }
                 const mvOptions = {
-                    selectionRatio: this.parseNumber(document.getElementById('pb-mv-eta')?.value, 4),
+                    selectionRatio: eta.value,
                     modelType: document.getElementById('pb-mv-model')?.value || 'robust',
                     favorPositive: direction === 'auto' ? null : direction === 'positive',
-                    q: this.parseNumber(document.getElementById('pb-mv-q')?.value, 0)
+                    q: qField.value
                 };
                 if (!(mvOptions.selectionRatio >= 1)) {
                     this.app.showToast('The selection ratio must be 1 or above', 'warning');
@@ -2764,12 +2784,32 @@ class AdvancedFeaturesUI {
             this.app.showToast(`Line ${first.line} could not be read (${first.reason}). Nothing was analysed.`, 'warning');
             return;
         }
+        // a field that cannot be read stops the analysis; it is never replaced by a default
+        const tau2 = this.readDecimalField('threshold-tau2', 'The between-study variance (τ²)');
+        const rank = this.readDecimalField('threshold-rank', 'The position examined');
+        const mcid = this.readDecimalField('threshold-mcid', 'The smallest difference that matters');
+        const unread = tau2.error || rank.error || mcid.error
+            || (!Number.isInteger(rank.value) || rank.value < 1 ? 'The position examined must be a whole number of 1 or more.' : null);
+        if (unread) {
+            this.app.showToast(unread, 'warning');
+            return;
+        }
+        const reference = String(document.getElementById('threshold-reference')?.value || '').trim();
+        // nmathresh's rule with a smallest difference ("decision" type) keeps the treatments that beat treatment 1 of
+        // the analysis by at least that much: treatment 1 must be the control, so the user has to name it
+        if (mcid.value > 0 && !reference) {
+            this.app.showToast('With a smallest difference that matters, name the control treatment (for example Placebo): a treatment counts only if it beats the control by at least that difference.', 'warning');
+            return;
+        }
         const options = {
             higherIsBetter: (document.getElementById('threshold-direction')?.value || 'higher') !== 'lower',
-            tau2: this.parseNumber(document.getElementById('threshold-tau2')?.value, 0),
-            rank: Math.round(this.parseNumber(document.getElementById('threshold-rank')?.value, 1)),
-            mcid: this.parseNumber(document.getElementById('threshold-mcid')?.value, 0)
+            tau2: tau2.value,
+            rank: rank.value,
+            mcid: mcid.value,
+            reference: reference || null
         };
+        const commaNotes = [['τ²', tau2], ['position', rank], ['smallest difference', mcid]]
+            .filter(([, f]) => f.decimalComma).map(([name, f]) => `${name} ${f.raw} read as ${f.value}`);
         let result;
         try {
             result = engine.phillippoThreshold(parsed.rows, options);
@@ -2794,9 +2834,13 @@ class AdvancedFeaturesUI {
         const summary = document.getElementById('threshold-summary');
         if (summary) {
             const estimates = result.treatments.map(t => `${t.treatment} ${this.formatNum(t.effect)}`).join(', ');
-            summary.textContent = `${result.rank === 1 ? 'Recommended treatment' : `Treatment in position ${result.rank}`}: ${result.currentBest.join(' + ')} `
+            const head = result.currentBest.length > 0
+                ? `${result.rank === 1 ? (result.mcid > 0 ? 'Recommended treatments' : 'Recommended treatment') : `Treatment in position ${result.rank}`}: ${result.currentBest.join(' + ')} `
+                : `No treatment beats ${result.reference} by the smallest difference that matters (${this.formatNum(result.mcid)}), so there is no recommendation to overturn `;
+            summary.textContent = head
                 + `(${result.higherIsBetter ? 'higher' : 'lower'} values are better; effects against ${result.reference}: ${estimates}). `
-                + `${result.nSensitive} of ${result.thresholds.length} study results could change this by moving within their 95% confidence interval.`;
+                + `${result.nSensitive} of ${result.thresholds.length} study results could change this by moving within their 95% confidence interval.`
+                + (commaNotes.length ? ` Decimal comma: ${commaNotes.join('; ')}.` : '');
             summary.hidden = false;
         }
         const code = document.getElementById('threshold-r-code');
