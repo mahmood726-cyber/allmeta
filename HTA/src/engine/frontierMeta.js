@@ -4806,10 +4806,17 @@ class PopulationAdjustment {
             return sum + weights[i] * Math.pow(d[outcomeVar] - weightedMean, 2);
         }, 0) / sumW;
 
+        // Robust (sandwich, HC0) standard error of the weighted mean, the estimator
+        // NICE DSU TSD18 uses for MAIC: sqrt(sum(w^2 * (y - mean)^2)) / sum(w).
+        // (variance / ESS, used before, equals it only when the squared residuals
+        // are unrelated to the weights.)
+        const sumW2Res = data.reduce((sum, d, i) => {
+            return sum + weights[i] * weights[i] * Math.pow(d[outcomeVar] - weightedMean, 2);
+        }, 0);
         return {
             mean: weightedMean,
             variance: weightedVar,
-            se: Math.sqrt(weightedVar / this._effectiveSampleSize(weights))
+            se: Math.sqrt(sumW2Res) / sumW
         };
     }
 
