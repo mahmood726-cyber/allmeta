@@ -422,7 +422,7 @@
     return { logLik: e.ll, gradient: e.grad };
   }
 
-  var api = { fit: fit, expandTerms: expandTerms, logLikAt: logLikAt, _dist: { qchisq: qchisq, qnorm: qnorm, qt: qt } };
+  var api = { fit: fit, expandTerms: expandTerms, logLikAt: logLikAt, _dist: { qchisq: qchisq, qnorm: qnorm, qt: qt, ptTwo: ptTwo, pnormUpper: pnormUpper, pchisqUpper: pchisqUpper, pfUpper: pfUpper } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmCrossedMa = api;
 })(typeof window !== "undefined" ? window : globalThis);
