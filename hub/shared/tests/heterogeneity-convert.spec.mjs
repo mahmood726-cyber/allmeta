@@ -40,6 +40,9 @@ test('keyboard user converts a reported Q; values equal higgins(); R call and CS
 });
 
 test('from I² and from the p-value, at 90, 95 and 99 percent, for 2 to 200 studies: equal to higgins()', async ({ page }) => {
+  // More than 60 conversions through the page, each compared with R: WebKit on the CI runner
+  // needs more than the default 120 s for them.
+  test.setTimeout(360000);
   const pick = ref.calls.filter((c, i) => !c.example && (c.args.I2 !== undefined || c.args.pval !== undefined) && i % 7 === 0);
   expect(pick.length).toBeGreaterThan(60);
   for (const c of pick) {
