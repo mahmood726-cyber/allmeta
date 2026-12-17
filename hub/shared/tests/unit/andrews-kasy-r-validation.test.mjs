@@ -221,3 +221,24 @@ test('the likelihood-ratio test of no selection equals metafor\'s', () => {
     assert.ok(n >= 8, `${n} cases`);
     assert.ok(worst < 1e-5, `largest difference ${worst}`);
 });
+
+test('a cell that holds no study still counts in the test of no selection, as in metafor', () => {
+    // The hypothesis tested is "every relative publication probability is 1". An
+    // estimate of 0 for a cell without studies is still an estimate of that cell's
+    // probability, so the test has one degree of freedom per cell beside the
+    // reference, whatever the estimates turn out to be (metafor::selmodel does the
+    // same). With fewer degrees of freedom the p-value is too small: on
+    // baskerville2012 (two empty cells) 0.029 where metafor has 0.191.
+    let n = 0, worst = 0;
+    for (const { c, r } of fits) {
+        if (r.refused) continue;
+        assert.equal(r.lrt.df, c.cutoffs.length, `${c.data} ${c.spec}: degrees of freedom`);
+        if (!c.selmodel || c.selmodel.error || !r.cells.some(cell => cell.boundary)) continue;
+        // metafor stops just short of a probability of exactly 0, so its statistic is a little lower
+        if (Math.abs(r.lrt.statistic - c.selmodel.LRT) > 5e-3) continue;
+        n++;
+        worst = Math.max(worst, Math.abs(r.lrt.p - c.selmodel.LRTp));
+    }
+    assert.ok(n >= 6, `${n} cases`);
+    assert.ok(worst < 1e-3, `largest difference in p ${worst}`);
+});

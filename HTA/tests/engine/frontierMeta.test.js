@@ -367,6 +367,17 @@ describe('AdvancedPublicationBias', () => {
         expect(result.converged).toBe(true);
     });
 
+    test('andrewsKasy: cells without studies keep their degree of freedom in the test of no selection', () => {
+        // asymmetric cutoffs: no study has z below 0, so two of the three relative probabilities are 0.
+        // metafor::selmodel(type = "stepfun", steps = c(0.025, 0.5, 0.975)) on the same data: LRT 3.9975 on 3 df, p 0.2617
+        const result = pb.andrewsKasy(createPubBiasData(), { symmetric: false });
+        expect(result.refused).toBe(false);
+        expect(result.relativePublicationProbabilities.filter(cell => cell.boundary)).toHaveLength(2);
+        expect(result.selectionTest.df).toBe(3);
+        expect(result.selectionTest.statistic).toBeCloseTo(4.0014, 3);
+        expect(Math.abs(result.selectionTest.p - 0.26173183788870247)).toBeLessThan(1e-3);
+    });
+
     test('andrewsKasy refuses instead of guessing', () => {
         const data = createPubBiasData();
         // eight studies cannot carry the nine parameters of three asymmetric cutoffs

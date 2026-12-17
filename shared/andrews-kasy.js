@@ -421,7 +421,13 @@
       var hi = m === K ? Infinity : cutoffs[m];
       labels.push({ lower: lo, upper: hi });
     }
-    var estimated = sw.free.filter(function (p) { return p >= 2; }).length;
+    // Test of no selection (every relative publication probability equal to 1): one
+    // degree of freedom per cell beside the reference. A cell without studies, whose
+    // probability is estimated at 0, counts as well: the value tested, 1, is not on
+    // the boundary, so the reference distribution keeps all K degrees of freedom
+    // (as metafor::selmodel has it). Counting only the interior estimates made the
+    // p-value too small whenever a cell was empty.
+    var estimated = K;
     var lrt = 2 * (best.ll - un.ll);
     return {
       refused: false, method: "andrews-kasy", model: "normal",
