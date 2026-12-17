@@ -1,8 +1,8 @@
 /* surrogate-validation/r-verify.js — app-local R user path for the trial-level surrogacy page.
  *
  * "Download R script" and "Verify in R (WebR)" run ONE script, generated from the trials the page
- * has just analysed (the page re-validates first, so script and display agree). It recomputes every
- * displayed number from those trials and prints each next to the page's value, ending in an honest
+ * has just analysed. It checks the regression summary and, for six-column input, compares bivariate
+ * means and covariance estimates with mvmeta (not profile intervals), printing values and an honest
  * verdict line: MATCH n/n, MISMATCH, or NOT CHECKED (nothing estimated). WebR runs it through the unchanged ../shared/webr-runner.js.
  *   slope, intercept, Q, df, I^2 : metafor::rma(method = "FE")   (the page's metafor oracle)
  *   naive and leave-one-out R^2  : weighted lm(f ~ s, weights = 1/SE^2) in base R. The pack's oracle,
@@ -128,8 +128,8 @@
     var sec = document.createElement("section");
     sec.className = "panel"; sec.id = "rv-panel"; sec.setAttribute("aria-label", "Verify in R");
     sec.innerHTML = '<h2>Check these numbers in R</h2>' +
-      '<p class="hint" style="margin:0 0 .5rem">The R script recomputes every number above from the trials analysed (metafor for slope, intercept, Q and I²; base R for the R² values, Pearson r and the printed adjusted-R² and STE formulas) and prints each next to the page\'s value, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes; it needs the page served over http(s), so use Download R script for a page opened from a file).</p>' +
-      '<p class="hint">What it checks: R² by base-R weighted lm (Surrogate::TrialLevelMA gives the same weighted R² but is not available in WebR); numbers to 1e-6 × max(1, |page value|), counts and flags exactly; full-precision values, not the rounded display or the plot. It prints the R version it used.</p>' +
+      '<p class="hint" style="margin:0 0 .5rem">The R script checks the original regression summary from the trials analysed (metafor for slope, intercept, Q and I²; base R for the R² values, Pearson r and the printed adjusted-R² and STE formulas) and prints each next to the page\'s value, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. With six-column input it also compares bivariate means and covariance estimates with mvmeta; profile intervals are not checked. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes; it needs the page served over http(s), so use Download R script for a page opened from a file).</p>' +
+      '<p class="hint">What it checks: R² by base-R weighted lm (Surrogate::TrialLevelMA gives the same weighted R² but is not available in WebR); regression numbers to 1e-6 × max(1, |page value|), counts and flags exactly; full-precision values, not the rounded display or the plot. Bivariate estimates use scale-adjusted 1e-4 tolerances. It prints the R version it used.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="rv-download">Download R script</button>' +
       '<button type="button" id="rv-run">Verify in R (WebR)</button></div>' +
       '<p id="rv-status" role="status" aria-live="polite" style="margin:.5rem 0 0"></p>' +
@@ -153,7 +153,7 @@
         var url = URL.createObjectURL(blob), a = document.createElement("a");
         a.href = url; a.download = "surrogate-validation-check.R"; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-        $("rv-status").textContent = "R script downloaded (run it with Rscript; needs metafor).";
+        $("rv-status").textContent = "R script downloaded (run it with Rscript; needs " + (window.__lastSurrogateBivariate ? "metafor and mvmeta" : "metafor") + ").";
       } catch (e) { $("rv-status").textContent = e.message; }
     });
     $("rv-run").addEventListener("click", async function () {
