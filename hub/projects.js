@@ -106,6 +106,42 @@ window.HTML_APPS_PROJECTS = [
     tags: ["glmm", "rare-events", "binomial", "stijnen", "zero-cells", "logistic-re"]
   },
   {
+    name: "Missing outcome data",
+    folder: "allmeta/missing-outcome-ma",
+    path: "./missing-outcome-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Sensitivity analysis for missing binary outcome data in two-arm trials: informative missingness odds ratios (IMOR), missing = event / no event, risk of the own, control or experimental arm, best and worst case, and Gamble-Hollis uncertainty intervals, side by side with a 5 x 5 IMOR grid.",
+    note: "Reference: Higgins, White, Wood 2008 (Clin Trials 5:225-239); Gamble & Hollis 2005. Matches metasens::metamiss on 255 saved runs (trial effects to 5e-15).",
+    tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
+  },
+  {
+    name: "Incidence rates (Poisson-normal GLMM)",
+    folder: "allmeta/rate-glmm",
+    path: "./rate-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Random-effects meta-analysis of events over person-time with the exact Poisson likelihood: pooled incidence rate (one group) or incidence rate ratio (two groups; fixed study effects, random study effects, or conditional on study totals). No continuity correction; adaptive Gauss-Hermite quadrature.",
+    note: "Reference: Stijnen, Hamza, Ozdemir 2010 (Stat Med 29:3046-3067). Matches metafor::rma.glmm (IRLN, IRR) and meta::metarate / metainc with method GLMM on 66 saved fits; agrees with an independent R implementation to 6e-9.",
+    tags: ["glmm", "poisson", "incidence-rate", "rate-ratio", "person-time", "metarate", "metainc"]
+  },
+  {
+    name: "Crossed and multilevel random effects",
+    folder: "allmeta/crossed-ma",
+    path: "./crossed-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis with several variance components: three-level and four-level nested models, crossed (cross-classified) groupings such as study by species, and mixtures, with optional moderators. REML or ML, profile-likelihood intervals for each variance, multilevel I-squared and prediction interval.",
+    note: "Reference: Konstantopoulos 2011 (Res Synth Methods 2:61-76). Matches metafor::rma.mv with a list of random-intercept terms on 35 saved fits; equals the exact optimum found independently in R to 1e-10.",
+    tags: ["multilevel", "crossed", "three-level", "rma.mv", "variance-components", "dependent-effects"]
+  },
+  {
     name: "Living RoB pool",
     featured: true,
     folder: "allmeta/living-rob-pool",
@@ -560,7 +596,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Contrast-based NMA under a consistency model via weighted least squares, with Monte-Carlo posterior sampling for SUCRA treatment rankings. Network diagram, forest of contrasts, SUCRA bars.",
+    summary: "Contrast-based NMA under a consistency model via weighted least squares, with SUCRA treatment rankings computed exactly from the normal approximation (equal to the netmeta P-score). Network diagram, forest of contrasts, SUCRA bars.",
     note: "Fast approximation suitable for exploration. Use MCMC software for publication.",
     tags: ["nma", "sucra", "consistency", "ranking"]
   },
@@ -870,6 +906,18 @@ window.HTML_APPS_PROJECTS = [
     summary: "Bivariate random-effects DTA meta-analysis on logit(Se) and logit(1-Sp), with summary operating point and an HSROC curve derived from the mean linear predictor. For k ≥ 4, a maximum-likelihood Reitsma fit (IGLS start + BFGS) matching mada::reitsma(method = 'ml'), with SROC AUC = mada::AUC and exact Clopper-Pearson per-study CIs; for k = 3 (or a failed ML fit) the page shows, and says it shows, a univariate DerSimonian-Laird fit per margin, which is not mada's model.",
     note: "For k = 3, use R's mada (mada::reitsma fits k = 3; this page does not).",
     tags: ["hsroc", "sroc", "bivariate", "dta", "reitsma"]
+  },
+  {
+    name: "DTA bivariate binomial model",
+    folder: "allmeta/dta-glmm",
+    path: "./dta-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Diagnostic Test Accuracy",
+    summary: "Diagnostic test accuracy with the exact binomial likelihood inside each study (bivariate generalised linear mixed model): summary sensitivity and specificity, diagnostic odds ratio, likelihood ratios, confidence and prediction regions and summary ROC curve. No continuity correction; zero cells and one-group studies are kept.",
+    note: "Reference: Chu & Cole 2006 (J Clin Epidemiol 59:1331-1332). Matches lme4::glmer on 7 data sets and an independent R implementation; also offers adaptive quadrature, which glmer cannot use for this model.",
+    tags: ["dta", "glmm", "bivariate", "binomial", "sensitivity", "specificity", "sroc", "glmer"]
   },
   {
     name: "GOSH Plot",

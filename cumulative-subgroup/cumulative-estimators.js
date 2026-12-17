@@ -101,6 +101,51 @@
     return t;
   }
 
+  // ML and REML: the local maxima of the (restricted) profile log-likelihood over tau^2 >= 0, for the note below.
+  // shared/ma-core.js returns the highest one. R's Fisher scoring (rma.uni; meta calls it) climbs from its default
+  // start to the nearest, which can be the lower one: for the first six dat.bcg trials by year, ML has maxima at
+  // tau^2 = 0 (logLik -3.554, R's answer from its default start) and 0.0596 (logLik -3.369, the panel's; R gives it
+  // with control = list(tau2.init = 0.0596)). Such a step is flagged (lik_maxima > 1) and rCode() restarts R there.
+  // Score sign: sum w^2 r^2 - sum w (ML) or - (sum w - sum w^2 / sum w) (REML); a maximum is a + to - change, or the
+  // boundary 0 when the score is nonpositive there and negative to its right beyond roundoff.
+  // Log grid of 400 points from 1e-14 to 1 times the upper bound.
+  function likelihoodMaxima(y, v, restricted) {
+    var k = y.length, i;
+    if (k < 2) return [];
+    // The profile is translation invariant. Center before averaging to avoid cancellation
+    // in y - mu when effects share a large offset relative to their differences.
+    var centered = y.map(function (x) { return x - y[0]; });
+    var score = function (t) {
+      var sw = 0, swy = 0, sw2 = 0, a = 0, w;
+      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); sw += w; swy += w * centered[i]; sw2 += w * w; }
+      var mu = swy / sw;
+      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); a += w * w * (centered[i] - mu) * (centered[i] - mu); }
+      var penalty = restricted ? sw - sw2 / sw : sw;
+      var value = a - penalty;
+      // Do not classify cancellation noise as a sign change. Scale with the terms
+      // being subtracted (and summation length), not with the units of tau^2.
+      return Math.abs(value) <= 16 * Number.EPSILON * k * (a + sw) ? 0 : value;
+    };
+    var ymin = Math.min.apply(null, y), ymax = Math.max.apply(null, y), vmax = Math.max.apply(null, v);
+    var hi = 10 * ((ymax - ymin) * (ymax - ymin) + vmax), out = [], prev = 0, sPrev = score(0), n = 400;
+    if (!(finite(hi) && finite(sPrev))) return [];
+    // Resolve a stationary boundary using the first nonzero score beyond roundoff.
+    // Ignore zero-score grid points instead of treating them as extra maxima.
+    var boundaryChecked = false;
+    for (var j = 0; j <= n; j++) {
+      var t = hi * Math.pow(10, -14 * (1 - j / n)), sc = score(t);
+      if (!finite(sc) || sc === 0) continue;
+      if (!boundaryChecked) { if (sPrev <= 0 && sc < 0) out.push(0); boundaryChecked = true; }
+      if (sPrev > 0 && sc < 0) {
+        var lo = prev, up = t;
+        for (var b = 0; b < 200; b++) { var m = (lo + up) / 2; if (m <= lo || m >= up) break; if (score(m) > 0) lo = m; else up = m; }
+        out.push((lo + up) / 2);
+      }
+      prev = t; sPrev = sc;
+    }
+    return out;
+  }
+
   // One step: the pooled estimate of studies y, v (k = y.length >= 1).
   function step(y, v, method, ci) {
     var k = y.length, df = k - 1, re = method !== "EE", i;
@@ -124,7 +169,8 @@
       I2: k >= 2 ? (Q > df ? 100 * (Q - df) / Q : 0) : null,
       I2_tau2: null,
       Q: Q, Q_df: df, Q_p: k >= 2 ? chi2Upper(Q, df) : null,
-      pi_lo: null, pi_hi: null, pi_df: null
+      pi_lo: null, pi_hi: null, pi_df: null,
+      lik_maxima: method === "ML" || method === "REML" ? (k >= 2 ? Math.max(1, likelihoodMaxima(y, v, method === "REML").length) : null) : null
     };
     if (re && k >= 2) {
       // sw0^2 - sum w0^2 = sum_i w0_i * (sum of the other weights), built from prefix and suffix sums so it does
@@ -197,6 +243,18 @@
         "# metafor" + (method === "EB" ? " (EB: empirical Bayes, the Paule-Mandel root)" : ""),
         "res <- rma(yi, sei = sei, slab = study, method = \"" + method + "\", test = \"" + (hk ? "knha" : "z") + "\")",
         "cumul(res" + ord + ")");
+      // Multiple detected maxima: restart R at the panel's tau^2.
+      var multi = [], maximaLabel = "two";
+      if (method === "ML" || method === "REML") {
+        try { analyze(studies, opts).steps.forEach(function (s) { if (s.lik_maxima > 1) { multi.push("c(" + s.step + ", " + f(s.tau2) + ")"); if (s.lik_maxima !== 2) maximaLabel = "multiple"; } }); } catch (e) { multi = []; }
+      }
+      if (multi.length) L.push(
+        "# The " + method + " likelihood has " + maximaLabel + " maxima at the step(s) below. The panel reports the highest one; R's default start",
+        "# can stop at a lower one (compare logLik). Refit those steps started at the panel's tau^2 (step, tau^2):",
+        "o <- " + (byYear ? "order(year)" : "seq_along(yi)"),
+        "for (s in list(" + multi.join(", ") + ")) { j <- o[seq_len(s[1])]",
+        "  f <- rma(yi[j], sei = sei[j], method = \"" + method + "\", test = \"" + (hk ? "knha" : "z") + "\", control = list(tau2.init = s[2]))",
+        "  cat(\"step\", s[1], \"tau2\", f$tau2, \"estimate\", coef(f), \"ci\", f$ci.lb, f$ci.ub, \"logLik\", logLik(f), \"\\n\") }");
     }
     return L.join("\n") + "\n";
   }
@@ -205,12 +263,12 @@
     "tau2", "I2", "I2_tau2", "Q", "Q_df", "Q_p", "pi_lo", "pi_hi", "pi_df"];
   function csv(res) {
     var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-    var rows = [COLS.concat(["method", "ci", "order"])];
-    res.steps.forEach(function (s) { rows.push(COLS.map(function (c) { return s[c]; }).concat([res.method, res.ci, res.order])); });
+    var rows = [COLS.concat(["method", "ci", "order", "lik_maxima"])];
+    res.steps.forEach(function (s) { rows.push(COLS.map(function (c) { return s[c]; }).concat([res.method, res.ci, res.order, s.lik_maxima])); });
     return rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n") + "\r\n";
   }
 
-  var api = { METHODS: METHODS, analyze: analyze, rCode: rCode, csv: csv, ordering: ordering,
+  var api = { METHODS: METHODS, analyze: analyze, rCode: rCode, csv: csv, ordering: ordering, likelihoodMaxima: likelihoodMaxima,
     _pNorm2: pNorm2, _pT2: pT2, _qt975: qt975, _chi2Upper: chi2Upper };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmCumulativeEstimators = api;
