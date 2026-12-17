@@ -116,8 +116,17 @@ test('bad input is refused with a reason; the download is the plotted data; noth
 });
 
 test('phone width: the panel does not widen the page', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 }); await run(page).click();
+  await page.setViewportSize({ width: 390, height: 800 });
+  // The page's own width depends on the fonts of the machine (390 px here, more with wider fonts),
+  // so the panel is judged against the width before it draws, and no part of it may reach past that.
+  const before = await page.evaluate(() => document.documentElement.scrollWidth);
+  await run(page).click();
   await expect(page.locator('#pp-status')).toHaveText('Calculated for 22 studies.');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const beyond = await page.evaluate((limit) => [...document.querySelectorAll('#alm-pplots, #alm-pplots *')]
+    .filter((e) => !(e.closest('svg') && e.tagName.toLowerCase() !== 'svg'))
+    .map((e) => [e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), Math.round(e.getBoundingClientRect().right)])
+    .filter(([, right]) => right > limit + 1).map(([name, right]) => name + ' ends at ' + right), before);
+  expect(beyond, 'parts of the panel beyond the page width of ' + before + ' px').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(before + 1);
   const box = await page.locator('#pp-albatross').boundingBox(); expect(box.width).toBeLessThanOrEqual(390); expect(box.width).toBeGreaterThan(250);
 });
