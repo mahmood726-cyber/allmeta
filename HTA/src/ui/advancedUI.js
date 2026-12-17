@@ -663,7 +663,9 @@ class AdvancedFeaturesUI {
             const desModel = this.convertToDesModel(this.app.project);
 
             const results = await this.desEngine.run(desModel, null, {
-                discountRate: this.app.project.settings?.discount_rate_costs || 0.035,
+                // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
+                discountRate: this.app.project.settings?.discount_rate_costs ?? 0.035,
+                discountRateQalys: this.app.project.settings?.discount_rate_qalys ?? this.app.project.settings?.discount_rate_costs ?? 0.035,
                 onProgress: (progress) => {
                     const pct = Math.round(progress.percent);
                     if (progressBar) progressBar.style.width = `${pct}%`;
@@ -706,6 +708,11 @@ class AdvancedFeaturesUI {
                 costValue = costExpr;
             } else if (typeof costExpr === 'string' && params[costExpr] !== undefined) {
                 costValue = params[costExpr];
+            } else if (typeof costExpr === 'string' && costExpr.trim() !== '') {
+                // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
+                const evaluated = this.evaluateExpression(costExpr, params);
+                if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${costExpr}" is not a number`);
+                costValue = evaluated;
             }
 
             let utilValue = 0;
@@ -713,6 +720,11 @@ class AdvancedFeaturesUI {
                 utilValue = utilExpr;
             } else if (typeof utilExpr === 'string' && params[utilExpr] !== undefined) {
                 utilValue = params[utilExpr];
+            } else if (typeof utilExpr === 'string' && utilExpr.trim() !== '') {
+                // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
+                const evaluated = this.evaluateExpression(utilExpr, params);
+                if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${utilExpr}" is not a number`);
+                utilValue = evaluated;
             }
 
             states[id] = {
@@ -723,46 +735,55 @@ class AdvancedFeaturesUI {
             };
         }
 
-        // Convert transitions to events
+        // Convert transitions to events.
+        //
+        // Per-cycle probabilities become exponential clocks. For a state with exits p_1..p_m per cycle
+        // of length L (years) and P = p_1 + ... + p_m, the clocks have rates
+        //     rate_j = -ln(1 - P) / L * p_j / P,
+        // so the chance of leaving within one cycle is P and exits split in the ratio of the p_j
+        // (competing risks). Converting each exit separately, as -ln(1 - p_j), made a state with two or
+        // more exits lose patients more slowly than the cohort model, and ignored the cycle length.
+        const cycleLength = Number(project.settings?.cycle_length);
+        const yearsPerCycle = Number.isFinite(cycleLength) && cycleLength > 0 ? cycleLength : 1;
+        const isComplement = (v) => typeof v === 'string' && ['c', 'complement', '#'].includes(v.trim().toLowerCase());
+        const exitsByState = {};
         for (const [id, trans] of Object.entries(project.transitions || {})) {
-            const from = trans.from;
-            const to = trans.to;
-
-            if (from === to) continue; // Skip self-loops
-
-            let prob = 0;
-            if (typeof trans.probability === 'number') {
-                prob = trans.probability;
-            } else if (typeof trans.probability === 'string') {
-                try {
-                    prob = this.evaluateExpression(trans.probability, params);
-                } catch (e) {
-                    prob = 0.1; // Default
+            if (!states[trans.from] || !states[trans.to]) continue;
+            const entry = { id, to: trans.to, prob: null, complement: false };
+            if (isComplement(trans.probability)) {
+                entry.complement = true;
+            } else {
+                // A probability that cannot be evaluated stops the run (it used to be replaced by 0.1).
+                entry.prob = this.evaluateExpression(trans.probability, params);
+                if (!Number.isFinite(entry.prob) || entry.prob < 0 || entry.prob > 1) {
+                    throw new Error(`Transition ${id}: probability ${entry.prob} is not between 0 and 1`);
                 }
             }
-
-            if (prob > 0 && prob < 1) {
-                const eventName = `${from}_to_${to}`;
-                const rate = -Math.log(1 - prob); // Convert probability to rate
-
-                events[eventName] = {
-                    cost: 0
-                };
-
-                // Add to state's scheduled events
-                if (states[from] && !states[from].terminal) {
-                    states[from].scheduledEvents.push({
-                        event: eventName,
-                        distribution: 'exponential',
-                        parameters: { rate: rate }
-                    });
-                }
-
-                transitions.push({
-                    trigger: eventName,
-                    from: from,
-                    to: to
+            (exitsByState[trans.from] || (exitsByState[trans.from] = [])).push(entry);
+        }
+        for (const [from, list] of Object.entries(exitsByState)) {
+            if (states[from].terminal) continue;
+            const explicit = list.filter(e => !e.complement).reduce((sum, e) => sum + e.prob, 0);
+            if (explicit > 1 + 1e-9) {
+                throw new Error(`State ${from}: transition probabilities sum to ${explicit}, above 1`);
+            }
+            for (const e of list) if (e.complement) e.prob = Math.max(0, 1 - explicit);
+            const exits = list.filter(e => e.to !== from && e.prob > 0);   // staying is not an event
+            const leave = exits.reduce((sum, e) => sum + e.prob, 0);
+            if (exits.length === 0) continue;
+            if (leave >= 1 - 1e-12) {
+                throw new Error(`State ${from} is left with probability 1 in every cycle; an exponential clock cannot represent that`);
+            }
+            const totalRate = -Math.log1p(-leave) / yearsPerCycle;
+            for (const e of exits) {
+                const eventName = `${from}_to_${e.to}`;
+                events[eventName] = { cost: 0 };
+                states[from].scheduledEvents.push({
+                    event: eventName,
+                    distribution: 'exponential',
+                    parameters: { rate: totalRate * e.prob / leave }
                 });
+                transitions.push({ trigger: eventName, from: from, to: e.to });
             }
         }
 
