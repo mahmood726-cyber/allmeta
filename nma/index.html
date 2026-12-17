@@ -34,6 +34,8 @@
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
+    /* Wide results (league table) scroll inside their own wrapper instead of stretching the column. */
+    .layout > * { min-width:0; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; margin-bottom:1rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
