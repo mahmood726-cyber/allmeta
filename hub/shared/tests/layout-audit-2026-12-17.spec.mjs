@@ -30,6 +30,22 @@ for (const [name, viewport] of [['desktop', DESK], ['phone', PHONE]]) {
     expect(col.dataRight).toBeLessThanOrEqual(col.panelRight);
   });
 
+  test(`heterogeneity (${name}): opening the tau2 CI "R call" does not widen the page`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/heterogeneity/index.html');
+    await page.click('#btn-run');
+    await expect(page.locator('#stats-wrap .stat').first()).toBeVisible();
+    const before = await sw(page);
+    await page.click('#t2ci-run');
+    await expect(page.locator('#t2ci-out tr[data-method]')).toHaveCount(5);
+    await page.locator('#t2ci-out details summary').click();
+    await expect(page.locator('#t2ci-rcall')).toBeVisible();
+    expect(await sw(page)).toBeLessThanOrEqual(before + 1);
+    // the script is still all there, scrolled inside its own box
+    const r = await page.evaluate(() => { const e = document.querySelector('#t2ci-rcall'); return { sw: e.scrollWidth, cw: e.clientWidth, text: e.textContent.length }; });
+    expect(r.text).toBeGreaterThan(100);
+  });
+
   test(`dta-sroc (${name}): the extras coefficient table does not widen the page`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/dta-sroc/index.html');
