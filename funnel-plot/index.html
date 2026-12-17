@@ -167,6 +167,9 @@
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
+  <!-- Below <main>, not a full-width row inside it: the preview panel is pinned (position: sticky)
+       within <main> and would slide over a row placed under it. -->
+  <section class="panel" id="alm-sunset" aria-labelledby="sun-title" style="margin: 0 clamp(1rem, 3vw, 3rem) 1.5rem"></section>
 
   <p class="footer-note"><abbr data-gloss="Egger">Egger</abbr>'s regression: intercept from unweighted <abbr data-gloss="OLS">OLS</abbr> of <code>est/<abbr data-gloss="SE">SE</abbr></code> on <code>1/SE</code>. Power is low for k&lt;10. <strong>For binary outcomes (<abbr data-gloss="logOR">log-OR</abbr> / <abbr data-gloss="logRR">log-RR</abbr>)</strong> <abbr data-gloss="Egger">Egger</abbr> has known type-I inflation when events are rare — prefer <abbr data-gloss="Peters">Peters</abbr>' test (<a href="../pubbias-tests/index.html">pubbias-tests</a>) or Harbord-Egger modification (per advanced-stats.md). Generated client-side.</p>
 
@@ -868,6 +871,8 @@
   </script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="sunset.js"></script>
 
 <script>
 (function () {
@@ -946,7 +951,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'funnel-plot' });
+      // the sunset panel keeps its own inputs out of the saved state
+      AlmAutosave.install({ appKey: 'funnel-plot', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-sunset *)'; }) });
     }
   });
 })();
