@@ -10,7 +10,7 @@ The [E2E matrix](../hub/shared/tests/proportion-ma-e2e.spec.mjs) covers three tr
 
 Thousands-separated counts are not reliably refused by the textarea parser: `3, 12,500, Smith` is interpreted as `3/12`, with label `500` and an extra-field warning. The E2E test records this existing misreading; it does not establish safe rejection. Enter counts without thousands separators.
 
-Clipped pooled confidence limits are marked with arrows in the forest plot and its exports. Clear all empties the analysis input and CSV paste box, updates the URL to an explicit empty input, and removes the saved draft. Subsequent autosave may save the empty inputs and current settings, but not the cleared study data. Undo retains its separate in-page analysis snapshot.
+Clipped pooled confidence limits are marked with arrows in the forest plot and its exports. Clear all empties the analysis input and CSV paste box, updates the URL to an explicit empty input, and removes the saved draft. Subsequent autosave may save the empty inputs and current settings, but not the cleared study data. Undo retains its separate in-page analysis snapshot. Each Run analysis and each change of transformation or estimator is one Undo step back to the inputs of the run before it.
 
 Live: https://mahmood726-cyber.github.io/allmeta/proportion-ma/
 

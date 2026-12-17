@@ -749,7 +749,9 @@
     // Undo point for "Run analysis": the inputs of the previous run. Snapshotting the inputs at the click saved
     // the text just typed, so the first Undo after a run restored what was already on screen and did nothing.
     var _ranSnap = null, _undoOverride = null;
-    document.getElementById('btn-run').addEventListener('click', function () {
+    // Changing the transformation or the estimator runs the analysis too, so it is an Undo step like the button:
+    // without one, Undo after an option change skipped it and put back the run before the data was typed.
+    function runWithUndoPoint() {
       var now = snapshot();
       if (_ranSnap && JSON.stringify(_ranSnap) !== JSON.stringify(now) && window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
         _undoOverride = _ranSnap;
@@ -757,10 +759,11 @@
         _undoOverride = null;
       }
       run();
-    });
+    }
+    document.getElementById('btn-run').addEventListener('click', runWithUndoPoint);
 
-    document.getElementById('trans').addEventListener('change', run);
-    document.getElementById('tau-est').addEventListener('change', run);
+    document.getElementById('trans').addEventListener('change', runWithUndoPoint);
+    document.getElementById('tau-est').addEventListener('change', runWithUndoPoint);
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
