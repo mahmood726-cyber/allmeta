@@ -885,7 +885,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'dta-sroc', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-unipanel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-unipanel *):not(#alm-phmpanel *)'; }) });
     }
   });
 })();
@@ -905,5 +905,8 @@
 <section id="alm-unipanel" aria-labelledby="dtauni-title"></section>
 <link rel="stylesheet" href="uni-panel.css">
 <script src="uni-panel.js"></script>
+<section id="alm-phmpanel" aria-labelledby="dtaphm-title"></section>
+<link rel="stylesheet" href="phm-panel.css">
+<script src="phm-panel.js"></script>
 </body>
 </html>
