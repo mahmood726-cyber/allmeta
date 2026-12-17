@@ -585,7 +585,13 @@ test('a saved draft is offered after reload, and restoring it analyses the resto
   await enter(page, SEVEN);
   await model(page, 'DL');
   await expect(page.locator('#dbt')).toContainText('Design-by-treatment Q = 0.86, df = 3, p = 0.835');
-  await expect.poll(() => page.evaluate(() => (localStorage.getItem('alm-autosave:nma-inconsistency') || '').includes('-0.62')), { timeout: 10_000 }).toBe(true);
+  // The draft is written 600 ms after the last change. Wait for the write that holds the model as well as
+  // the rows: when the refits after typing took longer than that, the rows were already stored on their own
+  // and a reload straight after choosing DL came back with the rows and the old model.
+  await expect.poll(() => page.evaluate(() => {
+    const values = (JSON.parse(localStorage.getItem('alm-autosave:nma-inconsistency') || '{}').values) || {};
+    return JSON.stringify(values).includes('-0.62') && Object.values(values).includes('DL');
+  }), { timeout: 10_000 }).toBe(true);
   await page.reload();
   await expect(page.locator('#dbt')).toContainText('Design-by-treatment Q = 0.19');   // built-in rows until the draft is restored
   await page.getByRole('button', { name: 'Restore', exact: true }).click();

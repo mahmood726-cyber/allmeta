@@ -81,3 +81,46 @@ def test_rejects_single_moved_mark_among_unchanged_content(fmt):
         compare({"format": fmt,
                  "data": base64.b64encode(encode(actual, fmt)).decode(),
                  "reference": base64.b64encode(encode(reference, "png")).decode()})
+
+
+def marks(orange_x=63, teal_x=100, teal="#3a7066", line_x=10):
+    # Synthetic geometry only: two filled squares, a pale interval line and an axis.
+    image = Image.new("RGB", (160, 96), "white")
+    draw = ImageDraw.Draw(image)
+    draw.line((line_x, 20, line_x + 60, 20), fill="#cddbd8", width=4)
+    draw.rectangle((orange_x, 33, orange_x + 27, 60), fill="#ff7f0e")
+    draw.rectangle((teal_x, 40, teal_x + 13, 53), fill=teal)
+    draw.line((10, 80, 150, 80), fill="black", width=2)
+    return image
+
+
+def jpeg(image, quality=95, subsampling="4:2:0"):
+    output = io.BytesIO()
+    image.save(output, format="JPEG", quality=quality, subsampling=subsampling)
+    return output.getvalue()
+
+
+def jpg_payload(actual, reference, **options):
+    return {"format": "jpg", "data": base64.b64encode(jpeg(actual, **options)).decode(),
+            "reference": base64.b64encode(encode(reference, "png")).decode()}
+
+
+@pytest.mark.parametrize("subsampling", ["4:2:0", "4:2:2", "4:4:4"])
+@pytest.mark.parametrize("orange_x", [61, 62, 63])
+def test_accepts_faithful_jpeg_of_a_coloured_mark_at_a_tile_edge(orange_x, subsampling):
+    # At x=63 one pixel column of the orange square lies in the tile that ends at 64.
+    # A JPEG stores colour per 2x2 pixels, so that column is half orange, half white in
+    # any faithful 4:2:0 file; per-pixel colour comparison scored it 40 (limit was 28).
+    image = marks(orange_x=orange_x)
+    compare(jpg_payload(image, image, subsampling=subsampling))
+
+
+@pytest.mark.parametrize("changed", [
+    {"teal_x": 102},          # one square moved by 2px
+    {"teal": "#9a4e17"},      # one square in the other series' colour
+    {"line_x": 18},           # the interval line moved by 8px
+    {"orange_x": 65},         # the square at the tile edge moved by 2px
+])
+def test_rejects_jpeg_with_one_changed_mark(changed):
+    with pytest.raises(ValueError, match="chart content differs"):
+        compare(jpg_payload(marks(**changed), marks()))

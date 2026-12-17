@@ -23,6 +23,14 @@ def raster(data, expected_format):
         return Image.alpha_composite(white, rgba).convert("RGB")
 
 
+def jpeg_chroma(image):
+    """Colour at the resolution a baseline JPEG stores it (4:2:0: one value per 2x2 pixels)."""
+    y, cb, cr = image.convert("YCbCr").split()
+    half = ((image.width + 1) // 2, (image.height + 1) // 2)
+    cb, cr = (c.resize(half, Image.BOX).resize(image.size, Image.BILINEAR) for c in (cb, cr))
+    return Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
+
+
 def compare(payload):
     # The SVG export must also match the independently captured live chart.
     if "svg" in payload:
@@ -39,6 +47,17 @@ def compare(payload):
         actual = raster(data, {"png": "PNG", "jpg": "JPEG"}[payload["format"]])
     if actual.size != reference.size:
         raise ValueError(f"dimensions {actual.size} != reference {reference.size}")
+
+    # A JPEG keeps brightness per pixel but colour only per 2x2 pixels, so at the
+    # edge of a coloured mark its colour is by design an average with the white
+    # beside it. Compared per pixel, that scored up to 24.8 on a tile holding only
+    # a one-pixel sliver of a mark (the genuine forest at device scale factor 2,
+    # which is what the WebKit project uses; Chromium at that scale gives the same
+    # tile and number) and moved by several units when the chart shifted by a
+    # pixel. Bring both images to JPEG's colour resolution first; brightness,
+    # which carries position and shape, is still compared pixel by pixel.
+    if payload["format"] == "jpg":
+        actual, reference = jpeg_chroma(actual), jpeg_chroma(reference)
 
     # Score the union of ink pixels, so the large white background cannot hide
     # missing labels/marks or a blank image. Tolerate JPEG loss and PDF resampling.
@@ -57,12 +76,14 @@ def compare(payload):
 
     # Bound the comparison area too: unchanged labels/marks elsewhere must not
     # dilute a displaced estimate. Check each 32px tile, including partial edge
-    # tiles and added ink outside the reference. JPEG needs more local tolerance
-    # for compression around colored marks (the genuine forest peaks at 18.6 in
-    # Chromium; WebKit's JPEG encoder reaches 24.84 on the genuine ns-plot). A
-    # single moved estimate scores about 131 on a tile, so 28 still catches it.
-    # Keep the global limit unchanged. Empty tiles have nothing to compare.
-    local_limit = 28 if payload["format"] == "jpg" else 12
+    # tiles and added ink outside the reference. JPEG keeps a wider local limit
+    # for compression ringing next to edges: at colour resolution the genuine
+    # charts peak at 9.6 (three charts, device scale factors 1 and 2, the chart
+    # shifted through 24 pixel offsets; 11.9 if re-encoded at quality 90), while
+    # one estimate square moved by 2px scores 43, a square given the other
+    # series' colour 29, and a confidence-interval line moved by 8px 28.
+    # Empty tiles have nothing to compare.
+    local_limit = 16 if payload["format"] == "jpg" else 12
     for y in range(0, reference.height, 32):
         for x in range(0, reference.width, 32):
             box = (x, y, min(x + 32, reference.width), min(y + 32, reference.height))
