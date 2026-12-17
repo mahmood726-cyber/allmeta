@@ -166,8 +166,10 @@
     
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
-    <section class="panel" id="alm-sunset" aria-labelledby="sun-title" style="grid-column: 1 / -1"></section>
   </main>
+  <!-- Below <main>, not a full-width row inside it: the preview panel is pinned (position: sticky)
+       within <main> and would slide over a row placed under it. -->
+  <section class="panel" id="alm-sunset" aria-labelledby="sun-title" style="margin: 0 clamp(1rem, 3vw, 3rem) 1.5rem"></section>
 
   <p class="footer-note"><abbr data-gloss="Egger">Egger</abbr>'s regression: intercept from unweighted <abbr data-gloss="OLS">OLS</abbr> of <code>est/<abbr data-gloss="SE">SE</abbr></code> on <code>1/SE</code>. Power is low for k&lt;10. <strong>For binary outcomes (<abbr data-gloss="logOR">log-OR</abbr> / <abbr data-gloss="logRR">log-RR</abbr>)</strong> <abbr data-gloss="Egger">Egger</abbr> has known type-I inflation when events are rare — prefer <abbr data-gloss="Peters">Peters</abbr>' test (<a href="../pubbias-tests/index.html">pubbias-tests</a>) or Harbord-Egger modification (per advanced-stats.md). Generated client-side.</p>
 
