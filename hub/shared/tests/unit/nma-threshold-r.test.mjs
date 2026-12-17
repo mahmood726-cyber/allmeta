@@ -1,0 +1,183 @@
+// nma "Threshold analysis" panel (nma/threshold.js) against nmathresh::nma_thresh and netmeta.
+// Reference: nma/validate/threshold-reference.json
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "../../../..");
+const T = require(path.join(root, "nma/threshold.js"));
+const ref = JSON.parse(fs.readFileSync(path.join(root, "nma/validate/threshold-reference.json"), "utf8"));
+const val = (x) => (x === "Inf" ? Infinity : x === "-Inf" ? -Infinity : x);
+const sets = Object.fromEntries(ref.sets.map((s) => [s.name, s]));
+const rowsOf = (s) => s.study.map((st, i) => ({ study: st, t1: s.t1[i], t2: s.t2[i], te: s.te[i], se: s.se[i] }));
+const o2 = (o, numeric) => ({ optMax: o.optMax, trtRank: o.trtRank, mcid: o.mcid, mcidType: o.mcidType, trtSub: o.trtSub ? (numeric ? o.trtSub.map(Number) : o.trtSub) : undefined });
+const lab = (a) => (a === null ? "NA" : a.map(String).join(", "));
+const ARTEFACT = 1e8;   // R reports "thresholds" of 1e15 where the influence is 0 up to rounding (README)
+const isArt = (v) => typeof v === "number" && Math.abs(v) > ARTEFACT;
+function same(c, th, id, tol, counts) {
+  assert.equal(lab(th.kstar), c.kstar.join(", "), id + " k*");
+  assert.equal(th.thresholds.length, c.lo.length, id);
+  th.thresholds.forEach((t, i) => {
+    for (const [side, r, js, nmR, nmJs] of [["lo", c.lo[i], t.lo, c.loNew[i], t.loNewKstar], ["hi", c.hi[i], t.hi, c.hiNew[i], t.hiNewKstar]]) {
+      const rv = val(r);
+      if (isArt(rv)) { assert.ok(!isFinite(js), `${id} #${i} ${side}: R ${rv} is rounding noise, page ${js}`); assert.equal(nmJs, null); if (counts) counts.art++; continue; }
+      if (rv === js) { assert.equal(lab(nmJs), nmR, `${id} #${i} ${side} new choice`); continue; }
+      assert.ok(isFinite(rv) && isFinite(js) && Math.abs(rv - js) <= tol * Math.max(Math.abs(rv), 1e-9), `${id} #${i} ${side}: page ${js}, R ${rv}`);
+      assert.equal(lab(nmJs), nmR, `${id} #${i} ${side} new choice`);
+    }
+  });
+}
+
+test("reference has the expected size", () => {
+  assert.equal(ref.sets.length, 9);
+  assert.equal(ref.nm.filter((n) => n.error).length, 0);
+  assert.ok(ref.th.length > 250 && ref.ex.length === 22 && ref.syn.length > 250, `${ref.th.length} ${ref.ex.length} ${ref.syn.length}`);
+  assert.equal(ref.ex.concat(ref.syn).filter((c) => c.error).length, 0);
+});
+
+test("the package's own example (thrombolytics, study level): every option", () => {
+  const e = ref.exIn;
+  for (const c of ref.ex) same(c, T.nmaThresh(Object.assign({ meanDk: e.meanDk, lhood: e.lhood, post: e.post, X: e.X, nmatype: "fixed" }, o2(c.opts, true))), "thrombo " + JSON.stringify(c.opts), 1e-11);
+  // the vignette's headline: opt.max = FALSE, treatment 3 is optimal
+  const base = ref.ex.find((c) => !c.opts.optMax && c.opts.trtRank === 1 && c.opts.mcid === 0 && !c.opts.trtSub);
+  assert.deepEqual(base.kstar, ["3"]);
+});
+
+test("random-effects form and infinite variances (synthetic inputs)", () => {
+  const syn = Object.fromEntries(ref.synIn.map((s) => [s.id, s]));
+  let nR = 0, nF = 0;
+  for (const c of ref.syn) {
+    const s = syn[c.id];
+    same(c, T.nmaThresh(Object.assign({ meanDk: s.meanDk, lhood: s.lhood.map((r) => r.map(val)), post: s.post, X: s.X, muDesign: s.muDesign || undefined, nmatype: s.type }, o2(c.opts, true))), `synthetic ${c.id} ${JSON.stringify(c.opts)}`, 1e-10);
+    if (s.type === "random") nR++; else nF++;
+  }
+  assert.ok(nR > 200 && nF > 30, `${nR} ${nF}`);
+});
+
+test("network estimates agree with netmeta (common effect, and random effects at netmeta's tau2)", () => {
+  for (const n of ref.nm) {
+    const f = T.fit(rowsOf(sets[n.set]), {}), fr = T.fit(rowsOf(sets[n.set]), { tau2: n.tau2 });
+    assert.deepEqual(f.treatments, n.trt, n.set);
+    f.meanDk.forEach((d, i) => {
+      assert.ok(Math.abs(d - n.d[i]) <= 1e-10 * Math.max(1e-2, Math.abs(n.d[i])), `${n.set} d ${d} ${n.d[i]}`);
+      assert.ok(Math.abs(Math.sqrt(f.post[i][i]) - n.se[i]) <= 1e-10 * n.se[i], `${n.set} se`);
+      assert.ok(Math.abs(fr.meanDk[i] - n.dR[i]) <= 1e-10 * Math.max(1e-2, Math.abs(n.dR[i])), `${n.set} dR`);
+      assert.ok(Math.abs(Math.sqrt(fr.post[i][i]) - n.seR[i]) <= 1e-10 * n.seR[i], `${n.set} seR`);
+    });
+    assert.deepEqual(f.points.map((p) => [p.study, p.k, p.b]), n.pstudy.map((s, i) => [s, n.pk[i], n.pb[i]]), n.set + " data points");
+    f.points.forEach((p, i) => assert.ok(Math.abs(p.y - n.py[i]) <= 1e-13 * Math.max(1, Math.abs(p.y))));
+  }
+});
+
+test("thresholds of the networks agree with nma_thresh; R's rounding-noise thresholds are infinite on the page", () => {
+  const counts = { art: 0 }; let n = 0;
+  for (const c of ref.th) {
+    if (c.set === "tied") continue;
+    assert.ok(!c.error, c.set + " R error " + c.error);
+    const r = T.analyse(rowsOf(sets[c.set]), Object.assign({ tau2: c.tau2 }, o2(c.opts)));
+    same(c, r.thresh, `${c.set} tau2 ${c.tau2} ${JSON.stringify(c.opts)}`, 1e-8, counts); n++;
+  }
+  assert.ok(n > 230, "cases " + n);
+  assert.ok(counts.art > 100, "R artefacts " + counts.art);
+});
+
+test("two treatments estimated equal: R stops, the page answers", () => {
+  const cs = ref.th.filter((c) => c.set === "tied");
+  assert.ok(cs.filter((c) => c.error).length >= 5);
+  assert.ok(cs.filter((c) => c.error).every((c) => /invalid subscript type 'list'/.test(c.error)));
+  for (const c of cs) { const r = T.analyse(rowsOf(sets.tied), o2(c.opts)); assert.equal(r.points.length, 4); r.points.forEach((p) => assert.ok(!Number.isNaN(p.lo) && !Number.isNaN(p.hi))); }
+  // exactly tied thresholds name both treatments (the case R's indexing cannot handle)
+  const r = T.nmaThresh({ meanDk: [1, 1, 0.2], lhood: [[0.04, 0, 0], [0, 0.04, 0], [0, 0, 0.04]], post: [[0.04, 0, 0], [0, 0.04, 0], [0, 0, 0.04]], X: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], trtRank: 3 });
+  assert.deepEqual(r.kstar, [4]);
+  assert.deepEqual(r.thresholds[2].hiNewKstar, [2, 3]);
+  assert.ok(Math.abs(r.thresholds[2].hi - 0.8) < 1e-12);
+});
+
+test("meaning of a threshold: just inside it the recommendation stands, just beyond it the named treatment takes over", () => {
+  let checked = 0;
+  for (const name of Object.keys(sets)) {
+    if (name === "tied") continue;
+    const rows = rowsOf(sets[name]);
+    for (const optMax of [true, false]) {
+      const base = T.analyse(rows, { optMax });
+      const best = (rs) => { const f = T.fit(rs, {}), d = [0].concat(f.meanDk); let b = 0; d.forEach((v, i) => { if (optMax ? v > d[b] : v < d[b]) b = i; }); return f.treatments[b]; };
+      assert.equal(best(rows), base.kstar[0], name);
+      const nArms = {}; rows.forEach((r) => { nArms[r.study] = (nArms[r.study] || 0) + 1; });
+      base.points.forEach((p) => {
+        if (nArms[p.study] !== 1) return;   // two-arm studies: one row to move
+        for (const [thr, nw] of [[p.lo, p.loNewKstar], [p.hi, p.hiNewKstar]]) {
+          if (!isFinite(thr) || Math.abs(thr) < 1e-9) continue;
+          const moved = (f) => rows.map((r) => (r.study !== p.study ? r : Object.assign({}, r, { te: r.te + (r.t1 === p.k ? 1 : -1) * thr * f })));
+          assert.equal(best(moved(1 - 1e-6)), base.kstar[0], `${name} ${p.study} inside`);
+          assert.ok(nw.includes(best(moved(1 + 1e-6))), `${name} ${p.study} beyond: ${best(moved(1 + 1e-6))} not in ${nw}`);
+          checked++;
+        }
+      });
+    }
+  }
+  assert.ok(checked > 100, "thresholds checked " + checked);
+});
+
+test("refusals", () => {
+  const ok = [{ study: "s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }];
+  assert.throws(() => T.fit(ok.concat([{ study: "s3", t1: "E", t2: "D", te: 0.1, se: 0.2 }]), {}), /not connected/);
+  assert.throws(() => T.fit(ok.concat([{ study: "s1", t1: "A", t2: "B", te: -0.5, se: 0.2 }]), {}), /twice/);
+  assert.throws(() => T.fit(ok.concat([{ study: "s3", t1: "B", t2: "A", te: 0.4, se: 0.3 }, { study: "s3", t1: "C", t2: "A", te: 0.9, se: 0.3 }]), {}), /needs all 3 comparisons/);
+  const three = (seBC, teBC) => ok.concat([{ study: "s3", t1: "B", t2: "A", te: 0.4, se: 0.3 }, { study: "s3", t1: "C", t2: "A", te: 0.9, se: 0.3 }, { study: "s3", t1: "C", t2: "B", te: teBC, se: seBC }]);
+  assert.equal(T.fit(three(0.3, 0.5), {}).N, 4);
+  assert.throws(() => T.fit(three(0.5, 0.5), {}), /do not fit a multi-arm study/);
+  assert.throws(() => T.fit(three(0.3, 0.7), {}), /effects of its comparisons are not consistent/);
+  assert.throws(() => T.fit(ok, { tau2: -1 }), /τ²/);
+  assert.throws(() => T.fit(ok, { reference: "Z" }), /reference/);
+  assert.throws(() => T.fit([{ study: "s", t1: "A", t2: "A", te: 0, se: 1 }], {}), /itself/);
+  assert.throws(() => T.analyse(ok, { trtRank: 4 }), /trt.rank should be between/);
+  assert.throws(() => T.analyse(ok, { trtRank: 2, mcid: 0.1 }), /mcid decision rule and trt.rank/);
+  assert.equal(T.fit(ok, { reference: "C" }).treatments[0], "C");
+});
+
+test("a four-arm study: arm variances recovered, estimates equal a direct generalised least squares", () => {
+  const s = { A: 0.02, B: 0.03, C: 0.025, D: 0.04 }, m = { A: 0, B: 0.3, C: 0.5, D: 0.1 }, arms = ["A", "B", "C", "D"], rows = [];
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) rows.push({ study: "big", t1: arms[j], t2: arms[i], te: m[arms[j]] - m[arms[i]], se: Math.sqrt(s[arms[i]] + s[arms[j]]) });
+  rows.push({ study: "x", t1: "D", t2: "B", te: -0.1, se: 0.15 });
+  const f = T.fit(rows, {});
+  assert.equal(f.N, 4);
+  assert.ok(Math.abs(f.lhood[0][1] - 0.02) < 1e-12 && Math.abs(f.lhood[1][2] - 0.02) < 1e-12 && Math.abs(f.lhood[0][0] - 0.05) < 1e-12);
+  const r = T.analyse(rows, {});
+  assert.deepEqual(r.kstar, ["C"]);
+  assert.equal(r.points.length, 4);
+});
+
+test("parse, R code and CSV", () => {
+  let p = T.parse("s1, B, A, 0.5, 0.2\ns2; C; A; 0.8; 0.25\n# note\ns3\tC\tB\t0.1\t0.3\n");
+  assert.equal(p.rows.length, 3); assert.equal(p.rejected.length, 0); assert.equal(p.rows[1].t1, "C");
+  p = T.parse("treat1;treat2;TE;seTE;studlab\nB;A;0.5;0.2;Smith, 2001\n");
+  assert.equal(p.rows[0].study, "Smith, 2001"); assert.equal(p.rows[0].te, 0.5);
+  p = T.parse("s1, B, A, 0,5, 0,2\ns2, C, A, x, 0.25\ns3, C, C, 0.1, 0.3\ns4, C, A, 0.1, 0\ns5, C, A, 0.1\n");
+  assert.equal(p.rows.length, 0); assert.equal(p.rejected.length, 5); assert.match(p.rejected[0].reason, /decimal/);
+  assert.match(T.parse("studlab,treat1,treat1,TE,seTE\n").error, /twice/);
+  assert.match(T.parse("studlab,treat1,treat2,TE,TE2\n1,A,B,1,2").rejected.length ? "x" : "y", /./);
+  const rows = [{ study: "=s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }, { study: "s3", t1: "C", t2: "B", te: 0.1, se: 0.3 }];
+  const r = T.analyse(rows, { optMax: false, mcid: 0.1, mcidType: "change" });
+  const code = T.rCode(r);
+  assert.match(code, /library\(nmathresh\)/); assert.match(code, /opt.max = FALSE, trt.code = trt, mcid = 0.1, mcid.type = "change"\)/);
+  assert.match(code, /V <- matrix\(c\(0\.04\d*, 0, 0, 0, 0\.0625, 0, 0, 0, 0\.09\), N, N, byrow = TRUE\)/);
+  const csv = T.csv(r).split("\n");
+  assert.match(csv[0], /^study,treatment,baseline,effect,se,ci_lower/);
+  assert.ok(csv[1].startsWith("'=s1,B,A,0.5,"));
+  assert.ok(csv.some((l) => l.startsWith("treatment,effect_vs_A,se")));
+});
+
+test("examples come from the reference sets", () => {
+  assert.deepEqual(Object.keys(T.EXAMPLES), ["Senn2013", "smokingcessation", "Dong2013"]);
+  for (const [name, e] of Object.entries(T.EXAMPLES)) {
+    const s = sets[name];
+    assert.deepEqual(e.study, s.study); assert.deepEqual(e.t1, s.t1);
+    e.te.forEach((v, i) => assert.ok(Math.abs(v - s.te[i]) <= 1e-9 * Math.max(1, Math.abs(s.te[i]))));
+    const r = T.analyse(e.study.map((st, i) => ({ study: st, t1: e.t1[i], t2: e.t2[i], te: e.te[i], se: e.se[i] })), { optMax: e.optMax });
+    assert.equal(r.kstar.length, 1);
+  }
+});

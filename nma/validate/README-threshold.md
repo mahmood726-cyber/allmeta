@@ -1,0 +1,57 @@
+# Threshold analysis: check against R
+
+Panel `#alm-nmathresh` on the nma page. Engine `../threshold.js` (`AlmNmaThresh`), panel `../threshold-panel.js`.
+
+## What is computed
+
+For each study result (one comparison with the baseline arm per further arm of a study): how far the result can fall or
+rise, all other results fixed, before the recommended treatment changes, and which treatment then takes its place.
+Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThresh()` is a port of
+`nmathresh::nma_thresh()` (nmathresh 0.1.6, GPL-3): fixed and random-effects form, `opt.max`, `trt.rank`, `trt.sub`,
+`mcid` with `mcid.type = "decision"` and `"change"`.
+
+The network estimates come from generalised least squares on the study contrasts, with the covariance between the
+comparisons of a multi-arm study (variance of the shared arm, recovered from the standard errors of its comparisons).
+With τ² above 0, τ² is added to every variance and τ²/2 to the covariances inside a multi-arm study; τ² is treated as known.
+
+## The check
+
+`threshold-reference.R` (R 4.5.1; nmathresh 0.1.6 from its source, netmeta), `threshold-reference-build.mjs`,
+`threshold-reference.json`.
+
+| Part | Calls | Largest relative difference |
+|---|---|---|
+| The package's own example (thrombolytics, study level, 15 data points), 22 settings | 22 | 2e-14, same treatments named |
+| Random-effects form (δ and μ design matrices) and infinite variances, synthetic inputs (seed 20261216) | 278 | 2e-13, same treatments named |
+| Network estimates against netmeta, common effect and random effects at netmeta's τ², 9 networks | 9 | 2e-12 (effects), 7e-15 (SEs) |
+| Thresholds of 8 networks (7 from netmeta, 3 to 73 comparisons), 22 settings each, τ² = 0 and netmeta's τ² | 256 calls, 15,880 thresholds | 3e-13 on 15,636; the other 244: see point 1 |
+
+A further test moves each two-arm study's result to just inside and just beyond its threshold and refits the network: the
+recommendation stands inside and changes to the named treatment beyond (over 100 thresholds).
+
+Unit test `hub/shared/tests/unit/nma-threshold-r.test.mjs` (11 tests), browser test `hub/shared/tests/nma-threshold.spec.mjs` (9 tests).
+
+## Where the page and R differ
+
+1. **Results that cannot change the recommendation.** When a study result has no influence on a contrast, the influence is 0
+   in exact arithmetic but rounding noise (1e-17) in floating point. `nma_thresh()` divides by it and reports a threshold of
+   about 1e15, with a treatment named as the new choice: 244 of the 15,880 thresholds, in four of the seven netmeta
+   networks (Senn2013, Dong2013, Woods2010, Stowe2010). The page sets such influences to 0 and reports "any amount"
+   with no new choice.
+2. **Two contrasts reaching their threshold at the same point.** `nma_thresh()` stops with
+   `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied"). The page names both treatments.
+3. **Two treatments estimated exactly equal, and a result that cannot separate them.** R stops with
+   `missing value where TRUE/FALSE needed` (0/0). The page reports no threshold for that result and says so.
+
+## Not covered
+
+- `recon_vcov()` (rebuilding a likelihood covariance from a Bayesian posterior, needs non-negative least squares) and the
+  contrast-level analysis built on it.
+- `thresh_2d()` (two results moving together). `thresh_forest()` is replaced by the page's own plot.
+- τ² is entered, not estimated, by this panel; the nma page's main analysis estimates it.
+- Bayesian posteriors as input (the engine's `nmaThresh()` accepts them; the panel fits the network itself).
+
+## Licence note
+
+`nmaThresh()` follows the logic of nmathresh, which is GPL-3; this repository is MIT. Same open question as for the other
+ports from GPL packages.
