@@ -171,6 +171,11 @@
     else throw new Error("Header must contain ai,n1i,ci,n2i (binary) or yi,vi / yi,sei (generic).");
     var core = type === "binary" ? ["study", "ai", "n1i", "ci", "n2i"] : ["study", "yi", "vi", "sei"];
     var origHead = splitLine(lines[0]);
+    // The same name twice: a tag column would silently take the last one's values, yi / ai the first one's.
+    for (var h1 = 0; h1 < head.length; h1++) for (var h0 = 0; h0 < h1; h0++) {
+      var bothCore = core.indexOf(head[h1]) >= 0 && head[h1] === head[h0];
+      if (bothCore || origHead[h1] === origHead[h0]) throw new Error("The header has the column \"" + origHead[h1] + "\" more than once; give every column its own name.");
+    }
     var tagCols = [];
     head.forEach(function (h, j) { if (core.indexOf(h) < 0) tagCols.push({ j: j, name: origHead[j] }); });
     var rows = [];

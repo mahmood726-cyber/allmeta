@@ -30,8 +30,12 @@ bivariate `multivariate-ma` app), in the browser. Engine: `shared/multivariate-o
   (2008) overall-correlation model, extended here to p outcomes (Cov = R_jl sqrt((s_ij^2 + psi_j^2)(s_il^2 + psi_l^2)),
   R a correlation matrix, REML); (c) a sensitivity table over a range of common within-study correlations.
 - Refusals with a reason: fewer than 2 outcomes; an outcome reported by fewer than 2 studies; a study whose
-  within-study covariance is missing an entry or is not positive definite; non-finite input. A refused fit clears
+  within-study covariance is missing an entry or is not positive definite; non-finite input; two outcomes with the
+  same name; a value with a redundant leading zero such as `01` (what a decimal comma leaves: `0,01` splits into `0`
+  and `01`). Data with no decimal point anywhere carry a note asking to check for decimal commas. A refused fit clears
   the previous results on the page.
+- The p-value of a pooled effect is the two-sided normal tail 2 pnorm(-|z|) computed as the tail itself, so it stays
+  correct for large |z| (`hub/shared/tests/unit/multivariate-outcomes-breaktest-1148.test.mjs`).
 
 References: Jackson D, Riley R, White IR. Multivariate meta-analysis: potential and promise. Stat Med 2011;30:2481-2498.
 Jackson D, White IR, Price M, Copas J, Riley RD. Borrowing of strength and study weights in multivariate and network

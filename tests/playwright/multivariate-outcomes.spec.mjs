@@ -110,3 +110,36 @@ test("with four outcomes the profile CIs wait for a button, so Run does not free
   await expect(page.locator("#result[data-profile='done']")).toHaveCount(1, { timeout: 150000 });
   expect(errors).toEqual([]);
 });
+
+test("break-test #1148: p for |z| > 8.3 is not 0.0000; decimal-comma rows are refused; duplicate outcome names are refused", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  const strong = ["a, 1.31, 0.021, 0.20, 0.020, 0.1", "b, 1.25, 0.018, 0.10, 0.020, 0.1", "c, 1.36, 0.025, 0.30, 0.020, 0.1",
+    "d, 1.29, 0.015, 0.25, 0.020, 0.1", "e, 1.33, 0.019, 0.15, 0.022, 0.1", "f, 1.27, 0.022, 0.22, 0.019, 0.1"].join("\n");
+  await page.fill("#src", strong);
+  await page.click("#btn-run");
+  const pCell = page.locator('#tbl-outcomes td[data-k="p"]').first();
+  await expect(pCell).toHaveText(/^\d\.\d\de-\d+$/);          // e.g. 3.21e-105, as 2 * pnorm(-|z|) in R; was "0.0000"
+  const shown = Number(await pCell.textContent());
+  const z = await page.evaluate(() => window.__almMVO.last.outcomes[0].z);
+  expect(Math.abs(z)).toBeGreaterThan(15);
+  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBeLessThan(1e-50);
+  // decimal commas: p = 2 outcomes typed as "0,3, 0,01, ..." must not be fitted as 4 outcomes in an unknown-correlation mode
+  await page.fill("#src", "a, 0,3, 0,01, 0,2, 0,02\nb, 0,1, 0,02, 0,1, 0,02\nc, 0,5, 0,02, 0,3, 0,02");
+  await page.selectOption("#wmode", "riley");
+  await page.click("#btn-run");
+  await expect(page.locator("#result .error")).toContainText("decimal");
+  await expect(page.locator("#tbl-outcomes")).toHaveCount(0);
+  await page.fill("#src", "a, 0,3, 0,5, 1,2, 0,4\nb, 0,1, 0,2, 1,1, 0,2\nc, 0,5, 0,2, 1,3, 0,2");
+  await page.click("#btn-run");
+  await expect(page.locator('[data-k="parse-warning"]')).toContainText("decimal");
+  await page.selectOption("#wmode", "given");
+  await page.fill("#src", "outcomes: A, A\n" + strong);
+  await page.click("#btn-run");
+  await expect(page.locator("#result .error")).toContainText("more than once");
+  // a 320 px phone: the long within-study-correlation <select> must not push the page wider than the screen
+  await page.setViewportSize({ width: 320, height: 700 });
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

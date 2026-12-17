@@ -28,6 +28,8 @@ reports the VoE metrics of the published method.
 - Each specification with fewer than the minimum number of studies (default 2) is refused with its reason and stays listed
   in the count; the percentages are of the fitted ones. Grids above the enumeration limit (default 20,000) are refused unless you choose sampling, which
   draws distinct specifications with a stated seed (xoshiro128**).
+- A header that names the same column twice is refused (a repeated tag column would otherwise be read from the last
+  one, a repeated yi / ai column from the first).
 - Reports: percentiles (1st, 50th, 99th), ROR (or range for differences), RP (code and text), Janus effect, share with
   p < alpha, shares below/above no effect, per-factor contributions (level medians and spread), the VoE plot,
   a CSV of every specification and a "Verify in R" script built from `voe-oracle-core.R`.

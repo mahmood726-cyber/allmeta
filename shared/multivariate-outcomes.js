@@ -293,7 +293,7 @@
       var vuv = 0; P.studies.forEach(function (s) { var x = s.obs.indexOf(j); if (x >= 0) vuv += 1 / (s.S[x][x] + tau2[j]); });
       vuv = 1 / vuv;
       return { name: nm, k: P.kj[j], mu: ev.mu[j], se: se[j], ci_lb: ev.mu[j] - z * se[j], ci_ub: ev.mu[j] + z * se[j],
-        z: ev.mu[j] / se[j], pval: 2 * (1 - normCdf(Math.abs(ev.mu[j] / se[j]))), tau: tau[j], tau2: tau2[j],
+        z: ev.mu[j] / se[j], pval: pNorm2(ev.mu[j] / se[j]), tau: tau[j], tau2: tau2[j],
         pi_lb: ev.mu[j] - half, pi_ub: ev.mu[j] + half, pi_df: df, pi_q: q,
         bos: 100 * (1 - se[j] * se[j] / vuv), var_uv: vuv };
     });
@@ -303,10 +303,12 @@
       notIdentifiedPairs: pairsWhere(rhoStatus, p, /^not identified/), starts: extra.starts, gradNorm: extra.gradNorm };
   }
   function pairsWhere(st, p, re) { var out = []; for (var a = 0; a < p; a++) for (var b = a + 1; b < p; b++) if (re.test(st[a][b])) out.push([a, b]); return out; }
-  function normCdf(x) { // Numerical Recipes erfcc (Chebyshev fit, |error| < 1.2e-7), used only for the displayed p-value
-    var t = 1 / (1 + 0.5 * Math.abs(x) / Math.SQRT2);
-    var y = t * Math.exp(-x * x / 2 - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
-    return x >= 0 ? 1 - y / 2 : y / 2;
+  // Two-sided normal p-value 2 * pnorm(-|z|) = erfc(|z| / sqrt 2): Numerical Recipes erfcc (Chebyshev fit, relative
+  // error < 1.2e-7 in the tail itself). Not 2 * (1 - Phi(|z|)): that difference cancels to 0 once |z| > ~8.3, and the
+  // page then printed p = 0.0000 where R gives 8e-21.
+  function pNorm2(z) {
+    var a = Math.abs(z), t = 1 / (1 + 0.5 * a / Math.SQRT2);
+    return Math.min(1, t * Math.exp(-a * a / 2 - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))));
   }
 
   function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
@@ -649,10 +651,19 @@
     if (!lines.length) return { error: "No data rows." };
     var names = null;
     if (/^outcomes\s*:/i.test(lines[0])) { names = lines.shift().replace(/^outcomes\s*:/i, "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
-    var rows = [], p = names ? names.length : pHint;
+    if (names) for (var d1 = 0; d1 < names.length; d1++) for (var d2 = 0; d2 < d1; d2++) {
+      if (names[d1] === names[d2]) return { error: "The outcomes line names \"" + names[d1] + "\" more than once; give each outcome its own name." };
+    }
+    var rows = [], p = names ? names.length : pHint, sawPoint = false;
     for (var i = 0; i < lines.length; i++) {
       var f = lines[i].split(",").map(function (s) { return s.trim(); });
       var label = f.shift(), nums = f.map(function (s) { if (s === "" || /^na$/i.test(s)) return null; var x = Number(s); return Number.isFinite(x) ? x : "bad:" + s; });
+      // "0,01" splits into "0" and "01": a redundant leading zero is the mark of a decimal comma, and such rows were read
+      // as twice the outcomes (effect 0, variance 1) and fitted in the unknown-correlation modes.
+      for (var lz = 0; lz < f.length; lz++) {
+        if (/^[-+]?0\d/.test(f[lz])) return { error: "Row " + (i + 1) + " (\"" + label + "\"): \"" + f[lz] + "\" is not written as a number. If the data use decimal commas (0,01), write a decimal point instead (0.01): commas separate the values." };
+        if (/[.eE]/.test(f[lz]) && typeof nums[lz] === "number") sawPoint = true;
+      }
       if (!p) {
         // infer p: 2p + p(p-1)/2 or 2p columns. Some widths fit two layouts (14 = 7 outcomes, or 4 outcomes + 6
         // correlations; 20 = 10, or 5 + 10). Keep the first reading unless the data rule it out, and warn (Codex #797).
@@ -696,7 +707,7 @@
       rows.push({ label: label, y: y, v: v, r: r });
     }
     if (!names) { names = []; for (j = 0; j < p; j++) names.push("O" + (j + 1)); }
-    return { outcomes: names, rows: rows, p: p, warnings: [] };
+    return { outcomes: names, rows: rows, p: p, warnings: sawPoint ? [] : ["No value has a decimal point. If the data were written with decimal commas (0,3), replace them with points (0.3): commas separate the values here, so each such number was read as two."] };
   }
 
   // ---------------- R script export ----------------
@@ -717,7 +728,7 @@
   }
 
   var api = { fit: fit, fitRiley: fitRiley, sensitivity: sensitivity, buildData: buildData, parseText: parseText,
-    rScript: rScript, prepare: prepare, profileCI: profileCI, PROFILE_CUT: PROFILE_CUT, _evaluate: evaluate, _logLikOf: logLikOf, _jacobiEigen: jacobiEigen, _chol: chol };
+    rScript: rScript, prepare: prepare, profileCI: profileCI, PROFILE_CUT: PROFILE_CUT, _pNorm2: pNorm2, _evaluate: evaluate, _logLikOf: logLikOf, _jacobiEigen: jacobiEigen, _chol: chol };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultivariateOutcomes = api;
 })(typeof window !== "undefined" ? window : globalThis);
