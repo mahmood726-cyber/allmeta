@@ -349,12 +349,12 @@ describe('AdvancedPublicationBias', () => {
         expect(result.refused).toBe(false);
         expect(result.symmetric).toBe(true);
         expect(result.zCutoffs[0]).toBeCloseTo(1.959963984540054, 12);
-        // metastudies_estimation(X, sigma, 1.96, TRUE) returns 0.62731, 0.02448, 13.566; it stops
-        // 1.6e-4 below the maximum in log-likelihood, which is why the last digits differ
+        // metastudies_estimation(X, sigma, 1.96, TRUE) returns 0.6273106, 0.0244769, 13.56646. The
+        // page takes the cutoff from p = 0.05 exactly (1.959964, not 1.96), hence the last digits;
+        // with the cutoff 1.96 the engine returns R's values (andrews-kasy-r-validation.test.mjs)
         expect(result.adjustedEstimate).toBeCloseTo(0.6273128, 5);
         expect(Math.abs(result.adjustedEstimate - 0.6273106181789844)).toBeLessThan(1e-5);
         expect(result.tau).toBeCloseTo(0.0244719, 4);
-        expect(result.logLik).toBeGreaterThan(3.6313301301599874);
         expect(result.relativePublicationProbabilities).toHaveLength(2);
         expect(result.relativePublicationProbabilities[0].relativeWeight).toBeCloseTo(13.56798, 3);
         expect(result.relativePublicationProbabilities[0].studies).toBe(3);

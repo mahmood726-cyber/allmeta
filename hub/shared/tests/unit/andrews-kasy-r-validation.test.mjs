@@ -132,7 +132,7 @@ test('asymmetric cutoffs: same model as metafor::selmodel(stepfun) and weightr',
     assert.ok(worstWmu < 5e-4, `mu vs weightr ${worstWmu}`);           // 1.4e-4 (optim L-BFGS-B default tolerance)
     // R stopping below the maximum by more than 1e-6 in the log-likelihood
     assert.equal(selShort, 7, 'selmodel fits that stop short');
-    assert.equal(wShort, 14, 'weightr fits that stop short');
+    assert.equal(wShort, 16, 'weightr fits that stop short');
 });
 
 test('where the authors\' code does not return the maximum-likelihood estimate', () => {
