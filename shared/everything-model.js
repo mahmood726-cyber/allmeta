@@ -100,6 +100,25 @@
     return { ll: _marginal(rows, rowBias, bySt, col, nPar, m.gls, tau2, false).ll, beta: m.gls, cov: m.cov, tau2: tau2 };
   }
 
+  // Exact profile score d logLik / d tau2 at the GLS beta of that tau2:
+  //   -1/2 sum_s [ S_s / (1 + tau2 S_s) - (r_s / (1 + tau2 S_s))^2 ],  S_s = sum 1/v, r_s = sum e/v.
+  // Its root is the ML tau2; a golden-section search on the log-likelihood alone cannot place the
+  // optimum better than about sqrt(machine epsilon) (1e-7 relative), the score root can.
+  function _score(rows, rowBias, bySt, col, beta, tau2) {
+    var sc = 0;
+    for (var s = 0; s < bySt.length; s++) {
+      var idx = bySt[s], S = 0, r = 0;
+      for (var i = 0; i < idx.length; i++) {
+        var e = rows[idx[i]].yi - rowBias[idx[i]];
+        for (var b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];
+        S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;
+      }
+      var d = 1 + tau2 * S;
+      sc += S / d - (r / d) * (r / d);
+    }
+    return -0.5 * sc;
+  }
+
   // Gauss-Jordan inverse with partial pivoting; null if singular (a pivot below 1e-12 of the
   // largest diagonal entry: rounding leaves an exactly collinear design slightly above 0).
   function _inv(M) {
@@ -273,6 +292,21 @@
       else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }
     }
     [f1, f2, _profile(rows, rowBias, bySt, col, nPar, 0)].forEach(function (f) { if (f && (!best || f.ll > best.ll)) best = f; });
+    // Polish: root of the exact score between the grid neighbours of the best grid point (bisection to
+    // adjacent doubles). Kept only if it does not lower the log-likelihood.
+    var bLo = grid[Math.max(0, gBest - 1)], bHi = grid[Math.min(grid.length - 1, gBest + 1)];
+    var pLo = _profile(rows, rowBias, bySt, col, nPar, bLo), pHi = _profile(rows, rowBias, bySt, col, nPar, bHi);
+    if (pLo && pHi && _score(rows, rowBias, bySt, col, pLo.beta, bLo) > 0 && _score(rows, rowBias, bySt, col, pHi.beta, bHi) < 0) {
+      for (var bi = 0; bi < 200; bi++) {
+        var bm = bLo + (bHi - bLo) / 2;
+        if (!(bm > bLo && bm < bHi)) break;
+        var pm = _profile(rows, rowBias, bySt, col, nPar, bm);
+        if (!pm) break;
+        if (_score(rows, rowBias, bySt, col, pm.beta, bm) > 0) bLo = bm; else bHi = bm;
+      }
+      var pRoot = _profile(rows, rowBias, bySt, col, nPar, bLo);
+      if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;
+    }
     var polished = false;
     if (best) {
       polished = true;
