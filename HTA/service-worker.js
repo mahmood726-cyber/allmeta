@@ -11,7 +11,7 @@
  */
 
 // Invalidate cache-first scripts together when the synthesis contracts change.
-const CACHE_NAME = 'hta-pro-v1.0.4-method-labels';
+const CACHE_NAME = 'hta-pro-v1.0.5-threshold-pubbias';
 const RUNTIME_CACHE = 'hta-pro-runtime-v1.0.0';
 
 // Core files to cache on install
@@ -25,6 +25,8 @@ const PRECACHE_URLS = [
   '../shared/ma-core.js',
   '../shared/dta-bivariate.js',
   '../shared/upper-tail.js',
+  '../shared/pubbias-sensitivity.js',
+  './src/engine/nmaThreshold.js',
   './src/engine/metaMethods.js',
   './src/engine/nma.js',
   './src/ui/app.js',

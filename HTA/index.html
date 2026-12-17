@@ -1430,7 +1430,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="advanced-pb">
                         <span class="nav-icon">🎭</span>
-                        Publication bias (simplified)
+                        Publication bias sensitivity
                     </a>
                     <a href="#" class="nav-item" data-section="fabrication">
                         <span class="nav-icon">🔍</span>
@@ -3993,7 +3993,7 @@
                 <!-- Advanced Publication Bias Section -->
                 <section id="section-advanced-pb" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Publication Bias Sensitivity (simplified methods)</h2>
+                        <h2>Publication Bias Sensitivity</h2>
                         <div>
                             <button class="btn btn-primary" id="btn-run-advanced-pb">Run Analysis</button>
                         </div>
@@ -4008,12 +4008,40 @@
                                         <option value="copas">Selection-weighted mean (simplified, Copas-style)</option>
                                         <option value="robma">Model-averaged estimate, BIC weights (simplified, RoBMA-style)</option>
                                         <option value="andrews-kasy">P-value bin reweighting (simplified, Andrews-Kasy-style)</option>
-                                        <option value="mathur-vanderweele">E-value for the pooled estimate (no bias adjustment)</option>
+                                        <option value="mathur-vanderweele">Mathur-VanderWeele sensitivity analysis (selection ratio, S-value, E-value)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
                                     <label>P-value Cutoffs</label>
                                     <input type="text" id="pb-cutoffs" value="0.05, 0.10" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="P-value Cutoffs">
+                                </div>
+                            </div>
+                            <div id="pb-mv-options" hidden style="margin-top: 16px;">
+                                <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">Mathur &amp; VanderWeele (2020): assume that "affirmative" studies (significant, in the favoured direction) are published a given number of times as often as the others, and correct the pooled estimate for it. Checked against the R package PublicationBias.</p>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label for="pb-mv-eta">Selection ratio (1 or above)</label>
+                                        <input type="number" id="pb-mv-eta" value="4" min="1" step="0.5" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-direction">Favoured direction</label>
+                                        <select id="pb-mv-direction" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="auto">Direction of the pooled estimate</option>
+                                            <option value="positive">Positive effects</option>
+                                            <option value="negative">Negative effects</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-model">Model</label>
+                                        <select id="pb-mv-model" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="robust">Robust (allows heterogeneity)</option>
+                                            <option value="fixed">Fixed effects</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="pb-mv-q">Shift the estimate to (q, for the S-value)</label>
+                                        <input type="number" id="pb-mv-q" value="0" step="any" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -4372,7 +4400,8 @@
                                 <div class="info-item">
                                     <label>Context</label>
                                     <select id="threshold-context" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Context">
-                                        <option value="nma">NMA ranking: distance to the best treatment (simplified)</option>
+                                        <option value="nma">NMA threshold analysis (Phillippo et al.): study level</option>
+                                        <option value="nma-distance">NMA ranking: distance to the best treatment (simplified)</option>
                                         <option value="cea">Cost-Effectiveness Decision</option>
                                     </select>
                                 </div>
@@ -4384,19 +4413,44 @@
                                     </select>
                                 </div>
                             </div>
+                            <div id="threshold-nma-options" style="margin-top: 16px;">
+                                <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);">Phillippo et al. (2018, 2019): how far could each study's result move, through bias or chance, before the recommended treatment changes? Give one row per study comparison (a three-arm study gives its three comparisons). Checked against the R package nmathresh.</p>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <label for="threshold-direction">Preferred direction</label>
+                                        <select id="threshold-direction" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                            <option value="higher">Higher values are better</option>
+                                            <option value="lower">Lower values are better</option>
+                                        </select>
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-tau2">Between-study variance (τ², 0 = common effect)</label>
+                                        <input type="number" id="threshold-tau2" value="0" min="0" step="any" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-rank">Position examined (1 = best)</label>
+                                        <input type="number" id="threshold-rank" value="1" min="1" step="1" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                    <div class="info-item">
+                                        <label for="threshold-mcid">Smallest difference that matters (0 = none)</label>
+                                        <input type="number" id="threshold-mcid" value="0" min="0" step="any" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="card" style="margin-bottom: 24px;">
                             <h4>Current Estimates</h4>
-                            <textarea id="threshold-data-input" placeholder="treatment,effect,se&#10;Treatment A,0.5,0.12&#10;Treatment B,0.35,0.15&#10;Treatment C,0.28,0.18&#10;Placebo,0,0.1&#10;..." style="width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-family: monospace;" aria-label="Current Estimates"></textarea>
+                            <textarea id="threshold-data-input" placeholder="study,treat1,treat2,TE,seTE&#10;Study 1,Drug A,Placebo,0.50,0.12&#10;Study 2,Drug B,Placebo,0.35,0.15&#10;Study 3,Drug A,Drug B,0.10,0.20&#10;..." style="width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-family: monospace;" aria-label="Current Estimates"></textarea>
                         </div>
 
                         <div class="card">
                             <h4>Threshold Analysis Results</h4>
                             <p id="threshold-method-note" class="method-note" role="note" hidden style="margin: 12px 0 0; padding: 10px 12px; background: #fffbeb; border-left: 4px solid #d97706; border-radius: 4px; font-size: 13px; color: #78350f;"></p>
-                            <div id="threshold-results" style="margin-top: 12px;">
+                            <p id="threshold-summary" hidden style="margin: 12px 0 0; font-size: 14px;"></p>
+                            <div id="threshold-results" style="margin-top: 12px; overflow-x: auto;">
                                 <table style="width: 100%; border-collapse: collapse;">
-                                    <thead>
+                                    <thead id="threshold-results-head">
                                         <tr style="background: #f8fafc;">
                                             <th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Treatment</th>
                                             <th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Current Effect</th>
@@ -4409,6 +4463,10 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <details id="threshold-r-code-box" hidden style="margin-top: 12px;">
+                                <summary>R code (nmathresh) for this analysis</summary>
+                                <pre id="threshold-r-code" style="white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: #f8fafc; padding: 12px; border-radius: 4px;"></pre>
+                            </details>
                         </div>
                     </div>
                 </section>
@@ -4532,6 +4590,8 @@
     <script src="src/engine/metaMethods.js"></script>
     <script src="src/engine/reporting.js"></script>
     <script src="src/engine/advancedMeta.js"></script>
+    <script src="../shared/pubbias-sensitivity.js"></script>
+    <script src="src/engine/nmaThreshold.js"></script>
     <script src="src/engine/frontierMeta.js"></script>
     <script src="src/engine/advancedEnhancements.js"></script>
     <script src="src/engine/editorialRevisions.js"></script>

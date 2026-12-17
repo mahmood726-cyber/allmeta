@@ -199,6 +199,23 @@ class AdvancedFeaturesUI {
                 refresh();
             });
 
+        // Options that belong to one method only
+        const pbMethod = document.getElementById('pb-method');
+        if (pbMethod) {
+            const showMv = () => {
+                const box = document.getElementById('pb-mv-options');
+                if (box) box.hidden = pbMethod.value !== 'mathur-vanderweele';
+            };
+            pbMethod.addEventListener('change', showMv);
+            showMv();
+        }
+        const thresholdContext = document.getElementById('threshold-context');
+        if (thresholdContext) {
+            const showNma = () => this.syncThresholdContext();
+            thresholdContext.addEventListener('change', showNma);
+            showNma();
+        }
+
         // Fabrication Detection
         const fabBtn = document.getElementById('btn-run-fabrication');
         if (fabBtn) {
@@ -2224,16 +2241,25 @@ class AdvancedFeaturesUI {
                     <p><strong>Widened interval (1.5 times the usual width):</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
                 `;
             } else if (method === 'mathur-vanderweele') {
-                results = engine.mathurVanderWeele(data);
-                unadjusted = results.standardEstimate?.effect;
-                adjusted = results.sensitivityAnalysis?.combinedAdjustment;
-                chartLabels = (results.sensitivityContour || []).map(point => this.formatNum(point.selectionRatio, 2));
-                chartValues = (results.sensitivityContour || []).map(point => point.confoundingBias);
-                chartLabel = 'Confounding Bias Needed';
-                details = `
-                    <p><strong>E-value:</strong> ${this.formatNum(results.eValue?.point, 3)}</p>
-                    <p><strong>Interpretation:</strong> ${this.escapeHTML(results.eValue?.interpretation || '')}</p>
-                `;
+                const direction = document.getElementById('pb-mv-direction')?.value || 'auto';
+                const mvOptions = {
+                    selectionRatio: this.parseNumber(document.getElementById('pb-mv-eta')?.value, 4),
+                    modelType: document.getElementById('pb-mv-model')?.value || 'robust',
+                    favorPositive: direction === 'auto' ? null : direction === 'positive',
+                    q: this.parseNumber(document.getElementById('pb-mv-q')?.value, 0)
+                };
+                if (!(mvOptions.selectionRatio >= 1)) {
+                    this.app.showToast('The selection ratio must be 1 or above', 'warning');
+                    return;
+                }
+                results = engine.mathurVanderWeele(data, mvOptions);
+                const pbRes = results.publicationBias || {};
+                unadjusted = pbRes.uncorrected ? pbRes.uncorrected.estimate : results.standardEstimate?.effect;
+                adjusted = pbRes.corrected ? pbRes.corrected.estimate : NaN;
+                chartLabels = (pbRes.curve || []).map(point => this.formatNum(point.selectionRatio, 1));
+                chartValues = (pbRes.curve || []).map(point => point.estimate);
+                chartLabel = 'Corrected estimate by selection ratio';
+                details = this.mathurVanderWeeleDetails(results, mvOptions);
             } else {
                 results = engine.copasModel(data);
                 adjusted = results.adjustedEstimate?.effect;
@@ -2249,7 +2275,7 @@ class AdvancedFeaturesUI {
             }
 
             this.setText('pb-unadjusted', this.formatNum(unadjusted, 3));
-            this.setText('pb-adjusted', this.formatNum(adjusted, 3));
+            this.setText('pb-adjusted', this.formatNum(adjusted, 3, 'Not estimable'));
             const detailsDiv = document.getElementById('pb-detailed-results');
             if (detailsDiv) detailsDiv.innerHTML = details;
             if (chartLabels.length > 0 && chartValues.length > 0) {
@@ -2260,6 +2286,41 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`Advanced publication-bias analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * Results of the Mathur-VanderWeele sensitivity analysis as HTML (numbers only; texts are fixed).
+     */
+    mathurVanderWeeleDetails(results, options) {
+        const pb = results.publicationBias || {};
+        const f = (v, d = 3) => this.formatNum(v, d);
+        if (pb.error) {
+            return `<p><strong>The correction could not be estimated.</strong> ${this.escapeHTML(pb.error)}</p>
+                <p><strong>E-value of the uncorrected estimate:</strong> ${f(results.eValue?.point)} (interval limit ${f(results.eValue?.ci)})</p>`;
+        }
+        const line = (st) => `${f(st.estimate)} (95% CI ${f(st.ciLower)} to ${f(st.ciUpper)}; p = ${f(st.pValue, 4)})`;
+        const sText = (s, what) => {
+            if (!s) return 'not computed';
+            if (s.status === 'ok') return f(s.value, 2);
+            if (s.status === 'above-max') return `above ${f(pb.sValue.selectionRatioMax, 0)}`;
+            if (s.status === 'already') return `not applicable: the uncorrected interval already contains ${f(options.q)}`;
+            return `not possible: no amount of this kind of selection moves the ${what} to ${f(options.q)}`;
+        };
+        const sv = pb.sValue || {};
+        const rows = [
+            `<p><strong>Studies:</strong> ${pb.k} (${pb.kAffirmative} affirmative, ${pb.kNonaffirmative} nonaffirmative); favoured direction: ${pb.favorPositive ? 'positive' : 'negative'}; model: ${pb.modelType === 'fixed' ? 'fixed effects' : 'robust'}</p>`,
+            `<p><strong>Uncorrected (selection ratio 1):</strong> ${line(pb.uncorrected)}</p>`,
+            `<p><strong>Corrected (selection ratio ${f(pb.selectionRatio, 2)}):</strong> ${line(pb.corrected)}</p>`,
+            pb.worstCase ? `<p><strong>Worst case (nonaffirmative studies only):</strong> ${line(pb.worstCase)}</p>` : '',
+            sv.error
+                ? `<p><strong>S-values:</strong> ${this.escapeHTML(sv.error)}</p>`
+                : `<p><strong>S-value, estimate:</strong> ${sText(sv.estimate, 'estimate')}<br><strong>S-value, interval limit:</strong> ${sText(sv.ci, 'interval limit')}</p>`,
+            `<p><strong>E-value, uncorrected estimate (as a log risk ratio):</strong> ${f(results.eValue?.point)} (interval limit ${f(results.eValue?.ci)})<br>
+                <strong>E-value, corrected estimate:</strong> ${f(results.eValueCorrected?.point)} (interval limit ${f(results.eValueCorrected?.ci)})</p>`,
+            (pb.warnings || []).map(w => `<p role="alert">${this.escapeHTML(w)}</p>`).join(''),
+            pb.rCode ? `<details><summary>R code (PublicationBias) for this analysis</summary><pre id="pb-mv-r-code" style="white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: #f8fafc; padding: 12px; border-radius: 4px;">${this.escapeHTML(pb.rCode)}</pre></details>` : ''
+        ];
+        return rows.join('\n');
     }
 
     async runFabricationDetection() {
@@ -2598,6 +2659,7 @@ class AdvancedFeaturesUI {
                     return;
                 }
 
+                this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const result = engine.voiThreshold({ strategies }, { willingnessToPay: 30000 });
                 tbody.innerHTML = (result.thresholdWTP || []).map(point => `
                     <tr>
@@ -2608,7 +2670,8 @@ class AdvancedFeaturesUI {
                     </tr>
                 `).join('');
                 this.app.showToast('CEA threshold analysis completed', 'success');
-            } else {
+            } else if (context === 'nma-distance') {
+                this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const effects = {};
                 rows.forEach((row, idx) => {
                     const name = this.getRowValue(row, ['treatment', 'name', 'strategy'], `Treatment${idx + 1}`);
@@ -2637,12 +2700,110 @@ class AdvancedFeaturesUI {
                         </tr>
                     `;
                 }).join('');
-                this.showMethodNote('threshold-method-note', 'threshold:nma');
+                this.showMethodNote('threshold-method-note', 'threshold:nma-distance');
                 this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
+            } else {
+                this.runPhillippoThreshold(engine, tbody);
             }
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /** Column headings of the threshold results table (it serves three analyses). */
+    setThresholdHead(labels) {
+        const head = document.getElementById('threshold-results-head');
+        if (head) {
+            head.innerHTML = `<tr style="background: #f8fafc;">${labels.map((label, i) =>
+                `<th style="padding: 12px; text-align: ${i === 0 ? 'left' : 'center'}; border-bottom: 2px solid var(--border);">${this.escapeHTML(label)}</th>`).join('')}</tr>`;
+        }
+        const summary = document.getElementById('threshold-summary');
+        if (summary) { summary.hidden = true; summary.textContent = ''; }
+        const box = document.getElementById('threshold-r-code-box');
+        if (box) box.hidden = true;
+    }
+
+    /** Show the options and the input format that belong to the chosen threshold analysis. */
+    syncThresholdContext() {
+        const context = document.getElementById('threshold-context')?.value || 'nma';
+        const box = document.getElementById('threshold-nma-options');
+        if (box) box.hidden = context !== 'nma';
+        const input = document.getElementById('threshold-data-input');
+        if (input) {
+            input.placeholder = context === 'nma'
+                ? 'study,treat1,treat2,TE,seTE\nStudy 1,Drug A,Placebo,0.50,0.12\nStudy 2,Drug B,Placebo,0.35,0.15\nStudy 3,Drug A,Drug B,0.10,0.20\n...'
+                : context === 'cea'
+                    ? 'strategy,cost,qaly\nDrug A,50000,3.5\nDrug B,30000,3.0\n...'
+                    : 'treatment,effect,se\nTreatment A,0.5,0.12\nTreatment B,0.35,0.15\nTreatment C,0.28,0.18\nPlacebo,0,0.1\n...';
+        }
+    }
+
+    /**
+     * NMA threshold analysis of Phillippo et al. at study level (engine.phillippoThreshold,
+     * which reproduces nmathresh::nma_thresh). Input: study,treat1,treat2,TE,seTE.
+     */
+    runPhillippoThreshold(engine, tbody) {
+        const core = typeof AlmNmaThresh !== 'undefined' ? AlmNmaThresh : null;
+        if (!core || typeof engine.phillippoThreshold !== 'function') {
+            this.app.showToast('NMA threshold analysis engine not available', 'error');
+            return;
+        }
+        this.showMethodNote('threshold-method-note', null);
+        const text = String(document.getElementById('threshold-data-input')?.value || '');
+        const parsed = core.parse(text);
+        if (parsed.error) {
+            this.app.showToast(parsed.error, 'warning');
+            return;
+        }
+        if (parsed.rows.length === 0) {
+            this.app.showToast('Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".', 'warning');
+            return;
+        }
+        if (parsed.rejected.length > 0) {
+            const first = parsed.rejected[0];
+            this.app.showToast(`Line ${first.line} could not be read (${first.reason}). Nothing was analysed.`, 'warning');
+            return;
+        }
+        const options = {
+            higherIsBetter: (document.getElementById('threshold-direction')?.value || 'higher') !== 'lower',
+            tau2: this.parseNumber(document.getElementById('threshold-tau2')?.value, 0),
+            rank: Math.round(this.parseNumber(document.getElementById('threshold-rank')?.value, 1)),
+            mcid: this.parseNumber(document.getElementById('threshold-mcid')?.value, 0)
+        };
+        let result;
+        try {
+            result = engine.phillippoThreshold(parsed.rows, options);
+        } catch (e) {
+            this.app.showToast(e.userMessage || `Threshold analysis failed: ${e.message}`, 'warning');
+            return;
+        }
+        this.setThresholdHead(['Study: comparison', 'Estimate (95% CI)', 'Can fall to (new choice)', 'Can rise to (new choice)', 'Smaller threshold in SEs', 'Within the 95% CI?']);
+        const side = (limit, names) => Number.isFinite(limit)
+            ? `${this.formatNum(limit)} (${this.escapeHTML((names || []).join(' + '))})`
+            : 'no limit';
+        tbody.innerHTML = result.thresholds.map(row => `
+            <tr${row.sensitive ? ' style="background: #fef2f2;"' : ''}>
+                <td style="padding: 12px;">${this.escapeHTML(row.study)}: ${this.escapeHTML(row.treatment)} vs ${this.escapeHTML(row.baseline)}</td>
+                <td style="padding: 12px; text-align: center;">${this.formatNum(row.estimate)} (${this.formatNum(row.ci95[0])} to ${this.formatNum(row.ci95[1])})</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[0], row.newBestLower)}</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[1], row.newBestUpper)}</td>
+                <td style="padding: 12px; text-align: center;">${Number.isFinite(row.robustnessRatio) ? this.formatNum(row.robustnessRatio, 2) : 'no limit'}</td>
+                <td style="padding: 12px; text-align: center;">${row.sensitive ? 'Yes: sensitive' : 'No'}</td>
+            </tr>
+        `).join('');
+        const summary = document.getElementById('threshold-summary');
+        if (summary) {
+            const estimates = result.treatments.map(t => `${t.treatment} ${this.formatNum(t.effect)}`).join(', ');
+            summary.textContent = `${result.rank === 1 ? 'Recommended treatment' : `Treatment in position ${result.rank}`}: ${result.currentBest.join(' + ')} `
+                + `(${result.higherIsBetter ? 'higher' : 'lower'} values are better; effects against ${result.reference}: ${estimates}). `
+                + `${result.nSensitive} of ${result.thresholds.length} study results could change this by moving within their 95% confidence interval.`;
+            summary.hidden = false;
+        }
+        const code = document.getElementById('threshold-r-code');
+        const box = document.getElementById('threshold-r-code-box');
+        if (code && box) { code.textContent = result.rCode; box.hidden = false; }
+        this.lastThresholdResult = result;
+        this.app.showToast('NMA threshold analysis (Phillippo) completed', 'success');
     }
 
     async runFederatedMA() {

@@ -36,20 +36,15 @@
             note: 'Simplified: not the Andrews-Kasy estimator. Studies are reweighted by the ratio of observed to expected counts in each p-value bin; no selection-model likelihood is fitted, and the "robust" interval is the usual interval widened by a fixed factor.',
             seeAlso: { text: 'Limit meta-analysis page (three-parameter selection model)', href: '../limit-ma/index.html' }
         },
-        'pb:mathur-vanderweele': {
-            label: 'E-value for the pooled estimate (no bias adjustment)',
-            note: 'Simplified: only the E-value is computed. The Mathur-VanderWeele bias-adjusted estimate is not: with this page\'s settings (selection ratio 1, confounding bias 0) the "adjusted" estimate always equals the unadjusted one.',
-            seeAlso: { text: 'E-value page', href: '../evalue/index.html' }
-        },
         'mr:mr-presso': {
             label: 'Outlier-removed IVW (simplified, MR-PRESSO-style)',
             rowLabel: 'Outlier-removed IVW (simplified, MR-PRESSO-style)',
             note: 'Simplified: not MR-PRESSO. A global test compares Cochran\'s Q with a simulated null, then at most one variant is removed and IVW is rerun; there is no per-variant outlier test and no distortion-test p-value.',
             seeAlso: null
         },
-        'threshold:nma': {
+        'threshold:nma-distance': {
             label: 'NMA ranking: distance to the best treatment (simplified)',
-            note: 'Simplified: not the Phillippo threshold analysis. Each threshold is the difference in point estimates from the best treatment, and the robustness ratio divides it by that treatment\'s standard error; study-level influence on the network is not used.',
+            note: 'Simplified: not the Phillippo threshold analysis. Each threshold is the difference in point estimates from the best treatment, and the robustness ratio divides it by that treatment\'s standard error; study-level influence on the network is not used. For the published method choose "NMA threshold analysis (Phillippo et al.)" in the Context list and enter the study comparisons.',
             seeAlso: null
         },
         'dta:bivariate-small': {

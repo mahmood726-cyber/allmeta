@@ -1,9 +1,14 @@
 // Pins the wording of the HTA Pro (and Truthcert1) methods that are simplified
 // versions of a published method. They used to carry the published method's
-// name (Copas, RoBMA, Andrews-Kasy, Mathur-VanderWeele, MR-PRESSO, NMA
-// threshold analysis, Reitsma with fewer than 4 studies). The numbers are
-// unchanged; the labels now say what is computed and point to the dedicated
-// allmeta page where the published method is implemented.
+// name (Copas, RoBMA, Andrews-Kasy, MR-PRESSO, NMA ranking distance, Reitsma
+// with fewer than 4 studies). The numbers are unchanged; the labels now say
+// what is computed and point to the dedicated allmeta page where the published
+// method is implemented.
+// Two entries have left the list because the page now runs the published
+// method itself, checked against R: the Mathur-VanderWeele sensitivity
+// analysis (hta-mathur-vanderweele-r.test.mjs) and the NMA threshold analysis
+// of Phillippo et al. (hta-nma-threshold-r.test.mjs). The old ranking-distance
+// calculation stays as its own, simplified, option.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,9 +28,8 @@ const PINNED = {
     'pb:copas': 'Selection-weighted mean (simplified, Copas-style)',
     'pb:robma': 'Model-averaged estimate, BIC weights (simplified, RoBMA-style)',
     'pb:andrews-kasy': 'P-value bin reweighting (simplified, Andrews-Kasy-style)',
-    'pb:mathur-vanderweele': 'E-value for the pooled estimate (no bias adjustment)',
     'mr:mr-presso': 'Outlier-removed IVW (simplified, MR-PRESSO-style)',
-    'threshold:nma': 'NMA ranking: distance to the best treatment (simplified)',
+    'threshold:nma-distance': 'NMA ranking: distance to the best treatment (simplified)',
     'dta:bivariate-small': 'Bivariate model: fewer than 4 studies'
 };
 // select id and option value of each method that has an entry in a dropdown
@@ -33,9 +37,8 @@ const OPTIONS = {
     'pb:copas': ['pb-method', 'copas'],
     'pb:robma': ['pb-method', 'robma'],
     'pb:andrews-kasy': ['pb-method', 'andrews-kasy'],
-    'pb:mathur-vanderweele': ['pb-method', 'mathur-vanderweele'],
     'mr:mr-presso': ['mr-method', 'mr-presso'],
-    'threshold:nma': ['threshold-context', 'nma']
+    'threshold:nma-distance': ['threshold-context', 'nma-distance']
 };
 
 function selectBlock(id) {
@@ -65,9 +68,8 @@ test('every note says "Simplified" and says in a sentence what is computed', () 
     assert.match(labels.get('pb:copas').note, /not the Copas selection model/);
     assert.match(labels.get('pb:robma').note, /not RoBMA/);
     assert.match(labels.get('pb:andrews-kasy').note, /not the Andrews-Kasy estimator/);
-    assert.match(labels.get('pb:mathur-vanderweele').note, /always equals the unadjusted one/);
     assert.match(labels.get('mr:mr-presso').note, /not MR-PRESSO/);
-    assert.match(labels.get('threshold:nma').note, /not the Phillippo threshold analysis/);
+    assert.match(labels.get('threshold:nma-distance').note, /not the Phillippo threshold analysis/);
     assert.match(labels.get('dta:bivariate-small').note, /fewer than 4 studies .* not fitted/);
 });
 
@@ -84,8 +86,8 @@ test('the old method names are gone from the page headings, menu and dropdowns',
         '>Mathur-VanderWeele E-value<', '>MR-PRESSO<', '>NMA Treatment Ranking<']) {
         assert.ok(!html.includes(old), old);
     }
-    assert.match(html, /Publication bias \(simplified\)\s*<\/a>/);
-    assert.ok(html.includes('<h2>Publication Bias Sensitivity (simplified methods)</h2>'));
+    assert.match(html, /Publication bias sensitivity\s*<\/a>/);
+    assert.ok(html.includes('<h2>Publication Bias Sensitivity</h2>'));
     assert.ok(!ui.includes("'MR-PRESSO (corrected)'"), 'results row label');
     assert.ok(!ui.includes('P(Publication Bias)'), 'approximate model weights are not called posterior probabilities');
     assert.ok(!ui.includes('Robust CI'), 'the widened interval is not called robust');
@@ -111,8 +113,8 @@ test('the registry is loaded before the UI code and is in the offline cache', ()
 test('every "see the published method" link points to a page that exists', () => {
     const expected = {
         'pb:copas': '../copas/index.html', 'pb:robma': '../robma/index.html',
-        'pb:andrews-kasy': '../limit-ma/index.html', 'pb:mathur-vanderweele': '../evalue/index.html',
-        'dta:bivariate-small': '../dta-sroc/index.html', 'mr:mr-presso': null, 'threshold:nma': null
+        'pb:andrews-kasy': '../limit-ma/index.html',
+        'dta:bivariate-small': '../dta-sroc/index.html', 'mr:mr-presso': null, 'threshold:nma-distance': null
     };
     for (const [key, href] of Object.entries(expected)) {
         const see = labels.get(key).seeAlso;
@@ -164,4 +166,28 @@ test('Truthcert1: the Copas card is relabelled and points to the Copas page', ()
     assert.match(tc, /id="copasSimplifiedNote">Simplified: not the Copas selection model\./);
     assert.ok(tc.includes('<a href="../copas/index.html">Copas selection model page</a>'));
     assert.ok(fs.existsSync(path.join(repo, 'copas/index.html')));
+});
+
+test('the two methods that are no longer simplified have no "Simplified" note and say what they are', () => {
+    assert.equal(labels.get('pb:mathur-vanderweele'), null);
+    assert.equal(labels.get('threshold:nma'), null);
+    assert.equal(optionText('pb-method', 'mathur-vanderweele'), 'Mathur-VanderWeele sensitivity analysis (selection ratio, S-value, E-value)');
+    assert.equal(optionText('threshold-context', 'nma'), 'NMA threshold analysis (Phillippo et al.): study level');
+    // choosing them clears the note
+    const el = fakeElement();
+    labels.render(el, 'threshold:nma-distance');
+    assert.equal(el.hidden, false);
+    labels.render(el, 'threshold:nma');
+    assert.equal(el.hidden, true);
+    // their engines and inputs are on the page and in the offline cache
+    for (const src of ['../shared/pubbias-sensitivity.js', 'src/engine/nmaThreshold.js']) {
+        const a = html.indexOf(`<script src="${src}"></script>`), b = html.indexOf('<script src="src/engine/frontierMeta.js"></script>');
+        assert.ok(a > 0 && a < b, src);
+    }
+    const sw = read('HTA/service-worker.js');
+    assert.ok(sw.includes("'../shared/pubbias-sensitivity.js'") && sw.includes("'./src/engine/nmaThreshold.js'"));
+    for (const id of ['pb-mv-eta', 'pb-mv-direction', 'pb-mv-model', 'pb-mv-q', 'threshold-direction', 'threshold-tau2', 'threshold-rank', 'threshold-mcid']) {
+        assert.ok(html.includes(`id="${id}"`), id);
+        assert.ok(html.includes(`<label for="${id}">`), 'label for ' + id);
+    }
 });
