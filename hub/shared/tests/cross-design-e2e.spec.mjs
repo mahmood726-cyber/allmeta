@@ -252,6 +252,28 @@ test('data in very small or very large units show their digits (was: 0.0000 in e
   expect(rows[0][1]).toBe('-0.4666'); expect(rows[2][6]).toBe('-0.186');
 });
 
+// Independent review, 17 Dec 2026. Effects in ordinary units (risk differences of 0.02 to 0.06, SE about 0.0045) give
+// variances (tau2, sigma2_bias) far below 0.001. Four decimals showed the RCT tau2 of 3.89e-5 as "0.0000" in the table
+// and "tau2 = 0.0000: from the RCTs alone" in the detail, which reads as no heterogeneity at all.
+// R 4.5.1 + metafor 4.8-0, through the page's own R code (naive DL, power prior GENQ, RCT DL, bias DL):
+test('a small but non-zero tau2 or bias variance is never shown as 0.0000 (was: RCT tau2 3.9e-5 shown as 0.0000)', async ({ page }) => {
+  await open(page);
+  const text = ['R1, 0.020, 0.00002, rct', 'R2, 0.028, 0.00002, rct', 'R3, 0.015, 0.00002, rct', 'R4, 0.032, 0.00002, rct',
+    'O1, 0.040, 0.00002, obs', 'O2, 0.050, 0.00002, obs', 'O3, 0.062, 0.00002, obs'].join('\n');
+  await enter(page, text, '0.5');
+  const R = { naive: 0.000256904761905, power: 0.000214764705882, design: 3.89166666667e-05, biasVar: 6.24166666667e-05 };
+  const rows = await table(page);
+  [['naive', 0], ['power', 1], ['design', 2]].forEach(([k, i]) => {
+    expect(rows[i][5], `${k} tau2 cell`).not.toMatch(/^0\.0+$/);
+    shownEquals(rows[i][5], R[k], `${k} tau2`);
+    expect(Math.abs(Number(rows[i][5]) - R[k]), `${k} tau2 to 3 significant figures`).toBeLessThanOrEqual(5.01e-4 * R[k]);
+  });
+  const bv = await page.locator('#bd-biasvar').innerText();
+  shownEquals(bv, R.biasVar, 'bias variance detail');
+  expect(Math.abs(Number(bv) - R.biasVar)).toBeLessThanOrEqual(5.01e-4 * R.biasVar);
+  expect(await page.locator('#bias-detail').innerText()).not.toMatch(/τ² = 0\.0+:/);
+});
+
 test('the benchmark picker and typing both refresh the table (was: old results stayed under new studies)', async ({ page }) => {
   await open(page);
   await page.locator('#alm-hero-mount select').selectOption('bcg');

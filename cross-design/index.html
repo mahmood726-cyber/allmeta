@@ -180,6 +180,14 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       if (SCI && x !== 0) return x.toExponential(3);
       return x.toFixed(d || 3);
     }
+    // Variances (τ², σ²_bias) are in squared units: in ordinary units they are often far below 0.001 (risk differences
+    // with SE 0.005 give τ² near 1e-5), where four decimals showed a non-zero estimate as 0.0000. Below 0.001, or at
+    // 1e5 and above, they are shown to four significant figures.
+    function fmtVar(x) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      if (x !== 0 && (SCI || Math.abs(x) < 0.001 || Math.abs(x) >= 1e5)) return x.toExponential(3);
+      return x.toFixed(4);
+    }
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
@@ -192,7 +200,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         "<td>" + fmt(result.ci_lo, 3) + ", " + fmt(result.ci_hi, 3) + "</td>" +
         // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
         "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : (result.k_rct + result.k_obs) < 2 ? "<small>— (needs ≥ 2 studies)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
-        "<td>" + fmt(result.tau2, 4) + "</td>" +
+        "<td>" + fmtVar(result.tau2) + "</td>" +
         "<td>" + (hasDelta ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";
     }
@@ -207,8 +215,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       } else {
         out.push("<strong>Design-bias RE.</strong> δ_obs = <span id=\"bd-delta\">" + fmt(db.deltaObs, 4) + "</span> (SE <span id=\"bd-delta-se\">" + fmt(db.deltaSE, 4) +
           "</span>; 95% CI <span id=\"bd-delta-ci\">" + fmt(db.deltaObs - Z975 * db.deltaSE, 3) + ", " + fmt(db.deltaObs + Z975 * db.deltaSE, 3) +
-          "</span>): the observational pool minus the RCT pool. σ²_bias = <span id=\"bd-biasvar\">" + fmt(db.biasVar, 4) +
-          "</span>: the bias variance between the observational studies. τ² = " + fmt(db.tau2, 4) + ": from the RCTs alone.");
+          "</span>): the observational pool minus the RCT pool. σ²_bias = <span id=\"bd-biasvar\">" + fmtVar(db.biasVar) +
+          "</span>: the bias variance between the observational studies. τ² = " + fmtVar(db.tau2) + ": from the RCTs alone.");
         if (db.k_obs === 1) out.push("Only one observational study: σ²_bias cannot be estimated and is taken as 0, so the SE of δ_obs may be too small.");
       }
       if (db.k_rct === 1) out.push("Only one RCT: τ² cannot be estimated from the RCTs and is taken as 0, so the SE and interval of this row may be too narrow.");
