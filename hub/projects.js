@@ -118,6 +118,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
   },
   {
+    name: "Prediction model performance",
+    folder: "allmeta/prediction-model-ma",
+    path: "./prediction-model-ma/",
+    added: "2026-12-17",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis of the validation studies of a prediction model: c-statistic (discrimination) and total observed:expected ratio (calibration). Each estimate and its standard error are restored from what a study reports (SE, confidence interval, counts, proportions, SD of the linear predictor), then pooled with a random effect, Hartung-Knapp interval and approximate prediction interval.",
+    note: "Reference: Debray et al. 2017 (BMJ 356:i6460) and 2019 (Stat Methods Med Res 28:2768-86). Matches metamisc 0.4.0 ccalc / oecalc / valmeta on 33 data sets (study values to 7e-15, 1,452 pooled analyses to 3e-11).",
+    tags: ["prediction-model", "c-statistic", "calibration", "valmeta", "metamisc", "prognosis", "validation"]
+  },
+  {
     name: "Incidence rates (Poisson-normal GLMM)",
     folder: "allmeta/rate-glmm",
     path: "./rate-glmm/",
