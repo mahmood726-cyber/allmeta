@@ -60,8 +60,8 @@ test('leave-one-out filled in on a later tab is refitted with the estimator of t
   expect(s1, 'the leave-one-out row of S1').toBeTruthy();
   // R (REML): 0.8229 (0.4243 to 1.5958), I2 83.6%
   expect(s1).toMatch(/^S1\t0\.823\t0\.424– 1\.596\t83\.6%/);
-  const loo = await page.evaluate(() => AppState.results.loo.results[0]);
-  expect(Math.abs(Math.exp(loo.theta) - 0.8229)).toBeLessThan(5e-5);
+  const loo = await page.evaluate(() => AppState.results.loo.loo_results[0]);
+  expect(Math.abs(loo.effect_exp - 0.8229)).toBeLessThan(5e-5);
   expect(errors).toEqual([]);
 });
 

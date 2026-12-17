@@ -2668,7 +2668,8 @@ function updateCodePanel() {
   // rounded to 4 decimals.
   const R_METHODS = ['REML', 'DL', 'PM', 'ML', 'HS', 'SJ', 'HE', 'EB'];
   const tr = r.tau2Result || {};
-  let rMethod = R_METHODS.includes(AppState.settings.tau2Method) ? AppState.settings.tau2Method : 'REML';
+  const runMethod = tr.method || AppState.settings.tau2Method;   // the estimator of this run, not of the menu
+  let rMethod = R_METHODS.includes(runMethod) ? runMethod : 'REML';
   let methodNote = '';
   if (tr.fallback === 'DL') {
     rMethod = 'DL';
