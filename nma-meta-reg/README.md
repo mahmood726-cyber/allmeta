@@ -25,7 +25,7 @@ the six changed files were:
 - `nma-meta-reg/tests/review-blockers.test.mjs`
 - `shared/nma-meta-regression.js`
 
-The follow-up also adds `tests/test_nma_meta_reg_plot_bounds.py` for offline Chromium regression tests.
+The follow-up also adds `nma-meta-reg/tests/test_nma_meta_reg_plot_bounds.py` (run in the pytest-browsers CI job) for offline Chromium regression tests.
 
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
