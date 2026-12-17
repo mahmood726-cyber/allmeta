@@ -150,6 +150,35 @@ describe('HTA panels that run the published method', () => {
             expect(app.showToast).toHaveBeenCalledWith(expect.stringContaining('not connected'), 'warning');
         });
 
+        test('a refused run leaves nothing of an earlier analysis on the page', async () => {
+            const set = (id, v) => { document.getElementById(id).value = v; };
+            const refusals = [
+                ['a network that is not connected', () => set('threshold-data-input', NETWORK + '\nS6,Y,Z,0.1,0.1'), /not connected/],
+                ['a line that cannot be read', () => set('threshold-data-input', NETWORK + '\nS6,D,A,0.1,0'), /Line 7 could not be read/],
+                ['treatment-level input', () => set('threshold-data-input', 'treatment,effect,se\nDrugA,0.5,0.1\nDrugB,0.3,0.12'), /study,treat1,treat2,TE,seTE/],
+                ['a between-study variance that cannot be read', () => set('threshold-tau2', 'abc'), /is not a number/],
+                ['a position that is not a whole number', () => set('threshold-rank', '1.5'), /whole number/],
+                ['a position beyond the number of treatments', () => set('threshold-rank', '9'), /between 1 and K/],
+                ['a control treatment that is not in the data', () => { document.body.insertAdjacentHTML('beforeend', '<input id="threshold-reference" value="Placebo">'); }, /not in the data/]
+            ];
+            for (const [what, change, said] of refusals) {
+                setupDOM();
+                set('threshold-data-input', NETWORK);
+                await ui.runThresholdAnalysis();
+                expect(document.getElementById('threshold-results-table').children.length).toBe(5);
+                app.showToast.mockClear();
+                change();
+                await ui.runThresholdAnalysis();
+                expect(app.showToast).toHaveBeenCalledWith(expect.stringMatching(said), 'warning');
+                // the earlier table, summary and R code are not left as if they were the result of this run
+                expect([what, document.getElementById('threshold-results-table').children.length]).toEqual([what, 0]);
+                expect([what, document.getElementById('threshold-summary').hidden]).toEqual([what, true]);
+                expect(document.getElementById('threshold-summary').textContent).toBe('');
+                expect([what, document.getElementById('threshold-r-code-box').hidden]).toEqual([what, true]);
+                expect(ui.lastThresholdResult).toBeNull();
+            }
+        });
+
         test('the simplified distance calculation is its own option and keeps its note', async () => {
             document.getElementById('threshold-context').value = 'nma-distance';
             document.getElementById('threshold-data-input').value = 'treatment,effect,se\nDrugA,0.5,0.1\nDrugB,0.3,0.12';
@@ -226,7 +255,53 @@ describe('HTA panels that run the published method', () => {
             document.getElementById('pb-mv-eta').value = '0.5';
             await ui.runAdvancedPubBias();
             expect(app.showToast).toHaveBeenCalledWith('The selection ratio must be 1 or above', 'warning');
-            expect(document.getElementById('pb-adjusted').textContent).toBe('');
+            // no number: the result boxes go back to "-" (they are not left as an earlier run wrote them)
+            expect(document.getElementById('pb-adjusted').textContent).toBe('-');
+            expect(document.getElementById('pb-detailed-results').textContent).toContain('No result.');
+        });
+
+        test('a run that gives no result leaves nothing of an earlier run on the page', async () => {
+            // an earlier, completed run of another method (Copas) with its numbers, label, chart title and chart
+            document.body.insertAdjacentHTML('beforeend', '<span id="pb-unadjusted-label"></span><h4 id="pb-chart-title"></h4>');
+            document.getElementById('pb-method').value = 'copas';
+            await ui.runAdvancedPubBias();
+            expect(Number(document.getElementById('pb-adjusted').textContent)).toBeLessThan(0);
+            expect(document.getElementById('pb-detailed-results').textContent).toContain('orthogonal line');
+            expect(document.getElementById('pb-chart-title').textContent).toContain('Copas');
+
+            // Mathur-VanderWeele with a selection ratio that cannot be read: the Copas results must not stay
+            document.getElementById('pb-method').value = 'mathur-vanderweele';
+            for (const [typed, said] of [['abc', 'The selection ratio: "abc" is not a number.'], ['', 'The selection ratio is empty: enter a number.'], ['0.5', 'The selection ratio must be 1 or above']]) {
+                document.getElementById('pb-method').value = 'copas';
+                await ui.runAdvancedPubBias();
+                document.getElementById('pb-method').value = 'mathur-vanderweele';
+                document.getElementById('pb-mv-eta').value = typed;
+                ui.destroyChart.mockClear();
+                await ui.runAdvancedPubBias();
+                expect(app.showToast).toHaveBeenCalledWith(said, 'warning');
+                expect(document.getElementById('pb-unadjusted').textContent).toBe('-');
+                expect(document.getElementById('pb-adjusted').textContent).toBe('-');
+                const text = document.getElementById('pb-detailed-results').textContent;
+                expect(text).toContain('No result.');
+                expect(text).toContain(said);
+                expect(text).not.toContain('orthogonal line');
+                expect(document.getElementById('pb-unadjusted-label').textContent).toBe('Unadjusted Estimate');
+                expect(document.getElementById('pb-chart-title').textContent).toBe('Sensitivity chart');
+                expect(ui.destroyChart).toHaveBeenCalledWith('pbSensitivity');
+            }
+        });
+
+        test('when the correction cannot be estimated the chart of an earlier run is removed', async () => {
+            document.getElementById('pb-method').value = 'copas';
+            await ui.runAdvancedPubBias();
+            const charts = Chart.mock.calls.length;
+            document.getElementById('pb-method').value = 'mathur-vanderweele';
+            document.getElementById('pb-mv-direction').value = 'positive';   // no trial is significant in this direction
+            ui.destroyChart.mockClear();
+            await ui.runAdvancedPubBias();
+            expect(document.getElementById('pb-adjusted').textContent).toBe('Not estimable');
+            expect(Chart.mock.calls.length).toBe(charts);                  // no new chart ...
+            expect(ui.destroyChart).toHaveBeenCalledWith('pbSensitivity');  // ... and the Copas one is gone
         });
 
         test('without affirmative studies the adjusted estimate is "Not estimable", with the reason', async () => {

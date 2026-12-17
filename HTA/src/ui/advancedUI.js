@@ -2300,6 +2300,7 @@ class AdvancedFeaturesUI {
                 const qField = this.readDecimalField('pb-mv-q', 'The value to shift the estimate to (q)');
                 const unread = eta.error || qField.error;
                 if (unread) {
+                    this.clearPubBiasResults(unread);
                     this.app.showToast(unread, 'warning');
                     return;
                 }
@@ -2310,6 +2311,7 @@ class AdvancedFeaturesUI {
                     q: qField.value
                 };
                 if (!(mvOptions.selectionRatio >= 1)) {
+                    this.clearPubBiasResults('The selection ratio must be 1 or above');
                     this.app.showToast('The selection ratio must be 1 or above', 'warning');
                     return;
                 }
@@ -2368,10 +2370,7 @@ class AdvancedFeaturesUI {
             const detailsDiv = document.getElementById('pb-detailed-results');
             if (refusal) {
                 // a refused analysis shows no number at all
-                this.setText('pb-unadjusted', '-');
-                this.setText('pb-adjusted', '-');
-                if (detailsDiv) detailsDiv.innerHTML = `<p role="alert"><strong>No result.</strong> ${this.escapeHTML(refusal)}</p>`;
-                this.destroyChart('pbSensitivity');
+                this.clearPubBiasResults(refusal);
                 this.app.showToast(`Publication-bias method (${method}) gave no result: ${refusal}`, 'warning');
                 return;
             }
@@ -2383,12 +2382,29 @@ class AdvancedFeaturesUI {
             if (detailsDiv) detailsDiv.innerHTML = details;
             if (chartLabels.length > 0 && chartValues.length > 0) {
                 this.renderPBSensitivityChart(chartLabels, chartValues, chartLabel);
+            } else {
+                // nothing to draw for this run: the chart of an earlier run (possibly of another method) must not stay
+                this.destroyChart('pbSensitivity');
             }
 
             this.app.showToast(`Advanced publication-bias method (${method}) completed`, 'success');
         } catch (e) {
             this.app.showToast(`Advanced publication-bias analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * A publication-bias run that gives no result leaves nothing of an earlier run on the page:
+     * no numbers, the reason in place of the details, the neutral label and chart title, no chart.
+     */
+    clearPubBiasResults(message) {
+        this.setText('pb-unadjusted', '-');
+        this.setText('pb-adjusted', '-');
+        this.setText('pb-unadjusted-label', 'Unadjusted Estimate');
+        this.setText('pb-chart-title', 'Sensitivity chart');
+        const detailsDiv = document.getElementById('pb-detailed-results');
+        if (detailsDiv) detailsDiv.innerHTML = `<p role="alert"><strong>No result.</strong> ${this.escapeHTML(message)}</p>`;
+        this.destroyChart('pbSensitivity');
     }
 
     /**
@@ -2852,19 +2868,30 @@ class AdvancedFeaturesUI {
             return;
         }
         this.showMethodNote('threshold-method-note', null);
+        // a run that is refused leaves nothing of an earlier analysis on the page: the table, the summary and
+        // the R code of other data or other settings must not stand there as if they were this run's result
+        const refuse = (message) => {
+            tbody.innerHTML = '';
+            const oldSummary = document.getElementById('threshold-summary');
+            if (oldSummary) { oldSummary.hidden = true; oldSummary.textContent = ''; }
+            const oldCode = document.getElementById('threshold-r-code-box');
+            if (oldCode) oldCode.hidden = true;
+            this.lastThresholdResult = null;
+            this.app.showToast(message, 'warning');
+        };
         const text = String(document.getElementById('threshold-data-input')?.value || '');
         const parsed = core.parse(text);
         if (parsed.error) {
-            this.app.showToast(parsed.error, 'warning');
+            refuse(parsed.error);
             return;
         }
         if (parsed.rows.length === 0) {
-            this.app.showToast('Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".', 'warning');
+            refuse('Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".');
             return;
         }
         if (parsed.rejected.length > 0) {
             const first = parsed.rejected[0];
-            this.app.showToast(`Line ${first.line} could not be read (${first.reason}). Nothing was analysed.`, 'warning');
+            refuse(`Line ${first.line} could not be read (${first.reason}). Nothing was analysed.`);
             return;
         }
         // a field that cannot be read stops the analysis; it is never replaced by a default
@@ -2874,14 +2901,14 @@ class AdvancedFeaturesUI {
         const unread = tau2.error || rank.error || mcid.error
             || (!Number.isInteger(rank.value) || rank.value < 1 ? 'The position examined must be a whole number of 1 or more.' : null);
         if (unread) {
-            this.app.showToast(unread, 'warning');
+            refuse(unread);
             return;
         }
         const reference = String(document.getElementById('threshold-reference')?.value || '').trim();
         // nmathresh's rule with a smallest difference ("decision" type) keeps the treatments that beat treatment 1 of
         // the analysis by at least that much: treatment 1 must be the control, so the user has to name it
         if (mcid.value > 0 && !reference) {
-            this.app.showToast('With a smallest difference that matters, name the control treatment (for example Placebo): a treatment counts only if it beats the control by at least that difference.', 'warning');
+            refuse('With a smallest difference that matters, name the control treatment (for example Placebo): a treatment counts only if it beats the control by at least that difference.');
             return;
         }
         const options = {
@@ -2897,7 +2924,7 @@ class AdvancedFeaturesUI {
         try {
             result = engine.phillippoThreshold(parsed.rows, options);
         } catch (e) {
-            this.app.showToast(e.userMessage || `Threshold analysis failed: ${e.message}`, 'warning');
+            refuse(e.userMessage || `Threshold analysis failed: ${e.message}`);
             return;
         }
         this.setThresholdHead(['Study: comparison', 'Estimate (95% CI)', 'Can fall to (new choice)', 'Can rise to (new choice)', 'Smaller threshold in SEs', 'Within the 95% CI?']);
