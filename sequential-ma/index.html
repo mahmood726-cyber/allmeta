@@ -190,7 +190,14 @@
       var looks;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
       else looks = AlmSequentialMA.looksFromRows(rowsParsed);
-      var alpha = parseFloat(document.getElementById("f-alpha").value);
+      // The whole field must be one number strictly between 0 and 1. An empty field used to show "α=NaN" over a
+      // table made with 0.05, and 0, 1, negative or huge values gave tables of dashes or "reject-H0" at α=1e9.
+      var alphaText = document.getElementById("f-alpha").value.trim();
+      var alpha = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(alphaText) ? Number(alphaText) : NaN;
+      if (!(alpha > 0 && alpha < 1)) {
+        document.getElementById("overall").textContent = "Nothing was calculated: α must be a number above 0 and below 1 (for example 0.05).";
+        return;
+      }
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
       var r;
