@@ -28,7 +28,8 @@ for (const [label, data, pooledText, fi, fq] of [
     if (fi !== 'n/a') await expect(row('Direction').locator('td')).toContainText('non-significance altered to significance');
     if (pooledText === null) await expect(row('Pooled').locator('td')).not.toContainText('1.000');
     else if (pooledText) await expect(row('Pooled').locator('td')).toHaveText(pooledText);
-    expect(await page.locator('#tbody').innerText()).not.toContain('null');
+    // "moved above/below the null" in the Direction row is wording, not a rendered null value
+    expect((await page.locator('#tbody').innerText()).replace(/(above|below) the null/g, '')).not.toContain('null');
     expect(errors).toEqual([]);
   });
 }
