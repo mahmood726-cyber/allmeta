@@ -43,7 +43,7 @@
       // work with; the label says so instead of presenting them as observational evidence.
       { key: "bcg", label: "BCG vaccine (Berkey 1995; 2 trials tagged obs for illustration)" },
       // A real mixed-design evidence base (Falkenhorst 2017 via the R package jarbes, data set ppvipd).
-      { key: "ppv23_ipd", label: "PPV23 vaccine, invasive pneumococcal disease (3 RCTs + 8 observational; Falkenhorst 2017)" },
+      { key: "ppv23_ipd", label: "PPV23 vaccine, invasive pneumococcal disease (3 trials + 8 observational; Falkenhorst 2017)" },
     ],
     "cross-network": [
       { key: "bcg", label: "BCG vaccine (single contrast, RCT + obs)" },

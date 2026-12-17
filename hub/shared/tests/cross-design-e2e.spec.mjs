@@ -289,7 +289,7 @@ test('the benchmark picker and typing both refresh the table (was: old results s
   await expect(page.locator('#results tbody tr').first()).toContainText('1 obs');
 });
 
-test('real mixed-design benchmark (PPV23, Falkenhorst 2017 via jarbes::ppvipd): 3 RCTs + 8 observational studies, every row equals R', async ({ page }) => {
+test('real mixed-design benchmark (PPV23, Falkenhorst 2017 via jarbes::ppvipd): 3 trials + 8 observational studies, every row equals R', async ({ page }) => {
   await open(page);
   await page.locator('#alm-hero-mount select').selectOption('ppv23_ipd');
   const r = CASE['ppv23-hero'].r;
