@@ -40,6 +40,9 @@
     :root { --forest-ci:#2f6fa8; }
     @media (prefers-color-scheme:dark) { :root { --forest-ci:#6aa6d4; } }
     #forest-host svg line[stroke='#6aa6d4'] { stroke: var(--forest-ci); }
+    /* The forest is drawn 560 px wide: on a narrower panel it scales down instead of widening the page. */
+    #forest-host svg { max-width: 100%; height: auto; }
+    main > * { min-width: 0; }
     #alm-plus, #alm-hs, #alm-mod { margin: 0 clamp(1rem,3vw,3rem) 1.5rem; overflow-x: auto; }
     #alm-hs textarea, #alm-mod textarea { min-height: 6rem; }
     #alm-plus fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0.5rem 0; }
