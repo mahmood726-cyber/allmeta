@@ -1,0 +1,13 @@
+#alm-unipanel { margin:2rem auto; padding:1rem 1.5rem; max-width:960px; border:1px solid #aaa; border-radius:8px; }
+#alm-unipanel label { margin-right:.3rem; }
+#alm-unipanel select, #alm-unipanel input[type=number] { margin-right:1rem; margin-bottom:.4rem; }
+#alm-unipanel input[type=number] { width:5.5rem; }
+#alm-unipanel .dtauni-row { margin:.6rem 0; }
+#alm-unipanel button { margin:.3rem .5rem .3rem 0; }
+#alm-unipanel table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.6rem 0; }
+#alm-unipanel caption { text-align:left; font-weight:600; margin-bottom:.3rem; }
+#alm-unipanel th, #alm-unipanel td { padding:.35rem; border-bottom:1px solid #ccc; text-align:left; }
+#alm-unipanel pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+#dtauni-out { overflow-x:auto; }
+#dtauni-status.dtauni-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
+@media (prefers-color-scheme: dark) { #dtauni-status.dtauni-refused { color:#ff8a80; border-left-color:#ff8a80; } }
