@@ -106,14 +106,36 @@
   //   w_eff = (design === "obs" ? α : 1) / (v_i + τ²)
   // α=1 ⇒ naive pool. α=0 ⇒ RCT-only.
 
+  // Moment (generalised Q) τ² with weights w_i = a_i / v_i (DerSimonian & Kacker
+  // 2007; metafor rma(method = "GENQ", weights = a / v)):
+  //   τ² = max(0, (Q_w − (Σw v − Σw² v / Σw)) / (Σw − Σw² / Σw)).
+  // With every a_i = 1 this is exactly DL; a_i → 0 removes study i smoothly.
+  function _tau2_weighted(yi, vi, ai) {
+    var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;
+    var w = new Array(yi.length);
+    for (i = 0; i < yi.length; i++) {
+      w[i] = ai[i] / vi[i];
+      sw += w[i]; swy += w[i] * yi[i]; swv += w[i] * vi[i];
+      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];
+    }
+    if (!(sw > 0)) return 0;
+    var mu = swy / sw, Q = 0;
+    for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);
+    var denom = sw - sw2 / sw;
+    if (denom <= 1e-12 * sw) return 0;
+    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);
+  }
+
   function fit_powerPrior(rows, alpha) {
     if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;
-    // 2026-10-18: zero borrowing excludes obs from both DL heterogeneity
-    // and pooling. Preserve the existing estimator for every positive alpha.
+    // Observational studies are downweighted by α in τ² as well as in the
+    // pool, so the fit tends to the RCT-only fit as α → 0 (α=0 drops them)
+    // and equals the naive DL pool at α=1.
     var activeRows = alpha === 0 ? rows.filter(function (r) { return r.design === "rct"; }) : rows;
     var yi = activeRows.map(function (r) { return r.yi; });
     var vi = activeRows.map(function (r) { return r.vi; });
-    var tau2 = _tau2_DL(yi, vi);
+    var ai = activeRows.map(function (r) { return r.design === "obs" ? alpha : 1; });
+    var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);
     var sw = 0, swy = 0;
     for (var i = 0; i < activeRows.length; i++) {
       var mult = activeRows[i].design === "obs" ? alpha : 1;
@@ -133,12 +155,19 @@
       };
     }
     var mu = swy / sw, se = Math.sqrt(1 / sw);
-    return {
+    var out = {
       method: "POWER_PRIOR",
       mu: mu, sePost: se,
       ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,
       tau2: tau2, alpha: alpha, k_rct: k_rct, k_obs: k_obs,
     };
+    // The moment τ² is scale-free in the weights, so with fewer than two RCTs
+    // the observational studies set τ² at any α > 0 and the fit does not tend
+    // to the RCT-only fit as α → 0.
+    if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {
+      out.warning = "Fewer than two RCTs: τ² comes from the observational studies at any α above 0.";
+    }
+    return out;
   }
 
   // ---- Method 3: DESIGN-BIAS RE (Welton 2009) --------------------------
@@ -148,9 +177,10 @@
   //   δ_j ~ N(δ_obs, σ²_bias)  (between-obs-study bias variability)
   //
   // Estimated by DerSimonian-Laird / method-of-moments throughout.
-  // We estimate τ² from RCTs alone (the cleanest signal), δ_obs as the
-  // mean obs-vs-RCT difference, and σ²_bias by method of moments on the
-  // obs residuals after subtracting δ_obs.
+  // We estimate τ² from RCTs alone (the cleanest signal), σ²_bias by the
+  // DerSimonian-Laird moment estimator on the obs studies (within-variance
+  // v_j + τ²), and δ_obs as the obs pool at weights 1/(v_j + τ² + σ²_bias)
+  // minus the RCT pool, with its standard error (deltaSE).
 
   function fit_designBias(rows, opts) {
     opts = opts || {};
@@ -168,23 +198,23 @@
     var tau2 = _tau2_DL(yiR, viR);
     var poolR = _ivPool(yiR, viR, tau2);
 
-    var deltaObs = 0, biasVar = 0;
+    var deltaObs = 0, biasVar = 0, deltaSE = null;
     if (obs.length > 0) {
-      var resObs = obs.map(function (r) { return r.yi - poolR.mu; });
-      var sumW = 0, sumWresid = 0, sumW2 = 0;
-      for (var i = 0; i < obs.length; i++) {
-        var w = 1 / (obs[i].vi + tau2);
-        sumW += w; sumWresid += w * resObs[i]; sumW2 += w * w;
+      // Observational studies around the RCT pool, each with variance v_j + τ² + σ²_bias.
+      // σ²_bias: DerSimonian-Laird moment estimate on the obs studies at within-variance v_j + τ²
+      // (metafor rma(y_obs, v_obs + tau2, method = "DL")$tau2). _tau2_DL has no absolute cutoff, so it
+      // also works for data in large units (the old "denominator > 1e-12" test returned 0 there).
+      var yiO = obs.map(function (r) { return r.yi; });
+      var viO = obs.map(function (r) { return r.vi + tau2; });
+      biasVar = _tau2_DL(yiO, viO);
+      // δ_obs: the obs pool at the fitted variances minus the RCT pool, i.e. the design coefficient of
+      // rma(yi, v + tau2 + biasVar * obs, mods = ~ obs, method = "FE"); the two pools are independent,
+      // so SE² = 1/Σw_obs + SE(μ)².
+      var poolO = _ivPool(yiO, viO, biasVar);
+      if (poolO.mu !== null) {
+        deltaObs = poolO.mu - poolR.mu;
+        deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);
       }
-      deltaObs = sumWresid / sumW;
-      // method-of-moments bias variance (analog of DL but on bias residuals)
-      var Qb = 0;
-      for (var j = 0; j < obs.length; j++) {
-        var wb = 1 / (obs[j].vi + tau2);
-        Qb += wb * (resObs[j] - deltaObs) * (resObs[j] - deltaObs);
-      }
-      var denomB = sumW - sumW2 / sumW;
-      biasVar = denomB > 1e-12 ? Math.max(0, (Qb - (obs.length - 1)) / denomB) : 0;
     }
     // Pool RCTs at DerSimonian-Laird / method-of-moments weights for the
     // final μ (the bias term doesn't
@@ -197,7 +227,7 @@
       method: "DESIGN_BIAS_RE",
       mu: mu, sePost: sePost,
       ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,
-      tau2: tau2, deltaObs: deltaObs, biasVar: biasVar,
+      tau2: tau2, deltaObs: deltaObs, deltaSE: deltaSE, biasVar: biasVar,
       k_rct: rcts.length, k_obs: obs.length,
     };
   }
