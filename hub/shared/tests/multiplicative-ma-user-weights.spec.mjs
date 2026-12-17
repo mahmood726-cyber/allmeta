@@ -172,8 +172,8 @@ test('the page keeps its own analysis and layout', async ({ page }) => {
   await page.click('#uw-run');
   await page.selectOption('#uw-method', 'REML');
   expect(await page.locator('#out').innerHTML()).toBe(before);
-  // the panel sits in main after the page's own sections, and its controls have their own ids
-  expect(await page.evaluate(() => { const m = document.querySelector('main'), k = [...m.children]; return k.indexOf(document.getElementById('alm-userw')) > k.indexOf(document.getElementById('out').closest('section')); })).toBe(true);
+  // the panel follows main (after the page's own sections), and its controls have their own ids
+  expect(await page.evaluate(() => document.querySelector('main').nextElementSibling === document.getElementById('alm-userw'))).toBe(true);
   expect(await page.locator('#btn-run').count()).toBe(1);
   await page.click('#btn-example');
   expect(await page.locator('#out tr').count()).toBeGreaterThan(1);
@@ -191,6 +191,11 @@ test('phone width: the panel does not make the page wider than it already is', a
   const base = await page.evaluate(() => document.documentElement.scrollWidth);
   await page.unroute('**/multiplicative-ma/user-weights-ui.js');
   await open(page);
+  // no other section may lie over the panel (on WebKit the R-check section once covered the run button)
+  const over = await page.evaluate(() => { const a = document.getElementById('alm-userw').getBoundingClientRect();
+    return [...document.querySelectorAll('main > *, footer')].map((e) => { const c = e.getBoundingClientRect(); const y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top), x = Math.min(a.right, c.right) - Math.max(a.left, c.left);
+      return x > 1 && y > 1 ? (e.id || e.tagName.toLowerCase()) + ' overlaps the panel by ' + Math.round(y) + ' px (panel ' + Math.round(a.top) + '-' + Math.round(a.bottom) + ', it ' + Math.round(c.top) + '-' + Math.round(c.bottom) + ', ' + getComputedStyle(e).position + ')' : null; }).filter(Boolean); });
+  expect(over).toEqual([]);
   await page.click('#uw-run');
   await page.locator('#uw-out details').first().locator('summary').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(Math.max(390, base));

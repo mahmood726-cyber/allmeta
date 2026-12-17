@@ -66,7 +66,11 @@
       '<details><summary>R code (metafor) for this analysis</summary><pre id="uw-rcode" tabindex="0" style="overflow-x:auto;white-space:pre"></pre></details>' +
     "</div>" +
     '<p class="hint">Checked against metafor in R: see <code>validate/README-user-weights.md</code>. The quality-effects model of Doi and Thalib redistributes weight by its own rule and is not computed here; a quality score used directly as the weight is a simpler analysis.</p>';
-  main.appendChild(sec);
+  // After <main>, not as a row of its grid: at phone width on WebKit the R-check section, which is
+  // the last row of that grid, lay over the lower part of this panel (its run button could not be
+  // clicked). Outside the grid the panel is an ordinary block with the same side margins.
+  sec.style.margin = "0 clamp(1rem, 3vw, 3rem) 1.5rem";
+  main.parentNode.insertBefore(sec, main.nextSibling);
 
   function $(id) { return document.getElementById(id); }
   var last = null;
