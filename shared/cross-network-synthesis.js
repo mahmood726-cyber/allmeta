@@ -130,7 +130,7 @@
         anchor = _ivPool(rcts, tau2Rct);
       } else {
         anchor = { mu: NaN, se: NaN, k: 0 };
-        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool");
+        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool (DerSimonian-Laird random effects, not bias-corrected)");
       }
 
       // (b) IPD bias offset (typically ~0 if IPD is the same trials, but
@@ -150,8 +150,10 @@
             var wii = 1 / (ipds[kk].vi + tau2Rct);
             Qi += wii * (resI[kk] - deltaIpd) * (resI[kk] - deltaIpd);
           }
+          // No absolute cutoff on the denominator: with large variances (effects of order 1e8, so weights of order
+          // 1e-16) "denom > 1e-12" set the bias variance to 0 whatever the data said. The same fix _tau2_DL has.
           var denomI = swI - sw2I / swI;
-          sigma2Ipd = denomI > 1e-12 ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
+          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
         }
       }
 
@@ -172,7 +174,7 @@
             Qo += wmm * (resO[mm] - deltaObs) * (resO[mm] - deltaObs);
           }
           var denomO = swO - sw2O / swO;
-          sigma2Obs = denomO > 1e-12 ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
+          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
         }
       }
 
@@ -252,6 +254,13 @@
           });
         });
         seSyn = Math.sqrt(varSyn);
+      }
+      // No RCT: no bias offset is estimable, so this is the plain random-effects pool of the rows as given (see the
+      // warning). The variance formula above is for a pool that includes an anchor and would give 0 here.
+      if (!rcts.length) {
+        var naiveRows = ipds.concat(obs), naive = _ivPool(naiveRows, _tau2_DL(naiveRows));
+        muSyn = naive.mu; seSyn = naive.se;
+        deltaIpd = deltaObs = NaN;   // not estimated, not zero
       }
 
       // 95% prediction interval of the RCT anchor (a univariate DL random-effects pool): mu +/- t_{k-1}
