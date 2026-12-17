@@ -58,9 +58,11 @@ def compare(payload):
     # Bound the comparison area too: unchanged labels/marks elsewhere must not
     # dilute a displaced estimate. Check each 32px tile, including partial edge
     # tiles and added ink outside the reference. JPEG needs more local tolerance
-    # for compression around colored marks (the genuine forest peaks at 18.6).
+    # for compression around colored marks (the genuine forest peaks at 18.6 in
+    # Chromium; WebKit's JPEG encoder reaches 24.84 on the genuine ns-plot). A
+    # single moved estimate scores about 131 on a tile, so 28 still catches it.
     # Keep the global limit unchanged. Empty tiles have nothing to compare.
-    local_limit = 24 if payload["format"] == "jpg" else 12
+    local_limit = 28 if payload["format"] == "jpg" else 12
     for y in range(0, reference.height, 32):
         for x in range(0, reference.width, 32):
             box = (x, y, min(x + 32, reference.width), min(y + 32, reference.height))
