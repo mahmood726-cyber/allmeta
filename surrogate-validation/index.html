@@ -93,8 +93,8 @@
       <section class="panel" id="dh-panel" hidden>
         <h2>Daniels-Hughes model (Bayesian)</h2>
         <p class="hint" style="margin:0 0 .5rem">Priors, in the units of your data:
-          <label for="dh-prior-sd">intercept and slope ~ Normal(0, SD</label> <input id="dh-prior-sd" type="number" min="0" step="any" value="31.62" style="width:6em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">);
-          <label for="dh-tau-max">τ ~ Uniform(0,</label> <input id="dh-tau-max" type="number" min="0" step="any" value="2" style="width:5em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">).</p>
+          <label for="dh-prior-sd">intercept and slope ~ Normal(0, SD</label> <input id="dh-prior-sd" type="text" inputmode="decimal" autocomplete="off" value="31.62" style="width:6em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">);
+          <label for="dh-tau-max">τ ~ Uniform(0,</label> <input id="dh-tau-max" type="text" inputmode="decimal" autocomplete="off" value="2" style="width:5em;font:inherit;font-size:.8rem;padding:.15rem .3rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink)">).</p>
         <div id="dh-result" role="status" aria-live="polite"></div>
       </section>
       <section class="panel">
@@ -230,7 +230,15 @@
       var host = $("dh-result"), E = window.AlmSurrogateDH;
       if (!E) return;
       var sdTxt = String($("dh-prior-sd").value).trim(), mxTxt = String($("dh-tau-max").value).trim();
-      var sd = sdTxt === "" ? 31.62 : Number(sdTxt), mx = mxTxt === "" ? 2 : Number(mxTxt);
+      // Text fields read here, whole field or nothing (num). As number fields the browser dropped a decimal comma
+      // before the page saw it ("0,5" arrived as 05, a prior SD of 5), and unreadable text arrived empty and was
+      // taken as the default.
+      var sd = sdTxt === "" ? 31.62 : num(sdTxt), mx = mxTxt === "" ? 2 : num(mxTxt);
+      if (sd == null || mx == null) {
+        host.innerHTML = '<p class="hint">Not fitted: the ' + (sd == null ? "prior SD of the intercept and slope" : "upper limit of the prior for τ")
+          + " was typed as “" + esc(sd == null ? sdTxt : mxTxt) + "”, which is not a number. Use a decimal point (0.5), not a decimal comma.</p>";
+        return;
+      }
       var r = E.fit({ pairs: pairs, alphaSD: sd, betaSD: sd, tauPrior: { type: "uniform", max: mx } });
       if (!r.ok) { host.innerHTML = '<p class="hint">Not fitted: ' + esc(r.error) + ".</p>"; return; }
       window.__lastSurrogateDH = r;
