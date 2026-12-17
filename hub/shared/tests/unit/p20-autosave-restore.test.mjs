@@ -54,9 +54,15 @@ function harness(savedValues, { evalue = false } = {}) {
       },
       click() { this.dispatchEvent({ type: 'click', bubbles: true }); },
       matches(selector) {
-        const match = /^(\w+)(?:\[type=(\w+)\])?$/.exec(selector);
-        return !!match && this.tagName === match[1].toUpperCase() &&
-          (!match[2] || this.type === match[2]);
+        // tag, tag[type=x], and the same followed by :not(#id *), which the page uses
+        // to keep a self-contained panel's own fields out of the converter's draft.
+        const match = /^(\w+)(?:\[type=(\w+)\])?(?::not\(#([\w-]+) \*\))?$/.exec(selector);
+        if (!match || this.tagName !== match[1].toUpperCase()) return false;
+        if (match[2] && this.type !== match[2]) return false;
+        for (let up = this.parent; match[3] && up; up = up.parent) {
+          if (up.id === match[3]) return false;
+        }
+        return true;
       },
     };
   }
