@@ -99,8 +99,23 @@ test('CSV download, and the quantile analysis above is untouched', async ({ page
 
 test('narrow screen: the panel does not widen the page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // The page's own width at this viewport depends on the machine's fonts (390 px in Chromium here,
+  // 398 px on the CI WebKit runner), so the panel is judged against the same page loaded with the
+  // panel's script held back: it may not add to that width, and no part of it may reach past it.
+  await page.route('**/quantile-ma/pool-medians.js', (route) => route.abort());
+  await page.goto('/quantile-ma/index.html'); await page.waitForLoadState('load');
+  expect(await page.locator('#pm-run').count()).toBe(0);
+  const limit = Math.max(390, await page.evaluate(() => document.documentElement.scrollWidth));
+  await page.unroute('**/quantile-ma/pool-medians.js');
+  await page.goto('/quantile-ma/index.html'); await page.waitForSelector('#pm-run');
+  const beyond = () => page.evaluate((lim) => [...document.querySelectorAll('#alm-poolmed, #alm-poolmed *')]
+    .filter((e) => !(e.closest('svg') && e.tagName.toLowerCase() !== 'svg'))
+    .map((e) => [e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), Math.round(e.getBoundingClientRect().right)])
+    .filter(([, right]) => right > lim + 1).map(([name, right]) => name + ' ends at ' + right), limit);
+  expect(await beyond(), 'parts of the panel beyond ' + limit + ' px before a run').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(limit);
   for (const m of ['mm', 'cd', 'wald']) { await page.locator('#pm-method').selectOption(m); await page.getByRole('button', { name: 'Load the example for this method' }).click(); await run(page).click(); await expect(page.locator('#pm-out')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); }
+    expect(await beyond(), 'parts of the panel beyond ' + limit + ' px, method ' + m).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(limit); }
   // (the page's own analysis already makes the page 459 px wide at this width on main; not changed here)
 });
