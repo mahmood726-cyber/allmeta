@@ -1,7 +1,7 @@
 // shared/andrews-kasy.js (the Andrews-Kasy model on the HTA page) against R.
 // Reference: andrews-kasy-r-validation.R -> andrews-kasy-r-validation.json:
 //   - the authors' own code (maxkasy/MetaStudiesApp, metastudies_estimation, normal model),
-//     symmetric and asymmetric cutoffs, 168 cases (8 published data sets, 64 simulated);
+//     symmetric and asymmetric cutoffs, 172 cases (8 published data sets, the HTA unit-test data, 64 simulated);
 //   - metafor::selmodel(type = "stepfun") and weightr::weightfunct for asymmetric cutoffs.
 // The engine must reproduce R wherever R reaches the maximum, and must never be
 // below R's likelihood. Where R does not reach the maximum, crashes, or reports
@@ -23,7 +23,7 @@ const ses = r => [r.se.mu, r.se.tau, ...r.se.beta.slice(0, -1)];
 const relTo1 = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a));
 
 test('the fixture is the one the R script writes', () => {
-    assert.equal(fx.cases.length, 168);
+    assert.equal(fx.cases.length, 172);
     assert.equal(fx.versions.MetaStudiesApp, '34ef39aa1a1b6561c15cfbbe251280342ee9f83d');
     assert.match(fx.versions.R, /^R version 4\./);
 });
@@ -38,7 +38,7 @@ test('estimates equal the authors\' code wherever it reaches the maximum (interi
         params(r).forEach((v, i) => { worstPar = Math.max(worstPar, relTo1(c.ak.psi[i], v)); });
         assert.ok(r.converged, `${c.data} ${c.spec} converged`);
     }
-    assert.equal(n, 102, 'interior cases compared');
+    assert.equal(n, 104, 'interior cases compared');
     assert.ok(worstPar < 5e-5, `largest parameter difference ${worstPar}`);   // 9.0e-6; R stops at abs.tol 1e-8 in the objective
     assert.ok(worstLL < 1e-8, `largest log-likelihood difference ${worstLL}`);
 });
@@ -68,7 +68,7 @@ test('robust standard errors equal the authors\' sandwich formula', () => {
             worst6 = Math.max(worst6, Math.abs(v - c.ak.se[i]) / c.ak.se[i]);
         });
     }
-    assert.equal(n, 102);
+    assert.equal(n, 104);
     assert.ok(worst4 < 5e-4, `largest difference from the step-1e-4 sandwich ${worst4}`);    // 1.4e-4
     assert.ok(worst6 > 0.05 && worst6 < 0.2, `default-step sandwich is off by ${worst6}`);   // 0.097
 });
@@ -125,13 +125,13 @@ test('asymmetric cutoffs: same model as metafor::selmodel(stepfun) and weightr',
             else if (!r.boundary.length) worstWmu = Math.max(worstWmu, Math.abs(r.mu - w.mu));
         }
     }
-    assert.equal(nSel, 20); assert.equal(nW, 20);
+    assert.equal(nSel, 22); assert.equal(nW, 22);
     assert.ok(worstMu < 5e-5, `mu vs selmodel ${worstMu}`);            // 9.2e-6
     assert.ok(worstSe < 2e-4, `model SE vs selmodel ${worstSe}`);      // 4.4e-5 (selmodel differentiates numerically)
     assert.ok(worstDelta < 5e-4, `delta vs selmodel ${worstDelta}`);
     assert.ok(worstWmu < 5e-4, `mu vs weightr ${worstWmu}`);           // 1.4e-4 (optim L-BFGS-B default tolerance)
     // R stopping below the maximum by more than 1e-6 in the log-likelihood
-    assert.equal(selShort, 6, 'selmodel fits that stop short');
+    assert.equal(selShort, 7, 'selmodel fits that stop short');
     assert.equal(wShort, 14, 'weightr fits that stop short');
 });
 

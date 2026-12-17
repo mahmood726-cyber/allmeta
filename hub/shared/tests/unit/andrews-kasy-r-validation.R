@@ -44,6 +44,9 @@ d <- escalc(measure = "ZCOR", ri = ri, ni = ni, data = dat.molloy2014); add("mol
 d <- escalc(measure = "OR", ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat.egger2001); add("egger2001", d$yi, d$vi)
 add("raudenbush1985", dat.raudenbush1985$yi, dat.raudenbush1985$vi)
 
+## the eight studies of HTA/tests/engine/frontierMeta.test.js
+sets$hta_unit <- list(y = c(0.5, 0.3, 0.8, 0.1, 0.6, 0.45, 0.35, 0.55), se = c(0.15, 0.20, 0.10, 0.25, 0.12, 0.18, 0.22, 0.14))
+
 ## simulated meta-analyses with selection on two-sided significance at 5%
 sim <- function(k, mu, tau, b) { y <- se <- numeric(0)
   while (length(y) < k) { s <- runif(1, .05, .6); x <- rnorm(1, mu, sqrt(tau^2 + s^2)); if (abs(x / s) >= 1.96 || runif(1) < b) { y <- c(y, x); se <- c(se, s) } }
