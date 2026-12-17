@@ -202,15 +202,21 @@ C, D, -0.35, 0.14, CD</textarea>
     function matMul(A, B) { const n = A.length, m = B[0].length, k = B.length; const C = zeros(n, m);
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j]; return C; }
     function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0)); }
+    // Gauss-Jordan inverse with partial pivoting. "Singular" is judged relative to the size of the matrix (a pivot
+    // below 1e-12 x its largest entry), not against the fixed number 1e-12: every entry of X'WX is 1/SE^2, so with
+    // SEs of a million or more a connected network was refused as "Matrix singular".
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      let big = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));
+      const tiny = 1e-12 * big;
       for (let i = 0; i < n; i++) {
-        let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
-        }
-        if (Math.abs(piv) < 1e-12) return null;
+        let pr = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;
+        if (pr !== i) [A[i], A[pr]] = [A[pr], A[i]];
+        const piv = A[i][i];
+        if (!(Math.abs(piv) > tiny)) return null;
         for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i]; for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];
