@@ -26,6 +26,11 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: hub/shared/tests/package-lock.json
+      # b12-truthcert1-blockers-926.test.mjs runs the page's exported Python, which imports numpy and scipy.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0
       - run: npm ci
       - name: Every Node unit test, by glob
         run: |
