@@ -20,7 +20,15 @@ def test_chart_decoder_dependencies_installed(workflow, job, dependency):
         for line in step.get("run", "").splitlines():
             tokens = shlex.split(line)
             if tokens[:4] == ["python", "-m", "pip", "install"]:
-                installed.update(token.split("==")[0].lower() for token in tokens[4:])
+                args = tokens[4:]
+                installed.update(token.split("==")[0].lower() for token in args if not token.startswith("-"))
+                # A requirements file counts too: read the packages it pins (paths are relative to the repo root).
+                for flag, value in zip(args, args[1:]):
+                    if flag in ("-r", "--requirement"):
+                        for requirement in (root / value).read_text(encoding="utf-8").splitlines():
+                            requirement = requirement.split("#")[0].strip()
+                            if requirement:
+                                installed.add(requirement.split("==")[0].lower())
     assert dependency.lower() in installed, f"{workflow}:{job} must install {dependency}"
 
 
