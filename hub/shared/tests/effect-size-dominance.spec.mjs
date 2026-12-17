@@ -42,6 +42,9 @@ test('keyboard user gets delta, A and d for the example; values equal effsize; R
 });
 
 test('every option through the page equals R for six data sets (variance estimate, distribution, level, d kind)', async ({ page }) => {
+  // 66 runs through the page (48 Cliff's delta settings, 18 Cohen's d kinds): WebKit on the CI runner
+  // needs more than the default 120 s for them.
+  test.setTimeout(360000);
   for (const name of ['normal1', 'likert4', 'tiny2', 'skew3', 'disjoint.high2', 'unbalanced']) {
     await fillSet(page, name);
     for (const c of ref.cliff.filter((q) => q.set === name)) {
