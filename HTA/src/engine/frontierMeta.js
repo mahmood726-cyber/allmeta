@@ -5740,7 +5740,13 @@ class StructuralUncertainty {
 
     _applyScenario(baseModel, scenario) {
         // Clone and modify model based on scenario
+        // The parameters are copied too: a shallow copy of the model shares one
+        // parameters object, so each scenario's changes leaked into the base model
+        // and into every later scenario.
         const modifiedModel = { ...baseModel };
+        if (baseModel.parameters && typeof baseModel.parameters === 'object') {
+            modifiedModel.parameters = { ...baseModel.parameters };
+        }
 
         Object.entries(scenario.modifications).forEach(([key, value]) => {
             if (modifiedModel.parameters && modifiedModel.parameters[key] !== undefined) {
