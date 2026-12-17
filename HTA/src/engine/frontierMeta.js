@@ -5623,9 +5623,11 @@ class DistributionalCEA {
                 nmb: totalQALY * wtp - totalCost
             },
             equityAdjustedCEA: {
-                edeQALY: edeGain,
-                equityAdjustedNMB: edeGain * wtp - totalCost,
-                equityPremium: edeGain - totalQALY
+                // The EDE is a per-subgroup level; the total over the (equal-sized) subgroups is n times it, so
+                // that with no inequality aversion (epsilon = 0) these equal the standard totals above.
+                edeQALY: edeGain * postQALE.length,
+                equityAdjustedNMB: edeGain * postQALE.length * wtp - totalCost,
+                equityPremium: edeGain * postQALE.length - totalQALY
             },
             subgroupResults: postIntervention,
             interpretation: this._interpretEquityImpact(baselineGini, postGini, totalQALY)
@@ -5858,8 +5860,7 @@ class RWEIntegration {
 
     // Helper methods
     _fitPropensityScore(data, covariates) {
-        // Logistic regression for propensity scores
-        const n = data.length;
+        // Logistic regression of data source (trial = 1) on the covariates, by maximum likelihood
         const X = data.map(d => {
             const row = [1]; // Intercept
             covariates.forEach(cov => row.push(d[cov] || 0));
@@ -5867,28 +5868,9 @@ class RWEIntegration {
         });
         const y = data.map(d => d.source === 'trial' ? 1 : 0);
 
-        // Newton-Raphson for logistic regression
-        let beta = new Array(covariates.length + 1).fill(0);
-
-        for (let iter = 0; iter < 25; iter++) {
-            const p = X.map(x => {
-                const logit = x.reduce((sum, xi, i) => sum + xi * beta[i], 0);
-                return 1 / (1 + Math.exp(-logit));
-            });
-
-            // Score and Hessian
-            const W = p.map(pi => pi * (1 - pi));
-            const score = covariates.map((_, j) => {
-                return X.reduce((sum, x, i) => sum + x[j] * (y[i] - p[i]), 0);
-            });
-            score.unshift(X.reduce((sum, x, i) => sum + (y[i] - p[i]), 0));
-
-            // Update
-            const maxScore = Math.max(...score.map(Math.abs));
-            if (maxScore < 1e-6) break;
-
-            beta = beta.map((b, j) => b + 0.1 * score[j]);
-        }
+        const fitted = this._logisticMLE(X, y);
+        const converged = fitted !== null;
+        const beta = converged ? fitted : new Array(covariates.length + 1).fill(0);
 
         const scores = X.map(x => {
             const logit = x.reduce((sum, xi, i) => sum + xi * beta[i], 0);
@@ -5897,9 +5879,65 @@ class RWEIntegration {
 
         return {
             coefficients: beta,
+            converged,
             scores: scores,
             auc: this._calculateAUC(scores, y)
         };
+    }
+
+    _logisticMLE(X, y) {
+        // Maximum-likelihood logistic regression by Newton-Raphson (IRLS) with step halving, as R glm(family = binomial).
+        // X: rows with a leading 1. Returns the coefficients, or null when the information matrix is singular.
+        const n = X.length, p = X[0].length;
+        let beta = new Array(p).fill(0);
+        const logLik = (b) => {
+            let ll = 0;
+            for (let i = 0; i < n; i++) {
+                let eta = 0; for (let j = 0; j < p; j++) eta += X[i][j] * b[j];
+                ll += y[i] * eta - (eta > 0 ? eta + Math.log1p(Math.exp(-eta)) : Math.log1p(Math.exp(eta)));
+            }
+            return ll;
+        };
+        let ll = logLik(beta);
+        for (let iter = 0; iter < 100; iter++) {
+            const g = new Array(p).fill(0);
+            const H = Array.from({ length: p }, () => new Array(p).fill(0));
+            for (let i = 0; i < n; i++) {
+                let eta = 0; for (let j = 0; j < p; j++) eta += X[i][j] * beta[j];
+                const pi = 1 / (1 + Math.exp(-eta)), w = pi * (1 - pi);
+                for (let j = 0; j < p; j++) {
+                    g[j] += X[i][j] * (y[i] - pi);
+                    for (let k = j; k < p; k++) H[j][k] += w * X[i][j] * X[i][k];
+                }
+            }
+            for (let j = 0; j < p; j++) for (let k = 0; k < j; k++) H[j][k] = H[k][j];
+            // Solve H step = g by Gaussian elimination with partial pivoting, on the unit-diagonal scaling of H
+            const s = H.map((r, j) => (r[j] > 0 ? 1 / Math.sqrt(r[j]) : 1));
+            const A = H.map((r, j) => r.map((v, k) => v * s[j] * s[k]).concat([g[j] * s[j]]));
+            for (let c = 0; c < p; c++) {
+                let piv = c;
+                for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+                if (Math.abs(A[piv][c]) < 1e-12) return null;
+                [A[c], A[piv]] = [A[piv], A[c]];
+                for (let r = 0; r < p; r++) {
+                    if (r === c) continue;
+                    const f = A[r][c] / A[c][c];
+                    for (let k = c; k <= p; k++) A[r][k] -= f * A[c][k];
+                }
+            }
+            const step = A.map((r, j) => (r[p] / r[j]) * s[j]);
+            let t = 1, next = beta, llNext = -Infinity;
+            for (let h = 0; h < 40; h++) {
+                next = beta.map((b, j) => b + t * step[j]);
+                llNext = logLik(next);
+                if (llNext >= ll || !(t > 1e-10)) break;
+                t /= 2;
+            }
+            const done = Math.abs(llNext - ll) <= 1e-14 * (Math.abs(ll) + 1e-3);
+            beta = next; ll = llNext;
+            if (done) break;
+        }
+        return beta;
     }
 
     _applyIPTW(data, ps) {
@@ -5952,7 +5990,13 @@ class RWEIntegration {
         const trial = data.filter(d => d.source === 'trial');
         const rwe = data.filter(d => d.source === 'rwe');
 
+        // Weighted mean difference divided by the unweighted pooled SD (the same denominator as before
+        // weighting, as recommended by Austin & Stuart 2015 and used by R cobalt::bal.tab by default).
         const smds = {};
+        const variance = (group, cov) => {
+            const m = group.reduce((s, d) => s + (d[cov] || 0), 0) / group.length;
+            return group.reduce((s, d) => s + Math.pow((d[cov] || 0) - m, 2), 0) / (group.length - 1);
+        };
         covariates.forEach(cov => {
             const wSum1 = trial.reduce((s, d) => s + d.weight, 0);
             const wSum2 = rwe.reduce((s, d) => s + d.weight, 0);
@@ -5960,7 +6004,8 @@ class RWEIntegration {
             const mean1 = trial.reduce((s, d) => s + d.weight * (d[cov] || 0), 0) / wSum1;
             const mean2 = rwe.reduce((s, d) => s + d.weight * (d[cov] || 0), 0) / wSum2;
 
-            smds[cov] = Math.abs(mean1 - mean2);
+            const pooledSD = Math.sqrt((variance(trial, cov) + variance(rwe, cov)) / 2);
+            smds[cov] = pooledSD > 0 ? (mean1 - mean2) / pooledSD : 0;
         });
         return smds;
     }
@@ -5984,21 +6029,23 @@ class RWEIntegration {
     }
 
     _calculateAUC(scores, labels) {
+        // Mann-Whitney form: P(score of a positive > score of a negative) + half the ties
         const pairs = scores.map((s, i) => ({ score: s, label: labels[i] }))
-            .sort((a, b) => b.score - a.score);
-
-        let auc = 0;
-        let tp = 0, fp = 0;
+            .sort((a, b) => a.score - b.score);
         const nPos = labels.filter(l => l === 1).length;
         const nNeg = labels.length - nPos;
 
-        pairs.forEach(p => {
-            if (p.label === 1) tp++;
-            else {
-                auc += tp;
-                fp++;
+        let auc = 0, negBelow = 0, i = 0;
+        while (i < pairs.length) {
+            let j = i, pos = 0, neg = 0;
+            while (j < pairs.length && pairs[j].score === pairs[i].score) {
+                if (pairs[j].label === 1) pos++; else neg++;
+                j++;
             }
-        });
+            auc += pos * (negBelow + neg / 2);
+            negBelow += neg;
+            i = j;
+        }
 
         return auc / (nPos * nNeg);
     }
@@ -17383,8 +17430,8 @@ class PreferenceElicitation {
 
     // Helper methods
     _fitConditionalLogit(data, attributes) {
-        // Conditional logit via iterative weighted least squares on choice data
-        // Each observation: { chosen: bool, attributes: { attr1: val, ... }, choiceSet: id }
+        // Conditional (McFadden) logit by maximum likelihood: Newton-Raphson on the exact gradient and
+        // Hessian with step halving; standard errors from the inverse of the observed information.
         const n = data.length;
         if (n === 0 || attributes.length === 0) {
             return {
@@ -17393,90 +17440,96 @@ class PreferenceElicitation {
                 logLik: 0, aic: 0, bic: 0, mcfaddenR2: 0
             };
         }
-        // Initialize coefficients
-        let beta = attributes.map(() => 0);
-        const maxIter = 30;
-        for (let iter = 0; iter < maxIter; iter++) {
-            let gradient = attributes.map(() => 0);
-            let hessianDiag = attributes.map(() => 0);
-            // Group by choice set
-            const sets = {};
-            data.forEach(d => {
-                const setId = d.choiceSet || d.set || d.id || 0;
-                if (!sets[setId]) sets[setId] = [];
-                sets[setId].push(d);
-            });
-            Object.values(sets).forEach(set => {
-                // Compute utility for each alternative
-                const utilities = set.map(alt => {
-                    return beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0);
-                });
-                const maxU = Math.max(...utilities);
-                const expU = utilities.map(u => Math.exp(u - maxU));
-                const sumExpU = expU.reduce((s, e) => s + e, 0);
-                const probs = expU.map(e => e / sumExpU);
-                set.forEach((alt, i) => {
-                    const chosen = alt.chosen === true || alt.chosen === 1 ? 1 : 0;
-                    const residual = chosen - probs[i];
-                    for (let j = 0; j < attributes.length; j++) {
-                        const x = Number(alt[attributes[j]]) || 0;
-                        gradient[j] += residual * x;
-                        hessianDiag[j] -= probs[i] * (1 - probs[i]) * x * x + 1e-10;
-                    }
-                });
-            });
-            // Newton step (diagonal approximation)
-            let maxDelta = 0;
-            for (let j = 0; j < attributes.length; j++) {
-                const delta = Math.abs(hessianDiag[j]) > 1e-10 ? -gradient[j] / hessianDiag[j] : 0;
-                beta[j] += Math.max(-2, Math.min(2, delta)); // Clamp step size
-                maxDelta = Math.max(maxDelta, Math.abs(delta));
-            }
-            if (maxDelta < 1e-6) break;
-        }
-        // Compute log-likelihood
-        let logLik = 0;
-        const sets = {};
+        const k = attributes.length;
+        const grouped = new Map();
         data.forEach(d => {
             const setId = d.choiceSet || d.set || d.id || 0;
-            if (!sets[setId]) sets[setId] = [];
-            sets[setId].push(d);
-        });
-        Object.values(sets).forEach(set => {
-            const utilities = set.map(alt =>
-                beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0)
-            );
-            const maxU = Math.max(...utilities);
-            const logSumExp = maxU + Math.log(utilities.reduce((s, u) => s + Math.exp(u - maxU), 0));
-            set.forEach((alt, i) => {
-                if (alt.chosen === true || alt.chosen === 1) logLik += utilities[i] - logSumExp;
+            if (!grouped.has(setId)) grouped.set(setId, []);
+            grouped.get(setId).push({
+                x: attributes.map(a => Number(d[a]) || 0),
+                chosen: d.chosen === true || d.chosen === 1 ? 1 : 0
             });
         });
-        const nSets = Object.keys(sets).length;
-        const k = attributes.length;
-        const nullLogLik = -nSets * Math.log(data.length / nSets || 2);
-        const coefficients = attributes.reduce((c, a, i) => ({ ...c, [a]: beta[i] }), {});
-        // SE from diagonal Hessian
-        const se = attributes.reduce((c, a, i) => {
-            let hii = 0;
-            Object.values(sets).forEach(set => {
-                const utilities = set.map(alt =>
-                    beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0)
-                );
-                const maxU = Math.max(...utilities);
-                const expU = utilities.map(u => Math.exp(u - maxU));
-                const sumExpU = expU.reduce((s, e) => s + e, 0);
-                const probs = expU.map(e => e / sumExpU);
-                set.forEach((alt, idx) => {
-                    const x = Number(alt[attributes[i]]) || 0;
-                    hii -= probs[idx] * (1 - probs[idx]) * x * x;
+        const sets = [...grouped.values()];
+
+        // log-likelihood, gradient and information matrix at beta
+        const evaluate = (beta, derivatives) => {
+            let ll = 0;
+            const g = new Array(k).fill(0);
+            const H = Array.from({ length: k }, () => new Array(k).fill(0));
+            for (const set of sets) {
+                const u = set.map(alt => alt.x.reduce((s, x, j) => s + x * beta[j], 0));
+                const maxU = Math.max(...u);
+                const e = u.map(v => Math.exp(v - maxU));
+                const sumE = e.reduce((s, v) => s + v, 0);
+                const logSum = maxU + Math.log(sumE);
+                const nChosen = set.reduce((s, alt) => s + alt.chosen, 0);
+                set.forEach((alt, i) => { if (alt.chosen) ll += u[i] - logSum; });
+                if (!derivatives || nChosen === 0) continue;
+                const xbar = new Array(k).fill(0);
+                set.forEach((alt, i) => { for (let j = 0; j < k; j++) xbar[j] += (e[i] / sumE) * alt.x[j]; });
+                set.forEach((alt, i) => {
+                    const p = e[i] / sumE;
+                    for (let j = 0; j < k; j++) {
+                        g[j] += (alt.chosen - nChosen * p) * alt.x[j];
+                        for (let m = j; m < k; m++) H[j][m] += nChosen * p * (alt.x[j] - xbar[j]) * (alt.x[m] - xbar[m]);
+                    }
                 });
-            });
-            return { ...c, [a]: Math.abs(hii) > 1e-10 ? 1 / Math.sqrt(Math.abs(hii)) : 1 };
-        }, {});
+            }
+            for (let j = 0; j < k; j++) for (let m = 0; m < j; m++) H[j][m] = H[m][j];
+            return { ll, g, H };
+        };
+        // inverse of a symmetric positive-definite matrix by Gauss-Jordan on its unit-diagonal scaling; null if singular
+        const invert = (H) => {
+            const s = H.map((r, j) => (r[j] > 0 ? 1 / Math.sqrt(r[j]) : 1));
+            const A = H.map((r, j) => r.map((v, m) => v * s[j] * s[m]).concat(r.map((_, m) => (m === j ? 1 : 0))));
+            for (let c = 0; c < k; c++) {
+                let piv = c;
+                for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+                if (Math.abs(A[piv][c]) < 1e-12) return null;
+                [A[c], A[piv]] = [A[piv], A[c]];
+                const d = A[c][c];
+                for (let m = 0; m < 2 * k; m++) A[c][m] /= d;
+                for (let r = 0; r < k; r++) {
+                    if (r === c) continue;
+                    const f = A[r][c];
+                    if (f !== 0) for (let m = 0; m < 2 * k; m++) A[r][m] -= f * A[c][m];
+                }
+            }
+            return A.map((r, j) => r.slice(k).map((v, m) => v * s[j] * s[m]));
+        };
+
+        let beta = attributes.map(() => 0);
+        let current = evaluate(beta, true);
+        let converged = false;
+        for (let iter = 0; iter < 100; iter++) {
+            const inv = invert(current.H);
+            if (!inv) break;
+            const step = inv.map(row => row.reduce((s, v, j) => s + v * current.g[j], 0));
+            let t = 1, next = beta, llNext = -Infinity;
+            for (let h = 0; h < 40; h++) {
+                next = beta.map((b, j) => b + t * step[j]);
+                llNext = evaluate(next, false).ll;
+                if (llNext >= current.ll || !(t > 1e-10)) break;
+                t /= 2;
+            }
+            const done = Math.abs(llNext - current.ll) <= 1e-14 * (Math.abs(current.ll) + 1e-3);
+            beta = next;
+            current = evaluate(beta, true);
+            if (done) { converged = true; break; }
+        }
+
+        const logLik = current.ll;
+        const covariance = invert(current.H);
+        const nSets = sets.length;
+        // Null model (all coefficients 0): every alternative of a set equally likely
+        const nullLogLik = sets.reduce((s, set) => s - set.reduce((c, alt) => c + alt.chosen, 0) * Math.log(set.length), 0);
+        const coefficients = attributes.reduce((c, a, i) => ({ ...c, [a]: beta[i] }), {});
+        const se = attributes.reduce((c, a, i) => ({ ...c, [a]: covariance ? Math.sqrt(covariance[i][i]) : NaN }), {});
         return {
             coefficients,
             se,
+            converged: converged && covariance !== null,
             logLik,
             aic: -2 * logLik + 2 * k,
             bic: -2 * logLik + Math.log(nSets) * k,
@@ -17951,37 +18004,47 @@ class AdvancedSurvivalMethods {
     }
 
     _calculateRMST(data, tau, timeVar, eventVar) {
-        // Kaplan-Meier integration to tau
+        // Area under the Kaplan-Meier step function on [0, tau]: on each interval the curve has the
+        // value it had before the next event time.
         const km = this._kaplanMeier(data, timeVar, eventVar);
         let rmst = 0;
         let prevTime = 0;
+        let prevSurv = 1;
         km.filter(p => p.time <= tau).forEach(p => {
-            rmst += p.survival * (p.time - prevTime);
+            rmst += prevSurv * (p.time - prevTime);
             prevTime = p.time;
+            prevSurv = p.survival;
         });
-        if (prevTime < tau) {
-            const lastSurv = km[km.length - 1]?.survival || 0;
-            rmst += lastSurv * (tau - prevTime);
-        }
+        rmst += prevSurv * (tau - prevTime);
         return rmst;
     }
 
     _calculateRMSTSE(data, tau, timeVar, eventVar) {
-        return 0.5; // Simplified
+        // Greenwood-type variance of the area under the Kaplan-Meier curve, as survRM2::rmst2:
+        //   Var = sum over event times t_i <= tau of A_i^2 d_i / (Y_i (Y_i - d_i)),  A_i = area under the curve from t_i to tau
+        const km = this._kaplanMeier(data, timeVar, eventVar).filter(p => p.time <= tau);
+        let area = 0, variance = 0;
+        for (let i = km.length - 1; i >= 0; i--) {
+            const next = i + 1 < km.length ? km[i + 1].time : tau;
+            area += km[i].survival * (next - km[i].time);
+            if (km[i].atRisk > km[i].events) {
+                variance += area * area * km[i].events / (km[i].atRisk * (km[i].atRisk - km[i].events));
+            }
+        }
+        return Math.sqrt(variance);
     }
 
     _kaplanMeier(data, timeVar, eventVar) {
-        const sorted = [...data].sort((a, b) => a[timeVar] - b[timeVar]);
-        let nAtRisk = data.length;
+        // One point per distinct event time; at a tied time the events are counted before the censorings
+        const times = [...new Set(data.filter(d => d[eventVar] === 1).map(d => d[timeVar]))].sort((a, b) => a - b);
         let survival = 1;
         const curve = [];
 
-        sorted.forEach(d => {
-            if (d[eventVar] === 1) {
-                survival *= (nAtRisk - 1) / nAtRisk;
-                curve.push({ time: d[timeVar], survival });
-            }
-            nAtRisk--;
+        times.forEach(t => {
+            const atRisk = data.filter(d => d[timeVar] >= t).length;
+            const events = data.filter(d => d[timeVar] === t && d[eventVar] === 1).length;
+            survival *= (atRisk - events) / atRisk;
+            curve.push({ time: t, survival, atRisk, events });
         });
 
         return curve;
@@ -17999,7 +18062,11 @@ class AdvancedSurvivalMethods {
     }
 
     _rmstRatioCI(groups) {
-        return [groups[1].rmst / groups[0].rmst * 0.9, groups[1].rmst / groups[0].rmst * 1.1];
+        // Delta method on the log scale, as survRM2::rmst2
+        const logRatio = Math.log(groups[1].rmst / groups[0].rmst);
+        const se = Math.sqrt(Math.pow(groups[1].se / groups[1].rmst, 2) + Math.pow(groups[0].se / groups[0].rmst, 2));
+        const z = this._normalQuantile(0.975);
+        return [Math.exp(logRatio - z * se), Math.exp(logRatio + z * se)];
     }
 
     _adjustedRMST(data, tau, groupVar, covariates, options) {
@@ -18424,7 +18491,8 @@ class BayesianDecisionAnalysis {
     }
 
     _normalCDF(x) {
-        return 0.5 * (1 + this._erf(x / Math.sqrt(2)));
+        // Exact tails from shared/upper-tail.js (the erf approximation below is good to 1.2e-7 only)
+        return x >= 0 ? 1 - AlmTail.pnormUpper(x) : AlmTail.pnormUpper(-x);
     }
 
     _erf(x) {
@@ -21106,7 +21174,7 @@ class MediationAnalysisHTA {
         }
         const means = mediators.map(m => data.reduce((s, d) => s + (Number(d[m]) || 0), 0) / n);
         const sds = mediators.map((m, i) =>
-            Math.sqrt(data.reduce((s, d) => s + (Number(d[m]) || 0 - means[i]) ** 2, 0) / n) || 1
+            Math.sqrt(data.reduce((s, d) => s + ((Number(d[m]) || 0) - means[i]) ** 2, 0) / n) || 1
         );
         const matrix = mediators.map((m1, i) => mediators.map((m2, j) => {
             if (i === j) return 1;
