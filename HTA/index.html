@@ -1221,6 +1221,14 @@
         .hta-advanced-plot { width:100%; min-width:0; }
         .hta-advanced-plot section { max-width:100%; }
         .hta-synthesis-table { overflow-x:auto; }
+        /* Calibration rows: every box shrinks to its grid column (inputs otherwise keep their default width and the
+           last boxes end up outside the card); on a narrow screen the row wraps to two columns under the name. */
+        .calibration-param-row > *, .calibration-target-row > * { min-width:0; width:100%; box-sizing:border-box; }
+        @media (max-width:700px) {
+            .calibration-param-row, .calibration-target-row { grid-template-columns:1fr 1fr !important; }
+            .calibration-param-row > .calib-param-name, .calibration-target-row > .calib-target-name { grid-column:1 / -1; }
+        }
+        #nma-covariate-model { max-width:100%; }
         #section-meta-methods .content-header, #section-nma .content-header { flex-wrap:wrap; gap:12px; }
         #section-meta-methods .card, #section-nma .card, #section-pub-bias .card { min-width:0; }
         @media (max-width:700px) {

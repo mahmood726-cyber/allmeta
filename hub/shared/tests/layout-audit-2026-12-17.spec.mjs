@@ -95,3 +95,44 @@ test('gosh-metareg (phone): the summary cards fit the panel', async ({ page }) =
   await expect(page.locator('.metrics .card').first()).toBeVisible();
   expect(await sw(page)).toBeLessThanOrEqual(await widthWithout(page, '.metrics') + 1);
 });
+
+// HTA: open the demo model, then a section.
+async function htaSection(page, name) {
+  await page.goto('/HTA/index.html');
+  await page.evaluate(() => {
+    const x = [...document.querySelectorAll('#tutorial-modal button')].find(b => b.innerText.trim() === '×'); if (x) x.click();
+    const k = document.getElementById('welcome-skip'); if (k && k.getBoundingClientRect().width > 0) k.click();
+    ['tutorial-overlay', 'tutorial-modal'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+  });
+  await page.click('#btn-demo');
+  await expect(page.locator('#main-content')).toBeVisible();
+  await page.evaluate(n => document.querySelector(`.nav-item[data-section="${n}"]`).click(), name);
+  await expect(page.locator('#section-' + name)).toBeVisible();
+}
+
+for (const [name, viewport] of [['desktop', DESK], ['phone', PHONE]]) {
+  test(`HTA calibration (${name}): every box of a parameter or target row is inside its card`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await htaSection(page, 'calibration');
+    await page.evaluate(() => { window.addCalibrationParam(); window.addCalibrationTarget(); });   // rows added by the buttons too
+    const out = await page.evaluate(() => [...document.querySelectorAll('.calibration-param-row, .calibration-target-row')].flatMap(row => {
+      const card = row.closest('.card').getBoundingClientRect();
+      return [...row.querySelectorAll('input, select')].filter(e => e.getBoundingClientRect().right > card.right + 0.5 || e.getBoundingClientRect().width < 40)
+        .map(e => `${e.className} right ${Math.round(e.getBoundingClientRect().right)} width ${Math.round(e.getBoundingClientRect().width)} card right ${Math.round(card.right)}`);
+    }));
+    expect(out).toEqual([]);
+    // the section has nothing to scroll sideways to
+    expect(await page.evaluate(() => { const s = document.getElementById('section-calibration'); return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(1);
+  });
+}
+
+test('HTA network meta-analysis (phone): the meta-regression select stays inside its box', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await htaSection(page, 'nma');
+  await page.selectOption('#nma-covariate-model', 'treatment');
+  const r = await page.evaluate(() => {
+    const s = document.getElementById('nma-covariate-model').getBoundingClientRect(), b = document.getElementById('nma-covariate-model').closest('.info-item').getBoundingClientRect();
+    return { select: s.right, box: b.right };
+  });
+  expect(r.select).toBeLessThanOrEqual(r.box + 0.5);
+});
