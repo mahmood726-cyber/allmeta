@@ -1430,7 +1430,7 @@
                     </a>
                     <a href="#" class="nav-item" data-section="advanced-pb">
                         <span class="nav-icon">🎭</span>
-                        Publication bias (simplified)
+                        Publication bias
                     </a>
                     <a href="#" class="nav-item" data-section="fabrication">
                         <span class="nav-icon">🔍</span>
@@ -3993,7 +3993,7 @@
                 <!-- Advanced Publication Bias Section -->
                 <section id="section-advanced-pb" class="content-section" style="display:none;">
                     <div class="content-header">
-                        <h2>Publication Bias Sensitivity (simplified methods)</h2>
+                        <h2>Publication Bias: selection models and sensitivity</h2>
                         <div>
                             <button class="btn btn-primary" id="btn-run-advanced-pb">Run Analysis</button>
                         </div>
@@ -4005,15 +4005,22 @@
                                 <div class="info-item">
                                     <label>Primary Method</label>
                                     <select id="pb-method" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Primary Method">
-                                        <option value="copas">Selection-weighted mean (simplified, Copas-style)</option>
+                                        <option value="copas">Copas selection model</option>
                                         <option value="robma">Model-averaged estimate, BIC weights (simplified, RoBMA-style)</option>
-                                        <option value="andrews-kasy">P-value bin reweighting (simplified, Andrews-Kasy-style)</option>
+                                        <option value="andrews-kasy">Andrews-Kasy publication-probability model</option>
                                         <option value="mathur-vanderweele">E-value for the pooled estimate (no bias adjustment)</option>
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>P-value Cutoffs</label>
-                                    <input type="text" id="pb-cutoffs" value="0.05, 0.10" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="P-value Cutoffs">
+                                    <label for="pb-cutoffs">P-value cutoffs (Andrews-Kasy; two-sided)</label>
+                                    <input type="text" id="pb-cutoffs" value="0.05" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="P-value cutoffs for the Andrews-Kasy model, two-sided, separated by commas">
+                                </div>
+                                <div class="info-item">
+                                    <label for="pb-ak-shape">Publication probability (Andrews-Kasy)</label>
+                                    <select id="pb-ak-shape" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Shape of the publication probability in the Andrews-Kasy model">
+                                        <option value="symmetric">Symmetric: depends on the size of z only</option>
+                                        <option value="asymmetric">Asymmetric: depends on the sign of z as well</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>
@@ -4023,7 +4030,7 @@
                             <div id="pb-results" style="margin-top: 12px;">
                                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
                                     <div style="padding: 16px; background: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626;">
-                                        <div style="font-size: 14px; color: #991b1b;">Unadjusted Estimate</div>
+                                        <div style="font-size: 14px; color: #991b1b;" id="pb-unadjusted-label">Unadjusted Estimate</div>
                                         <div style="font-size: 24px; font-weight: bold;" id="pb-unadjusted">-</div>
                                     </div>
                                     <div style="padding: 16px; background: #f0fdf4; border-radius: 8px; border-left: 4px solid #16a34a;">
@@ -4037,7 +4044,7 @@
                         </div>
 
                         <div class="card">
-                            <h4>Sensitivity Contour</h4>
+                            <h4 id="pb-chart-title">Sensitivity chart</h4>
                             <div id="pb-sensitivity-chart-container" style="height: 300px;">
                                 <canvas id="pb-sensitivity-chart"></canvas>
                             </div>
@@ -4529,6 +4536,8 @@
     <script src="src/engine/nma.js"></script>
     <script src="../shared/ma-core.js"></script>
     <script src="../shared/dta-bivariate.js"></script>
+    <script src="../shared/copas-core.js"></script>
+    <script src="../shared/andrews-kasy.js"></script>
     <script src="src/engine/metaMethods.js"></script>
     <script src="src/engine/reporting.js"></script>
     <script src="src/engine/advancedMeta.js"></script>
@@ -5234,8 +5243,9 @@
                 'dta-reference': 'Reference standard name',
 
                 // Power/Bayesian priors
-                'pb-method': 'Power prior method',
-                'pb-cutoffs': 'P-value cutoffs for selection model',
+                'pb-method': 'Publication-bias method',
+                'pb-cutoffs': 'Two-sided p-value cutoffs where the publication probability may jump (Andrews-Kasy model)',
+                'pb-ak-shape': 'Whether publication depends only on the size of z, or on its sign as well (Andrews-Kasy model)',
                 'historical-a0': 'Power prior discount factor',
                 'historical-n': 'Historical data sample size',
                 'historical-mean': 'Historical data mean',
