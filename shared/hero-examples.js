@@ -39,7 +39,9 @@
       { key: "eltrombopag", label: "Eltrombopag (Stijnen 2010, rare-events)" },
     ],
     "cross-design": [
-      { key: "bcg", label: "BCG vaccine (Berkey 1995, RCT + obs)" },
+      // All 13 BCG studies are controlled trials. The last two are tagged obs only to give the page two designs to
+      // work with; the label says so instead of presenting them as observational evidence.
+      { key: "bcg", label: "BCG vaccine (Berkey 1995; 2 trials tagged obs for illustration)" },
     ],
     "cross-network": [
       { key: "bcg", label: "BCG vaccine (single contrast, RCT + obs)" },
