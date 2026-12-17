@@ -38,10 +38,13 @@
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
     /* Wide results scroll inside their own block instead of stretching the column or the page. */
-    .layout > * { min-width:0; }
-    #plus-results { overflow-x:auto; }
-    #alm-axis-mount .alm-axis-row { grid-template-columns: auto auto minmax(3rem,1fr) auto minmax(3rem,1fr) auto; }
-    #alm-axis-mount .alm-axis input[type=number] { width:100%; min-width:3rem; }
+    /* Narrow screens only: at desktop width the extras table is part of the frozen pixel references
+       (dta-sroc/validate/pixel-references, Windows Edge at 1280 px), so its layout there is left as it was. */
+    @media (max-width: 1000px) { .layout > * { min-width:0; } #plus-results { overflow-x:auto; } }
+    @media (max-width: 1000px) {
+      #alm-axis-mount .alm-axis-row { grid-template-columns: auto auto minmax(3rem,1fr) auto minmax(3rem,1fr) auto; }
+      #alm-axis-mount .alm-axis input[type=number] { width:100%; min-width:3rem; }
+    }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
