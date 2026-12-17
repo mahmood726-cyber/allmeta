@@ -586,7 +586,6 @@ Hospital B,38,480</pre>
             </div>
             <div class="card__body" id="ddma-results">
               <p class="text-secondary">Decision-Driven Meta-Analysis is not computed on this page: its engine (app.min.js) records the DDMA result as skipped.</p>
-              <p class="text-sm text-secondary" style="margin-top: var(--space-2);">Includes: P(benefit), decision thresholds, MCID sensitivity.</p>
             </div>
           </div>
         </section>
@@ -1159,11 +1158,11 @@ Hospital B,38,480</pre>
                 </div>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
-                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Copas Selection Model</h3>
-                    <p class="card__subtitle">Best-performing bias adjustment (2024 comparative study)</p>
+                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Selection-weighted mean (simplified, Copas-style)</h3>
+                    <p class="card__subtitle" id="copasSimplifiedNote">Simplified: not the Copas selection model. Studies are reweighted by a selection probability over a grid of two parameters, picking the pair with the smallest weighted Q; no selection likelihood is fitted. For the published method see the <a href="../copas/index.html">Copas selection model page</a>.</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run Copas</button>
+                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run simplified adjustment</button>
                     <div id="copasResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
                   </div>
                 </div>
@@ -2673,7 +2672,8 @@ function updateCodePanel() {
   // rounded to 4 decimals.
   const R_METHODS = ['REML', 'DL', 'PM', 'ML', 'HS', 'SJ', 'HE', 'EB'];
   const tr = r.tau2Result || {};
-  let rMethod = R_METHODS.includes(AppState.settings.tau2Method) ? AppState.settings.tau2Method : 'REML';
+  const runMethod = tr.method || AppState.settings.tau2Method;   // the estimator of this run, not of the menu
+  let rMethod = R_METHODS.includes(runMethod) ? runMethod : 'REML';
   let methodNote = '';
   if (tr.fallback === 'DL') {
     rMethod = 'DL';
@@ -3093,7 +3093,8 @@ window.runLeaveOneOutCorrected = function() {
   const names = studies.map(s => s.name);
   const k = yi.length;
   try {
-    const tau2 = r.tau2 ?? estimateTau2_DL(yi, vi).tau2;
+    const method = r.tau2Result?.method || AppState.settings.tau2Method;
+    const tau2 = r.tau2 ?? estimateTau2(yi, vi, method).tau2;
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     const fullTheta = wi.reduce((a, w, i) => a + w * yi[i], 0) / sumW;
@@ -3102,7 +3103,7 @@ window.runLeaveOneOutCorrected = function() {
     for (let i = 0; i < k; i++) {
       const yiLoo = yi.filter((_, j) => j !== i);
       const viLoo = vi.filter((_, j) => j !== i);
-      const tau2Loo = estimateTau2_DL(yiLoo, viLoo).tau2;
+      const tau2Loo = estimateTau2(yiLoo, viLoo, method).tau2;
       const wiLoo = viLoo.map(v => 1 / (v + tau2Loo));
       const sumWLoo = wiLoo.reduce((a, b) => a + b, 0);
       const thetaLoo = wiLoo.reduce((a, w, j) => a + w * yiLoo[j], 0) / sumWLoo;

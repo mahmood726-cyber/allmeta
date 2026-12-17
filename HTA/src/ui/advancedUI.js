@@ -189,6 +189,16 @@ class AdvancedFeaturesUI {
             advPbBtn.addEventListener('click', () => this.runAdvancedPubBias());
         }
 
+        // Notes for the methods that are simplified versions of a published method
+        [['pb-method', 'pb-method-note', 'pb:'], ['mr-method', 'mr-method-note', 'mr:'], ['threshold-context', 'threshold-method-note', 'threshold:']]
+            .forEach(([selectId, noteId, prefix]) => {
+                const select = document.getElementById(selectId);
+                if (!select) return;
+                const refresh = () => this.showMethodNote(noteId, prefix + select.value);
+                select.addEventListener('change', refresh);
+                refresh();
+            });
+
         // Fabrication Detection
         const fabBtn = document.getElementById('btn-run-fabrication');
         if (fabBtn) {
@@ -663,7 +673,9 @@ class AdvancedFeaturesUI {
             const desModel = this.convertToDesModel(this.app.project);
 
             const results = await this.desEngine.run(desModel, null, {
-                discountRate: this.app.project.settings?.discount_rate_costs || 0.035,
+                // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
+                discountRate: this.app.project.settings?.discount_rate_costs ?? 0.035,
+                discountRateQalys: this.app.project.settings?.discount_rate_qalys ?? this.app.project.settings?.discount_rate_costs ?? 0.035,
                 onProgress: (progress) => {
                     const pct = Math.round(progress.percent);
                     if (progressBar) progressBar.style.width = `${pct}%`;
@@ -706,6 +718,11 @@ class AdvancedFeaturesUI {
                 costValue = costExpr;
             } else if (typeof costExpr === 'string' && params[costExpr] !== undefined) {
                 costValue = params[costExpr];
+            } else if (typeof costExpr === 'string' && costExpr.trim() !== '') {
+                // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
+                const evaluated = this.evaluateExpression(costExpr, params);
+                if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${costExpr}" is not a number`);
+                costValue = evaluated;
             }
 
             let utilValue = 0;
@@ -713,6 +730,11 @@ class AdvancedFeaturesUI {
                 utilValue = utilExpr;
             } else if (typeof utilExpr === 'string' && params[utilExpr] !== undefined) {
                 utilValue = params[utilExpr];
+            } else if (typeof utilExpr === 'string' && utilExpr.trim() !== '') {
+                // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
+                const evaluated = this.evaluateExpression(utilExpr, params);
+                if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${utilExpr}" is not a number`);
+                utilValue = evaluated;
             }
 
             states[id] = {
@@ -723,46 +745,55 @@ class AdvancedFeaturesUI {
             };
         }
 
-        // Convert transitions to events
+        // Convert transitions to events.
+        //
+        // Per-cycle probabilities become exponential clocks. For a state with exits p_1..p_m per cycle
+        // of length L (years) and P = p_1 + ... + p_m, the clocks have rates
+        //     rate_j = -ln(1 - P) / L * p_j / P,
+        // so the chance of leaving within one cycle is P and exits split in the ratio of the p_j
+        // (competing risks). Converting each exit separately, as -ln(1 - p_j), made a state with two or
+        // more exits lose patients more slowly than the cohort model, and ignored the cycle length.
+        const cycleLength = Number(project.settings?.cycle_length);
+        const yearsPerCycle = Number.isFinite(cycleLength) && cycleLength > 0 ? cycleLength : 1;
+        const isComplement = (v) => typeof v === 'string' && ['c', 'complement', '#'].includes(v.trim().toLowerCase());
+        const exitsByState = {};
         for (const [id, trans] of Object.entries(project.transitions || {})) {
-            const from = trans.from;
-            const to = trans.to;
-
-            if (from === to) continue; // Skip self-loops
-
-            let prob = 0;
-            if (typeof trans.probability === 'number') {
-                prob = trans.probability;
-            } else if (typeof trans.probability === 'string') {
-                try {
-                    prob = this.evaluateExpression(trans.probability, params);
-                } catch (e) {
-                    prob = 0.1; // Default
+            if (!states[trans.from] || !states[trans.to]) continue;
+            const entry = { id, to: trans.to, prob: null, complement: false };
+            if (isComplement(trans.probability)) {
+                entry.complement = true;
+            } else {
+                // A probability that cannot be evaluated stops the run (it used to be replaced by 0.1).
+                entry.prob = this.evaluateExpression(trans.probability, params);
+                if (!Number.isFinite(entry.prob) || entry.prob < 0 || entry.prob > 1) {
+                    throw new Error(`Transition ${id}: probability ${entry.prob} is not between 0 and 1`);
                 }
             }
-
-            if (prob > 0 && prob < 1) {
-                const eventName = `${from}_to_${to}`;
-                const rate = -Math.log(1 - prob); // Convert probability to rate
-
-                events[eventName] = {
-                    cost: 0
-                };
-
-                // Add to state's scheduled events
-                if (states[from] && !states[from].terminal) {
-                    states[from].scheduledEvents.push({
-                        event: eventName,
-                        distribution: 'exponential',
-                        parameters: { rate: rate }
-                    });
-                }
-
-                transitions.push({
-                    trigger: eventName,
-                    from: from,
-                    to: to
+            (exitsByState[trans.from] || (exitsByState[trans.from] = [])).push(entry);
+        }
+        for (const [from, list] of Object.entries(exitsByState)) {
+            if (states[from].terminal) continue;
+            const explicit = list.filter(e => !e.complement).reduce((sum, e) => sum + e.prob, 0);
+            if (explicit > 1 + 1e-9) {
+                throw new Error(`State ${from}: transition probabilities sum to ${explicit}, above 1`);
+            }
+            for (const e of list) if (e.complement) e.prob = Math.max(0, 1 - explicit);
+            const exits = list.filter(e => e.to !== from && e.prob > 0);   // staying is not an event
+            const leave = exits.reduce((sum, e) => sum + e.prob, 0);
+            if (exits.length === 0) continue;
+            if (leave >= 1 - 1e-12) {
+                throw new Error(`State ${from} is left with probability 1 in every cycle; an exponential clock cannot represent that`);
+            }
+            const totalRate = -Math.log1p(-leave) / yearsPerCycle;
+            for (const e of exits) {
+                const eventName = `${from}_to_${e.to}`;
+                events[eventName] = { cost: 0 };
+                states[from].scheduledEvents.push({
+                    event: eventName,
+                    distribution: 'exponential',
+                    parameters: { rate: totalRate * e.prob / leave }
                 });
+                transitions.push({ trigger: eventName, from: from, to: e.to });
             }
         }
 
@@ -877,7 +908,7 @@ class AdvancedFeaturesUI {
         document.getElementById('calibration-progress').style.display = 'block';
 
         try {
-            this.calibrationEngine.onProgress = (iteration, maxIter, currentFit) => {
+            this.calibrationEngine.progressCallback = (iteration, maxIter, currentFit) => {
                 const pct = Math.round((iteration / maxIter) * 100);
                 const bar = document.getElementById('calibration-progress-bar');
                 const text = document.getElementById('calibration-progress-text');
@@ -885,10 +916,11 @@ class AdvancedFeaturesUI {
                 if (text) text.textContent = `${pct}% (fit: ${currentFit?.toFixed(4) || '-'})`;
             };
 
+            const inputs = this.toEngineCalibrationInputs(calibParams, targets);
             const results = await this.calibrationEngine.calibrate(
                 this.app.project,
-                calibParams,
-                targets,
+                inputs.params,
+                inputs.targets,
                 { method, maxIterations: maxIter }
             );
 
@@ -902,6 +934,44 @@ class AdvancedFeaturesUI {
             document.getElementById('calibration-progress').style.display = 'none';
             this.app.showToast(`Error: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * Translate the panel's rows into what CalibrationEngine.calibrate reads.
+     * The panel has no state or standard-error column, so:
+     *  - "State Proportion" takes the state from the target name (a state id or label);
+     *  - "Survival" is overall survival (1 - proportion dead) unless the name is a state;
+     *  - time is in years and is converted to a whole number of cycles;
+     *  - the standard error is the engine default, 10% of the observed value.
+     */
+    toEngineCalibrationInputs(calibParams, targets) {
+        const project = this.app.project;
+        const cycleLength = project.settings?.cycle_length || 1;
+        const states = project.states || {};
+        const findState = (name) => {
+            const key = String(name).trim().toLowerCase();
+            return Object.keys(states).find(id =>
+                id.toLowerCase() === key || String(states[id]?.label ?? '').toLowerCase() === key);
+        };
+        const params = calibParams.map(p => ({ id: String(p.name).trim(), lower: p.bounds[0], upper: p.bounds[1] }));
+        const engineTargets = targets.map(t => {
+            if (!Number.isFinite(t.time)) {
+                throw new Error(`Target "${t.name}": enter a time`);
+            }
+            const target = { id: t.name, observed: t.observed, weight: t.weight, time: Math.round(t.time / cycleLength) };
+            const state = findState(t.name);
+            if (t.type === 'state_proportion') {
+                if (!state) {
+                    throw new Error(`Target "${t.name}": name a model state (${Object.keys(states).join(', ')})`);
+                }
+                return { ...target, type: 'prevalence', state };
+            }
+            if (t.type === 'survival') {
+                return state ? { ...target, type: 'survival', state } : { ...target, type: 'cumulative_survival' };
+            }
+            return { ...target, type: t.type };
+        });
+        return { params, targets: engineTargets };
     }
 
     getCalibrationParameters() {
@@ -950,29 +1020,29 @@ class AdvancedFeaturesUI {
 
         // Summary
         document.getElementById('calib-converged').textContent = results.converged ? 'Yes' : 'No';
-        document.getElementById('calib-iterations').textContent = results.iterations;
+        document.getElementById('calib-iterations').textContent = results.iterations ?? results.samples ?? results.totalEvaluations ?? '-';
         document.getElementById('calib-log-likelihood').textContent = results.logLikelihood?.toFixed(4) || '-';
 
         // Goodness of fit
         const gof = results.goodnessOfFit;
         if (gof) {
-            document.getElementById('calib-r2').textContent = gof.r2?.toFixed(4) || '-';
-            document.getElementById('calib-rmse').textContent = gof.rmse?.toFixed(4) || '-';
-            document.getElementById('calib-aic').textContent = gof.aic?.toFixed(2) || '-';
-            document.getElementById('calib-bic').textContent = gof.bic?.toFixed(2) || '-';
+            document.getElementById('calib-r2').textContent = (gof.rSquared ?? gof.r2)?.toFixed(4) || '-';
+            { const el = document.getElementById('calib-rmse'); if (el) el.textContent = gof.rmse?.toFixed(4) || '-'; }
+            { const el = document.getElementById('calib-aic'); if (el) el.textContent = gof.aic?.toFixed(2) || '-'; }
+            { const el = document.getElementById('calib-bic'); if (el) el.textContent = gof.bic?.toFixed(2) || '-'; }
         }
 
         // Calibrated parameters
         const paramBody = document.getElementById('calib-param-results-body');
         let paramHtml = '';
-        for (const [name, value] of Object.entries(results.calibratedParameters || {})) {
+        for (const [name, value] of Object.entries(results.parameters || results.calibratedParameters || {})) {
             const original = this.app.project.parameters[name]?.value || '-';
             paramHtml += `
                 <tr>
                     <td>${name}</td>
                     <td>${original}</td>
                     <td><strong>${value.toFixed(6)}</strong></td>
-                    <td>${results.uncertainty?.[name]?.se?.toFixed(6) || '-'}</td>
+                    <td>${(results.posteriorSDs?.[name] ?? results.uncertainty?.[name]?.se)?.toFixed(6) || '-'}</td>
                 </tr>
             `;
         }
@@ -986,7 +1056,7 @@ class AdvancedFeaturesUI {
             const pctDiff = (diff / target.observed * 100).toFixed(1);
             targetHtml += `
                 <tr>
-                    <td>${target.name}</td>
+                    <td>${target.name ?? target.id}</td>
                     <td>${target.observed.toFixed(4)}</td>
                     <td>${target.predicted.toFixed(4)}</td>
                     <td class="${Math.abs(diff) < 0.01 ? 'good-fit' : 'poor-fit'}">${pctDiff}%</td>
@@ -1793,6 +1863,9 @@ class AdvancedFeaturesUI {
                 return;
             }
 
+            this.showPanel('cnma-results', false);
+            this.showPanel('cnma-prediction', false);
+
             const byStudy = {};
             nmaData.forEach(row => {
                 const key = row.study || 'Study';
@@ -1800,41 +1873,55 @@ class AdvancedFeaturesUI {
                 byStudy[key].push(row);
             });
 
+            // Offer every component label as the inactive arm (placebo / no treatment), keeping the choice made
+            const refSelect = document.getElementById('cnma-reference');
+            const labels = [...new Set(nmaData.flatMap(row => this.parseComponentLabel(row.treatment)))].sort();
+            let inactive = [];
+            if (refSelect) {
+                const chosen = refSelect.value;
+                refSelect.innerHTML = '';
+                const none = document.createElement('option');
+                none.value = 'none';
+                none.textContent = 'None (every label is a component)';
+                refSelect.appendChild(none);
+                labels.forEach(label => {
+                    const option = document.createElement('option');
+                    option.value = label;
+                    option.textContent = label;
+                    refSelect.appendChild(option);
+                });
+                refSelect.value = labels.includes(chosen) ? chosen : 'none';
+                if (refSelect.value !== 'none') inactive = [refSelect.value];
+            }
+
+            // The contrasts of a study with three or more arms are correlated; this model treats every
+            // contrast as independent, so such studies are refused rather than analysed wrongly.
+            const multiArm = Object.keys(byStudy).filter(key => byStudy[key].length > 2);
+            if (multiArm.length > 0) {
+                throw new Error(`studies with more than two arms are not supported here (${multiArm.slice(0, 5).join(', ')}). No result is shown.`);
+            }
+
             let cnmaData = [];
             Object.values(byStudy).forEach(arms => {
                 if (arms.length < 2) return;
                 const base = arms[0];
-                for (let i = 1; i < arms.length; i++) {
-                    const comp = arms[i];
-                    cnmaData.push({
-                        yi: comp.effect - base.effect,
-                        vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
-                        treat1Components: this.parseComponentLabel(base.treatment),
-                        treat2Components: this.parseComponentLabel(comp.treatment)
-                    });
-                }
+                const comp = arms[1];
+                cnmaData.push({
+                    yi: comp.effect - base.effect,
+                    vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
+                    treat1Components: this.parseComponentLabel(base.treatment),
+                    treat2Components: this.parseComponentLabel(comp.treatment)
+                });
             });
 
-            if (cnmaData.length === 0 && nmaData.length >= 2) {
-                const base = nmaData[0];
-                for (let i = 1; i < nmaData.length; i++) {
-                    const comp = nmaData[i];
-                    cnmaData.push({
-                        yi: comp.effect - base.effect,
-                        vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
-                        treat1Components: this.parseComponentLabel(base.treatment),
-                        treat2Components: this.parseComponentLabel(comp.treatment)
-                    });
-                }
-            }
-
+            // Arms are never compared across studies: a study contributes only if it has two arms.
             if (cnmaData.length === 0) {
                 this.app.showToast('Need at least one study with two treatment arms for Component NMA', 'warning');
                 return;
             }
 
             const model = document.getElementById('cnma-model')?.value || 'additive';
-            const results = engine.componentNMA(cnmaData, { model });
+            const results = engine.componentNMA(cnmaData, { model, inactive });
             this.cnmaLatest = results;
             this.showPanel('cnma-results', true);
 
@@ -2045,6 +2132,7 @@ class AdvancedFeaturesUI {
             } else {
                 results = engine.bivariate(data);
             }
+            this.showMethodNote('dta-method-note', model === 'bivariate' && data.length < 4 ? 'dta:bivariate-small' : null);
 
             if (model === 'network-dta') {
                 const top = (results.rankings || [])[0];
@@ -2102,6 +2190,7 @@ class AdvancedFeaturesUI {
 
             const data = maData.map(study => ({ effect: study.yi, se: study.sei }));
             const method = document.getElementById('pb-method')?.value || 'copas';
+            this.showMethodNote('pb-method-note', `pb:${method}`);
             const cutoffsRaw = String(document.getElementById('pb-cutoffs')?.value || '0.05,0.10');
             const cutoffs = cutoffsRaw.split(',').map(v => this.parseNumber(v.trim(), NaN)).filter(Number.isFinite);
 
@@ -2120,9 +2209,9 @@ class AdvancedFeaturesUI {
                 chartValues = (results.modelWeights || []).map(weight => weight.weight);
                 chartLabel = 'Posterior Model Weight';
                 details = `
-                    <p><strong>P(H1):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
-                    <p><strong>P(Publication Bias):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
-                    <p><strong>BF(effect):</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
+                    <p><strong>Model weight for an effect (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
+                    <p><strong>Model weight for publication bias (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
+                    <p><strong>Weight ratio, effect vs none:</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
                 `;
             } else if (method === 'andrews-kasy') {
                 results = engine.andrewsKasy(data, { cutoffs: cutoffs.length > 0 ? cutoffs : [0.05, 0.10] });
@@ -2132,7 +2221,7 @@ class AdvancedFeaturesUI {
                 chartLabel = 'Relative Publication Weight';
                 details = `
                     <p><strong>Adjusted SE:</strong> ${this.formatNum(results.adjustedSE, 4)}</p>
-                    <p><strong>Robust CI:</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
+                    <p><strong>Widened interval (1.5 times the usual width):</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
                 `;
             } else if (method === 'mathur-vanderweele') {
                 results = engine.mathurVanderWeele(data);
@@ -2215,7 +2304,7 @@ class AdvancedFeaturesUI {
 
             const grim = runGrim ? engine.grim(data, { decimals }) : null;
             const grimmer = runGrimmer ? engine.grimmer(data, { decimals }) : null;
-            const sprite = runSprite ? engine.sprite(data) : null;
+            const sprite = runSprite ? engine.sprite(data, { decimals }) : null;
             const statcheck = runStatcheck ? engine.statcheck(data) : null;
 
             const byStudy = {};
@@ -2332,7 +2421,7 @@ class AdvancedFeaturesUI {
                 const result = engine.mrPresso(data, { nDistributions: 500 });
                 slope = result.correctedEstimate?.estimate || 0;
                 outputRows.push({
-                    method: 'MR-PRESSO (corrected)',
+                    method: this.methodLabel('mr:mr-presso', 'Outlier-removed IVW (simplified, MR-PRESSO-style)'),
                     estimate: result.correctedEstimate?.estimate,
                     ci: result.correctedEstimate?.ci95,
                     pValue: result.correctedEstimate?.pValue
@@ -2548,7 +2637,8 @@ class AdvancedFeaturesUI {
                         </tr>
                     `;
                 }).join('');
-                this.app.showToast('NMA threshold analysis completed', 'success');
+                this.showMethodNote('threshold-method-note', 'threshold:nma');
+                this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
             }
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
@@ -2611,6 +2701,22 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`Federated MA failed: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * Show (or clear) the note that says what a simplified method computes.
+     * Wording lives in src/ui/methodLabels.js.
+     */
+    showMethodNote(noteId, key) {
+        const labels = typeof HTAMethodLabels !== 'undefined' ? HTAMethodLabels : null;
+        const el = document.getElementById(noteId);
+        if (!labels || !el) return false;
+        return labels.render(el, key);
+    }
+
+    methodLabel(key, fallback) {
+        const entry = typeof HTAMethodLabels !== 'undefined' ? HTAMethodLabels.get(key) : null;
+        return entry ? (entry.rowLabel || entry.label) : fallback;
     }
 
     showUnavailableMethod(methodName) {
