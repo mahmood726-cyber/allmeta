@@ -39,6 +39,7 @@ const scale = (text, f) => text.split('\n').map(l => { const p = l.split(', '); 
 const CASES = [
   { id: 'default', text: DEFAULT, alpha: '0.5' },
   { id: 'bcg-hero', hero: 'bcg', alpha: '0.5' },
+  { id: 'ppv23-hero', hero: 'ppv23_ipd', alpha: '0.5' },   // real mixed-design data (jarbes::ppvipd)
   { id: 'heterogeneous', text: HETERO, alpha: '0.5' },
   { id: 'heterogeneous-alpha-0.25', text: HETERO, alpha: '0.25' },
   { id: 'heterogeneous-alpha-0.999', text: HETERO, alpha: '0.999' },

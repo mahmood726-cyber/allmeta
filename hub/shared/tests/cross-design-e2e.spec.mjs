@@ -214,7 +214,7 @@ async function forestGeometry(page) {
 
 test('forest plot: every label, diamond and number is inside the drawing and nothing overlaps (was: pooled rows below the bottom edge, labels cut off)', async ({ page }) => {
   await open(page);
-  for (const id of ['default', 'bcg-hero', 'long-labels', 'one-rct-one-obs', 'large-units', 'tiny-units', 'positive-effects-away-from-zero', 'no-rct-alpha-0', 'identical-effects']) {
+  for (const id of ['default', 'bcg-hero', 'ppv23-hero', 'long-labels', 'one-rct-one-obs', 'large-units', 'tiny-units', 'positive-effects-away-from-zero', 'no-rct-alpha-0', 'identical-effects']) {
     await enter(page, CASE[id].text, CASE[id].alpha);
     const g = await forestGeometry(page);
     expect(g.out, id + ': outside the drawing').toEqual([]);
@@ -287,6 +287,25 @@ test('the benchmark picker and typing both refresh the table (was: old results s
   await page.keyboard.press('Shift+Home'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
   await expect.poll(async () => (await page.evaluate(() => window.__almLastCrossDesign())).rows.length).toBe(12);
   await expect(page.locator('#results tbody tr').first()).toContainText('1 obs');
+});
+
+test('real mixed-design benchmark (PPV23, Falkenhorst 2017 via jarbes::ppvipd): 3 RCTs + 8 observational studies, every row equals R', async ({ page }) => {
+  await open(page);
+  await page.locator('#alm-hero-mount select').selectOption('ppv23_ipd');
+  const r = CASE['ppv23-hero'].r;
+  const last = await page.evaluate(() => window.__almLastCrossDesign());
+  expect(last.rows.filter(x => x.design === 'rct').length).toBe(3);
+  expect(last.rows.filter(x => x.design === 'obs').length).toBe(8);
+  // the studies loaded are the published values: variance = SE squared, to 8 significant figures
+  const ds = await page.evaluate(() => window.AlmDatasets.get('ppv23_ipd').effect_se);
+  for (const d of ds) expect(Math.abs(d.vi - d.se * d.se)).toBeLessThan(5e-8 * d.vi + 1e-12);
+  const rows = await table(page);
+  shownEquals(rows[0][1], r.naive_mu, 'PPV23 naive');
+  shownEquals(rows[1][1], r.power_mu, 'PPV23 power prior');
+  shownEquals(rows[2][1], r.design_mu, 'PPV23 design-bias (the RCT pool)');
+  shownEquals(rows[2][6], r.design_delta_obs, 'PPV23 delta_obs');
+  await expect(page.locator('#results tbody tr').first()).toContainText('3 rct');
+  await expect(page.locator('#results tbody tr').first()).toContainText('8 obs');
 });
 
 test('keyboard: Tab from the studies to alpha to Run; Enter runs', async ({ page }) => {

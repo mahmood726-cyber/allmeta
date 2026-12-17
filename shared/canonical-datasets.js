@@ -170,11 +170,37 @@
     ],
   };
 
+  // PPV23 (23-valent pneumococcal polysaccharide vaccine) against invasive pneumococcal disease in older adults:
+  // 3 randomised trials, 5 cohort studies and 3 case-control studies. A real mixed-design evidence base for the
+  // cross-design page. yi = log relative effect (risk ratio or odds ratio as published per study), se = its standard
+  // error, vi = se^2 (8 significant figures). Values as in the R package jarbes (data set ppvipd, CRAN 2.5.0; Verde),
+  // which took them from Falkenhorst et al. 2017. Cohort and case-control studies are tagged "obs".
+  var PPV23_IPD = {
+    name: "PPV23 vaccine and invasive pneumococcal disease (Falkenhorst 2017)",
+    description: "3 RCTs, 5 cohort and 3 case-control studies; log relative effect of vaccination on invasive pneumococcal disease",
+    citation: "Falkenhorst et al. 2017 (PLoS ONE 12(1):e0169368, doi:10.1371/journal.pone.0169368); study-level values from R package jarbes 2.5.0, data set ppvipd (Verde and Curcio 2017, technical report)",
+    measure: "RR",
+    effect_se: [
+      { label: "Honkanen 1999 (RCT)", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: "rct" },
+      { label: "Maruyama 2010 (RCT)", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: "rct" },
+      { label: "Ortqvist 1998 (RCT)", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: "rct" },
+      { label: "Hechter 2012 (cohort)", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: "obs" },
+      { label: "Jackson 2003 (cohort)", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: "obs" },
+      { label: "Ochoa-Gondar 2014 (cohort)", yi: -0.9676, se: 0.7584, vi: 0.57517056, design: "obs" },
+      { label: "Tsai 2015 (cohort)", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: "obs" },
+      { label: "Vila-Corcoles 2006 (cohort)", yi: -0.5108, se: 0.5161, vi: 0.26635921, design: "obs" },
+      { label: "Dominguez 2005 (case-control)", yi: -1.1882, se: 0.2687, vi: 0.07219969, design: "obs" },
+      { label: "Leventer-Roberts 2015 (case-control)", yi: -0.5463, se: 0.1712, vi: 0.02930944, design: "obs" },
+      { label: "Vila-Corcoles 2009 (case-control)", yi: -1.085, se: 0.3416, vi: 0.11669056, design: "obs" },
+    ],
+  };
+
   // ----- Index --------------------------------------------------------------
 
   var DATASETS = {
     eltrombopag:        STIJNEN_ELTROMBOPAG,
     bcg:                BCG_VACCINE,
+    ppv23_ipd:          PPV23_IPD,
     smoking:            HASSELBLAD_SMOKING,
     thrombolytics:      THROMBOLYTICS,
     sequential_demo:    SEQUENTIAL_DEMO,
