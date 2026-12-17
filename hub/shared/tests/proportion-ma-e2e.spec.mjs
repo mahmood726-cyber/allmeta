@@ -339,9 +339,42 @@ test('Undo after Run analysis goes back to the previous run in one press', async
   await expect(page.locator('#src')).toHaveValue(PRITZ);
   await expect(page.locator('#tau-est')).toHaveValue('REML');
   await expect(page.locator('#res-body tr')).toHaveCount(15);
+  // The estimator change re-ran the analysis, so it is a step of its own: PRITZ with the default estimator.
+  await page.locator('#alm-undo-mount button[data-action=undo]').click();
+  await expect(page.locator('#src')).toHaveValue(PRITZ);
+  await expect(page.locator('#tau-est')).toHaveValue('PM');
   await page.locator('#alm-undo-mount button[data-action=undo]').click();
   await expect(page.locator('#src')).toHaveValue(example);
   await expect(page.locator('#res-body tr')).toHaveCount(8);
+});
+
+test('Undo after changing an option takes back that option, not the data entered before it', async ({ page }) => {
+  // Changing the transformation or the estimator re-runs the analysis without an Undo point of its own, so the
+  // next Undo skipped it and put back the run before the data was entered: the typed studies were replaced by
+  // the built-in example, with no way to get them back.
+  await open(page);
+  const example = await page.locator('#src').inputValue();
+  const mine = '5, 40, A\n19, 55, B\n7, 30, C';
+  await enter(page, mine);
+  const logitRow = await pooledRow(page).innerText();
+  await page.locator('#trans').selectOption('ft');
+  await expect(pooledRow(page)).not.toHaveText(logitRow);
+  await page.locator('#alm-undo-mount button[data-action=undo]').click();
+  await expect(page.locator('#src')).toHaveValue(mine);
+  await expect(page.locator('#trans')).toHaveValue('logit');
+  expect(await pooledRow(page).innerText()).toBe(logitRow);
+  // Same for the estimator, and with an edit that was typed but not yet run when the option changed.
+  await page.locator('#src').fill(mine + '\n2, 25, D');
+  await page.locator('#tau-est').selectOption('DL');
+  await expect(page.locator('#res-body tr')).toHaveCount(5);
+  await page.locator('#alm-undo-mount button[data-action=undo]').click();
+  await expect(page.locator('#src')).toHaveValue(mine);
+  await expect(page.locator('#tau-est')).toHaveValue('PM');
+  await expect(page.locator('#res-body tr')).toHaveCount(4);
+  // Choosing the option already selected is not a step.
+  await page.locator('#alm-undo-mount button[data-action=undo]').click();
+  await expect(page.locator('#src')).toHaveValue(example);
+  await expect(page.locator('#alm-undo-mount button[data-action=undo]')).toBeDisabled();
 });
 
 test('Clear all empties the data after confirmation and can itself be undone', async ({ page }) => {
