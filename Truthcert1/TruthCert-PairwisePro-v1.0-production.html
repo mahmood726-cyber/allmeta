@@ -2472,15 +2472,17 @@ function cumulativeByYear(yi, vi, years, names) {
     const subset = indices.slice(0, i + 1).map(d => d.idx);
     const yiSub = subset.map(j => yi[j]);
     const viSub = subset.map(j => vi[j]);
-    const tau2 = estimateTau2_DL(yiSub, viSub).tau2;
+    // one study: tau2 = 0 and the "pooled" value is that study (estimateTau2_DL gives NaN for one study,
+    // so the first point of the plot was missing)
+    const tau2 = yiSub.length < 2 ? 0 : estimateTau2_DL(yiSub, viSub).tau2;
     const pooled = calculatePooledEstimate(yiSub, viSub, tau2);
     results.push({
       k: i + 1,
       label: `+${indices[i].name} (${indices[i].year})`,
       theta: pooled.theta,
       se: pooled.se,
-      ci_lower: pooled.theta - 1.96 * pooled.se,
-      ci_upper: pooled.theta + 1.96 * pooled.se
+      ci_lower: pooled.ci_lower,
+      ci_upper: pooled.ci_upper
     });
   }
   return results;
@@ -2494,15 +2496,17 @@ function cumulativeByPrecision(yi, vi, names) {
     const subset = indices.slice(0, i + 1).map(d => d.idx);
     const yiSub = subset.map(j => yi[j]);
     const viSub = subset.map(j => vi[j]);
-    const tau2 = estimateTau2_DL(yiSub, viSub).tau2;
+    // one study: tau2 = 0 and the "pooled" value is that study (estimateTau2_DL gives NaN for one study,
+    // so the first point of the plot was missing)
+    const tau2 = yiSub.length < 2 ? 0 : estimateTau2_DL(yiSub, viSub).tau2;
     const pooled = calculatePooledEstimate(yiSub, viSub, tau2);
     results.push({
       k: i + 1,
       label: `+${indices[i].name}`,
       theta: pooled.theta,
       se: pooled.se,
-      ci_lower: pooled.theta - 1.96 * pooled.se,
-      ci_upper: pooled.theta + 1.96 * pooled.se
+      ci_lower: pooled.ci_lower,
+      ci_upper: pooled.ci_upper
     });
   }
   return results;
