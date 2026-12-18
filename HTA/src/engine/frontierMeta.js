@@ -8,14 +8,31 @@ if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require =
 if (typeof globalThis !== 'undefined' && !globalThis.AlmDTABivariate && typeof require === 'function') {
     try { globalThis.AlmDTABivariate = require('../../../shared/dta-bivariate.js'); } catch (e) { /* older bundle */ }
 }
+// Publication-bias sensitivity analysis of Mathur & VanderWeele (shared/pubbias-sensitivity.js, which reproduces
+// PublicationBias::pubbias_meta and pubbias_svalue) and the threshold analysis of Phillippo et al.
+// (nmaThreshold.js, which reproduces nmathresh::nma_thresh): index.html loads them; under Node they are required here.
+if (typeof globalThis !== 'undefined' && typeof require === 'function') {
+    if (!globalThis.AlmMaCore) { try { globalThis.AlmMaCore = require('../../../shared/ma-core.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmPubBiasSens) { try { globalThis.AlmPubBiasSens = require('../../../shared/pubbias-sensitivity.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmNmaThresh) { try { globalThis.AlmNmaThresh = require('./nmaThreshold.js'); } catch (e) { /* older bundle */ } }
+}
 
+// Copas selection model (shared/copas-core.js, a port of metasens::copas) and the
+// Andrews-Kasy publication-probability model (shared/andrews-kasy.js): index.html loads
+// both; under Node they are required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmCopasCore && typeof require === 'function') {
+    try { globalThis.AlmCopasCore = require('../../../shared/copas-core.js'); } catch (e) { /* older bundle */ }
+}
+if (typeof globalThis !== 'undefined' && !globalThis.AlmAndrewsKasy && typeof require === 'function') {
+    try { globalThis.AlmAndrewsKasy = require('../../../shared/andrews-kasy.js'); } catch (e) { /* older bundle */ }
+}
 /**
  * HTA Artifact Standard v0.5 - Frontier Edition
  *
  * Methods not available in any single platform:
  * - IPD Meta-Analysis (one-stage, two-stage, IPD-NMA)
  * - DTA Meta-Analysis (bivariate, HSROC, network DTA)
- * - Advanced Publication Bias (Copas, RoBMA, Andrews-Kasy)
+ * - Publication bias (Copas and Andrews-Kasy as published; simplified RoBMA-style and E-value)
  * - Data Fabrication Detection (GRIM, SPRITE, GRIMMER)
  * - ML-Assisted Screening and Extraction
  * - Mendelian Randomization Meta-Analysis
@@ -1096,7 +1113,7 @@ class DTAMetaAnalysis {
 
 // ============================================================================
 // ADVANCED PUBLICATION BIAS METHODS
-// Copas, RoBMA, Andrews-Kasy
+// Copas and Andrews-Kasy (as published), RoBMA-style weights and E-value (simplified)
 // ============================================================================
 
 class AdvancedPublicationBias {
@@ -1105,68 +1122,88 @@ class AdvancedPublicationBias {
     }
 
     /**
-     * Copas Selection Model
-     * Reference: Copas & Shi (2000)
-     * Models selection probability as function of SE and effect
+     * Copas selection model (Copas & Shi 2000), as metasens::copas().
+     *
+     * The whole of metasens::copas() is run by shared/copas-core.js, the engine
+     * behind the Copas page: the grid of selection parameters (gamma0, gamma1),
+     * the profile maximum-likelihood fits on it, the orthogonal line, the
+     * estimate at each point of that line with its test for residual selection
+     * bias, and metasens's rule for the adjusted estimate (the first point down
+     * the line whose residual-selection-bias p-value is above `signRsb`).
+     * The random-effects start is REML, metagen()'s default.
+     *
+     * options: { nGrid = 20, signRsb = 0.1, level = 0.95 }
+     * A refusal returns { refused, message } and no estimate.
      */
     copasModel(data, options = {}) {
-        const {
-            gamma0Range = [-2, 2],   // Intercept range
-            gamma1Range = [0, 2],    // Slope range
-            nGrid = 20,
-            rho = null              // Correlation between effect and selection (null = estimate)
-        } = options;
+        const core = typeof globalThis !== 'undefined' ? globalThis.AlmCopasCore : null;
+        if (!core) throw new Error('Copas engine (shared/copas-core.js) is not loaded.');
+        const { nGrid = 20, signRsb = 0.1, level = 0.95 } = options;
 
         const effects = data.map(d => d.effect);
         const ses = data.map(d => d.se);
         const n = effects.length;
-
-        // Grid search over gamma0 and gamma1
-        const results = [];
-
-        for (let g0 = gamma0Range[0]; g0 <= gamma0Range[1]; g0 += (gamma0Range[1] - gamma0Range[0]) / nGrid) {
-            for (let g1 = gamma1Range[0]; g1 <= gamma1Range[1]; g1 += (gamma1Range[1] - gamma1Range[0]) / nGrid) {
-                // Selection probability: Phi(gamma0 + gamma1/SE)
-                const selectionProbs = ses.map(se =>
-                    this._normalCDF(g0 + g1 / se)
-                );
-
-                // Weighted random-effects model accounting for selection
-                const weights = selectionProbs.map((p, i) => p / (ses[i] * ses[i]));
-                const sumW = weights.reduce((a, b) => a + b, 0);
-                const muAdj = effects.reduce((sum, yi, i) => sum + weights[i] * yi, 0) / sumW;
-
-                // Likelihood
-                const logLik = this._copasLogLikelihood(effects, ses, muAdj, g0, g1);
-
-                results.push({ gamma0: g0, gamma1: g1, mu: muAdj, logLik, selectionProbs });
+        for (let i = 0; i < n; i++) {
+            if (!Number.isFinite(effects[i]) || !Number.isFinite(ses[i]) || !(ses[i] > 0)) {
+                return this._copasRefusal('input', `Study ${i + 1} needs a finite effect and a standard error above 0.`, n);
             }
         }
+        if (n < 3) return this._copasRefusal('k<3', 'The Copas model needs at least 3 studies.', n);
 
-        // Find optimal parameters
-        const optimal = results.reduce((best, r) => r.logLik > best.logLik ? r : best);
+        const start = core.metaforREML(effects, ses);
+        const fit = core.copas({
+            TE: effects, seTE: ses,
+            TE_random: start.TE_random, seTE_random: start.seTE_random, tau: start.tau,
+            ngrid: nGrid, sign_rsb: signRsb, level_ma: level
+        });
+        if (!fit || fit.refused) {
+            const reasons = {
+                'k<3': 'The Copas model needs at least 3 studies.',
+                'seTE.min==seTE.max': 'All standard errors are equal, so the selection model is not identified: selection in the Copas model works through differences in precision.',
+                'seTE.near-degenerate': 'The standard errors are almost equal, so the selection model cannot be computed: selection in the Copas model works through differences in precision.',
+                'optim-error': 'The likelihood could not be maximised for these data.'
+            };
+            const code = fit ? fit.refused : 'optim-error';
+            return this._copasRefusal(code, reasons[code] || `The Copas model could not be fitted (${code}).`, n);
+        }
 
-        // Sensitivity analysis: effect estimate as function of selection severity
-        const sensitivityCurve = this._copasSensitivityCurve(effects, ses, gamma0Range, gamma1Range);
-
-        // Unadjusted estimate for comparison
-        const unadjusted = this._randomEffectsMA(effects, ses);
+        const sensitivity = fit.publprob.map((prob, i) => ({
+            publicationProbability: prob,
+            mu: fit.TE_slope[i],
+            se: fit.seTE_slope[i],
+            ci: [fit.lower_slope[i], fit.upper_slope[i]],
+            pValueResidualSelectionBias: fit.pval_rsb[i],
+            nUnpublished: fit.N_unpubl[i]
+        }));
+        const available = Number.isFinite(fit.TE_adjust);
+        const noSelectionOnly = fit.warning === 'orthogonal-line.empty';
 
         return {
             method: 'copas',
+            refused: null,
             adjustedEstimate: {
-                effect: optimal.mu,
-                gamma0: optimal.gamma0,
-                gamma1: optimal.gamma1
+                available,
+                effect: fit.TE_adjust,
+                se: fit.seTE_adjust,
+                ci: [fit.lower_adjust, fit.upper_adjust],
+                tau: fit.tau_adjust,
+                pValueResidualSelectionBias: fit.pval_rsb_adj,
+                nUnpublished: fit.N_unpubl_adj,
+                pointOnLine: fit.sel_adj
             },
             unadjustedEstimate: {
-                effect: unadjusted.mu,
-                se: unadjusted.se
+                effect: fit.TE_random,
+                se: fit.seTE_random,
+                tau: fit.tau,
+                method: 'REML'
             },
-            selectionProbabilities: optimal.selectionProbs,
-            sensitivityAnalysis: sensitivityCurve,
-            interpretation: this._interpretCopas(unadjusted.mu, optimal.mu),
-            nStudies: n
+            sensitivityAnalysis: sensitivity,
+            signRsb, level,
+            noSelectionOnly,
+            optimiserFailures: fit.optim_try_failures,
+            interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
+            nStudies: fit.k,
+            fit
         };
     }
 
@@ -1244,74 +1281,100 @@ class AdvancedPublicationBias {
     }
 
     /**
-     * Andrews-Kasy Selection Model
-     * Reference: Andrews & Kasy (2019)
-     * Identification-robust inference under publication bias
+     * Andrews-Kasy publication-probability model (Andrews & Kasy 2019), the
+     * meta-study estimator of the authors' own code (metastudies_estimation,
+     * normal model), fitted by shared/andrews-kasy.js.
+     *
+     * True effects are N(mu, tau^2); a study is published with a probability
+     * that is a step function of its z statistic. mu, tau and the relative
+     * publication probability of each cell are estimated together by maximum
+     * likelihood, with misspecification-robust (sandwich) standard errors.
+     *
+     * options:
+     *   cutoffs    two-sided p-value thresholds, default [0.05]
+     *   symmetric  true (default): publication depends on |z|;
+     *              false: on z, with cells split at 0 as in the authors' app
+     *   level      confidence level, default 0.95
+     * A refusal returns { refused: true, message } and no estimate.
      */
     andrewsKasy(data, options = {}) {
-        const {
-            cutoffs = [0.05, 0.10],
-            relativeWeights = null // null = estimate, or specify [w1, w2, ...]
-        } = options;
+        const engine = typeof globalThis !== 'undefined' ? globalThis.AlmAndrewsKasy : null;
+        if (!engine) throw new Error('Andrews-Kasy engine (shared/andrews-kasy.js) is not loaded.');
+        const { cutoffs = [0.05], symmetric = true, level = 0.95 } = options;
 
-        const effects = data.map(d => d.effect);
-        const ses = data.map(d => d.se);
-        const n = effects.length;
-
-        // Compute p-values
-        const pValues = effects.map((y, i) => 2 * AlmTail.pnormUpper(Math.abs(y / ses[i])));
-
-        // Categorize by significance
-        const categories = pValues.map(p => {
-            for (let i = 0; i < cutoffs.length; i++) {
-                if (p <= cutoffs[i]) return i;
+        const n = data.length;
+        const refuse = message => ({ method: 'andrews-kasy', refused: true, message, nStudies: n });
+        const pCut = [...new Set(cutoffs)].sort((x, y) => y - x);
+        if (pCut.length === 0) return refuse('Enter at least one p-value cutoff.');
+        for (const p of pCut) {
+            if (!Number.isFinite(p) || !(p > 0) || !(p < 1)) {
+                return refuse('Every p-value cutoff must be a number between 0 and 1 (for example 0.05).');
             }
-            return cutoffs.length;
-        });
-
-        // Estimate or use specified relative publication weights
-        let weights;
-        if (relativeWeights) {
-            weights = relativeWeights;
-        } else {
-            // Estimate weights from data (simplified EM)
-            weights = this._estimateSelectionWeights(effects, ses, pValues, cutoffs);
         }
-
-        // Adjusted estimate accounting for selection
-        const adjustedResult = this._adjustedEstimateAK(effects, ses, pValues, cutoffs, weights);
-
-        // Confidence set that is robust to publication bias
-        const robustCI = this._robustConfidenceInterval(effects, ses, pValues, cutoffs);
+        const zCut = engine.cutoffsFromP(pCut, symmetric);
+        const fit = engine.fit(data.map(d => d.effect), data.map(d => d.se), { cutoffs: zCut, symmetric, level });
+        if (fit.refused) return refuse(fit.reason);
 
         return {
             method: 'andrews-kasy',
-            adjustedEstimate: adjustedResult.mu,
-            adjustedSE: adjustedResult.se,
-            adjustedCI95: adjustedResult.ci95,
-            relativePublicationProbabilities: cutoffs.map((c, i) => ({
-                pValueCutoff: c,
-                relativeWeight: weights[i] / weights[weights.length - 1]
+            refused: false,
+            adjustedEstimate: fit.mu,
+            adjustedSE: fit.se.mu,
+            adjustedCI: fit.ci,
+            tau: fit.tau,
+            tauSE: fit.se.tau,
+            symmetric,
+            pValueCutoffs: pCut,
+            zCutoffs: zCut,
+            relativePublicationProbabilities: fit.cells.map(cell => ({
+                lower: cell.lower,
+                upper: cell.upper,
+                label: this._andrewsKasyCellLabel(cell, symmetric),
+                studies: cell.studies,
+                relativeWeight: cell.beta,
+                se: cell.se,
+                reference: cell.reference,
+                boundary: cell.boundary
             })),
-            robustConfidenceInterval: robustCI,
-            pValueDistribution: {
-                observed: this._summarizePValues(pValues),
-                expectedUnderNoBias: this._expectedPValueDist(cutoffs)
-            },
-            nStudies: n
+            unadjustedEstimate: { effect: fit.unadjusted.mu, tau: fit.unadjusted.tau, method: 'ML' },
+            selectionTest: fit.lrt,
+            logLik: fit.logLik,
+            boundary: fit.boundary,
+            otherMaxima: fit.otherMaxima,
+            unboundedDirection: fit.unboundedDirection,
+            converged: fit.converged,
+            level,
+            nStudies: fit.k,
+            fit
         };
     }
 
     /**
-     * Mathur-VanderWeele Sensitivity Analysis
-     * Reference: Mathur & VanderWeele (2020)
-     * Sensitivity analysis for unmeasured confounding in meta-analysis
+     * Mathur-VanderWeele sensitivity analysis for publication bias
+     * Reference: Mathur & VanderWeele (2020), J R Stat Soc C 69:1091-1119 (R package PublicationBias),
+     * with the E-value of VanderWeele & Ding (2017) for the uncorrected and the corrected estimate.
+     *
+     * Assumption: "affirmative" studies (p < alphaSelect, estimate in the favoured direction) are published
+     * selectionRatio times as often as the others. Returned under `publicationBias`:
+     *   uncorrected / corrected   pooled estimate at selection ratio 1 and at selectionRatio (pubbias_meta)
+     *   worstCase                 the nonaffirmative studies only
+     *   sValue                    selection ratio needed to move the estimate, and its interval, to q (pubbias_svalue)
+     *   curve                     corrected estimate over a grid of selection ratios
+     * The data are taken as log risk ratios for the E-values (as before).
      */
     mathurVanderWeele(data, options = {}) {
         const {
-            selectionRatio = 1,        // Assumed ratio of publication probabilities
-            confoundingBias = 0,       // Assumed confounding bias
-            threshold = 0              // Threshold for "meaningful" effect
+            selectionRatio = 1,        // affirmative studies are published this many times as often
+            confoundingBias = 0,       // assumed mean confounding bias (same scale as the effects)
+            threshold = 0,             // value the E-value shifts the estimate to
+            modelType = 'robust',      // 'robust' (robumeta weights and standard errors) or 'fixed'
+            favorPositive = null,      // null: the direction of the pooled estimate
+            alphaSelect = 0.05,
+            ciLevel = 0.95,
+            small = true,
+            q = 0,                     // value the S-value shifts the estimate to
+            selectionRatioMax = 200,
+            clusters = null
         } = options;
 
         const effects = data.map(d => d.effect);
@@ -1321,17 +1384,21 @@ class AdvancedPublicationBias {
         // Standard meta-analysis
         const standard = this._randomEffectsMA(effects, ses);
 
-        // Adjust for selection
-        const adjustedForSelection = standard.mu / selectionRatio;
-
-        // Adjust for confounding
-        const adjustedForConfounding = standard.mu - confoundingBias;
-
         // E-value: minimum confounding strength to explain away result
         const eValue = this._calculateEValue(standard.mu, standard.se, threshold);
 
-        // Sensitivity contour: combinations of selection/confounding that would nullify result
-        const sensitivityContour = this._generateSensitivityContour(standard.mu, standard.se, threshold);
+        // Correction for publication bias
+        const publicationBias = this._mathurVanderWeelePublicationBias(effects, ses, {
+            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters
+        });
+        const corrected = publicationBias.corrected;
+        const adjustedForSelection = corrected ? corrected.estimate : NaN;
+        const eValueCorrected = corrected
+            ? this._eValueFromLimits(corrected.estimate, corrected.ciLower, corrected.ciUpper, threshold)
+            : null;
+
+        // Shift by an assumed mean confounding bias
+        const adjustedForConfounding = standard.mu - confoundingBias;
 
         return {
             method: 'mathur-vanderweele',
@@ -1340,6 +1407,7 @@ class AdvancedPublicationBias {
                 se: standard.se,
                 ci95: [standard.mu - this._normalQuantile(0.975) * standard.se, standard.mu + this._normalQuantile(0.975) * standard.se]
             },
+            publicationBias,
             sensitivityAnalysis: {
                 adjustedForSelection,
                 adjustedForConfounding,
@@ -1350,43 +1418,100 @@ class AdvancedPublicationBias {
                 ci: eValue.ci,
                 interpretation: `Unmeasured confounding with RR ≥ ${eValue.point.toFixed(2)} could explain the result`
             },
-            sensitivityContour,
+            eValueCorrected,
+            sensitivityContour: (publicationBias.curve || []).map(p => ({
+                selectionRatio: p.selectionRatio, estimate: p.estimate, ciLower: p.ciLower, ciUpper: p.ciUpper
+            })),
             nStudies: n
         };
     }
 
+    /**
+     * PublicationBias::pubbias_meta and pubbias_svalue through shared/pubbias-sensitivity.js.
+     * When the correction cannot be estimated (no affirmative or no nonaffirmative study), `error` says why
+     * and `corrected` is null.
+     */
+    _mathurVanderWeelePublicationBias(effects, ses, opts) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmPubBiasSens) || null;
+        if (!core) return { error: 'The publication-bias sensitivity module is not loaded.', corrected: null, curve: [] };
+        const base = {
+            yi: effects, vi: ses.map(s => s * s), cluster: opts.clusters || undefined,
+            modelType: opts.modelType, favorPositive: opts.favorPositive, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small
+        };
+        const out = {
+            selectionRatio: opts.selectionRatio, modelType: opts.modelType, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small, q: opts.q, corrected: null, uncorrected: null,
+            worstCase: null, sValue: null, curve: [], warnings: [], error: null
+        };
+        try {
+            const m = core.meta({ ...base, selectionRatio: opts.selectionRatio, returnWorstMeta: true });
+            out.corrected = m.stats;
+            out.worstCase = m.worst;
+            out.uncorrected = opts.selectionRatio === 1 ? m.stats : core.meta({ ...base, selectionRatio: 1 }).stats;
+            out.favorPositive = m.favorPositive;
+            out.k = m.k;
+            out.kAffirmative = m.kAffirmative;
+            out.kNonaffirmative = m.kNonaffirmative;
+            out.affirmative = m.affirmative;
+            out.warnings = m.warnings;
+            out.curve = core.curve(base);
+            out.rCode = core.rCode(base, opts.selectionRatio, opts.q);
+        } catch (e) {
+            out.error = e.userMessage || e.message;
+            return out;
+        }
+        try {
+            const s = core.svalue({ ...base, q: opts.q, selectionRatioMax: opts.selectionRatioMax });
+            out.sValue = { estimate: s.estimate, ci: s.ci, selectionRatioMax: s.selectionRatioMax };
+        } catch (e) {
+            out.sValue = { error: e.userMessage || e.message };
+        }
+        return out;
+    }
+
+    /**
+     * E-value (VanderWeele & Ding 2017) for a log risk ratio with given interval limits, as
+     * EValue::evalues.RR(exp(est), exp(lo), exp(hi), true = exp(threshold)).
+     */
+    _eValueFromLimits(effect, lo, hi, threshold) {
+        const nullRR = Math.exp(Number.isFinite(threshold) ? threshold : 0);
+        const eOf = (rr) => {
+            let ratio = rr / nullRR;
+            if (ratio < 1) ratio = 1 / ratio;
+            return ratio + Math.sqrt(ratio * (ratio - 1));
+        };
+        const rr = Math.exp(effect), ciLow = Math.exp(lo), ciHigh = Math.exp(hi);
+        let ci;
+        if (ciLow <= nullRR && ciHigh >= nullRR) ci = 1;
+        else ci = rr > nullRR ? eOf(ciLow) : eOf(ciHigh);
+        return { point: eOf(rr), ci };
+    }
+
     // Helper methods
-    _copasLogLikelihood(effects, ses, mu, gamma0, gamma1) {
-        let logLik = 0;
-        for (let i = 0; i < effects.length; i++) {
-            const selProb = this._normalCDF(gamma0 + gamma1 / ses[i]);
-            const density = this._normalPDF((effects[i] - mu) / ses[i]) / ses[i];
-            logLik += Math.log(selProb * density + 1e-10);
-        }
-        return logLik;
+    _copasRefusal(code, message, n) {
+        return { method: 'copas', refused: code, message, nStudies: n };
     }
 
-    _copasSensitivityCurve(effects, ses, gamma0Range, gamma1Range) {
-        const curve = [];
-        for (let severity = 0; severity <= 1; severity += 0.1) {
-            const g0 = gamma0Range[0] + severity * (gamma0Range[1] - gamma0Range[0]);
-            const g1 = gamma1Range[0] + severity * (gamma1Range[1] - gamma1Range[0]);
-
-            const weights = ses.map(se => this._normalCDF(g0 + g1 / se) / (se * se));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
-
-            curve.push({ severity, mu });
+    _interpretCopas(fit, available, noSelectionOnly, signRsb) {
+        if (noSelectionOnly) {
+            return 'The contour lines of the estimate gave no usable orthogonal line, so only the no-selection estimate is available; it is not adjusted for selection.';
         }
-        return curve;
+        if (!available) {
+            return `No adjusted estimate: the test for residual selection bias is significant (p at or below ${signRsb}) at every point examined, so, as in metasens, no point is taken as the adjusted estimate.`;
+        }
+        if (fit.sel_adj === 1) {
+            return `No evidence of residual selection bias without selection (p above ${signRsb}), so the adjusted estimate is the estimate with every study published.`;
+        }
+        return `Adjusted estimate taken at the first point, moving towards stronger selection, where the test for residual selection bias is no longer significant (p above ${signRsb}).`;
     }
 
-    _interpretCopas(unadjusted, adjusted) {
-        const ratio = adjusted / unadjusted;
-        if (Math.abs(ratio - 1) < 0.1) return 'Minimal evidence of publication bias';
-        if (ratio < 0.5) return 'Strong evidence of publication bias inflating effects';
-        if (ratio > 1.5) return 'Unusual pattern - possible misspecification';
-        return 'Moderate evidence of publication bias';
+    _andrewsKasyCellLabel(cell, symmetric) {
+        const num = v => (Math.round(v * 1000) / 1000).toString();
+        const stat = symmetric ? '|z|' : 'z';
+        if (!Number.isFinite(cell.upper)) return `${stat} at or above ${num(cell.lower)}`;
+        if (!Number.isFinite(cell.lower) || (symmetric && cell.lower === 0)) return `${stat} below ${num(cell.upper)}`;
+        return `${stat} from ${num(cell.lower)} to below ${num(cell.upper)}`;
     }
 
     _defineRoBMAModelSpace(priorPB) {
@@ -1456,72 +1581,6 @@ class AdvancedPublicationBias {
             effectEstimate: mu,
             tau: tau,
             logMarginalLikelihood: logLik - 0.5 * nParams * Math.log(n) // BIC approximation
-        };
-    }
-
-    _estimateSelectionWeights(effects, ses, pValues, cutoffs) {
-        // Count studies in each p-value category
-        const counts = new Array(cutoffs.length + 1).fill(0);
-        pValues.forEach(p => {
-            for (let i = 0; i <= cutoffs.length; i++) {
-                if (i === cutoffs.length || p <= cutoffs[i]) {
-                    counts[i]++;
-                    break;
-                }
-            }
-        });
-
-        // Expected proportions under no selection
-        const expected = [cutoffs[0], ...cutoffs.slice(1).map((c, i) => c - cutoffs[i]), 1 - cutoffs[cutoffs.length - 1]];
-        const n = pValues.length;
-
-        // Relative weights (observed/expected)
-        const weights = counts.map((c, i) => (c / n) / expected[i]);
-
-        // Normalize so last category = 1
-        const normalizer = weights[weights.length - 1];
-        return weights.map(w => w / normalizer);
-    }
-
-    _adjustedEstimateAK(effects, ses, pValues, cutoffs, weights) {
-        // Weight-adjusted meta-analysis
-        const adjWeights = effects.map((y, i) => {
-            const p = pValues[i];
-            let w = weights[weights.length - 1];
-            for (let j = 0; j < cutoffs.length; j++) {
-                if (p <= cutoffs[j]) { w = weights[j]; break; }
-            }
-            return 1 / (ses[i] ** 2 * w);
-        });
-
-        const sumW = adjWeights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((sum, y, i) => sum + adjWeights[i] * y, 0) / sumW;
-        const se = Math.sqrt(1 / sumW);
-
-        const zCrit = this._normalQuantile(0.975);
-        return { mu, se, ci95: [mu - zCrit * se, mu + zCrit * se] };
-    }
-
-    _robustConfidenceInterval(effects, ses, pValues, cutoffs) {
-        // Simplified robust CI
-        const standard = this._randomEffectsMA(effects, ses);
-        const width = this._normalQuantile(0.975) * standard.se * 1.5; // Conservative widening
-        return [standard.mu - width, standard.mu + width];
-    }
-
-    _summarizePValues(pValues) {
-        return {
-            under005: pValues.filter(p => p < 0.05).length / pValues.length,
-            under010: pValues.filter(p => p < 0.10).length / pValues.length,
-            over010: pValues.filter(p => p >= 0.10).length / pValues.length
-        };
-    }
-
-    _expectedPValueDist(cutoffs) {
-        return {
-            under005: 0.05,
-            under010: 0.10,
-            over010: 0.90
         };
     }
 
@@ -3263,13 +3322,13 @@ class SurvivalMetaAnalysis {
 
 class ThresholdAnalysis {
     constructor() {
-        this.methods = ['nma-threshold', 'invariant-regions'];
+        this.methods = ['nma-threshold-phillippo', 'nma-threshold', 'invariant-regions'];
     }
 
     /**
-     * NMA Threshold Analysis
-     * Reference: Phillippo et al (2019)
-     * How much could estimates change before decision changes?
+     * Distance to the best treatment (simplified; NOT the threshold analysis of Phillippo et al.,
+     * which is phillippoThreshold below): differences in point estimates from the best treatment,
+     * also divided by each treatment's standard error.
      */
     nmaThreshold(nmaResults, options = {}) {
         const {
@@ -3334,6 +3393,59 @@ class ThresholdAnalysis {
             },
             robustness,
             decisionCertainty: Math.min(...robustness.map(r => r.robustnessRatio))
+        };
+    }
+
+    /**
+     * NMA threshold analysis of Phillippo et al. (2018, J R Stat Soc A 181:843-867; 2019, Ann Intern Med 170:538-546)
+     * at study level: how far could each study's result move, through bias or sampling error, before the
+     * recommended treatment changes? Reproduces nmathresh::nma_thresh() on a network meta-analysis of the
+     * study contrasts (generalised least squares, multi-arm studies with their covariance).
+     *
+     * @param {Array} rows  [{study, t1, t2, te, se}], te = effect of t1 against t2; a k-arm study gives all its comparisons
+     * @param {Object} options  higherIsBetter (default true), tau2 (between-study variance, default 0),
+     *                          reference, rank (which position to examine, default 1), mcid, mcidType
+     */
+    phillippoThreshold(rows, options = {}) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmNmaThresh) || null;
+        if (!core) throw new Error('The NMA threshold module is not loaded.');
+        const {
+            higherIsBetter = true, tau2 = 0, reference = null, rank = 1, mcid = 0, mcidType = 'decision'
+        } = options;
+        const res = core.analyse(rows, {
+            optMax: higherIsBetter, tau2, reference, trtRank: rank, mcid, mcidType
+        });
+        const zCrit = 1.959963984540054;
+        return {
+            method: 'nma-threshold-phillippo',
+            currentBest: res.kstar,
+            higherIsBetter,
+            tau2: res.tau2,
+            rank: res.trtRank,
+            mcid: res.mcid,
+            treatments: res.estimates.map(e => ({ treatment: e.treatment, effect: e.d, se: e.se })),
+            reference: res.fit.treatments[0],
+            // one entry per data point: a study's comparison of an arm with its baseline arm
+            thresholds: res.points.map(p => ({
+                study: p.study,
+                treatment: p.k,
+                baseline: p.b,
+                estimate: p.y,
+                se: p.se,
+                ci95: [p.ciLo, p.ciHi],
+                thresholdLower: p.lo,           // negative: how far the estimate can fall
+                thresholdUpper: p.hi,           // positive: how far it can rise
+                invariantInterval: [p.invLo, p.invHi],
+                newBestLower: p.loNewKstar,
+                newBestUpper: p.hiNewKstar,
+                // smaller of the two thresholds in standard errors: below 1.96 the 95% interval reaches past it
+                robustnessRatio: Math.min(Math.abs(p.lo), Math.abs(p.hi)) / p.se,
+                sensitive: p.sensitive
+            })),
+            nSensitive: res.points.filter(p => p.sensitive).length,
+            zCrit,
+            rCode: core.rCode(res),
+            csv: core.csv(res)
         };
     }
 

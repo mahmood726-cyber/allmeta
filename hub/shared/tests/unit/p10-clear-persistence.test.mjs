@@ -30,18 +30,6 @@ async function openContext(t) {
   return context;
 }
 
-// reset-undo.js runs Clear from the dialog's 'close' event, which the browser queues as a task after
-// the click returns; wait for it (our listener runs after reset-undo's) before reading the page.
-async function confirmClear(page) {
-  await page.evaluate(() => {
-    const dlg = document.querySelector('#alm-undo-mount dialog[data-role=confirm-clear]');
-    window.__clearClosed = new Promise(resolve => dlg.addEventListener('close', () => resolve(), { once: true }));
-  });
-  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
-  await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
-  await page.evaluate(() => window.__clearClosed);
-}
-
 for (const destination of ['reload', 'fresh browser context']) {
   for (const measure of ['OR', 'RR', 'RD']) {
     test(`Undo to empty ${measure} stays empty after ${destination}`, async t => {
@@ -49,7 +37,10 @@ for (const destination of ['reload', 'fresh browser context']) {
       const page = await context.newPage();
       await page.goto(`${origin}/mh-peto/index.html`);
       await page.locator('#measure').selectOption(measure);
-      await confirmClear(page);
+      await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+      await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+      // The page clears on the dialog's close event, which fires after the click returns: wait for it.
+      await page.waitForFunction(() => document.getElementById('src').value === '');
       assert.equal(await page.locator('#src').inputValue(), '');
 
       await page.locator('#src').fill(input);
@@ -88,7 +79,9 @@ for (const destination of ['reload', 'fresh browser context']) {
     assert.equal(await page.locator('#pooled-body tr').count(), 2);
     const populatedUrl = page.url();
 
-    await confirmClear(page);
+    await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+    await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+    await page.waitForFunction(() => document.getElementById('src').value === '');
     assert.equal(await page.locator('#src').inputValue(), '');
     assert.equal(await page.locator('#pooled-body tr').count(), 0);
     const clearedUrl = page.url();
