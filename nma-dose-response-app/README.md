@@ -126,12 +126,28 @@ For publication-quality analyses, we recommend:
   netmeta; per-treatment residual tau^2 against metafor; the Emax and sigmoid Emax optimisers against R `optim`) is in
   the validation archive `dosenma-reproducible` (to be released). The corrections it led to are in `app.js`, with
   regression tests in `tests/p61_engine.test.cjs` (`node --test tests/p61_engine.test.cjs`).
-- Not checked against R: every Bayesian/MCMC component, bootstrap ranks (SUCRA, P(best)) and intervals, random-effects
-  target values, inconsistency tests, publication-bias, DTA, IPD, survival and the other "advanced" modules. Treat them
-  as unvalidated.
-- The "Heterogeneity Estimation" list above applies to the linear dose-response models only (log-linear, restricted
-  cubic spline, fractional polynomial); for Emax and sigmoid Emax the page uses Paule-Mandel when PM is selected and a
-  method-of-moments (DerSimonian-Laird-type) value for every other option. Nonlinear heterogeneity was not validated.
+- General validation has not been established for Bayesian/MCMC components, bootstrap ranks (SUCRA, P(best)) and
+  intervals, random-effects target values, inconsistency tests, publication-bias, DTA, IPD, survival and the other
+  "advanced" modules. Beyond the specific regression fixtures, treat these as unvalidated.
+- The main network fit estimates one residual tau^2 with the selected estimator from the joint design, including study
+  offsets and curve parameters. For Emax and sigmoid Emax, it uses the fitted curve's Jacobian; parameters at search
+  limits are held fixed in this design. Interior ED50 and Hill estimates, even near a limit, retain their parameter
+  counts and Jacobian columns; only endpoint roundoff is tolerated. The search evaluates exact endpoints and keeps
+  one only when its objective is no worse. Regression coverage is in `tests/review-918-interior-boundary.test.mjs`.
+  Random-effects fitting alternates curve and tau^2 estimation. Results are
+  withheld with a warning if that iteration does not converge within 100 rounds; a reported fit retains the tau^2
+  used for its weights. An unestimable tau^2 can fall back to sampling weights only when no positive tau^2 was applied.
+- Study bootstrap draws receive distinct replicate IDs, keeping each draw's arms together and estimating a separate
+  study offset even when the same source study is drawn repeatedly. Regression coverage is in
+  `tests/review-918-blockers.test.mjs`; these specific checks do not establish general interval or rank calibration.
+- Auto compares candidate fits using joint network AICc, including identified curves whose per-treatment AICc is
+  unavailable. It starts from the best common model and tries per-treatment substitutions for up to three passes;
+  this is not an exhaustive search of model combinations. Small-network regression coverage is in
+  `tests/review-918-auto-joint-aicc.test.mjs`. Its Target MA, AUC MA and model weights are withheld because a
+  jointly fitted, identified and jointly scored model ensemble is not available. Summary cells show `-`, JSON
+  exports use `null`, and CSV exports use `NaN` for these averages. Target and AUC still describe the selected fit;
+  a manually selected model retains its single-model summaries. Regression coverage is in
+  `tests/review-918-model-average.test.mjs`.
 
 ## Method References
 

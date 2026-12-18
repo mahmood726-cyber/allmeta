@@ -269,6 +269,9 @@ const REFUSED_MORE = [
   ['runMixtureSubgroup', 'exportStatus'], ['runCopulaSelection', 'exportStatus'], ['runHierarchicalSelection', 'ensembleResult'],
   ['runPredictiveSelection', 'ensembleResult'], ['runMultilevelNested', 'multilevelResult'], ['runRobustBayesian', 'multilevelResult'],
   ['startLiveMA', 'liveMAStatus'],
+  // 2026-12-11 review: wrong or unchecked against R, or the same fit as a refused control
+  ['runPETPEESE', 'petpeeseResult'], ['runPETPEESESelection', 'selectionResult'], ['runPermutation', 'permutationResultBias'],
+  ['run3PSM', 'threepsmResult'], ['runSatterthwaite', 'finiteSampleResult'], ['runKenwardRoger', 'finiteSampleResult'], ['runBootstrapI2', 'i2ciResult'],
 ];
 
 // every notification the page shows, in order, as "type: message"
@@ -308,7 +311,7 @@ test('the disabled controls are exactly the refused ones (no refused control lef
   const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus'], ...POLICY].map(([id]) => id)
     .filter((id, i, a) => a.indexOf(id) === i).sort();
   expect(marked).toEqual(expected);
-  expect(marked.length).toBe(78);
+  expect(marked.length).toBe(85);
   expect(dialogs).toEqual([]);
 });
 
