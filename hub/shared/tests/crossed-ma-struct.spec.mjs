@@ -176,11 +176,13 @@ test('phone width: the panel does not make the page wider than it is without the
     if (withPanel) { await page.locator('#almst-compare').check(); await page.locator('#almst-example').selectOption('ishak'); await expect(page.locator('#almst-status')).toHaveText('Fitted for the current input.', { timeout: 60000 }); }
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     const out = withPanel ? await page.evaluate(() => { const lim = document.documentElement.clientWidth; return [...document.querySelectorAll('#alm-struct, #alm-struct > *, #alm-struct .almst-grid > *, #alm-struct select, #alm-struct input, #alm-struct textarea, #alm-struct .tablewrap, #alm-struct svg, #alm-struct pre')].filter(el => el.getBoundingClientRect().right > lim + 0.5).map(el => el.id || el.className || el.tagName); }) : [];
+    // Innermost elements past the right edge, with what clips them: a failure then says what widened the page.
+    const wide = await page.evaluate(() => { const lim = document.documentElement.clientWidth; const all = [...document.querySelectorAll('body *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > lim + 0.5; }); return all.filter(el => !all.some(o => o !== el && el.contains(o))).slice(0, 12).map(el => { let clip = ''; for (let a = el.parentElement; a; a = a.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) { clip = ' clipped by ' + (a.id || a.className || a.tagName); break; } } const cs = getComputedStyle(el); return el.tagName + '#' + el.id + '.' + String(el.className.baseVal ?? el.className) + ' right ' + Math.round(el.getBoundingClientRect().right) + ' pos ' + cs.position + clip + ' in ' + (el.closest('section[id], div[id], main')?.id || '?'); }); });
     await ctx.close();
-    return { w, out };
+    return { w, out, wide };
   };
   test.setTimeout(120000);
   const base = await width(false), panel = await width(true);
   expect(panel.out).toEqual([]);
-  expect(panel.w).toBeLessThanOrEqual(base.w);
+  expect(panel.w, 'with panel: ' + JSON.stringify(panel.wide) + ' / without: ' + JSON.stringify(base.wide)).toBeLessThanOrEqual(base.w);
 });
