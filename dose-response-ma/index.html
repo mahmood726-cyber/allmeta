@@ -24,7 +24,10 @@
     label { display:block; font-size:.85rem; margin-top:.6rem; }
     button { padding:.45rem .85rem; border:1px solid var(--border); border-radius:6px; font:inherit; font-size:.85rem; cursor:pointer; }
     button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-    /* Dark mode: white on the lighter accent is 2.6:1. Only the fractional polynomial panel's button is changed here. */
+    /* The page's buttons take the browser's default colours, which WebKit renders with too little contrast in dark mode,
+       and white on the lighter dark-mode accent is 2.6:1. The fractional polynomial panel states its own; the rest of the page is unchanged. */
+    #alm-fracpol button { background:var(--panel); color:var(--ink); border-color:var(--border); }
+    #alm-fracpol button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
     @media (prefers-color-scheme:dark) { #alm-fracpol button.primary { color:#0d1520; } }
     button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     select, input[type=text] { background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.35rem .5rem; margin-top:.25rem; font:inherit; font-size:.85rem; }
