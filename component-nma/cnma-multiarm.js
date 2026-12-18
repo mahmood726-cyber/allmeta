@@ -68,6 +68,7 @@
   const TREAT = /^(treat(ment)?\s*[12]|t[12]|arm\s*[12])$/i;
   const EFFECT = /^(te|effect|estimate|yi|est)$/i;
   const SE = /^(sete|se|std\.?\s*err(or)?|sei)$/i;
+  const PLAIN_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
   function headerOf(line) {
     const f = line.split('|').map((s) => s.trim());
     if (!f.length || !STUDY.test(f[0])) return null;
@@ -98,7 +99,8 @@
       const nf = header ? 5 : 4;
       if (f0.length !== nf || f0.some((s) => !s)) fail(header ? `Line ${n}: expected study | treatment 1 | treatment 2 | effect | SE.` : `Line ${n}: expected treatment 1 | treatment 2 | effect | SE.`);
       const f = header ? f0 : [`row ${n}`, ...f0];
-      const te = Number(f[3]), se = Number(f[4]);
+      // Plain decimals only (optional exponent): Number() also reads "0x1" (hexadecimal) as 1.
+      const te = PLAIN_NUMBER.test(f[3]) ? Number(f[3]) : NaN, se = PLAIN_NUMBER.test(f[4]) ? Number(f[4]) : NaN;
       if (!Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) fail(`Line ${n}: effect must be a number and SE a positive number.`);
       const t1 = normLabel(f[header && header.swapped ? 2 : 1]), t2 = normLabel(f[header && header.swapped ? 1 : 2]);
       for (const t of [t1, t2]) {
@@ -366,6 +368,11 @@
       ['Q_standard', res.Q_standard], ['df_Q_standard', res.df_Q_standard], ['pval_Q_standard', res.pval_Q_standard],
       ['Q_diff', res.Q_diff], ['df_Q_diff', res.df_Q_diff], ['pval_Q_diff', res.pval_Q_diff],
       ...Object.entries(res.network)]) lines.push(['', 'statistic', key, f(v), '', '', '', '', ''].join(','));
+    // What the limits and estimates above depend on: without these rows the file did not say which confidence level
+    // "lower"/"upper" are, which component was inactive, whether tau was preset, or which model the screen showed.
+    for (const [key, v] of [['level', String(res.level)], ['inactive', res.inactive ? q(res.inactive) : ''],
+      ['tau_preset', res.tauPreset === null || res.tauPreset === undefined ? 'none' : String(res.tauPreset)],
+      ...(res.model ? [['model_shown', res.model]] : [])]) lines.push(['', 'setting', key, v, '', '', '', '', ''].join(','));
     return lines.join('\n') + '\n';
   }
 
