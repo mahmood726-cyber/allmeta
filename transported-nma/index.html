@@ -113,7 +113,7 @@
       </section>
       <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
-        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+        <p class="hint">Recompute and compare source and transported effects and 95% confidence limits, P-scores and their shifts, heterogeneity, ESS and its ratio, and achieved covariate means in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each checked value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="btn-rscript">Download R script</button><button type="button" id="btn-webr">Verify in R (WebR)</button></div>
         <p id="r-status" class="hint" role="status" aria-live="polite"></p>
         <pre id="r-out" hidden style="max-height:24rem;overflow:auto;white-space:pre;font-size:.72rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;margin:0"></pre>
@@ -187,7 +187,7 @@
       var head = fields(lines[0]);
       var names = head.slice(1);
       var studies = [], errs = [];
-      var byLabel = Object.create(null);
+      var byLabel = Object.create(null), seen = Object.create(null), notes = [];
       for (var i = 1; i < lines.length; i++) {
         var f = fields(lines[i]);
         var lab = f[0], cov = {};
@@ -199,15 +199,22 @@
           if (Number.isFinite(v)) cov[names[j]] = v;
           else if (raw !== "") errs.push("study '" + lab + "': " + names[j] + " '" + raw + "' is not a number");
         }
+        seen[lab] = (seen[lab] || 0) + 1;
         byLabel[lab] = cov;
       }
+      // The reading is unchanged (the last row for a study is used; a row for a study with no contrast is not used),
+      // but it is no longer silent: each such row is named under the diagnostics.
+      Object.keys(seen).forEach(function (lab) {
+        if (seen[lab] > 1) notes.push("study '" + lab + "' has " + seen[lab] + " covariate rows; the last one is used");
+        if (idx[lab] == null) notes.push("covariate row for '" + lab + "' is not used: no contrast has that study label");
+      });
       // align to the contrast study order
       var order = Object.keys(idx).sort(function (a, b) { return idx[a] - idx[b]; });
       order.forEach(function (lab) {
         if (!byLabel[lab]) errs.push("no covariate row for study '" + lab + "'");
         studies.push({ label: lab, cov: byLabel[lab] || {} });
       });
-      return { studies: studies, errors: errs, names: names };
+      return { studies: studies, errors: errs, names: names, notes: notes };
     }
 
     function parseTarget(text, bad) {
@@ -257,26 +264,34 @@
       var ach = r.transport.covariates.map(function (c) { return esc(c) + " " + fmt(r.transport.achieved[c], 2) + "→" + fmt(r.transport.target[c], 2); }).join(", ");
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
         + '<p class="hint">Effective sample size <strong>' + fmt(r.transport.ess, 1) + " / " + r.transport.n + "</strong> (" + fmt(100 * r.transport.essRatio, 0) + "%). "
-        + "τ² source " + fmt(r.source.tau2, 4) + " → target " + fmt(r.transported.tau2, 4) + ". Achieved vs target: " + ach + ".</p>";
+        + "τ² source " + fmt(r.source.tau2, 4) + " → target " + fmt(r.transported.tau2, 4) + ". Achieved vs target: " + ach + ".</p>"
+        + (pcov.notes.length ? '<p class="hint input-notes"><strong>Check the covariate rows:</strong> ' + pcov.notes.map(esc).join("; ") + ".</p>" : "");
 
       // ranking table
       var rows = r.shifts.slice().sort(function (a, b) { return b.target - a.target; });
       var rh = '<table><thead><tr><th>Treatment</th><th>Source P-score</th><th>Target P-score</th><th>Δ</th></tr></thead><tbody>';
       rows.forEach(function (s) {
         var dc = s.delta > 0.005 ? "up" : (s.delta < -0.005 ? "down" : "");
-        rh += "<tr><td>" + esc(s.treatment) + "</td><td>" + fmt(s.source) + "</td><td>" + fmt(s.target) + '</td><td class="' + dc + '">' + (s.delta >= 0 ? "+" : "") + fmt(s.delta) + "</td></tr>";
+        rh += "<tr><td>" + esc(s.treatment) + "</td><td>" + fmt(s.source) + "</td><td>" + fmt(s.target) + '</td><td class="' + dc + '">' + (fmt(s.delta) === "-0.000" || s.delta >= 0 ? "+" + fmt(Math.abs(s.delta)) : fmt(s.delta)) + "</td></tr>";
       });
       rh += "</tbody></table><p class=\"hint\">P-score 1 = best, 0 = worst, for the chosen direction. Δ = target − source; a large Δ means the ranking is population-sensitive.</p>";
       $("ranks").innerHTML = rh; $("rank-panel").hidden = false;
 
       // transported league vs reference
-      var eff = r.transported.effects;
-      var lh = '<table><thead><tr><th>vs ' + esc(ref) + "</th><th>Effect</th><th>95% CI</th></tr></thead><tbody>";
+      // The source (unweighted) fit is shown beside the transported one: the header and the caveats tell the reader
+      // to compare them, and the page used to show the transported league alone.
+      var eff = r.transported.effects, src = r.source.effects;
+      var lh = '<table><thead><tr><th>vs ' + esc(ref) + "</th><th>Effect</th><th>95% CI</th><th>Source effect</th><th>Source 95% CI</th></tr></thead><tbody>";
       trts.forEach(function (t) {
-        var e = eff[t];
-        lh += "<tr><td>" + esc(t) + "</td><td>" + fmt(e.estimate) + "</td><td>" + (t === ref ? "—" : fmt(e.ciLo) + " to " + fmt(e.ciHi)) + "</td></tr>";
+        var e = eff[t], so = src[t];
+        lh += "<tr><td>" + esc(t) + "</td><td>" + fmt(e.estimate) + "</td><td>" + (t === ref ? "—" : fmt(e.ciLo) + " to " + fmt(e.ciHi)) + "</td><td>"
+          + fmt(so.estimate) + "</td><td>" + (t === ref ? "—" : fmt(so.ciLo) + " to " + fmt(so.ciHi)) + "</td></tr>";
       });
       lh += "</tbody></table>";
+      lh += '<p class="hint">Effect and 95% CI: transported to the target population. Source: the same network without reweighting. '
+        + "Both intervals use a t quantile with " + r.transported.df + " degrees of freedom (" + r.transported.nContrasts + " contrasts − "
+        + (r.transported.nTreatments - 1) + " treatment effects), so they are wider than the normal-quantile intervals netmeta prints for the same fit; "
+        + "P-scores use the normal distribution, as netmeta::netrank does.</p>";
       $("league").innerHTML = lh; $("league-panel").hidden = false;
     }
 
@@ -311,6 +326,9 @@
     $("btn-example").addEventListener("click", loadExample);
     $("f-higher").addEventListener("change", run);
     $("f-ref").addEventListener("change", run);
+    // An edit to the network, the covariates or the target re-runs the analysis, so the ranking and league on screen
+    // always belong to the inputs on screen (they used to stay on the previous target until the button was pressed).
+    ["f-contrasts", "f-cov", "f-target"].forEach(function (id) { $(id).addEventListener("input", run); });
 
     window.__almTransportedNMA = { run: function () { run(); return window.__lastTNMA || null; } };
   })();
