@@ -93,3 +93,23 @@ test('the panel data and settings are not autosaved, and a reload leaves the pag
   await expect(page.locator('#mhpt-sm')).toHaveValue('IRR');
   await expect(page.locator('#src')).toHaveValue(src);
 });
+
+test('square-root rate difference marks no study as "0.5 added"; a scaled rate difference names the unit of tau; one study shows Q 0', async ({ page }) => {
+  const D = 'A, 0, 40, 2, 45\nB, 3, 55, 0, 50\nC, 0, 300, 0, 280\nD, 8, 210, 5, 190\nE, 1, 77.7, 0, 80.1\nF, 0, 12, 1, 300';
+  await page.fill('#mhpt-data', D);
+  // IRSD = sqrt(x/n) - sqrt(y/m) with SE sqrt(1/(4n) + 1/(4m)): nothing is added to any count
+  await page.selectOption('#mhpt-sm', 'IRSD'); await page.click('#mhpt-run');
+  await expect(page.locator('#mhpt-studies-body tr')).toHaveCount(6);
+  await expect(page.locator('#mhpt-studies-body')).not.toContainText('0.5 added');
+  await expect(page.locator('#mhpt-notes')).not.toContainText('0.5 was added');
+  // IRR and IRD do use the increment and say so
+  await page.selectOption('#mhpt-sm', 'IRD'); await page.selectOption('#mhpt-scale', '1000'); await page.click('#mhpt-run');
+  await expect(page.locator('#mhpt-studies-body tr').first()).toContainText('0.5 added');
+  const het = page.locator('#mhpt-body tr').nth(3);
+  await expect(het).toContainText('per 1 unit of person-time');
+  await page.selectOption('#mhpt-scale', '1'); await page.click('#mhpt-run');
+  await expect(het).toContainText('τ²'); await expect(het).not.toContainText('per 1 unit of person-time');
+  await page.selectOption('#mhpt-sm', 'IRR'); await page.selectOption('#mhpt-method', 'Inverse');
+  await page.fill('#mhpt-data', 'A, 0, 100, 6, 120'); await page.click('#mhpt-run');
+  await expect(het).toContainText('Q 0.000 (df 0)');
+});

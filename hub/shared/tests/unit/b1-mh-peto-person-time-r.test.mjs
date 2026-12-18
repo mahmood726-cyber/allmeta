@@ -155,3 +155,17 @@ test('example equals the printed meta result; R code and CSV; the page mounts th
   assert.match(html, /<section id="mh-pt"/); assert.match(html, /<script src="random-effects.js"><\/script>\n<script src="person-time.js"><\/script>/);
   assert.match(html, /:not\(\[id\^="mhpt-"\]\)/);
 });
+
+// One study, meta 8.3-0: metainc(0, 100, 6, 120, sm = "IRR", method = "Inverse", prediction = TRUE) reports Q = 0 and
+// seTE.predict = NA. Rounding in the weighted mean must not show as "Q 9.156e-32", and the CSV must not carry a
+// prediction standard error where there is no prediction interval.
+test('one study: Q is exactly 0 and the prediction interval has no standard error, as metainc reports', () => {
+  for (const sm of ['IRR', 'IRD', 'IRSD']) {
+    const r = M.fit([{ e1: 0, t1: 100, e2: 6, t2: 120 }], { sm, method: 'Inverse' });
+    assert.equal(r.Q, 0, sm); assert.ok(Number.isNaN(r.predict.se), sm + ' ' + r.predict.se); assert.ok(Number.isNaN(r.predict.lower));
+    const line = M.csv(r).split('\n').find((l) => l.startsWith('prediction interval'));
+    assert.equal(line.split(',').slice(6, 10).join(','), ',NA,NA,NA', sm);
+  }
+  const two = M.fit([{ e1: 3, t1: 90, e2: 7, t2: 110 }, { e1: 14, t1: 400, e2: 9, t2: 380 }], { sm: 'IRR' });
+  assert.ok(two.predict.se > 0 && two.Q > 0);
+});
