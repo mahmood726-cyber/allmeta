@@ -35,8 +35,12 @@
       var line = raw.trim(); if (!line || line.charAt(0) === "#") return;
       var parts = (line.indexOf("\t") >= 0 ? line.split("\t") : line.indexOf(";") >= 0 ? line.split(";") : line.split(",")).map(function (x) { return x.trim(); });
       var at = "Line " + (idx + 1) + ": ";
-      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3]))) return; } // header
+      if (first) { first = false; if (parts.length >= 4 && !isNA(parts[2]) && !isFinite(Number(parts[2])) && !isFinite(Number(parts[3])) && !/\d/.test(parts[2]) && !/\d/.test(parts[3])) return; } // header: words, no digits (a number with a decimal comma is a data line and is refused below)
       if (parts.length < 4) { errors.push(at + "needs " + KINDS[kind].cols + "."); return; }
+      // more fields than the layout has: most often a decimal comma between comma-separated fields, which would shift every number
+      var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
+      var most = kind === "normal" ? 5 : 4;
+      if (used > most) { errors.push(at + used + " fields where " + (kind === "normal" ? "4 or 5" : "4") + " are expected (" + KINDS[kind].cols + "). Write decimals with a point (0.5, not 0,5)."); return; }
       if (!parts[0] || !parts[1]) { errors.push(at + "study and treatment must not be empty."); return; }
       var key = parts[0] + "\u0000" + parts[1];
       if (seen[key]) { errors.push(at + "study " + parts[0] + " already has an arm of " + parts[1] + " (line " + seen[key] + ")."); return; }
@@ -186,16 +190,18 @@
     var exNames = Object.keys(api.EXAMPLES), E = engine();
     function opt(v, t, sel) { return '<option value="' + v + '"' + (sel ? " selected" : "") + ">" + t + "</option>"; }
     host.innerHTML =
+      "<style>#alm-mcmc{min-width:0}#alm-mcmc .mc-grid{display:grid;gap:0.6rem 1rem}#alm-mcmc .mc-grid>*{min-width:0}#alm-mcmc select{max-width:100%;overflow:hidden;text-overflow:ellipsis}" +
+      "#alm-mcmc .mc-scroll{overflow-x:auto;max-width:100%}#alm-mcmc .mc-scroll table{margin-bottom:0.4rem}#alm-mcmc pre{max-width:100%}#alm-mcmc h2,#alm-mcmc p,#alm-mcmc li,#alm-mcmc label{overflow-wrap:anywhere}</style>" +
       '<h2 id="mc-title">Full Bayesian network meta-analysis by MCMC (the models of R\'s gemtc)</h2>' +
       '<p class="note" id="mc-note" style="margin-top:0">Samples the exact posterior of the consistency model from the data of each arm: binomial, Poisson or normal likelihood, random or fixed effects, multi-arm studies with their correlation, vague priors as in gemtc. ' +
       "This panel has its own data and does not change the quick analysis above.</p>" +
-      '<div style="display:grid;gap:0.6rem 1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))">' +
+      '<div class="mc-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))">' +
       '<label for="mc-kind">Kind of data <select id="mc-kind">' + Object.keys(KINDS).map(function (k, i) { return opt(k, KINDS[k].label, !i); }).join("") + "</select></label>" +
       '<label for="mc-example">Example <select id="mc-example">' + exNames.map(function (k) { return opt(k, api.EXAMPLES[k].label); }).join("") + "</select></label>" +
       '<div style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap;padding-bottom:0.55rem"><button type="button" id="mc-load">Load MCMC example</button><button type="button" id="mc-from-page">Copy the contrasts above</button></div></div>' +
       '<label for="mc-data">Arm data, one line per arm: <span id="mc-cols"></span></label>' +
       '<textarea id="mc-data" rows="9" spellcheck="false"></textarea>' +
-      '<div style="display:grid;gap:0.6rem 1rem;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin-top:0.6rem">' +
+      '<div class="mc-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));margin-top:0.6rem">' +
       '<label for="mc-linear">Model <select id="mc-linear">' + opt("random", "Random effects", true) + opt("fixed", "Fixed effect") + "</select></label>" +
       '<label for="mc-ref">Reference treatment <select id="mc-ref"><option value="">first in alphabet</option></select></label>' +
       '<label for="mc-direction">Ranking <select id="mc-direction">' + opt("high", "Higher values are better", true) + opt("low", "Lower values are better") + "</select></label>" +
@@ -210,8 +216,8 @@
       '<ul id="mc-errors" class="note" hidden></ul>' +
       '<div id="mc-out" hidden>' +
       '<ul id="mc-warnings" class="note" hidden></ul>' +
-      '<table id="mc-eff"><caption id="mc-eff-cap" style="text-align:left;font-weight:600;padding:0.3rem 0"></caption><thead><tr><th scope="col">Against reference</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">Median</th><th scope="col">95% credible interval</th><th scope="col" id="mc-ratio-head">Ratio (95% CrI)</th><th scope="col">MC error</th><th scope="col">Effective draws</th><th scope="col">R-hat</th></tr></thead><tbody id="mc-eff-body"></tbody></table>' +
-      '<table id="mc-rank"><caption id="mc-rank-cap" style="text-align:left;font-weight:600;padding:0.3rem 0"></caption><thead id="mc-rank-head"></thead><tbody id="mc-rank-body"></tbody></table>' +
+      '<div class="mc-scroll" role="region" tabindex="0" aria-label="Relative effects table (scrolls sideways on a narrow screen)"><table id="mc-eff"><caption id="mc-eff-cap" style="text-align:left;font-weight:600;padding:0.3rem 0"></caption><thead><tr><th scope="col">Against reference</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">Median</th><th scope="col">95% credible interval</th><th scope="col" id="mc-ratio-head">Ratio (95% CrI)</th><th scope="col">MC error</th><th scope="col">Effective draws</th><th scope="col">R-hat</th></tr></thead><tbody id="mc-eff-body"></tbody></table></div>' +
+      '<div class="mc-scroll" role="region" tabindex="0" aria-label="Ranking table (scrolls sideways on a narrow screen)"><table id="mc-rank"><caption id="mc-rank-cap" style="text-align:left;font-weight:600;padding:0.3rem 0"></caption><thead id="mc-rank-head"></thead><tbody id="mc-rank-body"></tbody></table></div>' +
       '<p class="note" id="mc-fit"></p>' +
       '<p class="note" id="mc-model-note"></p>' +
       '<details><summary>R code for the same model in gemtc</summary><pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mc-r"></code></pre></details></div>';
