@@ -39,6 +39,8 @@ for (const destination of ['reload', 'fresh browser context']) {
       await page.locator('#measure').selectOption(measure);
       await page.getByRole('button', { name: 'Clear all', exact: true }).click();
       await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+      // The page clears on the dialog's close event, which fires after the click returns: wait for it.
+      await page.waitForFunction(() => document.getElementById('src').value === '');
       assert.equal(await page.locator('#src').inputValue(), '');
 
       await page.locator('#src').fill(input);
@@ -79,6 +81,7 @@ for (const destination of ['reload', 'fresh browser context']) {
 
     await page.getByRole('button', { name: 'Clear all', exact: true }).click();
     await page.locator('#alm-undo-mount dialog button[value=confirm]').click();
+    await page.waitForFunction(() => document.getElementById('src').value === '');
     assert.equal(await page.locator('#src').inputValue(), '');
     assert.equal(await page.locator('#pooled-body tr').count(), 0);
     const clearedUrl = page.url();
