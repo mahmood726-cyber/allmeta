@@ -12,6 +12,10 @@ Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma/
 
+## Displays panel
+
+Forest against the reference, rank probabilities, contribution matrix and comparison-adjusted funnel (`displays-panel.js`), for the analysis on the page: `forest()`, `rankogram()` (with SUCRA, mean and median rank), `netcontrib()` (shortest path and random walk methods, from the aggregate hat matrix) and `funnel(order = )` with the Egger, Begg-Mazumdar and Thompson-Sharp tests of `metabias()`. Checked against netmeta 3.4 and meta 8.3 on the page's 12 example networks, common and random effects (`validate/displays-reference.R`, `hub/shared/tests/unit/b4-nma-displays-r.test.mjs`); deterministic values agree to 1e-9 or better. Where the page goes beyond R: (1) rank probabilities of netmeta's model are computed exactly, not simulated (R's simulation agrees within its error); a second mode ranks draws from the multivariate normal distribution with the covariances, which netmeta's model ignores; (2) the random walk contributions are computed without listing every path, so they also run on the 22-treatment network where R needs hours; (3) under the common effect model R's Begg statistic depends on the sign of a rounding error whenever a comparison has a single study; the page uses the exact centre 0.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
