@@ -40,11 +40,38 @@ Browser checks: `hub/shared/tests/crossed-ma.spec.mjs` (9 tests) and `crossed-ma
 No fault was found in metafor. Where a variance is estimated as zero metafor prints a value near
 1e-11; the page gives exactly 0 and says the estimate is on the boundary.
 
+## Panel: covariance structure between levels (`struct=`)
+
+Below the main analysis. For effect sizes that come in a fixed set of kinds within each study
+(outcomes, treatment arms, time points): the true effects of one study get a covariance matrix G
+over the levels of an inner factor, `metafor::rma.mv(yi, V, random = ~ inner | outer, struct = )`
+with `struct` = `ID`, `CS`, `HCS`, `DIAG`, `UN`, `AR`, `HAR` or `CAR`.
+
+- Engine: `struct.js` (`AlmStructMa`); panel: `struct-panel.js`, `struct-panel.css`. The panel has
+  its own data box and does not change the main analysis.
+- REML or ML; one mean per level (`mods = ~ inner - 1`) or a common mean; z or t tests; Wald tests
+  that all means are zero and that all means are equal; optional common correlation between the
+  sampling errors of one study (`vcalc(vi, cluster, obs, rho)`); profile-likelihood intervals for
+  variances and correlations; a table comparing all eight structures (AIC, BIC, AICc); CSV and R
+  script downloads.
+- Estimation: Newton steps on the exact matrix-form gradient until every free parameter has a
+  gradient below 1e-10; variances are held at or above 0 and correlations inside -1 to 1 by an
+  active set, so an estimate on a boundary is reported as exactly 0, 1 or -1 and named as such.
+- Conventions taken from metafor, so that the same function is maximised: unstructured G with
+  three or more levels is positive semi-definite (optimised over its Cholesky factor); for the
+  other structures only the marginal covariance must be positive definite; with `DIAG`, `HCS`,
+  `HAR`, `UN` the variance of a level that occurs in one study only is fixed at 0; a `UN`
+  correlation whose two levels never occur in the same study is shown as 0 and marked.
+
+Checked against R: see `validate/README-struct.md`.
+
 ## Not covered
 
-Correlated sampling errors (a full V matrix), random slopes, correlated or structured random
-effects (`struct=`, phylogeny), cluster-robust standard errors. Dense matrices: slow above
-about 500 rows, refused above 2,000.
+A full user-supplied V matrix (the panel offers a common correlation only), random slopes, a
+known correlation matrix between levels (`R =`, phylogeny), spatial structures, two structured
+terms at once (`~ inner | outer` twice), moderators in the structure panel, cluster-robust
+standard errors. Profile intervals are not given for unstructured G with three or more levels.
+Dense matrices: slow above about 500 rows, refused above 2,000 (panel: 1,500).
 
 Series plan: bundle B2 (dependent effects).
 

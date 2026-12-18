@@ -6,7 +6,7 @@ out <- list(
   R = R.version.string,
   metareg_qm = f(stat = 5168.757575757576, df = 1, p = pchisq(5168.757575757576, 1, lower.tail = FALSE)),
   mr_ivw_q   = f(stat = 3000, df = 4, p = pchisq(3000, 4, lower.tail = FALSE)),
-  gray       = f(stat = 18.94270480489817, df = 1, p = pchisq(18.94270480489817, 1, lower.tail = FALSE)),
+  gray       = f(stat = 19.094457729127658, df = 1, p = pchisq(19.094457729127658, 1, lower.tail = FALSE)),  # Gray statistic as cmprsk::cuminc (was the old page statistic 18.9427)
   # z of the RMST difference with the Greenwood-type standard error (as survRM2::rmst2); it was 2.979... while
   # the engine used a constant 0.5 as every arm's standard error (see hub/shared/tests/unit/hta-frontier-b-r-validation.R)
   rmst_z     = f(stat = 1.2651979895704335, p = 2 * pnorm(1.2651979895704335, lower.tail = FALSE)),
