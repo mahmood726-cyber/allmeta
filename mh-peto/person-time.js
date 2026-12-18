@@ -147,6 +147,7 @@
     // ---- heterogeneity (inverse variance Q, as metagen) ----
     var df = k - 1, Q = 0;
     for (i = 0; i < k; i++) Q += wf[i] * (yi[i] - ivTe) * (yi[i] - ivTe);
+    if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (typeof opts.tau2 === 'number') tau2 = opts.tau2;
     else if (k < 2) tau2 = NaN;
@@ -194,7 +195,7 @@
       mhTest: sm === 'IRR' ? mhTest(used) : null,
       Q: Q, dfQ: df, pQ: k >= 2 ? D._pchisqUpper(Q, df) : NaN, I2: I2, H: H, tau2: tau2, tau: Math.sqrt(tau2),
       random: { te: mu, se: se, seClassic: seClassic, lower: rci.lower, upper: rci.upper, stat: stat, p: p, df: dfCi },
-      predict: { lower: piLo, upper: piHi, se: Math.sqrt(seClassic * seClassic + t2), df: df },
+      predict: { lower: piLo, upper: piHi, se: k >= 2 ? Math.sqrt(seClassic * seClassic + t2) : NaN, df: df },
       back: back, notes: notes,
     };
   }
@@ -278,10 +279,10 @@
       row('mhpt-body', ['Random effects (τ² ' + r.tauMethod + ', ' + (r.ci === 'HK' ? 'Hartung-Knapp t(' + r.random.df + ')' : 'z') + ')', fmt(sc(r.random.te)), ciTxt(r.random),
         (r.ci === 'HK' ? 't ' : 'z ') + fmt(r.random.stat) + ', p ' + fmtP(r.random.p) + (ratio ? '; log scale ' + fmt(r.random.te) + ', SE ' + fmt(r.random.se) : '')], true);
       row('mhpt-body', ['95% prediction interval', '', isFinite(r.predict.lower) ? ciTxt(r.predict) : 'NA', r.k >= 2 ? 't(' + r.predict.df + ')' : 'needs two or more studies'], true);
-      row('mhpt-body', ['Heterogeneity', 'Q ' + fmt(r.Q) + ' (df ' + r.dfQ + ')', 'p ' + fmtP(r.pQ), 'τ² ' + fmt(r.tau2) + ', τ ' + fmt(r.tau) + ', I² ' + (isFinite(r.I2) ? (100 * r.I2).toFixed(1) + '%' : 'NA') + ', H ' + fmt(r.H) + (ratio ? ' (log scale)' : '')], true);
+      row('mhpt-body', ['Heterogeneity', 'Q ' + fmt(r.Q) + ' (df ' + r.dfQ + ')', 'p ' + fmtP(r.pQ), 'τ² ' + fmt(r.tau2) + ', τ ' + fmt(r.tau) + ', I² ' + (isFinite(r.I2) ? (100 * r.I2).toFixed(1) + '%' : 'NA') + ', H ' + fmt(r.H) + (ratio ? ' (log scale)' : (r.sm === 'IRD' && scale !== 1 ? ' (τ² and τ per 1 unit of person-time, as meta prints them)' : ''))], true);
       if (r.mhTest) row('mhpt-body', ['Mantel-Haenszel test of equal rates', 'χ² ' + fmt(r.mhTest.statistic) + ' (df 1)', 'p ' + fmtP(r.mhTest.p), 'with 0.5 continuity correction: χ² ' + fmt(r.mhTest.statisticCorrected) + ', p ' + fmtP(r.mhTest.pCorrected)], true);
       r.studies.forEach(function (s) {
-        row('mhpt-studies-body', s.included ? [s.label, s.e1 + ' / ' + s.t1, s.e2 + ' / ' + s.t2, fmt(sc(s.te)), fmt(sc(s.lower)) + ' to ' + fmt(sc(s.upper)), s.wCommonPct.toFixed(1), s.wRandomPct.toFixed(1), s.incr ? '0.5 added' : '']
+        row('mhpt-studies-body', s.included ? [s.label, s.e1 + ' / ' + s.t1, s.e2 + ' / ' + s.t2, fmt(sc(s.te)), fmt(sc(s.lower)) + ' to ' + fmt(sc(s.upper)), s.wCommonPct.toFixed(1), s.wRandomPct.toFixed(1), s.incr && r.sm !== 'IRSD' ? '0.5 added' : '']
           : [s.label, s.e1 + ' / ' + s.t1, s.e2 + ' / ' + s.t2, '', '', '', '', 'left out: no events in either group'], true);
       });
       $('mhpt-studies-cap').textContent = 'Per study: ' + SM_LABEL[r.sm] + unit + '; weights in percent';
