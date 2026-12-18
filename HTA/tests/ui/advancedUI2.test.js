@@ -1821,6 +1821,12 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
                 })
             };
             ui.thresholdEngine = mockEngine;
+            // the simplified calculation is its own option; "nma" is the threshold analysis of Phillippo et al.
+            const sel = document.getElementById('threshold-context');
+            const opt = document.createElement('option');
+            opt.value = 'nma-distance';
+            sel.appendChild(opt);
+            sel.value = 'nma-distance';
             document.getElementById('threshold-data-input').value =
                 'treatment,effect,se\nDrugA,0.5,0.1\nDrugB,0.3,0.12';
 
