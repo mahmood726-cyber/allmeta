@@ -339,7 +339,7 @@
           '<table style="margin-top:.6rem"><caption style="text-align:left;font-weight:600;font-size:.85rem;padding:.2rem 0">REML (exact &mdash; matches <code>metafor::rma.mv</code>)</caption><tbody>' +
           '<tr><td><strong>Pooled estimate</strong></td><td><strong>' + fmt(reml.mu) + '</strong></td><td>SE = ' + fmt(reml.se) + '</td></tr>' +
           '<tr><td>95% CI (z)</td><td colspan="2">[' + fmt(reml.ciLo) + ', ' + fmt(reml.ciHi) + ']</td></tr>' +
-          '<tr><td>&sigma;&sup2;_study (between)</td><td colspan="2">' + fmt(reml.sigma2Between, 4) + '</td></tr>' +
+          '<tr><td>&sigma;&sup2;_study (between)</td><td colspan="2">' + fmt(reml.sigma2Between, 4) + (reml.betweenFixed ? ' &mdash; fixed at 0: with one study it cannot be estimated (as metafor)' : '') + '</td></tr>' +
           '<tr><td>&sigma;&sup2;_within</td><td colspan="2">' + fmt(reml.sigma2Within, 4) + '</td></tr>' +
           '<tr><td>REML log-likelihood</td><td colspan="2">' + fmt(reml.logLik, 3) + '</td></tr>' +
           '</tbody></table>';
