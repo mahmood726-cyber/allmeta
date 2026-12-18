@@ -97,3 +97,23 @@ test('review-project: the back link is a small pill, and the title and toolbar a
     await ctx.close();
   }
 });
+
+// extract and screen also show the storage/account pill (shared/alm-auth.js), centred at the top. At 320 px it ran
+// under the back link on extract (pill from 80 px, link to 95 px); WebKit reported it as covered text, Chromium did
+// not because of where the label wrapped. Compare the two boxes, which does not depend on the font.
+test('extract and screen: the storage pill and the back link do not overlap at phone widths', async ({ browser }) => {
+  for (const width of [320, 390]) for (const pg of ['extract', 'screen']) {
+    const ctx = await browser.newContext({ viewport: { width, height: 480 } });
+    const page = await ctx.newPage();
+    await page.goto('/' + pg + '/index.html');
+    await page.waitForSelector('#alm-auth button');
+    const m = await page.evaluate(() => {
+      const a = document.getElementById('hub-back').getBoundingClientRect(), b = document.querySelector('#alm-auth button').getBoundingClientRect();
+      return { linkRight: a.right, pillLeft: b.left, pillRight: b.right, vertical: a.top < b.bottom && b.top < a.bottom, page: document.documentElement.clientWidth };
+    });
+    expect(m.vertical, `${pg} ${width}: both sit in the same top band`).toBe(true);
+    expect(m.pillLeft, `${pg} ${width}: pill starts right of the link`).toBeGreaterThanOrEqual(m.linkRight + 4);
+    expect(m.pillRight, `${pg} ${width}: pill stays inside the window`).toBeLessThanOrEqual(m.page);
+    await ctx.close();
+  }
+});
