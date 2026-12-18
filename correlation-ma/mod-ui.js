@@ -24,6 +24,7 @@
     var host = $("alm-mod-out"), note = $("alm-mod-notice"); if (!host) return;
     var studies = accepted(), text = $("alm-mod-vals").value;
     _last = null;
+    if ($("alm-mod-rmsg")) $("alm-mod-rmsg").textContent = "";   // an export message is about the fit it was pressed on
     if (!studies) { host.innerHTML = "<p role='status'>Enter at least 2 studies (label, r, n) first.</p>"; note.hidden = true; return; }
     var pm = M.parseModerator(text), msgs = [];
     pm.rejected.forEach(function (x) { msgs.push("Moderator line " + x.line + " (" + x.text + "): " + x.reason + "."); });
