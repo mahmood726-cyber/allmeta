@@ -240,7 +240,10 @@
       const ybar = ys.reduce((a,b)=>a+b,0)/n;
       let sxx = 0, sxy = 0;
       for (let i = 0; i < n; i++) { sxx += (xs[i]-xbar)*(xs[i]-xbar); sxy += (xs[i]-xbar)*(ys[i]-ybar); }
-      if (sxx <= 0) return null;
+      // No spread in precision (every SE equal): like R's lm(), there is no test. Compare with
+      // the scale of the precisions, not exact 0, so rounding in the mean cannot slip through.
+      let sx2 = 0; for (const v of xs) sx2 += v * v;
+      if (!(sxx > 1e-10 * sx2)) return null;
       const beta = sxy / sxx;
       const alpha = ybar - beta * xbar;
       let rss = 0;
@@ -499,7 +502,8 @@
       if (list.length === 0) { /* no parse warnings */ }
       // Add low-k power note
       const k = parseStudies(document.getElementById("f-data").value).studies.length;
-      if (k > 0 && k < 10) extra.push("k = " + k + " — Egger's regression is under-powered for k<10.");
+      if (k > 0 && k < 10 && _lastEgg) extra.push("k = " + k + " — Egger's regression is under-powered for k<10.");
+      if (k >= 3 && !_lastEgg) extra.push("Egger's test unavailable: every study has the same standard error, so precision cannot be separated from the effect.");
       const all = list.concat(extra);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; return; }
       warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>";
