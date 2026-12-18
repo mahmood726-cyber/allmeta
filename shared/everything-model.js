@@ -62,30 +62,43 @@
   // log-likelihood (= metafor::rma.mv(method = "ML") logLik at the same parameters) and,
   // when wanted, (X' V^-1 X)^-1 for beta = (mu_1..mu_O, gamma_t for t != ref).
   function _marginal(rows, rowBias, bySt, col, nPar, beta, tau2, wantCov) {
-    var ll = 0, A = null, B = null, i, j, a, b;
+    // Written about each study's precision-weighted means (x-bar, y-bar, e-bar), with
+    //   tau2 / (1 + tau2 S) = 1/S - 1 / (S (1 + tau2 S)),   S = sum 1/v:
+    //   e' V^-1 e = sum w (e - e-bar)^2 + S e-bar^2 / (1 + tau2 S)
+    //   X' V^-1 X = sum w (x - x-bar)(x - x-bar)' + S x-bar x-bar' / (1 + tau2 S)
+    // The textbook Sherman-Morrison form X'D^-1 X - c u u' subtracts two nearly equal numbers when
+    // tau2 S is large (very precise studies): at tau2 S = 1e9 it cost 4 digits of tau2 and of the SEs.
+    var ll = 0, A = null, B = null, i, a, b;
     if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }
+    var xbar = wantCov ? new Array(nPar) : null, xc = wantCov ? new Array(nPar) : null;
     for (var s = 0; s < bySt.length; s++) {
-      var idx = bySt[s], sInv = 0, logDet = 0;
-      for (i = 0; i < idx.length; i++) { sInv += 1 / rows[idx[i]].vi; logDet += Math.log(rows[idx[i]].vi); }
-      var c = tau2 / (1 + tau2 * sInv);
-      logDet += Math.log(1 + tau2 * sInv);
-      var q = 0, se = 0;
-      for (i = 0; i < idx.length; i++) {
+      var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);
+      for (i = 0; i < n; i++) {
         var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];
         for (b = 0; b < col[idx[i]].length; b++) e -= beta[col[idx[i]][b]];
-        q += e * e / r.vi; se += e / r.vi;
+        eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;
       }
-      q -= c * se * se;
-      ll += -0.5 * (idx.length * Math.log(2 * Math.PI) + logDet + q);
+      var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;
+      logDet += Math.log1p(tau2 * sInv);
+      for (i = 0; i < n; i++) { var de = eArr[i] - eBar; q += de * de / rows[idx[i]].vi; }
+      q += sInv * eBar * eBar / d;
+      ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);
       if (wantCov) {
-        // X' V^-1 X = X' D^-1 X - c (X' D^-1 1)(X' D^-1 1)'
-        var u = new Array(nPar).fill(0), sy = 0;
-        for (i = 0; i < idx.length; i++) {
-          var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi, y0 = rows[idx[i]].yi - rowBias[idx[i]];
-          sy += wi * y0;
-          for (a = 0; a < ci.length; a++) { u[ci[a]] += wi; B[ci[a]] += wi * y0; for (b = 0; b < ci.length; b++) A[ci[a]][ci[b]] += wi; }
+        var yBar = 0, g = sInv / d;
+        for (a = 0; a < nPar; a++) xbar[a] = 0;
+        for (i = 0; i < n; i++) {
+          var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;
+          yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);
+          for (a = 0; a < ci.length; a++) xbar[ci[a]] += wi;
         }
-        for (a = 0; a < nPar; a++) { B[a] -= c * u[a] * sy; for (b = 0; b < nPar; b++) A[a][b] -= c * u[a] * u[b]; }
+        yBar /= sInv; for (a = 0; a < nPar; a++) xbar[a] /= sInv;
+        for (i = 0; i < n; i++) {
+          var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;
+          for (a = 0; a < nPar; a++) xc[a] = -xbar[a];
+          for (a = 0; a < cj.length; a++) xc[cj[a]] += 1;
+          for (a = 0; a < nPar; a++) { if (xc[a] === 0) continue; B[a] += wj * xc[a] * yc; for (b = 0; b < nPar; b++) A[a][b] += wj * xc[a] * xc[b]; }
+        }
+        for (a = 0; a < nPar; a++) { B[a] += g * xbar[a] * yBar; for (b = 0; b < nPar; b++) A[a][b] += g * xbar[a] * xbar[b]; }
       }
     }
     var cov = wantCov ? _inv(A) : null, gls = null;
@@ -306,6 +319,11 @@
       }
       var pRoot = _profile(rows, rowBias, bySt, col, nPar, bLo);
       if (pRoot && best && pRoot.ll >= best.ll - 1e-9 * (1 + Math.abs(best.ll))) best = pRoot;
+    } else if (bLo === 0 && pLo && best && best.tau2 > 0 && _score(rows, rowBias, bySt, col, pLo.beta, 0) <= 0
+               && pLo.ll >= best.ll - 1e-12 * (1 + Math.abs(best.ll))) {
+      // Boundary: the score at tau2 = 0 is not positive and nothing beats tau2 = 0, so the optimum is 0 itself.
+      // (The golden section stopped at a positive number of rounding size, such as 6e-54, with the same log-likelihood.)
+      best = pLo;
     }
     var polished = false;
     if (best) {
