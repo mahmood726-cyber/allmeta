@@ -17,6 +17,8 @@
 //              changes); the published rule, and this page, count toward-null changes only.
 // It is a reimplementation of the published rule, not the fragility package itself: agreement shows the page
 // and an independent metafor-based search agree, FI by FI and step by step.
+// The non-significant cases (the index that creates significance) were added after the page gained them; their
+// reference is fragility::frag.ma itself, the CRAN 2.0 source (R/frag.ma.R) run with metafor 4.8-0 in webR.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -130,7 +132,8 @@ test('zero cells and double-zero studies: half-cell correction as metafor, the d
   expect(await path(page)).toEqual([['Row 2 · B · treatment arm · +1 event', 4]]);
   // R: e1=c(0,5,3), n1=c(100,90,50), e0=c(0,24,12), n0=c(100,95,50) (drop00 = FALSE):
   //   OR est=0.196866 [0.089264, 0.434174] FI=2 (minimum 2), path 1 treatment +1 x2;  RR est=0.242251 [0.118149, 0.496709] FI=2
-  //   RD est=-0.117608 [-0.271912, 0.036696]: not significant
+  //   RD est=-0.117608 [-0.271912, 0.036696]: not significant. fragility::frag.ma 2.0 (CRAN source, metafor 4.8-0):
+  //   non-significance altered to significance, FI=4, FQ=0.00824742, path study 1 control +1 x4
   await compute(page, DZ, 'OR');
   await expect(row(page, 'Studies / total participants')).toHaveText('3 / 485');
   await expect(row(page, 'Pooled OR (DL)')).toHaveText('0.197 (95% CI 0.089–0.434)');
@@ -141,10 +144,11 @@ test('zero cells and double-zero studies: half-cell correction as metafor, the d
   await expect(row(page, 'Fragility index')).toHaveText('2');
   await compute(page, DZ, 'RD');
   await expect(row(page, 'Pooled RD (DL)')).toHaveText('-0.118 (95% CI -0.272–0.037)');
-  await expect(row(page, 'Fragility index')).toHaveText('n/a');
-  await expect(row(page, 'Fragility quotient')).toHaveText('n/a');
-  await expect(row(page, 'Direction')).toHaveText('result is not significant (non-sig FI not computed)');
-  await expect(page.locator('#mods li')).toHaveText(['(none — result is not significant or cannot be flipped)']);
+  // a non-significant result gets the number of changes that create significance, as frag.ma reports it
+  await expect(row(page, 'Fragility index')).toHaveText('4');
+  await expect(row(page, 'Fragility quotient')).toHaveText('0.00825');
+  await expect(row(page, 'Direction')).toHaveText('non-significance altered to significance (pooled effect moved below the null)');
+  expect(await path(page)).toEqual([['Row 1 · A · control arm · +1 event', 4]]);
 });
 
 test('too little data: nothing, one study and one study after a bad row are refused in words that say what is needed', async ({ page }) => {
@@ -243,12 +247,18 @@ test('result JSON: read back, it holds the inputs, the numbers on screen and the
   expect(j2.measure).toBe('RD');
   expect(j2.results.FI).toBe(21);
   await expect(row(page, 'Pooled RD (DL)')).toHaveText(`${j2.results.est.toFixed(3)} (95% CI ${j2.results.lo.toFixed(3)}–${j2.results.hi.toFixed(3)})`);
-  // a non-significant result exports too, with no index
+  // a non-significant result exports too, with the changes that create significance.
+  // fragility::frag.ma 2.0 (e1=c(8,5), n1=c(100,90), e0=c(9,6), n0=c(100,95), "OR"): non-significance altered to
+  //   significance, FI=8, FQ=0.02077922; sid 1 1 2 1 2 1 1 1; control +1 +1 then treatment -1 x6
   await compute(page, '8, 100, 9, 100, A\n5, 90, 6, 95, B', 'OR');
-  await expect(row(page, 'Fragility index')).toHaveText('n/a');
+  await expect(row(page, 'Fragility index')).toHaveText('8');
   const j3 = JSON.parse((await download(page, page.locator('#btn-export'))).text);
-  expect(j3.results).toMatchObject({ sig: false, FI: null, FQ: null, mods: [] });
-  expect(j3.modified).toEqual(j3.rows.map((x) => x.counts));
+  expect(j3.results).toMatchObject({ sig: false, FI: 8, dir: 'non-significance altered to significance' });
+  expect(j3.results.FQ).toBeCloseTo(8 / 385, 12);
+  expect(j3.results.mods.map((m) => `${m.study}:${m.arm}:${m.dir}`)).toEqual(['1:control:1', '1:control:1', '2:treatment:-1',
+    '1:treatment:-1', '2:treatment:-1', '1:treatment:-1', '1:treatment:-1', '1:treatment:-1']);
+  expect(j3.rows.map((x) => x.counts)).toEqual([{ e1: 8, n1: 100, e0: 9, n0: 100 }, { e1: 5, n1: 90, e0: 6, n0: 95 }]);
+  expect(j3.modified).toEqual([{ e1: 4, n1: 100, e0: 11, n0: 100 }, { e1: 3, n1: 90, e0: 6, n0: 95 }]);
 });
 
 test('R script download: inputs, measure, displayed numbers and path are those on screen; stale input gives no script', async ({ page }) => {
@@ -268,7 +278,7 @@ test('R script download: inputs, measure, displayed numbers and path are those o
   await expect(row(page, 'Fragility index')).toHaveText(m[5]);
   await expect(row(page, 'Fragility quotient')).toHaveText(Number(m[6]).toFixed(5));
   await expect(row(page, 'Direction')).toHaveText(m[7]);
-  expect(d.text).toContain('page_path <- c("1:treatment:+1", "1:treatment:+1")');
+  expect(d.text).toContain('page_path <- as.character(c("1:treatment:+1", "1:treatment:+1"))');
   // an edit makes the analysis stale: no script is offered for numbers that are no longer on screen
   await page.locator('#data').press('End');
   await page.locator('#data').pressSequentially(' ');
