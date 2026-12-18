@@ -53,6 +53,9 @@
       if (parts[0]) badStudy[parts[0]] = (badStudy[parts[0]] || 0) + 1;
       if (parts.length < 4) { errors.push("Line " + (idx + 1) + ": needs study, treatment, events, total."); return; }
       if (!arms.length && !errors.length && !/^[-+]?\d/.test(parts[2]) && !/^[-+]?\d/.test(parts[3])) { badStudy[parts[0]]--; return; } // header
+      // more than four fields: most often a decimal comma between comma-separated fields, which would shift every number
+      var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
+      if (used > 4) { errors.push("Line " + (idx + 1) + ": " + used + " fields where 4 are expected (study, treatment, events, total). Counts are whole numbers; write no decimal comma or thousands separator."); return; }
       var e = Number(parts[2]), n = Number(parts[3]);
       if (parts[2] === "" || parts[3] === "" || !isFinite(e) || !isFinite(n)) { errors.push("Line " + (idx + 1) + ": events and total must be numbers."); return; }
       if (e < 0 || n <= 0 || e > n || Math.floor(e) !== e || Math.floor(n) !== n) { errors.push("Line " + (idx + 1) + ": events and total must be whole numbers with 0 <= events <= total and total > 0."); return; }
@@ -300,6 +303,8 @@
     var method = opts.method === "NCH" ? "NCH" : "MH", prep = prepare(arms, opts);
     var base = { method: method, prep: prep, excluded: prep.excluded, ccPooled: prep.ccPooled };
     if (prep.trts.length < 2) return Object.assign(base, { ok: false, reason: "nothing is left to analyse after studies and arms without events are set aside." });
+    var setAside = prep.excluded.studiesNoEvents.length + prep.excluded.studiesAllEvents.length + prep.excluded.arms.length + prep.excluded.designsSingle.length;
+    if (!prep.connected && !setAside) return Object.assign(base, { ok: false, reason: "the network is not connected: it falls into " + prep.nSubnets + " separate parts, so not every pair of treatments can be compared. Analyse each part on its own, or add studies that link them." });
     if (!prep.connected) return Object.assign(base, { ok: false, reason: "after arms without events are set aside the network falls into " + prep.nSubnets + " separate parts, so not every pair of treatments can be compared. R stops here with a matrix error. Ticking the pooled continuity correction keeps those arms." });
     var r = method === "MH" ? fitMH(prep) : fitNCH(prep);
     if (!r.ok) return Object.assign(base, r);
@@ -380,6 +385,7 @@
     if (!host || host.__nbMounted) return; host.__nbMounted = true;
     var exNames = Object.keys(api.EXAMPLES);
     host.innerHTML =
+      "<style>#alm-netbin{min-width:0}#alm-netbin .table-wrap{overflow-x:auto;max-width:100%}#alm-netbin select{max-width:100%;overflow:hidden;text-overflow:ellipsis}#alm-netbin .actions>*{min-width:0}#alm-netbin pre{max-width:100%}#alm-netbin li,#alm-netbin p{overflow-wrap:anywhere}</style>" +
       '<h2 id="nb-title">Rare events: network meta-analysis of event counts (netmeta::netmetabin)</h2>' +
       '<p class="note" id="nb-note">For networks where events are rare and some arms have none. Works on the counts of each arm instead of on odds ratios with 0.5 added, by the Mantel-Haenszel method (Efthimiou 2019) or the non-central hypergeometric model (Stijnen 2010). Both assume one common effect per comparison. ' +
       "This panel has its own data and does not change the analysis above.</p>" +
@@ -397,9 +403,9 @@
       '<ul id="nb-errors" class="note"></ul>' +
       '<ul id="nb-excluded" class="note"></ul>' +
       '<div id="nb-out" hidden>' +
-      '<div class="table-wrap"><table id="nb-ref-table"><caption id="nb-ref-cap">Odds ratios against the reference</caption><thead><tr><th scope="col">Treatment</th><th scope="col">Odds ratio</th><th scope="col">95% CI</th><th scope="col">z</th><th scope="col">p</th></tr></thead><tbody id="nb-ref-body"></tbody></table></div>' +
+      '<div class="table-wrap" role="region" tabindex="0" aria-label="Odds ratios against the reference (scrolls sideways on a narrow screen)"><table id="nb-ref-table"><caption id="nb-ref-cap">Odds ratios against the reference</caption><thead><tr><th scope="col">Treatment</th><th scope="col">Odds ratio</th><th scope="col">95% CI</th><th scope="col">z</th><th scope="col">p</th></tr></thead><tbody id="nb-ref-body"></tbody></table></div>' +
       '<p class="note" id="nb-q"></p>' +
-      '<div class="table-wrap"><table id="nb-comp"><caption>Every comparison: network, direct (Mantel-Haenszel) and indirect odds ratios</caption><thead><tr><th scope="col">Comparison</th><th scope="col">Network OR (95% CI)</th><th scope="col">Studies</th><th scope="col">Direct OR (95% CI)</th><th scope="col">Direct share</th><th scope="col">Indirect OR (95% CI)</th></tr></thead><tbody id="nb-comp-body"></tbody></table></div>' +
+      '<div class="table-wrap" role="region" tabindex="0" aria-label="Every comparison (scrolls sideways on a narrow screen)"><table id="nb-comp"><caption>Every comparison: network, direct (Mantel-Haenszel) and indirect odds ratios</caption><thead><tr><th scope="col">Comparison</th><th scope="col">Network OR (95% CI)</th><th scope="col">Studies</th><th scope="col">Direct OR (95% CI)</th><th scope="col">Direct share</th><th scope="col">Indirect OR (95% CI)</th></tr></thead><tbody id="nb-comp-body"></tbody></table></div>' +
       '<p class="note" id="nb-method-note"></p>' +
       '<details><summary>R code that reproduces this</summary><pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="nb-r"></code></pre></details></div>';
     var $ = function (id) { return doc.getElementById(id); }, last = null, shown = false;
@@ -450,7 +456,7 @@
         "Direct estimates are Mantel-Haenszel odds ratios of the studies that compare the two treatments. The direct share is the network variance divided by the direct variance, as netmetabin reports it.";
       $("nb-r").textContent = rScript(parsed.arms, { method: opts.method, ccPooled: opts.ccPooled, reference: $("nb-ref").value });
       $("nb-out").hidden = false; $("nb-csv").disabled = false; last = { fit: r, ref: ref, arms: parsed.arms };
-      $("nb-status").textContent = (r.method === "MH" ? "Mantel-Haenszel" : "Non-central hypergeometric") + " network meta-analysis: " + r.trts.length + " treatments, " + r.k + " studies, " + r.nDesigns + " designs.";
+      $("nb-status").textContent = (r.method === "MH" ? "Mantel-Haenszel" : "Non-central hypergeometric") + " network meta-analysis: " + r.trts.length + " treatments, " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nDesigns + (r.nDesigns === 1 ? " design." : " designs.");
     }
     $("nb-run").addEventListener("click", run);
     $("nb-load").addEventListener("click", function () { var ex = api.EXAMPLES[$("nb-example").value]; if (!ex) return; $("nb-data").value = ex.text; refOptions([], ""); clear("Example loaded: " + ex.label + ". Not calculated."); });
