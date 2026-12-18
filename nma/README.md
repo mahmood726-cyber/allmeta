@@ -2,6 +2,12 @@
 
 Contrast-based GLS pooling.
 
+JSON imports with no recognised fields leave inputs, results and the saved session unchanged.
+Unsupported option values are ignored and named in a notice. Reference validation uses the resulting
+dataset. If an imported reference is invalid, the current reference is retained when it still belongs
+to that dataset; otherwise the first treatment is selected. Recognised legacy states without a tau setting restore DL.
+Loading any example resets the direction of benefit, including the generic example's smaller-is-better default.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma/

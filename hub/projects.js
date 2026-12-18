@@ -106,6 +106,66 @@ window.HTML_APPS_PROJECTS = [
     tags: ["glmm", "rare-events", "binomial", "stijnen", "zero-cells", "logistic-re"]
   },
   {
+    name: "Missing outcome data",
+    folder: "allmeta/missing-outcome-ma",
+    path: "./missing-outcome-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Sensitivity analysis for missing binary outcome data in two-arm trials: informative missingness odds ratios (IMOR), missing = event / no event, risk of the own, control or experimental arm, best and worst case, and Gamble-Hollis uncertainty intervals, side by side with a 5 x 5 IMOR grid.",
+    note: "Reference: Higgins, White, Wood 2008 (Clin Trials 5:225-239); Gamble & Hollis 2005. Matches metasens::metamiss on 255 saved runs (trial effects to 5e-15).",
+    tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
+  },
+  {
+    name: "Prediction model performance",
+    folder: "allmeta/prediction-model-ma",
+    path: "./prediction-model-ma/",
+    added: "2026-12-17",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis of the validation studies of a prediction model: c-statistic (discrimination) and total observed:expected ratio (calibration). Each estimate and its standard error are restored from what a study reports (SE, confidence interval, counts, proportions, SD of the linear predictor), then pooled with a random effect, Hartung-Knapp interval and approximate prediction interval.",
+    note: "Reference: Debray et al. 2017 (BMJ 356:i6460) and 2019 (Stat Methods Med Res 28:2768-86). Matches metamisc 0.4.0 ccalc / oecalc / valmeta on 33 data sets (study values to 7e-15, 1,452 pooled analyses to 3e-11).",
+    tags: ["prediction-model", "c-statistic", "calibration", "valmeta", "metamisc", "prognosis", "validation"]
+  },
+  {
+    name: "Incidence rates (Poisson-normal GLMM)",
+    folder: "allmeta/rate-glmm",
+    path: "./rate-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Random-effects meta-analysis of events over person-time with the exact Poisson likelihood: pooled incidence rate (one group) or incidence rate ratio (two groups; fixed study effects, random study effects, or conditional on study totals). No continuity correction; adaptive Gauss-Hermite quadrature.",
+    note: "Reference: Stijnen, Hamza, Ozdemir 2010 (Stat Med 29:3046-3067). Matches metafor::rma.glmm (IRLN, IRR) and meta::metarate / metainc with method GLMM on 66 saved fits; agrees with an independent R implementation to 6e-9.",
+    tags: ["glmm", "poisson", "incidence-rate", "rate-ratio", "person-time", "metarate", "metainc"]
+  },
+  {
+    name: "Crossed and multilevel random effects",
+    folder: "allmeta/crossed-ma",
+    path: "./crossed-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis with several variance components: three-level and four-level nested models, crossed (cross-classified) groupings such as study by species, and mixtures, with optional moderators. REML or ML, profile-likelihood intervals for each variance, multilevel I-squared and prediction interval.",
+    note: "Reference: Konstantopoulos 2011 (Res Synth Methods 2:61-76). Matches metafor::rma.mv with a list of random-intercept terms on 35 saved fits; equals the exact optimum found independently in R to 1e-10.",
+    tags: ["multilevel", "crossed", "three-level", "rma.mv", "variance-components", "dependent-effects"]
+  },
+  {
+    name: "Beta-binomial MA",
+    folder: "allmeta/beta-binomial-ma",
+    path: "./beta-binomial-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Odds-ratio meta-analysis of rare events with the common-ρ beta-binomial model (Kuss 2015), fitted by maximum likelihood in the browser from 2×2 counts. Double-zero studies are kept and no continuity correction is used; Wald and profile-likelihood confidence intervals, ρ = 0 handled as an explicit boundary, and refusals with a reason (no events, separation, invalid counts, k < 2).",
+    note: "Compared against aod 1.3.3, glmmTMB 1.1.15.2 and an independent base-R likelihood maximiser (R 4.6.0) under the pre-registered protocol in beta-binomial-ma/VALIDATION_PROTOCOL.md. References: Kuss 2015 (Stat Med 34:1097-1116); Felsch et al. 2022 (BMC Med Res Methodol 22:319).",
+    tags: ["beta-binomial", "rare-events", "binomial", "zero-cells", "double-zero", "overdispersion", "profile-likelihood"]
+  },
+  {
     name: "Living RoB pool",
     featured: true,
     folder: "allmeta/living-rob-pool",
@@ -560,7 +620,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Contrast-based NMA under a consistency model via weighted least squares, with Monte-Carlo posterior sampling for SUCRA treatment rankings. Network diagram, forest of contrasts, SUCRA bars.",
+    summary: "Contrast-based NMA under a consistency model via weighted least squares, with SUCRA treatment rankings computed exactly from the normal approximation (equal to the netmeta P-score). Network diagram, forest of contrasts, SUCRA bars.",
     note: "Fast approximation suitable for exploration. Use MCMC software for publication.",
     tags: ["nma", "sucra", "consistency", "ranking"]
   },
@@ -735,6 +795,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["multiverse", "spec-curve", "many-analyst", "robustness", "weighted-likelihood", "false-robustness"]
   },
   {
+    name: "Vibration of effects",
+    folder: "allmeta/vibration-of-effects",
+    path: "./vibration-of-effects/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Sensitivity",
+    summary: "How far does the pooled result move under every combination of inclusion criteria and analytic choices (effect measure, continuity correction, fixed vs random effects, τ² estimator, CI method)? Pools each specification with shared/ma-core.js and reports the vibration-of-effects metrics of Patel, Burford & Ioannidis 2015 and Palpacuer et al. 2019: 1st/50th/99th percentiles, ROR, RP, the Janus effect, per-factor spread and a VoE plot. The specifications are not independent and are never pooled.",
+    note: "Percentiles follow the authors' R code (chiragjp/voe, summary_vibration); compared against metafor 5.2.1 under the pre-registered protocol in vibration-of-effects/VALIDATION_PROTOCOL.md. Differs from Spec-collapse, which is a weighted-likelihood multiverse interval.",
+    tags: ["vibration-of-effects", "multiverse", "robustness", "janus-effect", "sensitivity", "specification"]
+  },
+  {
     name: "Reverse-Bayes (Analysis of Credibility)",
     folder: "allmeta/reverse-bayes",
     path: "./reverse-bayes/index.html",
@@ -870,6 +942,18 @@ window.HTML_APPS_PROJECTS = [
     summary: "Bivariate random-effects DTA meta-analysis on logit(Se) and logit(1-Sp), with summary operating point and an HSROC curve derived from the mean linear predictor. For k ≥ 4, a maximum-likelihood Reitsma fit (IGLS start + BFGS) matching mada::reitsma(method = 'ml'), with SROC AUC = mada::AUC and exact Clopper-Pearson per-study CIs; for k = 3 (or a failed ML fit) the page shows, and says it shows, a univariate DerSimonian-Laird fit per margin, which is not mada's model.",
     note: "For k = 3, use R's mada (mada::reitsma fits k = 3; this page does not).",
     tags: ["hsroc", "sroc", "bivariate", "dta", "reitsma"]
+  },
+  {
+    name: "DTA bivariate binomial model",
+    folder: "allmeta/dta-glmm",
+    path: "./dta-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Diagnostic Test Accuracy",
+    summary: "Diagnostic test accuracy with the exact binomial likelihood inside each study (bivariate generalised linear mixed model): summary sensitivity and specificity, diagnostic odds ratio, likelihood ratios, confidence and prediction regions and summary ROC curve. No continuity correction; zero cells and one-group studies are kept.",
+    note: "Reference: Chu & Cole 2006 (J Clin Epidemiol 59:1331-1332). Matches lme4::glmer on 7 data sets and an independent R implementation; also offers adaptive quadrature, which glmer cannot use for this model.",
+    tags: ["dta", "glmm", "bivariate", "binomial", "sensitivity", "specificity", "sroc", "glmer"]
   },
   {
     name: "GOSH Plot",
@@ -1658,6 +1742,18 @@ window.HTML_APPS_PROJECTS = [
     category: "Pooling",
     summary: "Multivariate / multiple-outcome meta-analysis (mvmeta): jointly pool two correlated outcomes using each study's within-study covariance, with an unstructured between-study covariance estimated by REML (μ by GLS; G by Cholesky-parameterised Nelder-Mead). Reports both pooled means with CIs, between-study SDs, the between-study correlation, and a joint-outcome plot with a 95% confidence ellipse. Pure-JS, matches metafor::rma.mv on Berkey 1998 to ~1e-7.",
     tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "pooling"]
+  },
+  {
+    name: "Multivariate outcomes MA",
+    folder: "allmeta/multivariate-outcomes",
+    path: "./multivariate-outcomes/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Random-effects multivariate meta-analysis of three or more correlated outcomes (two also works), REML or ML, with an unstructured between-study covariance (Cholesky-parameterised, so boundary estimates are reached and reported), studies reporting any subset of outcomes, per-outcome t-based prediction intervals, the Jackson et al. 2017 borrowing-of-strength statistic, and two options for unknown within-study correlations (Riley overall-correlation model, sensitivity range), and profile-likelihood CIs for the between-study SDs and correlations (up to three outcomes).",
+    note: "Compared against metafor 5.2.1, mvmeta 1.0.3 and metamisc 0.4.0 (R 4.6.0) under the pre-registered protocol in multivariate-outcomes/VALIDATION_PROTOCOL.md. References: Jackson, Riley & White 2011 (Stat Med 30:2481-2498); Jackson et al. 2017 (Stat Methods Med Res 26:2853-2868).",
+    tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "borrowing-of-strength", "missing-outcomes", "pooling"]
   },
   {
     name: "Parity Ledger",
