@@ -136,3 +136,17 @@ test('input reading, refusals, back-transformation, R code and CSV', () => {
   assert.match(html, /<section id="alm-single" data-alm-noautosave/); assert.match(html, /<script src="single-arm.js"><\/script>/);
   assert.ok(html.indexOf('<script src="../shared/upper-tail.js">') < html.indexOf('<script src="single-arm.js">'));
 });
+
+// meta 8.3-0: metamean(c(1, 20, 2, 50), c(4, 5, 6, 5.5), c(1, 2, 1.5, 0.8), sm = "MRAW", method.ci = "t") gives the study with
+// n = 1 a normal interval (a t interval has no degrees of freedom there); the other studies keep t with n - 1 df.
+test('raw mean, t study intervals: a study with n = 1 gets the normal interval, as metamean does, and the fit says so', () => {
+  const rows = [[1, 4, 1], [20, 5, 2], [2, 6, 1.5], [50, 5.5, 0.8]].map(([n, mean, sd]) => ({ n, mean, sd }));
+  const R = { lower: [2.0400360154599464, 4.0639711871601607, -7.4769652981406285, 5.2726425156034162], upper: [5.9599639845400532, 5.9360288128398393, 19.476965298140627, 5.7273574843965838] };
+  const r = M.fit(rows, { sm: 'MRAW', tau: 'DL', studyCi: 't' });
+  r.studies.forEach((x, i) => { assert.ok(Math.abs(x.lower - R.lower[i]) < 1e-12, 'lower ' + i + ': ' + x.lower); assert.ok(Math.abs(x.upper - R.upper[i]) < 1e-12, 'upper ' + i + ': ' + x.upper); });
+  assert.ok(r.notes.some((n) => /n = 1/.test(n) && /normal/.test(n)), r.notes.join(' | '));
+  const one = M.fit([{ n: 1, mean: 3.4, sd: 1.1 }], { sm: 'MRAW', studyCi: 't' });  // metamean(1, 3.4, 1.1): 1.2440396170059409 to 5.5559603829940585
+  assert.ok(Math.abs(one.studies[0].lower - 1.2440396170059409) < 1e-12 && Math.abs(one.studies[0].upper - 5.5559603829940585) < 1e-12);
+  assert.ok(!M.fit(rows.slice(1), { sm: 'MRAW', studyCi: 't' }).notes.some((n) => /n = 1/.test(n)), 'no note without such a study');
+  assert.ok(!M.fit(rows, { sm: 'MRAW', studyCi: 'z' }).notes.some((n) => /n = 1/.test(n)), 'no note when z was asked for');
+});

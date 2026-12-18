@@ -87,3 +87,19 @@ test('zero-event studies are noted; the panel is not part of the saved draft', a
   await expect(page.locator('#sa-data')).toHaveValue('');
   await expect(page.locator('#src')).toHaveValue(src);
 });
+
+test('raw rates per 1,000: the heterogeneity line says that tau is per unit of person-time; a study with n = 1 shows an interval', async ({ page }) => {
+  await page.fill('#sa-data', 'A, 0, 500\nB, 12, 410\nC, 30, 990\nD, 4, 160\nE, 9, 333.3');
+  await page.selectOption('#sa-sm', 'IR'); await page.selectOption('#sa-scale', '1000'); await page.click('#sa-run');
+  const het = page.locator('#sa-body tr').nth(3);
+  // estimates and SE on this screen are per 1,000; tau2 and tau are the unscaled values meta prints (tau 0.01310 against SE 6.058 per 1,000)
+  await expect(het).toContainText('τ 0.01310');
+  await expect(het).toContainText('per 1 unit of person-time');
+  await page.selectOption('#sa-scale', '1'); await page.click('#sa-run');
+  await expect(het).not.toContainText('per 1 unit of person-time');
+  await page.selectOption('#sa-scale', '1000'); await page.selectOption('#sa-sm', 'IRLN'); await page.click('#sa-run');
+  await expect(het).toContainText('(analysis scale)'); await expect(het).not.toContainText('per 1 unit of person-time');
+  await page.selectOption('#sa-type', 'mean'); await page.fill('#sa-data', 'A, 1, 4, 1\nB, 20, 5, 2'); await page.click('#sa-run');
+  await expect(page.locator('#sa-studies-body tr').first().locator('td').nth(2)).toHaveText('2.040 to 5.960');
+  await expect(page.locator('#sa-notes')).toContainText('n = 1');
+});
