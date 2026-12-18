@@ -40,3 +40,18 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Impact of single studies and pairwise meta-analyses panel
+
+Below the main area, an optional panel (`net-impact.js`) gives two further views of the contrasts entered:
+
+- **Impact of each study on each network estimate**, as `netmeta::netimpact`: 1 - (SE with the study / SE without it)^2,
+  with the study "removed" by setting its standard errors to 1000 x the largest SE and the heterogeneity held at the
+  value of the model chosen on the page (tau = 0 for the fixed-effect model).
+- **Pairwise meta-analysis of every direct comparison**, as `netmeta::netpairwise` (meta::metagen with one subgroup per
+  comparison): common effect, random effects with tau-squared per comparison (DerSimonian-Laird; REML or ML when that
+  model is chosen on the page), Q, I-squared with its interval.
+
+R code and a CSV download are offered. The panel sits below `<main>` and does not change the results, the exported
+state or the page text that the validation replay pins. Checked against netmeta 3.4-0 and meta 8.3-0: see
+`validate/README-netimpact.md`, which also records a fault in netmeta's own `netimpact()` numbers.
