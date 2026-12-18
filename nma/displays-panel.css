@@ -10,3 +10,7 @@
 #alm-nmadisp svg { max-width: 100%; height: auto; }
 @media (max-width: 640px) { #alm-nmadisp .nd-controls { grid-template-columns: 1fr; } }
 #alm-nmadisp p.hint { color: var(--muted, #555); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; }
+/* nma/netheat-panel.js: decomposition tables */
+#alm-netheat table td, #alm-netheat table th { padding: 0.2rem 0.5rem; }
+#alm-netheat table td { text-align: right; }
+#alm-netheat table caption { text-align: left; }
