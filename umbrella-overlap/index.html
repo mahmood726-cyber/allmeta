@@ -125,7 +125,7 @@
       var host = $("result");
       if (revs.length < 2) { host.innerHTML = '<p class="hint">Add ≥2 reviews (each with its cited study ids).</p>'; $("matrix").innerHTML = ""; return; }
       var r = window.AlmUmbrellaOverlap.overlap(revs);
-      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
+      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; $("matrix").innerHTML = ""; return; }
       window.__lastUmbrella = r;
       host.innerHTML = '<div class="out"><div class="big">' + (r.cca * 100).toFixed(1) + "% <span class=\"badge " + grooveClass(r.groove) + '">' + esc(r.groove) + " overlap</span></div>"
         + '<div class="hint">' + r.nReviews + " reviews · " + r.nUnique + " unique studies · " + r.nTotal + " citations · " + r.sharedCount + " studies cited by &gt;1 review</div></div>"
