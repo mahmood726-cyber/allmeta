@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = Path(os.environ.get("ALM_CHROME", "C:/Program Files/Google/Chrome/Application/chrome.exe"))
 RSCRIPT = os.environ.get("ALM_RSCRIPT") or shutil.which("Rscript")
 
-POTH_PCT = "92%, Alpha\n74, Beta\n55, Gamma\n41, Delta\n23, Eps"
+POTH_PCT = "92%, Alpha\n74%, Beta\n55%, Gamma\n41%, Delta\n23%, Eps"   # marked values only: the page refuses a mix
 MMA_BCG = ("-0.889311, 0.570600, Aronson 1948\n-1.585389, 0.441114, Ferguson 1949\n"
            "-1.348073, 0.644490, Rosenthal 1960\n-1.441551, 0.141457, Hart 1977\n"
            "-0.217547, 0.226297, Frimodt-Moller 1973\n-0.786116, 0.083100, Stein 1953")
