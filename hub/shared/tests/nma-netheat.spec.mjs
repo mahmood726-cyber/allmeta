@@ -124,3 +124,12 @@ test('no closed loop: the page says there is nothing between designs to test and
   await expect(page.locator('#nh-decomp-note')).toContainText('no closed loop is left');
   await expect(page.locator('#nh-out')).not.toContainText(/e-\d\d/);
 });
+
+test('table cells are padded, so Q and its degrees of freedom do not read as one number', async ({ page }) => {
+  await page.click('#nh-run');
+  await expect(page.locator('#nh-out')).toBeVisible();
+  for (const sel of ['#nh-decomp-body td', '#nh-detach-body td', '#nh-decomp thead th']) {
+    const pad = await page.locator(sel).first().evaluate((e) => { const s = getComputedStyle(e); return [parseFloat(s.paddingLeft), parseFloat(s.paddingRight)]; });
+    expect(Math.min(...pad), sel).toBeGreaterThanOrEqual(5);
+  }
+});
