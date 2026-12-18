@@ -366,13 +366,16 @@ StudyE, 4, 600, 10, 600</textarea>
           if (f.length === 5 && !columnOrder && isOtherLabel(f[4])) notes.push('Line ' + lineNo + ': "' + f[4] + '" was read as the study label (counts first, as before).');
         }
         else {
-          errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
+          errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' +
+            (f.length > 5 && /\d\s*,\s*\d{3}(\D|$)/.test(raw) ? ' If a count has a thousands separator (1,500), write it without the comma; put a label that contains commas in double quotes.' : '') });
           continue;
         }
         var names = ['e1', 'n1', 'e2', 'n2'], vals = [], bad = [];
         for (var j = 0; j < 4; j++) {
           var s = counts[j];
           if (s === '') bad.push(names[j] + ' is empty');
+          // "1,500" (also with a space or apostrophe) is a thousands separator, not a decimal: say so.
+          else if (/^\d{1,3}([,\u00a0\u202f' ]\d{3})+$/.test(s)) bad.push(names[j] + ' = "' + s + '" is not a whole number (it looks like a thousands separator: write ' + s.replace(/\D/g, '') + ')');
           else if (!isCount(s)) bad.push(names[j] + ' = "' + s + '" is not a whole number' + (/^-/.test(s) ? ' (negative)' : (/[.,]\d/.test(s) || /\d\.\d*$/.test(s) ? ' (decimals are not rounded or truncated)' : '')));
           else if (!Number.isSafeInteger(Number(s))) bad.push(names[j] + ' = "' + s + '" is too large');
           vals.push(Number(s));
@@ -1021,8 +1024,23 @@ StudyE, 4, 600, 10, 600</textarea>
       var W = 600, H = Math.max(200, 40 + (studies.length + pooled.length + 1) * 26) + AXIS_H;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var parts = [];
+      // Measure the displayed labels in the SVG's actual font, including Unicode fallback glyphs.
+      // Keep at least 130 px; elide beyond 48 characters with the full label in a <title>.
+      var LABEL_MAX = 48;
       var padL = 130, padR = 30;
-      var plotW = W - padL - padR;
+      var shownLabel = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + '\u2026' : label; };
+      svg.innerHTML = studies.map(function (s) {
+        return '<text x="0" text-anchor="end" font-size="11">' + escSvg(shownLabel(s.label)) + '</text>';
+      }).join('') + pooled.filter(Boolean).map(function (p) {
+        return '<text x="0" text-anchor="end" font-size="12" font-weight="700">' + escSvg(p.name) + '</text>';
+      }).join('');
+      // Non-rendering test DOMs have no SVG geometry API.
+      if (typeof svg.getBBox === 'function') Array.prototype.forEach.call(svg.querySelectorAll('text'), function (text) {
+        padL = Math.max(padL, Math.ceil(15 - text.getBBox().x));
+      });
+      var plotW = 440;
+      W = padL + plotW + padR;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var all = studies.concat(pooled.filter(Boolean));
 
       // Respect axis-controls override
@@ -1053,9 +1071,32 @@ StudyE, 4, 600, 10, 600</textarea>
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
       var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
-      parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
+      var nullM = mapFn(nullV), nullX = X(nullV);
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
       var x0 = lo - pad, x1 = hi + pad, ticks = [];
+      // Nothing is drawn outside the plot area (a narrower axis range used to send intervals through the study
+      // labels): an interval is cut at the axis limit and marked with an arrowhead, and an estimate outside the
+      // range is written at that edge.
+      var xL = padL, xR = padL + plotW;
+      var inRange = function (v) { var m = mapFn(v); return m >= x0 && m <= x1; };
+      var XC = function (v) { return Math.min(xR, Math.max(xL, X(v))); };
+      var arrow = function (x, yy, dir) {
+        return '<polygon class="forest-arrow" points="' + x + ',' + yy + ' ' + (x - dir * 6) + ',' + (yy - 4) + ' ' + (x - dir * 6) + ',' + (yy + 4) + '" fill="currentColor" opacity="0.55"/>';
+      };
+      var offscale = function (v, yy) {
+        if (!plottable(v) || inRange(v)) return '';
+        return mapFn(v) < x0
+          ? '<text class="forest-offscale" x="' + (xL + 9) + '" y="' + (yy - 4) + '" text-anchor="start" font-size="9" fill="currentColor">\u25C4 ' + fmt(v) + '</text>'
+          : '<text class="forest-offscale" x="' + (xR - 9) + '" y="' + (yy - 4) + '" text-anchor="end" font-size="9" fill="currentColor">' + fmt(v) + ' \u25BA</text>';
+      };
+      var intervalArrows = function (r, yy) {
+        return (mapFn(r.lo) < x0 ? arrow(xL, yy, -1) : '') + (mapFn(r.hi) > x1 ? arrow(xR, yy, 1) : '');
+      };
+      var interval = function (r, yy) {
+        if (!(mapFn(r.hi) >= x0 && mapFn(r.lo) <= x1)) return '';
+        return '<line x1="' + XC(r.lo) + '" y1="' + yy + '" x2="' + XC(r.hi) + '" y2="' + yy + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>' +
+          intervalArrows(r, yy);
+      };
       if (logScale) {
         [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].forEach(function (t) { var u = Math.log(t); if (u >= x0 && u <= x1) ticks.push(t); });
         if (ticks.length > 7) ticks = ticks.filter(function (t) { return [0.001, 0.01, 0.1, 1, 10, 100, 1000].indexOf(t) >= 0 || [0.5, 2].indexOf(t) >= 0; });
@@ -1064,6 +1105,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var span = x1 - x0, raw = span / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }) || 10 * mag;
         for (var tv = Math.ceil(x0 / step) * step; tv <= x1 + 1e-12; tv += step) ticks.push(Math.abs(tv) < step * 1e-9 ? 0 : tv);
       }
+      if (nullM >= x0 && nullM <= x1) parts.push('<line x1="' + nullX + '" y1="10" x2="' + nullX + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       if (Number.isFinite(x0) && Number.isFinite(x1) && x1 > x0) {
         parts.push('<line class="forest-axis" x1="' + padL + '" y1="' + axisY + '" x2="' + (padL + plotW) + '" y2="' + axisY + '" stroke="currentColor" opacity="0.7"/>');
         ticks.forEach(function (t) {
@@ -1083,9 +1125,12 @@ StudyE, 4, 600, 10, 600</textarea>
       var y = 25;
       for (var i = 0; i < studies.length; i++) {
         var s = studies[i];
-        parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escSvg(s.label) + '</text>');
-        if (plottable(s.est) && plottable(s.lo) && plottable(s.hi)) parts.push('<line x1="' + X(s.lo) + '" y1="' + y + '" x2="' + X(s.hi) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
-        if (plottable(s.est)) parts.push('<rect x="' + (X(s.est) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"/>');
+        var shownL = shownLabel(s.label);
+        parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' +
+          (shownL === String(s.label) ? escSvg(s.label) : '<title>' + escSvg(s.label) + '</title>' + escSvg(shownL)) + '</text>');
+        if (plottable(s.est) && plottable(s.lo) && plottable(s.hi)) parts.push(interval(s, y));
+        if (plottable(s.est) && inRange(s.est)) parts.push('<rect x="' + (X(s.est) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"/>');
+        parts.push(offscale(s.est, y));
         unavailable(s, y);
         y += 22;
       }
@@ -1094,19 +1139,30 @@ StudyE, 4, 600, 10, 600</textarea>
         var p = pooled[j];
         if (!p) continue;
         parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="currentColor" font-weight="700">' + escSvg(p.name) + '</text>');
-        if (plottable(p.est) && plottable(p.lo) && plottable(p.hi)) parts.push('<polygon points="' + X(p.lo) + ',' + y + ' ' + X(p.est) + ',' + (y - 7) + ' ' + X(p.hi) + ',' + y + ' ' + X(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>');
+        if (plottable(p.est) && plottable(p.lo) && plottable(p.hi) && mapFn(p.hi) >= x0 && mapFn(p.lo) <= x1) parts.push('<polygon points="' + XC(p.lo) + ',' + y + ' ' + XC(p.est) + ',' + (y - 7) + ' ' + XC(p.hi) + ',' + y + ' ' + XC(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>' + intervalArrows(p, y));
+        parts.push(offscale(p.est, y));
         unavailable(p, y);
         y += 24;
       }
       svg.innerHTML = parts.join('');
     }
 
+    // Undo point for "Run analysis": the inputs of the previous user run. Snapshotting the inputs at the click saved
+    // the text just typed, so the first Undo after a run restored what was already on screen and did nothing.
+    var _ranSnap = null, _undoOverride = null;
+    function noteUserRun() { _ranSnap = { src: document.getElementById('src').value, measure: document.getElementById('measure').value }; }
     document.getElementById('btn-run').addEventListener('click', function () {
-      window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot && window.alm.resetUndo.snapshot();
+      var now = { src: document.getElementById('src').value, measure: document.getElementById('measure').value };
+      if (_ranSnap && JSON.stringify(_ranSnap) !== JSON.stringify(now) && window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
+        _undoOverride = _ranSnap;
+        window.alm.resetUndo.snapshot();
+        _undoOverride = null;
+      }
       run();
+      noteUserRun();
     });
 
-    document.getElementById('measure').addEventListener('change', run);
+    document.getElementById('measure').addEventListener('change', function () { run(); noteUserRun(); });
 
     // ---- one-click example: the paper's use case (metadat dat.yusuf1985, table 6, 21 trials) ----
     var YUSUF_T6 = [
@@ -1122,6 +1178,7 @@ StudyE, 4, 600, 10, 600</textarea>
       document.getElementById('src').value = YUSUF_T6.map(function (r) { return r.join(', '); }).join('\n');
       document.getElementById('measure').value = 'OR';
       run();
+      noteUserRun();
     });
 
     // ---- leave-one-out (one click) ----
@@ -1175,7 +1232,13 @@ StudyE, 4, 600, 10, 600</textarea>
       });
       return lines.join('\n') + '\n';
     }
-    document.getElementById('btn-loo').addEventListener('click', runLoo);
+    document.getElementById('btn-loo').addEventListener('click', function () {
+      // Leave-one-out reads the current text. If the data were edited since the last run, re-run the analysis first:
+      // otherwise the pooled tables above showed the old tables and this one the new ones.
+      var stale = document.getElementById('analysis-stale');
+      if (stale && !stale.hidden) { run(); noteUserRun(); }
+      runLoo();
+    });
     document.getElementById('loo-only-flagged').addEventListener('change', applyLooFilter);
     document.getElementById('btn-loo-csv').addEventListener('click', function () {
       var text = looCsv(); if (!text) return;
@@ -1281,13 +1344,22 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
+      if (_undoOverride) return _undoOverride;
       return { src: document.getElementById('src').value, measure: document.getElementById('measure').value };
     }
     function restore(snap) {
       if (!snap) return;
+      if (!Object.keys(snap).length) {
+        document.getElementById('src').value = '';
+      }
       if (snap.src !== undefined) document.getElementById('src').value = snap.src;
       if (snap.measure !== undefined) document.getElementById('measure').value = snap.measure;
+      // Clear all and Undo can both restore empty input, which run() cannot pool or persist.
+      if (!document.getElementById('src').value.trim() && window.alm && window.alm.urlState) {
+        window.alm.urlState.write(snapshot());
+      }
       run();
+      if (typeof noteUserRun === 'function') noteUserRun();
     }
 
     // ---- load CSV rows into textarea ----
@@ -1391,11 +1463,33 @@ StudyE, 4, 600, 10, 600</textarea>
           box.hidden = false;
           return;
         }
+        // A count column that no row has was not found in the header (a semicolon- or tab-separated file, or other
+        // column names): loading it replaced the input with blank counts. Refuse, keeping the input and results.
+        var absent = ['e1', 'n1', 'e2', 'n2'].filter(function (c) {
+          return (result.rows || []).every(function (r) { return r[c] === undefined || r[c] === null || String(r[c]).trim() === ''; });
+        });
+        if (absent.length) {
+          var heads = (result.headers || []).map(String), mbox = document.getElementById('input-errors');
+          var delim = heads.length === 1 && /\t/.test(heads[0]) ? 'tab' : (heads.length === 1 && /;/.test(heads[0]) ? 'semicolon' : '');
+          mbox.textContent = 'CSV not loaded: no column was read as ' + absent.join(', ') + ' (header row: ' + heads.join(', ') + '). ' +
+            (delim ? 'The file looks ' + delim + '-separated: save it as comma-separated CSV, or paste the rows into the Studies box, which accepts tabs and semicolons. '
+                   : 'Name the columns study, e1, n1, e2, n2. ') + 'Existing input and results are unchanged.';
+          mbox.hidden = false;
+          return;
+        }
         if (refuseImport(result.rows || [])) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
+        if (typeof noteUserRun === 'function') noteUserRun(); // absent in the Node harnesses that load part of this script
       },
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected after a refusal
+    // could not be re-read. Forget the chosen file once it has been handed to the reader.
+    (function () {
+      var picker = null;
+      try { picker = document.getElementById('alm-csv-mount').querySelector('input[type=file]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (picker && typeof picker.addEventListener === 'function') picker.addEventListener('change', function () { setTimeout(function () { try { picker.value = ''; } catch (e) {} }, 0); });
+    })();
 
     // The shared CSV widget's paste box has only a placeholder; give it an accessible name here.
     Array.prototype.forEach.call(document.querySelectorAll('#alm-csv-mount textarea'), function (t) {
@@ -1449,6 +1543,23 @@ StudyE, 4, 600, 10, 600</textarea>
       basename: 'mhpeto-results',
       getResults: function () { return window._almLastMhPeto ? window._almLastMhPeto() : {}; },
     });
+    // No result (refused input, fewer than two tables): the shared export buttons received null, so CSV, Markdown and
+    // the reports threw an uncaught error and JSON wrote a file holding "null". Nothing is exported and the reason is
+    // shown; getResults() still returns null for such input (mh-peto-build-export contract).
+    (function () {
+      var mount = null;
+      try { mount = document.getElementById('alm-export-mount'); } catch (e) {}
+      if (!mount || typeof mount.addEventListener !== 'function') return;
+      mount.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('button[data-action]') : null;
+        if (!button || _lastResults) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        var box = document.getElementById('input-errors');
+        if (box.hidden) { box.innerHTML = '<strong>Nothing was exported.</strong> There is no pooled result: enter at least two valid studies and run the analysis first.'; box.hidden = false; }
+        else if (!/Nothing was exported/.test(box.textContent)) { var note = document.createElement('p'); note.innerHTML = '<strong>Nothing was exported.</strong> There is no pooled result to export.'; box.appendChild(note); }
+      }, true);
+    })();
 
     window.alm.urlState({ version: 1 });
     var restored = window.alm.urlState.read();
@@ -1456,6 +1567,7 @@ StudyE, 4, 600, 10, 600</textarea>
       restore(restored);
     } else {
       run();
+      if (typeof noteUserRun === 'function') noteUserRun();
     }
 
     window.alm.resetUndo({

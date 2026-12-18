@@ -204,39 +204,75 @@ class EVPPICalculator {
     }
 
     /**
+     * Cubic regression-spline columns for one variable (truncated power basis, knots at quantiles),
+     * built on the standardised variable so that the fit does not depend on the variable's units.
+     * Returns the columns without the intercept: z, (z - k1)+^3, ..., (z - kK)+^3.
+     */
+    _splineColumns(x) {
+        const n = x.length;
+        let mean = 0;
+        for (let i = 0; i < n; i++) mean += x[i];
+        mean /= n;
+        let ss = 0;
+        for (let i = 0; i < n; i++) ss += (x[i] - mean) * (x[i] - mean);
+        const sd = Math.sqrt(ss / Math.max(1, n - 1));
+        if (!(sd > 0)) return [];                       // a constant carries no information
+        const z = x.map(v => (v - mean) / sd);
+
+        const numKnots = Math.min(this.options.numSplines, Math.floor(n / 10));
+        const sortedZ = [...z].sort((a, b) => a - b);
+        const cols = [z];
+        for (let i = 1; i <= numKnots; i++) {
+            const knot = sortedZ[Math.floor(i * n / (numKnots + 1))];
+            cols.push(z.map(v => Math.pow(Math.max(0, v - knot), 3)));
+        }
+        return cols;
+    }
+
+    /**
+     * Least-squares fitted values of y on an intercept plus the given columns: the projection of y onto
+     * their span, by Gram-Schmidt with re-orthogonalisation. Columns that add nothing (collinear, e.g.
+     * repeated knots) are dropped, as lm() drops aliased terms. No ridge penalty and no normal
+     * equations: both made the result depend on the units of the parameter.
+     */
+    _projectOnColumns(cols, y) {
+        const n = y.length;
+        const Q = [];
+        const all = [new Array(n).fill(1)].concat(cols);
+        for (const col of all) {
+            const v = col.slice();
+            let norm0 = 0;
+            for (let i = 0; i < n; i++) norm0 += v[i] * v[i];
+            norm0 = Math.sqrt(norm0);
+            if (!(norm0 > 0)) continue;
+            for (let pass = 0; pass < 2; pass++) {
+                for (const q of Q) {
+                    let dot = 0;
+                    for (let i = 0; i < n; i++) dot += q[i] * v[i];
+                    for (let i = 0; i < n; i++) v[i] -= dot * q[i];
+                }
+            }
+            let norm = 0;
+            for (let i = 0; i < n; i++) norm += v[i] * v[i];
+            norm = Math.sqrt(norm);
+            if (norm <= 1e-9 * norm0) continue;
+            for (let i = 0; i < n; i++) v[i] /= norm;
+            Q.push(v);
+        }
+        const fitted = new Array(n).fill(0);
+        for (const q of Q) {
+            let dot = 0;
+            for (let i = 0; i < n; i++) dot += q[i] * y[i];
+            for (let i = 0; i < n; i++) fitted[i] += dot * q[i];
+        }
+        return fitted;
+    }
+
+    /**
      * Fit cubic spline regression for single variable
      */
     fitSpline(x, y) {
-        const n = x.length;
-        const numKnots = Math.min(this.options.numSplines, Math.floor(n / 10));
-
-        // Get knot positions (quantiles of x)
-        const sortedX = [...x].sort((a, b) => a - b);
-        const knots = [];
-        for (let i = 1; i <= numKnots; i++) {
-            const idx = Math.floor(i * n / (numKnots + 1));
-            knots.push(sortedX[idx]);
-        }
-
-        // Create basis functions (truncated power basis)
-        const B = this.createSplineBasis(x, knots);
-
-        // Fit linear regression: y = B * beta
-        const beta = this.fitLinearRegression(B, y);
-
-        // Calculate fitted values
-        const fitted = [];
-        for (let i = 0; i < n; i++) {
-            let yHat = beta[0];  // Intercept
-            yHat += beta[1] * x[i];  // Linear term
-            for (let k = 0; k < knots.length; k++) {
-                const basis = Math.pow(Math.max(0, x[i] - knots[k]), 3);
-                yHat += beta[k + 2] * basis;
-            }
-            fitted.push(yHat);
-        }
-
-        return fitted;
+        return this._projectOnColumns(this._splineColumns(x), y);
     }
 
     /**
@@ -259,69 +295,17 @@ class EVPPICalculator {
     }
 
     /**
-     * Fit additive model using backfitting algorithm
+     * Fit the additive model: one cubic regression spline per parameter, all fitted jointly by least
+     * squares (what backfitting converges to; the previous 20-step backfitting with an absolute
+     * tolerance stopped early and depended on units).
      */
     fitAdditiveModel(X, Y) {
-        const n = Y.length;
         const p = X[0].length;
-        const maxIter = 20;
-        const tol = 1e-6;
-
-        // Initialize with mean
-        const meanY = Y.reduce((a, b) => a + b, 0) / n;
-        let fitted = new Array(n).fill(meanY);
-
-        // Store partial residuals and component functions
-        const components = [];
+        let cols = [];
         for (let j = 0; j < p; j++) {
-            components.push(new Array(n).fill(0));
+            cols = cols.concat(this._splineColumns(X.map(row => row[j])));
         }
-
-        // Backfitting iterations
-        for (let iter = 0; iter < maxIter; iter++) {
-            let maxChange = 0;
-
-            for (let j = 0; j < p; j++) {
-                // Calculate partial residuals
-                const residuals = [];
-                for (let i = 0; i < n; i++) {
-                    let partialFit = meanY;
-                    for (let k = 0; k < p; k++) {
-                        if (k !== j) partialFit += components[k][i];
-                    }
-                    residuals.push(Y[i] - partialFit);
-                }
-
-                // Fit smooth function to partial residuals
-                const xj = X.map(row => row[j]);
-                const newComponent = this.fitSpline(xj, residuals);
-
-                // Center the component
-                const compMean = newComponent.reduce((a, b) => a + b, 0) / n;
-                for (let i = 0; i < n; i++) {
-                    newComponent[i] -= compMean;
-                }
-
-                // Check convergence
-                for (let i = 0; i < n; i++) {
-                    maxChange = Math.max(maxChange, Math.abs(newComponent[i] - components[j][i]));
-                }
-
-                components[j] = newComponent;
-            }
-
-            if (maxChange < tol) break;
-        }
-
-        // Calculate final fitted values
-        for (let i = 0; i < n; i++) {
-            fitted[i] = meanY;
-            for (let j = 0; j < p; j++) {
-                fitted[i] += components[j][i];
-            }
-        }
-
-        return fitted;
+        return this._projectOnColumns(cols, Y);
     }
 
     /**

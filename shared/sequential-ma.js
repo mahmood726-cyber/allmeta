@@ -120,14 +120,17 @@
     var gap = Infinity;
     if (Inext > Ik) gap = Inext - Ik;
     if (Iprev != null && Ik > Iprev) gap = Math.min(gap, Ik - Iprev);
-    if (!isFinite(gap)) return R_MESH;
+    if (!isFinite(gap)) return { r: R_MESH, cap: 0 };
     var need = Math.ceil(4 * Math.sqrt(Ik / gap));
     // Fail closed rather than return a boundary from an unresolved mesh.
     if (need > R_MESH_MAX) throw new Error("two looks are too close in information (gap " + gap.toExponential(2) + " of " + Ik.toExponential(2) + ") for an accurate boundary; merge them");
-    return Math.max(R_MESH, need);
+    var r = Math.max(R_MESH, need);
+    // cap: the widest interval allowed anywhere between the boundaries - an eighth of the transition SD, and never
+    // finer than the mid-grid spacing 3 / (2 r) that already resolves it.
+    return { r: r, cap: Math.max(1.5 / r, Math.sqrt(gap / Ik) / 8) };
   }
-  function _grid(mu, lo, hi, rIn) {
-    var r = rIn || R_MESH, pts = [], j, n = 6 * r - 1, x;
+  function _grid(mu, lo, hi, mesh) {
+    var r = (mesh && mesh.r) || R_MESH, cap = mesh ? mesh.cap : 0, pts = [], j, n = 6 * r - 1, x;
     if (!(hi > lo)) return { z: [], w: [] };
     if (isFinite(lo)) pts.push(lo);
     for (j = 1; j <= n; j++) {
@@ -138,6 +141,18 @@
     }
     if (isFinite(hi)) pts.push(hi);
     if (pts.length < 2) return { z: [], w: [] };
+    // The J&T points thin out beyond mu +- 3 (spacing 4 / j), but a monitoring boundary often lies there - an
+    // O'Brien-Fleming boundary at an early look is at |z| of 4 to 30 - and then the paths that cross at the next look
+    // leave from that sparse zone. No interval may be wider than cap (see _mesh), anywhere in the continuation region.
+    if (cap > 0) {
+      var dense = [pts[0]], gapk, nsub, q;
+      for (j = 1; j < pts.length; j++) {
+        gapk = pts[j] - pts[j - 1];
+        if (gapk > cap * (1 + 1e-9)) { nsub = Math.ceil(gapk / cap); for (q = 1; q < nsub; q++) dense.push(pts[j - 1] + gapk * q / nsub); }
+        dense.push(pts[j]);
+      }
+      pts = dense;
+    }
     var m = 2 * pts.length - 1, z = new Array(m), w = new Array(m), k;
     for (k = 0; k < pts.length; k++) z[2 * k] = pts[k];
     for (k = 0; k < pts.length - 1; k++) z[2 * k + 1] = (pts[k] + pts[k + 1]) / 2;
@@ -189,12 +204,15 @@
 
   // Exact efficacy boundaries. info: information fractions (may exceed 1); incr: per-side α increments.
   function _efficacy(info, incr, sided) {
-    var K = info.length, b = new Array(K), s = null;
+    var K = info.length, b = new Array(K), s = null, open = true;
     for (var k = 0; k < K; k++) {
       var inc = incr[k];
-      if (k === 0) b[0] = inc > 0 ? -qnorm(inc) : Infinity;
+      // open: no look so far has a boundary, so nothing has been excluded and Z_k is simply N(0, 1)
+      if (k === 0 || open) b[k] = inc > 0 ? -qnorm(inc) : Infinity;
       else if (!(inc > 0)) b[k] = Infinity;
       else b[k] = _solve(function (c) { return _cross(s, info[k], c, 0, true) - inc; }, -10, 40);
+      var wasOpen = open; open = open && b[k] === Infinity;
+      if (open) continue;                      // still nothing excluded: no density to carry
       if (k < K - 1) {
         // Once no later look spends alpha (all information past t = 1), every later boundary is Infinity and the
         // density need not be carried further -- so looks there are never refused as "too close" by the mesh check.
@@ -203,7 +221,7 @@
         if (!more) { for (j = k + 1; j < K; j++) b[j] = Infinity; break; }
         var lo = sided === 2 ? -b[k] : -Infinity;
         var rk = _mesh(k > 0 ? info[k - 1] : null, info[k], info[k + 1]);
-        s = k === 0 ? _start(info[0], 0, lo, b[0], rk) : _advance(s, info[k], 0, lo, b[k], rk);
+        s = (k === 0 || wasOpen) ? _start(info[k], 0, lo, b[k], rk) : _advance(s, info[k], 0, lo, b[k], rk);
       }
     }
     return b;
