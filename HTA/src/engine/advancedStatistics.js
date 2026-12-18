@@ -438,8 +438,9 @@ class MultiStateMarkov {
 
         let rngState = seed;
         const rng = () => {
-            rngState = (rngState * 1103515245 + 12345) & 0x7fffffff;
-            return rngState / 0x7fffffff;
+            // 31-bit linear congruential generator; Math.imul keeps the low bits that a double product loses
+            rngState = (Math.imul(rngState, 1103515245) + 12345) & 0x7fffffff;
+            return rngState / 0x80000000;
         };
 
         for (let p = 0; p < nPatients; p++) {
@@ -470,24 +471,26 @@ class MultiStateMarkov {
                 return t.probability || 0.1;
             });
 
-            // Competing risks: which transition occurs?
+            // Competing risks: one draw decides. Transition i happens with its own probability probs[i]
+            // and the patient stays with probability 1 - sum(probs). (The draw used to be made among the
+            // transitions and then accepted a second time with probs[i], so a transition of probability p
+            // happened with probability p * p / sum(probs).)
             const totalProb = probs.reduce((a, b) => a + b, 0);
-            const u = rng() * totalProb;
-
+            const u = rng() * Math.max(1, totalProb);
             let cumProb = 0;
             let selectedTransition = null;
 
             for (let i = 0; i < transitions.length; i++) {
                 cumProb += probs[i];
-                if (u <= cumProb) {
+                if (u < cumProb) {
                     selectedTransition = transitions[i];
                     break;
                 }
             }
 
-            if (selectedTransition && rng() < (selectedTransition.probability || probs[transitions.indexOf(selectedTransition)])) {
+            if (selectedTransition) {
                 currentState = selectedTransition.to;
-                stateEntry = currentTime;
+                stateEntry = currentTime + this.timeStep;
                 history.push({
                     time: currentTime + this.timeStep,
                     state: currentState,
@@ -739,91 +742,94 @@ class MetaRegression {
      */
     fit(effects, variances, covariates) {
         const n = effects.length;
-        const p = covariates[0]?.length || 0;
+        const p = (covariates && covariates[0] && covariates[0].length) || 0;
+        const X = effects.map((_, i) => [1, ...(p > 0 ? covariates[i] : [])]);
 
-        if (p === 0) {
-            // No covariates: simple random-effects
-            return this._fitIntercept(effects, variances);
-        }
+        // Residual heterogeneity statistic: weighted residual sum of squares of the fixed-effects fit
+        const wFE = variances.map(v => 1 / v);
+        const feFit = this._estimateBeta(effects, X, wFE);
+        const QE = effects.reduce((s, e, i) => s + wFE[i] * (e - this._predict(X[i], feFit.beta)) ** 2, 0);
 
-        // Add intercept
-        const X = covariates.map(row => [1, ...row]);
-
-        // Estimate tau2 using moment estimator
-        let tau2 = this._estimateTau2(effects, variances, X);
-
-        // Iterate to convergence (REML)
-        for (let iter = 0; iter < this.maxIter; iter++) {
-            const W = this._createWeightMatrix(variances, tau2);
-            const { beta, varBeta } = this._estimateBeta(effects, X, W);
-
-            // Update tau2
-            const newTau2 = this._updateTau2(effects, X, beta, variances, tau2);
-
-            if (Math.abs(newTau2 - tau2) < this.tol) {
-                tau2 = newTau2;
-                break;
-            }
-            tau2 = newTau2;
-        }
+        const tau2 = this._estimateTau2(effects, variances, X, QE);
 
         const W = this._createWeightMatrix(variances, tau2);
         const { beta, varBeta } = this._estimateBeta(effects, X, W);
-
-        // Model fit statistics
         const fitted = this._fitted(X, beta);
         const residuals = effects.map((e, i) => e - fitted[i]);
-        const QE = residuals.reduce((s, r, i) => s + r * r / (variances[i] + tau2), 0);
-        const QM = this._calculateQM(effects, X, beta, variances, tau2);
 
-        return {
+        const result = {
             coefficients: beta,
             se: varBeta.map(v => Math.sqrt(v)),
             tau2,
+            method: this.method,
             I2: this._calculateI2(effects, variances, tau2),
             QE,
-            QM,
-            pQM: AlmTail.pchisqUpper(QM, p),
             fitted,
             residuals,
-            predict: (newX) => this._predict([1, ...newX], beta)
+            predict: (newX) => this._predict([1, ...(newX || [])], beta)
         };
+        if (p > 0) {
+            // Wald-type test of the covariates (omnibus test of moderators)
+            result.QM = this._calculateQM(effects, X, beta, variances, tau2);
+            result.pQM = AlmTail.pchisqUpper(result.QM, p);
+        }
+        return result;
     }
 
-    _fitIntercept(effects, variances) {
+    /**
+     * Between-study variance of the (mixed-effects) model.
+     * 'DL'   : method of moments, tau2 = (QE - (n - q)) / (tr(W) - tr((X'WX)^-1 X'W^2 X)), W = diag(1 / v)
+     * 'REML' : root of y'PPy - tr(P) = 0, P = W - WX(X'WX)^-1 X'W, W = diag(1 / (v + tau2))
+     * 'ML'   : root of y'PPy - tr(W) = 0
+     * Each is truncated at zero. Reference: Viechtbauer (2010), metafor::rma.
+     */
+    _estimateTau2(effects, variances, X, QE) {
         const n = effects.length;
-        let tau2 = this._estimateSimpleTau2(effects, variances);
+        const q = X[0].length;
+        if (n <= q) return 0;
+        const method = String(this.method || 'REML').toUpperCase();
+        if (method !== 'DL' && method !== 'REML' && method !== 'ML') {
+            throw new Error(`MetaRegression: unknown method "${this.method}" (use REML, DL or ML).`);
+        }
 
-        const w = variances.map(v => 1 / (v + tau2));
-        const sumW = w.reduce((a, b) => a + b, 0);
-        const beta = [effects.reduce((s, e, i) => s + w[i] * e, 0) / sumW];
-        const varBeta = [1 / sumW];
-
-        return {
-            coefficients: beta,
-            se: [Math.sqrt(varBeta[0])],
-            tau2,
-            I2: this._calculateI2(effects, variances, tau2),
-            predict: () => beta[0]
+        // P matrix pieces at a given tau2
+        const pieces = (tau2) => {
+            const w = variances.map(v => 1 / (v + tau2));
+            const A = this._invertMatrix(this._matrixMultiply(this._transpose(X), X.map((row, i) => row.map(x => x * w[i]))));
+            // H[i][j] = x_i' A x_j ;  P = W - W H W
+            const XA = X.map(row => this._matrixVectorMultiply(A, row));
+            const P = X.map((_, i) => X.map((row, j) =>
+                (i === j ? w[i] : 0) - w[i] * w[j] * row.reduce((s, x, k) => s + x * XA[i][k], 0)));
+            return { w, P };
         };
-    }
 
-    _estimateSimpleTau2(effects, variances) {
-        const n = effects.length;
-        const w = variances.map(v => 1 / v);
-        const sumW = w.reduce((a, b) => a + b, 0);
-        const sumW2 = w.reduce((s, wi) => s + wi * wi, 0);
+        if (method === 'DL') {
+            const { w, P } = pieces(0);
+            const c = P.reduce((s, row, i) => s + row[i], 0);     // tr(P) = tr(W) - tr((X'WX)^-1 X'W^2 X)
+            return c > 0 ? Math.max(0, (QE - (n - q)) / c) : 0;
+        }
 
-        const mu = effects.reduce((s, e, i) => s + w[i] * e, 0) / sumW;
-        const Q = effects.reduce((s, e, i) => s + w[i] * (e - mu) ** 2, 0);
-        const C = sumW - sumW2 / sumW;
+        const score = (tau2) => {
+            const { w, P } = pieces(tau2);
+            const Py = this._matrixVectorMultiply(P, effects);
+            const yPPy = Py.reduce((s, x) => s + x * x, 0);
+            const trace = method === 'REML' ? P.reduce((s, row, i) => s + row[i], 0) : w.reduce((a, b) => a + b, 0);
+            return yPPy - trace;
+        };
 
-        return Math.max(0, (Q - (n - 1)) / C);
-    }
-
-    _estimateTau2(effects, variances, X) {
-        // Method of moments for initial estimate
-        return this._estimateSimpleTau2(effects, variances);
+        if (!(score(0) > 0)) return 0;
+        const mean = effects.reduce((a, b) => a + b, 0) / n;
+        let hi = effects.reduce((s, e) => s + (e - mean) ** 2, 0) / Math.max(1, n - 1)
+            + variances.reduce((a, b) => a + b, 0) / n;
+        let guard = 0;
+        while (score(hi) > 0 && guard++ < 200) hi *= 2;
+        let lo = 0;
+        for (let iter = 0; iter < 200; iter++) {
+            const mid = 0.5 * (lo + hi);
+            if (mid === lo || mid === hi) break;
+            if (score(mid) > 0) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
     }
 
     _createWeightMatrix(variances, tau2) {
@@ -854,19 +860,6 @@ class MetaRegression {
         const varBeta = XtWXinv.map((row, i) => row[i]);
 
         return { beta, varBeta };
-    }
-
-    _updateTau2(effects, X, beta, variances, tau2) {
-        const n = effects.length;
-        const p = X[0].length;
-
-        const fitted = this._fitted(X, beta);
-        const residuals = effects.map((e, i) => e - fitted[i]);
-
-        const W = this._createWeightMatrix(variances, tau2);
-        const Q = residuals.reduce((s, r, i) => s + W[i] * r * r, 0);
-
-        return Math.max(0, (Q - (n - p)) / W.reduce((a, b) => a + b, 0));
     }
 
     _fitted(X, beta) {
@@ -935,6 +928,8 @@ class MetaRegression {
     _invertMatrix(M) {
         const n = M.length;
         const aug = M.map((row, i) => [...row, ...Array(n).fill(0).map((_, j) => i === j ? 1 : 0)]);
+        // A pivot is zero relative to the matrix, not to 1e-10: weights depend on the unit of the data.
+        const scale = Math.max(...M.map(row => Math.max(...row.map(Math.abs))));
 
         // Gaussian elimination
         for (let i = 0; i < n; i++) {
@@ -947,7 +942,9 @@ class MetaRegression {
             [aug[i], aug[maxRow]] = [aug[maxRow], aug[i]];
 
             const pivot = aug[i][i];
-            if (Math.abs(pivot) < 1e-10) continue;
+            if (!(Math.abs(pivot) > 1e-12 * scale)) {
+                throw new Error('MetaRegression: the covariates are collinear (or constant), so their effects cannot be separated.');
+            }
 
             for (let j = 0; j < 2 * n; j++) {
                 aug[i][j] /= pivot;
@@ -1003,7 +1000,9 @@ class MetaRegression {
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-        EVSICalculator,
+        // Declared in evppi.js. In the page it is a global by the time this file loads; under Node it is
+        // required (naming the bare global here threw a ReferenceError, so this file could not be required).
+        EVSICalculator: typeof EVSICalculator !== 'undefined' ? EVSICalculator : require('./evppi.js').EVSICalculator,
         BayesianModelAveraging,
         FlexibleSurvival,
         MultiStateMarkov,
@@ -1011,7 +1010,7 @@ if (typeof module !== 'undefined' && module.exports) {
         MetaRegression
     };
 } else if (typeof window !== 'undefined') {
-    window.EVSICalculator = EVSICalculator;
+    if (typeof EVSICalculator !== 'undefined') window.EVSICalculator = EVSICalculator;
     window.BayesianModelAveraging = BayesianModelAveraging;
     window.FlexibleSurvival = FlexibleSurvival;
     window.MultiStateMarkov = MultiStateMarkov;
