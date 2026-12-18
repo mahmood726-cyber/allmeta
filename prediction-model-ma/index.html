@@ -31,10 +31,12 @@
     .hint{color:var(--muted);font-size:.8rem}
     textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
     select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
-    /* WebKit gives a select the width of its longest option as its minimum unless its width is a percentage,
-       so as a grid or flex item it overflows a phone screen. The flex basis still sets the size in the toolbar. */
-    select{min-width:0}
+    /* WebKit: a select that is narrower than its longest option keeps that option's width as overflow, which
+       widens its row and, on a phone, the page (CI measured a row 396 px wide in a 318 px box). The select and its
+       row clip sideways; the 3 px inline padding keeps the focus outline inside the clip. */
+    select{min-width:0;overflow:hidden;text-overflow:ellipsis}
     .field select{width:100%}
+    .field{overflow-x:clip;padding-inline:3px;margin-inline:-3px}
     .toolbar select{width:100%;flex:0 1 24rem}
     textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
     .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
