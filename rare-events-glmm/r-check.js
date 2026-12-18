@@ -75,7 +75,11 @@
         ", tau2 = " + num(p.tau2) + ", k = " + num(p.k) + ", zero = " + num(p.zero) + ")",
       "page_iv <- list(OR = " + num(p.iv.OR) + ", OR_lo = " + num(p.iv.OR_lo) + ", OR_hi = " + num(p.iv.OR_hi) + ", tau2 = " + num(p.iv.tau2) + ")",
       "cat(\"\n---- R vs page: GLMM (\", model, \") ----\n\", sep = \"\")",
-      "if (is.null(gl)) {",
+      // R lacks the package the model needs (always so for CM.EL in WebR): the six GLMM values were not compared.
+      // That is not a disagreement, so they are not counted as failed checks (the verdict below says PARTIAL).
+      "if (is.null(gl) && !have) {",
+      "  cat(\"GLMM row NOT CHECKED: package '\", need, \"' is not available in this R, so the 6 displayed GLMM values were not compared.\n\", sep = \"\")",
+      "} else if (is.null(gl)) {",
       "  pv <- c(\"OR (GLMM)\" = page$OR, \"95% CI lower\" = page$OR_lo, \"95% CI upper\" = page$OR_hi, \"log-OR\" = page$theta, \"tau^2\" = page$tau2, \"k studies (model)\" = page$k)",
       "  dv <- c(3, 3, 3, 4, 4, 0)",
       "  for (i in seq_along(pv)) chk(names(pv)[i], NA_real_, pv[[i]], dv[i])",
@@ -95,7 +99,7 @@
       "chk(\"IV 95% CI lower\", exp(iv$ci.lb), page_iv$OR_lo, 3)",
       "chk(\"IV 95% CI upper\", exp(iv$ci.ub), page_iv$OR_hi, 3)",
       "chk(\"IV tau^2\", iv$tau2, page_iv$tau2, 4)",
-      "verdict()"
+      "if (have) verdict() else if (.alm$ok == .alm$n) cat(sprintf(\"PARTIAL %d/%d agree (0-event count and IV row only); the GLMM row was NOT CHECKED: package '%s' is not available in this R\n\", .alm$ok, .alm$n, need)) else cat(sprintf(\"MISMATCH %d/%d agree; and the GLMM row was NOT CHECKED: package '%s' is not available in this R\n\", .alm$ok, .alm$n, need))"
     );
     return L.join("\n") + "\n";
   }
@@ -129,7 +133,7 @@
       var st = opts.getState();
       if (!st) { status.textContent = "Nothing to check: fit the GLMM first (at least 2 valid studies)."; return; }
       download(buildScript(st), opts.filename || "allmeta-r-check.R");
-      status.textContent = "R script downloaded. Run it with Rscript --vanilla; its last line says MATCH n/n or MISMATCH.";
+      status.textContent = "R script downloaded. Run it with Rscript --vanilla; its last line says MATCH n/n or MISMATCH (PARTIAL when R lacks a package the model needs).";
     });
     host.querySelector("#rcheck-webr").addEventListener("click", function () {
       var st = opts.getState();

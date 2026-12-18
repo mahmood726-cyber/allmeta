@@ -135,3 +135,16 @@ test('CSV carries both models with full precision and the R call names discomb',
   assert.ok(lines.some((l) => l.startsWith('random,component,drug,' + r.random.components[0].est)));
   assert.match(M.rCall(r), /netmeta::discomb\(TE, seTE, treat1, treat2, studlab, inactive = "placebo", level\.ma = 0\.9, tau\.preset = 0\.15\)/);
 });
+
+test('CSV distinguishes an inactive component named none from no inactive component', () => {
+  const example = html.match(/<textarea id="cma-src"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/placebo/g, 'none');
+  const inactive = M.fit(example, { inactive: 'none', stats });
+  const active = M.fit(example, { inactive: '', stats });
+  assert.equal(inactive.comps.length, 3);
+  assert.equal(active.comps.length, 4);
+  assert.ok(!inactive.comps.includes('none'));
+  assert.ok(active.comps.includes('none'));
+  const setting = (r) => M.csv(r).split('\n').find((line) => line.startsWith(',setting,inactive,'));
+  assert.equal(setting(inactive), ',setting,inactive,none,,,,,');
+  assert.equal(setting(active), ',setting,inactive,,,,,,');
+});

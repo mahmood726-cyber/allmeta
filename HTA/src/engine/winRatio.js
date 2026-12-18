@@ -132,6 +132,34 @@ function normalQuantile(p) {
 
 // ============ MAIN ENGINE ============
 
+/**
+ * SE of log(mean(A) / mean(B)) for two pairwise kernels A_ij, B_ij over nT x nC pairs, from the
+ * two-sample U-statistic variance (Bebu & Lachin 2016; Dong et al. 2016):
+ *   Var(mean A) ~ Var_i(row means of A) / nT + Var_j(column means of A) / nC, likewise the covariance.
+ * Pairs that share a patient are correlated, so sqrt(1/wins + 1/losses) is several times too small.
+ * rowA/rowB: per-treatment-patient sums over controls; colA/colB: per-control sums over treated.
+ */
+function uStatSeLogRatio(rowA, colA, rowB, colB, nT, nC) {
+    if (nT < 2 || nC < 2) return NaN;
+    const cov = (x, y, div) => {
+        const n = x.length;
+        let mx = 0, my = 0;
+        for (let i = 0; i < n; i++) { mx += x[i] / div; my += y[i] / div; }
+        mx /= n; my /= n;
+        let s = 0;
+        for (let i = 0; i < n; i++) s += (x[i] / div - mx) * (y[i] / div - my);
+        return s / (n - 1);
+    };
+    let a = 0, b = 0;
+    for (let i = 0; i < nT; i++) { a += rowA[i]; b += rowB[i]; }
+    a /= nT * nC; b /= nT * nC;
+    if (!(a > 0) || !(b > 0)) return NaN;
+    const va = cov(rowA, rowA, nC) / nT + cov(colA, colA, nT) / nC;
+    const vb = cov(rowB, rowB, nC) / nT + cov(colB, colB, nT) / nC;
+    const cab = cov(rowA, rowB, nC) / nT + cov(colA, colB, nT) / nC;
+    return Math.sqrt(Math.max(0, va / (a * a) + vb / (b * b) - 2 * cab / (a * b)));
+}
+
 class WinRatioEngine {
     /**
      * @param {Object} [options]
@@ -224,6 +252,8 @@ class WinRatioEngine {
         let totalTies = 0;
 
         // Track component-level resolution
+        const rowW = new Array(nT).fill(0), rowL = new Array(nT).fill(0);
+        const colW = new Array(nC).fill(0), colL = new Array(nC).fill(0);
         const byComponent = hierarchy.map(h => ({
             outcome: h,
             wins: 0,
@@ -246,13 +276,13 @@ class WinRatioEngine {
                     const result = this._comparePair(tOutcome, cOutcome, followUp);
 
                     if (result === 1) {
-                        totalWins++;
+                        totalWins++; rowW[i]++; colW[j]++;
                         byComponent[k].wins++;
                         byComponent[k].resolved++;
                         resolved = true;
                         break;
                     } else if (result === -1) {
-                        totalLosses++;
+                        totalLosses++; rowL[i]++; colL[j]++;
                         byComponent[k].losses++;
                         byComponent[k].resolved++;
                         resolved = true;
@@ -285,10 +315,14 @@ class WinRatioEngine {
 
         // Confidence interval via log transform (Bebu & Lachin 2016)
         // Var(log(WR)) ≈ (1/wins + 1/losses)
-        let ci, pValue;
-        if (totalWins > 0 && totalLosses > 0) {
+        // win odds kernel: win + half a tie against loss + half a tie
+        const rowA = rowW.map((w, i) => w + 0.5 * (nC - w - rowL[i])), rowB = rowL.map((l, i) => l + 0.5 * (nC - l - rowW[i]));
+        const colA = colW.map((w, j) => w + 0.5 * (nT - w - colL[j])), colB = colL.map((l, j) => l + 0.5 * (nT - l - colW[j]));
+        const seLogWinOdds = uStatSeLogRatio(rowA, colA, rowB, colB, nT, nC);
+        let ci, pValue, seLogWR = NaN;
+        if (totalWins > 0 && totalLosses > 0 && nT > 1 && nC > 1) {
             const logWR = Math.log(winRatio);
-            const seLogWR = Math.sqrt(1 / totalWins + 1 / totalLosses);
+            seLogWR = uStatSeLogRatio(rowW, colW, rowL, colL, nT, nC);
             const alpha = 1 - confLevel;
             const zAlpha = normalQuantile(1 - alpha / 2);
 
@@ -309,6 +343,8 @@ class WinRatioEngine {
             winRatio,
             ci,
             pValue,
+            seLogWinRatio: seLogWR,
+            seLogWinOdds,
             totalPairs,
             wins: totalWins,
             losses: totalLosses,
@@ -456,7 +492,7 @@ class WinRatioEngine {
 
             if (result.wins > 0 && result.losses > 0) {
                 const logWR = Math.log(result.winRatio);
-                const varLogWR = 1 / result.wins + 1 / result.losses;
+                const varLogWR = Number.isFinite(result.seLogWinRatio) ? result.seLogWinRatio * result.seLogWinRatio : 1 / result.wins + 1 / result.losses;
                 logWRs.push(logWR);
                 weights.push(1 / varLogWR);
             }
@@ -525,7 +561,7 @@ class WinRatioEngine {
         let ci, pValue;
         if (numerator > 0 && denominator > 0) {
             const logWO = Math.log(wo);
-            const seLogWO = Math.sqrt(1 / numerator + 1 / denominator);
+            const seLogWO = Number.isFinite(result.seLogWinOdds) ? result.seLogWinOdds : Math.sqrt(1 / numerator + 1 / denominator);
             const alpha = 1 - confLevel;
             const zAlpha = normalQuantile(1 - alpha / 2);
             ci = [Math.exp(logWO - zAlpha * seLogWO), Math.exp(logWO + zAlpha * seLogWO)];
@@ -539,6 +575,7 @@ class WinRatioEngine {
 
         return {
             winOdds: wo,
+            seLogWinOdds: result.seLogWinOdds,
             ci,
             pValue,
             wins,
