@@ -215,6 +215,7 @@ test('controls have accessible names and the page does not scroll sideways at 39
   const out = await page.evaluate(() => [...document.querySelectorAll('select, input, textarea, button, .tablewrap, svg, .panel, .toolbar, .msg')]
     .filter(el => el.getBoundingClientRect().right > window.innerWidth + 0.5).map(el => el.id || el.className || el.tagName));
   expect(out).toEqual([]);
-  expect(w.doc).toBeLessThanOrEqual(w.win);
+  const wide = await page.evaluate(() => { const lim = document.documentElement.clientWidth; const all = [...document.querySelectorAll('body *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > lim + 0.5; }); return all.filter(el => !all.some(o => o !== el && el.contains(o))).slice(0, 12).map(el => { let clip = ''; for (let a = el.parentElement; a; a = a.parentElement) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) { clip = ' clipped by ' + (a.id || a.className || a.tagName); break; } } const cs = getComputedStyle(el); return el.tagName + '#' + el.id + '.' + String(el.className.baseVal ?? el.className) + ' right ' + Math.round(el.getBoundingClientRect().right) + ' pos ' + cs.position + clip + ' in ' + (el.closest('section[id], div[id], main')?.id || '?'); }); });
+  expect(w.doc, JSON.stringify(wide)).toBeLessThanOrEqual(w.win);
   await expect(page.locator('#plot svg')).toHaveAttribute('role', 'img');
 });
