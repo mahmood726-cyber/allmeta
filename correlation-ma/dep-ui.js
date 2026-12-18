@@ -21,6 +21,7 @@
   function render() {
     var host = $("alm-dep-out"), note = $("alm-dep-notice"); if (!host) return;
     _last = null;
+    if ($("alm-dep-rmsg")) $("alm-dep-rmsg").textContent = "";   // an export message is about the fit it was pressed on
     var studies = accepted(), msgs = [], used;
     if (!studies) { host.innerHTML = "<p role='status'>Enter at least 2 studies (label, r, n) first.</p>"; note.hidden = true; return; }
     var same = $("alm-dep-same").checked;
