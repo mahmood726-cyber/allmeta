@@ -10,10 +10,11 @@
       + r.loo.map(function (l) { return '<tr><th scope="row">' + esc(l.left_out) + '</th><td>' + value(l.r2) + '</td></tr>'; }).join("")
       + '</tbody></table></details>';
   }
-  function exportJSON(pairs, result, bivariate) {
+  function exportJSON(pairs, result, bivariate, danielsHughes) {
     if (!result || !result.ok || !pairs) throw new Error("No current analysis to export.");
     var out = { schema: "surrogate-validation-result-v1", pairs: pairs, result: result };
     if (bivariate) out.bivariate = bivariate;   // only with 6-column rows; the 4-column export is unchanged
+    if (danielsHughes) out.danielsHughes = danielsHughes;
     return JSON.stringify(out, null, 2);
   }
   // Bivariate random-effects model panel (REML shown; ML and full precision in the details).
@@ -50,6 +51,31 @@
       + "</tbody></table></div></details>";
     return h;
   }
+  // Daniels-Hughes Bayesian model panel.
+  function danielsHughes(r) {
+    function sig(x) { return Number(x.toPrecision(3)).toString(); }
+    function pr(x) { return x > 0.999 ? "> 0.999" : x < 0.001 ? "< 0.001" : x.toFixed(3); }
+    function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="bv" style="display:block;font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums">' + esc(v) + "</span></div>"; }
+    function row(name, m) { return '<tr><th scope="row">' + esc(name) + "</th><td>" + value(m.mean) + "</td><td>" + value(m.sd) + "</td><td>" + value(m.median) + "</td><td>" + value(m.lower) + "</td><td>" + value(m.upper) + "</td></tr>"; }
+    var tp = r.priors.tau, h = "";
+    r.notes.forEach(function (n) { h += '<div class="verdict warn">' + esc(n) + "</div>"; });
+    h += '<div class="stats">'
+      + stat("Slope (posterior median)", sig(r.beta.median))
+      + stat("95% credible interval", sig(r.beta.lower) + " to " + sig(r.beta.upper))
+      + stat("Intercept (posterior median)", sig(r.alpha.median))
+      + stat("95% credible interval", sig(r.alpha.lower) + " to " + sig(r.alpha.upper))
+      + stat("Between-trial SD (median)", sig(r.tau.median))
+      + stat("95% credible interval", sig(r.tau.lower) + " to " + sig(r.tau.upper))
+      + stat("P(slope > 0)", pr(r.pBetaPositive))
+      + "</div>";
+    h += '<p class="hint">Model (Daniels and Hughes 1997): each trial’s pair of estimates is normal around its true pair with its own standard errors and within-trial correlation; the true final effect is α + β × the true surrogate effect, plus a between-trial deviation with SD τ; the true surrogate effects are fixed effects with flat priors. A useful surrogate has β clearly away from 0, α near 0 and τ small. Priors: α and β ~ Normal(0, SD ' + esc(sig(r.priors.alphaSD)) + '), τ ~ '
+      + (tp.type === "uniform" ? "Uniform(0, " + esc(String(tp.max)) + ")" : "half-normal(scale " + esc(String(tp.scale)) + ")")
+      + ' — in the units of your data, so widen them if your effects are not on a log-ratio scale. Computed by deterministic quadrature (no MCMC, so no simulation error); two grids agreed to ' + esc(r.numericalError.toExponential(0)) + ' posterior SDs. Intervals are equal-tailed. These numbers are not in the R script on this page; they were checked against an independent R implementation on archived datasets (see the footer).</p>';
+    h += '<details><summary>Full precision posterior summary</summary><div style="overflow-x:auto"><table><caption>Daniels-Hughes model: posterior</caption><thead><tr><th scope="col">Parameter</th><th scope="col">Mean</th><th scope="col">SD</th><th scope="col">Median</th><th scope="col">2.5%</th><th scope="col">97.5%</th></tr></thead><tbody>'
+      + row("Intercept α", r.alpha) + row("Slope β", r.beta) + row("Between-trial SD τ", r.tau)
+      + '</tbody></table></div><p class="hint">P(β > 0) = ' + value(r.pBetaPositive) + "; P(α > 0) = " + value(r.pAlphaPositive) + "; log marginal likelihood = " + value(r.logMarginal) + ".</p></details>";
+    return h;
+  }
     function drawScatter(pairs, r) {
       var W = 520, H = 300, m = { l: 48, r: 14, t: 12, b: 36 };
       var xs = pairs.map(function (p) { return p.s; }), ys = pairs.map(function (p) { return p.f; });
@@ -79,7 +105,7 @@
         + '</tbody></table></div>';
     }
 
-  var api = { drawScatter: drawScatter, details: details, exportJSON: exportJSON, bivariate: bivariate };
+  var api = { drawScatter: drawScatter, details: details, exportJSON: exportJSON, bivariate: bivariate, danielsHughes: danielsHughes };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmSurrogateView = api;
 })(typeof window !== "undefined" ? window : globalThis);
