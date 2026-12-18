@@ -179,7 +179,8 @@
       var inputError = FragilityPagePolicy.inputError(p.errs);
       if (inputError) { tbody.innerHTML = "<tr><td>" + esc(inputError) + "</td></tr>"; return; }
       if (!p.studies.length) {
-        tbody.innerHTML = "<tr><td>Paste at least one valid 2×2 study" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
+        // two studies are needed (a single study is refused below): the message must not ask for "at least one"
+        tbody.innerHTML = "<tr><td>Paste at least two valid 2×2 studies" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         return;
       }
       var r;
@@ -218,9 +219,12 @@
           return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
         }).join("");
       } else {
+        // with a single study nothing was pooled or tested: do not describe its result as "not significant"
         modsEl.innerHTML = r.status === "computation-limit"
           ? "<li>(no completed path — computation limit reached)</li>"
-          : "<li>(none — result is not significant or cannot be flipped)</li>";
+          : (r.pooled && r.pooled.est != null)
+            ? "<li>(none — result is not significant or cannot be flipped)</li>"
+            : "<li>(none: no fragility index was computed)</li>";
       }
     }
 
