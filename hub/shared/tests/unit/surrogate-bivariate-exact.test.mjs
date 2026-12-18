@@ -133,5 +133,7 @@ test('page: 6-column format fits the bivariate model, shows it in its own panel 
 test('page: footer says what is and is not fitted', () => {
   const h = read('surrogate-validation/index.html');
   assert.match(h, /van Houwelingen bivariate random-effects model/);
-  assert.match(h, /Daniels-Hughes model is not fitted/);
+  // The Daniels-Hughes model is fitted since surrogate-daniels-hughes.js (its checks: surrogate-validation-dh-r-validation.test.mjs);
+  // the footer must say how, and must no longer say it is not fitted.
+  assert.match(h, /fits the Bayesian Daniels-Hughes model/); assert.doesNotMatch(h, /Daniels-Hughes model is not fitted/);
 });
