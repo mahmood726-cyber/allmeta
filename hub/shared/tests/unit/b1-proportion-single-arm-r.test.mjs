@@ -150,3 +150,10 @@ test('raw mean, t study intervals: a study with n = 1 gets the normal interval, 
   assert.ok(!M.fit(rows.slice(1), { sm: 'MRAW', studyCi: 't' }).notes.some((n) => /n = 1/.test(n)), 'no note without such a study');
   assert.ok(!M.fit(rows, { sm: 'MRAW', studyCi: 'z' }).notes.some((n) => /n = 1/.test(n)), 'no note when z was asked for');
 });
+
+// One study: metarate() and metamean() report Q = 0 exactly; rounding in the weighted mean must not show as "Q 1.171e-31".
+test('one study: Q is exactly 0, as R reports it', () => {
+  assert.equal(M.fit([{ events: 7, time: 130.5 }], { sm: 'IR' }).Q, 0);
+  assert.equal(M.fit([{ n: 12, mean: 3.4, sd: 1.1 }], { sm: 'MRAW' }).Q, 0);
+  assert.match(M.csv(M.fit([{ events: 7, time: 130.5 }], { sm: 'IR' })), /Q 0; df 0; p NA/);
+});
