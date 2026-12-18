@@ -45,4 +45,4 @@ def test_conformal_stub_renders_a_message_not_undefined():
         w = re.search(r'warning:\s*"([^"]+)"', stub)
         assert w and "undefined" not in w.group(1), f"{f.name}: stub needs a warning string"
         # The renderer prints .warning whenever .valid is falsy.
-        assert "e.pi.conformal.valid?" in s and "${e.pi.conformal.warning}" in s
+        assert "e.pi.conformal.valid?" in s and "${e.pi.conformal.warning" in s

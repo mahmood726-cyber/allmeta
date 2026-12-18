@@ -391,6 +391,8 @@ yi = β0 + β1 × (1/n) + εi
 
 More appropriate than Egger's test for odds ratios with rare events.
 
+The test is unavailable when the regression has zero residual variance or nonfinite inference; this is reported as not computed, not as a negative finding.
+
 ### 6.4 Trim-and-Fill
 
 Algorithm:
@@ -667,6 +669,8 @@ NMB = (ΔQALY × WTP) - ΔCost
 | R Script | Reproducible analysis | Verification |
 
 ### 12.2 R Script Export
+
+The main R script uses metafor. Additional forest Option B uses meta::metagen and supports DL, PM, REML, ML, HS, SJ, HE, and EB. For other estimators, including PMM, Option B reports that it is unavailable; use the main metafor forest plots or Options A/C.
 
 Generates reproducible metafor code:
 
