@@ -25,10 +25,10 @@ k <- length(x)
 es <- metafor::escalc(measure="${{logit:'PLO',ft:'PFT',raw:'PR'}[s.tr]}",xi=x,ni=n,add=${s.tr==='ft'?'0':'.5'},to="only0")
 f <- metafor::rma(es$yi,es$vi,method="${s.method}",test="z",control=list(threshold=1e-12,tol=1e-18,maxiter=10000))
 p <- predict(f)
-pi <- if(k>=3) as.numeric(coef(f))+c(-1,1)*qt(.975,k-1)*sqrt(f$tau2+f$se^2) else c(NA,NA)
+pi <- if(k>=3&&${s.method==='FE'?'FALSE':'TRUE'}) as.numeric(coef(f))+c(-1,1)*qt(.975,k-1)*sqrt(f$tau2+f$se^2) else c(NA,NA)
 back <- ${s.tr==='logit'?'metafor::transf.ilogit':s.tr==='ft'?'function(z) metafor::transf.ipft.hm(z,targs=list(ni=n))':'function(z) pmin(1,pmax(0,z))'}
 b <- predict(f,transf=back)
-z <- c(mu_re=as.numeric(coef(f)),seRE=as.numeric(f$se),tau2=f$tau2,Q=f$QE,df=k-1,i2=if(f$QE>k-1)100*(f$QE-(k-1))/f$QE else 0,k=k,lo=p$ci.lb,hi=p$ci.ub,piLo=pi[1],piHi=pi[2],poolP=b$pred,poolLo=b$ci.lb,poolHi=b$ci.ub,poolPiLo=if(k>=3)back(pi[1]) else NA_real_,poolPiHi=if(k>=3)back(pi[2]) else NA_real_)
+z <- c(mu_re=as.numeric(coef(f)),seRE=as.numeric(f$se),tau2=f$tau2,Q=f$QE,df=k-1,i2=if(f$QE>k-1)100*(f$QE-(k-1))/f$QE else 0,k=k,lo=p$ci.lb,hi=p$ci.ub,piLo=pi[1],piHi=pi[2],poolP=b$pred,poolLo=b$ci.lb,poolHi=b$ci.ub,poolPiLo=if(!is.na(pi[1]))back(pi[1]) else NA_real_,poolPiHi=if(!is.na(pi[2]))back(pi[2]) else NA_real_)
 cat('ALMJSON:{',paste(sprintf('"%s":%s',names(z),ifelse(is.na(z),'null',sprintf('%.17g',z))),collapse=','),'}\\n',sep='')`;
   }
   function display() {
