@@ -89,10 +89,15 @@
     L.push((plain ? '' : '# ') + m.title);
     if (plain) L.push('='.repeat(m.title.length));
     L.push('');
+    const info = (typeof window !== 'undefined' && window.AlmBuildInfo) || null;
+    const site = (info && info.url) || 'https://mahmood726-cyber.github.io/allmeta/';
     L.push((plain ? '' : '_') + 'Generated ' + today +
-      ' with allmeta — browser-only evidence synthesis (https://github.com/).' + (plain ? '' : '_'));
+      ' with allmeta — browser-only evidence synthesis (' + site + ').' + (plain ? '' : '_'));
     L.push('');
-    const by = obj.producedBy;
+    // Name the code that produced the numbers: the result's own stamp if it has one, else the page's build stamp.
+    // An all-zero SHA is the unstamped copy in git (a local checkout), not a deployed commit, so it is not shown.
+    const stamp = info && { version: info.version, sha: /^0+$/.test(String(info.sha || '0')) ? '' : info.sha };
+    const by = obj.producedBy || stamp;
     if (by && (by.version || by.sha)) {
       L.push([by.version && 'Release: ' + by.version, by.sha && 'Source commit: ' + by.sha]
         .filter(Boolean).join('; ') + '.');

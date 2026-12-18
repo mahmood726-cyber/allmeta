@@ -83,13 +83,13 @@
     </section>
     <section class="panel">
       <h2>Snapshot series</h2>
-      <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
+      <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="Pooled effect over snapshot dates"></svg></div>
     </section>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses.
+    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma (archived reference generated with R 4.6.0 and metafor 5.2.1) to 1e-9 on 179 pooled snapshots; another 48 archived snapshots check insufficient-study handling, for 227 snapshots in total, including all 16 default page snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Every study must have a publication date. Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format; the engine rejects missing publication dates and surrounding whitespace in date values. The page trims surrounding input whitespace before validation. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
   </footer>
   <script>
   (function () {
@@ -98,23 +98,27 @@
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
-      // Skip the header line if it contains "yi" + "vi" + "rob".
+      // Find the header after any leading blank or comment lines.
       var startIdx = 0;
-      if (lines[0] && /yi.*vi.*rob/i.test(lines[0])) startIdx = 1;
+      while (startIdx < lines.length && (!lines[startIdx].trim() || lines[startIdx].trim().startsWith("#"))) startIdx++;
+      if (lines[startIdx] && /yi.*vi.*rob/i.test(lines[startIdx])) startIdx++;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
+        var study = "study " + (rows.length + 1);
+        if (parts.length !== 4) throw new Error(study + ": expected 4 comma-separated fields (yi, vi, published_date, rob_history)");
         var yi = parseFloat(parts[0]);
         var vi = parseFloat(parts[1]);
         var pub = parts[2];
-        var hist = (parts[3] || "").split(/\s*;\s*/).map(function (h) {
+        var hist = parts[3] === "" ? [] : parts[3].split(/\s*;\s*/).map(function (h, j) {
           var bits = h.split(/\s*\|\s*/);
-          if (bits.length !== 2) return null;
+          if (bits.length !== 2 || !bits[0] || !bits[1]) {
+            throw new Error(study + ": RoB history entry " + (j + 1) + ' "' + h + '" must be date|rob');
+          }
           return { date: bits[0], rob: bits[1] };
-        }).filter(Boolean);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        });
+        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) throw new Error(study + ": yi and vi must be finite numbers, with vi > 0");
         rows.push({ yi: yi, vi: vi, published_date: pub, rob_history: hist });
       }
       return rows;
@@ -176,25 +180,36 @@
     }
 
     function run() {
-      var rows = parse(document.getElementById("src").value);
-      if (rows.length < 2) {
-        document.querySelector("#series tbody").innerHTML =
-          '<tr><td colspan="7" style="color:var(--warn)">Need ≥ 2 studies.</td></tr>';
-        return;
-      }
+      document.getElementById("plot-host").innerHTML = "";
+      var rows;
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
       var snaps;
-      if (snapInput) {
-        snaps = snapInput.split(/\s*,\s*/).filter(Boolean);
-      } else {
-        snaps = AlmLivingRoB.defaultSnapshots(rows, 90);
+      var series;
+      try {
+        rows = parse(document.getElementById("src").value);
+        if (rows.length < 2) {
+          document.querySelector("#series tbody").innerHTML =
+            '<tr><td colspan="8" style="color:var(--warn)">Need ≥ 2 studies.</td></tr>';
+          return;
+        }
+        if (snapInput) {
+          snaps = snapInput.split(/\s*,\s*/).filter(Boolean);
+        } else {
+          snaps = AlmLivingRoB.defaultSnapshots(rows, 90);
+        }
+        if (!snaps.length) {
+          document.querySelector("#series tbody").innerHTML =
+            '<tr><td colspan="8" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
+          return;
+        }
+        series = AlmLivingRoB.poolOverTime(rows, snaps);
       }
-      if (!snaps.length) {
+      catch (e) {
+        var esc = String(e.message).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; });
         document.querySelector("#series tbody").innerHTML =
-          '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
+          '<tr><td colspan="8" style="color:var(--warn)">Not pooled: ' + esc + '.</td></tr>';
         return;
       }
-      var series = AlmLivingRoB.poolOverTime(rows, snaps);
       var html = "";
       for (var i = 0; i < series.length; i++) {
         var s = series[i];
@@ -204,6 +219,8 @@
           "<td>" + fmt(s.mu, 4) + "</td>" +
           "<td>" + fmt(s.se, 4) + "</td>" +
           "<td>" + ci + "</td>" +
+          // 95% prediction interval (t, k-1 df); none when fewer than 2 studies remain.
+          "<td>" + (s.pi_lo != null && isFinite(s.pi_lo) ? fmt(s.pi_lo, 3) + ", " + fmt(s.pi_hi, 3) : "<small>— (k &lt; 2)</small>") + "</td>" +
           "<td>" + fmt(s.tau2, 4) + "</td>" +
           "<td>" + (i === 0 ? "—" : fmt(s.drift_vs_prev, 4)) + (s.warning ? '<br><span style="color:var(--warn);font-size:0.8em">' + s.warning + '</span>' : "") + "</td></tr>";
       }

@@ -29,8 +29,9 @@
  * evidence-practice gap", PLOS Med 14(2):e1002264.  The (1 − bias)
  * down-weighting by the latest RoB rating and the default bias map below
  * are this module's own sensitivity heuristic; no published method is
- * claimed for them, and they are not validated against an external
- * reference.
+ * claimed for them. Given those weights, the pooled mu, SE and PM tau2 at
+ * every snapshot are checked against R metafor::rma (weights = (1 - bias) /
+ * (vi + tau2), tau2 fixed): hub/shared/tests/unit/living-rob-pool-r-validation.*
  */
 (function (global) {
   "use strict";
@@ -123,10 +124,13 @@
     // Reduces to sqrt(1/Σw) when all bias equal.
     var se = Math.sqrt(sww2) / sw;
     var Z975 = 1.959963984540054;
+    // 95% prediction interval: mu +/- t_{k-1} sqrt(tau2 + SE^2) with the SE reported above (Cochrane Handbook v6.5).
+    var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);
     return {
       date: asOf,
       mu: mu, se: se,
       ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,
+      pi_lo: pi ? pi.lo : null, pi_hi: pi ? pi.hi : null,
       tau2: tau2,
       k: prepared.length,
       k_eligible: eligible.length,
@@ -138,6 +142,35 @@
     };
   }
 
+  // ---- Date checks --------------------------------------------------------
+  // A date that does not parse used to be dropped silently: a study with such a published_date
+  // left every snapshot (NaN <= t is false), and a rating with such a date counted as dated
+  // before every snapshot (NaN > t is false). Refuse them instead, naming the row.
+  function _badDate(d) {
+    // Validate the exact value that parsing and chronological sorting will use.
+    if (typeof d !== "string" || d.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+    var t = new Date(d).getTime();
+    if (!isFinite(t)) return true;
+    // yyyy-mm-dd must be a real calendar day (no 2024-02-30 rolling into March).
+    return new Date(t).toISOString().slice(0, 10) !== d;
+  }
+
+  function _checkDates(rows, snapshotDates) {
+    var problems = [];
+    rows.forEach(function (r, i) {
+      if (_badDate(r.published_date)) {
+        problems.push("study " + (i + 1) + ': published date "' + r.published_date + '" is not a date (use yyyy-mm-dd)');
+      }
+      (r.rob_history || []).forEach(function (h) {
+        if (_badDate(String(h.date))) problems.push("study " + (i + 1) + ': RoB rating date "' + h.date + '" is not a date (use yyyy-mm-dd)');
+      });
+    });
+    snapshotDates.forEach(function (d) {
+      if (_badDate(String(d))) problems.push('snapshot date "' + d + '" is not a date (use yyyy-mm-dd)');
+    });
+    if (problems.length) throw new Error(problems.join("; "));
+  }
+
   /**
    * Compute pooled estimates at each of a list of snapshot dates.
    * Returns the series with drift_vs_prev = mu[i] − mu[i-1] for trend
@@ -145,6 +178,7 @@
    */
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
+    _checkDates(rows, snapshotDates);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
@@ -161,6 +195,7 @@
    * of all study publication / rob dates, spaced at `intervalDays` apart.
    */
   function defaultSnapshots(rows, intervalDays) {
+    _checkDates(rows, []);
     intervalDays = intervalDays || 90;
     var dates = [];
     rows.forEach(function (r) {

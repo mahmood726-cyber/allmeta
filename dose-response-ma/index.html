@@ -14,7 +14,7 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
     * { box-sizing: border-box; } html,body { margin:0; padding:0; }
     body { font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
+    header { padding:3rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 .25rem; font-size:1.6rem; } header p { margin:0; color:var(--muted); font-size:.95rem; max-width:80ch; }
     main { padding:1.5rem clamp(1rem,3vw,3rem); display:grid; gap:1.5rem; grid-template-columns:minmax(300px,26rem) 1fr; align-items:start; }
     @media (max-width:1000px) { main { grid-template-columns:1fr; } }
@@ -24,6 +24,11 @@
     label { display:block; font-size:.85rem; margin-top:.6rem; }
     button { padding:.45rem .85rem; border:1px solid var(--border); border-radius:6px; font:inherit; font-size:.85rem; cursor:pointer; }
     button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    /* The page's buttons take the browser's default colours, which WebKit renders with too little contrast in dark mode,
+       and white on the lighter dark-mode accent is 2.6:1. The fractional polynomial panel states its own; the rest of the page is unchanged. */
+    #alm-fracpol button { background:var(--panel); color:var(--ink); border-color:var(--border); }
+    #alm-fracpol button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    @media (prefers-color-scheme:dark) { #alm-fracpol button.primary { color:#0d1520; } }
     button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     select, input[type=text] { background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.35rem .5rem; margin-top:.25rem; font:inherit; font-size:.85rem; }
     input[type=text] { width:100%; } select { max-width:100%; }
@@ -95,7 +100,7 @@
     <h2>Predictions</h2>
     <div class="row2">
       <div><label for="f-xref">Reference dose</label><input type="text" id="f-xref" autocomplete="off" placeholder="default: lowest dose"></div>
-      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="meta-regression only"></div>
+      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="default: mean of the studies"></div>
     </div>
     <label for="f-pdoses">Doses to report (comma-separated)</label>
     <input type="text" id="f-pdoses" autocomplete="off" placeholder="default: 10th–90th percentiles of the doses">
@@ -114,6 +119,7 @@
     <div class="scroll"><table><thead><tr><th scope="col">Statistic</th><th scope="col">Value</th></tr></thead><tbody id="tests-body"></tbody></table></div>
 
     <h2>Predicted relative risks</h2>
+    <p id="pred-cov" class="note"></p>
     <div class="scroll"><table><thead><tr><th scope="col" class="num">Dose</th><th scope="col" class="num">RR</th><th scope="col" class="num">95% CI</th><th scope="col" class="num">log RR</th><th scope="col" class="num">SE</th></tr></thead><tbody id="pred-body"></tbody></table></div>
 
     <h2>Plots</h2>
@@ -231,6 +237,8 @@
       });
     }
 
+    // Used by the fractional polynomial panel (fracpol-panel.js) so that it reads the rows exactly as this page does.
+    window._almDoseResponseParse = function (text) { return parse(text, false); };
     function syncControls() {
       var shape = $("f-shape").value, proc = $("f-proc").value, cov = $("f-cov").value, mod = $("f-mod").checked;
       var custom = shape === "splinec"; $("f-knots").hidden = !custom; $("l-knots").hidden = !custom;
@@ -243,7 +251,7 @@
     }
 
     function clearOut(msg, kind) {
-      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-cov", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
       $("msgs").innerHTML = msg ? "<div class='msg " + (kind || "err") + "' role='status'>" + esc(msg) + "</div>" : "";
       _last = null; _lastValidation = null;
     }
@@ -293,9 +301,19 @@
         + ", " + ({ gl: "Greenland–Longnecker", h: "Hamling", indep: "independent" }[r.covariance]) + " covariance";
     }
 
+    // Blank "Covariate value": predict at the mean covariate of the studies, not at covariate 0.
+    function meanCovariate(studies) {
+      return studies.reduce(function (sum, s) { return sum + s.mod; }, 0) / studies.length;
+    }
+
+    function covariateNote(modValue, isDefault) {
+      if (modValue === null) return "";
+      return "Predictions and curve are at covariate = " + sig(modValue, 6) + (isDefault ? " (the mean of the studies; type a covariate value to change it)." : ".");
+    }
+
     function render(r, ui) {
       var xrefIn = ui.xref, xref = xrefIn.length ? xrefIn[0] : r.doseRange[0];
-      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : 0) : null;
+      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : meanCovariate(ui.studies)) : null;
       var nonref = []; ui.studies.forEach(function (s) { s.rows.forEach(function (row) { if (row.se > 0 && isFinite(row.se)) nonref.push(row.dose); }); });
       nonref.sort(function (a, b) { return a - b; });
       var pd = ui.pd;
@@ -343,6 +361,7 @@
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
 
       // predictions
+      $("pred-cov").textContent = covariateNote(modValue, !modv.length);
       $("pred-body").innerHTML = "<tr><td class='num'>" + sig(xref, 4) + " (reference)</td><td class='num'>1</td><td class='num'>—</td><td class='num'>0</td><td class='num'>—</td></tr>" + preds.map(function (p) {
         return "<tr><td class='num'>" + sig(p.dose, 4) + "</td><td class='num'>" + fmt(p.rr, 3) + "</td><td class='num'>" + fmt(p.rrLo, 3) + " to " + fmt(p.rrHi, 3) + "</td><td class='num'>" + sig(p.logRR, 4) + "</td><td class='num'>" + sig(p.se, 3) + "</td></tr>";
       }).join("");
@@ -454,5 +473,7 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="fracpol.js"></script>
+<script src="fracpol-panel.js"></script>
 </body>
 </html>
