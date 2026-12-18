@@ -817,11 +817,17 @@ test('keyboard only: load the example, change the view, run a panel and reach it
   expect(d.suggestedFilename()).toBe('cumsub-subgroup-tests.csv');
 });
 
-test('no page errors or console errors while every control is used', async ({ page }) => {
-  test.setTimeout(600_000);   // several hundred option combinations; WebKit in CI needs more than the suite's 120 s
+function collectErrors(page) {
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/frame-ancestors|favicon|Failed to load resource/i.test(m.text())) errors.push('console: ' + m.text()); });
+  return errors;
+}
+
+// Split in two so that neither half comes near its time limit: as one test, WebKit in CI once used the full 600 s.
+test('no page errors or console errors while every main-page control is used', async ({ page }) => {
+  test.setTimeout(600_000);   // WebKit in CI needs more than the suite's 120 s
+  const errors = collectErrors(page);
   await open(page);
   await page.locator('#btn-example').click();
   await page.locator('#alm-hero-mount select').selectOption('bcg');
@@ -853,6 +859,14 @@ test('no page errors or console errors while every control is used', async ({ pa
   await page.locator('#alm-csv-mount textarea').fill('label;estimate;SE\nA;1;2');
   await page.locator('#alm-csv-mount button[data-action=parse-paste]').click();
   await page.locator('#file-import').setInputFiles(tmpFile('x.json', '{"view":"forest"}'));
+  expect(errors).toEqual([]);
+});
+
+test('no page errors or console errors while every option of the four extra panels is used', async ({ page }) => {
+  test.setTimeout(600_000);   // several hundred option combinations; WebKit in CI needs more than the suite's 120 s
+  const errors = collectErrors(page);
+  await open(page);
+  await enter(page, BCG);
   for (const id of ['cme', 'sgt', 'csx', 'p14']) await page.locator(`#${id}-panel > summary`).click();
   for (const m of ['REML', 'DL', 'PM', 'ML', 'HE', 'SJ', 'HS', 'EB', 'EE']) for (const ci of ['classic', 'HK']) for (const order of ['view', 'row', 'year']) {
     await page.locator('#cme-method').selectOption(m); await page.locator('#cme-ci').selectOption(ci); await page.locator('#cme-order').selectOption(order);
