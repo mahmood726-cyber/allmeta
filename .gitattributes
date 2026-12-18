@@ -54,3 +54,8 @@ hub/shared/tests/fixtures/hero-bcg-input.csv text eol=lf
 # p04-design-labels-reference.R from the LF bytes), so a CRLF checkout
 # (core.autocrlf=true) failed the provenance check on Windows.
 nma/tests/fixtures/*.json text eol=lf
+
+# Screen head-to-head (screen/h2h): bytes are pinned by sha256 in PROTOCOL/FREEZE (rank-core.js, sets, priors).
+# Store and check out exactly as written, so a Windows clone hashes the same as Linux and the browser.
+screen/h2h/** -text
+screen/bench/** -text
