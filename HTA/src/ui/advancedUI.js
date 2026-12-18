@@ -199,6 +199,23 @@ class AdvancedFeaturesUI {
                 refresh();
             });
 
+        // Options that belong to one method only
+        const pbMethod = document.getElementById('pb-method');
+        if (pbMethod) {
+            const showMv = () => {
+                const box = document.getElementById('pb-mv-options');
+                if (box) box.hidden = pbMethod.value !== 'mathur-vanderweele';
+            };
+            pbMethod.addEventListener('change', showMv);
+            showMv();
+        }
+        const thresholdContext = document.getElementById('threshold-context');
+        if (thresholdContext) {
+            const showNma = () => this.syncThresholdContext();
+            thresholdContext.addEventListener('change', showNma);
+            showNma();
+        }
+
         // Fabrication Detection
         const fabBtn = document.getElementById('btn-run-fabrication');
         if (fabBtn) {
@@ -1444,6 +1461,18 @@ class AdvancedFeaturesUI {
         return Number.isFinite(n) ? n : fallback;
     }
 
+    /**
+     * Read a number typed in a text field. A decimal comma (0,5) is read as a point and reported;
+     * an empty or unreadable field gives { error } instead of a default value.
+     */
+    readDecimalField(id, label) {
+        const raw = String(document.getElementById(id)?.value ?? '').trim();
+        if (raw === '') return { error: `${label} is empty: enter a number.` };
+        const text = /^[-+]?\d+,\d+$/.test(raw) ? raw.replace(',', '.') : raw;
+        if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(text)) return { error: `${label}: "${raw}" is not a number.` };
+        return { value: Number(text), raw, decimalComma: text !== raw };
+    }
+
     parseBooleanLike(value, fallback = null) {
         if (value === null || value === undefined) return fallback;
         const s = String(value).trim().toLowerCase();
@@ -2191,16 +2220,16 @@ class AdvancedFeaturesUI {
             const data = maData.map(study => ({ effect: study.yi, se: study.sei }));
             const method = document.getElementById('pb-method')?.value || 'copas';
             this.showMethodNote('pb-method-note', `pb:${method}`);
-            const cutoffsRaw = String(document.getElementById('pb-cutoffs')?.value || '0.05,0.10');
-            const cutoffs = cutoffsRaw.split(',').map(v => this.parseNumber(v.trim(), NaN)).filter(Number.isFinite);
-
             let results;
             let unadjusted = this.computeUnadjustedFromEffects(data);
+            let unadjustedLabel = 'Unadjusted Estimate';
             let adjusted = NaN;
             let chartLabels = [];
             let chartValues = [];
             let chartLabel = 'Sensitivity';
+            let chartTitle = 'Sensitivity chart';
             let details = '';
+            let refusal = null;
 
             if (method === 'robma') {
                 results = engine.robma(data);
@@ -2214,52 +2243,203 @@ class AdvancedFeaturesUI {
                     <p><strong>Weight ratio, effect vs none:</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
                 `;
             } else if (method === 'andrews-kasy') {
-                results = engine.andrewsKasy(data, { cutoffs: cutoffs.length > 0 ? cutoffs : [0.05, 0.10] });
-                adjusted = results.adjustedEstimate;
-                chartLabels = (results.relativePublicationProbabilities || []).map(prob => `<=${prob.pValueCutoff}`);
-                chartValues = (results.relativePublicationProbabilities || []).map(prob => prob.relativeWeight);
-                chartLabel = 'Relative Publication Weight';
-                details = `
-                    <p><strong>Adjusted SE:</strong> ${this.formatNum(results.adjustedSE, 4)}</p>
-                    <p><strong>Widened interval (1.5 times the usual width):</strong> ${this.formatNum(results.robustConfidenceInterval?.[0])} to ${this.formatNum(results.robustConfidenceInterval?.[1])}</p>
-                `;
+                // every token must be a number: a mistyped cutoff is refused, not dropped
+                const tokens = String(document.getElementById('pb-cutoffs')?.value ?? '').split(',').map(v => v.trim()).filter(v => v !== '');
+                const cutoffs = tokens.map(v => (/^[+]?(\d+\.?\d*|\.\d+)$/.test(v) ? Number(v) : NaN));
+                const symmetric = (document.getElementById('pb-ak-shape')?.value || 'symmetric') !== 'asymmetric';
+                results = cutoffs.some(v => !Number.isFinite(v))
+                    ? { refused: true, message: 'Every p-value cutoff must be a number between 0 and 1, separated by commas (for example 0.05, 0.10).' }
+                    : engine.andrewsKasy(data, { cutoffs, symmetric });
+                if (results.refused) {
+                    refusal = results.message;
+                } else {
+                    adjusted = results.adjustedEstimate;
+                    unadjusted = results.unadjustedEstimate.effect;
+                    unadjustedLabel = 'Unadjusted Estimate (random effects, ML)';
+                    const cells = results.relativePublicationProbabilities || [];
+                    chartLabels = cells.map(cell => cell.label);
+                    chartValues = cells.map(cell => cell.relativeWeight);
+                    chartLabel = 'Relative publication probability';
+                    chartTitle = 'Relative publication probability by z-statistic cell';
+                    const pct = Math.round(results.level * 100);
+                    const rows = cells.map(cell => `
+                        <tr>
+                            <td style="padding: 4px 8px;">${this.escapeHTML(cell.label)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${cell.studies}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${cell.reference ? '1 (reference)' : this.formatNum(cell.relativeWeight, 3)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${cell.reference ? '' : (cell.boundary ? 'none (no study in this cell)' : this.formatNum(cell.se, 3))}</td>
+                        </tr>`).join('');
+                    const notes = [];
+                    if (results.boundary.includes('tau')) notes.push('The between-study standard deviation is estimated at 0 (its lower limit), so it has no standard error; the other standard errors are computed with it held at 0.');
+                    if (cells.some(cell => cell.boundary)) notes.push('A cell that holds no study has an estimated relative publication probability of 0 (its lower limit) and no standard error.');
+                    if (results.otherMaxima > 0) notes.push('The likelihood has more than one local maximum for these data; the highest one found from six starting points is shown. Treat the estimate with caution.');
+                    if (results.unboundedDirection) notes.push('For these data the likelihood also keeps rising as the mean moves far away from every study (a cell holds no study, so selection cannot be told from a shifted, widely spread distribution of effects). The estimate shown is the maximum near the data; treat it with caution.');
+                    if (!results.converged) notes.push('The optimiser did not meet its convergence test; the estimate may be inaccurate.');
+                    details = `
+                        <p><strong>Adjusted mean effect:</strong> ${this.formatNum(results.adjustedEstimate, 4)} (robust SE ${this.formatNum(results.adjustedSE, 4)}; ${pct}% CI ${this.formatNum(results.adjustedCI[0], 4)} to ${this.formatNum(results.adjustedCI[1], 4)})</p>
+                        <p><strong>Between-study SD (tau):</strong> ${this.formatNum(results.tau, 4)}${Number.isFinite(results.tauSE) ? ` (robust SE ${this.formatNum(results.tauSE, 4)})` : ''}</p>
+                        <table style="border-collapse: collapse; margin: 8px 0;">
+                            <caption style="text-align: left; font-weight: 600; padding-bottom: 4px;">Relative publication probability by cell</caption>
+                            <thead><tr>
+                                <th scope="col" style="padding: 4px 8px; text-align: left;">Cell</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Studies</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Relative publication probability</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Robust SE</th>
+                            </tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                        <p><strong>Likelihood-ratio test of no selection:</strong> chi-square ${this.formatNum(results.selectionTest.statistic, 3)} on ${results.selectionTest.df} df, p = ${this.formatNum(results.selectionTest.p, 4)}</p>
+                        <p><strong>Unadjusted (no selection, ML):</strong> mean ${this.formatNum(results.unadjustedEstimate.effect, 4)}, tau ${this.formatNum(results.unadjustedEstimate.tau, 4)}</p>
+                        ${notes.map(note => `<p>${this.escapeHTML(note)}</p>`).join('')}
+                    `;
+                }
             } else if (method === 'mathur-vanderweele') {
-                results = engine.mathurVanderWeele(data);
-                unadjusted = results.standardEstimate?.effect;
-                adjusted = results.sensitivityAnalysis?.combinedAdjustment;
-                chartLabels = (results.sensitivityContour || []).map(point => this.formatNum(point.selectionRatio, 2));
-                chartValues = (results.sensitivityContour || []).map(point => point.confoundingBias);
-                chartLabel = 'Confounding Bias Needed';
-                details = `
-                    <p><strong>E-value:</strong> ${this.formatNum(results.eValue?.point, 3)}</p>
-                    <p><strong>Interpretation:</strong> ${this.escapeHTML(results.eValue?.interpretation || '')}</p>
-                `;
+                const direction = document.getElementById('pb-mv-direction')?.value || 'auto';
+                // a field that cannot be read stops the analysis; it is never replaced by a default
+                const eta = this.readDecimalField('pb-mv-eta', 'The selection ratio');
+                const qField = this.readDecimalField('pb-mv-q', 'The value to shift the estimate to (q)');
+                const unread = eta.error || qField.error;
+                if (unread) {
+                    this.clearPubBiasResults(unread);
+                    this.app.showToast(unread, 'warning');
+                    return;
+                }
+                const mvOptions = {
+                    selectionRatio: eta.value,
+                    modelType: document.getElementById('pb-mv-model')?.value || 'robust',
+                    favorPositive: direction === 'auto' ? null : direction === 'positive',
+                    q: qField.value
+                };
+                if (!(mvOptions.selectionRatio >= 1)) {
+                    this.clearPubBiasResults('The selection ratio must be 1 or above');
+                    this.app.showToast('The selection ratio must be 1 or above', 'warning');
+                    return;
+                }
+                results = engine.mathurVanderWeele(data, mvOptions);
+                const pbRes = results.publicationBias || {};
+                unadjusted = pbRes.uncorrected ? pbRes.uncorrected.estimate : results.standardEstimate?.effect;
+                adjusted = pbRes.corrected ? pbRes.corrected.estimate : NaN;
+                chartLabels = (pbRes.curve || []).map(point => this.formatNum(point.selectionRatio, 1));
+                chartValues = (pbRes.curve || []).map(point => point.estimate);
+                chartLabel = 'Corrected estimate by selection ratio';
+                details = this.mathurVanderWeeleDetails(results, mvOptions);
             } else {
                 results = engine.copasModel(data);
-                adjusted = results.adjustedEstimate?.effect;
-                unadjusted = results.unadjustedEstimate?.effect;
-                chartLabels = (results.sensitivityAnalysis || []).map(item => this.formatNum(item.severity, 2));
-                chartValues = (results.sensitivityAnalysis || []).map(item => item.mu);
-                chartLabel = 'Adjusted Effect vs Selection Severity';
-                details = `
-                    <p><strong>gamma0:</strong> ${this.formatNum(results.adjustedEstimate?.gamma0, 3)}</p>
-                    <p><strong>gamma1:</strong> ${this.formatNum(results.adjustedEstimate?.gamma1, 3)}</p>
-                    <p>${this.escapeHTML(results.interpretation || '')}</p>
-                `;
+                if (results.refused) {
+                    refusal = results.message;
+                } else {
+                    adjusted = results.adjustedEstimate.effect;
+                    unadjusted = results.unadjustedEstimate.effect;
+                    unadjustedLabel = 'Unadjusted Estimate (random effects, REML)';
+                    const line = results.sensitivityAnalysis || [];
+                    chartLabels = line.map(item => this.formatNum(item.publicationProbability, 2));
+                    chartValues = line.map(item => item.mu);
+                    chartLabel = 'Estimate along the orthogonal line';
+                    chartTitle = 'Copas estimate by probability of publishing the least precise study';
+                    const pct = Math.round(results.level * 100);
+                    const adj = results.adjustedEstimate;
+                    const rows = line.map((item, idx) => `
+                        <tr${adj.available && idx + 1 === adj.pointOnLine ? ' style="font-weight: 600;"' : ''}>
+                            <td style="padding: 4px 8px; text-align: right;">${this.formatNum(item.publicationProbability, 3)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${this.formatNum(item.mu, 4)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${this.formatNum(item.ci[0], 4)} to ${this.formatNum(item.ci[1], 4)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${this.formatNum(item.pValueResidualSelectionBias, 4)}</td>
+                            <td style="padding: 4px 8px; text-align: right;">${this.formatNum(item.nUnpublished, 1)}</td>
+                        </tr>`).join('');
+                    const failures = results.optimiserFailures || {};
+                    const failed = (failures.contour || 0) + (failures.slope || 0) + (failures.rsb || 0);
+                    details = `
+                        ${adj.available ? `<p><strong>Adjusted estimate:</strong> ${this.formatNum(adj.effect, 4)} (SE ${this.formatNum(adj.se, 4)}; ${pct}% CI ${this.formatNum(adj.ci[0], 4)} to ${this.formatNum(adj.ci[1], 4)}), tau ${this.formatNum(adj.tau, 4)}, about ${this.formatNum(adj.nUnpublished, 1)} unpublished studies, residual selection bias p = ${this.formatNum(adj.pValueResidualSelectionBias, 4)}</p>` : ''}
+                        <p>${this.escapeHTML(results.interpretation || '')}</p>
+                        <table style="border-collapse: collapse; margin: 8px 0;">
+                            <caption style="text-align: left; font-weight: 600; padding-bottom: 4px;">Estimates along the orthogonal line${adj.available ? ' (adjusted estimate in bold)' : ''}</caption>
+                            <thead><tr>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Probability of publishing the least precise study</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Estimate</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">${pct}% CI</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Residual selection bias p</th>
+                                <th scope="col" style="padding: 4px 8px; text-align: right;">Unpublished studies</th>
+                            </tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                        ${failed > 0 ? `<p>${failed} of the likelihood fits failed and took the previous fit's values, as they do in metasens; treat the surface with caution.</p>` : ''}
+                    `;
+                }
+            }
+
+            const detailsDiv = document.getElementById('pb-detailed-results');
+            if (refusal) {
+                // a refused analysis shows no number at all
+                this.clearPubBiasResults(refusal);
+                this.app.showToast(`Publication-bias method (${method}) gave no result: ${refusal}`, 'warning');
+                return;
             }
 
             this.setText('pb-unadjusted', this.formatNum(unadjusted, 3));
-            this.setText('pb-adjusted', this.formatNum(adjusted, 3));
-            const detailsDiv = document.getElementById('pb-detailed-results');
+            this.setText('pb-adjusted', this.formatNum(adjusted, 3, 'Not estimable'));
+            this.setText('pb-unadjusted-label', unadjustedLabel);
+            this.setText('pb-chart-title', chartTitle);
             if (detailsDiv) detailsDiv.innerHTML = details;
             if (chartLabels.length > 0 && chartValues.length > 0) {
                 this.renderPBSensitivityChart(chartLabels, chartValues, chartLabel);
+            } else {
+                // nothing to draw for this run: the chart of an earlier run (possibly of another method) must not stay
+                this.destroyChart('pbSensitivity');
             }
 
             this.app.showToast(`Advanced publication-bias method (${method}) completed`, 'success');
         } catch (e) {
             this.app.showToast(`Advanced publication-bias analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /**
+     * A publication-bias run that gives no result leaves nothing of an earlier run on the page:
+     * no numbers, the reason in place of the details, the neutral label and chart title, no chart.
+     */
+    clearPubBiasResults(message) {
+        this.setText('pb-unadjusted', '-');
+        this.setText('pb-adjusted', '-');
+        this.setText('pb-unadjusted-label', 'Unadjusted Estimate');
+        this.setText('pb-chart-title', 'Sensitivity chart');
+        const detailsDiv = document.getElementById('pb-detailed-results');
+        if (detailsDiv) detailsDiv.innerHTML = `<p role="alert"><strong>No result.</strong> ${this.escapeHTML(message)}</p>`;
+        this.destroyChart('pbSensitivity');
+    }
+
+    /**
+     * Results of the Mathur-VanderWeele sensitivity analysis as HTML (numbers only; texts are fixed).
+     */
+    mathurVanderWeeleDetails(results, options) {
+        const pb = results.publicationBias || {};
+        const f = (v, d = 3) => this.formatNum(v, d);
+        if (pb.error) {
+            return `<p><strong>The correction could not be estimated.</strong> ${this.escapeHTML(pb.error)}</p>
+                <p><strong>E-value of the uncorrected estimate:</strong> ${f(results.eValue?.point)} (interval limit ${f(results.eValue?.ci)})</p>`;
+        }
+        const line = (st) => `${f(st.estimate)} (95% CI ${f(st.ciLower)} to ${f(st.ciUpper)}; p = ${f(st.pValue, 4)})`;
+        const sText = (s, what) => {
+            if (!s) return 'not computed';
+            if (s.status === 'ok') return f(s.value, 2);
+            if (s.status === 'above-max') return `above ${f(pb.sValue.selectionRatioMax, 0)}`;
+            if (s.status === 'already') return `not applicable: the uncorrected interval already contains ${f(options.q)}`;
+            return `not possible: no amount of this kind of selection moves the ${what} to ${f(options.q)}`;
+        };
+        const sv = pb.sValue || {};
+        const rows = [
+            `<p><strong>Studies:</strong> ${pb.k} (${pb.kAffirmative} affirmative, ${pb.kNonaffirmative} nonaffirmative); favoured direction: ${pb.favorPositive ? 'positive' : 'negative'}; model: ${pb.modelType === 'fixed' ? 'fixed effects' : 'robust'}</p>`,
+            `<p><strong>Uncorrected (selection ratio 1):</strong> ${line(pb.uncorrected)}</p>`,
+            `<p><strong>Corrected (selection ratio ${f(pb.selectionRatio, 2)}):</strong> ${line(pb.corrected)}</p>`,
+            pb.worstCase ? `<p><strong>Worst case (nonaffirmative studies only):</strong> ${line(pb.worstCase)}</p>` : '',
+            sv.error
+                ? `<p><strong>S-values:</strong> ${this.escapeHTML(sv.error)}</p>`
+                : `<p><strong>S-value, estimate:</strong> ${sText(sv.estimate, 'estimate')}<br><strong>S-value, interval limit:</strong> ${sText(sv.ci, 'interval limit')}</p>`,
+            `<p><strong>E-value, uncorrected estimate (as a log risk ratio):</strong> ${f(results.eValue?.point)} (interval limit ${f(results.eValue?.ci)})<br>
+                <strong>E-value, corrected estimate:</strong> ${f(results.eValueCorrected?.point)} (interval limit ${f(results.eValueCorrected?.ci)})</p>`,
+            (pb.warnings || []).map(w => `<p role="alert">${this.escapeHTML(w)}</p>`).join(''),
+            pb.rCode ? `<details><summary>R code (PublicationBias) for this analysis</summary><pre id="pb-mv-r-code" style="white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: #f8fafc; padding: 12px; border-radius: 4px;">${this.escapeHTML(pb.rCode)}</pre></details>` : ''
+        ];
+        return rows.join('\n');
     }
 
     async runFabricationDetection() {
@@ -2598,6 +2778,7 @@ class AdvancedFeaturesUI {
                     return;
                 }
 
+                this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const result = engine.voiThreshold({ strategies }, { willingnessToPay: 30000 });
                 tbody.innerHTML = (result.thresholdWTP || []).map(point => `
                     <tr>
@@ -2608,7 +2789,8 @@ class AdvancedFeaturesUI {
                     </tr>
                 `).join('');
                 this.app.showToast('CEA threshold analysis completed', 'success');
-            } else {
+            } else if (context === 'nma-distance') {
+                this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const effects = {};
                 rows.forEach((row, idx) => {
                     const name = this.getRowValue(row, ['treatment', 'name', 'strategy'], `Treatment${idx + 1}`);
@@ -2637,12 +2819,145 @@ class AdvancedFeaturesUI {
                         </tr>
                     `;
                 }).join('');
-                this.showMethodNote('threshold-method-note', 'threshold:nma');
+                this.showMethodNote('threshold-method-note', 'threshold:nma-distance');
                 this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
+            } else {
+                this.runPhillippoThreshold(engine, tbody);
             }
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /** Column headings of the threshold results table (it serves three analyses). */
+    setThresholdHead(labels) {
+        const head = document.getElementById('threshold-results-head');
+        if (head) {
+            head.innerHTML = `<tr style="background: #f8fafc;">${labels.map((label, i) =>
+                `<th style="padding: 12px; text-align: ${i === 0 ? 'left' : 'center'}; border-bottom: 2px solid var(--border);">${this.escapeHTML(label)}</th>`).join('')}</tr>`;
+        }
+        const summary = document.getElementById('threshold-summary');
+        if (summary) { summary.hidden = true; summary.textContent = ''; }
+        const box = document.getElementById('threshold-r-code-box');
+        if (box) box.hidden = true;
+    }
+
+    /** Show the options and the input format that belong to the chosen threshold analysis. */
+    syncThresholdContext() {
+        const context = document.getElementById('threshold-context')?.value || 'nma';
+        const box = document.getElementById('threshold-nma-options');
+        if (box) box.hidden = context !== 'nma';
+        const input = document.getElementById('threshold-data-input');
+        if (input) {
+            input.placeholder = context === 'nma'
+                ? 'study,treat1,treat2,TE,seTE\nStudy 1,Drug A,Placebo,0.50,0.12\nStudy 2,Drug B,Placebo,0.35,0.15\nStudy 3,Drug A,Drug B,0.10,0.20\n...'
+                : context === 'cea'
+                    ? 'strategy,cost,qaly\nDrug A,50000,3.5\nDrug B,30000,3.0\n...'
+                    : 'treatment,effect,se\nTreatment A,0.5,0.12\nTreatment B,0.35,0.15\nTreatment C,0.28,0.18\nPlacebo,0,0.1\n...';
+        }
+    }
+
+    /**
+     * NMA threshold analysis of Phillippo et al. at study level (engine.phillippoThreshold,
+     * which reproduces nmathresh::nma_thresh). Input: study,treat1,treat2,TE,seTE.
+     */
+    runPhillippoThreshold(engine, tbody) {
+        const core = typeof AlmNmaThresh !== 'undefined' ? AlmNmaThresh : null;
+        if (!core || typeof engine.phillippoThreshold !== 'function') {
+            this.app.showToast('NMA threshold analysis engine not available', 'error');
+            return;
+        }
+        this.showMethodNote('threshold-method-note', null);
+        // a run that is refused leaves nothing of an earlier analysis on the page: the table, the summary and
+        // the R code of other data or other settings must not stand there as if they were this run's result
+        const refuse = (message) => {
+            tbody.innerHTML = '';
+            const oldSummary = document.getElementById('threshold-summary');
+            if (oldSummary) { oldSummary.hidden = true; oldSummary.textContent = ''; }
+            const oldCode = document.getElementById('threshold-r-code-box');
+            if (oldCode) oldCode.hidden = true;
+            this.lastThresholdResult = null;
+            this.app.showToast(message, 'warning');
+        };
+        const text = String(document.getElementById('threshold-data-input')?.value || '');
+        const parsed = core.parse(text);
+        if (parsed.error) {
+            refuse(parsed.error);
+            return;
+        }
+        if (parsed.rows.length === 0) {
+            refuse('Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".');
+            return;
+        }
+        if (parsed.rejected.length > 0) {
+            const first = parsed.rejected[0];
+            refuse(`Line ${first.line} could not be read (${first.reason}). Nothing was analysed.`);
+            return;
+        }
+        // a field that cannot be read stops the analysis; it is never replaced by a default
+        const tau2 = this.readDecimalField('threshold-tau2', 'The between-study variance (τ²)');
+        const rank = this.readDecimalField('threshold-rank', 'The position examined');
+        const mcid = this.readDecimalField('threshold-mcid', 'The smallest difference that matters');
+        const unread = tau2.error || rank.error || mcid.error
+            || (!Number.isInteger(rank.value) || rank.value < 1 ? 'The position examined must be a whole number of 1 or more.' : null);
+        if (unread) {
+            refuse(unread);
+            return;
+        }
+        const reference = String(document.getElementById('threshold-reference')?.value || '').trim();
+        // nmathresh's rule with a smallest difference ("decision" type) keeps the treatments that beat treatment 1 of
+        // the analysis by at least that much: treatment 1 must be the control, so the user has to name it
+        if (mcid.value > 0 && !reference) {
+            refuse('With a smallest difference that matters, name the control treatment (for example Placebo): a treatment counts only if it beats the control by at least that difference.');
+            return;
+        }
+        const options = {
+            higherIsBetter: (document.getElementById('threshold-direction')?.value || 'higher') !== 'lower',
+            tau2: tau2.value,
+            rank: rank.value,
+            mcid: mcid.value,
+            reference: reference || null
+        };
+        const commaNotes = [['τ²', tau2], ['position', rank], ['smallest difference', mcid]]
+            .filter(([, f]) => f.decimalComma).map(([name, f]) => `${name} ${f.raw} read as ${f.value}`);
+        let result;
+        try {
+            result = engine.phillippoThreshold(parsed.rows, options);
+        } catch (e) {
+            refuse(e.userMessage || `Threshold analysis failed: ${e.message}`);
+            return;
+        }
+        this.setThresholdHead(['Study: comparison', 'Estimate (95% CI)', 'Can fall to (new choice)', 'Can rise to (new choice)', 'Smaller threshold in SEs', 'Within the 95% CI?']);
+        const side = (limit, names) => Number.isFinite(limit)
+            ? `${this.formatNum(limit)} (${this.escapeHTML((names || []).join(' + '))})`
+            : 'no limit';
+        tbody.innerHTML = result.thresholds.map(row => `
+            <tr${row.sensitive ? ' style="background: #fef2f2;"' : ''}>
+                <td style="padding: 12px;">${this.escapeHTML(row.study)}: ${this.escapeHTML(row.treatment)} vs ${this.escapeHTML(row.baseline)}</td>
+                <td style="padding: 12px; text-align: center;">${this.formatNum(row.estimate)} (${this.formatNum(row.ci95[0])} to ${this.formatNum(row.ci95[1])})</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[0], row.newBestLower)}</td>
+                <td style="padding: 12px; text-align: center;">${side(row.invariantInterval[1], row.newBestUpper)}</td>
+                <td style="padding: 12px; text-align: center;">${Number.isFinite(row.robustnessRatio) ? this.formatNum(row.robustnessRatio, 2) : 'no limit'}</td>
+                <td style="padding: 12px; text-align: center;">${row.sensitive ? 'Yes: sensitive' : 'No'}</td>
+            </tr>
+        `).join('');
+        const summary = document.getElementById('threshold-summary');
+        if (summary) {
+            const estimates = result.treatments.map(t => `${t.treatment} ${this.formatNum(t.effect)}`).join(', ');
+            const head = result.currentBest.length > 0
+                ? `${result.rank === 1 ? (result.mcid > 0 ? 'Recommended treatments' : 'Recommended treatment') : `Treatment in position ${result.rank}`}: ${result.currentBest.join(' + ')} `
+                : `No treatment beats ${result.reference} by the smallest difference that matters (${this.formatNum(result.mcid)}), so there is no recommendation to overturn `;
+            summary.textContent = head
+                + `(${result.higherIsBetter ? 'higher' : 'lower'} values are better; effects against ${result.reference}: ${estimates}). `
+                + `${result.nSensitive} of ${result.thresholds.length} study results could change this by moving within their 95% confidence interval.`
+                + (commaNotes.length ? ` Decimal comma: ${commaNotes.join('; ')}.` : '');
+            summary.hidden = false;
+        }
+        const code = document.getElementById('threshold-r-code');
+        const box = document.getElementById('threshold-r-code-box');
+        if (code && box) { code.textContent = result.rCode; box.hidden = false; }
+        this.lastThresholdResult = result;
+        this.app.showToast('NMA threshold analysis (Phillippo) completed', 'success');
     }
 
     async runFederatedMA() {
