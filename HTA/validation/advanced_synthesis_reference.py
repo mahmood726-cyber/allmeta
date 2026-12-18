@@ -3,8 +3,8 @@
 No application JavaScript is loaded. REML uses restricted-profile likelihood;
 PM uses scalar bracketing; fixed-effect NMA uses numpy.linalg.solve. NMA effect
 direction is explicitly treatment minus reference (log odds for binary data).
-Continuous fixtures test the shipped approximate Hedges-g variance convention,
-not every possible SMD estimator. These fixtures do not validate multi-arm,
+Continuous fixtures use Hedges' g with the exact gamma-function correction and
+the shipped large-sample variance, not every possible SMD estimator. These fixtures do not validate multi-arm,
 Bayesian or random-effects NMA, HKSJ, node splitting, or DTA.
 
 Run: python HTA/validation/advanced_synthesis_reference.py --write
@@ -15,6 +15,7 @@ profile-optimiser rounding (stricter than the application regression limits).
 from __future__ import annotations
 import argparse
 import json
+import math
 from pathlib import Path
 import numpy as np
 import scipy
@@ -101,7 +102,8 @@ def network(data, outcome, ref):
         else:
             dof = a['n']+b['n']-2
             sd = np.sqrt(((a['n']-1)*a['sd']**2+(b['n']-1)*b['sd']**2)/dof)
-            effect = (b['mean']-a['mean'])/sd*(1-3/(4*dof-1))
+            # exact Hedges factor J(m) = Gamma(m/2)/(sqrt(m/2) Gamma((m-1)/2)), as metafor::escalc and netmeta::pairwise
+            effect = (b['mean']-a['mean'])/sd*math.exp(math.lgamma(dof/2)-.5*math.log(dof/2)-math.lgamma((dof-1)/2))
             variance = (a['n']+b['n'])/(a['n']*b['n'])+effect**2/(2*(a['n']+b['n']))
         row = np.zeros(len(treatments)-1)
         if a['treatment'] != ref: row[treatments.index(a['treatment'])-1] = -1

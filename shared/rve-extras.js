@@ -340,7 +340,8 @@
     var L = [];
     L.push("# robumeta / clubSandwich reproduction of an allmeta rve-meta fit");
     L.push("# Generated " + (state.generated || new Date().toISOString()) + " by allmeta rve-meta " + (state.version || ""));
-    L.push("# Reference functions: robumeta::robu(modelweights = \"CORR\", small = TRUE) and");
+    var hier = state.model === "HIER";
+    L.push("# Reference functions: robumeta::robu(modelweights = \"" + (hier ? "HIER" : "CORR") + "\", small = TRUE) and");
     L.push("# clubSandwich::coef_test(vcov = \"CR2\", test = \"Satterthwaite\").");
     L.push("# The app was validated against robumeta 2.1 and clubSandwich 0.7.0 (R 4.6.0,");
     L.push("# Windows x64, LC_COLLATE=C). Other platforms or a non-C collation of text");
@@ -377,7 +378,8 @@
     }
     var formula = "yi ~ " + (q ? terms.join(" + ") : "1");
     L.push("fit <- robu(" + formula + ", data = d, studynum = cluster, var.eff.size = vi,");
-    L.push("            modelweights = \"CORR\", rho = " + rNum(state.rho) + ", small = TRUE)");
+    L.push(hier ? "            modelweights = \"HIER\", small = TRUE)"
+      : "            modelweights = \"CORR\", rho = " + rNum(state.rho) + ", small = TRUE)");
     L.push("print(fit)");
     L.push("");
     L.push("ct <- coef_test(fit, vcov = \"CR2\", test = \"Satterthwaite\")");
@@ -415,10 +417,13 @@
         version: bi.version || null,
         build_sha: bi.sha || null,
         url: "https://mahmood726-cyber.github.io/allmeta/rve-meta/",
-        engine: "shared/rve.js (CORR working model, CR2 standard errors, Satterthwaite df)",
-        validated_against: "robumeta 2.1 robu(modelweights='CORR', small=TRUE); clubSandwich 0.7.0 coef_test(vcov='CR2', test='Satterthwaite'); R 4.6.0 (Windows x64, LC_COLLATE=C)"
+        engine: "shared/rve.js (" + (st.model === "HIER" ? "HIER" : "CORR") + " working model, CR2 standard errors, Satterthwaite df)",
+        validated_against: st.model === "HIER"
+          ? "robumeta 2.1 robu(modelweights='HIER', small=TRUE); R 4.5.1 (hub/shared/tests/unit/rve-hier-r-validation.R)"
+          : "robumeta 2.1 robu(modelweights='CORR', small=TRUE); clubSandwich 0.7.0 coef_test(vcov='CR2', test='Satterthwaite'); R 4.6.0 (Windows x64, LC_COLLATE=C)"
       },
       inputs: {
+        working_model: st.model === "HIER" ? "HIER" : "CORR",
         rho: st.rho,
         predictor_names: cn.slice(1),
         centred: !!st.centred,
@@ -431,7 +436,7 @@
       coefficients: st.summary.map(function (s, j) {
         return { term: cn[j], estimate: s.estimate, se: s.se, t: s.t, df: s.df, ci_lo: s.ci_lo, ci_hi: s.ci_hi, p: s.p };
       }),
-      model: { k_effects: st.fit.k_total, m_clusters: st.fit.m_clusters, p_coefficients: p, tau2: st.fit.tau2, rho: st.fit.rho, method: st.fit.method },
+      model: { k_effects: st.fit.k_total, m_clusters: st.fit.m_clusters, p_coefficients: p, tau2: st.fit.tau2, omega2: st.fit.omega2 != null ? st.fit.omega2 : null, rho: st.fit.rho, working_model: st.model === "HIER" ? "HIER" : "CORR", method: st.fit.method },
       conditioning: { kappa_XtWX: isFinite(st.kappa) ? st.kappa : null, threshold: KAPPA_THRESHOLD, ill_conditioned: st.kappa > KAPPA_THRESHOLD },
       warnings: st.warnings.slice(),
       fit: st.fit,
@@ -469,15 +474,18 @@
     L.push("## Methods");
     L.push("");
     var q = m.p_coefficients - 1;
-    L.push("Dependent effect sizes were synthesised with robust variance estimation (Hedges, Tipton and Johnson 2010) using the correlated-effects (CORR) working model with an assumed within-cluster correlation of \u03c1 = " + m.rho + ". " +
-      "The between-cluster variance \u03c4\u00b2 was estimated with the method-of-moments estimator of the CORR model. " +
+    var hier = m.working_model === "HIER";
+    L.push("Dependent effect sizes were synthesised with robust variance estimation (Hedges, Tipton and Johnson 2010) using " +
+      (hier ? "the hierarchical-effects (HIER) working model. The between-cluster variance \u03c4\u00b2 and the within-cluster variance \u03c9\u00b2 were estimated with the method-of-moments estimators of the HIER model, and effects were weighted by 1/(v + \u03c4\u00b2 + \u03c9\u00b2). "
+        : "the correlated-effects (CORR) working model with an assumed within-cluster correlation of \u03c1 = " + m.rho + ". " +
+      "The between-cluster variance \u03c4\u00b2 was estimated with the method-of-moments estimator of the CORR model. ") +
       "Standard errors used the CR2 bias-reduced small-sample correction with Satterthwaite degrees of freedom for each coefficient (Tipton 2015), and 95% confidence intervals and p-values used the Student t distribution with those degrees of freedom. " +
       (q ? "The model included " + q + " predictor" + (q > 1 ? "s" : "") + " (" + res.inputs.predictor_names.join(", ") + ") and an intercept" + (res.inputs.centred ? "; predictors were centred at their means, so the intercept is the expected effect at the predictor means" : "") + ". " : "The model was intercept-only. ") +
-      "This corresponds to robumeta::robu(modelweights = \"CORR\", small = TRUE) and clubSandwich::coef_test(vcov = \"CR2\", test = \"Satterthwaite\") in R; an R script reproducing this fit can be exported from the app.");
+      "This corresponds to robumeta::robu(modelweights = \"" + (hier ? "HIER" : "CORR") + "\", small = TRUE) and clubSandwich::coef_test(vcov = \"CR2\", test = \"Satterthwaite\") in R; an R script reproducing this fit can be exported from the app.");
     L.push("");
     L.push("## Results");
     L.push("");
-    L.push("k = " + m.k_effects + " effect sizes in m = " + m.m_clusters + " clusters; \u03c4\u00b2 = " + fmt(m.tau2, 4) + "; \u03c1 = " + m.rho + "; condition number \u03ba\u2082(X\u1d40WX) = " + kappaText(res.conditioning.kappa_XtWX) + ".");
+    L.push("k = " + m.k_effects + " effect sizes in m = " + m.m_clusters + " clusters; \u03c4\u00b2 = " + fmt(m.tau2, 4) + (hier ? "; \u03c9\u00b2 = " + fmt(m.omega2, 4) : "; \u03c1 = " + m.rho) + "; condition number \u03ba\u2082(X\u1d40WX) = " + kappaText(res.conditioning.kappa_XtWX) + ".");
     L.push("");
     L.push("| Term | Estimate | SE (CR2) | t | df (Satterthwaite) | 95% CI | p |");
     L.push("|---|---:|---:|---:|---:|---|---:|");

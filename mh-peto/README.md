@@ -22,7 +22,7 @@ What the page shows:
   they disagree on significance or differ by more than 10%.
 - One-click leave-one-out: MH (and, for the odds ratio, Peto) re-pooled with each table omitted in turn, with
   estimate, 95% CI, p and I², a flag when an omission moves p across 0.05, and a full-precision CSV.
-- Per-study table, forest plot (with x-axis) and L'Abbé plot; a separate DerSimonian-Laird fragility index.
+- Per-study table, forest plot (with x-axis) and L'Abbé plot; a separate DerSimonian-Laird fragility index. Forest intervals that cross the displayed axis limits have truncation arrows, including pooled diamonds. The label column uses rendered SVG text bounds; labels longer than 48 characters are elided with the full text in a tooltip. These markings and labels are retained in SVG downloads.
 - Input checking: every line is either used or listed with its line number and reason (non-integer,
   negative, events larger than total, wrong number of values). Nothing is dropped or rounded silently.
 - "Export self-checking R script": a .R file with the data, the matching `rma.mh` / `rma.peto` calls

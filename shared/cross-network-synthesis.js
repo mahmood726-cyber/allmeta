@@ -150,8 +150,10 @@
             var wii = 1 / (ipds[kk].vi + tau2Rct);
             Qi += wii * (resI[kk] - deltaIpd) * (resI[kk] - deltaIpd);
           }
+          // No absolute cutoff on the denominator: with large variances (effects of order 1e8, so weights of order
+          // 1e-16) "denom > 1e-12" set the bias variance to 0 whatever the data said. The same fix _tau2_DL has.
           var denomI = swI - sw2I / swI;
-          sigma2Ipd = denomI > 1e-12 ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
+          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
         }
       }
 
@@ -172,7 +174,7 @@
             Qo += wmm * (resO[mm] - deltaObs) * (resO[mm] - deltaObs);
           }
           var denomO = swO - sw2O / swO;
-          sigma2Obs = denomO > 1e-12 ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
+          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
         }
       }
 
