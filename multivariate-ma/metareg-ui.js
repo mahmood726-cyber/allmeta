@@ -48,8 +48,9 @@
     var seen = Object.create(null), dup = null;
     rows.forEach(function (r) { if (seen[r.label]) dup = dup || r.label; seen[r.label] = true; });
     if (dup !== null) return { error: "Moderators: study label \"" + dup + "\" appears more than once." };
+    var unnamed = !names;
     if (!names) names = rows[0].x.map(function (_, j) { return "x" + (j + 1); });
-    return { names: names.map(function (s, j) { return s || "x" + (j + 1); }), rows: rows };
+    return { names: names.map(function (s, j) { return s || "x" + (j + 1); }), rows: rows, unnamed: unnamed };
   }
   // Match the moderator rows to the page's used studies, in the page's order.
   function build(parsed, mods) {
@@ -98,6 +99,8 @@
     var mname = { REML: "REML", ML: "maximum likelihood", FIXED: "fixed effects (between-study covariance 0)" }[r.method];
     status.textContent = "k = " + r.k + " studies, " + r.n + " observations, " + r.p + " coefficients (" + (r.q - 1) + " moderator" + (r.q > 2 ? "s" : "") + " per outcome); " + mname + "; level " + lv + "%.";
     var warns = r.warnings.slice();
+    // "Trial 1, 0,5" without a header row is two values (0 and 5), not 0.5: say how the rows were read.
+    if (mods.unnamed && mods.names.length > 1) warns.push("No header row names the moderators, so each row was read as " + mods.names.length + " moderators (" + mods.names.join(", ") + "). A comma always separates values: write a decimal point (0.5, not 0,5).");
     if (b.unused.length) warns.push("Moderator rows not matched to any study used above were ignored: " + b.unused.join(", ") + ".");
     el("mr-warn").textContent = warns.join(" ");
     var cb = el("mr-coef-body");
