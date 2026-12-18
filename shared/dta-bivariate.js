@@ -444,14 +444,15 @@
   }
 
   // Deeks' funnel-plot asymmetry test for DTA (Deeks et al. 2005): regress lnDOR on 1/√ESS
-  // (ESS = 4·n₁·n₀/(n₁+n₀)), weighted by ESS; t-test on the slope. +0.5 to studies with a zero cell.
+  // (ESS = 4·n₁·n₀/(n₁+n₀)), weighted by ESS; t-test on the slope. A study with a zero cell gets +0.5 in
+  // ln(DOR) only: n₁ and n₀ are the patients studied, as in R meta::metabias(method.bias = "Deeks").
   function deeksTest(rows) {
     var x = [], y = [], w = [], n = rows.length;
     if (n < 3) return null;
     rows.forEach(function (r) {
-      var tp = r.tp, fp = r.fp, fn = r.fn, tn = r.tn;
+      var tp = r.tp, fp = r.fp, fn = r.fn, tn = r.tn, n1 = tp + fn, n0 = fp + tn;
       if (tp === 0 || fp === 0 || fn === 0 || tn === 0) { tp += 0.5; fp += 0.5; fn += 0.5; tn += 0.5; }
-      var n1 = tp + fn, n0 = fp + tn, ess = 4 * n1 * n0 / (n1 + n0);
+      var ess = 4 * n1 * n0 / (n1 + n0);
       x.push(1 / Math.sqrt(ess)); y.push(Math.log((tp * tn) / (fp * fn))); w.push(ess);
     });
     var sw = 0, swx = 0, swy = 0, swxx = 0;
