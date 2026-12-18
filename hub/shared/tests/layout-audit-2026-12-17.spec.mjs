@@ -128,6 +128,9 @@ for (const [name, viewport] of [['desktop', DESK], ['phone', PHONE]]) {
     expect(out).toEqual([]);
     // the section has nothing to scroll sideways to
     expect(await page.evaluate(() => { const s = document.getElementById('section-calibration'); return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(1);
+    // ... and with a wider font too (WebKit on the runner: the Method select pushed Tolerance 8 px out of the card)
+    await page.addStyleTag({ content: '*{font-family:monospace !important}' });
+    expect(await page.evaluate(() => { const s = document.getElementById('section-calibration'); return s.scrollWidth - s.clientWidth; }), 'wider font').toBeLessThanOrEqual(1);
   });
 }
 

@@ -1229,6 +1229,10 @@
             .calibration-param-row > .calib-param-name, .calibration-target-row > .calib-target-name { grid-column:1 / -1; }
         }
         #nma-covariate-model { max-width:100%; }
+        /* Calibration settings (Method / Max Iterations / Tolerance): the three columns share the card width whatever the
+           font; before, the Method select kept its text width and pushed Tolerance out of the card (WebKit, phone). */
+        #section-calibration .info-item { min-width:0; }
+        #section-calibration .info-item > select, #section-calibration .info-item > input { min-width:0; max-width:100%; box-sizing:border-box; }
         #section-meta-methods .content-header, #section-nma .content-header { flex-wrap:wrap; gap:12px; }
         #section-meta-methods .card, #section-nma .card, #section-pub-bias .card { min-width:0; }
         @media (max-width:700px) {
