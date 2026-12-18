@@ -11,6 +11,10 @@
 /* WebKit gives a select the width of its longest option as its minimum unless its width is a percentage; the flex basis still sets the size in the row. */
 #alm-struct .almst-row select { width:100%; flex:1 1 12rem; }
 #alm-struct .field.check input { width:auto; }
+/* WebKit: a select narrower than its longest option keeps that option's width as overflow, which widens its row and,
+   on a phone, the page. The select and its row clip sideways; the inline padding keeps the focus outline inside the clip. */
+#alm-struct select { overflow:hidden; text-overflow:ellipsis; }
+#alm-struct .field, #alm-struct .almst-row { overflow-x:clip; padding-inline:3px; margin-inline:-3px; }
 #alm-struct .tablewrap { contain:inline-size; }
 #alm-struct pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; }
 #alm-struct .almst-rbox summary { cursor:pointer; font-size:.86rem; }
