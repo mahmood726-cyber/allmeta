@@ -36,8 +36,9 @@ for (cs in cases) {
   dat <- data.frame(r = cs$r, n = cs$n)
   ic <- !is.null(cs$rxx)
   if (ic) { dat$rxx <- cs$rxx; dat$ryy <- cs$ryy
-    m <- suppressWarnings(suppressMessages(ma_r(rxyi = r, n = n, rxx = rxx, ryy = ryy, data = dat, ma_method = "ic", correct_rr_x = FALSE, correct_rr_y = FALSE)))
-  } else m <- suppressWarnings(suppressMessages(ma_r(rxyi = r, n = n, data = dat, ma_method = "bb")))
+    invisible(capture.output(m <- suppressWarnings(suppressMessages(ma_r(rxyi = r, n = n, rxx = rxx, ryy = ryy, data = dat, ma_method = "ic", correct_rr_x = FALSE, correct_rr_y = FALSE)))))
+  } else invisible(capture.output(m <- suppressWarnings(suppressMessages(ma_r(rxyi = r, n = n, data = dat, ma_method = "bb")))))
+  # capture.output: ma_r prints "**** Running ma_r ****" with cat(), which would corrupt the JSON on stdout.
   bb <- m$meta_tables[[1]]$barebones
   s <- paste0("{\"id\":", js(cs$id), ",\"r\":[", paste(sprintf("%.17g", cs$r), collapse = ","), "],\"n\":[", paste(sprintf("%.17g", cs$n), collapse = ","), "]")
   if (ic) s <- paste0(s, ",\"rxx\":[", paste(sprintf("%.17g", cs$rxx), collapse = ","), "],\"ryy\":[", paste(sprintf("%.17g", cs$ryy), collapse = ","), "]")
