@@ -77,6 +77,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map)</span>
         <input id="f-bias-scale" type="number" step="0.05" min="0" max="1" value="0" aria-label="F bias scale">
       </label>
+      <p id="input-issues" role="status" aria-live="polite" style="color:var(--bad);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit everything model</button>
     </section>
     <section class="panel">
@@ -99,18 +100,28 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
   <script>
   (function () {
     "use strict";
+    // A whole-field decimal or scientific number, else null. (parseFloat read "-0.2x" as -0.2.)
+    function num(v) { var t = String(v == null ? "" : v).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) && isFinite(+t) ? +t : null; }
+    var issues = [];   // lines not analysed: "line n: reason"
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
+      issues = [];
       var startIdx = 0;
       if (lines[0] && /study.*time.*outcome.*yi/i.test(lines[0])) startIdx = 1;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5) continue;
-        var yi = parseFloat(parts[3]), vi = parseFloat(parts[4]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        // Every line that is not analysed is named. Rows used to vanish here without a word, and a decimal
+        // comma ("S1,2020,p,-0,30,0,010") was read as yi = -0, vi = 30: fields are separated by commas, so
+        // such a line has too many fields, or a number where the RoB label belongs.
+        var DOT = " (fields are separated by commas, so numbers need a decimal point, not a decimal comma)";
+        if (parts.length < 5 || parts.length > 6) { issues.push("line " + (i + 1) + ": " + parts.length + " fields, need 5 or 6: study, time, outcome, yi, vi, rob" + (parts.length > 6 ? DOT : "")); continue; }
+        var yi = num(parts[3]), vi = num(parts[4]);
+        if (yi == null || vi == null) { var badF = yi == null ? parts[3] : parts[4]; issues.push("line " + (i + 1) + ": " + (badF === "" ? "missing value" : '"' + badF + '" is not a number')); continue; }
+        if (!(vi > 0)) { issues.push("line " + (i + 1) + ": variance not > 0"); continue; }
+        if (parts.length === 6 && num(parts[5]) != null) { issues.push("line " + (i + 1) + ': the RoB label "' + parts[5] + '" is a number' + DOT); continue; }
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
           yi: yi, vi: vi, rob: parts[5] || null,
@@ -118,13 +129,20 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       }
       return rows;
     }
-    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // Fixed decimals, except that a non-zero value too small for them (effects in small units) is given to
+    // 3 significant figures instead of as 0.0000.
+    function fmt(x, d) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      d = d || 3;
+      return (x !== 0 && Math.abs(x) < Math.pow(10, 1 - d)) ? x.toPrecision(3) : x.toFixed(d);
+    }
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
     function run() {
       // Clear first, so a refusal never leaves the previous fit on screen.
       window.__almLastEverything = function () { return null; };
       ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var rows = parse(document.getElementById("src").value);
+      document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
       var bs = parseFloat(document.getElementById("f-bias-scale").value);
       // Default bias map applies only when biasScale > 0. Override here:
@@ -162,6 +180,15 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       window.__almLastEverything = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    // An edit makes the fit on screen out of date: clear it rather than leave it beside the new data.
+    function stale() {
+      window.__almLastEverything = function () { return null; };
+      ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("input-issues").textContent = "";
+      document.getElementById("meta").innerHTML = '<div class="card">Input changed — press “Fit everything model”.</div>';
+    }
+    document.getElementById("src").addEventListener("input", stale);
+    document.getElementById("f-bias-scale").addEventListener("input", stale);
     run();
   })();
   </script>

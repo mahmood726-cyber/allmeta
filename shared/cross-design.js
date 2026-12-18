@@ -198,7 +198,8 @@
     var tau2 = _tau2_DL(yiR, viR);
     var poolR = _ivPool(yiR, viR, tau2);
 
-    var deltaObs = 0, biasVar = 0, deltaSE = null;
+    // No observational studies: there is no bias estimate (null, as R gives NA), not a bias of 0.
+    var deltaObs = null, biasVar = 0, deltaSE = null;
     if (obs.length > 0) {
       // Observational studies around the RCT pool, each with variance v_j + τ² + σ²_bias.
       // σ²_bias: DerSimonian-Laird moment estimate on the obs studies at within-variance v_j + τ²
