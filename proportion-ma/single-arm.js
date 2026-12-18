@@ -153,6 +153,7 @@
     for (i = 0; i < k; i++) { sw += wf[i]; sw2 += wf[i] * wf[i]; swy += wf[i] * yi[i]; }
     var cTe = swy / sw, cSe = Math.sqrt(1 / sw), df = k - 1, Q = 0;
     for (i = 0; i < k; i++) Q += wf[i] * (yi[i] - cTe) * (yi[i] - cTe);
+    if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (k < 2) tau2 = NaN;
     else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
