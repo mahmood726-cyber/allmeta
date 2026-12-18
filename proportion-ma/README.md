@@ -24,7 +24,8 @@ its own data box, as `meta::metarate` and `meta::metamean` do by inverse varianc
 - incidence rates from events and person-time: raw (IR), log (IRLN, meta's default), square root (IRS) and
   Freeman-Tukey (IRFT), with normal or exact Poisson study intervals and rates shown per 1 to 100,000 units of
   person-time;
-- means from n, mean and SD: raw (MRAW) and log (MLN), with t or z study intervals.
+- means from n, mean and SD: raw (MRAW) and log (MLN), with t or z study intervals (a study with n = 1 gets the
+  normal interval, as meta gives, and a note says so).
 
 It gives the common and random-effects estimates back-transformed to the natural scale, Q, I², H, tau² (REML, DL,
 PM, ML, HE, SJ, HS, EB), classic or Hartung-Knapp interval, the prediction interval, a per-study table with

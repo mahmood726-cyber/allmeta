@@ -13,7 +13,7 @@
  *   (1 / t - 8 x^2 + 16 t x^4) / (16 x^2 t) with t the harmonic mean of person-time for pooled values
  *   (0 below the transformed value of zero events), as meta prints.
  * Means (n, mean, sd), meta::metamean:
- *   MRAW  raw mean      TE = mean,      SE = sd / sqrt(n); study interval z or t with n - 1 df
+ *   MRAW  raw mean      TE = mean,      SE = sd / sqrt(n); study interval z or t with n - 1 df (z when n = 1, as meta)
  *   MLN   log mean      TE = log(mean), SE = sd / (mean sqrt(n)); study interval z
  * Pooling: common effect by inverse variance; Q, I^2, H; tau^2 from shared/ma-core.js; random effects with
  * classic z or Hartung-Knapp t interval; prediction interval mu +/- t_{k-1} sqrt(SE_classic^2 + tau^2).
@@ -117,8 +117,9 @@
           o.te = Math.log(r.mean); o.se = Math.sqrt(r.sd * r.sd / (r.n * r.mean * r.mean));
         }
         var useT = sm === 'MRAW' && opts.studyCi !== 'z';
-        if (useT && r.n < 2) { o.lower = NaN; o.upper = NaN; }
-        else { var c = useT ? qt975(r.n - 1) : Z975; o.lower = o.te - c * o.se; o.upper = o.te + c * o.se; }
+        // n = 1: a t interval has no degrees of freedom; meta::metamean then gives the normal interval
+        o.zForT = useT && r.n < 2;
+        var c = useT && r.n >= 2 ? qt975(r.n - 1) : Z975; o.lower = o.te - c * o.se; o.upper = o.te + c * o.se;
       }
       return o;
     });
@@ -172,6 +173,8 @@
     if (nInc) notes.push('0.5 was added to the events of ' + nInc + ' stud' + (nInc === 1 ? 'y' : 'ies') + ' with no events (meta: incr = 0.5, method.incr = "only0").');
     if (sm === 'IRFT') notes.push('Pooled Freeman-Tukey values are back-transformed with the harmonic mean of person-time (' + Number(hm).toPrecision(6) + '), as meta does; the result depends on that choice. The log rate (IRLN) has no such dependence.');
     if (sm === 'IR' && (cTe - Z975 * cSe < 0 || mu - crit * se < 0 || piLo < 0)) notes.push('A lower limit below 0 is shown as 0, as meta prints it.');
+    var nZ = st.filter(function (x) { return x.zForT; }).length;
+    if (nZ) notes.push(nZ + ' stud' + (nZ === 1 ? 'y has' : 'ies have') + ' n = 1: a t interval has no degrees of freedom there, so ' + (nZ === 1 ? 'its' : 'their') + ' interval is the normal one, as meta::metamean gives.');
     if (k === 1) notes.push('One study: there is nothing to pool; the pooled lines repeat the study.');
     st.forEach(function (x, j) {
       x.wCommonPct = 100 * wf[j] / sw; x.wRandomPct = 100 * w[j] / swr; x.wCommon = wf[j]; x.wRandom = w[j];
@@ -275,7 +278,7 @@
       row('sa-body', ['Random effects (τ² ' + r.tauMethod + ', ' + (r.ci === 'HK' ? 'Hartung-Knapp t(' + r.random.df + ')' : 'z') + ')', s(d.random), s(d.randomLower) + ' to ' + s(d.randomUpper), tr ? 'analysis scale ' + fmt(r.random.te) + ', SE ' + fmt(r.random.se) : 'SE ' + s(r.random.se)]);
       row('sa-body', ['95% prediction interval', '', isFinite(r.predict.lower) ? s(d.predictLower) + ' to ' + s(d.predictUpper) : 'NA', r.k >= 2 ? 't(' + r.predict.df + ')' : 'needs two or more studies']);
       row('sa-body', ['Heterogeneity', 'Q ' + fmt(r.Q) + ' (df ' + r.dfQ + ')', 'p ' + (isFinite(r.pQ) ? (r.pQ < 1e-4 ? r.pQ.toExponential(2) : r.pQ.toFixed(4)) : 'NA'),
-        'τ² ' + fmt(r.tau2) + ', τ ' + fmt(r.tau) + ', I² ' + (isFinite(r.I2) ? (100 * r.I2).toFixed(1) + '%' : 'NA') + ', H ' + fmt(r.H) + (tr ? ' (analysis scale)' : '')]);
+        'τ² ' + fmt(r.tau2) + ', τ ' + fmt(r.tau) + ', I² ' + (isFinite(r.I2) ? (100 * r.I2).toFixed(1) + '%' : 'NA') + ', H ' + fmt(r.H) + (tr ? ' (analysis scale)' : (r.sm === 'IR' && scale !== 1 ? ' (τ² and τ per 1 unit of person-time, as meta prints them)' : ''))]);
       r.studies.forEach(function (x) {
         row('sa-studies-body', [x.label, t === 'rate' ? x.events + ' / ' + x.time : x.n + '; ' + x.mean + ' (' + x.sd + ')', s(x.display.est), isFinite(x.lower) ? s(x.display.lower) + ' to ' + s(x.display.upper) : 'NA',
           x.wCommonPct.toFixed(1), x.wRandomPct.toFixed(1), x.incr ? '0.5 added' : '']);
