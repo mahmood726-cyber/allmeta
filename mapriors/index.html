@@ -914,13 +914,19 @@ function parseCSVAndLoad(text, fileName) {
     se: ['se', 'sei', 'sem', 'stderr', 'std_err', 'std_error', 'standard_error', 'stderror', 'se_mean']
   };
 
-  // Header classes, ignoring case, spaces, dots, hyphens and underscores. A header names a standard error if one of its
-  // words is se/sei/sem or it contains stderr / stderror / standarderror / semean ("Std. Error", "stderr_mean",
-  // "control_std_err", "baseline_standard_error"); it names an SD if it is not one of those and contains sd / std /
-  // stdev / stddev / standarddeviation. A file with both kinds uses the SD column (main's reading).
-  const hkey = h => h.replace(/[\s._-]+/g, '');
-  const isSE = h => /(^|[^a-z0-9])(se|sei|sem)([^a-z0-9]|$)/.test(h) || /(stderr|standarderror|semean)/.test(hkey(h));
-  const isSD = h => !isSE(h) && /(sd|std|standarddev)/.test(hkey(h));
+  // Header classes are decided on WHOLE WORDS only (split on spaces, dots, underscores, hyphens and camelCase), never
+  // on letters found across or inside words: "first_dose", "patients_dosed", "last_date", "trials design", "USD" hold
+  // the letters sd/std but are not SDs. A standard error: a word se/sei/sem/stderr/stderror/semean/standarderror, or
+  // std|standard followed by err|error. An SD (and not an SE): a word sd/std/stdev/stddev/standarddeviation, or
+  // std|standard followed by dev|deviation. A file with both kinds uses the SD column (main's reading).
+  const hwords = c => c.trim().replace(/^'(.*)'$/, '$1').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const wordPair = (w, first, second) => w.some((x, i) => first.includes(x) && i + 1 < w.length && second.includes(w[i + 1]));
+  const SEW = ['se', 'sei', 'sem', 'stderr', 'stderror', 'semean', 'standarderror'];
+  const SDW = ['sd', 'std', 'stdev', 'stddev', 'standarddeviation'];
+  const wordsOf = headerCells.map(hwords);
+  const isSEw = w => w.some(x => SEW.includes(x)) || wordPair(w, ['std', 'standard'], ['err', 'error']);
+  const isSDw = w => !isSEw(w) && (w.some(x => SDW.includes(x)) || wordPair(w, ['std', 'standard'], ['dev', 'deviation']));
+  const isSE = h => isSEw(wordsOf[rawHeaders.indexOf(h)] || hwords(h));
   function findCol(aliases) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
@@ -938,8 +944,8 @@ function parseCSVAndLoad(text, fileName) {
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
-  const colSDname = (() => { const e = rawHeaders.findIndex(h => COL_MAP.sd.some(a => hkey(a) === hkey(h))); return e !== -1 ? e : rawHeaders.findIndex(isSD); })();
-  const colSE     = colSDname === -1 ? rawHeaders.findIndex(isSE) : -1;
+  const colSDname = wordsOf.findIndex(isSDw);
+  const colSE     = colSDname === -1 ? wordsOf.findIndex(isSEw) : -1;
   const colSD     = colSE !== -1 ? colSE : colSDname;
   const sdIsSE    = colSE !== -1;   // an SD column, if the file has one, always wins; else SD = SE * sqrt(n)
 

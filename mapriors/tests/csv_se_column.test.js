@@ -42,4 +42,15 @@ for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['
 }
 { const q = api.csv('continuous', 'trial,mean,Standard Deviation,n\nA,10,4.92,100\n');
   ok(q.studies.length === 1 && q.studies[0].sd === 4.92, '"Standard Deviation" header loads'); }
+// ordinary columns whose letters happen to contain sd / std are not an SD
+for (const [col, val] of [['first_dose', 20], ['patients_dosed', 97], ['last_date', 2019], ['trials design', 2], ['USD', 3]]) {
+  let q = api.csv('continuous', `trial,${col},mean,se,n\nA,${val},10,0.5,100\n`);
+  ok(q.studies.length === 1 && near(q.studies[0].sd, 5), `"${col}" beside se: sd from se (got ${q.studies.map(s => s.sd)})`);
+  q = api.csv('continuous', `trial,mean,${col},Std. Error,n\nA,10,${val},0.5,100\n`);
+  ok(q.studies.length === 1 && near(q.studies[0].sd, 5), `"${col}" beside Std. Error: sd from se (got ${q.studies.map(s => s.sd)})`);
+  q = api.csv('continuous', `trial,mean,${col},n\nA,10,${val},100\n`);
+  ok(q.studies.length === 0, `"${col}" alone is not an sd column: nothing loaded`);
+}
+ok(api.csv('continuous', 'trial,Mean,stdDev,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'camelCase stdDev is an sd');
+ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'Std Deviation is an sd');
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
