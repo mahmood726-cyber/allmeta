@@ -20,7 +20,7 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
 const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
-for (const hdr of ['se', 'sei', 'stderr', 'SE']) {
+for (const hdr of ['se', 'sei', 'stderr', 'SE', 'Std. Error', 'std error', 'std.error', 'stderr_mean']) {
   const r = api.csv('continuous', `trial,mean,${hdr},n\nA,10,0.5,100\nB,12,1,25\n`);
   ok(r.studies.length === 2 && near(r.studies[0].sd, 0.5 * 10) && near(r.studies[1].sd, 1 * 5), `header ${hdr}: sd = se*sqrt(n) (got ${r.studies.map(s => s.sd)})`);
   ok(/standard error/i.test(api.getById('csvImportNotice').textContent), `header ${hdr}: import says se was converted`);

@@ -914,6 +914,9 @@ function parseCSVAndLoad(text, fileName) {
     se: ['se', 'sei', 'sem', 'stderr', 'std_err', 'std_error', 'standard_error', 'stderror', 'se_mean']
   };
 
+  // A header names a standard error if, ignoring case, spaces, dots, hyphens and underscores, it is se/sei/sem or starts
+  // with stderr / stderror / standarderror ("Std. Error", "std error", "std.error", "stderr_mean").
+  const isSE = h => { const k = h.replace(/[\s._-]+/g, ''); return /^(se|sei|sem|semean|sestudy)$/.test(k) || /^(stderr|stderror|standarderror)/.test(k); };
   function findCol(aliases) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
@@ -921,7 +924,7 @@ function parseCSVAndLoad(text, fileName) {
     }
     // Partial match fallback (never onto a header that names a standard error: "std_err" contains "std")
     for (const alias of aliases) {
-      const idx = rawHeaders.findIndex(h => h.includes(alias) && !COL_MAP.se.includes(h));
+      const idx = rawHeaders.findIndex(h => h.includes(alias) && !isSE(h));
       if (idx !== -1) return idx;
     }
     return -1;
@@ -932,7 +935,7 @@ function parseCSVAndLoad(text, fileName) {
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
   const colSDname = rawHeaders.findIndex(h => COL_MAP.sd.includes(h));
-  const colSE     = colSDname === -1 ? rawHeaders.findIndex(h => COL_MAP.se.includes(h)) : -1;
+  const colSE     = colSDname === -1 ? rawHeaders.findIndex(isSE) : -1;
   const colSD     = colSE !== -1 ? colSE : findCol(COL_MAP.sd);
   const sdIsSE    = colSE !== -1;   // an SD column, if the file has one, always wins; else SD = SE * sqrt(n)
 
