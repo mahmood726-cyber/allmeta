@@ -30,7 +30,9 @@
   "use strict";
   var C = (typeof module !== "undefined" && module.exports) ? require("../shared/crossed-ma.js") : global.AlmCrossedMa;
   var D = C._dist;
-  var STRUCTS = ["ID", "CS", "HCS", "DIAG", "UN", "AR", "HAR", "CAR"];
+  var SPATIAL = ["SPEXP", "SPGAU", "SPLIN", "SPRAT", "SPSPH"];
+  var STRUCTS = ["ID", "CS", "HCS", "DIAG", "UN", "AR", "HAR", "CAR"].concat(SPATIAL);
+  var isSP = function (st) { return SPATIAL.indexOf(st) >= 0; };
   var HETERO = { HCS: true, UN: true, HAR: true };
 
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
@@ -127,6 +129,47 @@
     for (k = 0; k < nt; k++) { lo.push(0); hi.push(Infinity); kind.push(HETERO[struct] ? "tau" : "tau2"); }
     for (k = 0; k < nr; k++) { lo.push(struct === "CAR" ? 1e-12 : -1); hi.push(1); kind.push("rho"); }
     return { struct: struct, m: m, q: q, nt: nt, nr: nr, G: G, dG: dG, lo: lo, hi: hi, kind: kind, pairIndex: pairIndex, sd: sd, corr: corr };
+  }
+
+  // Spatial structures (rma.mv struct = SPEXP, SPGAU, SPLIN, SPRAT, SPSPH): the true effects of the rows of one
+  // outer level are correlated by their distance d between "locations" (the levels of the inner term):
+  //   G_ab = tau2 * f(d_ab / rho),  f = exp(-u), exp(-u^2), (1 - u)+, 1 / (1 + u^2), (1 - 3u/2 + u^3/2)+
+  // theta = (tau2, rho), rho > 0 is the range. Two rows at the same location have correlation 1.
+  function spatialF(struct, d, rho) {
+    var u = d / rho;
+    switch (struct) {
+      case "SPEXP": return Math.exp(-u);
+      case "SPGAU": return Math.exp(-u * u);
+      case "SPLIN": return d < rho ? 1 - u : 0;
+      case "SPRAT": return 1 / (1 + u * u);
+      default: return d < rho ? 1 - 1.5 * u + 0.5 * u * u * u : 0;
+    }
+  }
+  function spatialDF(struct, d, rho) {     // d f / d rho
+    var u = d / rho;
+    switch (struct) {
+      case "SPEXP": return Math.exp(-u) * u / rho;
+      case "SPGAU": return Math.exp(-u * u) * 2 * u * u / rho;
+      case "SPLIN": return d < rho ? u / rho : 0;
+      case "SPRAT": return 2 * u * u / (rho * (1 + u * u) * (1 + u * u));
+      default: return d < rho ? (1.5 * u - 1.5 * u * u * u) / rho : 0;
+    }
+  }
+  function makeStructSP(struct, m, Dm) {
+    function G(th) { var g = new Float64Array(m * m), i, j; for (i = 0; i < m; i++) for (j = 0; j < m; j++) g[i * m + j] = th[0] * (i === j ? 1 : spatialF(struct, Dm[i * m + j], th[1])); return g; }
+    function dG(th) {
+      var a = new Float64Array(m * m), b = new Float64Array(m * m), i, j;
+      for (i = 0; i < m; i++) for (j = 0; j < m; j++) { a[i * m + j] = i === j ? 1 : spatialF(struct, Dm[i * m + j], th[1]); b[i * m + j] = i === j ? 0 : th[0] * spatialDF(struct, Dm[i * m + j], th[1]); }
+      return [a, b];
+    }
+    var pos = [], i, j;
+    for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) pos.push(Dm[i * m + j]);
+    pos.sort(function (a, b) { return a - b; });
+    var q25 = pos.length ? pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))] : 1;
+    var lowPos = pos.filter(function (x) { return x > 0; });
+    var scaleR = lowPos.length ? lowPos[Math.floor(lowPos.length / 2)] : 1;
+    return { struct: struct, m: m, q: 2, nt: 1, nr: 1, G: G, dG: dG, lo: [0, 1e-9 * scaleR], hi: [Infinity, Infinity], kind: ["tau2", "range"], pairIndex: [], spatial: true, D: Dm, q25: q25, rangeScale: scaleR,
+      corr: function (th, a, b) { return a === b ? 1 : spatialF(struct, Dm[a * m + b], th[1]); } };
   }
 
   // Unstructured G = L L' on the "active" levels (those seen in at least two outer levels); theta holds the
@@ -289,7 +332,21 @@
       if (input.outer[i] == null || String(input.outer[i]).trim() === "") fail("Row " + (i + 1) + ": the outer column is empty.");
     }
     var innerS = input.inner.map(function (s) { return String(s).trim(); }), outerS = input.outer.map(function (s) { return String(s).trim(); });
-    var numeric = innerS.every(isNum), timeStruct = struct === "AR" || struct === "HAR" || struct === "CAR";
+    var spatial = isSP(struct), coordOf = null;
+    if (spatial) {
+      if (input.coords) {
+        if (input.coords.length !== n) fail("coords must have one row of coordinates per effect size.");
+        var nc = input.coords[0].length;
+        if (!nc) fail("Give at least one coordinate column.");
+        input.coords.forEach(function (c, r) {
+          if (c.length !== nc) fail("Row " + (r + 1) + ": the number of coordinates differs from row 1.");
+          c.forEach(function (x, k) { if (typeof x !== "number" || !isFinite(x)) fail("Row " + (r + 1) + ": coordinate " + (k + 1) + " is not a number."); });
+        });
+        innerS = input.coords.map(function (c) { return c.join(" | "); });
+        coordOf = input.coords;
+      } else if (!input.dist) fail("The spatial structures need coordinates (coords) or a distance matrix (dist).");
+    }
+    var numeric = spatial ? false : innerS.every(isNum), timeStruct = struct === "AR" || struct === "HAR" || struct === "CAR";
     if (timeStruct && !numeric) fail("For the structures AR, HAR and CAR the inner column must hold numbers (time points such as 1, 2, 3), so that their order is known.");
     var levels = [], seen = Object.create(null);
     innerS.forEach(function (s) { var key = numeric ? String(+s) : s; if (!(key in seen)) { seen[key] = true; levels.push(key); } });
@@ -297,6 +354,31 @@
     var m = levels.length, lix = Object.create(null); levels.forEach(function (l, k) { lix[l] = k; });
     var innerIdx = innerS.map(function (s) { return lix[numeric ? String(+s) : s]; });
     if (m < 2 && struct !== "ID") fail("The inner column has one level only, so there is no covariance structure to estimate. Use the structure ID, or the main analysis above.");
+    var Dsp = null;
+    if (spatial) {
+      Dsp = new Float64Array(m * m);
+      if (input.dist) {
+        var dl = input.dist.labels, dm = input.dist.matrix, dpos = Object.create(null), a0, b0;
+        if (!dl || !dm || dm.length !== dl.length) fail("The distance matrix and its labels must have the same size.");
+        dl.forEach(function (l, k) { var key = String(l).trim(); if (key in dpos) fail('Distance matrix: the label "' + key + '" appears twice.'); dpos[key] = k; });
+        for (a0 = 0; a0 < dl.length; a0++) {
+          if (!dm[a0] || dm[a0].length !== dl.length) fail("The distance matrix is not square.");
+          for (b0 = 0; b0 < dl.length; b0++) { var dv = dm[a0][b0]; if (typeof dv !== "number" || !isFinite(dv) || dv < 0) fail("Distance matrix: entry (" + (a0 + 1) + ", " + (b0 + 1) + ") is not a number of at least 0."); }
+        }
+        for (a0 = 0; a0 < dl.length; a0++) for (b0 = 0; b0 < a0; b0++) if (Math.abs(dm[a0][b0] - dm[b0][a0]) > 1e-10 * Math.max(1, dm[a0][b0])) fail("The distance matrix is not symmetric (" + dl[a0] + " and " + dl[b0] + ").");
+        levels.forEach(function (l) { if (!(l in dpos)) fail('Distance matrix: the location "' + l + '" of the data is not in the matrix (labels: ' + dl.slice(0, 8).join(", ") + (dl.length > 8 ? ", …" : "") + ")."); });
+        for (a0 = 0; a0 < m; a0++) for (b0 = 0; b0 < m; b0++) Dsp[a0 * m + b0] = dm[dpos[levels[a0]]][dpos[levels[b0]]];
+      } else {
+        var meth = input.distance || "euclidean", rep = new Array(m);
+        if (["euclidean", "manhattan", "maximum"].indexOf(meth) < 0) fail("Unknown distance: " + meth);
+        innerIdx.forEach(function (a, r) { if (!rep[a]) rep[a] = coordOf[r]; });
+        for (var a1 = 0; a1 < m; a1++) for (var b1 = 0; b1 < m; b1++) {
+          var acc = 0, mx = 0;
+          for (var k1 = 0; k1 < rep[a1].length; k1++) { var df = Math.abs(rep[a1][k1] - rep[b1][k1]); acc += meth === "manhattan" ? df : df * df; mx = Math.max(mx, df); }
+          Dsp[a1 * m + b1] = meth === "euclidean" ? Math.sqrt(acc) : meth === "manhattan" ? acc : mx;
+        }
+      }
+    }
     var rhoW = input.rhoW == null ? 0 : +input.rhoW;
     if (!(rhoW > -1 && rhoW < 1)) fail("The correlation between sampling errors must lie between -1 and 1.");
     var omap = Object.create(null), blocks = [];
@@ -306,7 +388,8 @@
       for (i = 0; i < nb; i++) for (j = 0; j < nb; j++) b.V[i * nb + j] = i === j ? v[b.rows[i]] : rhoW * Math.sqrt(v[b.rows[i]] * v[b.rows[j]]);
       if (rhoW !== 0 && nb > 1) { var t = Float64Array.from(b.V); if (chol(t, nb) !== chol(t, nb) && false) fail(""); var t2 = Float64Array.from(b.V); if (isNaN(chol(t2, nb))) fail('With a sampling-error correlation of ' + rhoW + ' the covariance matrix of "' + b.name + '" (' + nb + " rows) is not positive definite. Use a correlation nearer to 0."); }
     });
-    var fixed = input.fixed === "levels" ? "levels" : "intercept", X = [], names;
+    if (spatial && blocks.every(function (b) { return b.rows.length === 1; })) fail("Every " + (input.outerName || "outer level") + " has one row only, so there is no distance between rows inside a level and the range cannot be estimated. Use the structure ID, or the main analysis above.");
+    var fixed = input.fixed === "levels" && !spatial ? "levels" : "intercept", X = [], names;
     if (fixed === "levels") { names = levels.slice(); for (i = 0; i < n; i++) { var row = new Array(m).fill(0); row[innerIdx[i]] = 1; X.push(row); } }
     else { names = ["intercept"]; for (i = 0; i < n; i++) X.push([1]); }
     var p = names.length;
@@ -317,7 +400,7 @@
       var has = new Array(m).fill(false); b.rows.forEach(function (r) { has[innerIdx[r]] = true; });
       for (i = 0; i < m; i++) if (has[i]) { sLevel[i]++; for (j = 0; j < m; j++) if (has[j] && j !== i) pairs[i][j]++; }
     });
-    var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
+    var S = spatial ? makeStructSP(struct, m, Dsp) : struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
     if (n - p < S.q) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + S.q + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
@@ -347,12 +430,18 @@
       var Gm = []; for (i = 0; i < P.m; i++) { Gm.push([]); for (var j = 0; j < P.m; j++) Gm[i].push(i === j ? st.t2 : st.t2 * st.r); }
       return S.fromG(Gm);
     });
+    if (S.spatial) {
+      var r0 = S.q25 > 0 ? S.q25 : S.rangeScale, sl = [];
+      [0.25, 1, 4].forEach(function (fr) { [1, 4].forEach(function (mt) { sl.push([t2 * mt, r0 * fr]); }); });
+      [0.3, 1, 3].forEach(function (fr) { sl.push([t2, S.rangeScale * fr]); });
+      return sl;
+    }
     var all = S.struct === "CAR" ? list([0.5, 0.9, 0.1], 1).concat(list([0.5, 0.9], 4)) : S.nr ? list([0.5, 0, -0.3, 0.9], 1).concat(list([0.5, 0.9], 4)) : list([0], 1).concat(list([0], 4));
     return all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
   }
 
   function optimise(P, model, fixedIn, startList) {
-    var S = P.S, typ = typical(P.v), scale = S.kind.map(function (kd) { return kd === "tau" || kd === "chol" ? Math.sqrt(typ) : kd === "tau2" ? typ : 1; });
+    var S = P.S, typ = typical(P.v), scale = S.kind.map(function (kd) { return kd === "tau" || kd === "chol" ? Math.sqrt(typ) : kd === "tau2" ? typ : kd === "range" ? S.rangeScale : 1; });
     var fixed = unidentified(P); (fixedIn || []).forEach(function (val, i) { if (val != null) fixed[i] = val; });
     var best = null;
     (startList || starts(P, typ)).forEach(function (st) {
@@ -370,6 +459,22 @@
       if (!best || r.fit.ll > best.fit.ll + 1e-11 * Math.abs(best.fit.ll) || (r.converged && !best.converged && r.fit.ll >= best.fit.ll - 1e-11 * Math.abs(best.fit.ll))) best = r;
     });
     if (!best) fail("The likelihood could not be evaluated at any starting point.");
+    // SPLIN and SPSPH are zero beyond the range, so their likelihood has a kink wherever the range equals the
+    // distance between two locations, and the maximum can sit on one: try the range at the nearest distances
+    if ((S.struct === "SPLIN" || S.struct === "SPSPH") && !(fixedIn && fixedIn[1] != null)) {
+      var ds = [], seenD = Object.create(null);
+      for (var ia = 0; ia < P.m; ia++) for (var ib = ia + 1; ib < P.m; ib++) { var dd = S.D[ia * P.m + ib]; if (dd > 0 && !seenD[dd]) { seenD[dd] = true; ds.push(dd); } }
+      ds.sort(function (a, b) { return a - b; });
+      var rr = best.theta[1], at = 0; while (at < ds.length && ds[at] < rr) at++;
+      for (var cj = Math.max(0, at - 6); cj < Math.min(ds.length, at + 6); cj++) {
+        var fx2 = fixed.slice(); fx2[1] = ds[cj];
+        var st2 = best.theta.slice(); st2[1] = ds[cj];
+        var rk = maximise(model, S, st2, fx2, scale);
+        if (!rk) continue;
+        var tol = 1e-12 * Math.abs(best.fit.ll);
+        if (rk.fit.ll > best.fit.ll + tol || (!best.converged && rk.converged && rk.fit.ll >= best.fit.ll - tol)) { best = rk; best.atKink = true; }
+      }
+    }
     best.fixed = fixed; best.scale = scale;
     return best;
   }
@@ -401,7 +506,7 @@
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = n - p;
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
-      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
+      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
     out.beta = Array.from(e.beta); out.vb = []; for (a = 0; a < p; a++) { out.vb.push([]); for (b = 0; b < p; b++) out.vb[a].push(e.vb[a * p + b]); }
     out.se = out.beta.map(function (_, k) { return Math.sqrt(e.vb[k * p + k]); });
     out.statistic = out.beta.map(function (bv, k) { return bv / out.se[k]; });
@@ -441,6 +546,7 @@
       return "";
     };
     if (S.struct === "UN") { for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) { out.params.push({ name: "rho (" + P.levels[a] + ", " + P.levels[b] + ")", kind: "rho", estimate: d.rho[pr], note: rhoNote(d.rho[pr], a, b, S.nt + pr), index: S.chol ? -1 : S.nt + pr }); pr++; } }
+    else if (S.spatial) out.params.push({ name: "range rho", kind: "range", estimate: d.rho[0], note: opt.atKink ? "the likelihood has a corner here: the range equals the distance between two locations (a maximum of the exact likelihood)" : "", index: S.nt });
     else if (d.rho.length) out.params.push({ name: "rho", kind: "rho", estimate: d.rho[0], note: rhoNote(d.rho[0], null, null, S.nt), index: S.nt });
     if (S.chol) {                       // is the estimated G on the edge of the positive semi-definite matrices?
       var piv = S.act.map(function (lv, r) { return Math.abs(th[r * (r + 1) / 2 + r]) / Math.sqrt(Math.max(d.tau2[lv], 1e-300)); });
@@ -471,7 +577,7 @@
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
-      var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
+      var isRho = idx >= S.nt && S.kind[idx] === "rho", loB = isRho ? S.lo[idx] : (S.kind[idx] === "range" ? S.lo[idx] : 0), hiB = isRho ? 1 : Infinity;
       var g = function (val) { return ll - profLL(idx, val).fit.ll - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
         for (var it2 = 0; it2 < 200; it2++) {
@@ -493,6 +599,7 @@
         for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
         res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
+      if (S.kind[idx] === "range" && res.lowerAtBound) res.lower = 0;       // the range has no lower limit: the profile never reaches the cut-off
       return res;
     } });
     return out;

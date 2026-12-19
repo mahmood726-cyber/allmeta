@@ -205,11 +205,20 @@
     var cx = cholInverse(XtX, p);
     if (cx) for (a = 0; a < p; a++) if (!(cx.inv[a * p + a] * XtX[a * p + a] < 1e10)) { cx = null; break; }   // variance inflation: numerically rank deficient
     if (!cx) fail("The moderators are collinear (or constant): the model matrix is not of full rank.");
-    var logdetXtX = cx.logdet, reml = method === "REML";
+    var logdetXtX = cx.logdet, reml = method === "REML", hasK = groups.some(function (g0) { return !!g0.K; });
+    function Dmat(j) {                          // n x n matrix of d M / d sigma2_j
+      var g = groups[j].index, Kj = groups[j].K, rl = groups[j].levels, Dm = new Float64Array(n * n), r, c;
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) Dm[r * n + c] = Kj ? Kj[g[r] * rl + g[c]] : (g[r] === g[c] ? 1 : 0);
+      return Dm;
+    }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) M[r * n + r] = v[r];
-      for (j = 0; j < q; j++) if (s[j] !== 0) { var g = groups[j].index, sj = s[j]; for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (g[r] === g[c]) M[r * n + c] += sj; }
+      for (j = 0; j < q; j++) if (s[j] !== 0) {
+        var g = groups[j].index, sj = s[j], Kj = groups[j].K, rl = groups[j].levels;
+        if (Kj) { for (r = 0; r < n; r++) for (c = 0; c < n; c++) M[r * n + c] += sj * Kj[g[r] * rl + g[c]]; }
+        else for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (g[r] === g[c]) M[r * n + c] += sj;
+      }
       var ch = cholInverse(M, n); if (!ch) return null;
       var Mi = ch.inv, MiX = new Float64Array(n * p), XtMiX = new Float64Array(p * p);
       for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var t = 0; for (c = 0; c < n; c++) t += Mi[r * n + c] * X[c][a]; MiX[r * p + a] = t; }
@@ -230,6 +239,26 @@
       if (reml) { A = new Float64Array(n * n); var MiXVb = new Float64Array(n * p);
         for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var q1 = 0; for (b = 0; b < p; b++) q1 += MiX[r * p + b] * Vb[b * p + a]; MiXVb[r * p + a] = q1; }
         for (r = 0; r < n; r++) for (c = 0; c < n; c++) { var q2 = Mi[r * n + c]; for (a = 0; a < p; a++) q2 -= MiXVb[r * p + a] * MiX[c * p + a]; A[r * n + c] = q2; } }
+      if (hasK) {                              // a known correlation matrix in a term: dense D_j = Z_j K_j Z_j'
+        var grad2 = new Array(q), info2 = [], obs2 = [], ADs = [], wv2 = [], Pw2 = [];
+        for (j = 0; j < q; j++) {
+          var D = Dmat(j), AD = new Float64Array(n * n), wj2 = new Float64Array(n), pw2 = new Float64Array(n), xm2 = new Float64Array(p), tr2 = 0, qd2 = 0;
+          for (r = 0; r < n; r++) for (c = 0; c < n; c++) { var dv = D[r * n + c]; if (dv === 0) continue; wj2[r] += dv * Py[c]; for (var e2 = 0; e2 < n; e2++) AD[e2 * n + c] += A[e2 * n + r] * dv; }
+          for (r = 0; r < n; r++) { tr2 += AD[r * n + r]; qd2 += Py[r] * wj2[r]; }
+          grad2[j] = -0.5 * tr2 + 0.5 * qd2; ADs.push(AD); wv2.push(wj2);
+          for (r = 0; r < n; r++) { var acc2 = 0; for (c = 0; c < n; c++) acc2 += Mi[r * n + c] * wj2[c]; pw2[r] = acc2; }
+          for (r = 0; r < n; r++) for (a = 0; a < p; a++) xm2[a] += MiX[r * p + a] * wj2[r];
+          for (r = 0; r < n; r++) for (a = 0; a < p; a++) { var vb2 = 0; for (b = 0; b < p; b++) vb2 += Vb[a * p + b] * xm2[b]; pw2[r] -= MiX[r * p + a] * vb2; }
+          Pw2.push(pw2); info2.push(new Array(q).fill(0)); obs2.push(new Array(q).fill(0));
+        }
+        for (j = 0; j < q; j++) for (var l2 = j; l2 < q; l2++) {
+          var ss2 = 0; for (r = 0; r < n; r++) for (c = 0; c < n; c++) ss2 += ADs[j][r * n + c] * ADs[l2][c * n + r];
+          var wp2 = 0; for (r = 0; r < n; r++) wp2 += wv2[j][r] * Pw2[l2][r];
+          info2[j][l2] = info2[l2][j] = 0.5 * ss2; obs2[j][l2] = obs2[l2][j] = wp2 - 0.5 * ss2;
+        }
+        out.grad = grad2; out.info = info2; out.observed = obs2;
+        return out;
+      }
       var grad = new Array(q), info = [], AZ = [];
       for (j = 0; j < q; j++) {                // AZ[j] : n x r_j
         var gj = groups[j].index, rj = groups[j].levels, m = new Float64Array(n * rj);
@@ -309,6 +338,31 @@
     return 0.5 * (a + b);
   }
 
+  /* A known correlation matrix for a term (metafor's R = list(term = matrix)): { labels: [...], matrix: [[...]] }.
+   * The levels of the term are matched to the labels; labels the data never use are dropped (as metafor does).
+   * The returned K is levels x levels, row-major, in the order of the term's levels. */
+  function knownMatrix(name, spec, keys, ncols) {
+    if (ncols !== 1) fail('Known correlation matrix for "' + name + '": only a term on one column can have one.');
+    var labels = spec && spec.labels, M = spec && spec.matrix, m = labels ? labels.length : 0, i, j;
+    if (!m || !M || M.length !== m) fail('Known correlation matrix for "' + name + '": the labels and the matrix must have the same size.');
+    var pos = Object.create(null);
+    labels.forEach(function (l, k) { var key = String(l).trim(); if (key in pos) fail('Known correlation matrix for "' + name + '": the label "' + key + '" appears twice.'); pos[key] = k; });
+    for (i = 0; i < m; i++) {
+      if (!M[i] || M[i].length !== m) fail('Known correlation matrix for "' + name + '" is not square.');
+      for (j = 0; j < m; j++) if (typeof M[i][j] !== "number" || !isFinite(M[i][j])) fail('Known correlation matrix for "' + name + '": entry (' + (i + 1) + ", " + (j + 1) + ") is not a number.");
+    }
+    for (i = 0; i < m; i++) for (j = 0; j < i; j++) if (Math.abs(M[i][j] - M[j][i]) > 1e-10 * Math.max(1, Math.abs(M[i][j]))) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
+    var r = keys.length, K = new Float64Array(r * r), idx = keys.map(function (k) {
+      var key = String(k).trim(); if (!(key in pos)) fail('Known correlation matrix for "' + name + '": the level "' + key + '" of the data is not in the matrix (labels: ' + labels.slice(0, 8).join(", ") + (m > 8 ? ", …" : "") + ").");
+      return pos[key];
+    });
+    for (i = 0; i < r; i++) for (j = 0; j < r; j++) K[i * r + j] = M[idx[i]][idx[j]];
+    for (i = 0; i < r; i++) if (!(K[i * r + i] > 0)) fail('Known correlation matrix for "' + name + '": the diagonal entry of "' + keys[i] + '" must be greater than 0.');
+    var chk = cholInverse(Float64Array.from(K), r);
+    if (!chk) fail('Known correlation matrix for "' + name + '" is not positive definite on the levels in the data (two levels may be identical, or the matrix is not a correlation matrix).');
+    return K;
+  }
+
   /* fit({ yi, vi, columns: { name: [labels] }, terms: ["a/b", "c"], mods: { name: [numbers] },
    *       method: "REML"|"ML", test: "z"|"t", level: 0.95, profile: true }) */
   function fit(input) {
@@ -331,13 +385,15 @@
         if (map[key] == null) { map[key] = labels.length; labels.push(key); }
         index[r] = map[key];
       }
-      return { name: t.name, cols: t.cols, index: index, levels: labels.length };
+      var grp = { name: t.name, cols: t.cols, index: index, levels: labels.length, labels: labels.map(function (k) { return k.split("\u0000").join(" : "); }) };
+      if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], labels, t.cols.length);
+      return grp;
     });
     var notes = [];
     for (i = 0; i < groups.length; i++) {
       if (groups[i].levels < 2) fail('Random-effects term "' + groups[i].name + '" has one level only: its variance cannot be estimated.');
       for (j = 0; j < i; j++) {
-        if (groups[i].levels !== groups[j].levels) continue;
+        if (groups[i].levels !== groups[j].levels || !!groups[i].K !== !!groups[j].K) continue;
         var same = true, mp = {};
         for (var r2 = 0; r2 < n && same; r2++) { var a2 = groups[i].index[r2], b2 = groups[j].index[r2]; if (mp[a2] == null) mp[a2] = b2; else if (mp[a2] !== b2) same = false; }
         if (same) fail('Random-effects terms "' + groups[j].name + '" and "' + groups[i].name + '" group the rows in the same way: their variances cannot be told apart.');
@@ -366,7 +422,9 @@
     out.vcov = []; for (k = 0; k < p; k++) out.vcov.push(Array.from(Vb.slice(k * p, k * p + p)));
     out.ddf = test === "t" ? ddf : null;
     out.sigma2 = s.slice(); out.gradient = cur.grad.slice(); out.logLik = cur.ll;
-    var sumS = s.reduce(function (a3, b3) { return a3 + b3; }, 0);
+    // with a known correlation matrix the variance of a random effect is sigma2 * K[l,l]; use its average over the rows
+    var eff = groups.map(function (g0, idx) { if (!g0.K) return s[idx]; var t0 = 0; for (var r3 = 0; r3 < n; r3++) t0 += g0.K[g0.index[r3] * g0.levels + g0.index[r3]]; return s[idx] * t0 / n; });
+    var sumS = eff.reduce(function (a3, b3) { return a3 + b3; }, 0);
     // Fit statistics as metafor: parameters = coefficients + variance components
     var parms = p + q, kk = method === "REML" ? n - p : n;
     out.AIC = -2 * cur.ll + 2 * parms; out.BIC = -2 * cur.ll + parms * Math.log(kk);
@@ -380,7 +438,7 @@
     out.QE = { statistic: QE, df: n - p, p: pchisqUpper(QE, n - p) };
     var typ = (n - p) / trP;
     out.typicalVariance = typ; out.I2total = 100 * sumS / (sumS + typ);
-    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), I2: 100 * s[idx] / (sumS + typ), onBoundary: s[idx] <= 0 }; });
+    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), I2: 100 * eff[idx] / (sumS + typ), onBoundary: s[idx] <= 0, knownCorrelation: !!g.K }; });
     // Wald test of the moderators
     if (p > 1) {
       var m = p - 1, sub = new Float64Array(m * m); for (a = 1; a < p; a++) for (b = 1; b < p; b++) sub[(a - 1) * m + (b - 1)] = Vb[a * p + b];
@@ -416,7 +474,7 @@
   /* Log-likelihood and gradient at given variance components (used by the tests). */
   function logLikAt(input, sigma2) {
     var terms = expandTerms(input.terms), n = input.yi.length;
-    var groups = terms.map(function (t) { var map = Object.create(null), index = new Int32Array(n), c = 0; for (var r = 0; r < n; r++) { var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000"); if (map[key] == null) map[key] = c++; index[r] = map[key]; } return { index: index, levels: c }; });
+    var groups = terms.map(function (t) { var map = Object.create(null), index = new Int32Array(n), c = 0; for (var r = 0; r < n; r++) { var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000"); if (map[key] == null) map[key] = c++; index[r] = map[key]; } var grp = { index: index, levels: c }; if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], Object.keys(map), t.cols.length); return grp; });
     var modNames = input.mods ? Object.keys(input.mods) : [], X = input.yi.map(function (_, i) { return [1].concat(modNames.map(function (m) { return input.mods[m][i]; })); });
     var e = makeModel(input.yi, input.vi, X, groups, input.method || "REML").evaluate(sigma2, true);
     return { logLik: e.ll, gradient: e.grad };
