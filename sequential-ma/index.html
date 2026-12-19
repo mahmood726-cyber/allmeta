@@ -322,7 +322,14 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'sequential-ma' });
+      AlmAutosave.install({ appKey: 'sequential-ma', onRestore: function (n, values) {
+        // A draft saved before the RIS field existed has no RIS. Keeping the example's 4011 would silently set the
+        // information fraction t = N / RIS for rows the user never gave an RIS for, so clear it and ask.
+        if (!values || !Object.prototype.hasOwnProperty.call(values, "f-ris")) {
+          var f = document.getElementById("f-ris");
+          if (f) { f.value = ""; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      } });
     }
   });
 })();
