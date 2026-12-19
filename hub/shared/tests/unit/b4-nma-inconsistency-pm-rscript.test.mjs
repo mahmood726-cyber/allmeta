@@ -48,7 +48,7 @@ function exported(net, s, opts = {}) {
   return { script, base };
 }
 // The R function that fits one analysis, and the self-check, as embedded in the script.
-const fitFn = s => { const i = s.indexOf('fit <- function(d, model) {'), j = s.indexOf('\nfull <- fit(d, model)'); assert.ok(i >= 0 && j > i, 'fit() not found'); return s.slice(i, j); };
+const fitFn = s => { const i = s.indexOf('fit <- function(d, model'), j = s.indexOf('\nfull <- fit(d, model'); assert.ok(i >= 0 && j > i, 'fit() not found'); return s.slice(i, j); };
 const checkFn = s => { const i = s.indexOf('check <- function('), j = s.indexOf('\n}\n', i); assert.ok(i >= 0 && j > i, 'check() not found'); return s.slice(i, j + 2); };
 
 // ---------------------------------------------------------------- (1) structure
