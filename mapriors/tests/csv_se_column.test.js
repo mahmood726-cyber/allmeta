@@ -20,7 +20,7 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
 const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
-for (const hdr of ['se', 'sei', 'stderr', 'SE', 'Std. Error', 'std error', 'std.error', 'stderr_mean']) {
+for (const hdr of ['se', 'sei', 'stderr', 'SE', 'Std. Error', 'std error', 'std.error', 'stderr_mean', 'control_std_err', 'mean_stderr', 'baseline_standard_error']) {
   const r = api.csv('continuous', `trial,mean,${hdr},n\nA,10,0.5,100\nB,12,1,25\n`);
   ok(r.studies.length === 2 && near(r.studies[0].sd, 0.5 * 10) && near(r.studies[1].sd, 1 * 5), `header ${hdr}: sd = se*sqrt(n) (got ${r.studies.map(s => s.sd)})`);
   ok(/standard error/i.test(api.getById('csvImportNotice').textContent), `header ${hdr}: import says se was converted`);
@@ -35,4 +35,11 @@ r = api.csv('binary', 'trial,events,n,response\nA,3,10,1\n');
 ok(r.studies.length === 1 && r.studies[0].events === 3, 'binary file with a "response" column unaffected');
 r = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\nB,11,abc,50\n');
 ok(r.studies.length === 1 && /abc|not loaded/.test(r.status), 'bad se cell still named, row not loaded');
+// both an SD and an SE column: the SD column is used (main's reading), whatever the SD header is called
+for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['std_dev', 'se'], ['control_sd', 'se'], ['Standard Deviation', 'Standard Error'], ['sd', 'se']]) {
+  const q = api.csv('continuous', `trial,mean,${sdh},${seh},n\nA,10,4.92,0.7,100\n`);
+  ok(q.studies.length === 1 && q.studies[0].sd === 4.92, `SD "${sdh}" beside SE "${seh}": sd column used (got ${q.studies.map(s => s.sd)})`);
+}
+{ const q = api.csv('continuous', 'trial,mean,Standard Deviation,n\nA,10,4.92,100\n');
+  ok(q.studies.length === 1 && q.studies[0].sd === 4.92, '"Standard Deviation" header loads'); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

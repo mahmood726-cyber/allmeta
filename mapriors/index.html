@@ -914,9 +914,13 @@ function parseCSVAndLoad(text, fileName) {
     se: ['se', 'sei', 'sem', 'stderr', 'std_err', 'std_error', 'standard_error', 'stderror', 'se_mean']
   };
 
-  // A header names a standard error if, ignoring case, spaces, dots, hyphens and underscores, it is se/sei/sem or starts
-  // with stderr / stderror / standarderror ("Std. Error", "std error", "std.error", "stderr_mean").
-  const isSE = h => { const k = h.replace(/[\s._-]+/g, ''); return /^(se|sei|sem|semean|sestudy)$/.test(k) || /^(stderr|stderror|standarderror)/.test(k); };
+  // Header classes, ignoring case, spaces, dots, hyphens and underscores. A header names a standard error if one of its
+  // words is se/sei/sem or it contains stderr / stderror / standarderror / semean ("Std. Error", "stderr_mean",
+  // "control_std_err", "baseline_standard_error"); it names an SD if it is not one of those and contains sd / std /
+  // stdev / stddev / standarddeviation. A file with both kinds uses the SD column (main's reading).
+  const hkey = h => h.replace(/[\s._-]+/g, '');
+  const isSE = h => /(^|[^a-z0-9])(se|sei|sem)([^a-z0-9]|$)/.test(h) || /(stderr|standarderror|semean)/.test(hkey(h));
+  const isSD = h => !isSE(h) && /(sd|std|standarddev)/.test(hkey(h));
   function findCol(aliases) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
@@ -934,9 +938,9 @@ function parseCSVAndLoad(text, fileName) {
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
-  const colSDname = rawHeaders.findIndex(h => COL_MAP.sd.includes(h));
+  const colSDname = (() => { const e = rawHeaders.findIndex(h => COL_MAP.sd.some(a => hkey(a) === hkey(h))); return e !== -1 ? e : rawHeaders.findIndex(isSD); })();
   const colSE     = colSDname === -1 ? rawHeaders.findIndex(isSE) : -1;
-  const colSD     = colSE !== -1 ? colSE : findCol(COL_MAP.sd);
+  const colSD     = colSE !== -1 ? colSE : colSDname;
   const sdIsSE    = colSE !== -1;   // an SD column, if the file has one, always wins; else SD = SE * sqrt(n)
 
   // Auto-detect endpoint type from columns present
