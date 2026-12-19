@@ -921,12 +921,33 @@ function parseCSVAndLoad(text, fileName) {
   // std|standard followed by dev|deviation. A file with both kinds uses the SD column (main's reading).
   const hwords = c => c.trim().replace(/^'(.*)'$/, '$1').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const wordPair = (w, first, second) => w.some((x, i) => first.includes(x) && i + 1 < w.length && second.includes(w[i + 1]));
-  const SEW = ['se', 'sei', 'sem', 'stderr', 'stderror', 'semean', 'standarderror'];
-  const SDW = ['sd', 'std', 'stdev', 'stddev', 'standarddeviation'];
   const wordsOf = headerCells.map(hwords);
-  const isSEw = w => w.some(x => SEW.includes(x)) || wordPair(w, ['std', 'standard'], ['err', 'error']);
-  const isSDw = w => !isSEw(w) && (w.some(x => SDW.includes(x)) || wordPair(w, ['std', 'standard'], ['dev', 'deviation']));
+  const SEW = ['se', 'sei', 'sem', 'stderr', 'stderror', 'semean', 'standarderror'];
+  const isSDword = x => /^(sd|std|stdev|stddev)s?\d*$/.test(x) || x === 'standarddeviation';   // sd, SDs, sd1 loaded on main
+  const isSEw = w => w.some(x => SEW.includes(x) || /^se\d+$/.test(x)) || wordPair(w, ['std', 'standard'], ['err', 'error']);
+  const isSDw = w => !isSEw(w) && (w.some(isSDword) || wordPair(w, ['std', 'standard'], ['dev', 'deviation']));
   const isSE = h => isSEw(wordsOf[rawHeaders.indexOf(h)] || hwords(h));
+  // Whole header (ignoring case, spaces, dots, hyphens, underscores) is exactly an SD / SE name
+  const EXSD = ['sd', 'std', 'stdev', 'stddev', 'standarddeviation', 'stddeviation'];
+  const EXSE = ['se', 'sei', 'sem', 'stderr', 'stderror', 'standarderror', 'semean', 'sestudy'];
+  const joined = headerCells.map(c => c.replace(/^\s*'(.*)'\s*$/, '$1').toLowerCase().replace(/[^a-z0-9]+/g, ''));
+  // Order: (1) exact SD name, (2) one header containing an SD word, (3) exact SE name, (4) one header containing an SE word.
+  // More than one candidate at step 2 or 4: refuse and name them (no guessing). Test: tests/csv_se_column.test.js.
+  let colSD = joined.findIndex(k => EXSD.includes(k)), sdIsSE = false, sdAmbiguous = null, sdViaWord = false;
+  if (colSD === -1) {
+    const c2 = wordsOf.map((w, i) => (isSDw(w) ? i : -1)).filter(i => i !== -1);
+    if (c2.length === 1) { colSD = c2[0]; sdViaWord = true; } else if (c2.length > 1) sdAmbiguous = c2;
+  }
+  if (colSD === -1 && !sdAmbiguous) {
+    sdIsSE = true;
+    colSD = joined.findIndex(k => EXSE.includes(k));
+    if (colSD === -1) {
+      const c4 = wordsOf.map((w, i) => (isSEw(w) ? i : -1)).filter(i => i !== -1);
+      if (c4.length === 1) { colSD = c4[0]; sdViaWord = true; } else if (c4.length > 1) sdAmbiguous = c4;
+    }
+    if (colSD === -1) sdIsSE = false;
+  }
+  const colSE = sdIsSE ? colSD : -1;
   function findCol(aliases) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
@@ -944,15 +965,20 @@ function parseCSVAndLoad(text, fileName) {
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
-  const colSDname = wordsOf.findIndex(isSDw);
-  const colSE     = colSDname === -1 ? wordsOf.findIndex(isSEw) : -1;
-  const colSD     = colSE !== -1 ? colSE : colSDname;
-  const sdIsSE    = colSE !== -1;   // an SD column, if the file has one, always wins; else SD = SE * sqrt(n)
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
   const hasContinuous = colMean !== -1 && colSD !== -1 && colN !== -1;
 
+  if (sdAmbiguous && colMean !== -1 && colN !== -1) {
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the ' + (sdIsSE ? 'standard error' : 'SD')
+      + ' (' + sdAmbiguous.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Keep one, or rename the right one "sd" (or "se"), and import again.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
   if (!hasBinary && !hasContinuous) {
     alert('Could not auto-detect columns.\n\nBinary: needs "events" + "n" columns.\nContinuous: needs "mean" + "sd" + "n" columns.\n\nFound headers: ' + rawHeaders.join(', '));
     return;
@@ -1023,14 +1049,15 @@ function parseCSVAndLoad(text, fileName) {
   }
 
   const status = document.getElementById('liveStatus');
-  const seNote = convertedSE ? ' The "' + rawHeaders[colSE] + '" column was read as a standard error of the mean, and the SD set to SE x sqrt(n) for ' + convertedSE + ' stud' + (convertedSE === 1 ? 'y' : 'ies') + '; if it holds SDs, rename it "sd" and import again.' : '';
+  const sdNote = (!sdIsSE && sdViaWord && type === 'continuous') ? ' The "' + headerCells[colSD].trim() + '" column was read as the SD.' : '';
+  const seNote = convertedSE ? ' The "' + rawHeaders[colSE] + '" column was read as a standard error of the mean, and the SD set to SE x sqrt(n) for ' + convertedSE + ' stud' + (convertedSE === 1 ? 'y' : 'ies') + '; if it holds SDs, rename it "sd" and import again.' : sdNote;
   const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV') + seNote
     + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
   if (status) status.textContent = msg;
   // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
   // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
   const notice = document.getElementById('csvImportNotice');
-  if (notice && (excluded.length || convertedSE)) { notice.textContent = msg + '.'; notice.style.display = ''; }
+  if (notice && (excluded.length || seNote)) { notice.textContent = msg + '.'; notice.style.display = ''; }
   sync();
 }
 

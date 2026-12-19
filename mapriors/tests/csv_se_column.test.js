@@ -53,4 +53,21 @@ for (const [col, val] of [['first_dose', 20], ['patients_dosed', 97], ['last_dat
 }
 ok(api.csv('continuous', 'trial,Mean,stdDev,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'camelCase stdDev is an sd');
 ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'Std Deviation is an sd');
+// order: exact SD, one SD word, exact SE, one SE word; ambiguity refuses
+{ let q = api.csv('continuous', 'trial,age_mean,age_sd,mean,sd,n\nA,60,9,10,5,100\n');
+  ok(q.studies[0]?.sd === 5 && q.studies[0].mean === 10, 'exact "sd" beats age_sd (got ' + q.studies.map(s => s.sd) + ')');
+  q = api.csv('continuous', 'trial,mean,baseline_sd,sd,n\nA,10,9,5,100\n');
+  ok(q.studies[0]?.sd === 5, 'exact "sd" beats baseline_sd');
+  q = api.csv('continuous', 'trial,mean,age_se,se,n\nA,10,9,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'exact "se" beats age_se (got ' + q.studies.map(s => s.sd) + ')');
+  q = api.csv('continuous', 'trial,mean,control_sd,se,n\nA,10,4.92,0.7,100\n');
+  ok(q.studies[0]?.sd === 4.92 && /control_sd/.test(api.getById('csvImportNotice').textContent), 'control_sd beside se: SD column, notice names it');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_sd,treated_sd,n\nA,10,4,5,100\n');
+  ok(q.studies.length === 0 && /control_sd/.test(api.getById('csvImportNotice').textContent) && /treated_sd/.test(api.getById('csvImportNotice').textContent), 'two SD-word candidates: refused, both named');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_std_err,treated_std_err,n\nA,10,.4,.5,100\n');
+  ok(q.studies.length === 0 && /refused/.test(api.getById('csvImportNotice').textContent), 'two SE-word candidates: refused');
+  q = api.csv('continuous', 'trial,mean,control_std_err,n\nA,10,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5) && /control_std_err/.test(api.getById('csvImportNotice').textContent), 'one SE-word candidate: converted, named');
+  for (const h of ['sd1', 'SDs']) { q = api.csv('continuous', `trial,mean,${h},n\nA,10,4.92,100\n`);
+    ok(q.studies[0]?.sd === 4.92, `"${h}" loads as SD as on main`); } }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
