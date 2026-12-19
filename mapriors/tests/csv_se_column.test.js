@@ -36,7 +36,7 @@ ok(r.studies.length === 1 && r.studies[0].events === 3, 'binary file with a "res
 r = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\nB,11,abc,50\n');
 ok(r.studies.length === 1 && /abc|not loaded/.test(r.status), 'bad se cell still named, row not loaded');
 // both an SD and an SE column: the SD column is used (main's reading), whatever the SD header is called
-for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['std_dev', 'se'], ['control_sd', 'se'], ['Standard Deviation', 'Standard Error'], ['sd', 'se']]) {
+for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['std_dev', 'se'], ['Standard Deviation', 'Standard Error'], ['sd', 'se']]) {
   const q = api.csv('continuous', `trial,mean,${sdh},${seh},n\nA,10,4.92,0.7,100\n`);
   ok(q.studies.length === 1 && q.studies[0].sd === 4.92, `SD "${sdh}" beside SE "${seh}": sd column used (got ${q.studies.map(s => s.sd)})`);
 }
@@ -49,6 +49,7 @@ for (const [col, val] of [['first_dose', 20], ['patients_dosed', 97], ['last_dat
   q = api.csv('continuous', `trial,mean,${col},Std. Error,n\nA,10,${val},0.5,100\n`);
   ok(q.studies.length === 1 && near(q.studies[0].sd, 5), `"${col}" beside Std. Error: sd from se (got ${q.studies.map(s => s.sd)})`);
   q = api.csv('continuous', `trial,mean,${col},n\nA,10,${val},100\n`);
+  api.run('clearAll();'); q = api.csv('continuous', `trial,mean,${col},n\nA,10,${val},100\n`);
   ok(q.studies.length === 0, `"${col}" alone is not an sd column: nothing loaded`);
 }
 ok(api.csv('continuous', 'trial,Mean,stdDev,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'camelCase stdDev is an sd');
@@ -61,7 +62,21 @@ ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[
   q = api.csv('continuous', 'trial,mean,age_se,se,n\nA,10,9,0.5,100\n');
   ok(q.studies[0] && near(q.studies[0].sd, 5), 'exact "se" beats age_se (got ' + q.studies.map(s => s.sd) + ')');
   q = api.csv('continuous', 'trial,mean,control_sd,se,n\nA,10,4.92,0.7,100\n');
-  ok(q.studies[0]?.sd === 4.92 && /control_sd/.test(api.getById('csvImportNotice').textContent), 'control_sd beside se: SD column, notice names it');
+  ok(q.studies[0] && near(q.studies[0].sd, 7) && /control_sd/.test(api.getById('csvImportNotice').textContent) && /not used/.test(api.getById('csvImportNotice').textContent), 'control_sd beside exact se: se used (superseded rule), notice says control_sd not used');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,age_sd,mean,se,n\nA,9,10,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'age_sd beside exact se: sd 5 from se');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_sd,treated_sd,se,n\nA,10,4,5,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'two SD-word columns beside exact se: se used, no refusal');
+  api.run('clearAll();'); q = api.csv('binary', 'trial,events,n,age_mean,age_sd,bmi_sd\nA,3,10,60,9,4\n');
+  ok(q.studies.length === 1 && q.studies[0].events === 3 && q.studies[0].n === 10, 'binary file with two unused SD-like columns loads');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,standard_error_flag,n\nA,10,2,100\n');
+  ok(q.studies.length === 0, '"standard_error_flag" is not an SE column (got ' + q.studies.map(s => s.sd) + ')');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,se,n\nA,10,1e308,100\nB,10,0.5,100\n');
+  ok(q.studies.length === 1 && /too large/.test(q.status), 'se 1e308: row refused with a message, not counted as imported (' + q.status + ')');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\n');
+  ok(!/\.\.$/.test(api.getById('csvImportNotice').textContent), 'notice does not end with ..');
+  api.run('clearAll();'); q = api.csv('binary', 'trial,deaths,n\nA,3,10\n');
+  ok(q.studies.length === 0 && !/events .*not a number/.test(api.getById('csvImportNotice').textContent + q.status), '"trial" is not read as the events column');
   api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_sd,treated_sd,n\nA,10,4,5,100\n');
   ok(q.studies.length === 0 && /control_sd/.test(api.getById('csvImportNotice').textContent) && /treated_sd/.test(api.getById('csvImportNotice').textContent), 'two SD-word candidates: refused, both named');
   api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_std_err,treated_std_err,n\nA,10,.4,.5,100\n');
