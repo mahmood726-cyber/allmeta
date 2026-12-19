@@ -386,7 +386,7 @@
         if (rv == null && b == null) { status = "—"; cls = ""; }
         // The seven core quantities must all be read from R's output: a missing one is never part of a Match.
         // The prediction interval is optional (FE has none), so it is only flagged when the page computed one.
-        else if (rv == null) { const core = CORE.indexOf(k) >= 0; status = core ? "— not in the R output" : (bNum ? "missing in R output" : "—"); cls = core || bNum ? "mismatch" : ""; if (core || bNum) { allMatch = false; if (core) missing.push(k); } }
+        else if (rv == null) { const core = CORE.indexOf(k) >= 0; status = core ? "— not in the R output" : (bNum ? "missing in R output" : "—"); cls = core || bNum ? "mismatch" : ""; if (core || bNum) { allMatch = false; missing.push(k); } }
         else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
         else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
 

@@ -19,6 +19,8 @@ import pytest
 HARNESS = Path(__file__).resolve().parent / "incomplete_r_harness.cjs"
 NODE = shutil.which("node")
 CASES = [{"name": "full"}, {"name": "estimate_only", "drop": ["se", "ci_lb", "ci_ub", "tau2", "I2", "QE"]},
+         {"name": "estimate_only_no_pi", "drop": ["se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"]},
+         {"name": "no_pi", "drop": ["pi_lb", "pi_ub"]}, {"name": "no_pi_wrong_se", "drop": ["pi_lb", "pi_ub"], "replace": {"se": "9"}},
          {"name": "no_qe", "drop": ["QE"]}, {"name": "se_na", "replace": {"se": "NA"}},
          {"name": "ci_nan", "replace": {"ci_lb": "NaN"}}, {"name": "ub_inf", "replace": {"ci_ub": "Inf"}},
          # Codex review of #843: a decimal comma, another quantity's name, and a second, different value
@@ -60,3 +62,14 @@ def test_an_ambiguous_quantity_is_not_a_match(obs, case):
 
 def test_the_same_value_given_twice_is_still_a_match(obs):
     assert obs["repeated"]["status"] == "Match", obs["repeated"]
+
+
+# Output that lacks quantities and agrees on every one it gives is incomplete, not a disagreement with R. The default
+# model has a prediction interval, so output cut short lacks pi.lb / pi.ub too; that turned the verdict to "Mismatch".
+@pytest.mark.parametrize("case,lacks", [("estimate_only", "QE"), ("estimate_only_no_pi", "pi_lb"), ("no_pi", "pi_lb, pi_ub")])
+def test_output_that_only_lacks_quantities_is_called_incomplete(obs, case, lacks):
+    assert obs[case]["status"].startswith("Incomplete") and lacks in obs[case]["status"], obs[case]
+
+
+def test_a_wrong_value_is_a_mismatch_even_when_the_interval_is_missing(obs):
+    assert obs["no_pi_wrong_se"]["status"] == "Mismatch", obs["no_pi_wrong_se"]
