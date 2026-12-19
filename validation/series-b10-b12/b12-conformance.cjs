@@ -93,9 +93,10 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   await pg.close();
   // ---- traffic light symbols
   pg = await open('rob-traffic-light'); const html = fs.readFileSync(root + '/rob-traffic-light/index.html', 'utf8');
-  const sym = html.match(/"low":\s*"(.?)",\s*"some":\s*"(.?)",\s*"high":\s*"(.?)"/);
-  const got = sym ? { low: sym[1], some: sym[2], high: sym[3] } : null;
-  const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : s;
+  const sym = html.match(/"low":\s*"(\\u[0-9a-f]{4}|.?)",\s*"some":\s*"(\\u[0-9a-f]{4}|.?)",\s*"high":\s*"(\\u[0-9a-f]{4}|.?)"/i);
+  const dec = x => x.startsWith('\\u') ? String.fromCharCode(parseInt(x.slice(2), 16)) : x;
+  const got = sym ? { low: dec(sym[1]), some: dec(sym[2]), high: dec(sym[3]) } : null;
+  const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : (s === '\u2212' || s === '\u2013') ? '-' : s;
   for (const k of ['low', 'some', 'high']) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], got ? got[k] : 'not found', got && norm(got[k]) === REF.robvis[k]);
   const colours = html.match(/"low":\s*"(#[0-9a-f]{6})",\s*"some":\s*"(#[0-9a-f]{6})",\s*"high":\s*"(#[0-9a-f]{6})"/i);
   add('Traffic light (robvis)', 'colours green / yellow / red', 'green, yellow, red', colours ? colours.slice(1).join(' ') : 'not found', !!colours && /^#(0|1)[0-9a-f]..?[0-9a-f]*/i.test(colours[1]) && colours[2].toLowerCase().startsWith('#f') && colours[3].toLowerCase().startsWith('#e'));

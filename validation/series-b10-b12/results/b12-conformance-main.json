@@ -232,10 +232,10 @@
  },
  {
   "instrument": "PRISMA 2020 checklist",
-  "check": "items 1-27 present",
-  "expected": 27,
-  "found": 21,
-  "pass": false
+  "check": "items 1-27 present (published: 27 items, 42 with sub-items)",
+  "expected": "27 items / 42 entries",
+  "found": "27 items / 42 entries",
+  "pass": true
  },
  {
   "instrument": "PRISMA-NMA checklist",
