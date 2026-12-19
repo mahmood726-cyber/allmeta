@@ -1,0 +1,101 @@
+// Predictive p-values (bayesmeta::pppvalue): engine checks, fixed-data checks against the real
+// bayesmeta 3.5 replicates (tests/fixtures/ppp-bayesmeta-reference.json, produced by running
+// pppvalue() itself in webR, see tests/ppp-bayesmeta-reference.R), tail rule, refusals.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const BF=require('../bayes-full.js');
+const P=require('../ppp.js');
+const F=require('./fixtures/ppp-bayesmeta-reference.json');
+const studies=F.y.map((est,i)=>({est,se:F.se[i]}));
+const TP={type:'halfnormal',scale:.5};
+const muPriorOf=c=>c.muPrior?{type:'normal',mean:c.muPrior[0],sd:c.muPrior[1]}:{type:'flat'};
+const optsOf=c=>({parameter:c.parameter,statistic:c.statistic,value:c.value,tauPrior:TP,muPrior:muPriorOf(c)});
+const regionOf=c=>c.statistic==='q'?'upper.tail':c.statistic==='cdf'?(c.alternative==='two.sided'?'two.tailed':c.alternative==='less'?'upper.tail':'lower.tail'):(c.alternative==='two.sided'?'two.tailed':c.alternative==='less'?'lower.tail':'upper.tail');
+
+test('the statistics agree with the exact full-Bayesian fit of the same page',()=>{
+  const r=BF.fit(studies,{tauPrior:TP});
+  const close=(a,b,tol)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),a+' vs '+b);
+  close(P.statisticOf(studies,F.y,{parameter:'mu',statistic:'median',tauPrior:TP}),r.mu.median,1e-8);
+  close(P.statisticOf(studies,F.y,{parameter:'mu',statistic:'mean',tauPrior:TP}),r.mu.mean,1e-8);
+  close(P.statisticOf(studies,F.y,{parameter:'mu',statistic:'t',value:.5,tauPrior:TP}),(r.mu.mean-.5)/r.mu.sd,1e-6);
+  close(P.statisticOf(studies,F.y,{parameter:'tau',statistic:'median',tauPrior:TP}),r.tau.median,1e-4);
+  close(P.statisticOf(studies,F.y,{parameter:'tau',statistic:'mean',tauPrior:TP}),r.tau.mean,1e-8);
+  close(P.statisticOf(studies,F.y,{parameter:'mu',statistic:'cdf',value:.1,tauPrior:TP}),r.muCdf(.1),1e-8);
+  close(P.statisticOf(studies,F.y,{parameter:'tau',statistic:'cdf',value:.4,tauPrior:TP}),r.tauCdf(.4),1e-4);
+});
+
+test('observed statistic, statistic of every R replicate data set, and tail rule match bayesmeta pppvalue()',()=>{
+  assert.equal(F.cases.length,8);
+  for(const c of F.cases){
+    const o=optsOf(c);
+    // bayesmeta evaluates its posteriors on a grid (its own documentation: error ~4e-3 for mu, SD);
+    // 2e-3 is the largest departure seen and is attributed to bayesmeta, see the R-fault note below.
+    const obs=P.statisticOf(studies,F.y,o);
+    assert.ok(Math.abs(obs-c.observed)<=2e-3*Math.max(1,Math.abs(c.observed)),c.id+' observed '+obs+' vs R '+c.observed);
+    let worst=0;
+    c.y.forEach((yy,i)=>{const v=P.statisticOf(studies,yy,o);worst=Math.max(worst,Math.abs(v-c.stat[i])/Math.max(1,Math.abs(c.stat[i])));});
+    assert.ok(worst<=2.5e-3,c.id+' worst replicate statistic difference '+worst);
+    // the tail rule, applied to R's own replicate statistics and R's observed value, is exact
+    const t=P.tailsOf(c.stat,c.observed,regionOf(c));
+    assert.deepEqual(t.tail.map(String),c.tails.map(String),c.id+' tails');
+    assert.equal(t.p,c.p,c.id+' p');
+  }
+});
+
+test('simulated (mu, tau) and statistics agree with the real bayesmeta in distribution',()=>{
+  const N=4000;
+  for(const c of F.cases){
+    const r=P.pppvalue(studies,{...optsOf(c),alternative:c.alternative,prior:c.prior,n:N,seed:7});
+    const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1));};
+    const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    // two-sample z on the mean of the simulated statistic (R has only 60 replicates, so its SE dominates)
+    for(const key of ['statistic','tau','mu']){
+      const ours=r.replicates[key],theirs=c[key==='statistic'?'stat':key];
+      const se=Math.sqrt(sd(ours)**2/ours.length+sd(theirs)**2/theirs.length)||1e-9;
+      const z=(mean(ours)-mean(theirs))/se;
+      assert.ok(Math.abs(z)<4,c.id+' '+key+' z='+z.toFixed(2));
+    }
+    // p-value: R's 60-replicate p against ours, binomial standard errors of both
+    const se=Math.sqrt(r.p*(1-r.p)/N+c.p*(1-c.p)/c.n)||1e-9;
+    assert.ok(Math.abs(r.p-c.p)/se<4,c.id+' p '+r.p+' vs R '+c.p);
+  }
+});
+
+test('a fixed seed reproduces the p-value, another seed changes it only within Monte Carlo error',()=>{
+  const a=P.pppvalue(studies,{tauPrior:TP,n:500,seed:3}),b=P.pppvalue(studies,{tauPrior:TP,n:500,seed:3}),c=P.pppvalue(studies,{tauPrior:TP,n:500,seed:4});
+  assert.equal(a.p,b.p); assert.deepEqual(a.replicates.statistic,b.replicates.statistic);
+  assert.notDeepEqual(a.replicates.statistic,c.replicates.statistic);
+  assert.ok(Math.abs(a.p-c.p)<0.15);
+});
+
+test('closed-form checks: with a point null at the posterior median the two-sided p is large, far away it is zero',()=>{
+  const med=BF.fit(studies,{tauPrior:TP}).mu.median;
+  assert.ok(P.pppvalue(studies,{tauPrior:TP,value:med,n:2000,seed:1}).p>0.5);
+  assert.equal(P.pppvalue(studies,{tauPrior:TP,value:25,n:300,seed:1}).p,0);
+});
+
+test('tail rule: one-sided, two-tailed and ties',()=>{
+  assert.equal(P.tailsOf([1,2,3,4,5],3,'upper.tail').p,0.6);
+  assert.equal(P.tailsOf([1,2,3,4,5],3,'lower.tail').p,0.6);
+  assert.equal(P.tailsOf([1,2,3,4,5],5,'two.tailed').p,0.4);   // upper tail {5}; mirrored lower tail {1}
+  assert.deepEqual(P.tailsOf([1,2,3,4,5],5,'two.tailed').tail,['lower','no','no','no','upper']);
+  assert.equal(P.tailsOf([2,2,2,2],2,'two.tailed').p,1);
+  assert.equal(P.tailsOf([1,NaN,3],2,'upper.tail').nTail,2);   // a missing statistic counts as in the tail, as in R
+});
+
+test('inputs that cannot be analysed are refused with a reason',()=>{
+  const bad=(o,re)=>assert.throws(()=>P.pppvalue(studies,{tauPrior:TP,n:10,...o}),re);
+  bad({parameter:'theta'},/parameter must be/);
+  bad({alternative:'both'},/alternative/);
+  bad({statistic:'mode'},/statistic must be/);
+  bad({value:'x'},/finite/);
+  bad({parameter:'tau',value:-1},/non-negative/);
+  bad({n:0},/n must be/);
+  bad({prior:true},/proper priors/);                       // flat effect prior
+  bad({prior:true,muPrior:{type:'normal',mean:0,sd:1},tauPrior:{type:'jeffreys'}},/proper priors/);
+  bad({parameter:'tau',value:0,statistic:'cdf'},/not meaningful/);
+  assert.throws(()=>P.pppvalue([{est:1,se:0}],{n:10}),/SE must be positive/);
+  assert.throws(()=>P.pppvalue([{est:NaN,se:1}],{n:10}),/finite/);
+  // a mean that does not exist under a heavy-tailed tau prior and a flat effect prior is refused, not guessed
+  assert.throws(()=>P.pppvalue([{est:.1,se:.2},{est:.4,se:.2}],{tauPrior:{type:'jeffreys'},statistic:'mean',n:10}),/does not exist/);
+});

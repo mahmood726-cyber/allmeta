@@ -611,7 +611,7 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'bayesian-ma', selectors: ['textarea', 'select', 'input[type=number]'] });
+      AlmAutosave.install({ appKey: 'bayesian-ma', selectors: ['textarea', 'select', 'input[type=number]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -637,6 +637,7 @@
 <script src="parity-b1.js"></script>
 <script src="parity-b2.js"></script>
 <script src="bayes-full.js"></script>
+<script src="ppp.js"></script>
 <!-- P47 opt-in end -->
 </body>
 </html>
