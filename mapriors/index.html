@@ -954,17 +954,20 @@ function parseCSVAndLoad(text, fileName) {
   }
   const colSE = sdIsSE ? colSD : -1;
   const unclearSE = (colSD === -1 && !sdAmbiguous) ? wordsOf.map((w, i) => (seish(w) ? i : -1)).filter(i => i !== -1) : [];
-  function findCol(aliases) {
+  let ambiguousCols = null;   // several columns hold a one-letter alias as a word and none is an exact name: refuse, never pick one
+  function findCol(aliases, exclude = []) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
-      if (idx !== -1) return idx;
+      if (idx !== -1 && !exclude.includes(idx)) return idx;
     }
     // Partial match fallback (never onto a header that names a standard error: "std_err" contains "std")
     for (const alias of aliases) {
       // Aliases of one or two letters (id, n, yi, r, x) match a whole WORD of the header only ("N analysed", "n_control",
       // "record_id"), never letters inside a word: "trial" holds an r and was read as the events column.
       const short = alias.length < 3;
-      const idx = rawHeaders.findIndex((h, k) => (short ? hwords(headerCells[k]).includes(alias) : h.includes(alias)) && !isSE(h));
+      const hit = (h, k) => (short ? hwords(headerCells[k]).includes(alias) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
+      if (short && alias === 'n') { const all = rawHeaders.map((h, k) => (hit(h, k) ? k : -1)).filter(k => k !== -1); if (all.length > 1) { ambiguousCols = all; return -1; } }
+      const idx = rawHeaders.findIndex(hit);
       if (idx !== -1) return idx;
     }
     return -1;
@@ -972,13 +975,22 @@ function parseCSVAndLoad(text, fileName) {
 
   const colTrial  = findCol(COL_MAP.trial);
   const colEvents = findCol(COL_MAP.events);
-  const colN      = findCol(COL_MAP.n);
+  const colN      = findCol(COL_MAP.n, [colEvents]);
   const colMean   = findCol(COL_MAP.mean);
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
   const hasContinuous = colMean !== -1 && colSD !== -1 && colN !== -1;
 
+  if (ambiguousCols) {
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the sample size n ('
+      + ambiguousCols.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Rename the right one "n" and import again.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
   if (sdAmbiguous && colMean !== -1 && colN !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
     const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the ' + (sdIsSE ? 'standard error' : 'SD')
       + ' (' + sdAmbiguous.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Keep one, or rename the right one "sd" (or "se"), and import again.';

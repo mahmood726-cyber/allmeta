@@ -103,4 +103,11 @@ for (const h of ['std_err_1', 'std_err_of_mean', 'Std. Error (arm 1)', 'std_erro
   api.run('clearAll();'); q = api.csv('binary', 'author,cases,participants\nA,3,10\n');
   ok(q.studies[0]?.n === 10 && q.studies[0].events === 3, 'participants is n');
   for (const nm of ['subjects', 'randomised', 'randomized']) { api.run('clearAll();'); q = api.csv('binary', `trial,events,${nm}\nA,3,10\n`); ok(q.studies[0]?.n === 10, `${nm} is n`); } }
+{ api.run('clearAll();'); let q = api.csv('binary', 'study,n_events,n_total\nA,3,10\n');
+  ok(q.studies[0]?.events === 3 && q.studies[0].n === 10, 'n_events/n_total: n is 10, not the events column (got ' + q.studies.map(s => s.n) + ')');
+  api.run('clearAll();'); q = api.csv('binary', 'study,events,n_screened,n_randomised\nA,3,500,10\n');
+  const t = api.getById('csvImportNotice').textContent;
+  ok(q.studies.length === 0 && /refused/.test(t) && t.includes('n_screened') && t.includes('n_randomised'), 'two n-word columns, no exact n: refused and named');
+  api.run('clearAll();'); q = api.csv('binary', 'study,events,n,n_screened\nA,3,10,500\n');
+  ok(q.studies[0]?.n === 10, 'exact n beside n_screened: n used'); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
