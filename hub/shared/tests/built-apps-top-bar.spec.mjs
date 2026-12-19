@@ -28,6 +28,8 @@ const covered = (page) => page.evaluate(() => {
     if (!n.nodeValue.trim() || a.contains(n.parentNode)) continue;
     const cs = getComputedStyle(n.parentElement);
     if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const P = n.parentElement.getBoundingClientRect();
+    if (P.width <= 1 || P.height <= 1) continue;   // text for screen readers only (clipped to 1 px)
     const rg = document.createRange(); rg.selectNodeContents(n);
     for (const R of rg.getClientRects()) {
       if (R.width && R.height && R.left < A.right && R.right > A.left && R.top < A.bottom - 0.5 && R.bottom > A.top + 0.5) { hits.push(n.nodeValue.trim().slice(0, 40)); break; }
@@ -39,6 +41,7 @@ const covered = (page) => page.evaluate(() => {
 const beyond = (page) => page.evaluate(() => {
   const w = document.documentElement.clientWidth;
   return Array.from(document.querySelectorAll('header button, header a, header select'))
+    .filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))   // closed menus are not on show
     .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > w + 1; })
     .map((e) => (e.id || e.textContent.trim().slice(0, 20)) + ' ends at ' + Math.round(e.getBoundingClientRect().right));
 });
