@@ -1821,13 +1821,21 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
                 })
             };
             ui.thresholdEngine = mockEngine;
+            // the simplified calculation is its own option; "nma" is the threshold analysis of Phillippo et al.
+            const sel = document.getElementById('threshold-context');
+            const opt = document.createElement('option');
+            opt.value = 'nma-distance';
+            sel.appendChild(opt);
+            sel.value = 'nma-distance';
             document.getElementById('threshold-data-input').value =
                 'treatment,effect,se\nDrugA,0.5,0.1\nDrugB,0.3,0.12';
 
             await ui.runThresholdAnalysis();
             expect(mockEngine.nmaThreshold).toHaveBeenCalled();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('NMA threshold'), 'success'
+                // the option is a simplified ranking-distance calculation, not Phillippo's
+                // threshold analysis, and the toast says so (HTA/src/ui/methodLabels.js)
+                'NMA ranking distance analysis (simplified) completed', 'success'
             );
         });
 

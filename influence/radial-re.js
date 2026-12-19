@@ -330,6 +330,7 @@
   function clear(msg) {
     last = null; lastKey = null;
     if (!el('radre-status')) return;
+    g.__almInfluenceWarnings([], 'radre-warn');
     for (const id of ['radre-radial', 'radre-baujat']) { el(id).innerHTML = ''; el(id).style.display = 'none'; }
     el('radre-ticks').innerHTML = ''; el('radre-r').textContent = ''; el('radre-fit').textContent = '';
     el('radre-csv').disabled = true;
@@ -341,6 +342,7 @@
     try {
       if (!/^[0-9]*\.?[0-9]+$/.test(opts.level)) throw Error('The level must be a percentage from 50 to below 100 (for example 95).');
       const p = g.__almInfluenceParse(el('src').value);
+      g.__almInfluenceWarnings(p.warnings, 'radre-warn');
       if (p.errors.length) throw Error(p.errors.length + ' input line(s) could not be read; fix the input first.');
       const rad = radial(p.rows, opts), bj = baujat(p.rows, opts);
       for (const [id, d] of [['radre-radial', radialSvg(rad)], ['radre-baujat', baujatSvg(bj)]]) { el(id).setAttribute('viewBox', d.viewBox); el(id).innerHTML = d.inner; el(id).style.display = ''; }
