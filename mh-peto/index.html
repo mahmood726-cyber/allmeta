@@ -264,6 +264,51 @@ StudyE, 4, 600, 10, 600</textarea>
         <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhre-rcall"></code></pre>
       </div>
     </section>
+    <section id="mh-pt" class="panel" aria-labelledby="mhpt-title" style="grid-column:1/-1">
+      <h2 id="mhpt-title">Events with person-time: rate ratio and rate difference (meta::metainc)</h2>
+      <p class="note" id="mhpt-note">For studies that report events and person-time at risk (person-years) in two groups instead of 2&times;2 tables. Separate from everything above: it has its own data box and changes nothing else on the page. Gives what <code>meta::metainc</code> (meta 8.3) gives: the Mantel-Haenszel incidence rate ratio and rate difference (Greenland and Robins), the Cochran and inverse variance methods, Q, I&sup2;, &tau;&sup2; and the random-effects model, plus the Mantel-Haenszel test of equal rates as <code>metafor::rma.mh</code> reports it. Checked against R on 40 data sets (see README).</p>
+      <label for="mhpt-data">Person-time data, one line per study: label, events 1, person-time 1, events 2, person-time 2
+        <textarea id="mhpt-data" rows="8" spellcheck="false" aria-describedby="mhpt-note" style="width:100%;font-family:ui-monospace,monospace"></textarea></label>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem;align-items:flex-end">
+        <label for="mhpt-sm">Summary measure
+          <select id="mhpt-sm"><option value="IRR" selected>Incidence rate ratio (IRR)</option><option value="IRD">Incidence rate difference (IRD)</option><option value="IRSD">Square-root rate difference (IRSD)</option></select></label>
+        <label for="mhpt-method">Common-effect method
+          <select id="mhpt-method"></select></label>
+        <label for="mhpt-tau">&tau;&sup2; estimator
+          <select id="mhpt-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select></label>
+        <label for="mhpt-ci">Random-effects interval
+          <select id="mhpt-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select></label>
+        <label for="mhpt-scale">Show rate differences per
+          <select id="mhpt-scale"><option value="1" selected>1 unit of person-time</option><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></label>
+        <label for="mhpt-drop00" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="mhpt-drop00"> Leave out studies with no events in either group</label>
+      </div>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem">
+        <button type="button" id="mhpt-run" class="secondary">Pool rates</button>
+        <button type="button" id="mhpt-example" class="secondary">Load example (lung cancer and smoking)</button>
+        <button type="button" id="mhpt-csv" class="secondary" disabled>Download rate results (CSV)</button>
+      </div>
+      <p id="mhpt-status" role="status" aria-live="polite" class="note">Not calculated.</p>
+      <ul id="mhpt-errors" class="note"></ul>
+      <div id="mhpt-out" hidden>
+        <div class="table-wrap">
+        <table id="mhpt-table">
+          <caption>Pooled rates; rate ratios are shown on the ratio scale</caption>
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Detail</th></tr></thead>
+          <tbody id="mhpt-body"></tbody>
+        </table>
+        </div>
+        <ul id="mhpt-notes" class="note"></ul>
+        <div class="table-wrap">
+        <table id="mhpt-studies">
+          <caption id="mhpt-studies-cap">Per study</caption>
+          <thead><tr><th scope="col">Study</th><th scope="col">Events / time, group 1</th><th scope="col">Events / time, group 2</th><th scope="col">Estimate</th><th scope="col">95% CI</th><th scope="col">Common weight</th><th scope="col">Random weight</th><th scope="col">Note</th></tr></thead>
+          <tbody id="mhpt-studies-body"></tbody>
+        </table>
+        </div>
+        <p class="note">Reproduce in R:</p>
+        <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhpt-rcall"></code></pre>
+      </div>
+    </section>
     <section id="alm-validate" class="panel" style="grid-column:1/-1"></section>
   </main>
   <footer>
@@ -1595,8 +1640,9 @@ StudyE, 4, 600, 10, 600</textarea>
       // The leave-one-out view filter is not autosaved: it was added after main, and saving it would shift the
       // positional idx:N keys of the later plot controls, so drafts saved by the earlier page would restore wrongly.
       // The random-effects panel's settings (#mhre-*) are not autosaved either, for the same reason.
+      // Nor are the person-time panel's data and settings (#mhpt-*).
       AlmAutosave.install({ appKey: 'mh-peto', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not([id^="mhre-"])'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not([id^="mhre-"]):not([id^="mhpt-"])'; }) });
     }
   });
 })();
@@ -1643,6 +1689,7 @@ StudyE, 4, 600, 10, 600</textarea>
 })();
 </script>
 <script src="random-effects.js"></script>
+<script src="person-time.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 </body>

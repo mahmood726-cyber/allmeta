@@ -35,6 +35,38 @@ clustering heights agree to 4e-13; the set of designs that cannot be detached an
 the same reason. Colours are the page's own scale (red for a fall in inconsistency, blue for a rise, clipped at ±8 as
 in R), not R's `heat.colors`.
 
+## Rare events: Mantel-Haenszel and non-central hypergeometric network models
+
+`netmetabin-panel.js` analyses event counts per arm (study, treatment, events, total) without a continuity
+correction, as `netmeta::netmetabin()` does (netmeta 3.4-0): the Mantel-Haenszel method of Efthimiou et al. (2019)
+and the common-effect non-central hypergeometric model of Stijnen et al. (2010). It has its own data box and does not
+change the page's analysis. It reports odds ratios against a chosen reference, every pairwise comparison with its
+direct Mantel-Haenszel estimate, direct share and indirect estimate, and for Mantel-Haenszel the Q statistic for
+inconsistency between designs. Studies without events, arms without events across a design and designs left with
+one arm are set aside by R's rules and listed; ticking the pooled correction adds 0.5 to every arm of such a design
+instead (`cc.pooled = TRUE`).
+
+Checked with `validate/netmetabin-reference.R` (`hub/shared/tests/unit/b4-nma-netmetabin-r.test.mjs`): 27 data sets (the netmeta data sets Dong2013, Gurusamy2011, Dogliotti2014, Baker2009, Woods2010, smokingcessation and two outcomes of Linde2015, thinned
+copies of them with rarer events, and six hand-made edge cases), each with both methods, with and without the pooled
+correction: 108 fits. The studies, arms and designs kept are the same as in R in every fit. Mantel-Haenszel (49 fits
+R completes): network log odds ratios, standard errors, intervals, p-values and Q agree to 8e-15; direct estimates,
+their Q, τ² and I², direct shares and indirect estimates (830 comparisons) agree to 1e-12.
+
+Where the panel differs from R on purpose:
+
+- Non-central hypergeometric model: R maximises the likelihood with `optim()` (L-BFGS-B) and reads standard errors
+  off a finite-difference Hessian. The panel uses Newton's method with the exact gradient and Hessian. The reference
+  script finds the exact maximum in R as well; the panel agrees with it to 7e-11 (51 fits), while `netmetabin()` is up to
+  0.006 away on a log odds ratio and never has the higher likelihood.
+- Mantel-Haenszel: when every study of a design has either no event or only events on one arm, `netmetabin()`
+  divides 0 by 0 in a term that does not enter the estimate and returns `NaN` for the whole network. The panel leaves
+  that term out. For networks of two-arm designs the reference script also computes the estimate by a second route
+  (Mantel-Haenszel odds ratio and Robins-Breslow-Greenland variance per design, combined by `netmeta()`); the panel
+  equals that route everywhere, including the case where `netmetabin()` gives `NaN`.
+- If the network falls into separate parts after arms are set aside, R stops with a matrix error ("system is exactly
+  singular"); the panel says what happened and which arms were set aside. If nothing is left at all, R fails with
+  "replacement has 1 row, data has 0"; the panel says that nothing is left to analyse.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
