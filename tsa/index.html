@@ -62,6 +62,10 @@
     .stat .v { display:block; font-size:0.95rem; font-weight:600; font-variant-numeric:tabular-nums; }
     .preview-wrap { position:sticky; top:1rem; }
     .preview-wrap svg { width:100%; height:auto; background:#fff; display:block; border-radius:6px; }
+    /* On a narrow screen the chart keeps a readable size and scrolls sideways inside its own box. */
+    .layout > * { min-width:0; }   /* a grid column must not grow to the width of the chart */
+    #svg-host { overflow-x:auto; }
+    #svg-host svg { min-width:680px; }
     .warn-banner { margin-top:0.5rem; padding:0.5rem 0.75rem; background:var(--warn-soft);
                    color:var(--warn); border:1px solid var(--warn); border-radius:6px; font-size:0.82rem; display:none; }
     .warn-banner.is-visible { display:block; }
@@ -174,7 +178,7 @@
 
     <section class="panel preview-wrap" aria-label="Preview">
       <h2>Preview</h2>
-      <div id="svg-host"></div>
+      <div id="svg-host" tabindex="0" role="group" aria-label="TSA chart (scrolls sideways on a narrow screen)"></div>
     
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
@@ -222,6 +226,16 @@
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
+        // A row such as "A, -0,50, 0,25" splits into whole numbers. Labels may hold commas and numbers, so the row
+        // is read as always (last two fields), but the reading is reported when the fields look like split decimals.
+        if (parts.length >= 4) {
+          const whole = /^[+-]?\d+$/, digits = /^\d+$/, year = /^(19|20)\d\d$/;
+          const a = parts[parts.length-3], b = parts[parts.length-2], c2 = parts[parts.length-1];
+          if ((whole.test(b) && digits.test(c2)) || (whole.test(a) && !year.test(a) && digits.test(b))) {
+            warnings.push("Line "+(i+1)+": read as label \""+label+"\", estimate "+est+", SE "+se+
+              ". If the numbers were written with a decimal comma, write them with a decimal point");
+          }
+        }
         studies.push({ label, est, se, v: se*se });
       }
       return { studies, warnings };
