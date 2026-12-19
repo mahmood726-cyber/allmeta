@@ -812,14 +812,18 @@ class CalibrationEngine {
 
         let sumSqError = 0;
         let sumSqTotal = 0;
-        const meanObserved = targets.reduce((s, t) => s + t.observed, 0) / targets.length;
         let chi2 = 0;
         let n = 0;
 
+        // Only targets the model gives an output for enter the fit measures (and the mean of the observed values).
+        const used = [];
         for (const target of targets) {
             const predicted = this.extractModelOutput(modelOutputs, target);
             if (predicted === null) continue;
-
+            used.push({ target, predicted });
+        }
+        const meanObserved = used.reduce((s, u) => s + u.target.observed, 0) / used.length;
+        for (const { target, predicted } of used) {
             const error = predicted - target.observed;
             sumSqError += error ** 2;
             sumSqTotal += (target.observed - meanObserved) ** 2;
@@ -827,7 +831,9 @@ class CalibrationEngine {
             n++;
         }
 
-        const rSquared = sumSqTotal > 0 ? 1 - sumSqError / sumSqTotal : 0;
+        // R-squared needs spread in the observed values: with one target, or equal targets, it is not defined
+        // (R gives NaN for 1 - SSE / SST with SST = 0). null is shown as "-"; 0 would read as "explains nothing".
+        const rSquared = sumSqTotal > 0 ? 1 - sumSqError / sumSqTotal : null;
         const rmse = Math.sqrt(sumSqError / n);
         // Chi-square fit test: degrees of freedom are targets minus calibrated parameters
         // (with as many parameters as targets the fit is exact and there is no test).
