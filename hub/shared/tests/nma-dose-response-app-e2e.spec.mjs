@@ -111,13 +111,14 @@ test('Log-linear and Fractional polynomial (fixed effect): slopes, Q and target 
   expect(Math.abs(Number(await cells(page, 'Placebo').nth(COL.q).textContent()) - FP.q.Placebo)).toBeLessThan(0.00051);
 });
 
-// OPEN FAULT, not fixed in this PR (needs an engine change in app.js, whose minified build cannot be regenerated
-// without terser, and it changes default numbers: owner's decision). Outside the exact path above (Auto, Emax, Hill,
-// random effects, covariate) the page reports the state after 3 backfitting sweeps between study offsets and curves,
-// not the least-squares fit: on the sample, Auto selects the same FP(-2)/FP(1) structure as "Fractional polynomial"
-// but shows a target effect at dose 10 of 0.484 / 0.413 / 0.439 (R: 0.419 / 0.366 / 0.394) and a global Q of 0.376
-// (R: 0.256); ticking "Random effects" with tau² = 0.000 moves Log-linear slopes from 0.225 to 0.226.
-test.fixme('Auto (default) and random effects with tau² = 0 report the same least-squares fit as the explicit model', async ({ page }) => {
+// Was an open fault: with Auto, and with "Random effects" ticked at tau² = 0, the page reported the state after 3
+// backfitting sweeps between study offsets and curves, not the least-squares fit. On the sample, Auto selects the
+// same FP(-2)/FP(1) structure as "Fractional polynomial" but showed a target effect at dose 10 of 0.484 / 0.413 /
+// 0.439 (R lm.wfit: 0.419 / 0.366 / 0.394) and a global Q of 0.376 (R: 0.256); ticking "Random effects" with
+// tau² = 0.000 moved Log-linear slopes from 0.225 to 0.226. Both now use the joint least-squares solution.
+// STILL OPEN (not tested here): Emax, Hill, random effects with tau² > 0 and the covariate option still report the
+// 3-sweep state.
+test('Auto (default) and random effects with tau² = 0 report the same least-squares fit as the explicit model', async ({ page }) => {
   await open(page);
   await tab(page, 'advanced');
   for (const t of DRUGS) {

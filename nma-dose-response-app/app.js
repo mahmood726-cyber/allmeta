@@ -8549,7 +8549,17 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     // ... and replace it by the exact joint solution for fixed-effect linear models (structure from the sweeps)
     let jointSolved = false;
-    if (!randomEffects && !useCovariate && ["log_linear", "rcs", "fp"].includes(modelChoice)) {
+    // "Auto" picks a model per treatment; when every pick is one of the linear models the same joint solution
+    // applies (three sweeps alone are not converged: sample target effects were about 15% above least squares).
+    // Random effects with every tau² equal to 0 leave the weights unchanged, so that fit is the fixed-effect one.
+    const linearModels = ["log_linear", "rcs", "fp"];
+    const fitted = Object.keys(fits).filter(t => fits[t]);
+    const allLinear = linearModels.includes(modelChoice)
+      || (modelChoice === "auto" && fitted.length > 0 && fitted.every(t => linearModels.includes(fits[t].model)));
+    const tauValues = Object.values(tau2ByTreatment || {});
+    const noHeterogeneity = !randomEffects
+      || (tauValues.every(v => v === 0) && (globalTau2 === 0 || !Number.isFinite(globalTau2)) && tauValues.length > 0);
+    if (noHeterogeneity && !useCovariate && allLinear) {
       const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
       if (joint) {
         jointSolved = true;
