@@ -85,4 +85,22 @@ ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[
   ok(q.studies[0] && near(q.studies[0].sd, 5) && /control_std_err/.test(api.getById('csvImportNotice').textContent), 'one SE-word candidate: converted, named');
   for (const h of ['sd1', 'SDs']) { q = api.csv('continuous', `trial,mean,${h},n\nA,10,4.92,100\n`);
     ok(q.studies[0]?.sd === 4.92, `"${h}" loads as SD as on main`); } }
+// unclear SE-like headers are never an SD; whole-word short aliases
+for (const h of ['std_err_1', 'std_err_of_mean', 'Std. Error (arm 1)', 'std_error_flag']) {
+  api.run('clearAll();'); const q = api.csv('continuous', `trial,mean,${h},n\nA,10,2,100\n`);
+  const t = api.getById('csvImportNotice').textContent;
+  if (h === 'std_err_of_mean') ok(q.studies[0] && near(q.studies[0].sd, 20), `"${h}" is a clear SE (got ${q.studies.map(s => s.sd)})`);
+  else ok(q.studies.length === 0 && /refused/.test(t) && t.includes(h), `"${h}" is not read as SD: refused and named`);
+}
+{ api.run('clearAll();'); let q = api.csv('continuous', 'trial,mean,std_err_1,sd,n\nA,10,2,4,100\n');
+  ok(q.studies[0]?.sd === 4, 'std_err_1 beside sd: sd used');
+  api.run('clearAll();'); q = api.csv('binary', 'record_id,events,n\nA,3,10\n');
+  ok(q.studies[0]?.trial === 'A', '"record_id" is the study name (got ' + q.studies.map(s => s.trial) + ')');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,sd,avg,N analysed\nA,4,10,100\n');
+  ok(q.studies[0]?.n === 100 && q.studies[0].mean === 10, '"N analysed" is n, avg is mean');
+  api.run('clearAll();'); q = api.csv('continuous', 'study,mean_change,sd_change,n_control\nA,1.5,4,100\n');
+  ok(q.studies[0]?.n === 100 && q.studies[0].sd === 4 && q.studies[0].mean === 1.5, 'mean_change, sd_change, n_control load');
+  api.run('clearAll();'); q = api.csv('binary', 'author,cases,participants\nA,3,10\n');
+  ok(q.studies[0]?.n === 10 && q.studies[0].events === 3, 'participants is n');
+  for (const nm of ['subjects', 'randomised', 'randomized']) { api.run('clearAll();'); q = api.csv('binary', `trial,events,${nm}\nA,3,10\n`); ok(q.studies[0]?.n === 10, `${nm} is n`); } }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

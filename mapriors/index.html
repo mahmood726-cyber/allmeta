@@ -906,7 +906,7 @@ function parseCSVAndLoad(text, fileName) {
   const COL_MAP = {
     trial: ['trial', 'study', 'name', 'label', 'id', 'author', 'source'],
     events: ['events', 'event', 'successes', 'success', 'r', 'x', 'cases', 'responders'],
-    n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled'],
+    n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled', 'participants', 'subjects', 'randomised', 'randomized'],
     mean: ['mean', 'avg', 'average', 'estimate', 'yi', 'effect', 'value', 'theta'],
     sd: ['sd', 'std', 'stdev', 'standard_deviation'],
     // A column named for the STANDARD ERROR of the mean is not an SD (it was read as one: every such study came out
@@ -918,16 +918,20 @@ function parseCSVAndLoad(text, fileName) {
   // on letters found across or inside words: "first_dose", "patients_dosed", "last_date", "trials design", "USD" hold
   // the letters sd/std but are not SDs. A standard error: a word se/sei/sem/stderr/stderror/semean/standarderror, or
   // std|standard followed by err|error. An SD (and not an SE): a word sd/std/stdev/stddev/standarddeviation, or
-  // std|standard followed by dev|deviation. A file with both kinds uses the SD column (main's reading).
+  // std|standard followed by dev|deviation. A file with both kinds: an exact SD name wins, then an exact SE name, then one word match (see the order below).
   const hwords = c => c.trim().replace(/^'(.*)'$/, '$1').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const wordPair = (w, first, second) => w.some((x, i) => first.includes(x) && i + 1 < w.length && second.includes(w[i + 1]));
   const wordsOf = headerCells.map(hwords);
   const SEW = ['se', 'sei', 'sem', 'stderr', 'stderror', 'semean', 'standarderror'];
   const isSDword = x => /^(sd|std|stdev|stddev)s?\d*$/.test(x) || x === 'standarddeviation';   // sd, SDs, sd1 loaded on main
   // An SE word must END the header (control_std_err, mean_stderr, se); "standard_error_flag" is not a standard error.
-  const isSEw = w0 => { const w = w0.length > 1 && w0[w0.length - 1] === 'mean' ? w0.slice(0, -1) : w0; return w.length > 0 && (SEW.includes(w[w.length - 1]) || /^se\d+$/.test(w[w.length - 1])
+  const isSEw = w0 => { let w = w0.slice(); if (w.length > 1 && w[w.length - 1] === 'mean') w.pop(); if (w.length > 1 && w[w.length - 1] === 'of') w.pop();
+    return w.length > 0 && (SEW.includes(w[w.length - 1]) || /^se\d+$/.test(w[w.length - 1])
     || (w.length > 1 && ['std', 'standard'].includes(w[w.length - 2]) && ['err', 'error'].includes(w[w.length - 1]))); };
-  const isSDw = w => !isSEw(w) && (w.some(isSDword) || wordPair(w, ['std', 'standard'], ['dev', 'deviation']));
+  // Looks like a standard error anywhere in the header but is not clearly one (std_err_1, "Std. Error (arm 1)", std_error_flag):
+  // never an SD; if the file has no SD or SE column otherwise, the import is refused and names it.
+  const seish = w => w.some(x => SEW.includes(x) || /^se\d+$/.test(x)) || wordPair(w, ['std', 'standard'], ['err', 'error']);
+  const isSDw = w => !seish(w) && (w.some(isSDword) || wordPair(w, ['std', 'standard'], ['dev', 'deviation']));
   const isSE = h => isSEw(wordsOf[rawHeaders.indexOf(h)] || hwords(h));
   // Whole header (ignoring case, spaces, dots, hyphens, underscores) is exactly an SD / SE name
   const EXSD = ['sd', 'std', 'stdev', 'stddev', 'standarddeviation', 'stddeviation'];
@@ -949,6 +953,7 @@ function parseCSVAndLoad(text, fileName) {
     if (c4.length === 1) { colSD = c4[0]; sdIsSE = true; sdViaWord = true; } else if (c4.length > 1) { sdAmbiguous = c4; sdIsSE = true; }
   }
   const colSE = sdIsSE ? colSD : -1;
+  const unclearSE = (colSD === -1 && !sdAmbiguous) ? wordsOf.map((w, i) => (seish(w) ? i : -1)).filter(i => i !== -1) : [];
   function findCol(aliases) {
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
@@ -956,8 +961,10 @@ function parseCSVAndLoad(text, fileName) {
     }
     // Partial match fallback (never onto a header that names a standard error: "std_err" contains "std")
     for (const alias of aliases) {
-      if (alias.length < 3) continue;   // 'r' and 'x' matched inside words: "trial" was read as the events column
-      const idx = rawHeaders.findIndex(h => h.includes(alias) && !isSE(h));
+      // Aliases of one or two letters (id, n, yi, r, x) match a whole WORD of the header only ("N analysed", "n_control",
+      // "record_id"), never letters inside a word: "trial" holds an r and was read as the events column.
+      const short = alias.length < 3;
+      const idx = rawHeaders.findIndex((h, k) => (short ? hwords(headerCells[k]).includes(alias) : h.includes(alias)) && !isSE(h));
       if (idx !== -1) return idx;
     }
     return -1;
@@ -975,6 +982,15 @@ function parseCSVAndLoad(text, fileName) {
   if (sdAmbiguous && colMean !== -1 && colN !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
     const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the ' + (sdIsSE ? 'standard error' : 'SD')
       + ' (' + sdAmbiguous.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Keep one, or rename the right one "sd" (or "se"), and import again.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
+  if (unclearSE.length && colMean !== -1 && colN !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has no SD or standard-error column it can be sure of; '
+      + unclearSE.map(i => '"' + headerCells[i].trim() + '"').join(', ') + ' looks like a standard error but is not named as one. Rename it "se" (or the SD column "sd") and import again.';
     const st = document.getElementById('liveStatus');
     if (st) st.textContent = refusal;
     const nt = document.getElementById('csvImportNotice');
