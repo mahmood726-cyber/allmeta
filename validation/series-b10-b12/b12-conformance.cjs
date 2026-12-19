@@ -1,0 +1,115 @@
+// B12 conformance check (PROTOCOL.md section 4). usage: node b12-conformance.cjs <repo-root> <out.json>
+// Reference tables below are frozen from the published instruments (see protocol); edit them to correct a reference.
+const { chromium } = require('playwright'); const fs = require('fs');
+const root = process.argv[2], out = process.argv[3];
+const REF = {
+  rob2Ids: ['1.1','1.2','1.3','2.1','2.2','2.3','2.4','2.5','2.6','2.7','3.1','3.2','3.3','3.4','4.1','4.2','4.3','4.4','4.5','5.1','5.2','5.3'],
+  rob2Resp: ['Y','PY','PN','N','NI'],
+  quadasIds: ['1.1','1.2','1.3','2.1','2.2','3.1','3.2','4.1','4.2','4.3','4.4'],
+  robinsIDomains: ['confound', 'selection', 'classification', 'deviation', 'missing', 'measurement', 'report'],
+  robinsILevels: ['Low', 'Moderate', 'Serious', 'Critical'],
+  robinsEDomains: ['confound', 'exposure', 'selection', 'post-exposure', 'missing', 'outcome', 'report'],
+  robinsELevels: ['Low', 'Some concerns', 'High', 'Very high'],
+  cerqualComponents: ['methodological limitations', 'coherence', 'adequacy', 'relevance'],
+  cerqualConcern: ['No or very minor concerns', 'Minor concerns', 'Moderate concerns', 'Serious concerns'],
+  cerqualConfidence: ['High', 'Moderate', 'Low', 'Very low'],
+  prisma2020Items: 27, prismaNmaItems: 32,
+  robvis: { low: '+', some: '-', high: 'x' },
+  flowBoxes: ['Identification', 'Records removed before screening', 'Records screened', 'Records excluded', 'Reports sought for retrieval', 'Reports not retrieved', 'Reports assessed for eligibility', 'Reports excluded', 'Studies included in review', 'Reports of included studies'],
+  thomasHarden: ['coding', 'descriptive themes', 'analytical themes'],
+};
+const R = [];
+const add = (instrument, check, expected, found, pass) => R.push({ instrument, check, expected, found, pass: !!pass });
+(async () => {
+  const b = await chromium.launch();
+  const open = async (p) => { const pg = await b.newPage(); await pg.goto('file://' + root + '/' + p + '/index.html'); await pg.waitForTimeout(500); await pg.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); return pg; };
+  const text = pg => pg.evaluate(() => document.body.innerText);
+  const ids = t => [...t.matchAll(/^(\d\.\d)\s+—/gm)].map(m => m[1]);
+  // ---- RoB 2
+  let pg = await open('rob2'); let t = await text(pg); const rid = ids(t);
+  add('RoB 2', 'signalling questions (published: 22)', REF.rob2Ids.length, rid.length, rid.length === 22);
+  add('RoB 2', 'question ids equal the published ids', REF.rob2Ids.join(' '), rid.join(' '), rid.join(' ') === REF.rob2Ids.join(' '));
+  const rv = await pg.evaluate(() => [...new Set([...document.querySelectorAll('input[type=radio]')].map(i => i.value))]);
+  add('RoB 2', 'response options Y PY PN N NI', REF.rob2Resp.join(' '), rv.join(' '), REF.rob2Resp.every(x => rv.includes(x)));
+  const anchors = [
+    ['D1 best (random, concealed, no baseline problem) -> Low', { D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'N' } }, 'D1', 'low'],
+    ['D1 worst (concealment No, baseline imbalance Yes) -> High', { D1: { '1.1': 'Y', '1.2': 'N', '1.3': 'Y' } }, 'D1', 'high'],
+    ['D2 best (blinded, no deviations, appropriate analysis) -> Low', { D2: { '2.1': 'N', '2.2': 'N', '2.3': 'NA', '2.4': 'NA', '2.5': 'NA', '2.6': 'Y', '2.7': 'NA' } }, 'D2', 'low'],
+    ['D3 best (data for all participants) -> Low', { D3: { '3.1': 'Y', '3.2': 'NA', '3.3': 'NA', '3.4': 'NA' } }, 'D3', 'low'],
+    ['D4 best (appropriate method, no difference between groups, assessors blind) -> Low', { D4: { '4.1': 'N', '4.2': 'N', '4.3': 'N', '4.4': 'NA', '4.5': 'NA' } }, 'D4', 'low'],
+    ['D4 inappropriate measurement method (4.1 Yes) -> High', { D4: { '4.1': 'Y', '4.2': 'N', '4.3': 'N', '4.4': 'NA', '4.5': 'NA' } }, 'D4', 'high'],
+    ['D5 best (pre-specified, no selection) -> Low', { D5: { '5.1': 'Y', '5.2': 'N', '5.3': 'N' } }, 'D5', 'low'],
+    ['D5 selected from multiple outcome measurements (5.2 Yes) -> High', { D5: { '5.1': 'Y', '5.2': 'Y', '5.3': 'N' } }, 'D5', 'high'],
+  ];
+  for (const [name, ans, d, want] of anchors) { const got = await pg.evaluate(a => window.__almRoB2(a), ans).catch(e => ({ err: String(e) })); add('RoB 2', 'rule: ' + name, want, got[d], got[d] === want); }
+  const lowAll = { D1: 'low', D2: 'low', D3: 'low', D4: 'low', D5: 'low' };
+  // overall rule through the hook: feed answers giving Low in all domains / one High
+  const ALLLOW = { D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'N' }, D2: { '2.1': 'N', '2.2': 'N', '2.3': 'NA', '2.4': 'NA', '2.5': 'NA', '2.6': 'Y', '2.7': 'NA' }, D3: { '3.1': 'Y', '3.2': 'NA', '3.3': 'NA', '3.4': 'NA' }, D4: { '4.1': 'N', '4.2': 'N', '4.3': 'N', '4.4': 'NA', '4.5': 'NA' }, D5: { '5.1': 'Y', '5.2': 'N', '5.3': 'N' } };
+  const o1 = await pg.evaluate(a => window.__almRoB2(a).overall, ALLLOW); add('RoB 2', 'rule: every domain Low -> overall Low', 'low', o1, o1 === 'low');
+  const o2 = await pg.evaluate(a => window.__almRoB2(a).overall, { ...ALLLOW, D5: { '5.1': 'Y', '5.2': 'Y', '5.3': 'N' } }); add('RoB 2', 'rule: one domain High -> overall High', 'high', o2, o2 === 'high');
+  await pg.close();
+  // ---- QUADAS-2
+  pg = await open('quadas-2'); t = await text(pg); const qid = ids(t);
+  add('QUADAS-2', 'signalling questions (published: 11)', 11, qid.length, qid.length === 11);
+  add('QUADAS-2', 'question ids equal the published ids', REF.quadasIds.join(' '), qid.join(' '), qid.join(' ') === REF.quadasIds.join(' '));
+  const qa = await pg.evaluate(() => window.__almQuadas({ D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y' }, D2: { '2.1': 'Y', '2.2': 'Y' }, D3: { '3.1': 'Y', '3.2': 'Y' }, D4: { '4.1': 'Y', '4.2': 'Y', '4.3': 'Y', '4.4': 'Y' } }));
+  add('QUADAS-2', 'rule: all signalling questions Yes -> Low in every domain', 'low x4', Object.values(qa).join(' '), Object.values(qa).every(v => v === 'low'));
+  for (const [d, qs] of [['D1', ['1.1', '1.2', '1.3']], ['D2', ['2.1', '2.2']], ['D3', ['3.1', '3.2']], ['D4', ['4.1', '4.2', '4.3', '4.4']]]) {
+    const base = Object.fromEntries(qs.map(q => [q, 'Y'])); base[qs[0]] = 'N';
+    const r = await pg.evaluate(a => window.__almQuadas(a), { [d]: base });
+    add('QUADAS-2', `rule: a No answer in ${d} suggests High (guidance: risk of bias can be judged high)`, 'high', r[d], r[d] === 'high');
+  }
+  const appl = (t.match(/applicab/gi) || []).length > 0; add('QUADAS-2', 'applicability concerns offered for domains 1-3', 'present', appl ? 'present' : 'absent', appl);
+  await pg.close();
+  // ---- ROBINS-I and ROBINS-E
+  for (const [name, p, dom, lev] of [['ROBINS-I', 'robins-i', REF.robinsIDomains, REF.robinsILevels], ['ROBINS-E', 'robins-e', REF.robinsEDomains, REF.robinsELevels]]) {
+    pg = await open(p); t = await text(pg);
+    const doms = [...t.matchAll(/^D(\d): (.+)$/gm)].map(m => m[2].toLowerCase());
+    add(name, 'seven domains', 7, doms.length, doms.length === 7);
+    add(name, 'domain names match the published domains', dom.join(' | '), doms.join(' | '), doms.length === 7 && dom.every((k, i) => doms[i].includes(k)));
+    const missing = lev.filter(l => !new RegExp('\\b' + l + '\\b', 'i').test(t));
+    add(name, 'judgement names ' + lev.join(' / '), lev.join(' / '), missing.length ? 'missing: ' + missing.join(', ') : 'all present', missing.length === 0);
+    const simplified = /simplified|adapted/i.test(t); add(name, 'states that its rule is a simplification (the published tool has no algorithm in this form)', 'stated', simplified ? 'stated' : 'not stated', simplified);
+    await pg.close();
+  }
+  // ---- CERQual
+  pg = await open('cerqual'); t = (await text(pg)).toLowerCase();
+  const cc = REF.cerqualComponents.filter(c => t.includes(c)); add('GRADE-CERQual', 'four components named', 4, cc.length, cc.length === 4);
+  const optn = await pg.evaluate(() => [...document.querySelectorAll('select')].slice(0, 1).map(s => [...s.options].map(o => o.textContent.trim()))[0] || []);
+  add('GRADE-CERQual', 'component concern levels: no or very minor / minor / moderate / serious', REF.cerqualConcern.join(' | '), optn.join(' | '), optn.join('|').toLowerCase() === REF.cerqualConcern.join('|').toLowerCase());
+  const cf = REF.cerqualConfidence.filter(c => new RegExp('\\b' + c + '\\b', 'i').test(t)); add('GRADE-CERQual', 'overall confidence levels High / Moderate / Low / Very low', 4, cf.length, cf.length === 4);
+  const cite = /2018/.test(t); add('GRADE-CERQual', 'cites the 2018 papers', 'yes', cite ? 'yes' : 'no', cite);
+  await pg.close();
+  // ---- PRISMA 2020 checklist, PRISMA-NMA
+  pg = await open('prisma-checklist'); t = await text(pg);
+  const pid = [...new Set([...t.matchAll(/PRISMA (\d{1,2}[a-f]?)\b/g)].map(m => m[1]))];
+  const n20 = new Set(pid.map(x => parseInt(x))).size;
+  add('PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)', '27 items / 42 entries', n20 + ' items / ' + pid.length + ' entries', n20 === 27 && pid.length === 42);
+  await pg.close();
+  pg = await open('prisma-nma'); t = await text(pg);
+  const m = t.match(/(\d+)\s*\/\s*(\d+)\s+items filled/); const tot = m ? +m[2] : null;
+  add('PRISMA-NMA checklist', 'item count (published: 32 = items 1-27 + S1-S5)', REF.prismaNmaItems, tot, tot === 32);
+  const s5 = ['S1', 'S2', 'S3', 'S4', 'S5'].filter(s => new RegExp('^' + s + '\\s*$', 'm').test(t)); add('PRISMA-NMA checklist', 'items S1-S5 present', 5, s5.length, s5.length === 5);
+  await pg.close();
+  // ---- traffic light symbols
+  pg = await open('rob-traffic-light'); const html = fs.readFileSync(root + '/rob-traffic-light/index.html', 'utf8');
+  const sym = html.match(/"low":\s*"(.?)",\s*"some":\s*"(.?)",\s*"high":\s*"(.?)"/);
+  const got = sym ? { low: sym[1], some: sym[2], high: sym[3] } : null;
+  const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : s;
+  for (const k of ['low', 'some', 'high']) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], got ? got[k] : 'not found', got && norm(got[k]) === REF.robvis[k]);
+  const colours = html.match(/"low":\s*"(#[0-9a-f]{6})",\s*"some":\s*"(#[0-9a-f]{6})",\s*"high":\s*"(#[0-9a-f]{6})"/i);
+  add('Traffic light (robvis)', 'colours green / yellow / red', 'green, yellow, red', colours ? colours.slice(1).join(' ') : 'not found', !!colours && /^#(0|1)[0-9a-f]..?[0-9a-f]*/i.test(colours[1]) && colours[2].toLowerCase().startsWith('#f') && colours[3].toLowerCase().startsWith('#e'));
+  await pg.close();
+  // ---- flow diagram boxes (PRISMA2020 template)
+  pg = await open('prisma-flow'); t = await text(pg); const ft = t.toLowerCase();
+  for (const bx of REF.flowBoxes) add('PRISMA flow (PRISMA2020)', `box or field "${bx}"`, 'present', ft.includes(bx.toLowerCase()) ? 'present' : 'absent', ft.includes(bx.toLowerCase()));
+  await pg.close();
+  // ---- thematic synthesis
+  pg = await open('thematic-synthesis'); t = (await text(pg)).toLowerCase();
+  for (const s of REF.thomasHarden) add('Thematic synthesis (Thomas & Harden 2008)', `stage "${s}" named`, 'present', t.includes(s) ? 'present' : 'absent', t.includes(s));
+  await pg.close();
+  await b.close();
+  fs.writeFileSync(out, JSON.stringify(R, null, 1));
+  const by = {}; for (const r of R) { (by[r.instrument] ??= { checks: 0, departures: 0 }); by[r.instrument].checks++; if (!r.pass) by[r.instrument].departures++; }
+  console.table(by); console.log('total', R.length, 'departures', R.filter(r => !r.pass).length);
+})();
