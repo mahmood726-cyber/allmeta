@@ -908,7 +908,10 @@ function parseCSVAndLoad(text, fileName) {
     events: ['events', 'event', 'successes', 'success', 'r', 'x', 'cases', 'responders'],
     n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled'],
     mean: ['mean', 'avg', 'average', 'estimate', 'yi', 'effect', 'value', 'theta'],
-    sd: ['sd', 'std', 'stdev', 'se', 'sei', 'stderr', 'standard_deviation']
+    sd: ['sd', 'std', 'stdev', 'standard_deviation'],
+    // A column named for the STANDARD ERROR of the mean is not an SD (it was read as one: every such study came out
+    // sqrt(n) times too precise, silently). Exact names only: "se" inside "response" must not match. Test: tests/csv_se_column.test.js.
+    se: ['se', 'sei', 'sem', 'stderr', 'std_err', 'std_error', 'standard_error', 'stderror', 'se_mean']
   };
 
   function findCol(aliases) {
@@ -916,9 +919,9 @@ function parseCSVAndLoad(text, fileName) {
       const idx = rawHeaders.indexOf(alias);
       if (idx !== -1) return idx;
     }
-    // Partial match fallback
+    // Partial match fallback (never onto a header that names a standard error: "std_err" contains "std")
     for (const alias of aliases) {
-      const idx = rawHeaders.findIndex(h => h.includes(alias));
+      const idx = rawHeaders.findIndex(h => h.includes(alias) && !COL_MAP.se.includes(h));
       if (idx !== -1) return idx;
     }
     return -1;
@@ -928,7 +931,10 @@ function parseCSVAndLoad(text, fileName) {
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
-  const colSD     = findCol(COL_MAP.sd);
+  const colSDname = rawHeaders.findIndex(h => COL_MAP.sd.includes(h));
+  const colSE     = colSDname === -1 ? rawHeaders.findIndex(h => COL_MAP.se.includes(h)) : -1;
+  const colSD     = colSE !== -1 ? colSE : findCol(COL_MAP.sd);
+  const sdIsSE    = colSE !== -1;   // an SD column, if the file has one, always wins; else SD = SE * sqrt(n)
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
@@ -954,6 +960,7 @@ function parseCSVAndLoad(text, fileName) {
   const type = getEndpointType();
   let loaded = 0;
   const excluded = [];
+  let convertedSE = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const rec = lines[i], cells = rec.fields, at = 'line ' + rec.line;
@@ -991,8 +998,9 @@ function parseCSVAndLoad(text, fileName) {
       if (!why.length) { addRow({ trial: trial, events: events, n: n }); loaded++; } else skip();
     } else {
       const mean = num('mean', colMean, false);
-      const sd   = num('sd', colSD, false);
+      let sd   = num(sdIsSE ? 'se' : 'sd', colSD, false);
       const n    = num('n', colN, true);
+      if (!why.length && sdIsSE) { if (!(sd > 0)) why.push('se is not positive'); else if (n > 0) { sd = sd * Math.sqrt(n); convertedSE++; } }
       if (!why.length) {
         if (!(n > 0)) why.push('n is not positive');
         else if (!(sd > 0)) why.push('sd is not positive');
@@ -1002,13 +1010,14 @@ function parseCSVAndLoad(text, fileName) {
   }
 
   const status = document.getElementById('liveStatus');
-  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV')
+  const seNote = convertedSE ? ' The "' + rawHeaders[colSE] + '" column was read as a standard error of the mean, and the SD set to SE x sqrt(n) for ' + convertedSE + ' stud' + (convertedSE === 1 ? 'y' : 'ies') + '; if it holds SDs, rename it "sd" and import again.' : '';
+  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV') + seNote
     + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
   if (status) status.textContent = msg;
   // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
   // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
   const notice = document.getElementById('csvImportNotice');
-  if (notice && excluded.length) { notice.textContent = msg + '.'; notice.style.display = ''; }
+  if (notice && (excluded.length || convertedSE)) { notice.textContent = msg + '.'; notice.style.display = ''; }
   sync();
 }
 
