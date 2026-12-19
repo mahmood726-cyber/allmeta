@@ -953,6 +953,8 @@ function parseCSVAndLoad(text, fileName) {
     if (c4.length === 1) { colSD = c4[0]; sdIsSE = true; sdViaWord = true; } else if (c4.length > 1) { sdAmbiguous = c4; sdIsSE = true; }
   }
   const colSE = sdIsSE ? colSD : -1;
+  // The mean is looked for after the SD/SE column is chosen and never takes it ("sd_of_mean" held both).
+  const colMean   = findCol(COL_MAP.mean, [colSD]);
   const unclearSE = (colSD === -1 && !sdAmbiguous) ? wordsOf.map((w, i) => (seish(w) ? i : -1)).filter(i => i !== -1) : [];
   let ambiguousCols = null;   // several columns hold a one-letter alias as a word and none is an exact name: refuse, never pick one
   function findCol(aliases, exclude = []) {
@@ -976,7 +978,6 @@ function parseCSVAndLoad(text, fileName) {
   const colTrial  = findCol(COL_MAP.trial);
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n, [colEvents]);
-  const colMean   = findCol(COL_MAP.mean);
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;

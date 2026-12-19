@@ -110,4 +110,6 @@ for (const h of ['std_err_1', 'std_err_of_mean', 'Std. Error (arm 1)', 'std_erro
   ok(q.studies.length === 0 && /refused/.test(t) && t.includes('n_screened') && t.includes('n_randomised'), 'two n-word columns, no exact n: refused and named');
   api.run('clearAll();'); q = api.csv('binary', 'study,events,n,n_screened\nA,3,10,500\n');
   ok(q.studies[0]?.n === 10, 'exact n beside n_screened: n used'); }
+{ api.run('clearAll();'); const q = api.csv('continuous', 'trial,avg_effect,sd_of_mean,n\nA,10,5,100\n');
+  ok(q.studies[0]?.mean === 10 && q.studies[0].sd === 5, 'sd_of_mean is the SD only; mean from avg_effect (got ' + q.studies.map(s => s.mean + '/' + s.sd) + ')'); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
