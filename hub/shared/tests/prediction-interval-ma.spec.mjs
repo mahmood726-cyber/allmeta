@@ -44,7 +44,8 @@ test('a small example: Kenward-Roger degrees of freedom are shown, and with too 
   await choose(page, 'small-6');
   const e = ref.examples['small-6'], s = await state(page);
   for (const m of Object.keys(e.pima)) for (const f of ['lpi', 'upi', 'lci', 'uci']) close(s.results[m][f], R(e.pima[m][f]), 1e-10);
-  await page.locator('#f-data').fill('study,y,se\nA,0.1,0.1\nB,0.2,0.1\nC,0.3,0.1');
+  const h = ref.sets[15];   // no heterogeneity, 10 studies: nu - 1 < 0, qt is NaN in R
+  await page.locator('#f-data').fill('study,y,se\n' + h.y.map((v, i) => `S${i + 1},${v},${h.se[i]}`).join('\n'));
   await page.locator('#btn-run').click();
   await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 60_000 });
   const s2 = await state(page);
