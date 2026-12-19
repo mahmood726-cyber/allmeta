@@ -356,8 +356,9 @@
         tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
         I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
         QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM),   // not residual.QE
-        pi_lb: new RegExp("(?<![\\w.])pi\\.lb\\s*=\\s*" + NUM),
-        pi_ub: new RegExp("(?<![\\w.])pi\\.ub\\s*=\\s*" + NUM)
+        // The optional prediction interval keeps main's reading: an NA there is "missing in R output", not n/a.
+        pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
       };
       for (const [k, rx] of Object.entries(patterns)) {
         const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
