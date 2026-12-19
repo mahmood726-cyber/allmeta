@@ -47,8 +47,9 @@ jobs:
       #   merged since, and #852 adds 4 R-only Pairwiseai cases (R export PI vs the page, z and knha x 2 builds).
       #   257 (18 Dec): main measured 249; #1003 adds 6 R-only transported-nma R-export checks (2 scales x 3 fields).
       #   260 (19 Dec): main measured 255; #890 adds 3 tsa random-effects page-vs-R checks (node playwright-core + R).
+      #   261 (19 Dec): #889 (rebased in #1173) adds 1 R-only sequential-ma information-fraction check (no R on this job); 260 was the main total.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 260
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
 
   # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
   # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself
