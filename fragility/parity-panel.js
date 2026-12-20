@@ -38,7 +38,7 @@
       record={schema:'fragility-sensitivity-v1',sourceText:get('data').value,studies:parsed.studies,labels:parsed.labels,...r};
       const transform=x=>opts.measure==='RD'?x:Math.exp(x);
       get('parity-result').textContent=[
-        `${opts.method}; ${opts.measure}; ${(100*(1-opts.alpha)).toPrecision(8)}% confidence interval; null ${r.options.nullValue}`,
+        `${opts.method}; ${opts.measure}; ${Number((100*(1-opts.alpha)).toPrecision(8))}% confidence interval; null ${r.options.nullValue}`,
         `Pooled: ${transform(r.pooled.est)} [${transform(r.pooled.lo)}, ${transform(r.pooled.hi)}]`,
         `Tau²: ${r.pooled.tau2}; FI: ${r.FI===null?'not computed':r.FI}; FQ: ${r.FQ===null?'not computed':r.FQ}`,
         r.status,...r.rounded,...r.modifications.map(m=>`Row ${m.study} (${parsed.labels[m.study-1]}): ${m.arm} ${m.dir>0?'+1':'−1'} event`)

@@ -34,6 +34,8 @@
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
+    /* Wide results (league table) scroll inside their own wrapper instead of stretching the column. */
+    .layout > * { min-width:0; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; margin-bottom:1rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -73,6 +75,7 @@
     table.league td.pos { color:#0d7a27; }
     table.league td.neg { color:#912121; }
     .sucra-row { display:grid; grid-template-columns:8rem 1fr 3rem; gap:0.5rem; align-items:center; padding:0.2rem 0; font-size:0.85rem; }
+    .sucra-row > div:first-child { overflow-wrap:anywhere; }
     .sucra-bar { height:12px; background:var(--border); border-radius:6px; overflow:hidden; position:relative; }
     .sucra-bar > span { display:block; height:100%; background:linear-gradient(90deg, #2c5e8a 0%, #6aa6d4 100%); border-radius:6px; transition:width 200ms; }
     .sucra-val { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
@@ -226,6 +229,11 @@
         <div id="league-host" style="overflow-x:auto"></div>
       </div>
 
+      <section class="panel" id="alm-nmadisp" aria-labelledby="nd-title"></section>
+
+      <section class="panel" id="alm-netheat" aria-labelledby="nh-title"></section>
+      <section class="panel" id="alm-netbin" aria-labelledby="nb-title"></section>
+
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -269,7 +277,26 @@
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
-    function writeState(s) { if (s && s.ref) _pendingRef = s.ref; if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" }); for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    // Returns unsupported options without assigning them. References are checked against the resulting data;
+    // the current reference is retained when it still belongs to that network.
+    function writeState(s) {
+      const unknown = [];
+      if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" });
+      for (const [k,id] of Object.entries(fields)) {
+        const el=document.getElementById(id);
+        if (!el || !(k in s)) continue;
+        if (k === "ref") {
+          // data is written first; the dropdown itself is rebuilt by render().
+          const treatments = uniqueTreatments(parseContrasts(document.getElementById("f-data").value).rows);
+          if (!treatments.includes(String(s[k]))) { unknown.push(k); continue; }
+          _pendingRef = String(s[k]);
+          continue;
+        }
+        if (el.tagName === "SELECT" && el.options && el.options.length && !Array.from(el.options).some(o => o.value === String(s[k]))) { unknown.push(k); continue; }
+        el.value = s[k];
+      }
+      return unknown;
+    }
 
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
@@ -533,20 +560,41 @@
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?2:d); }
 
+    // Width of a bold 16px label: the canvas is sized from it so no label is cut off. The estimate per character is
+    // generous for common fonts, but fonts differ between browsers and systems (Firefox on Linux draws wider), so
+    // where a 2D canvas is available the label is measured in the font actually used and the larger value is taken.
+    let _labelCtx;
+    function labelWidth(s, perChar) {
+      let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2E7F ? 1 : perChar;
+      w *= 16;
+      try {
+        if (_labelCtx === undefined) { _labelCtx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null; if (_labelCtx) _labelCtx.font = "700 16px system-ui, sans-serif"; }
+        if (_labelCtx) w = Math.max(w, _labelCtx.measureText(String(s)).width + 4);
+      } catch (e) { _labelCtx = null; }
+      return w;
+    }
     function buildNetworkSvg(state, treatments, rows, fit) {
-      const W=720, H=540, cx=W/2, cy=H/2, r=Math.min(W,H)*0.36;
       const T = treatments.length;
+      // Labels are written on the nodes only when every one fits there; otherwise all go outside in dark ink, beside
+      // their node (above or below for the top and bottom node), and the circle and canvas grow so they neither
+      // overlap nor leave the picture. White text spilling off a node onto the white background could not be read.
+      const inside = treatments.every(t => labelWidth(t, 0.62) <= 42);
+      const many = !inside && T > 12, rad = many ? 10 : 24, refRad = many ? 13 : 28;
+      const step = 2*Math.PI / T, gap = inside || T < 4 ? 0 : (many ? 24 : 2*refRad + 4) / (2*Math.sin(step)*Math.sin(step/2));
+      const r = Math.max(194, gap), widest = inside ? 0 : Math.max(...treatments.map(t => labelWidth(t, 0.8)));
+      const W = Math.max(720, Math.ceil(2*(r + refRad + 8 + widest + 12))), cx = W/2;
+      const cy = (inside ? 76 : 96) + r, H = Math.ceil(cy + r + (inside ? 76 : 104));
       const pos = treatments.map((t, i) => {
-        const theta = -Math.PI/2 + 2*Math.PI * i / T;
+        const theta = -Math.PI/2 + step * i;
         return { x: cx + r*Math.cos(theta), y: cy + r*Math.sin(theta), name: t };
       });
-      // Count studies per edge
-      const edges = {};
+      // Count studies per edge (keyed by treatment index, so any character may appear in a name)
+      const edges = new Map();
       for (const row of rows) {
-        const k = row.t1 < row.t2 ? row.t1+"|"+row.t2 : row.t2+"|"+row.t1;
-        edges[k] = (edges[k] || 0) + 1;
+        const i = treatments.indexOf(row.t1), j = treatments.indexOf(row.t2), k = Math.min(i, j) + "|" + Math.max(i, j);
+        edges.set(k, (edges.get(k) || 0) + 1);
       }
-      const maxEdge = Math.max(1, ...Object.values(edges));
+      const maxEdge = Math.max(1, ...edges.values());
 
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -555,10 +603,10 @@
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       // Edges first (behind nodes)
-      for (const [k, n] of Object.entries(edges)) {
+      for (const [k, n] of edges) {
         const [a, b] = k.split("|");
-        const pa = pos[treatments.indexOf(a)];
-        const pb = pos[treatments.indexOf(b)];
+        const pa = pos[+a];
+        const pb = pos[+b];
         const w = 1 + 4 * (n/maxEdge);
         p.push("<line x1=\""+pa.x+"\" y1=\""+pa.y+"\" x2=\""+pb.x+"\" y2=\""+pb.y+"\" stroke=\"#2c5e8a\" stroke-opacity=\"0.55\" stroke-width=\""+w.toFixed(2)+"\"/>");
         const mx = pa.x + 0.4*(pb.x-pa.x), my = pa.y + 0.4*(pb.y-pa.y);   // 40% along the edge: labels on crossing edges do not meet at the centre
@@ -569,9 +617,10 @@
       for (const node of pos) {
         const isRef = node.name === state.ref;
         const fill = isRef ? "#e6a919" : "#2c5e8a";
-        const rad = isRef ? 28 : 24;
-        p.push("<circle cx=\""+node.x+"\" cy=\""+node.y+"\" r=\""+rad+"\" fill=\""+fill+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\""+node.x+"\" y=\""+(node.y+5)+"\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"700\" fill=\"#fff\">"+escapeXml(node.name)+"</text>");
+        const nr = isRef ? refRad : rad, dx = node.x - cx, dy = node.y - cy, side = Math.abs(dx) < 1 ? 0 : Math.sign(dx);
+        p.push("<circle cx=\""+node.x+"\" cy=\""+node.y+"\" r=\""+nr+"\" fill=\""+fill+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
+        if (inside) p.push("<text x=\""+node.x+"\" y=\""+(node.y+5)+"\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"700\" fill=\"#fff\">"+escapeXml(node.name)+"</text>");
+        else p.push("<text x=\""+(node.x + side*(nr+6))+"\" y=\""+(side ? node.y+5 : node.y + (dy < 0 ? -(nr+8) : nr+20))+"\" text-anchor=\""+(side > 0 ? "start" : side < 0 ? "end" : "middle")+"\" font-size=\"16\" font-weight=\"700\" fill=\"#15181d\" paint-order=\"stroke\" stroke=\"#fff\" stroke-width=\"3\">"+escapeXml(node.name)+"</text>");
       }
 
       // Legend
@@ -595,7 +644,7 @@
       else if (treatments.length) sel.value = treatments[0];
     }
 
-    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastAnalysis; }, "[id^=\"f-\"]");
+    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastAnalysis; }, "[id^=\"f-\"]:not(#f-example)"); // choosing an example without loading it changes nothing analysed
 
     function render() {
       try {
@@ -748,7 +797,10 @@
       if (!a.ok) { canExport(); return alert(a.error); }
       if (!canExport()) return;
       const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp", tv = (v) => fmt(ex ? Math.exp(v) : v, 4);
-      const header = ["row vs column"].concat(treatments).map(csvCell).join(",");
+      // The corner cell says what the cells hold: model, τ² estimator and interval method, and the scale.
+      const corner = "row vs column: " + (model === "re" ? "random effects, τ² by " + tauLabel(state.tau) + (state.ci === "t-dist" && a.df > 0 ? ", t distribution intervals" : "") : "common effect") +
+        "; " + (ex ? "exponentiated estimate" : "estimate on the analysis scale") + " [95% CI]";
+      const header = [corner].concat(treatments).map(csvCell).join(",");
       const lines = [header];
       for (const row of treatments) {
         const cells = [row];
@@ -770,7 +822,13 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try { const p = JSON.parse(r.result); if (p && typeof p === "object") {
+          const known = Object.keys(fields).filter(k => k in p), unknown = known.length ? writeState(p) : [];
+          if (known.length) render();
+          const said = !known.length ? "Imported file: none of this page's fields (data, ref, model, tau, ci, dir, scale, title) were found; nothing was changed."
+            : unknown.length ? "Imported file: the value for " + unknown.join(", ") + " is not an option on this page; unsupported values were ignored." : "";
+          if (said) { const note = document.createElement("p"); note.textContent = said; warnEl.appendChild(note); warnEl.classList.add("is-visible"); }
+        } }
         catch(e) { alert("Could not parse JSON: "+e.message); }
       };
       r.readAsText(file);
@@ -781,6 +839,11 @@
       document.getElementById("f-model").value = "fe";
       document.getElementById("f-tau").value = "DL";
       document.getElementById("f-title").value = "";
+      // Every option back to its default, and no treatment of the cleared network left on offer as the reference.
+      document.getElementById("f-ci").value = "classic";
+      document.getElementById("f-dir").value = "desirable";
+      document.getElementById("f-scale").value = "log";
+      document.getElementById("f-ref").innerHTML = "";
       _pendingRef = null;
       render();
     }
@@ -795,10 +858,11 @@
         document.getElementById("f-title").value = key + ": " + ex.title;
         document.getElementById("f-scale").value = ex.measure === "MD" ? "log" : "exp";
         document.getElementById("f-model").value = "re";
-        if (ex.better) document.getElementById("f-dir").value = ex.better === "larger" ? "undesirable" : "desirable";
         const trs = uniqueTreatments(parseContrasts(ex.data).rows);
         _pendingRef = trs.find((t) => /^plac/i.test(t)) || null;
       }
+      // Every example, including generic, supplies its own direction of benefit.
+      document.getElementById("f-dir").value = ex && ex.better === "larger" ? "undesirable" : "desirable";
       render();
     }
 
@@ -961,5 +1025,10 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
+<link rel="stylesheet" href="displays-panel.css">
+<script src="displays-panel.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="netheat-panel.js"></script>
+<script src="netmetabin-panel.js"></script>
 </body>
 </html>

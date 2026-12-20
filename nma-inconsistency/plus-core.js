@@ -202,7 +202,7 @@
     out.push('The comparison of fixed-effect and random-effects results below is a sensitivity analysis: prespecify the primary model rather than choosing it from these results.');
     out.push(b.multiArm
       ? `Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). ${b.multiArm.multiArm} multi-arm ${b.multiArm.multiArm === 1 ? 'study was' : 'studies were'} analysed with the within-study covariance implied by their contrasts, as netmeta does. With multi-arm studies a back-calculated "indirect" estimate can draw on the same multi-arm study as the direct estimate, so direct and indirect evidence are not fully separated.`
-      : 'Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). Only independent two-arm studies are supported; multi-arm studies would need their within-study correlation, and excluding them changes the network.');
+      : 'Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). Every study here was entered as an independent two-arm study; a multi-arm study must be entered under one study ID with all its pairwise contrasts, otherwise its correlated contrasts are counted as separate studies.');
     return out;
   }
 
