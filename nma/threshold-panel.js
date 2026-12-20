@@ -1,11 +1,11 @@
 /* threshold-panel.js: the "Threshold analysis" panel of the nma page. Engine: threshold.js (AlmNmaThresh).
- * The panel mounts itself as the last section of <main> and keeps its own data box. */
+ * The panel mounts itself right after <main> and keeps its own data box. */
 (function () {
   "use strict";
   if (typeof document === "undefined" || !document.querySelector) return;
   function mount() {
     var T = window.AlmNmaThresh, main = document.querySelector("main");
-    if (!T || !main || typeof main.appendChild !== "function" || document.getElementById("alm-nmathresh")) return;
+    if (!T || !main || !main.parentNode || document.getElementById("alm-nmathresh")) return;
 
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function fmt(x, d) {
@@ -53,7 +53,11 @@
         '<details><summary>R code (nmathresh) for this analysis</summary><pre id="thr-rcode" tabindex="0" style="overflow-x:auto;white-space:pre"></pre></details>' +
       "</div>" +
       '<p class="hint">Checked against nmathresh and netmeta in R: see <code>validate/README-threshold.md</code>.</p>';
-    main.appendChild(sec);
+    // After <main>, not inside it: the page's own results panel is sticky in <main> and slides over a full-width row
+    // placed below it (it covered the rare-events panel's buttons in the phone-width test). Outside the grid the
+    // panel is an ordinary block with the same side margins.
+    sec.style.margin = "0 clamp(1rem, 3vw, 3rem) 1.5rem";
+    main.parentNode.insertBefore(sec, main.nextSibling);
 
     function $(id) { return document.getElementById(id); }
     var last = null;

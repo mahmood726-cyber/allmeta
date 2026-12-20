@@ -163,7 +163,7 @@ test('the page keeps its own analysis', async ({ page }) => {
   await page.click('#thr-run');
   await page.fill('#thr-tau2', '0.02');
   expect(await page.locator('main > section').first().innerHTML()).toBe(before);
-  expect(await page.evaluate(() => document.getElementById('alm-nmathresh').parentElement.tagName)).toBe('MAIN');
+  expect(await page.evaluate(() => document.querySelector('main').nextElementSibling === document.getElementById('alm-nmathresh'))).toBe(true);
   expect(await page.locator('#alm-nmathresh').count()).toBe(1);
   expect(errors).toEqual([]);
 });
@@ -172,6 +172,9 @@ test('phone width: the panel does not make the page wider than it already is', a
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page);
   const base = await page.evaluate(() => { const s = document.getElementById('alm-nmathresh'); s.style.display = 'none'; const w = document.documentElement.scrollWidth; s.style.display = ''; return w; });
+  // nothing of the page's own sticky results panel may lie over this panel's controls
+  await page.locator('#thr-run').scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => { const b = document.getElementById('thr-run'), r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === b || b.contains(t)); })).toBe(true);
   await page.click('#thr-run');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(Math.max(390, base));
 });
