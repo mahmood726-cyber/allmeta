@@ -97,7 +97,7 @@
 
     function run() {
       notice("");
-      var parsed = T.parse($("thr-data").value);
+      var parsed = T.parse($("thr-data").value, { direction: "t2-t1" });
       if (parsed.error) { clearOut(""); notice(esc(parsed.error)); return; }
       var rej = parsed.rejected.length ? "<strong>" + parsed.rejected.length + " line" + (parsed.rejected.length === 1 ? "" : "s") + " left out:</strong> " +
         parsed.rejected.slice(0, 5).map(function (r) { return "line " + r.line + " (" + esc(r.reason) + ")"; }).join("; ") + (parsed.rejected.length > 5 ? "; …" : "") : "";

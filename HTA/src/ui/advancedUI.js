@@ -2880,13 +2880,9 @@ class AdvancedFeaturesUI {
             this.app.showToast(message, 'warning');
         };
         const text = String(document.getElementById('threshold-data-input')?.value || '');
-        const parsed = core.parse(text);
-        if (parsed.error) {
-            refuse(parsed.error);
-            return;
-        }
-        if (parsed.rows.length === 0) {
-            refuse('Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".');
+        const parsed = core.parse(text, { direction: "t1-t2" });
+        if (parsed.error || parsed.rows.length === 0) {
+            refuse((parsed.error ? parsed.error + ' ' : '') + 'Enter one row per study comparison: study,treat1,treat2,TE,seTE. For treatment-level estimates (treatment,effect,se) choose "distance to the best treatment (simplified)".');
             return;
         }
         if (parsed.rejected.length > 0) {

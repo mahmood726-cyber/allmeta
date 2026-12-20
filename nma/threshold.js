@@ -296,7 +296,10 @@
                   te: "te", effect: "te", yi: "te", sete: "se", se: "se", sei: "se",
                   studyid: "study", id: "study", arm1: "t1", arm2: "t2", est: "te", estimate: "te", meandiff: "te", standarderror: "se" };
   function alias(name) { var k = String(name).toLowerCase().replace(/[^a-z0-9]/g, ""); return Object.prototype.hasOwnProperty.call(ALIASES, k) ? ALIASES[k] : undefined; }
-  function parse(text) {
+  function parse(text, opts) {
+    // opts.direction: "t2-t1" (default, this page's box above: treatment 2 minus treatment 1) or "t1-t2" (the HTA page: treatment 1 minus
+    // treatment 2, the convention of this file)
+    var t1MinusT2 = !!(opts && opts.direction === "t1-t2");
     var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [], netmetaOrder = false, headed = false;
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
@@ -333,11 +336,12 @@
       if (bad) { rejected.push({ line: li + 1, text: raw, reason: bad }); continue; }
       // te inside this file is treatment 1 minus treatment 2 (netmeta's convention): the page's own direction (the estimate is
       // treatment 2 minus treatment 1, used for rows without a heading and for the page's own heading) is reversed here
-      if (!netmetaOrder) r.te = -r.te;
+      if (!netmetaOrder && !t1MinusT2) r.te = -r.te;
       rows.push(r);
     }
     var notes = [];
-    if (rows.length) notes.push(netmetaOrder
+    if (rows.length && t1MinusT2) notes.push("Each estimate is read as treatment 1 minus treatment 2.");
+    else if (rows.length) notes.push(netmetaOrder
       ? "Read as netmeta pairwise() output: TE is treat1 minus treat2, the opposite of the box above, which is treatment 2 minus treatment 1; the comparisons are the same."
       : "Each estimate is read as treatment 2 minus treatment 1, as in the box above (netmeta's own heading treat1, treat2, TE is read as treat1 minus treat2).");
     return { rows: rows, rejected: rejected, error: null, notes: notes, netmetaOrder: netmetaOrder };
