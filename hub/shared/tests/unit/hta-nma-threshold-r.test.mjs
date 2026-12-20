@@ -55,7 +55,8 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     r.thresholds.forEach((t, i) => {
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
-      assert.ok(Math.abs(t.se - c.sd[i]) <= 1e-12 * c.sd[i], id + ' se');
+      // nma_thresh's sd is the square root of the likelihood variance, which has tau2 added; the study's own standard error (what the page shows, and the 95% interval from it) does not
+      assert.ok(Math.abs(t.se * t.se + c.tau2 - c.sd[i] * c.sd[i]) <= 1e-10 * c.sd[i] * c.sd[i], id + ' se (study variance + tau2 = nma_thresh variance)');
       for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
         const rv = val(rv0);
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
