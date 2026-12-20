@@ -131,3 +131,17 @@ test('panel controls are not saved by autosave and have accessible names', async
   const w = await page.evaluate(() => [document.getElementById('alm-emp').getBoundingClientRect().right, document.querySelector('main section.panel').getBoundingClientRect().right]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
+
+test('the result and the R code follow the chosen level; Load from bus clears an old result', async ({ page }) => {
+  await page.selectOption('#emp-level', '0.9');
+  await page.click('#emp-run');
+  await expect(page.locator('#emp-table')).toBeVisible();
+  const r = await page.locator('#emp-r').textContent();
+  expect(r).toContain('c(0.05, 0.95)');
+  expect(r).not.toContain('c(0.025, 0.975)');
+  await page.evaluate(() => { window.MaStudies.write([{ label: 'A', est: 0.5, se: 0.1 }, { label: 'B', est: 0.3, se: 0.2 }, { label: 'C', est: 0.4, se: 0.15 }]); });
+  await page.click('#btn-bus-load');
+  await expect(page.locator('#emp-table')).toHaveCount(0);
+  await expect(page.locator('#emp-status')).toContainText('Not calculated');
+  await expect(page.locator('#emp-csv')).toBeDisabled();
+});

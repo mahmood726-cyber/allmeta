@@ -149,3 +149,15 @@ test('bayesmeta with the Rhodes priors and rel.tol.integrate = 1e-6: the fits th
   assert.equal(ok, 38); assert.deepEqual(errs, { 'the integral is probably divergent': 11, 'reached elapsed time limit': 3 }); assert.equal(two, 6);
   assert.ok(w.tau < 3e-5, 'tau ' + w.tau); assert.ok(w.mu < 2e-3, 'mu ' + w.mu); assert.ok(w.theta < 5e-3, 'theta ' + w.theta); assert.ok(w.sd > 2e-2 && w.sd < 5e-2, 'sd ' + w.sd);
 });
+
+// ---- round 15: the R code follows the chosen interval level ----
+test('R code asks for the chosen probability level, not always 95%', () => {
+  const rows = [{ yi: 0.1, vi: 0.01 }, { yi: 0.2, vi: 0.02 }], p = E.turner();
+  const r90 = E.rCode(rows, p, 0.9), r99 = E.rCode(rows, p, 0.99), r95 = E.rCode(rows, p);
+  assert.match(r90, /mu\.p = c\(0\.05, 0\.95\)/); assert.match(r90, /tau\.p = c\(0\.05, 0\.5, 0\.95\)/);
+  assert.match(r90, /post\.interval\(mu\.level = 0\.9, tau\.level = 0\.9, method = "shortest"\)/);
+  assert.match(r99, /mu\.p = c\(0\.005, 0\.995\)/); assert.match(r99, /tau\.p = c\(0\.005, 0\.5, 0\.995\)/);
+  assert.match(r99, /post\.interval\(mu\.level = 0\.99, tau\.level = 0\.99, method = "shortest"\)/);
+  assert.match(r95, /mu\.p = c\(0\.025, 0\.975\)/);
+  assert.doesNotMatch(r90, /0\.025|0\.975/);
+});
