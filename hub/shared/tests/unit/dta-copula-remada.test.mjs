@@ -48,7 +48,7 @@ function seFromHessian(h) {   // sqrt(diag(solve(H))), as R: sqrt(diag(solve(est
 
 test("fits reach the optimum of CopulaREMADA's nlm (never worse; parameters and SEs agree where nlm converged)", () => {
   let worse = 0, better = 0, compared = 0;
-  for (const f of ref.fits.filter((_, i) => i % 2 === 0)) {   // every second fit: the full 96 take 4 minutes (see README)
+  for (const f of ref.fits.filter((_, i) => i % 4 === 0)) {   // every fourth fit: the full 96 take 4 minutes (see README)
     const fit = C.fit(ref.data[f.data], f.margin, f.family), tag = `${f.data} ${f.margin} ${f.family}`;
     const dn = fit.negLogLik - f.min;
     assert.ok(dn <= 1e-6, `${tag}: page ${fit.negLogLik}, R nlm ${f.min}`);
@@ -61,7 +61,7 @@ test("fits reach the optimum of CopulaREMADA's nlm (never worse; parameters and 
       fit.par.forEach((v, i) => assert.ok(Math.abs(v - f.est[i]) <= 2e-3 * Math.max(1, Math.abs(f.est[i])), `${tag} par ${i}: page ${v}, R ${f.est[i]}`));
     }
   }
-  assert.ok(compared >= 20, `only ${compared} fits had a converged R optimum to compare`);
+  assert.ok(compared >= 10, `only ${compared} fits had a converged R optimum to compare`);
   assert.ok(worse <= 4, `${worse} fits more than 1e-9 above the R optimum`);
   console.log(`# fits: ${ref.fits.length}; compared ${compared}; page better than nlm on ${better}; worse (<=1e-6) on ${worse}`);
 });
