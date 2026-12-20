@@ -82,7 +82,7 @@ test('bad input is refused with a reason; notes explain I2 = 0 and Q below its d
   const low = H.convert({ Q: 3, k: 10 }); assert.equal(low.H, 1); assert.equal(low.I2, 0); assert.match(low.notes.join(' '), /below its degrees of freedom/);
   assert.match(low.notes.join(' '), /τ² cannot be recovered/);
   assert.match(H.rCall({ Q: 152.233, k: 13 }), /higgins\(Q = 152\.233, k = 13\)/);
-  assert.match(H.rCall({ I2: 0.5, k: 13, level: 0.9 }), /higgins\(Q = 12\.0603015075376\d*, k = 13, conflevel = 90\)[\s\S]*read an I2 of 1 or less as a proportion/);
+  assert.match(H.rCall({ I2: 0.5, k: 13, level: 0.9 }), /higgins\(Q = 12\.0603015075376\d*, k = 13, conflevel = 90\)[\s\S]*reads an I2 of 1 or less as a proportion/);
   assert.match(H.rCall({ p: 0.001, k: 7, level: 0.99 }), /higgins\(pval = 0\.001, k = 7, conflevel = 99\)/);
 });
 

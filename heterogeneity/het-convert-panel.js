@@ -130,7 +130,7 @@
     var lev = o.level === undefined ? 0.95 : o.level, cl = Math.abs(lev - 0.95) < 1e-12 ? "" : ", conflevel = " + Number((lev * 100).toPrecision(12));
     var small = o.I2 !== undefined && o.I2 !== null && o.I2 !== "" && o.I2 <= 1 && o.I2 >= 0 && o.I2 < 100;   // higgins() would read this as a proportion
     var a = o.Q !== undefined && o.Q !== null && o.Q !== "" ? "Q = " + r17(o.Q) : small ? "Q = " + r17((o.k - 1) / (1 - o.I2 / 100)) : o.I2 !== undefined && o.I2 !== null && o.I2 !== "" ? "I2 = " + r17(o.I2) : "pval = " + r17(o.p);
-    var note = small ? "   # the I2 of " + r17(o.I2) + "% is entered as the Q it implies, Q = (k - 1) / (1 - I2), because higgins() would read an I2 of 1 or less as a proportion" : "";
+    var note = small ? "   # the I2 of " + r17(o.I2) + "% is entered as the Q it implies, Q = (k - 1) / (1 - I2), because higgins() reads an I2 of 1 or less as a proportion" : "";
     return "library(heterometa)\nres <- higgins(" + a + ", k = " + o.k + cl + ")   # conflevel is in percent; a value of 1 or less is read as alpha" + "\nprint(res, type = \"both\")" + (note ? "\n" + note.trim() : "");
   }
   var api = { convert: convert, rCall: rCall, _pchisqUpper: pchisqUpper, _qchisqUpper: qchisqUpper, _qnorm: qnorm };
