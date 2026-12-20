@@ -216,3 +216,18 @@ test("examples come from the reference sets", () => {
   }
   assert.deepEqual(Object.keys(U.EXAMPLES), ["bcg", "dorn2007", "molloy2014"]);
 });
+
+test("a heading with an extra column is read by name, never by position", () => {
+  const p = U.parse("study,yi,vi,year\nA,0.5,0.04,2001\nB,0.3,0.09,2005");
+  assert.equal(p.error, null);
+  assert.equal(p.rows.length, 2);
+  assert.ok(Math.abs(p.rows[0].vi - 0.04) < 1e-15, "vi stays 0.04, not 0.0016");
+  assert.equal(p.rows[0].ni, null, "year is not the sample size");
+  assert.equal(p.rows[0].weight, null);
+});
+
+test("a heading the page cannot read is refused, not read by position", () => {
+  const p = U.parse("studlab,effect_size,variance_x\nA,0.5,0.04");
+  assert.ok(p.error && /heading/i.test(p.error), String(p.error));
+  assert.equal(p.rows.length, 0);
+});
