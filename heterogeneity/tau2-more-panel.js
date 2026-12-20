@@ -346,7 +346,7 @@
       table.append(tb); wrap.append(table);
       var det = el("details"), pre = el("pre", rScript(res), { id: "t2m-rcall" });
       det.append(el("summary", "R call"), pre);
-      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001); the limit of both iterations is the Paule-Mandel solution, shown beside it. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match).", { "class": "hint", id: "t2m-hint" });
+      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001); the limit of both iterations is the Paule-Mandel solution, shown beside it. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match). For example, on the sim14 data (120 equal-weight studies) metafor's default tolerance gives GENQM τ² 0.0180244 and this page 0.018037, so a plain-R comparison differs slightly.", { "class": "hint", id: "t2m-hint" });
       out.replaceChildren(wrap, hint, det);
       csvBtn.disabled = false;
     }
