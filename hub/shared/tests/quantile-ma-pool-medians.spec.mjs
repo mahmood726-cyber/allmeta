@@ -108,14 +108,32 @@ test('narrow screen: the panel does not widen the page', async ({ page }) => {
   const limit = Math.max(390, await page.evaluate(() => document.documentElement.scrollWidth));
   await page.unroute('**/quantile-ma/pool-medians.js');
   await page.goto('/quantile-ma/index.html'); await page.waitForSelector('#pm-run');
-  const beyond = () => page.evaluate((lim) => [...document.querySelectorAll('#alm-poolmed, #alm-poolmed *')]
-    .filter((e) => !(e.closest('svg') && e.tagName.toLowerCase() !== 'svg'))
-    .map((e) => [e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''), Math.round(e.getBoundingClientRect().right)])
-    .filter(([, right]) => right > lim + 1).map(([name, right]) => name + ' ends at ' + right), limit);
+  // Everything on the page that reaches past the limit: elements anywhere (the panel can widen a part of the page
+  // outside it) and the lines of text of the panel (text can run past a box without the box growing).
+  const beyond = () => page.evaluate((lim) => {
+    const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '');
+    const out = [...document.querySelectorAll('body, body *')]
+      .filter((e) => !(e.closest('svg') && e.tagName.toLowerCase() !== 'svg') && e.getClientRects().length > 0)
+      .map((e) => [name(e), Math.round(e.getBoundingClientRect().right)])
+      .filter(([, right]) => right > lim + 1).map(([n, right]) => n + ' ends at ' + right);
+    const walker = document.createTreeWalker(document.querySelector('#alm-poolmed') || document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (!t.nodeValue.trim() || (t.parentElement.closest('svg'))) continue;
+      const r = document.createRange(); r.selectNodeContents(t);
+      const right = Math.round(Math.max(0, ...[...r.getClientRects()].map((q) => q.right)));
+      if (right > lim + 1) out.push('text "' + t.nodeValue.trim().slice(0, 40) + '" in ' + name(t.parentElement) + ' ends at ' + right);
+    }
+    return out;
+  }, limit);
+  // names the boxes whose content runs past their own width without scrolling (what makes the page scrollable)
+  const spill = () => page.evaluate(() => [...document.querySelectorAll('html, body, body *')]
+    .filter((e) => e.scrollWidth > e.clientWidth + 1 && !/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowX) && e.getClientRects().length > 0)
+    .slice(0, 8).map((e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' content ' + e.scrollWidth + ' in box ' + e.clientWidth));
+  const pageWidth = async (label) => expect(await page.evaluate(() => document.documentElement.scrollWidth), label + '; boxes whose content spills: ' + JSON.stringify(await spill())).toBeLessThanOrEqual(limit);
   expect(await beyond(), 'parts of the panel beyond ' + limit + ' px before a run').toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(limit);
+  await pageWidth('before a run');
   for (const m of ['mm', 'cd', 'wald']) { await page.locator('#pm-method').selectOption(m); await page.getByRole('button', { name: 'Load the example for this method' }).click(); await run(page).click(); await expect(page.locator('#pm-out')).toBeVisible();
     expect(await beyond(), 'parts of the panel beyond ' + limit + ' px, method ' + m).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(limit); }
+    await pageWidth('method ' + m); }
   // (the page's own analysis already makes the page 459 px wide at this width on main; not changed here)
 });
