@@ -263,7 +263,7 @@
     if (!root || root.dataset.ready) return;
     root.dataset.ready = '1';
     root.insertAdjacentHTML('beforeend', '<h2 id="r22-title">Recover the 2×2 table from a reported result</h2>'
-      + '<p class="hint" id="r22-hint">Optional, separate from the converter above. When a paper gives a result but not the four counts, they can often be worked back. Two routes from R: known margins with one statistic (metafor <code>conv.2x2</code>), or an estimate with its 95% interval and the group sizes (<code>estimraw</code>, Di Pietrantonj 2006). Reported values are rounded, so the page also lists every whole-number table that fits what was reported.</p>'
+      + '<p class="hint" id="r22-hint">Optional, separate from the converter above. When a paper gives a result but not the four counts, they can often be worked back. Two routes from R: known margins with one statistic (metafor <code>conv.2x2</code>), or an estimate with its 95% interval and the group sizes (<code>estimraw</code>, Di Pietrantonj 2006). Reported values are rounded, so the page also lists every whole-number table that fits what was reported (a table whose phi is exactly 0.05 is listed for both 0.0 and 0.1: a value exactly halfway counts as printing as either neighbour, because software rounds such ties differently).</p>'
       + '<fieldset id="r22-f1"><legend>1. Known margins and one statistic</legend><div class="grid-2">'
       + '<label for="r22-n"><span class="lbl">Total sample size</span><input id="r22-n" type="text" inputmode="numeric" autocomplete="off" value="240"></label>'
       + '<label for="r22-n1"><span class="lbl">Row total: group 1 (a + b)</span><input id="r22-n1" type="text" inputmode="numeric" autocomplete="off" value="122"></label>'
@@ -297,7 +297,11 @@
       + '<tr><th scope="row">Total</th><td>' + (t.a + t.c) + '</td><td>' + (t.b + t.d) + '</td><td>' + (t.a + t.b + t.c + t.d) + '</td></tr></tbody></table>';
     function clear1(msg, bad) { last.one = null; el('r22-out1').innerHTML = ''; el('r22-status1').textContent = msg || 'Not calculated.'; el('r22-status1').classList.toggle('r22-refused', !!bad); syncCsv(); }
     function clear2(msg, bad) { last.two = null; el('r22-out2').innerHTML = ''; el('r22-status2').textContent = msg || 'Not calculated.'; el('r22-status2').classList.toggle('r22-refused', !!bad); syncCsv(); }
-    function syncCsv() { el('r22-csv').disabled = !(last.one || last.two); if (!last.one && !last.two) el('r22-r').textContent = ''; }
+    function syncCsv() {
+      el('r22-csv').disabled = !(last.one || last.two);
+      // the R code belongs to the results still shown: rebuild it from them, so a route that was cleared leaves no code behind
+      el('r22-r').textContent = (last.one ? rScript1(last.one.o, last.one.res) : '') + (last.two ? rScript2(last.two.res) : '');
+    }
     function run1() {
       try {
         const vt = read('r22-value', 'The statistic');
