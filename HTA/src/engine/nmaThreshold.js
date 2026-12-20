@@ -277,7 +277,7 @@
       trtRank: opts.trtRank, trtCode: f.treatments, trtSub: opts.trtSub, mcid: opts.mcid, mcidType: opts.mcidType
     });
     var pts = f.points.map(function (p, q) {
-      var t = th.thresholds[q], sd = Math.sqrt(f.lhood[q][q]);
+      var t = th.thresholds[q], sd = Math.sqrt(p.v);   // the study's own standard error: the random-effects variance tau2 is not part of it
       var ciLo = p.y - Z975 * sd, ciHi = p.y + Z975 * sd;
       // share of the 95% interval that lies inside the invariant interval (below 1: the result could change within sampling error)
       var cov = Math.min(t.lo / (ciLo - p.y), t.hi / (ciHi - p.y));
@@ -303,9 +303,10 @@
       var f = t.split(sep).map(function (s) { return s.trim(); });
       if (!cols) {
         var nm = f.map(function (s) { return ALIASES[s.toLowerCase().replace(/[^a-z0-9]/g, "")]; });
-        if (nm.filter(Boolean).length === f.length && f.length >= 5) {
+        if (f.every(function (s) { return isNaN(num(s)); })) {
+          // a heading: read by name, skipping a column the page has no use for (TE2, year, ...); never by position
           var seen = {};
-          for (var c = 0; c < nm.length; c++) { if (seen[nm[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + nm[c] + "' twice." }; seen[nm[c]] = 1; }
+          for (var c = 0; c < nm.length; c++) { if (!nm[c]) continue; if (seen[nm[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + nm[c] + "' twice." }; seen[nm[c]] = 1; }
           if (!(seen.study && seen.t1 && seen.t2 && seen.te && seen.se)) return { rows: [], rejected: [], error: "The heading line needs study, treat1, treat2, TE and seTE." };
           cols = nm; continue;
         }
@@ -315,6 +316,7 @@
       if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length }); continue; }
       var r = {}, bad = null;
       for (var j = 0; j < cols.length; j++) {
+        if (!cols[j]) continue;
         if (cols[j] === "te" || cols[j] === "se") { var x = num(f[j]); if (isNaN(x)) { bad = "'" + f[j] + "' is not a number"; break; } r[cols[j]] = x; }
         else { if (!f[j]) { bad = "empty " + (cols[j] === "study" ? "study" : "treatment") + " name"; break; } r[cols[j]] = f[j]; }
       }

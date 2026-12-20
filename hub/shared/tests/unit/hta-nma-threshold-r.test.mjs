@@ -55,7 +55,10 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     r.thresholds.forEach((t, i) => {
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
-      assert.ok(Math.abs(t.se - c.sd[i]) <= 1e-12 * c.sd[i], id + ' se');
+      // R's sd is the square root of the study's variance plus tau2 (the likelihood used for the thresholds); the page shows the
+      // study's own standard error, so what R printed is compared after taking tau2 out again
+      const own = Math.sqrt(Math.max(0, c.sd[i] * c.sd[i] - c.tau2));
+      assert.ok(Math.abs(t.se - own) <= 1e-9 * Math.max(own, 1e-12), id + ' se');
       for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
         const rv = val(rv0);
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
