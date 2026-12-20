@@ -21,7 +21,9 @@
  *   - for the other structures G itself need not be positive definite (CS and HCS with a strongly
  *     negative correlation), only the marginal covariance V + ZGZ' must be;
  *   - DIAG, HCS, HAR, UN: the variance of a level seen in one outer level only is fixed at 0;
- *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0.
+ *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0. With
+ *     any such correlation fixed metafor drops the Cholesky form. HCS/HAR/UN: a correlation is also fixed
+ *     at 0 when fewer than two levels (HCS/HAR: no two levels together) have a variance to estimate.
  *
  * Checked against metafor 4.8-0 and an independent exact optimum in crossed-ma/validate/.
  * Browser: window.AlmStructMa (needs shared/crossed-ma.js). Node: module.exports.
@@ -317,8 +319,13 @@
       var has = new Array(m).fill(false); b.rows.forEach(function (r) { has[innerIdx[r]] = true; });
       for (i = 0; i < m; i++) if (has[i]) { sLevel[i]++; for (j = 0; j < m; j++) if (has[j] && j !== i) pairs[i][j]++; }
     });
-    var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
-    if (n - p < S.q) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + S.q + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
+    // metafor leaves the Cholesky parametrisation as soon as one correlation is fixed: an unstructured G is
+    // positive semi-definite on the active levels only when every pair of them occurs together somewhere
+    var allPairs = true;
+    for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (sLevel[i] >= 2 && sLevel[j] >= 2 && pairs[i][j] === 0) allPairs = false;
+    var S = struct === "UN" && m >= 3 && allPairs ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
+    var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs }).forEach(function (v) { if (v != null) nfix++; });
+    if (n - p < S.q - nfix) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + (S.q - nfix) + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
   }
@@ -331,7 +338,12 @@
     var fx = [], S = P.S, a, b;
     if (S.chol) return fx;
     if (S.struct === "DIAG" || HETERO[S.struct]) for (a = 0; a < P.m; a++) if (P.sLevel[a] === 1) fx[a] = 0;
-    if (S.struct === "UN") for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) if (P.pairs[a][b] === 0) fx[S.pairIndex[a][b]] = 0;
+    // metafor counts a correlation as free only when two levels with a variance to estimate (seen in two outer
+    // levels or more) exist; a correlation between levels that never occur together is fixed at 0 as well
+    var free = 0, together = false;
+    for (a = 0; a < P.m; a++) { if (P.sLevel[a] >= 2) free++; for (b = a + 1; b < P.m; b++) if (P.sLevel[a] >= 2 && P.sLevel[b] >= 2 && P.pairs[a][b] > 0) together = true; }
+    if (S.struct === "UN") for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) if (P.pairs[a][b] === 0 || free < 2) fx[S.pairIndex[a][b]] = 0;
+    if (S.struct === "HCS" || S.struct === "HAR") { if (!together) fx[S.nt] = 0; }
     return fx;
   }
   function starts(P, scale0) {
@@ -348,7 +360,14 @@
       return S.fromG(Gm);
     });
     var all = S.struct === "CAR" ? list([0.5, 0.9, 0.1], 1).concat(list([0.5, 0.9], 4)) : S.nr ? list([0.5, 0, -0.3, 0.9], 1).concat(list([0.5, 0.9], 4)) : list([0], 1).concat(list([0], 4));
-    return all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
+    var out = all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
+    // unstructured G without the Cholesky form (a correlation is fixed): the likelihood can have several maxima
+    // when the correlations differ in sign, so add starts with a different correlation for every pair
+    if (S.struct === "UN" && S.nr > 1) {
+      var seed = 12345, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+      for (var r = 0; r < 16; r++) { var th2 = []; for (i = 0; i < S.nt; i++) th2.push(Math.sqrt(t2 * (r % 2 ? 1 : 4))); for (i = 0; i < S.nr; i++) th2.push(1.8 * rnd() - 0.9); out.push(th2); }
+    }
+    return out;
   }
 
   function optimise(P, model, fixedIn, startList) {
@@ -434,6 +453,7 @@
     }
     var rhoNote = function (val, ia, ib, k) {
       if (ia != null && P.pairs[ia][ib] === 0) return "not estimable: no " + outerName + " has both levels; shown as 0";
+      if (ia == null && k != null && opt.fixed[k] != null) return "fixed at 0: fewer than two levels have a variance to estimate (as in metafor)";
       if (!anyTau) return "not identified (all variances are 0)";
       if (ia != null && (d.tau2[ia] <= 0 || d.tau2[ib] <= 0)) return "not identified (a variance is 0)";
       if (S.chol) return Math.abs(val) >= 1 - 1e-9 ? "boundary (the likelihood still rises at " + (val > 0 ? "1" : "-1") + ")" : "";
