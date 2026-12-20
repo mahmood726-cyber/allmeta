@@ -164,3 +164,12 @@ test('CSV and R code carry the analysis', () => {
   const code = R.rCode(rw, o); assert.match(code, /metarep\(m, u = 7, t = 0\.05, alternative = 'greater', report\.u\.max = TRUE, confidence = 0\.95\)/); assert.match(code, /TE <- c\(0\.25, 0\.18,/);
   assert.match(R.rCode(rw, { u: 2, common: true }), /common\.effect = TRUE/);
 });
+
+test('fewer than u studies at or below t: r is 1 and the studies listed are the n - u + 1 least favourable, not all n', () => {
+  // 10 studies, only 2 with a one-sided p at or below 0.05 in the "greater" direction
+  const rows = [3, 2.5, 1, 0.5, 0.2, 0, -0.3, -1, -2, -3].map((z) => ({ te: z, se: 1 }));
+  const res = R.rValue(rows, 3, 'greater', 0.05);
+  assert.equal(res.r, 1); assert.equal(res.belowThreshold, 2);
+  assert.equal(res.used.length, rows.length - 3 + 1);
+  assert.deepEqual(res.used, [2, 3, 4, 5, 6, 7, 8, 9].sort((a, b) => a - b));
+});
