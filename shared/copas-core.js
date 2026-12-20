@@ -2302,7 +2302,7 @@
     // central differences (ndeps = 1e-3, clipped at the bounds); optimLBFGSB
     // with gr = null is that code.
     var rhoLim = left ? [0, rhoBound] : [-rhoBound, 0];
-    var loglik2 = [], par2 = [], conv2 = [], junk3 = null;
+    var loglik2 = [], par2 = [], conv2 = [], junk3 = null, startsBetter = 0;
     for (i = 0; i < ng; i++) {
       var gg = [g0s[i], g1s[i]], f3 = null;
       var fnb = (function (gq) {
@@ -2313,6 +2313,23 @@
                          [-Infinity, rhoLim[0], 0, -Infinity],
                          [Infinity, rhoLim[1], Infinity, Infinity]);
       } catch (e3) { tryFailures.rsb++; }
+      // Second start: the stage-4 maximum with beta = 0 (the nested model). metasens makes a single
+      // start from the random-effects estimate, and L-BFGS-B with numerical gradients can stop at a
+      // local point there that depends on 1e-12 rounding of the input (it did on the 8-study HTA unit
+      // data: some tries gave an adjusted estimate, metasens gives none). Keeping the better of the
+      // two fits is never worse than metasens' likelihood. Where metasens stops short the residual
+      // selection-bias p-value is therefore smaller than metasens reports; the estimates are unchanged.
+      // Start 2 sits at junk1 (stage 4's fit at this point), which stays inside the bounds.
+      var f3b = null;
+      {
+        var j1 = par1[i];
+        try {
+          f3b = optimLBFGSB(fnb, null, [j1[0], j1[1], j1[2], 0],
+                            [-Infinity, rhoLim[0], 0, -Infinity],
+                            [Infinity, rhoLim[1], Infinity, Infinity]);
+        } catch (e3b) { f3b = null; }
+        if (f3b && (!f3 || f3b.value < f3.value)) { f3 = f3b; startsBetter++; }
+      }
       if (f3) junk3 = f3;
       if (!junk3)
         return { refused: "optim-error", stage: "residual-selection-bias", k: k, dropped: dropped };
@@ -2356,6 +2373,7 @@
       // a renderer must label it so. See `collapsed`.
       warning: collapsed ? "orthogonal-line.empty" : null,
       optim_try_failures: tryFailures,
+      rsb_second_start_better: startsBetter,
       convergence_slope: conv1, convergence_rsb: conv2,
       n_contour_lines: cl.length,
       k: k, dropped: dropped, TE: TE, seTE: seTE,
