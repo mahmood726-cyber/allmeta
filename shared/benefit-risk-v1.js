@@ -3,7 +3,11 @@
  *
  * Integrated idea from the glp1-obesity-mbnma workbook's benefit-risk arm,
  * implemented as fixed-weight MCDA with independent normal measurements:
- *   1. Partial value functions map each criterion (benefit or harm) onto [0,1].
+ *   1. Partial value functions map each criterion (benefit or harm) onto [0,1] at the
+ *      entered means. With no endpoints entered, the scale runs from the lowest lower 95%
+ *      limit to the highest upper 95% limit (mean -/+ 1.96 SE) over the treatments, as in
+ *      JSMAA/ADDIS; it only sets the scale, so a rare simulated draw may fall outside [0,1].
+ *      Endpoints the user enters do bound the draws.
  *   2. Deterministic MCDA: total value = Σ weight_c · value_c(performance).
  *   3. SMAA: propagate each treatment×criterion uncertainty (mean,SE) by Monte
  *      Carlo → rank-acceptability (P(best), full rank distribution).
@@ -44,14 +48,24 @@
     return clamp01((x - worst) / (best - worst));
   }
 
-  // Resolve each criterion's (worst,best) endpoints: explicit if given, else
-  // from the treatments' means oriented by type ('benefit' higher better).
+  function _entered(c) { return isFinite(c.worst) && isFinite(c.best); }
+
+  // Resolve each criterion's (worst,best) endpoints: explicit if given, else the span of the
+  // treatments' 95% intervals (mean -/+ Z95*SE; just the mean where no SE is given), oriented by
+  // type ('benefit' higher better). A scale from the means alone is as narrow as the gap between
+  // the means, so one SE on a criterion with nearly equal means could outweigh every other criterion.
+  var Z95 = 1.959963984540054;   // qnorm(0.975)
   function _ranges(criteria, treatments) {
     return criteria.map(function (c) {
       var w = c.worst, b = c.best;
-      if (!(isFinite(w) && isFinite(b))) {
-        var vals = treatments.map(function (t) { return (t.perf[c.id] || {}).mean; }).filter(isFinite);
-        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      if (!_entered(c)) {
+        var lo = Infinity, hi = -Infinity;
+        treatments.forEach(function (t) {
+          var p = t.perf[c.id] || {};
+          if (!isFinite(p.mean)) return;
+          var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0;
+          lo = Math.min(lo, p.mean - h); hi = Math.max(hi, p.mean + h);
+        });
         if (lo === hi) { lo -= 0.5; hi += 0.5; }
         if (c.type === "harm") { w = hi; b = lo; } else { w = lo; b = hi; }
       }
@@ -64,12 +78,19 @@
     return criteria.map(function (c) { return Math.max(0, c.weight || 0) / s; });
   }
 
+  // One simulated draw. Cutting draws off at the ends of the default scale would turn
+  // every draw beyond them into a tie and bias the mean value, so only user-entered endpoints bound them.
+  function drawValue(x, range, entered) {
+    if (entered || range.best === range.worst) return partialValue(x, range.worst, range.best);
+    return (x - range.worst) / (range.best - range.worst);
+  }
+
   function totalValue(treatment, criteria, ranges, weights, samplePerf) {
     var v = 0;
     for (var i = 0; i < criteria.length; i++) {
       var p = (samplePerf || treatment.perf)[criteria[i].id] || {};
       var x = p.mean; if (!isFinite(x)) x = (treatment.perf[criteria[i].id] || {}).mean;
-      v += weights[i] * partialValue(x, ranges[i].worst, ranges[i].best);
+      v += weights[i] * drawValue(x, ranges[i], !samplePerf || _entered(criteria[i]));
     }
     return v;
   }
@@ -150,7 +171,7 @@
       // best this iteration
       var bi = 0; for (var j = 1; j < K; j++) if (vals[j] > vals[bi]) bi = j;
       // ranks (1 = best): 1 + number of strictly better alternatives, so tied alternatives
-      // (identical inputs, or values clamped at 0/1) share the rank instead of the first-listed winning.
+      // (identical inputs, or values at an endpoint the user entered) share the rank instead of the first-listed winning.
       for (var k2 = 0; k2 < K; k2++) {
         var better = 0;
         for (var j2 = 0; j2 < K; j2++) if (vals[j2] > vals[k2]) better++;

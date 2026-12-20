@@ -1,5 +1,6 @@
 """transported-nma "Download R script" / "Verify in R": the generated script carries the page's
-CURRENT inputs, and running it in fresh R (metafor) reproduces every displayed number
+CURRENT inputs, and running it in fresh R (metafor) reproduces both league columns,
+P-scores and their shifts, heterogeneity, ESS and its ratio, and achieved covariate means
 (MATCH n/n) for the default example and a user dataset.
 """
 import json
@@ -18,7 +19,7 @@ RSCRIPT = os.environ.get("RSCRIPT") or shutil.which("Rscript") or "C:/Program Fi
 HAVE_R = Path(RSCRIPT).exists() or shutil.which(RSCRIPT) is not None
 pytestmark = pytest.mark.skipif(NODE is None, reason="node not installed")
 
-MIN_CHECKS = 21
+MIN_CHECKS = 28
 
 GEN = r"""
 globalThis.AlmMaCore = require('./shared/ma-core.js'); globalThis.AlmMultiplicativeNMA = require('./shared/multiplicative-nma.js');
@@ -131,6 +132,9 @@ const snap = CASE === "default"
 snap.result = JSON.parse(JSON.stringify(snap.result));
 if (PLANT === "effect") snap.result.transported.effects.C.estimate *= 1 + 1e-3;
 if (PLANT === "tau2") snap.result.source.tau2 *= 1 + 1e-3;
+for (const field of ["estimate", "ciLo", "ciHi"]) {
+  if (PLANT === "source-" + field) snap.result.source.effects.A[field] *= 1 + 1e-3;
+}
 console.log(JSON.stringify({ s: R.buildScript(snap) }));
 """
 
@@ -170,6 +174,24 @@ def test_planted_error_of_1e3_relative_is_caught_at_small_scale(scale, plant, la
     assert line is not None and line.rstrip().endswith("MISMATCH"), out
     assert out.strip().splitlines()[-1].startswith("MISMATCH 1 of"), out
     if scale == "1e-8":   # the former absolute 1e-6 would have passed it
+        assert float(re.search(r"\|diff\|=(\S+)", line).group(1)) < 1e-6, line
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
+@pytest.mark.parametrize("scale", ["1e-8", "1"])
+@pytest.mark.parametrize("field,label", [
+    ("estimate", "source effect vs B: A"),
+    ("ciLo", "source 95% CI lower: A"),
+    ("ciHi", "source 95% CI upper: A"),
+])
+def test_source_league_mutations_are_checked_in_r(scale, field, label):
+    if not _has_metafor():
+        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+    out = _run_scaled(scale, "default", "source-" + field)
+    line = next((l for l in out.splitlines() if l.strip().startswith(label)), None)
+    assert line is not None and line.rstrip().endswith("MISMATCH"), out
+    assert out.strip().splitlines()[-1] == "MISMATCH 1 of 28 checks differ", out
+    if scale == "1e-8":
         assert float(re.search(r"\|diff\|=(\S+)", line).group(1)) < 1e-6, line
 
 
