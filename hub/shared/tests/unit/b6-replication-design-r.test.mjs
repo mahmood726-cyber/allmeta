@@ -163,3 +163,15 @@ test('inputs are checked, and the R code and CSV carry the inputs', () => {
   // not possible: |z| below the threshold
   const c = E.analyse({ ...base, zo: 1.2 }); assert.equal(c.success.c, null); assert.ok(c.notes.some((t) => /not possible/.test(t)));
 });
+
+test('a target just above the scan grid maximum is refined before it is called unreachable (round 16)', () => {
+  const op = { level: 0.025, alternative: 'one.sided', designPrior: 'predictive', h: 0.1, type: 'golden' };
+  const r = E.sampleSize('success', 1.7, 0.108448, op);
+  assert.equal(r.reachable, true, r.note);
+  assert.ok(r.power >= 0.108448 - 1e-12);
+  assert.ok(Math.abs(r.c - 0.2) < 0.05, String(r.c));
+  const u = E.sampleSize('success', 1.7, 0.10846, op);   // above the true maximum 0.1084504
+  assert.equal(u.reachable, false);
+  assert.ok(u.maxPower > 0.1084500 && u.maxPower < 0.10845042, String(u.maxPower));
+  assert.ok(Math.abs(u.maxAt - 0.20376) < 2e-3, String(u.maxAt));
+});
