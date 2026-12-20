@@ -308,7 +308,19 @@
     var args = ["dat", (group && group.length ? "group = subgroup" : null), 'type = "' + r.type + '"', 'method = "' + r.method + '"', "study_labels = labels", "confidence_level = " + rNum(r.level),
       r.variant === "rain" && r.detail !== 1 ? "detail_level = " + rNum(r.detail) : null, 'col = "' + r.palette + '"', r.trans ? "x_trans_function = exp" : null, "annotate_CI = TRUE"].filter(Boolean);
     a.push((r.variant === "rain" ? "viz_rainforest(" : "viz_thickforest(") + args.join(", ") + ")");
-    a.push("# The same numbers without the plot: metafor::rma.uni(yi = es, sei = se, method = \"" + r.method + "\", data = dat)");
+    // the same numbers without the plot, for the display chosen (subgroups, cumulative, leave-one-out)
+    var lv = rNum(100 * r.level), fitArgs = "yi = es, sei = se, method = \"" + r.method + "\", level = " + lv, grouped = !!(group && group.length), t = r.type;
+    a.push("# The same numbers without the plot (metafor::rma.uni; each row of the display below is one fit, on the analysis scale):");
+    if (t === "study_only") a.push("# 'study_only' shows the studies alone: estimate +/- qnorm(" + rNum(1 - (1 - r.level) / 2) + ") * se, no fit.");
+    else {
+      var expr = function (sub) {               // sub: R expression selecting rows ("" = all)
+        var fit = "rma.uni(yi = es, sei = se, method = \"" + r.method + "\", level = " + lv + ", data = " + (sub ? "dat[" + sub + ", ]" : "dat") + ")";
+        return t === "cumulative" ? "cumul(" + fit + ")" : t === "sensitivity" ? "leave1out(" + fit + ")" : fit;
+      };
+      a.push("# " + (t === "cumulative" ? "each row: the summary of the studies up to and including that study, in the order given" : t === "sensitivity" ? "each row: the summary with that study left out" : "the summary") + (grouped ? ", within each subgroup" : ""));
+      if (grouped) { a.push("for (g in unique(subgroup)) {"); a.push("  print(g)"); a.push("  print(" + expr("subgroup == g") + ")"); a.push("}"); }
+      else a.push(expr(""));
+    }
     return a.join("\n");
   };
   function q(s) { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }

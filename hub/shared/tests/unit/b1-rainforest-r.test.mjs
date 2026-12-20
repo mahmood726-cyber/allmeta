@@ -160,3 +160,16 @@ test('helpers that decide what R prints: round half to even, format(), ggplot2 a
   const p = ref.palettes.Blues; assert.equal(R.gradient(p[2], p[8], 0), p[2]); assert.equal(R.gradient(p[2], p[8], 1), p[8]);
   for (const name of Object.keys(ref.palettes)) for (const h of ref.palettes[name]) assert.equal(R.gradient(h, h, 0.3), h);
 });
+
+test('the R code ends with fits that match the display: subgroups, cumulative and leave-one-out (round 16)', () => {
+  const st = [{ label: 'a', est: 0.1, se: 0.1 }, { label: 'b', est: 0.3, se: 0.2 }, { label: 'c', est: 0.5, se: 0.15 }, { label: 'd', est: 0.2, se: 0.1 }];
+  const g = ['x', 'y', 'x', 'y'], mk = (type, grp) => { const r = R.prepare(st, { variant: 'rain', type, method: 'DL', level: 0.9, group: grp }); return R.rCode(st, r, grp); };
+  assert.doesNotMatch(mk('cumulative', null), /same numbers without the plot: metafor::rma\.uni/);
+  assert.match(mk('cumulative', null), /cumul\(rma\.uni\(yi = es, sei = se, method = "DL", level = 90, data = dat\)\)/);
+  assert.match(mk('sensitivity', null), /leave1out\(rma\.uni\(yi = es, sei = se, method = "DL", level = 90, data = dat\)\)/);
+  assert.match(mk('standard', null), /^rma\.uni\(yi = es, sei = se, method = "DL", level = 90, data = dat\)$/m);
+  assert.match(mk('standard', g), /for \(g in unique\(subgroup\)\) \{[\s\S]*rma\.uni\([^)]*data = dat\[subgroup == g, \]\)/);
+  assert.match(mk('cumulative', g), /cumul\(rma\.uni\([^)]*data = dat\[subgroup == g, \]\)\)/);
+  assert.match(mk('sensitivity', g), /leave1out\(rma\.uni\([^)]*data = dat\[subgroup == g, \]\)\)/);
+  assert.match(mk('study_only', null), /no fit/);
+});
