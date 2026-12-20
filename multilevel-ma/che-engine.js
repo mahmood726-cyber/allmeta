@@ -263,6 +263,14 @@
     if (model === 'CHE' && !D.multi) fail('Every study has one effect size, so the within-study variance cannot be told apart from the between-study variance. Use the CE model, or an ordinary random-effects meta-analysis.');
     var s0 = D.vbar, vy = D.vary, starts = [[0, 0], [s0, free[1] ? s0 : 0], [vy, 0], [vy / 2, free[1] ? vy / 2 : 0]];
     if (free[1]) starts.push([0, vy], [0.1 * s0, vy]);
+    // The likelihood can dip just above a boundary value and rise further out, so a climb from 0 (or from a few
+    // fixed points) can stop at the wrong maximum: add the best points of a coarse grid on a log scale as starts.
+    var gscale = Math.max(s0, vy, 1e-300), gridPts = [], gs = [0], gi;
+    for (gi = -3; gi <= 3; gi += 0.5) gs.push(gscale * Math.pow(10, gi));
+    gs.forEach(function (a) { (free[1] ? gs : [0]).forEach(function (b) { var e = evaluate(D, a, b, reml); if (e && isFinite(e.ll)) gridPts.push({ x: [a, b], ll: e.ll }); }); });
+    gridPts.sort(function (p, q) { return q.ll - p.ll; });
+    var gtaken = 0;
+    gridPts.forEach(function (p) { if (gtaken < 4 && !starts.some(function (st) { return st[0] === p.x[0] && st[1] === p.x[1]; })) { starts.push(p.x); gtaken++; } });
     var best = null, found = [];
     starts.forEach(function (st) {
       var r = climb(D, st, reml, free); if (!r) return;

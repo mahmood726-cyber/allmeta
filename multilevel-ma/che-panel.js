@@ -79,6 +79,14 @@
       if (typeof parse !== 'function') { clear('Not calculated: the page parser is not available.'); return null; }
       var parsed = parse(src.value), dropped = [];
       src.value.trim().split(/\r?\n/).forEach(function (l, i) { if (l.trim() && parse(l).length === 0) dropped.push(i + 1); });
+      // The main parser uses parseFloat, which reads "0.2junk" as 0.2: this panel refuses a row whose effect or SE is not wholly a number.
+      var numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, badNum = null;
+      src.value.trim().split(/\r?\n/).forEach(function (l, i) {
+        if (badNum || !l.trim() || /[;\t]/.test(l) || parse(l).length === 0) return;
+        var parts = l.split(',').map(function (x) { return x.trim(); });
+        [1, 2].forEach(function (j) { if (!badNum && !numRe.test(parts[j])) badNum = { line: i + 1, text: parts[j] }; });
+      });
+      if (badNum) { clear('Not calculated: line ' + badNum.line + ' has "' + badNum.text + '", which is not wholly a number (the effect and the SE must be plain numbers with a decimal point).'); return null; }
       var rows = parsed.map(function (r) { return { cluster: r.study, y: r.te, v: r.se * r.se }; });
       var opts, r, sv;
       key = currentKey();

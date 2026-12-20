@@ -113,3 +113,10 @@ test('the panel inputs are not written into the page autosave', async ({ page })
   const stored = await page.evaluate(() => JSON.stringify(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
   expect(stored).not.toContain('0.33');
 });
+
+test('a row whose SE is "0.2junk" is refused, not read as 0.2', async ({ page }) => {
+  await page.evaluate(() => { document.getElementById('src').value = 'A, 0.5, 0.2\nA, 0.7, 0.2junk\nB, 0.1, 0.3\nB, 0.4, 0.3\nC, 0.9, 0.25\nC, 0.2, 0.25'; });
+  await run(page).click();
+  await expect(page.locator('#che-status')).toContainText('line 2 has "0.2junk"');
+  await expect(page.locator('#che-body tr')).toHaveCount(0);
+});
