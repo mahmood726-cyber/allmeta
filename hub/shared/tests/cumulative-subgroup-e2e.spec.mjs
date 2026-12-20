@@ -899,3 +899,5 @@ test('no page errors or console errors while every option of the four extra pane
   await clickDownload(page, page.locator('#p14-json')); await clickDownload(page, page.locator('#p14-csv'));
   expect(errors).toEqual([]);
 });
+
+// webkit-timeouts probe: this line only makes the three-browser check run this spec on its own.

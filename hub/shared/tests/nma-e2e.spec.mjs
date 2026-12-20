@@ -707,3 +707,5 @@ test('no page errors or unexpected dialogs while every control is used', async (
   expect(dialogs[0]).toContain('No arm-level contrasts on the extraction bus yet');
   expect(dialogs[1]).toBe('Clear inputs?');
 });
+
+// webkit-timeouts probe: this line only makes the three-browser check run this spec on its own.

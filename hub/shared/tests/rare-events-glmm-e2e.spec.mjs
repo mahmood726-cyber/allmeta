@@ -785,3 +785,5 @@ test('no page errors while every control is used', async ({ page }) => {
   await download(page, page.getByRole('button', { name: 'Download results (JSON)' }));
   expect(errors).toEqual([]);
 });
+
+// webkit-timeouts probe: this line only makes the three-browser check run this spec on its own.
