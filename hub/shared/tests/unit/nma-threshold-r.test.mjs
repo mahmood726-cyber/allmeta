@@ -9,7 +9,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
-const T = require(path.join(root, "nma/threshold.js"));
+const T0 = require(path.join(root, "nma/threshold.js"));
+// the page passes its direction explicitly (parse() throws without one)
+const T = Object.assign({}, T0, { parse: (text, o) => T0.parse(text, Object.assign({ direction: "t2-t1" }, o)) });
 const ref = JSON.parse(fs.readFileSync(path.join(root, "nma/validate/threshold-reference.json"), "utf8"));
 const val = (x) => (x === "Inf" ? Infinity : x === "-Inf" ? -Infinity : x);
 const sets = Object.fromEntries(ref.sets.map((s) => [s.name, s]));

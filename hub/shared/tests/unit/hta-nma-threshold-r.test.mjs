@@ -162,7 +162,13 @@ test('HTA direction: the page heading study,treat1,treat2,effect,se is treatment
   assert.equal(p.rows[0].te, 0.5);
   assert.equal(best(p.rows), 'A');
 });
-test('nma page direction (the default) still reads treatment 2 minus treatment 1', () => {
-  const p = TH.parse(BARE);
+test('nma page direction t2-t1 reads treatment 2 minus treatment 1', () => {
+  const p = TH.parse(BARE, { direction: 't2-t1' });
   assert.equal(p.rows[0].te, -0.5);
+});
+test('a missing or unknown direction throws instead of silently meaning t2-t1', () => {
+  assert.throws(() => TH.parse(BARE), /direction/);
+  assert.throws(() => TH.parse(BARE, {}), /direction/);
+  assert.throws(() => TH.parse(BARE, { direction: 'T1-T2' }), /direction/);
+  assert.throws(() => TH.parse(BARE, { direction: 'up' }), /direction/);
 });
