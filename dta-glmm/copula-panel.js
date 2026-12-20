@@ -32,11 +32,11 @@
         var d = data(), m = sec.querySelector("#cop-margin").value, fm = sec.querySelector("#cop-family").value;
         var fam = C.FAMILIES[fm];
         var fit = C.fit(d, m, fm), rows = fit.names.map(function (n, i) { return "<tr><th scope=\"row\">" + esc(n) + "</th><td>" + f4(fit.par[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
-        var tauOk = fit.par[4] >= fam.tau[0] - 1e-9 && fit.par[4] <= fam.tau[1] + 1e-9;
         out.innerHTML = '<table id="cop-table"><caption>' + esc(fam.label) + " copula, " + (m === "beta" ? "beta" : "logit-normal") + " margins, " + fit.k + " studies</caption><thead><tr><th scope=\"col\">Parameter</th><th scope=\"col\">Estimate</th><th scope=\"col\">SE (Hessian)</th></tr></thead><tbody>" + rows +
           "<tr><th scope=\"row\">Copula parameter</th><td>" + f4(fit.copulaParameter) + "</td><td></td></tr></tbody></table>" +
           '<p class="hint" id="cop-fit">Log-likelihood ' + f4(fit.logLik) + "; AIC " + f4(fit.AIC) + "; BIC " + f4(fit.BIC) + ". " + (m === "norm" ? "With logit-normal margins the first two rows are medians of the study sensitivity and specificity. " : "") + "A different copula can be compared by AIC.</p>" +
-          (tauOk ? "" : '<p class="msg warn" id="cop-warn">This copula cannot represent a Kendall tau of this sign; the estimate sits on the boundary.</p>');
+          (fit.signMismatch ? '<p class="msg warn" id="cop-warn">The fitted Kendall tau (' + f4(fit.par[4]) + ') has the opposite sign to the dependence this copula is built for (' + esc(fam.label) + '). R allows it and so does this page, but the fit is not a Clayton-type fit in the usual sense: choose a copula of matching sign.</p>' : "") +
+          (fit.atLimit ? '<p class="msg warn" id="cop-limit">An estimate is at the limit of its range (a probability or variance factor near 0 or 1, or Kendall tau near plus or minus 0.95), so standard errors are not given.</p>' : "");
         last = { fit: fit, data: d }; window.__almDtaCopula = last; rbtn.disabled = false;
       } catch (e) { window.__almDtaCopula = null; out.textContent = e.message; }
     });

@@ -279,10 +279,17 @@
       var nb = nelderMead(f, best.x, stepOf(best.x, 0.01), 1e-11, 1500);
       if (nb.f < best.f) best = nb;
     }
+    if (!(best.f < 1e9)) throw new Error(margin === 'beta' ? 'The beta-margin model could not be fitted: sensitivity or specificity shows no variation between studies (for example no false positives in any study), so the beta variance is not estimable. Use logit-normal margins.' : 'The model could not be fitted to these data.');
     var H = hessian(f, best.x), V = invert(H);
     var se = V ? V.map(function (row, i) { return row[i] > 0 ? Math.sqrt(row[i]) : null; }) : null;
-    var par = best.x, names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
-    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
+    var par = best.x, T2 = FAMILIES[family].tau;
+    var signMismatch = par[4] < T2[0] - 1e-9 || par[4] > T2[1] + 1e-9;      // a tau this copula family is not built for (R allows it)
+    var atLimit = par[4] <= -0.95 + 1e-3 || par[4] >= 0.95 - 1e-3 || par[0] < 1e-3 || par[0] > 1 - 1e-3 || par[1] < 1e-3 || par[1] > 1 - 1e-3 ||
+      (margin === 'beta' ? [par[2], par[3]].some(function (g) { return g < 1e-3 || g > 1 - 1e-3; }) : [par[2], par[3]].some(function (g) { return g < 1e-3; })) ||
+      (se || []).some(function (x) { return x != null && x < 1e-6; });
+    if (atLimit) se = null;                                                      // Hessian SEs are meaningless at a limit of the parameter space
+    var names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
   }
 
   var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };
