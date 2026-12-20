@@ -184,3 +184,24 @@ test('four studies with the same z, u = 3, greater: metarep stops with "No studi
   assert.ok(a.r > 0 && a.r < 0.01, String(a.r));      // follows the definition (0.0023 on this page)
   assert.ok(R.rCode ? !/prints 1/.test(String(R.rCode(rw, { u: 3 }))) : true);
 });
+
+test('an r-value below the smallest double is shown through its logarithm, not as 0', () => {
+  // nine studies with z of about 40 in one direction: the r-value is far below 1e-308 but its logarithm is known
+  const rw = Array.from({ length: 9 }, (_, i) => ({ te: 4 + 0.05 * i, se: 0.1, label: 'S' + (i + 1) }));
+  const res = R.analyse(rw, { u: 1, alternative: 'greater', t: 1 });
+  assert.equal(res.r, 0);
+  assert.ok(Number.isFinite(res.logR) && res.logR < -709, 'logR ' + res.logR);
+  const txt = R._fmtP(res.r, res.logR);
+  assert.match(txt, /^\d\.\d+e-\d{3,}$/, txt);
+  const e = Math.floor(res.logR / Math.LN10);
+  assert.equal(Number(txt.split('e')[1]), e);
+  assert.equal(R._fmtP(0.5, -0.69), '0.5000');
+  assert.equal(R._fmtP(0, undefined), '0');
+});
+
+test('the README counts the tests in this file and its spec', () => {
+  const me = readFileSync(join(root, 'hub', 'shared', 'tests', 'unit', 'b1-influence-replicability-r.test.mjs'), 'utf8');
+  const n = (me.match(/^test\(/gm) || []).length;
+  const md = readFileSync(join(root, 'influence', 'validate', 'README-replicability.md'), 'utf8');
+  assert.match(md, new RegExp('b1-influence-replicability-r\\.test\\.mjs` \\(' + n + '\\)'), 'README says another number than ' + n);
+});
