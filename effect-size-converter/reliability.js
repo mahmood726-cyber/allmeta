@@ -117,7 +117,7 @@
       '# Prediction interval as on the page: t distribution with k - 1 degrees of freedom (Higgins, Thompson and Spiegelhalter 2009)',
       'crit <- qt(1 - (1 - ' + Number(A.level.toPrecision(12)) + ') / 2, df = res$k - 1)',
       'pi <- c(res$beta) + c(-1, 1) * crit * sqrt(res$tau2 + res$se^2)',
-      (tr ? 'sort(' + tr.slice(11) + '(pi))' : 'pi') + '   # prediction interval for alpha' + (A.measure === 'ARAW' ? ' (the page cuts an upper limit above 1 at 1)' : ''));
+      (A.measure === 'AHW' ? '1 - (1 - pi)^3' : A.measure === 'ABT' ? '1 - exp(-pi)' : 'pi') + '   # prediction interval for alpha' + (A.measure === 'ARAW' ? ' (the page cuts an upper limit above 1 at 1)' : ' (back-transformed as on the page; metafor\'s transf.' + (A.measure === 'AHW' ? 'iahw' : 'iabt') + '() would turn a negative limit into 0)'));
     return L.join('\n');
   }
   function toCSV(A) {
