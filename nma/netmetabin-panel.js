@@ -52,7 +52,7 @@
       parts = parts.map(function (x) { return x.trim(); });
       if (parts[0]) badStudy[parts[0]] = (badStudy[parts[0]] || 0) + 1;
       if (parts.length < 4) { errors.push("Line " + (idx + 1) + ": needs study, treatment, events, total."); return; }
-      if (!arms.length && !errors.length && !/^[-+]?\d/.test(parts[2]) && !/^[-+]?\d/.test(parts[3])) { badStudy[parts[0]]--; return; } // header
+      if (!arms.length && !errors.length && !/\d/.test(line) && !/^[-+]?\d/.test(parts[2]) && !/^[-+]?\d/.test(parts[3])) { badStudy[parts[0]]--; return; } // header
       // more than four fields: most often a decimal comma between comma-separated fields, which would shift every number
       var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
       if (used > 4) { errors.push("Line " + (idx + 1) + ": " + used + " fields where 4 are expected (study, treatment, events, total). Counts are whole numbers; write no decimal comma or thousands separator."); return; }
