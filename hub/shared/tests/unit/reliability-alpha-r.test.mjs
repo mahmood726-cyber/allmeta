@@ -168,3 +168,10 @@ test('the R code back-transforms the prediction interval without metafor\'s cut 
   assert.doesNotMatch(ahw, /sort\(transf\.iahw\(pi\)\)/);
   assert.match(ahw, /1 - \(1 - pi\)\^3/);
 });
+
+test('parse: a line with more than four fields is refused unless the name is quoted (decimal comma misread)', () => {
+  assert.throws(() => R.parse('A, 1,0, 10, 50'), /Line 1.*(decimal point|four fields)/);
+  const q = R.parse('"A, 1", 0.8, 10, 50');
+  assert.equal(q.length, 1); assert.equal(q[0].study, 'A, 1'); assert.equal(q[0].alpha, 0.8); assert.equal(q[0].items, 10); assert.equal(q[0].n, 50);
+  assert.equal(R.parse('A, 0.8, 10, 50')[0].alpha, 0.8);
+});
