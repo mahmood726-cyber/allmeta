@@ -152,3 +152,26 @@ test('R code and CSV', () => {
   const lines = E.csvDiagnostics(d).trim().split('\r\n');
   assert.equal(lines.length, 12); assert.equal(lines[0].split(',').length, 18); assert.ok(lines[7].startsWith('"71",3,')); assert.match(lines[7], /"Cook DFBETAS outlier"/);
 });
+
+test('study labels that are names of Object.prototype members do not break the leave-one-out fits', () => {
+  // only study "1" has two effect sizes: leaving it out leaves one per study (the partial route), which looked at the labels in a plain object
+  const mk = (a, b) => [['1', 0.3, 0.01], ['1', 0.2, 0.01], [a, 0.5, 0.04], [b, 0.4, 0.01], ['4', 0.1, 0.01], ['5', 0.25, 0.03]].map(([cluster, y, v]) => ({ cluster, y, v }));
+  const plain = E.diagnostics(mk('2', '3'), { rho: 0 });
+  assert.match(plain.studies[0].partial, /only the sum of the two variances/);
+  for (const bad of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const d = E.diagnostics(mk(bad, '3'), { rho: 0 });
+    assert.equal(d.studies.length, 5, bad);
+    assert.match(d.studies[0].partial || '', /only the sum of the two variances/, bad + ': study 1 left out leaves one effect size per study');
+    assert.ok(Math.abs(d.studies[0].cook - plain.studies[0].cook) < 1e-9, bad + ' cook');
+  }
+});
+
+test('Bonferroni limit of the outlier test is 0.05 over the studies that have the test, and the page says so', () => {
+  const rows = [['1', 0.3, 0.01], ['1', 0.2, 0.01], ['1', 0.25, 0.0144], ['2', 0.5, 0.04], ['3', 0.4, 0.01], ['4', 0.1, 0.01]].map(([cluster, y, v]) => ({ cluster, y, v }));
+  const d = E.diagnostics(rows, { rho: 0 });
+  assert.equal(d.studies.filter((x) => x.partial).length, 1);
+  assert.ok(Math.abs(d.bonferroni - 0.05 / 3) < 1e-15);
+  const src = readFileSync(join(app, 'diag-panel.js'), 'utf8');
+  assert.match(src, /divided by the number of studies tested/);
+  assert.match(readFileSync(join(app, 'validate', 'README-study-influence.md'), 'utf8'), /divided by the number of studies tested/);
+});
