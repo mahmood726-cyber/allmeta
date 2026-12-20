@@ -174,4 +174,8 @@ test('Bonferroni limit of the outlier test is 0.05 over the studies that have th
   const src = readFileSync(join(app, 'diag-panel.js'), 'utf8');
   assert.match(src, /divided by the number of studies tested/);
   assert.match(readFileSync(join(app, 'validate', 'README-study-influence.md'), 'utf8'), /divided by the number of studies tested/);
+  // the limit is this page's convention, not an R rule (metafor influence() flags nothing of the kind)
+  assert.match(src, /convention of this page, not a rule of metafor/);
+  assert.match(readFileSync(join(app, 'validate', 'README-study-influence.md'), 'utf8'), /convention of this page, not a rule of metafor/);
+  assert.doesNotMatch(src + readFileSync(join(app, 'che-engine.js'), 'utf8'), /R definition|metafor definition/i);
 });
