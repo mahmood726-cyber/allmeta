@@ -73,29 +73,33 @@
     const p = { mu: fit.mu, se: fit.se, lower: fit.ciLo, upper: fit.ciHi, tau2: fit.tau2, Q: fit.Q, Qdf: k - 1, Qp: Tail.pchisqUpper(fit.Q, k - 1), I2: fit.I2,
       alpha: back(measure, fit.mu), alphaLower: back(measure, fit.ciLo), alphaUpper: Math.min(1, back(measure, fit.ciHi)), knha: fit.knha,
       piLower: NaN, piUpper: NaN, alphaPiLower: NaN, alphaPiUpper: NaN };
+    if (measure === 'ARAW') {
+      const cut = [fit.ciHi > 1 && 'the pooled interval', Number.isFinite(fit.piHi) && fit.piHi > 1 && 'the prediction interval'].filter(Boolean);
+      if (cut.length) out.notes.push('On the raw scale ' + cut.join(' and ') + ' passes 1, which alpha cannot exceed; the upper limit is cut at 1 here (R prints it uncut). A transformed scale avoids this.');
+    }
     if (Number.isFinite(fit.piLo)) { p.piLower = fit.piLo; p.piUpper = fit.piHi; p.alphaPiLower = back(measure, fit.piLo); p.alphaPiUpper = Math.min(1, back(measure, fit.piHi)); }
     out.pooled = p;
     if (knha && method === 'EE') out.notes.push('The Knapp-Hartung adjustment belongs to random-effects models, so it is not applied to the equal-effects model.');
     if (k < 5 && method !== 'EE') out.notes.push('With ' + k + ' studies the between-study variance is poorly estimated; the prediction interval in particular is uncertain.');
     const ratio = Math.max(...vi) / Math.min(...vi);
     if (ratio >= 1e7) out.notes.push('The largest sampling variance is ' + ratio.toExponential(1) + ' times the smallest; R warns that results may be unstable for such data.');
-    out.notes.push('The prediction interval uses the t distribution with k - 1 degrees of freedom (Higgins, Thompson and Spiegelhalter 2009). metafor\'s predict() uses the normal distribution unless the Knapp-Hartung test is chosen, which gives a narrower interval.');
+    out.notes.push('The prediction interval uses the t distribution with k - 1 degrees of freedom (Higgins, Thompson and Spiegelhalter 2009). metafor\'s predict() uses the normal distribution unless the Knapp-Hartung test is chosen, which gives a narrower interval; the R code downloaded from this page therefore computes the t-based interval explicitly.');
     return out;
   }
 
   function parse(text) {
     const lines = String(text).split(/\r?\n/), studies = [];
-    const num = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+    const num = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, missing = /^(na|nan|n\/a|null|\.|-)?$/i;   // a missing-value token marks a data row, never a header
     lines.forEach((line, ix) => {
       const t = line.trim();
       if (!t || t.startsWith('#')) return;
       const parts = t.split(/\s*[,;\t]\s*/);
       if (parts.length < 4) {
-        if (!studies.length && ix === lines.findIndex((l) => l.trim()) && !num.test(parts[parts.length - 1])) return;   // a header line
+        if (!studies.length && ix === lines.findIndex((l) => l.trim()) && !num.test(parts[parts.length - 1]) && !parts.some((x) => missing.test(x))) return;   // a header line
         fail('Line ' + (ix + 1) + ' needs four fields: study name, alpha, number of items, number of participants.');
       }
       const [a, m, n] = parts.slice(-3), name = parts.slice(0, -3).join(', ');
-      if (!num.test(a) && !studies.length && !num.test(m)) return;   // header line such as "study, alpha, items, n"
+      if (!num.test(a) && !studies.length && !num.test(m) && !num.test(n) && ![a, m, n].some((x) => missing.test(x))) return;   // header line such as "study, alpha, items, n"
       for (const [v, what] of [[a, 'alpha'], [m, 'the number of items'], [n, 'the number of participants']]) if (!num.test(v)) fail('Line ' + (ix + 1) + ': ' + what + ' ("' + v + '") is not a number (use a decimal point).');
       studies.push({ study: name || 'Study ' + (studies.length + 1), alpha: Number(a), items: Number(m), n: Number(n) });
     });
@@ -109,7 +113,11 @@
     const L = ['library(metafor)', 'dat <- data.frame(ai = ' + v((r) => r.alpha) + ',\n  mi = ' + v((r) => r.items) + ',\n  ni = ' + v((r) => r.n) + ')',
       'dat <- escalc(measure = "' + A.measure + '", ai = ai, mi = mi, ni = ni, data = dat)', 'dat'];
     if (A.pooled) L.push('res <- rma(yi, vi, data = dat, method = "' + A.method + '"' + (A.pooled.knha ? ', test = "knha"' : '') + (A.level !== 0.95 ? ', level = ' + Number((100 * A.level).toPrecision(12)) : '') + ')', 'res',
-      'predict(res' + tr + ')   # pooled alpha with its interval');
+      'predict(res' + tr + ')   # pooled alpha with its confidence interval (its prediction interval uses normal quantiles, so it is narrower than the page\'s)',
+      '# Prediction interval as on the page: t distribution with k - 1 degrees of freedom (Higgins, Thompson and Spiegelhalter 2009)',
+      'crit <- qt(1 - (1 - ' + Number(A.level.toPrecision(12)) + ') / 2, df = res$k - 1)',
+      'pi <- c(res$beta) + c(-1, 1) * crit * sqrt(res$tau2 + res$se^2)',
+      (tr ? 'sort(' + tr.slice(11) + '(pi))' : 'pi') + '   # prediction interval for alpha' + (A.measure === 'ARAW' ? ' (the page cuts an upper limit above 1 at 1)' : ''));
     return L.join('\n');
   }
   function toCSV(A) {
