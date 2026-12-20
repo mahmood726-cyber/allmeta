@@ -165,7 +165,7 @@
     var last = null;
 
     function readInputs() {
-      var t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), notes = t.notes.slice(), studies = [], seen = {};
+      var t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), notes = t.notes.slice(), studies = [], seen = Object.create(null);
       t.rows.forEach(function (r) {
         var v = r.values, label = v.study === "" || v.study == null ? "line " + r.line : v.study, se = v.se, bad = function (m) { issues.push("line " + r.line + " (" + label + "): " + m); };
         if (seen[label]) issues.push("line " + r.line + ': the label "' + label + '" is used twice (line ' + seen[label] + ")"); else seen[label] = r.line;
@@ -175,8 +175,8 @@
         else if (v.v != null && Math.abs(v.v - se * se) > 1e-6 * Math.max(v.v, se * se)) notes.push("line " + r.line + ': "se" and "v" disagree; "se" is used.');
         studies.push({ label: label, y: v.y, se: se, line: r.line });
       });
-      var B = Math.floor(+$("f-B").value.replace(/\s|,/g, "")), seed = $("f-seed").value.trim() === "" ? null : +$("f-seed").value;
-      if (!(B >= 2 && B <= 1000000)) issues.push("Bootstrap samples: enter a whole number between 2 and 1,000,000.");
+      var B = +$("f-B").value.replace(/\s|,/g, ""), seed = $("f-seed").value.trim() === "" ? null : +$("f-seed").value;
+      if (!(Number.isInteger(B) && B >= 2 && B <= 1000000)) issues.push("Bootstrap samples: enter a whole number between 2 and 1,000,000.");
       if (seed != null && !(Number.isInteger(seed) && Math.abs(seed) <= 2147483647)) issues.push("Random seed: enter a whole number (as R's set.seed) or leave it empty.");
       return { studies: studies, issues: issues, notes: notes,
         opts: { method: $("f-method").value, alpha: Math.round((1 - +$("f-level").value) * 1e6) / 1e6, level: +$("f-level").value, B: B, seed: seed, sampling: $("f-sampling").value, tight: $("f-tight").checked, exp: $("f-exp").checked, alsoBoot: $("f-also-boot").checked } };
@@ -198,8 +198,8 @@
     }
 
     function forest(c, o, studies) {
-      var f = disp(o), m = c.res[o.method] || c.res.HTS || c.res.boot || c.res[Object.keys(c.res)[0]];
-      if (!m) return '<p class="hint">No interval to draw.</p>';
+      var f = disp(o), m = c.res[o.method];
+      if (!m) return '<p class="hint" id="plot-none">No plot: the chosen method (' + NAMES[o.method] + ') gives no interval for these data' + (c.errs[o.method] ? ' (' + K.esc(c.errs[o.method]) + ')' : '') + '. The other methods are in the table.</p>';
       var showPI = m.lpi === m.lpi && isFinite(m.lpi) && isFinite(m.upi), z = 1.959963984540054, k = studies.length;
       var rows = studies.map(function (s) { return { label: s.label, est: s.y, lo: s.y - z * s.se, hi: s.y + z * s.se }; });
       var W = 720, rowH = 22, top = 34, left = 190, right = 30, H = top + (k + (showPI ? 2 : 1)) * rowH + 50, vals = [m.lci, m.uci, m.muhat];
@@ -239,7 +239,7 @@
         ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
         last = null; window.__almPima = null; return false;
       }
-      if (inp.studies.length < 2) { $("result").innerHTML = '<p class="msg err">No result: at least 2 studies are needed (3 for the prediction intervals other than the bootstrap).</p>'; last = null; window.__almPima = null; return false; }
+      if (inp.studies.length < 2) { $("result").innerHTML = '<p class="msg err">No result: at least 2 studies are needed (3 for the prediction intervals other than the bootstrap).</p>'; ["plot", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; }); ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almPima = null; return false; }
       var o = inp.opts, c = compute(inp), f = disp(o), pct = Math.round(o.level * 100) + "%", h = "", k = inp.studies.length;
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       h += "<p>" + k + " stud" + (k === 1 ? "y" : "ies") + ", " + pct + " intervals" + (o.exp ? ", shown as exp(effect)" : "") + ". Heterogeneity: DerSimonian-Laird τ² = " + K.fmt(P.tau2DL(c.y, c.se).tau2h, 4) + ", Q = " + K.fmt(P.tau2DL(c.y, c.se).Q, 4) + " on " + (k - 1) + " df.</p>";

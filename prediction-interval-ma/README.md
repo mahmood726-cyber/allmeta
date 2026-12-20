@@ -60,12 +60,13 @@ page) and its ggplot forest plot.
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 2019; Partlett and Riley 2017 for the HK, SJ, KR and APX intervals) for the methods and the allmeta repository for the page.
 
 ## Reproducibility
 
-- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
-- For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
-- Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
+- The downloads (CSV, R script, JSON) carry the numbers shown on the page. The JSON export has no `producedBy` field.
+- `Download R script` writes a script that runs the same analysis in R with the pimeta package.
+- `prediction-interval-ma/validate/` holds the R scripts and references used to check the page against pimeta .
+- The R-reference unit test is `hub/shared/tests/unit/pima-pimeta.test.mjs`.
 
 <!-- ALM-AUTO-README-END -->

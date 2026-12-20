@@ -100,3 +100,30 @@ test('no sideways scrolling at 390 px, with results shown', async ({ page }) => 
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(390);
 });
+
+test('2 studies with HTS chosen draw no plot; one study clears the old plot and table; B must be a whole number; a study named "constructor" is fine', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  await page.locator('#f-method').selectOption('HTS');
+  await page.locator('#f-data').fill('study,y,se\nA,0.1,0.1\nB,0.3,0.2');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#plot-none')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#plot svg')).toHaveCount(0);
+  await page.locator('#f-data').fill('study,y,se\nA,0.1,0.1');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#result')).toContainText('No result');
+  await expect(page.locator('#plot svg')).toHaveCount(0);
+  await expect(page.locator('#tbl-studies')).toHaveCount(0);
+  await expect(page.locator('#tbl-methods')).toHaveCount(0);
+  await expect(page.locator('#btn-csv')).toBeDisabled();
+  await page.locator('#f-method').selectOption('HK');
+  await page.locator('#f-B').fill('2.9');
+  await page.locator('#f-data').fill('study,y,se\nconstructor,0.1,0.1\nB,0.3,0.2\nC,0.2,0.15');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#input-issues')).toContainText('whole number');
+  expect(await state(page)).toBeNull();
+  await page.locator('#f-B').fill('2000');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#tbl-studies')).toContainText('constructor');
+});
