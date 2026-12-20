@@ -99,3 +99,15 @@ test('bad input is refused with the reason; nothing is read from a decimal comma
   await expect(page.locator('#r22-status2')).toHaveText(/Refused: a risk difference and its limits lie between -1 and 1 \(enter proportions, not percentages\)\./);
   await expect(page.locator('#r22-csv')).toBeDisabled();
 });
+
+test('changing route 1 after both routes ran removes the old route-1 R code, and the page says how a phi of exactly 0.05 is listed', async ({ page }) => {
+  await page.locator('#r22-run1').click();
+  await page.locator('#r22-run2').click();
+  await expect(page.locator('#r22-r')).toContainText('ori = 2.05');
+  await expect(page.locator('#r22-r')).toContainText('estim_raw');
+  await page.locator('#r22-value').fill('2.06');
+  await expect(page.locator('#r22-status1')).toHaveText('Not calculated.');
+  await expect(page.locator('#r22-r')).not.toContainText('ori = 2.05');
+  await expect(page.locator('#r22-r')).toContainText('estim_raw');
+  await expect(page.locator('#r22-hint')).toContainText('exactly 0.05 is listed for both 0.0 and 0.1');
+});
