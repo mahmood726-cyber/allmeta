@@ -103,6 +103,10 @@ test('a conventional study that is not significant: maximum likelihood is shown,
   await refused('A, 0.5, 0.04, c\nB, 0.2, 0.03, c', /Refused: mark at least one study as a replication/);
   await refused('A, 0.5, 0.04, r\nB, 0.2, 0.03, r', /Refused: mark at least one study as conventional/);
   await refused('A, 0.5, 0, c\nB, 0.2, 0.03, r', /Refused: line 1: the variance must be above 0/);
+  // a one-word first line is not a heading (it would be dropped silently): it is read as a data row and refused
+  await refused('Alpha\nA, 0.5, 0.04, c\nB, 0.2, 0.03, r', /Refused: line 1 \("Alpha"\) needs an effect/);
+  // a real heading (several fields, no digit) is still skipped
+  await page.fill('#hyb-data', 'study, effect, variance, type\nA, 0.5, 0.04, c\nB, 0.2, 0.03, r'); await page.click('#hyb-run'); await expect(page.locator('#hyb-status')).toContainText('Hybrid method fitted to 1 conventional');
   // decimal commas are never read as two numbers
   await refused('A; 0,5; 0,04; c\nB; 0,2; 0,03; r', /Refused: line 1 .*plain numbers with a decimal point/);
   await refused('A, 0,5, 0,04, c\nB, 0,2, 0,03, r', /Refused: line 1 looks like it uses decimal commas/);
