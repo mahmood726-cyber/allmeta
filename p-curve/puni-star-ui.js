@@ -35,7 +35,8 @@
   }
 
   /* One study per line: [label] effect spread, separated by spaces, tabs, commas or semicolons. The last two fields
-   * are the numbers; anything before them is the study's label. A first line without any digit is a heading. */
+   * are the numbers; anything before them is the study's label. A first line without any digit and with at least two
+   * fields is a heading; a single word is read as a data row and refused. */
   function readData() {
     const isVar = el('pst-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
     const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
@@ -46,7 +47,7 @@
       if (decimalCommas(l.text, f, 2)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 2], b = f[f.length - 1];
       if (f.length < 2 || !NUM.test(a) || !NUM.test(b)) {
-        if (idx === 0 && !/\d/.test(l.text)) return;                                  // heading line: no digit in it
+        if (idx === 0 && f.length >= 2 && !/\d/.test(l.text)) return;                 // heading line: no digit and at least two fields
         throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") needs an effect and its ' + what + ' as plain numbers with a decimal point.');
       }
       const y = Number(a), s = Number(b);
