@@ -9,7 +9,7 @@
  * theta and y, re-analyse y with the same priors and compute the statistic. The p-value is the
  * share of replicates in the rejection region defined by the statistic's observed value.
  *
- * Engine: the tau posterior is evaluated on a trapezoid grid in u = log(tau) (step 0.1, which is
+ * Engine: the tau posterior is evaluated on a trapezoid grid in u = log(tau) (step 0.025, which is
  * spectrally accurate for these smooth integrands); cumulative distribution functions between
  * nodes use the cubic Hermite interpolant of the density, quantiles are found by bisection. The
  * posterior of mu is the resulting normal mixture. tau priors are those of bayes-full.js.
@@ -22,7 +22,7 @@
 (function (root) {
   'use strict';
   var BF = (typeof module !== 'undefined' && module.exports) ? require('./bayes-full.js') : root.BayesFull;
-  var LOG2PI = Math.log(2 * Math.PI), STEP = 0.1, UDOWN = 18, UUP = 25;
+  var LOG2PI = Math.log(2 * Math.PI), STEP = 0.025, UDOWN = 18, UUP = 25;
 
   function pnorm(x) { return BF.pnorm(x); }
   // Wichura AS241 (PPND16), relative accuracy ~1e-16
@@ -65,7 +65,7 @@
       d[j] = j === 0 ? (g[1] - g[0]) / h : j === n - 1 ? (g[n - 1] - g[n - 2]) / h : (g[j + 1] - g[j - 1]) / (2 * h);
     }
     var F = new Array(n); F[0] = 0;
-    for (var i = 0; i < n - 1; i++) F[i + 1] = F[i] + h * (0.5 * (g[i] + g[i + 1]) + h * (d[i] - d[i + 1]) / 12);
+    for (var i = 0; i < n - 1; i++) F[i + 1] = F[i] + Math.max(0, h * (0.5 * (g[i] + g[i + 1]) + h * (d[i] - d[i + 1]) / 12));
     var tot = F[n - 1];
     function within(i, s) {          // mass from node i to node i + s (s in [0,1])
       var a = g[i], b = h * d[i], c = g[i + 1], dd = h * d[i + 1];
@@ -77,7 +77,8 @@
       cdfU: function (x) {
         if (x <= u[0]) return 0; if (x >= u[n - 1]) return 1;
         var i = Math.min(n - 2, Math.floor((x - u[0]) / h));
-        return Math.min(1, (F[i] + within(i, (x - u[i]) / h)) / tot);
+        var w = Math.min(Math.max(within(i, (x - u[i]) / h), 0), F[i + 1] - F[i]);
+        return Math.min(1, Math.max(0, (F[i] + w) / tot));
       },
       quantile: function (p) {
         if (p <= 0) return 0; if (p >= 1) return Infinity;
@@ -125,9 +126,11 @@
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
     if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
-    var nn = Math.max(8, Math.round((uHi - uLo) / STEP) + 1), h = (uHi - uLo) / (nn - 1);
+    var step = Number.isFinite(prior.upper) ? STEP / 4 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
+    var nn = Math.max(8, Math.round((uHi - uLo) / step) + 1), h = (uHi - uLo) / (nn - 1);
     var u = new Array(nn), tau = new Array(nn);
     for (var j = 0; j < nn; j++) { u[j] = uLo + j * h; tau[j] = Math.exp(u[j]); }
+    if (Number.isFinite(prior.upper)) { u[nn - 1] = Math.log(prior.upper); tau[nn - 1] = prior.upper; }   // exp(log(upper)) can land above upper and zero the end node
     var lpri = tau.map(function (t) { return prior.logd(t); });
     var b = prior.tail + (k - 1) + (flat ? 0 : 1);
     if (Number.isFinite(prior.upper)) b = Infinity;
@@ -185,6 +188,16 @@
     return ctx;
   }
 
+  // keep this panel's inputs out of the page's saved draft: the page installs autosave with fixed selectors,
+  // so they are narrowed here (this file loads before the page's own ready handler runs)
+  if (root.AlmAutosave && typeof root.AlmAutosave.install === 'function' && !root.AlmAutosave.__pppWrapped) {
+    var inst = root.AlmAutosave.install;
+    root.AlmAutosave.install = function (o) {
+      if (o && o.appKey === 'bayesian-ma' && Array.isArray(o.selectors)) o = Object.assign({}, o, { selectors: o.selectors.map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
+      return inst.call(this, o);
+    };
+    root.AlmAutosave.__pppWrapped = true;
+  }
   var STATS = ['median', 'mean', 't', 'q', 'cdf'];
   function cochranQ(yy, se) {
     var sw = 0, swy = 0, i; for (i = 0; i < yy.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * yy[i]; }
@@ -374,6 +387,8 @@
     var invalidate = function () { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run the predictive p-value again.'; } };
     s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
     var fd = d.getElementById('f-data'); if (fd) fd.addEventListener('input', invalidate);
+    d.addEventListener('click', function (e) { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
+    d.addEventListener('change', function (e) { if (e.target && e.target.id === 'file-import') invalidate(); });
     var bp = d.getElementById('bf-panel'); if (bp) { bp.addEventListener('input', invalidate); bp.addEventListener('change', invalidate); }
   }
 

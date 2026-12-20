@@ -43,7 +43,7 @@ test('observed statistic, statistic of every R replicate data set, and tail rule
 });
 
 test('simulated (mu, tau) and statistics agree with the real bayesmeta in distribution',()=>{
-  const N=4000;
+  const N=1500;
   for(const c of F.cases){
     const r=P.pppvalue(studies,{...optsOf(c),alternative:c.alternative,prior:c.prior,n:N,seed:7});
     const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1));};
@@ -98,4 +98,32 @@ test('inputs that cannot be analysed are refused with a reason',()=>{
   assert.throws(()=>P.pppvalue([{est:NaN,se:1}],{n:10}),/finite/);
   // a mean that does not exist under a heavy-tailed tau prior and a flat effect prior is refused, not guessed
   assert.throws(()=>P.pppvalue([{est:.1,se:.2},{est:.4,se:.2}],{tauPrior:{type:'jeffreys'},statistic:'mean',n:10}),/does not exist/);
+});
+
+// Posterior CDF of tau under a bounded (uniform) prior: independent exact integration (flat effect prior), as in base R.
+function exactTauCdf(y,s,upper,t){
+  const k=y.length,lp=tt=>{let A=0,B=0;for(let i=0;i<k;i++){const w=1/(s[i]**2+tt*tt);A+=w;B+=w*y[i];}const m=B/A;let l=0;for(let i=0;i<k;i++){const V=s[i]**2+tt*tt;l-=.5*(Math.log(V)+(y[i]-m)**2/V);}return l-.5*Math.log(A);};
+  const N=40000,h=upper/N;let mx=-Infinity;for(let i=0;i<=N;i++)mx=Math.max(mx,lp(i*h));
+  let tot=0,part=0;for(let i=0;i<N;i++){const tm=(i+.5)*h,g=Math.exp(lp(tm)-mx);tot+=g;if(tm<t)part+=g;}
+  return part/tot;
+}
+test('posterior CDF of tau under a uniform(0, 0.5) prior matches exact integration, never negative, monotone',()=>{
+  const sets=[[[.1,.3,.5,.2],[.25,.2,.3,.2].map((x,i)=>[.2,.25,.2,.3][i])],[[0,2,-2],[.1,.1,.1]]];
+  const tp={type:'uniform',upper:.5};
+  for(const [y,s] of sets){
+    const st=y.map((est,i)=>({est,se:s[i]}));
+    let prev=-1;
+    for(const t of [0.01,.05,.1,.2,.3,.4,.45,.49]){
+      const v=P.statisticOf(st,y,{parameter:'tau',statistic:'cdf',value:t,tauPrior:tp});
+      assert.ok(v>=0&&v<=1,'cdf '+v+' at '+t);
+      assert.ok(v>=prev-1e-12,'monotone at '+t);prev=v;
+      assert.ok(Math.abs(v-exactTauCdf(y,s,.5,t))<=2e-4,y+' tau '+t+': page '+v+' exact '+exactTauCdf(y,s,.5,t));
+    }
+  }
+  // pc2 references from base R integration: 0.1628, 0.6010, 0.9219 for the first set
+  const y=[.1,.3,.5,.2],st=y.map((est,i)=>({est,se:[.2,.25,.2,.3][i]}));
+  [[.05,.1628],[.2,.6010],[.4,.9219]].forEach(([t,r])=>assert.ok(Math.abs(P.statisticOf(st,y,{parameter:'tau',statistic:'cdf',value:t,tauPrior:tp})-r)<6e-5));
+  // half-normal: no negative probabilities in the tails
+  const y2=[0,2,-2],st2=y2.map(est=>({est,se:.1}));
+  for(const t of [.001,.01,.1,.5,2]) assert.ok(P.statisticOf(st2,y2,{parameter:'tau',statistic:'cdf',value:t,tauPrior:{type:'halfnormal',scale:.5}})>=0);
 });

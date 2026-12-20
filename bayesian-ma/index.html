@@ -611,7 +611,7 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'bayesian-ma', selectors: ['textarea', 'select', 'input[type=number]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
+      AlmAutosave.install({ appKey: 'bayesian-ma', selectors: ['textarea', 'select', 'input[type=number]'] });
     }
   });
 })();
