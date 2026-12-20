@@ -19,10 +19,10 @@ normal one (`testOutliersMeta`).
 including its profile z values: `validate/metaplus-reference.json` (built by `build-reference.mjs`).
 `hub/shared/tests/unit/metaplus-r.test.mjs` and `hub/shared/tests/metaplus-ma.spec.mjs` compare:
 
-- log-likelihood never below R's, equal to 1e-9 in 27 of 33 fits;
+- log-likelihood never below R's and equal to R's where R reaches its maximum;
 - estimate, profile interval, LRT p value, AIC/BIC, outlier probabilities where R reaches the same maximum.
 
-R faults found: (1) metaplus starts once and stops at a local maximum in 6 of 33 fits (mixture: normand
+R faults found: (1) metaplus starts once and stops below the maximum in 6 of 33 fits, two of them by only 6e-6 (mixture: normand
 logLik -42.08 vs -39.87, mod1 gap 0.31, molloy 0.044; t: mod2 0.012); (2) the same happens in its profile
 and null fits, giving intervals too narrow and p values too small (bcg mixture: p 0.00086 vs 0.00168);
 (3) its intervals come from a spline over a coarse grid and miss the 95% level by up to 0.05 in deviance;
