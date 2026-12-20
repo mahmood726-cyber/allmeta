@@ -99,7 +99,7 @@ at the nearest distances and names a corner in the notes.
 Checked against R: `validate/spatial-reference.R` (56 cases on 6 data sets: 51 metafor 4.8-0 fits,
 5 where metafor stops with an error; REML and ML, three distances, a distance matrix, t tests, nine
 `confint()` sets) and `hub/shared/tests/unit/crossed-ma-spatial-r.test.mjs` (13 tests). Page against the independent R
-optimum: 1e-9 in the log-likelihood.
+optimum: within 1e-9 in the log-likelihood in the cases that are compared; the test skips a case where metafor or the page ends more than 1e-9 away from that optimum (those are the R faults listed below), so the 1e-9 claim covers only the compared cases.
 
 R faults found (metafor 4.8-0):
 

@@ -305,6 +305,7 @@
       return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
     }
 
+    function rVar(nm) { return "R_" + String(nm).replace(/[^A-Za-z0-9._]/g, "."); }   // a syntactically safe R object name for a known matrix
     function rName(s) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(s) ? s : "`" + s.replace(/`/g, "") + "`"; }
     function rScript() {
       var f = last.fit, inp = last.input, L = ["# Meta-analysis with several random-intercept terms, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma). Needs the R package metafor.", "library(metafor)", "", "dat <- data.frame("];
@@ -318,10 +319,10 @@
       var known = inp.R ? Object.keys(inp.R) : [];
       known.forEach(function (nm) {
         var M = inp.R[nm];
-        L.push("# known correlation matrix for " + nm, "R_" + rName(nm).replace(/`/g, "") + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
+        L.push("# known correlation matrix for " + nm + (rVar(nm) !== "R_" + nm ? " (R object " + rVar(nm) + ")" : ""), rVar(nm) + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
       });
       if (known.length) L.push("");
-      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = R_" + rName(nm).replace(/`/g, ""); }).join(", ") + ")," : ""),
+      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + rVar(nm); }).join(", ") + ")," : ""),
         '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)");
       if (f.p === 1) L.push("predict(res)");
       L.push("confint(res)   # profile-likelihood intervals of the variance components", "",

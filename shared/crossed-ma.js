@@ -393,9 +393,17 @@
     for (i = 0; i < groups.length; i++) {
       if (groups[i].levels < 2) fail('Random-effects term "' + groups[i].name + '" has one level only: its variance cannot be estimated.');
       for (j = 0; j < i; j++) {
-        if (groups[i].levels !== groups[j].levels || !!groups[i].K !== !!groups[j].K) continue;
+        if (groups[i].levels !== groups[j].levels) continue;
         var same = true, mp = {};
         for (var r2 = 0; r2 < n && same; r2++) { var a2 = groups[i].index[r2], b2 = groups[j].index[r2]; if (mp[a2] == null) mp[a2] = b2; else if (mp[a2] !== b2) same = false; }
+        if (same && !!groups[i].K !== !!groups[j].K) {
+          // a known matrix on one term and a plain copy of the same grouping: identifiable unless the matrix is a multiple of the identity
+          var kk = groups[i].K || groups[j].K, nm = groups[i].K ? groups[i].name : groups[j].name, rr = groups[i].levels, ident = true, q;
+          for (q = 0; q < rr * rr && ident; q++) { var di = Math.floor(q / rr) === q % rr; if (di ? Math.abs(kk[q] - kk[0]) > 1e-10 * Math.abs(kk[0]) : Math.abs(kk[q]) > 1e-10 * Math.abs(kk[0])) ident = false; }
+          if (ident) fail('The known matrix of "' + nm + '" is an identity matrix (up to scale) and the other term "' + (groups[i].K ? groups[j].name : groups[i].name) + '" groups the rows in the same way: the two variances cannot be told apart. Drop one of the terms, or use a matrix that is not the identity.');
+          continue;
+        }
+        if (!!groups[i].K !== !!groups[j].K) continue;
         if (same) fail('Random-effects terms "' + groups[j].name + '" and "' + groups[i].name + '" group the rows in the same way: their variances cannot be told apart.');
       }
     }

@@ -104,3 +104,20 @@ test('phone width: the known-matrix box and the spatial fields do not widen the 
   expect(w).toBeLessThanOrEqual(Math.max(base, 390));
   await ctx.close();
 });
+
+test('known correlation matrix: a grouping name with a hyphen or space gets a valid R object name in the R script', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#f-example').selectOption('known');
+  await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 60000 });
+  for (const id of ['#f-data', '#f-terms', '#f-known']) {
+    const v = await page.locator(id).inputValue();
+    await page.locator(id).fill(v.replace(/\bspecies\b/g, 'species-group'));
+  }
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 60000 });
+  const r = await page.evaluate(() => window.__almCrossedMaExports.rScript());
+  expect(r).toContain('R_species.group <- matrix(');
+  expect(r).toContain('`species-group` = R_species.group');
+  expect(r).not.toMatch(/R_species-group/);
+  expect(errors).toEqual([]);
+});

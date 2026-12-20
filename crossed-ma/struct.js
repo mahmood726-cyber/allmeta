@@ -363,7 +363,7 @@
         dl.forEach(function (l, k) { var key = String(l).trim(); if (key in dpos) fail('Distance matrix: the label "' + key + '" appears twice.'); dpos[key] = k; });
         for (a0 = 0; a0 < dl.length; a0++) {
           if (!dm[a0] || dm[a0].length !== dl.length) fail("The distance matrix is not square.");
-          for (b0 = 0; b0 < dl.length; b0++) { var dv = dm[a0][b0]; if (typeof dv !== "number" || !isFinite(dv) || dv < 0) fail("Distance matrix: entry (" + (a0 + 1) + ", " + (b0 + 1) + ") is not a number of at least 0."); }
+          for (b0 = 0; b0 < dl.length; b0++) { var dv = dm[a0][b0]; if (typeof dv !== "number" || !isFinite(dv) || dv < 0) fail("Distance matrix: entry (" + (a0 + 1) + ", " + (b0 + 1) + ") is not a number of at least 0."); if (a0 === b0 && dv > 1e-12) fail("Distance matrix: the distance of a location to itself must be 0 (entry (" + (a0 + 1) + ", " + (a0 + 1) + ") is " + dv + ")."); }
         }
         for (a0 = 0; a0 < dl.length; a0++) for (b0 = 0; b0 < a0; b0++) if (Math.abs(dm[a0][b0] - dm[b0][a0]) > 1e-10 * Math.max(1, dm[a0][b0])) fail("The distance matrix is not symmetric (" + dl[a0] + " and " + dl[b0] + ").");
         levels.forEach(function (l) { if (!(l in dpos)) fail('Distance matrix: the location "' + l + '" of the data is not in the matrix (labels: ' + dl.slice(0, 8).join(", ") + (dl.length > 8 ? ", …" : "") + ")."); });
