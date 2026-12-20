@@ -61,7 +61,7 @@ Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (9) and
    fit. The 38 agree with the page: limits and median of τ within 1.5e-5 of the interval
    width, mean and limits of μ within 1.1e-3 and limits for a new study within 3.5e-3 of the width of the interval for μ; the desktop run gave the same
    picture for its 41 (τ 1.5e-5, μ and new study within 0.3%). The page's R code therefore passes
-   `rel.tol.integrate = 1e-6` for these priors and says why. The page itself integrates on log τ and treats the part
+   `rel.tol.integrate = 1e-5` for these priors and says why (the reference run above used 1e-6, which stops on some ordinary data, e.g. effects -0.5, -0.1, -0.8, 0.2, -0.35 with variances 0.04, 0.06, 0.09, 0.05, 0.03; 1e-5 completes there). The page itself integrates on log τ and treats the part
    next to 0 in closed form; it gives a posterior for all 52 and agrees with the independent R quadrature to 12
    digits.
    **Posterior SDs with two or three studies.** With two studies and a log-t prior the posterior SDs of τ, μ and a
