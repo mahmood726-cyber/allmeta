@@ -1,0 +1,290 @@
+/* Copula mixed model for diagnostic test accuracy (Nikoloulopoulos 2015, Stat Med 34:3842;
+ * R package CopulaREMADA, functions CopulaREMADA.beta and CopulaREMADA.norm).
+ *
+ *   TP_i ~ Binomial(TP_i + FN_i, Se_i),  TN_i ~ Binomial(TN_i + FP_i, Sp_i),
+ *   (Se_i, Sp_i) ~ bivariate distribution with Beta or logit-normal margins and a copula.
+ *
+ * Likelihood: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
+ * (nodes of statmod::gauss.quad.prob(15, "uniform")), copula conditional quantiles and tau-to-parameter
+ * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank). Fitting: the package's start
+ * values, then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
+ * method) from the same start; nlm can stop early (its code is not 1), so agreement is checked at the
+ * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
+ */
+(function (root) {
+  'use strict';
+  var LOG_SQRT_2PI = 0.5 * Math.log(2 * Math.PI);
+
+  function legendre01(n) {            // Gauss-Legendre nodes and weights on (0, 1), weights sum to 1
+    var x = [], w = [], i, j, z, pp, p1, p2, p3;
+    for (i = 0; i < n; i++) {
+      z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5));
+      for (j = 0; j < 100; j++) {
+        p1 = 1; p2 = 0;
+        for (var k = 1; k <= n; k++) { p3 = p2; p2 = p1; p1 = ((2 * k - 1) * z * p2 - (k - 1) * p3) / k; }
+        pp = n * (z * p1 - p2) / (z * z - 1);
+        var dz = p1 / pp; z -= dz;
+        if (Math.abs(dz) < 1e-16) break;
+      }
+      x.push((1 - z) / 2); w.push(1 / ((1 - z * z) * pp * pp));
+    }
+    var idx = x.map(function (v, k) { return k; }).sort(function (a, b) { return x[a] - x[b]; });
+    return { nodes: idx.map(function (k) { return x[k]; }), w: idx.map(function (k) { return w[k]; }) };
+  }
+
+  function lgamma(x) {
+    var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1; var a = c[0], t = x + 7.5;
+    for (var i = 1; i < 9; i++) a += c[i] / (x + i);
+    return LOG_SQRT_2PI + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  function lchoose(n, k) { return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1); }
+
+  function betacf(x, a, b) {
+    var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, m, aa, del, h;
+    if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; h = d;
+    for (m = 1; m <= 500; m++) {
+      var m2 = 2 * m;
+      aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return h;
+  }
+  function pbetaLB(x, a, b, lb) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var bt = Math.exp(lb + a * Math.log(x) + b * Math.log1p(-x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(x, a, b) / a : 1 - bt * betacf(1 - x, b, a) / b;
+  }
+  function pbeta(x, a, b) { return pbetaLB(x, a, b, lgamma(a + b) - lgamma(a) - lgamma(b)); }
+  function qbeta(p, a, b) {          // safeguarded Newton inside a shrinking bracket
+    if (p <= 0) return 0; if (p >= 1) return 1;
+    var lb = lgamma(a + b) - lgamma(a) - lgamma(b), lo = 0, hi = 1, x = a / (a + b), i, fx, dx;
+    for (i = 0; i < 100; i++) {
+      fx = pbetaLB(x, a, b, lb) - p;
+      if (fx < 0) lo = x; else hi = x;
+      var pdf = Math.exp(lb + (a - 1) * Math.log(x) + (b - 1) * Math.log1p(-x));
+      var xn = pdf > 0 && Number.isFinite(pdf) ? x - fx / pdf : NaN;
+      if (!(xn > lo && xn < hi)) xn = 0.5 * (lo + hi);
+      dx = Math.abs(xn - x); x = xn;
+      if (dx < 1e-15 * Math.max(x, 1e-300) || hi - lo < 1e-300) break;
+    }
+    return x;
+  }
+  function pnorm(x) {                 // series for |x| < 5, continued fraction beyond (absolute error ~1e-16)
+    var a = Math.abs(x), phi = Math.exp(-a * a / 2) / Math.sqrt(2 * Math.PI), r;
+    if (a > 38) return x < 0 ? 0 : 1;
+    if (a < 5) {
+      var term = a, sum = a;
+      for (var k = 1; k < 400; k++) { term *= a * a / (2 * k + 1); sum += term; if (term < 1e-17 * sum) break; }
+      r = 0.5 + phi * sum;                 // P(Z <= a)
+      return x < 0 ? 1 - r : r;
+    }
+    var f = 0; for (var n = 120; n >= 1; n--) f = n / (a + f);
+    var q = phi / (a + f);                 // P(Z > a)
+    return x < 0 ? q : 1 - q;
+  }
+  function qnorm(p) {
+    if (!(p > 0)) return -Infinity; if (!(p < 1)) return Infinity;
+    var q = p - 0.5, r, v;
+    if (Math.abs(q) <= 0.425) {
+      r = 0.180625 - q * q;
+      return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r + 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r + 133.14166789178437745) * r + 3.387132872796366608) /
+        (((((((r * 5226.495278852545925 + 28729.085735721942674) * r + 39307.89580009271061) * r + 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r + 42.313330701600911252) * r + 1);
+    }
+    r = q < 0 ? p : 1 - p; r = Math.sqrt(-Math.log(r));
+    if (r <= 5) {
+      r -= 1.6;
+      v = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r + 1.42343711074968357734) /
+        (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r + 2.05319162663775882187) * r + 1);
+    } else {
+      r -= 5;
+      v = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r + 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r + 5.4637849111641143699) * r + 6.6579046435011037772) /
+        (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r + 0.59983220655588793769) * r + 1);
+    }
+    return q < 0 ? -v : v;
+  }
+
+  // ---- copulas: conditional quantile q(p | u; theta) and Kendall's tau -> theta ----
+  function qcondcln(p, u, c) { var eta = -c / (1 + c), t = Math.pow(p, eta) - 1; t = t * Math.pow(u, -c) + 1; return Math.pow(t, -1 / c); }
+  function qcondfrk(p, u, c) {
+    var c0 = Math.exp(-c), c1 = 1 - c0, et = Math.exp(-c * u + Math.log(1 / p - 1)), tem = 1 - c1 / (et + 1), v = -Math.log(tem) / c;
+    if (!Number.isFinite(v)) v = -Math.log(c0 + et) / c;
+    return v;
+  }
+  var GL64 = legendre01(64);
+  function debyeTau(x) {             // Kendall's tau of the Frank copula with parameter x > 0
+    var s = 0, f = function (t) { return t < 1e-8 ? 1 - t / 2 : t / Math.expm1(t); };
+    for (var i = 0; i < 64; i++) s += GL64.w[i] * x * f(GL64.nodes[i] * x);
+    return 1 - 4 / x + 4 / (x * x) * s;
+  }
+  function tau2parFrk(tau) {
+    var a = 1; if (tau < 0) { a = -1; tau = -tau; }
+    var lo = 1e-9, hi = 500;
+    if (!(debyeTau(hi) > tau)) return a * hi;
+    for (var i = 0; i < 200; i++) { var m = 0.5 * (lo + hi); if (debyeTau(m) < tau) lo = m; else hi = m; if (hi - lo < 1e-14) break; }
+    return a * 0.5 * (lo + hi);
+  }
+  var FAMILIES = {
+    bvn: { label: 'Gaussian', q: function (p, u, c) { return pnorm(Math.sqrt(1 - c * c) * qnorm(p) + c * qnorm(u)); }, par: function (t) { return Math.sin(Math.PI * t / 2); }, tau: [-0.95, 0.95] },
+    cln: { label: 'Clayton', q: qcondcln, par: function (t) { return 2 * t / (1 - t); }, tau: [0, 0.95] },
+    cln90: { label: 'Clayton rotated 90 degrees', q: function (p, u, c) { return qcondcln(p, 1 - u, -c); }, par: function (t) { return 2 * t / (1 + t); }, tau: [-0.95, 0] },
+    cln180: { label: 'Clayton rotated 180 degrees', q: function (p, u, c) { return 1 - qcondcln(1 - p, 1 - u, c); }, par: function (t) { return 2 * t / (1 - t); }, tau: [0, 0.95] },
+    cln270: { label: 'Clayton rotated 270 degrees', q: function (p, u, c) { return 1 - qcondcln(1 - p, u, -c); }, par: function (t) { return 2 * t / (1 + t); }, tau: [-0.95, 0] },
+    frk: { label: 'Frank', q: qcondfrk, par: tau2parFrk, tau: [-0.95, 0.95] }
+  };
+
+  var GL = legendre01(15);
+
+  function check(d) {
+    ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { if (!Array.isArray(d[c])) throw new Error('data.' + c + ' must be an array.'); });
+    var n = d.TP.length;
+    if (n < 3) throw new Error('At least 3 studies are needed.');
+    for (var i = 0; i < n; i++) ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { var v = d[c][i]; if (!(v >= 0) || Math.floor(v) !== v) throw new Error('Study ' + (i + 1) + ': ' + c + ' must be a whole number of 0 or more.'); });
+    return n;
+  }
+  // negative log-likelihood (R: loglik.beta / loglik.norm). 1e10 outside the parameter space, as in R.
+  function negLogLik(margin, family, par, d, rule) {
+    var F = FAMILIES[family], g = rule || GL, nq = g.nodes.length, p = [par[0], par[1]], tau = par[4], i, j, k;
+    if (p[0] <= 0 || p[0] >= 1 || p[1] <= 0 || p[1] >= 1) return 1e10;
+    if (tau < -0.95 || tau >= 0.95) return 1e10;
+    var X1 = new Array(nq), X2 = new Array(nq * nq), th = F.par(tau);
+    if (margin === 'beta') {
+      var gg = [par[2], par[3]];
+      if (gg[0] <= 0 || gg[0] >= 1 || gg[1] <= 0 || gg[1] >= 1) return 1e10;
+      var a = [p[0] / gg[0] - p[0], p[1] / gg[1] - p[1]], b = [(1 - p[0]) * (1 - gg[0]) / gg[0], (1 - p[1]) * (1 - gg[1]) / gg[1]];
+      for (j = 0; j < nq; j++) X1[j] = qbeta(g.nodes[j], a[0], b[0]);
+      for (i = 0; i < nq; i++) for (j = 0; j < nq; j++) X2[i * nq + j] = qbeta(F.q(g.nodes[i], g.nodes[j], th), a[1], b[1]);
+    } else {
+      var si = [par[2], par[3]];
+      if (si[0] <= 0 || si[1] <= 0) return 1e10;
+      var mu = [Math.log(p[0] / (1 - p[0])), Math.log(p[1] / (1 - p[1]))], ex = function (x) { var t = Math.exp(x); return t / (1 + t); };
+      for (j = 0; j < nq; j++) X1[j] = ex(mu[0] + si[0] * qnorm(g.nodes[j]));
+      for (i = 0; i < nq; i++) for (j = 0; j < nq; j++) X2[i * nq + j] = ex(mu[1] + si[1] * qnorm(F.q(g.nodes[i], g.nodes[j], th)));
+    }
+    var N = d.TP.length, total = 0;
+    var lb = function (x, n, pp) { // log binomial pmf term without the constant (added below)
+      return (x === 0 ? 0 : x * Math.log(pp)) + (n - x === 0 ? 0 : (n - x) * Math.log1p(-pp));
+    };
+    var l1 = new Array(nq), l2 = new Array(nq * nq);
+    for (k = 0; k < N; k++) {
+      var n1 = d.TP[k] + d.FN[k], n2 = d.TN[k] + d.FP[k], c0 = lchoose(n1, d.TP[k]) + lchoose(n2, d.TN[k]);
+      for (j = 0; j < nq; j++) l1[j] = lb(d.TP[k], n1, X1[j]);
+      for (i = 0; i < nq * nq; i++) l2[i] = lb(d.TN[k], n2, X2[i]);
+      var m = -Infinity, vals = new Array(nq * nq);
+      for (i = 0; i < nq; i++) for (j = 0; j < nq; j++) { var v = Math.log(g.w[i]) + Math.log(g.w[j]) + l1[j] + l2[i * nq + j]; vals[i * nq + j] = v; if (v > m) m = v; }
+      var s = 0; for (i = 0; i < vals.length; i++) s += Math.exp(vals[i] - m);
+      total += c0 + m + Math.log(s);
+    }
+    return -total;
+  }
+
+  function kendallTauB(x, y) {
+    var n = x.length, c = 0, dd = 0, tx = 0, ty = 0;
+    for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
+      var a = Math.sign(x[i] - x[j]), b = Math.sign(y[i] - y[j]);
+      if (a !== 0 && b !== 0) { if (a === b) c++; else dd++; }
+      if (a !== 0) tx++; if (b !== 0) ty++;
+    }
+    return (c - dd) / Math.sqrt(tx * ty);
+  }
+  function mean(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+  function variance(a) { var m = mean(a); return a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1); }
+  function startValues(margin, d) {
+    var n = d.TP.length, i, z1 = [], z2 = [];
+    if (margin === 'beta') {
+      for (i = 0; i < n; i++) { z1.push(d.TP[i] / (d.TP[i] + d.FN[i])); z2.push(d.TN[i] / (d.TN[i] + d.FP[i])); }
+      var p = [mean(z1), mean(z2)], s2 = [variance(z1), variance(z2)];
+      return p.concat([s2[0] / p[0] / (1 - p[0]), s2[1] / p[1] / (1 - p[1]), kendallTauB(z1, z2)]);
+    }
+    var l1 = [], l2 = [];
+    for (i = 0; i < n; i++) {
+      var tp = d.TP[i] + 0.5 * (d.TP[i] === 0), fn = d.FN[i] + 0.5 * (d.FN[i] === 0), fp = d.FP[i] + 0.5 * (d.FP[i] === 0), tn = d.TN[i] + 0.5 * (d.TN[i] === 0);
+      z1.push(tp / (tp + fn)); z2.push(tn / (tn + fp)); l1.push(Math.log(z1[i] / (1 - z1[i]))); l2.push(Math.log(z2[i] / (1 - z2[i])));
+    }
+    return [mean(z1), mean(z2), Math.sqrt(variance(l1)), Math.sqrt(variance(l2)), kendallTauB(l1, l2)];
+  }
+
+  function nelderMead(f, x0, step, tol, maxit) {
+    var n = x0.length, S = [x0.slice()], i, j;
+    for (i = 0; i < n; i++) { var x = x0.slice(); x[i] += step[i]; S.push(x); }
+    var F = S.map(f);
+    for (var it = 0; it < maxit; it++) {
+      var ord = S.map(function (s, k) { return k; }).sort(function (a, b) { return F[a] - F[b]; });
+      S = ord.map(function (k) { return S[k]; }); F = ord.map(function (k) { return F[k]; });
+      if (Math.abs(F[n] - F[0]) < tol && it > 20) break;
+      var c = new Array(n).fill(0);
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) c[j] += S[i][j] / n;
+      var xr = c.map(function (v, j) { return v + (v - S[n][j]); }), fr = f(xr);
+      if (fr < F[0]) {
+        var xe = c.map(function (v, j) { return v + 2 * (v - S[n][j]); }), fe = f(xe);
+        if (fe < fr) { S[n] = xe; F[n] = fe; } else { S[n] = xr; F[n] = fr; }
+      } else if (fr < F[n - 1]) { S[n] = xr; F[n] = fr; }
+      else {
+        var xc = fr < F[n] ? c.map(function (v, j) { return v + 0.5 * (xr[j] - v); }) : c.map(function (v, j) { return v + 0.5 * (S[n][j] - v); }), fc = f(xc);
+        if (fc < Math.min(fr, F[n])) { S[n] = xc; F[n] = fc; }
+        else for (i = 1; i <= n; i++) { S[i] = S[i].map(function (v, j) { return S[0][j] + 0.5 * (v - S[0][j]); }); F[i] = f(S[i]); }
+      }
+    }
+    var b = 0; for (i = 1; i <= n; i++) if (F[i] < F[b]) b = i;
+    return { x: S[b], f: F[b] };
+  }
+
+  function hessian(f, x) {            // central differences, relative step as nlm's default scale
+    var n = x.length, H = [], h = x.map(function (v) { return 1e-4 * Math.max(Math.abs(v), 0.1); }), i, j, f0 = f(x);
+    for (i = 0; i < n; i++) { H.push(new Array(n).fill(0)); }
+    for (i = 0; i < n; i++) for (j = i; j < n; j++) {
+      var v;
+      if (i === j) { var a = x.slice(), b = x.slice(); a[i] += h[i]; b[i] -= h[i]; v = (f(a) - 2 * f0 + f(b)) / (h[i] * h[i]); }
+      else {
+        var pp = x.slice(), pm = x.slice(), mp = x.slice(), mm = x.slice();
+        pp[i] += h[i]; pp[j] += h[j]; pm[i] += h[i]; pm[j] -= h[j]; mp[i] -= h[i]; mp[j] += h[j]; mm[i] -= h[i]; mm[j] -= h[j];
+        v = (f(pp) - f(pm) - f(mp) + f(mm)) / (4 * h[i] * h[j]);
+      }
+      H[i][j] = H[j][i] = v;
+    }
+    return H;
+  }
+  function invert(M) {
+    var n = M.length, A = M.map(function (r, i) { return r.concat(Array.from({ length: n }, function (_, j) { return i === j ? 1 : 0; })); }), i, j, k;
+    for (i = 0; i < n; i++) {
+      var piv = i; for (k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
+      if (Math.abs(A[piv][i]) < 1e-14) return null;
+      var t = A[i]; A[i] = A[piv]; A[piv] = t;
+      var d = A[i][i]; for (j = 0; j < 2 * n; j++) A[i][j] /= d;
+      for (k = 0; k < n; k++) if (k !== i) { var m = A[k][i]; for (j = 0; j < 2 * n; j++) A[k][j] -= m * A[i][j]; }
+    }
+    return A.map(function (r) { return r.slice(n); });
+  }
+
+  function fit(data, margin, family) {
+    if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
+    if (!FAMILIES[family]) throw new Error('family must be one of ' + Object.keys(FAMILIES).join(', ') + '.');
+    var n = check(data), start = startValues(margin, data);
+    var f = function (x) { return negLogLik(margin, family, x, data); };
+    // starts: the package's, and the package's with Kendall tau moved to the inside of the copula's range
+    // (nlm starts at a Kendall tau that the copula cannot have for rotated Clayton and fails there)
+    var T = FAMILIES[family].tau, mid = T[0] === 0 ? 0.3 : T[1] === 0 ? -0.3 : 0.2;
+    var taus = [start[4], mid, T[0] + 0.01, T[1] - 0.01], starts = taus.map(function (t) { return start.slice(0, 4).concat([t]); }), best = null;
+    var stepOf = function (st, ft) { return st.map(function (v, i) { return i === 4 ? ft * 2.5 : Math.max(ft * Math.abs(v), ft / 2); }); };
+    starts.forEach(function (st) {                      // phase 1: a quick Nelder-Mead from every start
+      var b = nelderMead(f, st, stepOf(st, 0.02), 1e-8, 800);
+      if (!best || b.f < best.f) best = b;
+    });
+    for (var r = 0, prev = Infinity; r < 8 && prev - best.f > 1e-10; r++) {   // phase 2: restarts from the best
+      prev = best.f;
+      var nb = nelderMead(f, best.x, stepOf(best.x, 0.01), 1e-11, 1500);
+      if (nb.f < best.f) best = nb;
+    }
+    var H = hessian(f, best.x), V = invert(H);
+    var se = V ? V.map(function (row, i) { return row[i] > 0 ? Math.sqrt(row[i]) : null; }) : null;
+    var par = best.x, names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
+  }
+
+  var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DtaCopula = api;
+})(typeof window !== 'undefined' ? window : globalThis);
