@@ -308,7 +308,18 @@
         else if (!headNames[j] && j === 4 && headWidth >= 6 && !roleOf(j)) warnings.push('The unnamed 5th header column is not used: name it group (or stratum, category) to use it');
         else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
         else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      let wideRows = 0, seasonRows = 0, trailingRows = 0, yearTextRows = 0;
+      let wideRows = 0, seasonRows = 0, trailingRows = 0, yearTextRows = 0, commaRows = 0;
+      // A number written with a decimal comma ("-0,22"): every comma is a column separator here, so "Trial A, -0,22, 0,14"
+      // is read as est -0, SE 22 (and pooled). Not certain (the cells may be whole numbers), so the reading is kept and
+      // the line is named. Seen only where the row itself shows another separator: a cell of a tab- or semicolon-separated
+      // row, or a "digits,digits" run between comma-plus-whitespace separators (including non-breaking spaces).
+      // "A,1,2,2001" (plain CSV of whole numbers) is not named.
+      const decimalComma = raw => {
+        const t = String(raw).replace(/"(?:[^"]|"")*"/g, '""');
+        let m = /[\t;]/.test(t) ? /(?:^|[\t;])\s*([+-]?\d+,\d+(?:[eE][+-]?\d+)?)\s*(?=$|[\t;])/.exec(t) : null;
+        if (!m && /,\s/.test(t)) m = /(?:^|,\s+)([+-]?\d+,\d+(?:[eE][+-]?\d+)?)(?=\s*,\s|\s*$)/.exec(t);
+        return m ? m[1] : null;
+      };
       // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
       // that is not a digit, a letter or a decimal point. Main read the number the field starts with
       // (parseFloat), so that reading is kept and the row is named (review of #768 @3a07602e: with no year
@@ -323,6 +334,9 @@
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
         if (i === header) continue;
         const n = filled(parts), q = parts.labelQuoted;
+        const dc = decimalComma(lines[i]);
+        if (dc !== null && ++commaRows <= 6)
+          warnings.push("Line "+lineNo[i]+": \""+dc.slice(0,20)+"\" looks like a number written with a decimal comma. Every comma is a column separator here (as before), so the row is read as est "+parts[1]+", SE "+parts[2]+"; write decimals with a point, e.g. "+dc.replace(",", ".").slice(0,20));
         // A row wider than its header, or of more than five fields, is read as main read it and named
         // on its line below; never refused (main read it).
         // A text estimate followed by two numbers ("Smith, J, 0.22, 0.11") may be a label split by its
@@ -429,6 +443,7 @@
       if (trailingRows > 6) warnings.push((trailingRows - 6) + " more rows have an estimate or SE with trailing characters and were read the same way (the number the cell starts with)");
       if (seasonRows > 6) warnings.push((seasonRows - 6) + " more rows have a year that is not a single number and were read the same way (the number it starts with)");
       if (yearTextRows > 6) warnings.push((yearTextRows - 6) + " more rows hold text that is not a year in the year column and were read the same way (no year)");
+      if (commaRows > 6) warnings.push((commaRows - 6) + " more rows hold what looks like a decimal comma and were read the same way (every comma a column separator)");
       if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
@@ -608,6 +623,19 @@
       return Math.max(12, L - 8 - 6 * widest - 12);
     }
 
+    // User effect-axis limits narrower than the data: the marks are clipped to the plot area (they were drawn over the
+    // tick numbers, the labels and the key) and the page says what the limits hide. With automatic limits nothing lies
+    // outside and the SVG is exactly as before (no clip element).
+    let _axisHidden = null, _axisNoteShown = "";
+    function userAxisSet() { const r = (_axisState && Array.isArray(_axisState.x)) ? _axisState.x : []; return r[0] != null || r[1] != null; }
+    function noteHidden(items, lo, hi) {
+      let ci = 0, est = 0;
+      for (const s of items) { if (s.lo < lo || s.hi > hi) ci++; if (s.mu < lo || s.mu > hi) est++; }
+      _axisHidden = (ci || est) ? { ci: ci, est: est, n: items.length } : null;
+    }
+    function clipDef(x, y, w, h) { return "<clipPath id=\"alm-plot-clip\"><rect x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\"/></clipPath>"; }
+    const CLIP_OPEN = "<g clip-path=\"url(#alm-plot-clip)\">";
+
     function buildCumulativeSvg(state, data) {
       const W=720, Hc=520, L=180, R=30, T=state.title?60:40, B=70;
       const plotW=W-L-R, plotH=Hc-T-B;
@@ -640,6 +668,8 @@
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
+      const clip = userAxisSet();
+      if (clip) { noteHidden(series, yLo, yHi); p.push(clipDef(L, T, plotW, plotH) + CLIP_OPEN); }
       if (yLo < 0 && yHi > 0) p.push("<line x1=\""+L+"\" y1=\""+y(0)+"\" x2=\""+(L+plotW)+"\" y2=\""+y(0)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
 
       // CI band
@@ -655,6 +685,7 @@
       for (const s of series) {
         p.push("<circle cx=\""+x(s.step)+"\" cy=\""+y(s.mu)+"\" r=\"3\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.6\"/>");
       }
+      if (clip) p.push("</g>");
 
       // Axes. Step axis: a tick per step, numbered every stepLabelEvery steps.
       const axisY = T + plotH, every = stepLabelEvery(k, plotW);
@@ -713,8 +744,11 @@
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
+      const clip = userAxisSet();
+      if (clip) { noteHidden(groups.concat(data.overall ? [data.overall] : []), xLo, xHi); p.push(clipDef(L, 0, plotW, H)); }
+      const mark = m => clip ? CLIP_OPEN + m + "</g>" : m;
       // Null
-      p.push("<line x1=\""+x(0)+"\" y1=\""+(T-5)+"\" x2=\""+x(0)+"\" y2=\""+(T + G*rowH + 10)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
+      p.push(mark("<line x1=\""+x(0)+"\" y1=\""+(T-5)+"\" x2=\""+x(0)+"\" y2=\""+(T + G*rowH + 10)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>"));
 
       // Column header
       p.push("<text x=\""+(L-8)+"\" y=\""+(T-8)+"\" text-anchor=\"end\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Subgroup (k)</text>");
@@ -724,8 +758,8 @@
         const g = groups[i];
         const y = T + (i+0.5) * rowH;
         p.push("<text x=\""+(L-8)+"\" y=\""+(y+4)+"\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">"+escapeXml(g.name)+" (k="+g.k+")</text>");
-        p.push("<line x1=\""+x(g.lo)+"\" y1=\""+y+"\" x2=\""+x(g.hi)+"\" y2=\""+y+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<rect x=\""+(x(g.mu)-5)+"\" y=\""+(y-5)+"\" width=\"10\" height=\"10\" fill=\"#2c5e8a\"/>");
+        p.push(mark("<line x1=\""+x(g.lo)+"\" y1=\""+y+"\" x2=\""+x(g.hi)+"\" y2=\""+y+"\" stroke=\"#15181d\" stroke-width=\"1\"/>" +
+          "<rect x=\""+(x(g.mu)-5)+"\" y=\""+(y-5)+"\" width=\"10\" height=\"10\" fill=\"#2c5e8a\"/>"));
         p.push("<text x=\""+(L+plotW+10)+"\" y=\""+(y+4)+"\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">"+fmt(g.mu)+" ["+fmt(g.lo)+", "+fmt(g.hi)+"]</text>");
       }
 
@@ -734,7 +768,7 @@
       const o = data.overall;
       const dHalf = 6;
       const dPoints = [x(o.lo)+","+overallY, x(o.mu)+","+(overallY-dHalf), x(o.hi)+","+overallY, x(o.mu)+","+(overallY+dHalf)];
-      p.push("<polygon points=\""+dPoints.join(" ")+"\" fill=\"#b05a1c\"/>");
+      p.push(mark("<polygon points=\""+dPoints.join(" ")+"\" fill=\"#b05a1c\"/>"));
       p.push("<text x=\""+(L-8)+"\" y=\""+(overallY+4)+"\" text-anchor=\"end\" font-size=\"12\" font-weight=\"700\" fill=\"#15181d\">All (k="+o.k+")</text>");
       p.push("<text x=\""+(L+plotW+10)+"\" y=\""+(overallY+4)+"\" font-size=\"11\" font-weight=\"700\" fill=\"#15181d\">"+fmt(o.mu)+" ["+fmt(o.lo)+", "+fmt(o.hi)+"]</text>");
 
@@ -774,6 +808,8 @@
 
       let svg = "";
       const extras = [];
+      _axisHidden = null;
+      try {
       if (parsed.studies.length < 2) {
         svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Need ≥2 studies.</text></svg>";
         _lastResults = null;
@@ -827,6 +863,13 @@
           series: cum.series.map(s => ({ step: s.step, label: s.label, year: s.year, mu: s.mu, se: s.se, lo: s.lo, hi: s.hi, tau2: s.tau2 })),
         };
       }
+      } catch (error) {
+        // The engine refused this input (e.g. values too extreme for the Paule-Mandel solver). The cards, plot and
+        // exports of the PREVIOUS input used to stay on screen; show the refusal and nothing else.
+        parts.length = 1; _lastResults = null; _axisHidden = null;
+        extras.push("The analysis could not be computed for this input (" + (error && error.message ? error.message : "numerical failure") + "). Check for extreme or mistyped values; no result is shown or exported.");
+        svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">No result for this input.</text></svg>";
+      }
 
       _lastResults = withInputNotes(_lastResults, parsed.warnings);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
@@ -835,11 +878,22 @@
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
       else { warnEl.innerHTML = "<strong>Notes</strong><ul>"+all.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>"; warnEl.classList.add("is-visible"); }
       svgHost.innerHTML = svg;
+      // What user axis limits hide is said beside the axis controls (their own message line), never silently.
+      const axisNoteEl = document.querySelector("#alm-axis-mount [data-error]");
+      if (axisNoteEl) {
+        const h = _axisHidden, note = h && !_axisRefusal ? "Effect axis limits hide part of the plot: " + h.ci + " of " + h.n + " intervals extend beyond the axis" +
+          (h.est ? " and " + h.est + " of " + h.n + " estimates lie outside it" : "") + ". Results and exports are unchanged; widen or clear the limits to see everything." : "";
+        if (note) axisNoteEl.textContent = note;
+        else if (_axisNoteShown && axisNoteEl.textContent === _axisNoteShown) axisNoteEl.textContent = "";
+        _axisNoteShown = note;
+      }
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
 
-      // notify url-state
+      // notify url-state. A state too long for a link is not written: the link must then not keep an EARLIER state
+      // (it was reloaded over the studies the user had entered since), so it is cleared.
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ data: state.data, view: state.view, title: state.title });
+        const wrote = window.alm.urlState.write({ data: state.data, view: state.view, title: state.title });
+        if (wrote === false && !(window.alm.urlState.isSuspended && window.alm.urlState.isSuspended()) && window.location.hash.length > 1) window.alm.urlState.clear();
       }
     }
 
@@ -904,7 +958,7 @@
     function currentSvg() {
       const state = readState();
       const parsed = parseStudies(state.data);
-      if (parsed.studies.length < 2) return null;
+      if (parsed.studies.length < 2 || !_lastResults) return null;   // no result on screen (too few studies, or the engine refused)
       let svg;
       if (state.view === "subgroup") {
         const groupsPresent = parsed.studies.some(s => s.group);
@@ -953,8 +1007,20 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
-        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
+        let p;
+        try { p = JSON.parse(r.result); }
+        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); return; }
+        // Only a state saved by "Download JSON" (matching schema, data string and supported view) is imported.
+        // The results JSON, or any other file, used to change at most the view, silently, and an unknown view
+        // left the selector blank.
+        if (!p || typeof p !== "object" || Array.isArray(p) || p._schema !== "cumulative-subgroup-v1" ||
+            typeof p.data !== "string" || (p.view !== "cumulative" && p.view !== "subgroup")) {
+          Toast.show("\"" + String(file.name || "This file").slice(0, 60) + "\" is not a saved state of this page (use the file from Download JSON); nothing was imported.", "warn");
+          return;
+        }
+        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
+        writeState({ data: p.data, view: p.view, title: p.title == null ? "" : String(p.title) });
+        render();
       };
       r.readAsText(file);
     }
@@ -986,6 +1052,8 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // "Clear all" restores {} (hub/shared/reset-undo.js): the page's empty state. It used to change nothing.
+      if (!Object.keys(snap).length) snap = { data: "", view: "cumulative", title: "" };
       if (snap.data  !== undefined) document.getElementById("f-data").value  = snap.data;
       if (snap.view  !== undefined) document.getElementById("f-view").value  = snap.view;
       if (snap.title !== undefined) document.getElementById("f-title").value = snap.title;
@@ -1132,8 +1200,22 @@
         { name: 'group',    required: false, type: 'string', example: 'Low-risk' },
       ],
       onParse: function (result) {
+        // A file with no usable row (rejected, empty, or without the estimate and SE columns, e.g. semicolon- or
+        // tab-separated) is not loaded: it used to empty the data box, or fill it with rows of empty cells. The
+        // studies on the page stay, and the importer's list says so.
+        const usable = result.rows.some(function (r) {
+          const est = r.est !== undefined ? r.est : (r.yi !== undefined ? r.yi : r.estimate), se = r.se !== undefined ? r.se : r.SE;
+          return est != null && est !== "" && se != null && se !== "";
+        });
+        const warnings = result.warnings.slice();
+        if (!usable) {
+          warnings.push("Nothing was loaded and the studies already on the page were kept: no row has both an estimate and an SE under the columns this page reads (label, estimate, SE, year, group; commas between fields, \".\" as the decimal point).");
+          const list = document.querySelector("#alm-csv-mount [data-section=warnings]");
+          if (list) list.textContent = warnings.map(function (w) { return String.fromCharCode(8226) + " " + w; }).join("\n");
+        }
         // Validation observes the importer's own warning records (shown above the format table).
-        window.__almCumSubImportWarnings = result.warnings.slice();
+        window.__almCumSubImportWarnings = warnings;
+        if (!usable) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
       },
@@ -1198,6 +1280,14 @@
       basename: 'cumsub-results',
       getResults: function () { return window._almLastCumSub ? window._almLastCumSub() : {}; },
     });
+
+    // With no result on screen (fewer than 2 studies, a subgroup view without groups, a refused computation) the shared
+    // export buttons threw a TypeError (CSV, Markdown, reports) or downloaded a file holding "null" (JSON). Say so instead.
+    document.getElementById("alm-export-mount").addEventListener("click", function (e) {
+      if (!e.target.closest("button[data-action]") || _lastResults) return;
+      e.stopPropagation(); e.preventDefault();
+      Toast.show("No results to export: the page shows no analysis for the current input.", "warn");
+    }, true);
 
     window.alm.urlState({ version: 1 });
     const restored = window.alm.urlState.read();
@@ -1277,6 +1367,12 @@
         container: "#alm-hero-mount",
         textarea: "#f-data",
         adapter: "forest",
+        // the plot title names the data shown (it stayed "Example cumulative + subgroup MA" over the benchmark)
+        onAfterLoad: function (ds) {
+          const sel = document.querySelector("#alm-hero-mount select[data-alm-hero]"), t = document.getElementById("f-title");
+          const label = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : (ds && ds.label) || "";
+          if (t && label) { t.value = label; t.dispatchEvent(new Event("input", { bubbles: true })); }
+        },
       });
     }
   });
@@ -1688,6 +1784,10 @@
         message.textContent = "Computed " + r.steps.length + " cumulative steps; " + opts.method + ", " +
           (opts.ci === "HK" ? "Hartung-Knapp (t)" : "Wald (z)") + ", " + (order === "year" ? "ordered by year" : "in entered order") +
           ". Final estimate " + show(last.est) + " [" + show(last.ci_lo) + ", " + show(last.ci_hi) + "].";
+        // Multiple detected maxima: R's default start can stop at a lower one.
+        const multi = r.steps.filter(s => s.lik_maxima > 1);
+        const maximaLabel = multi.every(s => s.lik_maxima === 2) ? "two" : "multiple";
+        if (multi.length) message.textContent += " Step " + multi.map(s => s.step).join(", ") + ": the " + opts.method + " likelihood has " + maximaLabel + " maxima. The panel reports the highest one; R started from its default can stop at a lower one, so the last lines of the R code refit " + (multi.length > 1 ? "those steps" : "that step") + " from the panel's tau squared.";
       } catch (error) {
         invalidate("Cumulative meta-analysis refused: " + error.message);
       }

@@ -74,6 +74,8 @@
     @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } } /* iOS auto-zoom prevention */
   </style>
 
+<style id="alm-top-bar-fix">/* room for the fixed "allmeta" back link (over the privacy notice, then over the logo); the header wraps instead of running past the window */
+#privacyBanner{padding-left:112px !important}.header{padding-left:112px;flex-wrap:wrap;row-gap:.5rem}.header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:.5rem;min-width:0}</style>
 </head>
 
 <body>
@@ -2550,7 +2552,7 @@ cat("This static copy does not compare anything with the page's results.
 
                             <li><strong>REML:</strong> Fisher scoring algorithm (Viechtbauer 2005)</li>
 
-                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001)</li>
+                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
 
                             <li><strong>Prediction intervals:</strong> k-2 df per Riley et al. (2011)</li>
 
@@ -65422,7 +65424,8 @@ function showRiskPredictor() {
 // "12.5", "12,5" (decimal comma) -> 12.5; empty or anything else -> NaN (never a default)
 function ipdRiskReadPercent(v) {
     const t = String(v == null ? '' : v).trim().replace(/^([+-]?\d*),(\d+)$/, '$1.$2');
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+    // A whole-string exponent is a number too ("2e1" is 20%, as parseFloat read it on main; Codex #770).
+    return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
 function runRiskPrediction() {

@@ -238,7 +238,20 @@
    * smallest value. P(rank) = integral of the density of i times P(exactly r of the others lie below). */
   function exactRanks(theta, v) {
     var n = theta.length, sd = v.map(Math.sqrt), out = zeros(n, n), K = [-9, -6, -3, -1, 0, 1, 3, 6, 9];
+    // A treatment with variance 0 (the hub of a star network) sits at its mean: others are below it or not.
+    var below = function (o, x) { return sd[o] > 0 ? pnormLower((x - theta[o]) / sd[o]) : x > theta[o] ? 1 : x < theta[o] ? 0 : 0.5; };
+    var others = function (i, x) {
+      var d = [1];
+      for (var o = 0; o < n; o++) {
+        if (o === i) continue;
+        var q = below(o, x), nd = new Array(d.length + 1).fill(0);
+        for (var t = 0; t < d.length; t++) { nd[t] += d[t] * (1 - q); nd[t + 1] += d[t] * q; }
+        d = nd;
+      }
+      return d;
+    };
     for (var i = 0; i < n; i++) {
+      if (!(sd[i] > 0)) { out[i] = others(i, theta[i]); continue; }
       var lo = theta[i] - 12 * sd[i], hi = theta[i] + 12 * sd[i], cuts = [lo, hi];
       for (var j = 0; j < n; j++) K.forEach(function (c) { var x = theta[j] + c * sd[j]; if (x > lo && x < hi) cuts.push(x); });
       cuts.sort(function (a, b) { return a - b; });
@@ -249,13 +262,7 @@
           var x = (a + b) / 2 + (b - a) / 2 * GL.x[g], zi = (x - theta[i]) / sd[i];
           var dens = Math.exp(-0.5 * zi * zi) / (sd[i] * Math.sqrt(2 * Math.PI)) * GL.w[g] * (b - a) / 2;
           if (dens === 0) continue;
-          var d = [1];
-          for (var o = 0; o < n; o++) {
-            if (o === i) continue;
-            var q = pnormLower((x - theta[o]) / sd[o]), nd = new Array(d.length + 1).fill(0);
-            for (var t = 0; t < d.length; t++) { nd[t] += d[t] * (1 - q); nd[t + 1] += d[t] * q; }
-            d = nd;
-          }
+          var d = others(i, x);
           for (var r = 0; r < n; r++) out[i][r] += dens * d[r];
         }
       }
@@ -322,7 +329,12 @@
     if (mode === "netmeta") {
       var V = TE.map(function (_, i) { return TE.map(function (_2, j) { return seTE[i][j] * seTE[i][j]; }); });
       var v = independentVariances(V), theta = trts.map(function (_, i) { return sign * TE[i][0]; });
-      if (v.some(function (x) { return !(x > 0); })) throw new RangeError("netmeta's rankogram model gives a treatment a variance that is not positive on this network; use the multivariate normal mode.");
+      // In a star network the hub's variance is 0 exactly and arrives as rounding noise of either sign; netmeta
+      // draws it as 0 (mvtnorm::rmvnorm), so rankogram() works there. More than one such treatment, or a variance
+      // that is really negative, means the independence model does not fit the network.
+      var vmax = v.reduce(function (m, x) { return Math.max(m, Math.abs(x)); }, 0);
+      v = v.map(function (x) { return Math.abs(x) <= 1e-9 * vmax ? 0 : x; });
+      if (v.some(function (x) { return x < 0; }) || v.filter(function (x) { return x === 0; }).length > 1) throw new RangeError("netmeta's rankogram model gives a treatment a variance that is not positive on this network; use the multivariate normal mode.");
       P = exactRanks(theta, v);
       return { mode: mode, trts: trts, theta: trts.map(function (_, i) { return TE[i][0]; }), variance: v, rows: rankSummary(P), nsim: null };
     }

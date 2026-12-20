@@ -338,12 +338,13 @@
       '<p id="nh-status" role="status" aria-live="polite" class="note">Not calculated.</p>' +
       '<div id="nh-out" hidden>' +
       '<div class="table-wrap"><table id="nh-decomp"><caption>Decomposition of Q (design-based model)</caption><thead><tr><th scope="col">Source</th><th scope="col">Q</th><th scope="col">df</th><th scope="col">p</th></tr></thead><tbody id="nh-decomp-body"></tbody></table></div>' +
+      '<p class="note" id="nh-decomp-note"></p>' +
       '<div class="table-wrap"><table id="nh-detach"><caption>Between-designs Q after detaching one design</caption><thead><tr><th scope="col">Design detached</th><th scope="col">Q</th><th scope="col">df</th><th scope="col">p</th></tr></thead><tbody id="nh-detach-body"></tbody></table></div>' +
       '<div id="nh-plot" style="overflow-x:auto"></div><p class="note" id="nh-plot-note"></p>' +
       '<details><summary>R code that reproduces this</summary><pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="nh-r"></code></pre></details></div>';
     var $ = function (id) { return doc.getElementById(id); }, last = null;
     function clear(msg) {
-      last = null; $("nh-out").hidden = true; $("nh-decomp-body").innerHTML = ""; $("nh-detach-body").innerHTML = ""; $("nh-plot").innerHTML = ""; $("nh-plot-note").textContent = ""; $("nh-r").textContent = "";
+      last = null; $("nh-out").hidden = true; $("nh-decomp-body").innerHTML = ""; $("nh-detach-body").innerHTML = ""; $("nh-plot").innerHTML = ""; $("nh-plot-note").textContent = ""; $("nh-decomp-note").textContent = ""; $("nh-r").textContent = "";
       $("nh-csv").disabled = true; $("nh-status").textContent = msg || "Inputs changed. Draw the net heat plot again.";
     }
     function fmt(x) { return typeof x === "number" && isFinite(x) ? Number(x).toPrecision(4) : "NA"; }
@@ -361,8 +362,16 @@
         h = heat(base.rows, trts, { random: $("nh-model").value === "random" });
         h.inputRows = base.rows;
       } catch (e) { $("nh-status").textContent = "Net heat plot refused: " + e.message; return; }
-      [["Total", h.decomp.total], ["Within designs", h.decomp.within], ["Between designs", h.decomp.between]].forEach(function (x) { tr("nh-decomp-body", [x[0], fmt(x[1].Q), String(x[1].df), fp(x[1].p)]); });
-      h.detach.forEach(function (x) { tr("nh-detach-body", [x.design, x.estimable ? fmt(x.Q) : "not estimable (the network falls apart without it)", x.estimable ? String(x.df) : "", fp(x.p)]); });
+      // With 0 degrees of freedom Q is 0 by construction and arrives as rounding noise of either sign (netmeta
+      // prints "-0.00" for it): say that there is nothing to measure instead of showing the noise.
+      var NA0 = "not applicable", cells = function (x) { return x.df === 0 ? [NA0, "0", NA0] : [fmt(x.Q), String(x.df), fp(x.p)]; };
+      [["Total", h.decomp.total], ["Within designs", h.decomp.within], ["Between designs", h.decomp.between]].forEach(function (x) { tr("nh-decomp-body", [x[0]].concat(cells(x[1]))); });
+      h.detach.forEach(function (x) { tr("nh-detach-body", [x.design].concat(x.estimable ? cells(x) : ["not estimable (the network falls apart without it)", "", fp(x.p)])); });
+      var why = [];
+      if (h.decomp.between.df === 0) why.push("Between designs: 0 degrees of freedom. The network has no closed loop of designs, so there is no inconsistency between designs to measure or test (R prints Q = 0.00 with df = 0 and no p-value).");
+      if (h.decomp.within.df === 0) why.push("Within designs: 0 degrees of freedom. Every design has a single study, so there is no heterogeneity within designs to measure.");
+      if (h.decomp.between.df > 0 && h.detach.some(function (x) { return x.estimable && x.df === 0; })) why.push("Detaching a design marked 0 df: no closed loop is left, so nothing remains between designs to test.");
+      $("nh-decomp-note").textContent = why.join(" ");
       if (h.available) {
         $("nh-plot").innerHTML = svg(h);
         $("nh-plot-note").textContent = "Rows and columns are ordered by complete-linkage clustering, as in R. Values beyond ±8 share the darkest colour. " +
@@ -383,6 +392,10 @@
     });
     var invalidate = function (ev) { if (ev && ev.target && ev.target.id && /^f-/.test(ev.target.id) && (last || !$("nh-out").hidden)) clear(); };
     doc.addEventListener("input", invalidate, true); doc.addEventListener("change", invalidate, true);
+    // Load example, Reset, Import JSON and Load from extraction replace the data without an input event; each of
+    // them re-renders or empties the page's results, so any change there makes this panel stale too.
+    var league = $("league-host");
+    if (league && typeof MutationObserver === "function") new MutationObserver(function () { if (last || !$("nh-out").hidden) clear(); }).observe(league, { childList: true, subtree: true });
     api.last = function () { return last; };
   }
   api.mount = mount;
