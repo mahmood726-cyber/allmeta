@@ -158,3 +158,13 @@ test('an upper limit cut at 1 is disclosed, for the pooled interval and the pred
   assert.ok(A.pooled.piUpper > 1 && A.pooled.alphaPiUpper === 1);
   assert.ok(A.notes.some((s) => /prediction interval.*passes 1.*cut at 1/.test(s)), A.notes.join(' | '));
 });
+
+test('the R code back-transforms the prediction interval without metafor\'s cut at 0 (transf.iabt/iahw return 0 below 0, the page shows the negative limit)', () => {
+  const S = 'A,0.97,5,15\nB,0.95,5,20\nC,0.98,6,12\nD,0.9,5,25';
+  const abt = R.rScript(R.analyse(R.parse(S), { measure: 'ABT', method: 'DL' }));
+  assert.doesNotMatch(abt, /sort\(transf\.iabt\(pi\)\)/);
+  assert.match(abt, /1 - exp\(-pi\)/);
+  const ahw = R.rScript(R.analyse(R.parse(S), { measure: 'AHW', method: 'DL' }));
+  assert.doesNotMatch(ahw, /sort\(transf\.iahw\(pi\)\)/);
+  assert.match(ahw, /1 - \(1 - pi\)\^3/);
+});
