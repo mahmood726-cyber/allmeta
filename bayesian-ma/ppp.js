@@ -9,7 +9,7 @@
  * theta and y, re-analyse y with the same priors and compute the statistic. The p-value is the
  * share of replicates in the rejection region defined by the statistic's observed value.
  *
- * Engine: the tau posterior is evaluated on a trapezoid grid in u = log(tau) (step 0.025, which is
+ * Engine: the tau posterior is evaluated on a trapezoid grid in u = log(tau) (trapezoid step 0.05, or 0.00625 for a bounded prior, for the tau CDF; 20-point Gauss-Legendre panels of width 0.25 for the mu mixture and moments, which is
  * spectrally accurate for these smooth integrands); cumulative distribution functions between
  * nodes use the cubic Hermite interpolant of the density, quantiles are found by bisection. The
  * posterior of mu is the resulting normal mixture. tau priors are those of bayes-full.js.
@@ -22,9 +22,22 @@
 (function (root) {
   'use strict';
   var BF = (typeof module !== 'undefined' && module.exports) ? require('./bayes-full.js') : root.BayesFull;
-  var LOG2PI = Math.log(2 * Math.PI), STEP = 0.025, UDOWN = 18, UUP = 25;
+  var LOG2PI = Math.log(2 * Math.PI), STEP = 0.05, UDOWN = 18, UUP = 25;
 
   function pnorm(x) { return BF.pnorm(x); }
+  function legendre01(n) {            // Gauss-Legendre nodes and weights on (0, 1), weights sum to 1
+    var x = [], w = [];
+    for (var i = 0; i < n; i++) {
+      var z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 1;
+      for (var j = 0; j < 100; j++) {
+        var p1 = 1, p2 = 0, p3;
+        for (var k = 1; k <= n; k++) { p3 = p2; p2 = p1; p1 = ((2 * k - 1) * z * p2 - (k - 1) * p3) / k; }
+        pp = n * (z * p1 - p2) / (z * z - 1); var dz = p1 / pp; z -= dz; if (Math.abs(dz) < 1e-16) break;
+      }
+      x.push((1 - z) / 2); w.push(1 / ((1 - z * z) * pp * pp));
+    }
+    return { nodes: x, w: w };
+  }
   // Wichura AS241 (PPND16), relative accuracy ~1e-16
   function qnorm(p) {
     if (!(p > 0)) return -Infinity;
@@ -72,8 +85,9 @@
       var A = -3 * a + 3 * c - 2 * b - dd, B = 2 * a - 2 * c + b + dd;
       return h * (a * s + b * s * s / 2 + A * s * s * s / 3 + B * s * s * s * s / 4);
     }
+    var masses = new Array(n); for (var q = 0; q < n; q++) masses[q] = q < n - 1 ? F[q + 1] - F[q] : 0;
     return {
-      total: tot,
+      total: tot, masses: masses,
       cdfU: function (x) {
         if (x <= u[0]) return 0; if (x >= u[n - 1]) return 1;
         var i = Math.min(n - 2, Math.floor((x - u[0]) / h));
@@ -126,7 +140,7 @@
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
     if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
-    var step = Number.isFinite(prior.upper) ? STEP / 4 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
+    var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
     var nn = Math.max(8, Math.round((uHi - uLo) / step) + 1), h = (uHi - uLo) / (nn - 1);
     var u = new Array(nn), tau = new Array(nn);
     for (var j = 0; j < nn; j++) { u[j] = uLo + j * h; tau[j] = Math.exp(u[j]); }
@@ -135,6 +149,13 @@
     var b = prior.tail + (k - 1) + (flat ? 0 : 1);
     if (Number.isFinite(prior.upper)) b = Infinity;
     if (!(b > 1)) throw new Error('Posterior is improper: ' + prior.describe + ' with ' + (flat ? 'a flat effect prior' : 'this effect prior') + ' and k = ' + k + '.');
+    // Gauss-Legendre panels (as bayes-full.js) for the mixture of mu and the moments of tau: spectrally accurate,
+    // also when the density is cut off at a bounded prior's upper limit
+    var PW = 0.25, np = Math.max(1, Math.ceil((uHi - uLo) / PW)), ph = (uHi - uLo) / np, G20 = GL20, uG = [], tG = [], wG = [];
+    for (var pp = 0; pp < np; pp++) for (var gi = 0; gi < 20; gi++) {
+      var ug = uLo + (pp + 0.5) * ph + 0.5 * ph * (2 * G20.nodes[gi] - 1); uG.push(ug); tG.push(Math.exp(ug)); wG.push(0.5 * ph * 2 * G20.w[gi]);
+    }
+    var lpriG = tG.map(function (t) { return prior.logd(t); });
     var ctx = { y: y, se: se, v: v, k: k, flat: flat, m0: m0, s0: s0, A0: A0, prior: prior, u: u, tau: tau, lpri: lpri, h: h, nn: nn, b: b };
 
     // posterior of (tau, mu) for data yy: tau cumulative + conditional normals
@@ -152,16 +173,32 @@
       }
       var g = new Array(nn), Z = 0;
       for (j = 0; j < nn; j++) { g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0; Z += g[j]; }
-      var cum = makeCum(u, g), wts = g.map(function (x) { return x / Z; });
+      var cum = makeCum(u, g);
+      // mixture over the Gauss-Legendre nodes
+      var nG = uG.length, cmG = new Array(nG), csG = new Array(nG), lG = new Array(nG), CG = C;
+      for (j = 0; j < nG; j++) {
+        var tt = tG[j], t2g = tt * tt, Ag = A0, Bg = m0 * A0, wg;
+        for (i = 0; i < k; i++) { wg = 1 / (v[i] + t2g); Ag += wg; Bg += wg * yy[i]; }
+        var mg = Bg / Ag, llg = 0;
+        for (i = 0; i < k; i++) { var Vg = v[i] + t2g, rg = yy[i] - mg; llg -= 0.5 * (LOG2PI + Math.log(Vg) + rg * rg / Vg); }
+        if (!flat) llg -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - mg) * (m0 - mg));
+        llg += 0.5 * (LOG2PI - Math.log(Ag));
+        lG[j] = llg + lpriG[j]; cmG[j] = mg; csG[j] = Math.sqrt(1 / Ag);
+        if (lG[j] > CG) CG = lG[j];
+      }
+      var wts = new Array(nG), ZG = 0;
+      for (j = 0; j < nG; j++) { wts[j] = Number.isFinite(lG[j]) ? wG[j] * tG[j] * Math.exp(lG[j] - CG) : 0; ZG += wts[j]; }
+      for (j = 0; j < nG; j++) wts[j] /= ZG;
+      cm = cmG; cs = csG;
       var self = {
         m: cm, s: cs, w: wts, cum: cum,
         tauCdf: function (t) { return t <= 0 ? 0 : cum.cdfU(Math.log(t)); },
         tauQuantile: function (p) { return cum.quantile(p); },
         muCdf: function (x) { return normMixCdf(x, cm, cs, wts); },
         muQuantile: function (p) { return normMixQuantile(p, cm, cs, wts); },
-        tauMoment: function (r) { var tot = 0; for (var j = 0; j < nn; j++) tot += wts[j] * Math.pow(tau[j], r); return tot; },
-        muMean: function () { var tot = 0; for (var j = 0; j < nn; j++) tot += wts[j] * cm[j]; return tot; },
-        muVar: function () { var mu = self.muMean(), tot = 0; for (var j = 0; j < nn; j++) tot += wts[j] * (cs[j] * cs[j] + cm[j] * cm[j]); return tot - mu * mu; },
+        tauMoment: function (r) { var tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * Math.pow(tG[j], r); return tot; },
+        muMean: function () { var tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * cm[j]; return tot; },
+        muVar: function () { var mu = self.muMean(), tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * (cs[j] * cs[j] + cm[j] * cm[j]); return tot - mu * mu; },
         tauCondMoment: function (t) {
           var t2 = t * t, A = A0, B = m0 * A0;
           for (var i = 0; i < k; i++) { var w = 1 / (v[i] + t2); A += w; B += w * y[i]; }
@@ -198,6 +235,7 @@
     };
     root.AlmAutosave.__pppWrapped = true;
   }
+  var GL20 = legendre01(20);
   var STATS = ['median', 'mean', 't', 'q', 'cdf'];
   function cochranQ(yy, se) {
     var sw = 0, swy = 0, i; for (i = 0; i < yy.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * yy[i]; }

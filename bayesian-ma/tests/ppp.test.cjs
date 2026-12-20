@@ -127,3 +127,26 @@ test('posterior CDF of tau under a uniform(0, 0.5) prior matches exact integrati
   const y2=[0,2,-2],st2=y2.map(est=>({est,se:.1}));
   for(const t of [.001,.01,.1,.5,2]) assert.ok(P.statisticOf(st2,y2,{parameter:'tau',statistic:'cdf',value:t,tauPrior:{type:'halfnormal',scale:.5}})>=0);
 });
+
+test('bounded (uniform) tau priors: tau and mu moments, mu CDF and mu median match the exact full-Bayesian fit; pc2 exact references',()=>{
+  const sets=[[[.1,.3,.5,.2],[.2,.25,.2,.3]],[[0,2,-2],[.1,.1,.1]]];
+  for(const [y,s] of sets) for(const up of [.05,.5,5]){
+    const st=y.map((est,i)=>({est,se:s[i]})),tp={type:'uniform',upper:up},f=BF.fit(st,{tauPrior:tp});
+    const S=(par,stat,value)=>P.statisticOf(st,y,{parameter:par,statistic:stat,value,tauPrior:tp});
+    const near=(a,b,tol,w)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),w+': page '+a+' exact '+b+' (y='+y+', upper '+up+')');
+    near(S('tau','mean'),f.tau.mean,2e-7,'tau mean');
+    near(S('tau','t',.01),(f.tau.mean-.01)/f.tau.sd,2e-6,'tau t');
+    near(S('mu','mean'),f.mu.mean,1e-7,'mu mean');
+    near(S('mu','median'),f.mu.median,1e-7,'mu median');
+    near(S('mu','t',.1),(f.mu.mean-.1)/f.mu.sd,2e-6,'mu t');
+    near(S('mu','cdf',.1),f.muCdf(.1),1e-7,'mu cdf');
+    near(S('tau','median'),f.tau.median,2e-5,'tau median');
+  }
+  const y=[.1,.3,.5,.2],st=y.map((est,i)=>({est,se:[.2,.25,.2,.3][i]}));
+  const S=(par,stat,value,up)=>P.statisticOf(st,y,{parameter:par,statistic:stat,value,tauPrior:{type:'uniform',upper:up}});
+  assert.ok(Math.abs(S('tau','mean',0,.5)-0.183546)<2e-6);
+  assert.ok(Math.abs(S('mu','cdf',.1,.5)-0.115614)<2e-6);
+  const y2=[0,2,-2],st2=y2.map(est=>({est,se:.1}));
+  assert.ok(Math.abs(P.statisticOf(st2,y2,{parameter:'tau',statistic:'t',value:.04,tauPrior:{type:'uniform',upper:.05}})-24.39)<0.01);
+  assert.ok(Math.abs(P.statisticOf(st2,y2,{parameter:'tau',statistic:'mean',tauPrior:{type:'uniform',upper:5}})-2.77918)<2e-5);
+});
