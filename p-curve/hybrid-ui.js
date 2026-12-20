@@ -37,7 +37,7 @@
   }
 
   /* One study per line: [label] effect spread type. type: c (conventional) or r (replication). A first line without
-   * any digit is a heading. */
+   * any digit and with at least two fields is a heading; a single word is read as a data row and refused. */
   function readData() {
     const isVar = el('hyb-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
     const lines = el('hyb-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
@@ -48,7 +48,7 @@
       if (decimalCommas(l.text, f, 3)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 3], b = f[f.length - 2], c = (f[f.length - 1] || '').toLowerCase();
       if (f.length < 3 || !NUM.test(a) || !NUM.test(b) || !Object.prototype.hasOwnProperty.call(TYPE, c)) {
-        if (idx === 0 && !/\d/.test(l.text)) return;                                  // heading line: no digit in it
+        if (idx === 0 && f.length >= 2 && !/\d/.test(l.text)) return;                 // heading line: no digit and at least two fields
         if (f.length >= 3 && NUM.test(a) && NUM.test(b)) throw Error('line ' + l.no + ': the last entry must be c (conventional study) or r (replication), not "' + f[f.length - 1] + '".');
         throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") needs an effect, its ' + what + ' (plain numbers with a decimal point) and c or r.');
       }
