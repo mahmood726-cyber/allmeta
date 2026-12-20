@@ -93,7 +93,9 @@
     lines.forEach((line, ix) => {
       const t = line.trim();
       if (!t || t.startsWith('#')) return;
-      const parts = t.split(/\s*[,;\t]\s*/);
+      const qm = t.match(/^"((?:[^"]|"")*)"\s*[,;\t]\s*(.*)$/);   // a quoted name may contain commas
+      const parts = qm ? [qm[1].replace(/""/g, '"')].concat(qm[2].split(/\s*[,;\t]\s*/)) : t.split(/\s*[,;\t]\s*/);
+      if (!qm && parts.length > 4) fail('Line ' + (ix + 1) + ' has ' + parts.length + ' fields, not four. Use a decimal point (0.8, not 0,8), or put a study name that contains a comma in "double quotes".');
       if (parts.length < 4) {
         if (!studies.length && ix === lines.findIndex((l) => l.trim()) && !num.test(parts[parts.length - 1]) && !parts.some((x) => missing.test(x))) return;   // a header line
         fail('Line ' + (ix + 1) + ' needs four fields: study name, alpha, number of items, number of participants.');

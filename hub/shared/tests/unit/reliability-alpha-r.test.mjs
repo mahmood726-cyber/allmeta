@@ -121,10 +121,10 @@ test('inputs without a valid variance are refused; escalc returns NA, 0 or a num
 
 test('back-transformation, parser, one study, CSV and R code', () => {
   for (const a of [-0.5, 0, 0.3, 0.9, 0.999]) for (const m of ['ARAW', 'AHW', 'ABT']) assert.ok(Math.abs(R.back(m, R.escalc(m, a, 6, 80).yi) - a) < 1e-14);
-  const s = R.parse('study, alpha, items, n\nSmith, J. (2001), 0.81, 10, 120\n# comment\n\nB; .9; 12; 60');
+  const s = R.parse('study, alpha, items, n\n"Smith, J. (2001)", 0.81, 10, 120\n# comment\n\nB; .9; 12; 60');
   assert.deepEqual(s, [{ study: 'Smith, J. (2001)', alpha: 0.81, items: 10, n: 120 }, { study: 'B', alpha: 0.9, items: 12, n: 60 }]);
   assert.throws(() => R.parse('A, 0.8, 10'), /Line 1 needs four fields/);
-  assert.throws(() => R.analyse(R.parse('A, 0,8, 10, 50'), {}), /A, 0: alpha is 8, above 1/);      // a decimal comma is caught by the range check
+  assert.throws(() => R.parse('A, 0,8, 10, 50'), /Line 1 has 5 fields/);      // a decimal comma is refused at parsing
   assert.throws(() => R.parse('A, 0.8, ten, 50'), /the number of items \("ten"\) is not a number/);
   assert.equal(R.EXAMPLE.length, 9);
   assert.deepEqual(R.EXAMPLE.map((r) => r[1]), ref.data.bonett2010.ai); assert.deepEqual(R.EXAMPLE.map((r) => r[3]), ref.data.bonett2010.ni);
