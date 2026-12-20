@@ -28,3 +28,23 @@ and null fits, giving intervals too narrow and p values too small (bcg mixture: 
 (3) its intervals come from a spline over a coarse grid and miss the 95% level by up to 0.05 in deviance;
 (4) the t likelihood integrates only m +- 12 se around y - mu, so a study more than 12 se from the mean
 gets a log-likelihood that is too low (e.g. 20 se: -210.0 instead of -189.4).
+
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
+## When to use
+
+- **Category:** Pairwise MA
+- **Data shape:** standalone (no `ma-studies` bus integration).
+- **Purpose:** t and mixture random effects, outlier probabilities (metaplus).
+
+## Cite as
+
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+
+## Reproducibility
+
+- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
+- For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
+- Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
+
+<!-- ALM-AUTO-README-END -->
