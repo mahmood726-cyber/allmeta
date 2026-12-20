@@ -95,3 +95,13 @@ test('phone width: the panel does not widen the page', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(before);
   const sec = await page.locator('#alm-sunset').boundingBox(), b = await page.locator('#sun-svg').boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(sec.x + sec.width + 0.5); expect(b.width).toBeGreaterThan(250);
 });
+
+test('alpha 0.1: the 10-20% power band is drawn (power 0.113 at SE 1.1 for an effect of 0.3)', async ({ page }) => {
+  await page.locator('#sun-data').fill('A, 0.4, 0.3\nB, 0.2, 0.6\nC, 0.5, 1.1\nD, 0.1, 1.4');
+  await page.locator('#sun-alpha').fill('0.1'); await page.locator('#sun-delta').fill('0.3'); await run(page).click();
+  await expect(page.locator('#sun-status')).toContainText('Calculated');
+  const bands = await page.locator('#sun-svg rect[data-band]').evaluateAll((rs) => rs.map((r) => ({ band: r.dataset.band, from: Number(r.dataset.from), to: Number(r.dataset.to) })));
+  const b = bands.find((x) => x.band === '10 - 20');
+  expect(b, JSON.stringify(bands)).toBeTruthy();
+  expect(b.from).toBeGreaterThan(b.to);
+});

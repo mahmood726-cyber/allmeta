@@ -119,3 +119,16 @@ test('a first line is a heading only with no digit; a first data row with two ba
   R2(() => S.parse('Study 2020, x, y\nB, 0.3, 0.2'), /not a plain number/);
   assert.deepEqual(S.parse('label, estimate, SE\nA, 0.2, 0.1'), { labels: ['A'], es: [0.2], se: [0.1] });
 });
+
+// ---- round 15 ----
+test('a label with a comma is read as a label when the last two fields are the numbers; decimal commas are still refused', () => {
+  assert.deepEqual(S.parse('Smith, Jr., 0.2, 0.1\nB, 0.5, 0.2'), { labels: ['Smith, Jr.', 'B'], es: [0.2, 0.5], se: [0.1, 0.2] });
+  assert.throws(() => S.parse('A, 0,2, 0,1'), /three entries.*decimal marks/);
+  assert.throws(() => S.parse('A, 0.2, 0.1, 0.3'), /three entries/);
+  assert.throws(() => S.parse('A, B, x, 0.1'), /not a plain number/);
+});
+test('power within rounding of 1 but not exactly 1: the note says R prints an enormous chi-square', () => {
+  const r = S.analyse([2, 2.01, 1.99, 2.02], [0.01, 0.02, 0.015, 0.012], { trueEffect: 2 });
+  assert.ok(Number.isNaN(r.c2));
+  assert.match(r.notes.join(' '), /R .*enormous chi-square|chi-square of the order of billions/);
+});
