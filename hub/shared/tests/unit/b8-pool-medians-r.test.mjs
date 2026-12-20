@@ -128,3 +128,13 @@ test('R code and CSV carry the data and the settings', () => {
   assert.match(E.rCode(s.rows, s.columns, b), /metamedian_survival\(dat, estimand = "ratio_median", method = "DL"\)/); assert.ok(E.csv(b).includes('result,"pooled ratio of medians",' + Math.exp(b.est)));
   const c = E.analyse(E.parse(E.EXAMPLES.quartiles).rows, { method: 'cd', cdModel: 'FE' }); assert.match(E.rCode(E.parse(E.EXAMPLES.quartiles).rows, E.parse(E.EXAMPLES.quartiles).columns, c), /median_method = "cd", cd_method = "FE", coverage\.prob = 0\.95/);
 });
+
+test('survival medians: a reversed interval or a median outside its interval is refused (round 16)', () => {
+  const ok = { med: 10, medCiLb: 8, medCiUb: 12, medCiLevel: 0.95 };
+  assert.doesNotThrow(() => E.survival([ok, { ...ok, med: 11, medCiLb: 9, medCiUb: 13 }], 'median_g1'));
+  assert.throws(() => E.survival([ok, { med: 10, medCiLb: 12, medCiUb: 8, medCiLevel: 0.95 }], 'median_g1'), /lower limit.*(above|larger)|reversed|between/i);
+  assert.throws(() => E.survival([ok, { med: 11, medCiLb: 13, medCiUb: 9, medCiLevel: 0.95 }], 'median_g1'), /lower limit.*(above|larger)|reversed|between/i);
+  assert.throws(() => E.survival([ok, { med: 10, medCiLb: 8, medCiUb: 9, medCiLevel: 0.95 }], 'median_g1'), /median.*(outside|between)|between/i);
+  assert.throws(() => E.survival([ok, { med: 10, medCiLb: 11, medCiLevel: 0.95 }], 'median_g1'), /median.*(outside|between)|between/i);   // lower limit alone above the median
+  assert.throws(() => E.survival([{ ...ok, med2: 10, medCiLb2: 12, medCiUb2: 8, medCiLevel2: 0.95 }], 'difference_median'), /group 2/);
+});
