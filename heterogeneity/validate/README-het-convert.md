@@ -29,7 +29,7 @@ Tests: `hub/shared/tests/unit/b1-heterogeneity-convert-r.test.mjs` (6) and `hub/
 `higgins()` documents that it does "limited error checks". The page removes the ambiguities:
 
 1. **I² is always percent.** `higgins()` reads a value up to 1 as a proportion and above 1 as percent: `I2 = 0.5` means 50%,
-   an I² of 0.5% cannot be entered, `I2 = 1` fails, and in a vector `c(0.5, 50)` the same 0.5 is read as 0.5%.
+   an I² of 0.5% cannot be entered, `I2 = 1` fails, and in a vector `c(0.5, 50)` the same 0.5 is read as 0.5%. The R code on the page therefore sends an I² of 1% or less as the Q it implies, `Q = (k - 1) / (1 - I2)`.
 2. **The confidence level is chosen from a list.** `higgins(conflevel = 0.95)` is read as alpha = 0.95 and returns a 5%
    interval with no message (documented, but easy to miss); the R call shown by the page passes percent.
 3. **I² = 100% and p = 0** would need an infinite Q. R returns NA (with warnings about other arguments) or NaN; the page

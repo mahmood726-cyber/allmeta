@@ -43,8 +43,31 @@
     return Math.exp(-x + a * Math.log(x) - lg) * h;
   }
   function logDensity(q, df) { var a = df / 2; return (a - 1) * Math.log(q) - q / 2 - a * Math.LN2 - lgammaHalf(a); }
+  function pchisqLower(q, df) {                             // P(chi-square(df) <= q), accurate when tiny (series, no 1 - upper)
+    if (!(q > 0)) return 0;
+    var a = df / 2, x = q / 2;
+    if (!(x < a + 1)) return 1 - pchisqUpper(q, df);
+    var lg = lgammaHalf(a), sum = 1 / a, term = sum, ap = a, i;
+    for (i = 0; i < 20000; i++) { ap += 1; term *= x / ap; sum += term; if (Math.abs(term) < Math.abs(sum) * 1e-17) break; }
+    return sum * Math.exp(-x + a * Math.log(x) - lg);
+  }
+  function qchisqLower(L, df) {                             // the q with P(chi-square(df) <= q) = L, 0 < L < 0.5 (increasing in q)
+    var lo = 0, hi = Math.max(1, df);
+    while (pchisqLower(hi, df) < L) { lo = hi; hi *= 2; if (hi > 1e7) break; }
+    var q = (lo + hi) / 2;
+    for (var it = 0; it < 400; it++) {
+      var f = pchisqLower(q, df) - L;
+      if (f < 0) lo = q; else hi = q;
+      var dens = Math.exp(logDensity(q, df)), next = dens > 0 ? q - f / dens : NaN;
+      if (!(next > lo && next < hi)) next = (lo + hi) / 2;
+      if (Math.abs(next - q) <= 4e-16 * q) { q = next; break; }
+      q = next;
+    }
+    return q;
+  }
   function qchisqUpper(p, df) {                             // the q with P(chi-square(df) > q) = p, 0 < p <= 1
     if (p >= 1) return 0;
+    if (p > 0.5) return qchisqLower(1 - p, df);               // 1 - p is exact here, so a p-value just below 1 keeps its precision
     var lo = 0, hi = Math.max(1, df);
     while (pchisqUpper(hi, df) > p) { lo = hi; hi *= 2; if (hi > 1e7) break; }
     var q = (lo + hi) / 2;
@@ -105,9 +128,10 @@
   function r17(x) { return String(Number(x.toPrecision(17))); }
   function rCall(o) {
     var lev = o.level === undefined ? 0.95 : o.level, cl = Math.abs(lev - 0.95) < 1e-12 ? "" : ", conflevel = " + Number((lev * 100).toPrecision(12));
-    var a = o.Q !== undefined && o.Q !== null && o.Q !== "" ? "Q = " + r17(o.Q) : o.I2 !== undefined && o.I2 !== null && o.I2 !== "" ? "I2 = " + r17(o.I2) : "pval = " + r17(o.p);
-    var warn = (o.I2 !== undefined && o.I2 !== null && o.I2 !== "" && o.I2 <= 1) ? "   # caution: higgins() reads an I2 of 1 or less as a proportion, not as percent" : "";
-    return "library(heterometa)\nres <- higgins(" + a + ", k = " + o.k + cl + ")   # conflevel is in percent; a value of 1 or less is read as alpha" + "\nprint(res, type = \"both\")" + (warn ? "\n" + warn.trim() : "");
+    var small = o.I2 !== undefined && o.I2 !== null && o.I2 !== "" && o.I2 <= 1 && o.I2 >= 0 && o.I2 < 100;   // higgins() would read this as a proportion
+    var a = o.Q !== undefined && o.Q !== null && o.Q !== "" ? "Q = " + r17(o.Q) : small ? "Q = " + r17((o.k - 1) / (1 - o.I2 / 100)) : o.I2 !== undefined && o.I2 !== null && o.I2 !== "" ? "I2 = " + r17(o.I2) : "pval = " + r17(o.p);
+    var note = small ? "   # the I2 of " + r17(o.I2) + "% is entered as the Q it implies, Q = (k - 1) / (1 - I2), because higgins() would read an I2 of 1 or less as a proportion" : "";
+    return "library(heterometa)\nres <- higgins(" + a + ", k = " + o.k + cl + ")   # conflevel is in percent; a value of 1 or less is read as alpha" + "\nprint(res, type = \"both\")" + (note ? "\n" + note.trim() : "");
   }
   var api = { convert: convert, rCall: rCall, _pchisqUpper: pchisqUpper, _qchisqUpper: qchisqUpper, _qnorm: qnorm };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
