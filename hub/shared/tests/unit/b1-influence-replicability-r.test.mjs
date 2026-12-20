@@ -173,3 +173,14 @@ test('fewer than u studies at or below t: r is 1 and the studies listed are the 
   assert.equal(res.used.length, rows.length - 3 + 1);
   assert.deepEqual(res.used, [2, 3, 4, 5, 6, 7, 8, 9].sort((a, b) => a - b));
 });
+
+test('four studies with the same z, u = 3, greater: metarep stops with "No studies to combine" (it does not print 1.0000); the page keeps its own r-value', () => {
+  const rw = [1, 2, 3, 4].map(() => ({ te: 2, se: 1 }));
+  const a = R.analyse(rw, { u: 3, t: 0.05, alternative: 'greater' });
+  const text = a.notes.join(' ');
+  assert.match(text, /No studies to combine in meta-analysis/);
+  assert.doesNotMatch(text, /prints an r-value of 1/);
+  assert.equal(a.rR, null);
+  assert.ok(a.r > 0 && a.r < 0.01, String(a.r));      // follows the definition (0.0023 on this page)
+  assert.ok(R.rCode ? !/prints 1/.test(String(R.rCode(rw, { u: 3 }))) : true);
+});
