@@ -107,3 +107,13 @@ test('every study significant: the missing limits are said in words; data withou
   await expect(page.locator('#pst-status')).toContainText('Refused: The significance level must be a number between 0 and 1');
   await expect(page.locator('#pst-csv')).toBeDisabled();
 });
+
+test('a one-word first line is a data row and refused, not dropped as a heading; a real heading is still skipped', async ({ page }) => {
+  await page.fill('#pst-data', 'Alpha\nA, 0.5, 0.2\nB, 0.4, 0.15\nC, 0.6, 0.25');
+  await page.click('#pst-run');
+  await expect(page.locator('#pst-status')).toContainText('Refused: line 1 ("Alpha") needs an effect');
+  await expect(page.locator('#pst-out')).toBeHidden();
+  await page.fill('#pst-data', 'study, effect, se\nA, 0.5, 0.2\nB, 0.4, 0.15\nC, 0.6, 0.25');
+  await page.click('#pst-run');
+  await expect(page.locator('#pst-status')).toContainText('p-uniform* fitted to 3 studies');
+});
