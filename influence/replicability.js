@@ -134,6 +134,14 @@
     const wsf = p.filter((v, i) => rank[i] >= u);
     return wsf.length === 0 ? 1 : wsf.length === 1 ? wsf[0] : tp(wsf);
   }
+  /* True when metarep stops with "No studies to combine in meta-analysis": ties leave no study with a rank of u or more. */
+  function rStops(rows, u, side, t) {
+    t = t === undefined ? 0.05 : t;
+    const s = sideIndex(side), p = rows.map((r) => pnormBoth(r.te / r.se)[s]);
+    if (u === 1 || u > p.filter((v) => v <= t).length) return false;
+    const rank = p.map((v) => { let less = 0, eq = 0; for (const o of p) { if (o < v) less++; else if (o === v) eq++; } return less + (eq + 1) / 2; });
+    return p.filter((v, i) => rank[i] >= u).length === 0;
+  }
   function nSubsets(n, m) { let c = 1; for (let i = 1; i <= Math.min(m, n - m); i++) c = c * (n - Math.min(m, n - m) + i) / i; return Math.round(c); }
   const MAX_SUBSETS = 3e6;
   /* Common-effect variant: the largest one-sided p-value of the inverse-variance pooled estimate over all subsets of n - u + 1 studies. */
@@ -179,7 +187,9 @@
     if (!o.common) {
       const q = {}; for (const s2 of sides) q[s2] = rValueR(rows, o.u, s2, o.t);
       rR = two ? Math.min(1, 2 * Math.min(q.less, q.greater)) : q[o.alternative];
-      const differs = !(rR === r || Math.abs(rR - r) <= 1e-9 * Math.max(r, 1e-300));
+      const stops = sides.some((s2) => rStops(rows, o.u, s2, o.t));
+      if (stops) { rR = null; notes.push('metarep stops with the error "No studies to combine in meta-analysis" for this claim: identical z-values leave no study with a rank of ' + o.u + ' or more, so it prints no r-value. The value shown here follows the definition.'); }
+      const differs = rR !== null && !(rR === r || Math.abs(rR - r) <= 1e-9 * Math.max(r, 1e-300));
       if (differs) notes.push('For these data metarep prints an r-value of ' + (rR !== rR ? 'NaN' : fmtP(rR)) + ' for this claim. ' + (hasTies(rows) ? 'Some studies have identical z-values, and metarep then combines a different number of p-values than the n − u + 1 the definition asks for.' : 'Some p-values are so small that their product underflows (or is replaced by 1e-39) in R.') + ' The value shown here follows the definition.');
     }
     if (!o.common && o.t < 1) { const few = sides.filter((s2) => claim[s2].reason); if (few.length === sides.length) notes.push('Fewer than ' + o.u + ' studies have a one-sided p-value at or below t = ' + o.t + ' in ' + (two ? 'either direction' : 'this direction') + ', so the r-value is 1 by the rule of the truncated test.'); }
@@ -205,7 +215,7 @@
     res.notes.forEach((nt) => L.push(['note', q(nt), '', '', ''].join(',')));
     return L.join('\n') + '\n';
   }
-  const api = { rValue, rValueR, rValueCommon, analyse, rCode, csv, MAX_SUBSETS, _logCombine: logCombine, _pnormBoth: pnormBoth, _logPnormBoth: logPnormBoth, _logGammaUpperInt: logGammaUpperInt, _nSubsets: nSubsets, _fmtP: fmtP };
+  const api = { rValue, rValueR, rStops, rValueCommon, analyse, rCode, csv, MAX_SUBSETS, _logCombine: logCombine, _pnormBoth: pnormBoth, _logPnormBoth: logPnormBoth, _logGammaUpperInt: logGammaUpperInt, _nSubsets: nSubsets, _fmtP: fmtP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.AlmReplicability = api;
   if (typeof document === 'undefined' || !document.getElementById) return;
