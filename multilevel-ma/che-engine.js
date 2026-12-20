@@ -369,8 +369,8 @@
       // Without this study every study may have one effect size. The two variances then enter only through their
       // sum, so the estimate without the study and Cook's distance are still determined (fitted as one variance),
       // but nothing that needs the split is: DFBETAS and the deleted-residual test are left out.
-      var clusters = {}, repeated = false; rest.forEach(function (r) { var c = String(r.cluster); if (clusters[c]) repeated = true; clusters[c] = 1; });
-      if (opts.model === 'CHE' && !repeated && Object.keys(clusters).length >= 2 && rest.length >= 3) {
+      var clusters = new Map(), repeated = false; rest.forEach(function (r) { var c = String(r.cluster); if (clusters.has(c)) repeated = true; clusters.set(c, 1); });
+      if (opts.model === 'CHE' && !repeated && clusters.size >= 2 && rest.length >= 3) {
         try { del = fit(rest, Object.assign({}, opts, { model: 'CE' })); } catch (err2) { if (!err2.refusal) throw err2; out.error = err2.message; return out; }
         var dm = full.mu - del.mu;
         out.deleted = { mu: del.mu, se: del.modelBased.se, lower: del.modelBased.lower, upper: del.modelBased.upper, tau2: NaN, omega2: NaN, total: del.tau2, resid: [], seResid: [], z: [], X2: NaN, df: n, p: NaN };
