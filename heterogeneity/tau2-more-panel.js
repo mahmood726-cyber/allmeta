@@ -186,7 +186,7 @@
       out.weights = wk; out.Qa = g.Q; out.a = a;
       if (method === "GENQ") { out.raw = (g.Q - g.trPV) / g.trP; out.tau2 = Math.max(0, out.raw); }
       else {
-        var fo = opts.maxWork === undefined ? { maxWork: 5e9 } : { maxWork: opts.maxWork };
+        var fo = opts.maxWork === undefined ? { maxWork: 5e8 } : { maxWork: opts.maxWork };
         var up = function (t) { return genqUpper(vi, g, t, fo); };
         try {
           if (up(0) > 0.5) out.tau2 = 0;                           // the observed Q_a is below its median already at tau² = 0

@@ -25,7 +25,7 @@ both; the row says so. GENQ with equal weights is HE and with 1/variance is DL (
 
 ## How it was checked against R
 
-`tau2-more-reference.R` runs 48 data sets (11 from metafor, edge cases, 24 simulated sets with 4 to 200 studies), each
+`tau2-more-reference.R` runs 48 data sets (12 from metafor's 11 datasets, normand1999 on two scales, edge cases, 24 simulated sets with 4 to 200 studies), each
 estimator twice: with metafor 4.8-0's default control and with tight control (threshold 1e-13, tol 1e-13, a search
 range that covers the data): 960 fits of the six estimators plus HE, DL and PM for cross-checks.
 
@@ -51,6 +51,8 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
 
 ## Limits
 
-GENQM needs Farebrother's series, which becomes slow for a hundred or more studies with very unequal weights; past a
-work limit the row says "Not computed" rather than showing a doubtful number (R can take minutes there). All
+GENQM needs Farebrother's series, which becomes slow when the weights are very unequal or the number of studies is large
+(R can take minutes there). The page caps one evaluation at 5e8 series terms (about half a second) and past that the row
+says "Not computed" at once instead of freezing the page. In the reference corpus this affects one fit, sim14 (120 studies)
+with unit weights, which needs 5e9 terms (6.4 s); it was checked against R with the cap lifted. All
 intervals for the pooled estimate are z intervals; the Knapp-Hartung interval of the main analysis is unchanged above.
