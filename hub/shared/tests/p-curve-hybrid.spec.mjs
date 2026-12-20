@@ -58,6 +58,11 @@ test('keyboard user runs the example: both analyses equal R; R code and CSV are 
   close(Number(lines[1].split(',')[2]), x.est, 1e-8);
   const hl = lines.find((l) => l.startsWith('hybrid,effect,')).split(','); close(Number(hl[2]), q.est, 1e-10); close(Number(hl[4]), q.lb, 1e-10);
   expect(lines.filter((l) => /,(conventional|replication),/.test(l))).toHaveLength(7);
+  // every row of the first block has the nine fields of its header, also the method names that contain a comma
+  const fields = (l) => { const out = []; let cur = '', inq = false; for (let i = 0; i < l.length; i++) { const c = l[i]; if (inq) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') inq = false; else cur += c; } else if (c === '"') inq = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out; };
+  const fe = lines.find((l) => l.includes('fixed effect, all studies')), fr = lines.find((l) => l.includes('fixed effect, replications only'));
+  expect(fields(fe)).toHaveLength(9); expect(fields(fe)[0]).toBe('fixed effect, all studies'); close(Number(fields(fe)[2]), q['fe.est'], 1e-12);
+  expect(fields(fr)).toHaveLength(9); expect(fields(fr)[0]).toBe('fixed effect, replications only'); close(Number(fields(fr)[2]), q['repl.est'], 1e-12);
   expect(lines[lines.length - 1]).toContain('hybrid(yi = yi, vi = vi, conventional = conventional');
 });
 
