@@ -12,7 +12,7 @@ const out = { provenance: { script: 'p-curve/validate/hybrid-reference.R', versi
 const where = { ALMHYML: 'ml', ALMHYPROF: 'profile', ALMHYTWO: 'two', ALMHYX: 'exact', ALMHYQ: 'q' };
 for (const file of files) {
   let done = false;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (line === 'ALMHYDONE') { done = true; continue; }
     const m = line.match(/^(ALMHY[A-Z]+) (\{.*\})$/); if (!m) continue;
     const o = JSON.parse(m[2]);
