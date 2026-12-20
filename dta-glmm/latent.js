@@ -25,7 +25,7 @@
   }
   // negative log-likelihood (R: imperfect.REMADA.loglik.norm / .beta); param on the R scale:
   // five logits, then log(sigma) (norm) or logit(gamma) (beta)
-  function negLogLik(margin, sel, param, d) {
+  function negLogLik(margin, sel, param, d, mode, info) {      // mode 'r' (default here): as R, studies whose probability underflows to 0 are dropped; 'stable': log-sum-exp, all studies
     var p = param.slice(0, 5).map(expit), nq = GL.nodes.length, j, i, x = new Array(nq);
     if (margin === 'norm') {
       if (p[2] + p[4] - 1 < 0) return 1e10;
@@ -35,20 +35,29 @@
       var g = expit(param[5]), a = p[sel - 1] / g - p[sel - 1], b = (1 - p[sel - 1]) * (1 - g) / g;
       for (j = 0; j < nq; j++) x[j] = K.qbeta(GL.nodes[j], a, b);
     }
-    var N = d.y11.length, total = 0, lst = [0, 0, 0, 0, 0];
+    var N = d.y11.length, total = 0, lst = [0, 0, 0, 0, 0], stable = mode === 'stable', lw = GL.w.map(Math.log), dropped = [];
+    var lg = function (y, p) { return y ? (p > 0 ? y * Math.log(p) : -Infinity) : 0; };
     for (i = 0; i < N; i++) {
-      var s = 0;
+      var s = 0, terms = stable ? new Array(nq) : null, mx = -Infinity;
       for (j = 0; j < nq; j++) {
         for (var k = 0; k < 5; k++) lst[k] = k === sel - 1 ? x[j] : p[k];
         var p11 = lst[0] * lst[1] * lst[2] + (1 - lst[0]) * (1 - lst[3]) * (1 - lst[4]);
         var p10 = lst[0] * lst[1] * (1 - lst[2]) + (1 - lst[0]) * (1 - lst[3]) * lst[4];
         var p01 = lst[0] * (1 - lst[1]) * lst[2] + (1 - lst[0]) * lst[3] * (1 - lst[4]);
-        var p00 = 1 - p11 - p10 - p01;
+        var p00 = stable ? lst[0] * (1 - lst[1]) * (1 - lst[2]) + (1 - lst[0]) * lst[3] * lst[4] : 1 - p11 - p10 - p01;
         var f = (d.y11[i] ? d.y11[i] * Math.log(p11) : 0) + (d.y10[i] ? d.y10[i] * Math.log(p10) : 0) + (d.y01[i] ? d.y01[i] * Math.log(p01) : 0) + (d.y00[i] ? d.y00[i] * Math.log(p00) : 0);
-        s += GL.w[j] * Math.exp(f);
+        if (stable) { f = lg(d.y11[i], p11) + lg(d.y10[i], p10) + lg(d.y01[i], p01) + lg(d.y00[i], p00); terms[j] = lw[j] + f; if (terms[j] > mx) mx = terms[j]; }
+        else s += GL.w[j] * Math.exp(f);
       }
-      if (s !== 0) total += Math.log(s);   // R drops studies whose probability underflows to 0
+      if (stable) {
+        if (mx === -Infinity) { total += -1e300; continue; }
+        var ss = 0; for (j = 0; j < nq; j++) ss += Math.exp(terms[j] - mx);
+        total += mx + Math.log(ss);
+        if (info && !(Math.exp(mx) * ss > 0)) dropped.push(i);               // R would see 0 here
+      } else if (s !== 0) total += Math.log(s);
+      else if (info) dropped.push(i);
     }
+    if (info) info.dropped = dropped;
     return -total;
   }
 
@@ -100,7 +109,8 @@
     if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
     if (!(sel >= 1 && sel <= 5) || Math.floor(sel) !== sel) throw new Error('select.random must be 1 (prevalence), 2 (sensitivity 1), 3 (sensitivity 2), 4 (specificity 1) or 5 (specificity 2).');
     var n = checkData(data);
-    var f = function (x) { return negLogLik(margin, sel, x, data); };
+    var mode = o.mode === 'r' ? 'r' : 'stable';
+    var f = function (x) { return negLogLik(margin, sel, x, data, mode); };
     var last = margin === 'norm' ? Math.log(0.5) : logit(0.1);
     var starts = [[0.6, 0.6, 0.6, 0.6, 0.6].map(logit).concat([last]),            // the package's example start
                   [0.3, 0.8, 0.8, 0.85, 0.85].map(logit).concat([margin === 'norm' ? Math.log(0.7) : logit(0.2)]),
@@ -109,12 +119,13 @@
     for (var r = 0, prev = Infinity; r < 10 && prev - best.f > 1e-10; r++) {
       prev = best.f; var nb = nelderMead(f, best.x, best.x.map(function () { return 0.1 / (1 + r); }), 1e-12, 1500); if (nb.f < best.f) best = nb;
     }
-    var x = best.x, H = hessian(f, x), v = invDiag(H);
+    var x = best.x, H = hessian(f, x), v = invDiag(H), rInfo = {};
+    negLogLik(margin, sel, x, data, 'r', rInfo);          // which studies R's likelihood would drop at this optimum
     var est = x.slice(0, 5).map(expit).concat([margin === 'norm' ? Math.exp(x[5]) : expit(x[5])]);
     var se = v ? x.map(function (xi, i) { var s = v[i] > 0 ? Math.sqrt(v[i]) : null; if (s == null) return null; return i < 5 ? s * expit(xi) * (1 - expit(xi)) : (margin === 'norm' ? s * Math.exp(xi) : s * expit(xi) * (1 - expit(xi))); }) : null;
-    var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; });   // Hessian SEs are meaningless on the boundary
+    var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; }) || (margin === 'norm' && est[2] + est[4] - 1 < 1e-5) || (se || []).some(function (z) { return z != null && z < 1e-6; });   // Hessian SEs are meaningless on the boundary
     if (boundary) se = null;
-    return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, boundary: boundary, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
+    return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, boundary: boundary, mode: mode, rDropped: rInfo.dropped, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
   }
   var api = { fit: fit, negLogLik: negLogLik };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DtaLatent = api;

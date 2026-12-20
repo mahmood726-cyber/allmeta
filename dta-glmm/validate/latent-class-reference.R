@@ -22,3 +22,13 @@ runpt<-function(n,margin,sel,pars){
 for(n in c(20,40,59)) for(m in c("norm","beta")) for(sel in 1:5){
   runpt(n,m,sel,list(c(0.4,0.9,1.2,-0.3,0.5,if(m=="norm") -0.2 else -1.5),c(-0.5,1.5,2.0,1.0,2.5,if(m=="norm") 0.3 else -0.5)))
   runlc(n,m,sel) }
+
+# --- stable (log-sum-exp) check of the page's all-studies likelihood at its optimum (n = 59, norm, select.random 1) ---
+lse_ll<-function(param,d,sel){ p<-expit(param[1:5]); si<-exp(param[6]); mu<-logit(p[sel]); x<-qnorm(gl$n,mu,si); x<-1/(1+exp(-x))
+ tot<-0; for(i in 1:nrow(d)){ lt<-sapply(seq_along(x),function(j){ l<-p; l[sel]<-x[j]
+  p11<-l[1]*l[2]*l[3]+(1-l[1])*(1-l[4])*(1-l[5]); p10<-l[1]*l[2]*(1-l[3])+(1-l[1])*(1-l[4])*l[5]; p01<-l[1]*(1-l[2])*l[3]+(1-l[1])*l[4]*(1-l[5]); p00<-l[1]*(1-l[2])*(1-l[3])+(1-l[1])*l[4]*l[5]
+  log(gl$w[j])+d$y11[i]*log(p11)+d$y10[i]*log(p10)+d$y01[i]*log(p01)+d$y00[i]*log(p00)}); m<-max(lt); tot<-tot+m+log(sum(exp(lt-m)))}
+ tot }
+par<-c(0.5032653455592851,1.099357013225082,1.7829960119549693,1.3587335027788572,2.1848928669745504,0.7543249523281989)
+cat("LSE|",sprintf("%.15g",lse_ll(par,Pap,1)),"\n",sep="")
+cat("RLL|",sprintf("%.15g",-imperfect.REMADA.loglik.norm(par,Pap$y11,Pap$y10,Pap$y01,Pap$y00,gl,1)),"\n",sep="")

@@ -13,6 +13,7 @@
       if (!line.trim()) return;
       var parts = line.split(/[,;\t]/).map(function (s) { return s.trim(); });
       if (parts.length !== 5) throw new Error("line " + (i + 1) + ": expected label, y11, y10, y01, y00 (5 fields), found " + parts.length);
+      if (parts.slice(1).some(function (x) { return x === ""; })) { throw new Error("line " + (i + 1) + ": an empty count; enter 0 if no subjects fall in that cell"); }
       var v = parts.slice(1).map(Number);
       if (n === 0 && v.some(function (x) { return !isFinite(x); })) return;      // header row
       if (v.some(function (x) { return !(x >= 0) || Math.floor(x) !== x; })) throw new Error("line " + (i + 1) + ": counts must be whole numbers of 0 or more");
@@ -28,17 +29,18 @@
       '<label for="lc-data">Studies</label><textarea id="lc-data" rows="6" spellcheck="false" style="width:100%;font-family:monospace"></textarea>' +
       '<label>Random parameter <select id="lc-sel"><option value="1">Prevalence</option><option value="2">Sensitivity of test 1</option><option value="3">Sensitivity of test 2</option><option value="4">Specificity of test 1</option><option value="5">Specificity of test 2</option></select></label> ' +
       '<label>Distribution <select id="lc-margin"><option value="norm">Logit-normal</option><option value="beta">Beta</option></select></label> ' +
-      '<button type="button" id="lc-run">Fit latent class model</button><div id="lc-result" aria-live="polite"></div></div>';
+      '<label>Likelihood <select id="lc-mode"><option value="stable">All studies (log-sum-exp)</option><option value="r">As CopulaREMADA (drops studies whose probability underflows to 0)</option></select></label> <button type="button" id="lc-run">Fit latent class model</button><div id="lc-result" aria-live="polite"></div></div>';
     main.appendChild(sec);
     var ta = sec.querySelector("#lc-data"), out = sec.querySelector("#lc-result");
     sec.querySelector("#lc-run").addEventListener("click", function () {
       out.textContent = "";
       try {
-        var p = parse(ta.value), fit = L.fit(p.d, sec.querySelector("#lc-margin").value, +sec.querySelector("#lc-sel").value);
+        var p = parse(ta.value), fit = L.fit(p.d, sec.querySelector("#lc-margin").value, +sec.querySelector("#lc-sel").value, { mode: sec.querySelector("#lc-mode").value });
         var rows = fit.names.map(function (nm, i) { return '<tr><th scope="row">' + esc(nm) + "</th><td>" + f4(fit.estimates[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
         out.innerHTML = '<table id="lc-table"><caption>' + fit.k + " studies; random parameter: " + esc(fit.names[fit.select - 1]) + '</caption><thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th></tr></thead><tbody>' + rows + "</tbody></table>" +
           '<p class="hint" id="lc-fit">Log-likelihood ' + f4(fit.logLik) + ".</p>" +
-          (fit.boundary ? '<p class="msg warn" id="lc-boundary">An estimated probability is at 0 or 1, so the model is not identified by these data and standard errors are not given.</p>' : "");
+          (fit.rDropped && fit.rDropped.length ? '<p class="msg warn" id="lc-dropped">' + (fit.mode === "r" ? "As in CopulaREMADA, " : "CopulaREMADA would drop ") + fit.rDropped.length + " stud" + (fit.rDropped.length === 1 ? "y" : "ies") + " (" + fit.rDropped.map(function (i) { return esc(p.labels[i]) + ", " + (p.d.y11[i] + p.d.y10[i] + p.d.y01[i] + p.d.y00[i]) + " subjects"; }).join("; ") + ") from the likelihood at these estimates, because their probability underflows to 0 in double precision" + (fit.mode === "r" ? ", so these studies do not influence the estimates. Switch to all studies for a likelihood that uses every study." : "; this fit uses them, so its estimates differ from R's.") + "</p>" : "") +
+          (fit.boundary ? '<p class="msg warn" id="lc-boundary">An estimate is at the edge of its range (a probability at 0 or 1, test 2 sensitivity plus specificity at 1, or a vanishing standard error), so the model is not identified by these data and standard errors are not given.</p>' : "");
         window.__almDtaLatent = fit;
       } catch (e) { window.__almDtaLatent = null; out.textContent = e.message; }
     });

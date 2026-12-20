@@ -26,7 +26,7 @@ test("fits reach at least R's log-likelihood; estimates and SEs agree where R's 
   assert.equal(ref.fits.length, 18);
   let same = 0, better = 0;
   for (const f of ref.fits) {
-    const fit = L.fit(sub(f.n), f.margin, f.sel), tag = `n=${f.n} ${f.margin} sel=${f.sel}`;
+    const fit = L.fit(sub(f.n), f.margin, f.sel, { mode: "r" }), tag = `n=${f.n} ${f.margin} sel=${f.sel}`;
     const d = fit.logLik - f.logLik;
     assert.ok(d >= -1e-6, `${tag}: page ${fit.logLik}, R ${f.logLik}`);
     if (d > 1e-3) { better++; continue; }
@@ -49,9 +49,29 @@ test("where R's fit stopped short, R's own likelihood at the page's parameters e
 test("R's imperfectREMADA fails with an error on the 12 fits where its Hessian is singular; the page returns the fit and says so", () => {
   assert.equal(ref.rErrors.length, 12);
   for (const e of ref.rErrors) {
-    const fit = L.fit(sub(e.n), e.margin, e.sel);
+    const fit = L.fit(sub(e.n), e.margin, e.sel, { mode: "r" });
     assert.ok(Number.isFinite(fit.logLik));
     assert.ok(fit.boundary ? fit.se === null : fit.se.every((x) => x === null || Number.isFinite(x)), `n=${e.n} ${e.margin} sel=${e.sel}`);
+  }
+});
+
+test("log-sum-exp likelihood keeps every study; R's package drops five large studies whose probability underflows to 0", () => {
+  const c = ref.stableCheck, d = sub(c.n);
+  const stable = L.negLogLik(c.margin, c.sel, c.par, d, "stable"), asR = L.negLogLik(c.margin, c.sel, c.par, d, "r", {});
+  assert.ok(Math.abs(-stable - c.rLogSumExp) <= 1e-9 * Math.abs(c.rLogSumExp), `stable ${-stable}, R log-sum-exp ${c.rLogSumExp}`);
+  assert.ok(Math.abs(-asR - c.rPackageLogLik) <= 1e-9 * Math.abs(c.rPackageLogLik), `R mode ${-asR}, R package ${c.rPackageLogLik}`);
+  const info = {}; L.negLogLik(c.margin, c.sel, c.par, d, "r", info);
+  assert.deepEqual(info.dropped.map((i) => i + 1), c.droppedStudies);
+  assert.deepEqual(info.dropped.map((i) => d.y11[i] + d.y10[i] + d.y01[i] + d.y00[i]), c.droppedSizes);
+  const fit = L.fit(d, "norm", 1);                       // default: all studies
+  assert.equal(fit.mode, "stable"); assert.ok(fit.rDropped.length >= 1);
+  assert.ok(fit.logLik < -15000);                        // the five large studies contribute about -11000
+});
+
+test("an optimum on the Se2 + Sp2 = 1 limit gets no standard errors", () => {
+  for (const [n, sel] of [[20, 3], [40, 5]]) {
+    const fit = L.fit(sub(n), "norm", sel, { mode: "r" });
+    assert.equal(fit.boundary, true, `n=${n} sel=${sel}`); assert.equal(fit.se, null);
   }
 });
 
