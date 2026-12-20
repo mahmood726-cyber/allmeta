@@ -159,7 +159,9 @@ test("parse, R code and CSV", () => {
   p = T.parse("s1, B, A, 0,5, 0,2\ns2, C, A, x, 0.25\ns3, C, C, 0.1, 0.3\ns4, C, A, 0.1, 0\ns5, C, A, 0.1\n");
   assert.equal(p.rows.length, 0); assert.equal(p.rejected.length, 5); assert.match(p.rejected[0].reason, /decimal/);
   assert.match(T.parse("studlab,treat1,treat1,TE,seTE\n").error, /twice/);
-  assert.match(T.parse("studlab,treat1,treat2,TE,TE2\n1,A,B,1,2").rejected.length ? "x" : "y", /./);
+  // TE2 is not the standard error: with no seTE column the heading is refused, never read by position
+  p = T.parse("studlab,treat1,treat2,TE,TE2\n1,A,B,1,2");
+  assert.match(p.error, /seTE/); assert.equal(p.rows.length, 0);
   const rows = [{ study: "=s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }, { study: "s3", t1: "C", t2: "B", te: 0.1, se: 0.3 }];
   const r = T.analyse(rows, { optMax: false, mcid: 0.1, mcidType: "change" });
   const code = T.rCode(r);
@@ -180,4 +182,19 @@ test("examples come from the reference sets", () => {
     const r = T.analyse(e.study.map((st, i) => ({ study: st, t1: e.t1[i], t2: e.t2[i], te: e.te[i], se: e.se[i] })), { optMax: e.optMax });
     assert.equal(r.kstar.length, 1);
   }
+});
+
+test("a heading with an extra column is read by name", () => {
+  const p = T.parse("studlab,treat1,treat2,TE,seTE,year\ns1,B,A,0.5,0.2,2001\ns2,C,A,0.8,0.25,2005\n");
+  assert.equal(p.error, null); assert.equal(p.rejected.length, 0); assert.equal(p.rows.length, 2);
+  assert.equal(p.rows[0].se, 0.2); assert.equal(p.rows[0].te, 0.5);
+});
+
+test("with tau2 > 0 the study standard error and interval are the study's own, without tau2", () => {
+  const rows = [{ study: "s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }, { study: "s3", t1: "C", t2: "B", te: 0.1, se: 0.3 }];
+  const r = T.analyse(rows, { tau2: 0.5 });
+  r.points.forEach((p, i) => {
+    assert.ok(Math.abs(p.se - rows[i].se) < 1e-12, `se ${p.se} vs ${rows[i].se}`);
+    assert.ok(Math.abs(p.ciHi - (p.y + 1.959963984540054 * rows[i].se)) < 1e-9);
+  });
 });
