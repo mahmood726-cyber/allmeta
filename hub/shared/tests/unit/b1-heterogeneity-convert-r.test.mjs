@@ -85,3 +85,24 @@ test('bad input is refused with a reason; notes explain I2 = 0 and Q below its d
   assert.match(H.rCall({ I2: 0.5, k: 13, level: 0.9 }), /higgins\(I2 = 0\.5, k = 13, conflevel = 90\)[\s\S]*reads an I2 of 1 or less as a proportion/);
   assert.match(H.rCall({ p: 0.001, k: 7, level: 0.99 }), /higgins\(pval = 0\.001, k = 7, conflevel = 99\)/);
 });
+
+test('rCall: an I2 of 1% or less is sent to higgins() as the Q it implies, because higgins() would read it as a proportion', () => {
+  const k = 10, I2 = 0.8, Q = (k - 1) / (1 - I2 / 100);
+  const code = H.rCall({ I2, k });
+  assert.ok(!/higgins\(I2/.test(code), code);
+  assert.match(code, /higgins\(Q = /);
+  const q = Number(code.match(/higgins\(Q = ([0-9.e+-]+)/)[1]);
+  assert.ok(Math.abs(q - Q) / Q < 1e-15, `${q} vs ${Q}`);
+  assert.match(code, /I2 of 0\.8%/);
+  // larger I2 values keep the plain I2 form
+  assert.match(H.rCall({ I2: 40, k }), /higgins\(I2 = 40, k = 10\)/);
+});
+
+test('a p-value just below 1 gives the Q of the lower tail, not a quarter of it', () => {
+  const eps = 1 - 0.9999999999999999;                       // 1.1102230246251565e-16, exact
+  const r = H.convert({ p: 0.9999999999999999, k: 2 });     // df = 1: P(chi-square(1) <= q) = erf(sqrt(q / 2)) = 2 sqrt(q / (2 pi)) for small q
+  const expected = Math.PI * eps * eps / 2;
+  assert.ok(Math.abs(r.Q - expected) / expected < 1e-6, `${r.Q} vs ${expected}`);
+  const r3 = H.convert({ p: 0.9999999999999999, k: 3 });    // df = 2: P(chi-square(2) <= q) = 1 - exp(-q/2) = q/2
+  assert.ok(Math.abs(r3.Q - 2 * eps) / (2 * eps) < 1e-6, `${r3.Q}`);
+});
