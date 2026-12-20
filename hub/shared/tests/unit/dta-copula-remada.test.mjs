@@ -57,7 +57,7 @@ test("fits reach the optimum of CopulaREMADA's nlm (never worse; parameters and 
     if (f.code === 1 && Math.abs(dn) <= 1e-6) {
       compared++;
       const rse = seFromHessian(f.hess);
-      rse.forEach((v, i) => { if (Number.isFinite(v)) assert.ok(Math.abs(fit.se[i] - v) <= 5e-2 * v, `${tag} SE ${i}: page ${fit.se[i]}, R ${v}`); });
+      if (fit.se) rse.forEach((v, i) => { if (Number.isFinite(v)) assert.ok(Math.abs(fit.se[i] - v) <= 5e-2 * v, `${tag} SE ${i}: page ${fit.se[i]}, R ${v}`); });
       fit.par.forEach((v, i) => assert.ok(Math.abs(v - f.est[i]) <= 2e-3 * Math.max(1, Math.abs(f.est[i])), `${tag} par ${i}: page ${v}, R ${f.est[i]}`));
     }
   }
@@ -74,6 +74,18 @@ test("where R's nlm stopped at a worse point (code 1), R's own likelihood at the
     assert.ok(o.rNllAtPar < o.nlmMin - 1e-3, `${o.data} ${o.margin} ${o.family}: R at page optimum ${o.rNllAtPar}, nlm minimum ${o.nlmMin}`);
     assert.equal(o.nlmCode, 1);
   }
+});
+
+test("sign mismatch, limits and degenerate beta data are reported, not hidden", () => {
+  const a = C.fit(ref.data.LAG, "norm", "cln");              // negative dependence under a positive-dependence copula
+  assert.equal(a.signMismatch, true);
+  const b = C.fit(ref.data.OGT, "norm", "cln270");           // Kendall tau at the limit: no SEs
+  assert.equal(b.atLimit, true); assert.equal(b.se, null);
+  const c = C.fit(ref.data.MRI, "norm", "cln90");            // an ordinary fit keeps both flags off and has SEs
+  assert.equal(c.signMismatch, false); assert.equal(c.atLimit, false); assert.ok(c.se.every(Number.isFinite));
+  const noFP = { TP: [8, 9, 7, 10], FN: [2, 1, 3, 0], FP: [0, 0, 0, 0], TN: [50, 40, 60, 45] };
+  assert.throws(() => C.fit(noFP, "beta", "bvn"), /no variation between studies/);
+  assert.ok(C.fit(noFP, "norm", "bvn").atLimit);
 });
 
 test("inputs that cannot be fitted are refused", () => {
