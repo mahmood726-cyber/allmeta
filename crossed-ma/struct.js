@@ -465,14 +465,27 @@
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
-      try { return optimise(P, model, fx, [st]); } catch (err) { return { fit: { ll: -Infinity } }; }
+      // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
+      // definite): that returned -Infinity and cut the interval short. Only then, try starts with smaller standard
+      // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
+      var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
+      if (first && first.fit.ll > -Infinity) return first;
+      var best = first || { fit: { ll: -Infinity } };
+      [0.5, 0.25, 0.05, 0].forEach(function (f) {
+        var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx && S.kind[i] === "tau") s2[i] = th[i] * f;
+        if (idx < S.nt) for (var j = S.nt; j < th.length; j++) s2[j] = th[j] * f;
+        var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
+        if (r.fit.ll > best.fit.ll) best = r;
+      });
+      return best;
     }
     Object.defineProperty(out, "profileLogLik", { enumerable: false, value: function (idx, val) { return profLL(idx, val).fit.ll; } });
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
       var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
-      var g = function (val) { return ll - profLL(idx, val).fit.ll - cut; };
+      var failed = 0;      // profile points where no start gave a valid fit: the limit is then not reliable
+      var g = function (val) { var pl = profLL(idx, val).fit.ll; if (pl === -Infinity) failed++; return ll - pl - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
         for (var it2 = 0; it2 < 200; it2++) {
           var xm = 0.5 * (x0 + x1); if (xm === x0 || xm === x1) break;
@@ -493,6 +506,7 @@
         for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
         res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
+      res.unreliable = failed > 0;
       return res;
     } });
     return out;
