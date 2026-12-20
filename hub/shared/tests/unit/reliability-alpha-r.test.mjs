@@ -125,6 +125,8 @@ test('back-transformation, parser, one study, CSV and R code', () => {
   assert.deepEqual(s, [{ study: 'Smith, J. (2001)', alpha: 0.81, items: 10, n: 120 }, { study: 'B', alpha: 0.9, items: 12, n: 60 }]);
   assert.throws(() => R.parse('A, 0.8, 10'), /Line 1 needs four fields/);
   assert.throws(() => R.parse('A, 0,8, 10, 50'), /Line 1 has 5 fields/);      // a decimal comma is refused at parsing
+  assert.throws(() => R.parse('Smith, 0.8, ten\nB, 0.9, 12, 60'), /Line 1 needs four fields/);      // a first row with a digit is data, not a header
+  assert.throws(() => R.parse('Smith, 0.8, ten'), /Line 1 needs four fields/);
   assert.throws(() => R.parse('A, 0.8, ten, 50'), /the number of items \("ten"\) is not a number/);
   assert.equal(R.EXAMPLE.length, 9);
   assert.deepEqual(R.EXAMPLE.map((r) => r[1]), ref.data.bonett2010.ai); assert.deepEqual(R.EXAMPLE.map((r) => r[3]), ref.data.bonett2010.ni);
