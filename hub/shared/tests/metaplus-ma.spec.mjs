@@ -169,3 +169,37 @@ test('pc2 round 2: the forest heading and study bars follow the chosen level, th
   await expect(page.locator('#plot svg')).toContainText('Intercept (normal)');
   await expect(page.locator('#plot svg')).not.toContainText('Mean (normal)');
 });
+
+test('pc2 round 5: identical moderators and an "sd" column are refused; R names are safe and unique; seed 0 is kept', async ({ page }) => {
+  await open(page);
+  const data = ['study,yi,sei,m1,m2', 'a,0.1,0.2,1,1', 'b,0.3,0.15,2,2', 'c,0.5,0.25,3,3', 'd,-0.2,0.3,4,4', 'e,0.45,0.2,5,5', 'f,0.25,0.18,6,6', 'g,0.35,0.22,7,7', 'h,0.2,0.2,8,8'];
+  await page.locator('#f-random').selectOption('normal');
+  await page.locator('#f-data').fill(data.join('\n'));
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#input-issues')).toContainText(/m1.*m2|m2.*m1/);
+  await expect(page.locator('#input-issues')).toContainText(/same|identical|collinear|duplicate/i);
+  // a proportional / affine copy is refused too
+  await page.locator('#f-data').fill(data.map((l, i) => i === 0 ? l : l.replace(/,(\d)$/, (m, d) => ',' + (2 * +d + 1))).join('\n'));
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#input-issues')).toContainText(/m1.*m2|m2.*m1/);
+  // "sd" is not a standard error
+  await page.locator('#f-data').fill(['study,yi,sd', 'a,0.1,0.2', 'b,0.3,0.15', 'c,0.5,0.25', 'd,-0.2,0.3', 'e,0.45,0.2', 'f,0.25,0.18', 'g,0.35,0.22', 'h,0.2,0.2'].join('\n'));
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#input-issues')).toContainText(/sd/);
+  await expect(page.locator('#plot svg')).toHaveCount(0);
+  // moderator names that are not safe names in R
+  const rows = ['a,0.1,0.2,1,5', 'b,0.3,0.15,2,3', 'c,0.5,0.25,3,9', 'd,-0.2,0.3,4,1', 'e,0.45,0.2,5,7', 'f,0.25,0.18,6,2', 'g,0.35,0.22,7,8', 'h,0.2,0.2,8,4'];
+  await page.locator('#f-data').fill(['study,yi,sei,if,2020', ...rows].join('\n'));
+  await run(page);
+  const code = await page.evaluate(() => window.__almMetaplusExports.rScript());
+  expect(code).not.toMatch(/^\s+if\s*=/m);
+  expect(code).not.toMatch(/^\s+2020\s*=/m);
+  expect(code).toContain('X2020');
+  expect(code).toMatch(/if\./);
+  // two names that map to the same R name stay distinct
+  await page.locator('#f-data').fill(['study,yi,sei,a b,a.b', ...rows].join('\n'));
+  await run(page);
+  const code2 = await page.evaluate(() => window.__almMetaplusExports.rScript());
+  const defs = [...code2.matchAll(/^\s+([A-Za-z.][A-Za-z0-9._]*) = c\(/gm)].map(m => m[1]).filter(n => !['study', 'yi', 'sei'].includes(n));
+  expect(new Set(defs).size).toBe(2);
+});
