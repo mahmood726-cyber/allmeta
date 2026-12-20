@@ -57,7 +57,7 @@ test("R's imperfectREMADA fails with an error on the 12 fits where its Hessian i
 
 test("log-sum-exp likelihood keeps every study; R's package drops five large studies whose probability underflows to 0", () => {
   const c = ref.stableCheck, d = sub(c.n);
-  const stable = L.negLogLik(c.margin, c.sel, c.par, d, "stable"), asR = L.negLogLik(c.margin, c.sel, c.par, d, "r", {});
+  const stable = L.negLogLik(c.margin, c.sel, c.par, d, "stable", null, 30), asR = L.negLogLik(c.margin, c.sel, c.par, d, "r", {});
   assert.ok(Math.abs(-stable - c.rLogSumExp) <= 1e-9 * Math.abs(c.rLogSumExp), `stable ${-stable}, R log-sum-exp ${c.rLogSumExp}`);
   assert.ok(Math.abs(-asR - c.rPackageLogLik) <= 1e-9 * Math.abs(c.rPackageLogLik), `R mode ${-asR}, R package ${c.rPackageLogLik}`);
   const info = {}; L.negLogLik(c.margin, c.sel, c.par, d, "r", info);
@@ -66,6 +66,18 @@ test("log-sum-exp likelihood keeps every study; R's package drops five large stu
   const fit = L.fit(d, "norm", 1);                       // default: all studies
   assert.equal(fit.mode, "stable"); assert.ok(fit.rDropped.length >= 1);
   assert.ok(fit.logLik < -15000);                        // the five large studies contribute about -11000
+});
+
+test("all-studies mode uses 200 nodes: matches exact integration (4001 nodes) where 30 nodes are far off", () => {
+  // exact optimum (4001-point rule, pc2 and this run): prevalence 0.589 (SE 0.062), SD of logit prevalence 1.863 (SE 0.206), logLik -20939.4308
+  const d = sub(59), fit = L.fit(d, "norm", 1);
+  assert.ok(Math.abs(fit.logLik + 20939.4308) <= 1e-3, `logLik ${fit.logLik}`);
+  assert.ok(Math.abs(fit.estimates[0] - 0.589) <= 2e-3 && Math.abs(fit.se[0] - 0.062) <= 2e-3, `prevalence ${fit.estimates[0]} (${fit.se[0]})`);
+  assert.ok(Math.abs(fit.estimates[5] - 1.863) <= 3e-3 && Math.abs(fit.se[5] - 0.206) <= 3e-3, `SD ${fit.estimates[5]} (${fit.se[5]})`);
+  const exact = -L.negLogLik("norm", 1, fit.par, d, "stable", null, 4001), n200 = -L.negLogLik("norm", 1, fit.par, d, "stable", null, 200), n30 = -L.negLogLik("norm", 1, fit.par, d, "stable", null, 30);
+  assert.ok(Math.abs(exact - n200) < 1e-3, `200 nodes ${n200}, exact ${exact}`);
+  assert.ok(Math.abs(exact - n30) > 0.3, `30 nodes would be ${n30}`);
+  assert.ok(Math.abs(L.fit(sub(40), "norm", 1).estimates[0] - 0.599) <= 2e-3);   // 30 nodes give 0.524
 });
 
 test("an optimum on the Se2 + Sp2 = 1 limit gets no standard errors", () => {

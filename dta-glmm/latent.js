@@ -7,13 +7,14 @@
  *     p01 = pi (1-Se1) Se2 + (1-pi) Sp1 (1-Sp2),  p00 = 1 - p11 - p10 - p01,
  *   conditional independence of the tests given disease. One of the five parameters (select.random,
  *   1 = pi, 2 = Se1, 3 = Se2, 4 = Sp1, 5 = Sp2) varies between studies, logit-normal or beta; the other
- *   four are common. Marginal likelihood by a 30-point Gauss-Legendre rule on the unit interval, as R.
+ *   four are common. Marginal likelihood by a Gauss-Legendre rule on the unit interval: 30 points in the as-R mode (as R), 200 points with all studies (30 points are far off for studies with thousands of subjects).
  * Dependencies: copula.js (quadrature rule, qbeta, qnorm).
  */
 (function (root) {
   'use strict';
   var K = (typeof module !== 'undefined' && module.exports) ? require('./copula.js') : root.DtaCopula;
-  var GL = K.legendre01(30);
+  var GL30 = K.legendre01(30), RULES = { 30: GL30 }, N_STABLE = 200;
+  function rule(n) { return RULES[n] || (RULES[n] = K.legendre01(n)); }
   var expit = function (x) { return 1 / (1 + Math.exp(-x)); }, logit = function (p) { return Math.log(p / (1 - p)); };
 
   function checkData(d) {
@@ -25,7 +26,8 @@
   }
   // negative log-likelihood (R: imperfect.REMADA.loglik.norm / .beta); param on the R scale:
   // five logits, then log(sigma) (norm) or logit(gamma) (beta)
-  function negLogLik(margin, sel, param, d, mode, info) {      // mode 'r' (default here): as R, studies whose probability underflows to 0 are dropped; 'stable': log-sum-exp, all studies
+  function negLogLik(margin, sel, param, d, mode, info, nodes) {      // mode 'r' (default here): as R, studies whose probability underflows to 0 are dropped; 'stable': log-sum-exp, all studies
+    var GL = rule(nodes || (mode === 'stable' ? N_STABLE : 30));
     var p = param.slice(0, 5).map(expit), nq = GL.nodes.length, j, i, x = new Array(nq);
     if (margin === 'norm') {
       if (p[2] + p[4] - 1 < 0) return 1e10;
