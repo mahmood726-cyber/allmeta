@@ -110,7 +110,7 @@
     const s = sideIndex(side), n = rows.length, lp = rows.map((r, i) => ({ i, logp: logPnormBoth(r.te / r.se)[s] })), lt = Math.log(t);
     lp.sort((a, b) => a.logp - b.logp || a.i - b.i);
     const below = lp.filter((v) => v.logp <= lt).length;
-    if (u > 1 && u > below) return { r: 1, logR: 0, used: lp.map((v) => v.i).sort((a, b) => a - b), u, side, t, belowThreshold: below, reason: 'fewer than u studies have p at or below t' };
+    if (u > 1 && u > below) return { r: 1, logR: 0, used: lp.slice(u - 1).map((v) => v.i).sort((a, b) => a - b), u, side, t, belowThreshold: below, reason: 'fewer than u studies have p at or below t' };
     const sel = u === 1 ? lp : lp.slice(u - 1), logR = logCombine(sel.map((v) => v.logp), t);
     return { r: Math.exp(logR), logR, used: sel.map((v) => v.i).sort((a, b) => a - b), u, side, t, belowThreshold: below };
   }
