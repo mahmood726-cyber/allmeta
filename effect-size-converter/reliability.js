@@ -97,11 +97,11 @@
       const parts = qm ? [qm[1].replace(/""/g, '"')].concat(qm[2].split(/\s*[,;\t]\s*/)) : t.split(/\s*[,;\t]\s*/);
       if (!qm && parts.length > 4) fail('Line ' + (ix + 1) + ' has ' + parts.length + ' fields, not four. Use a decimal point (0.8, not 0,8), or put a study name that contains a comma in "double quotes".');
       if (parts.length < 4) {
-        if (!studies.length && ix === lines.findIndex((l) => l.trim()) && !num.test(parts[parts.length - 1]) && !parts.some((x) => missing.test(x))) return;   // a header line
+        if (!studies.length && ix === lines.findIndex((l) => l.trim()) && !num.test(parts[parts.length - 1]) && !parts.some((x) => missing.test(x)) && !/\d/.test(t)) return;   // a header line (no digit anywhere: "Smith, 0.8, ten" is a data row and is refused)
         fail('Line ' + (ix + 1) + ' needs four fields: study name, alpha, number of items, number of participants.');
       }
       const [a, m, n] = parts.slice(-3), name = parts.slice(0, -3).join(', ');
-      if (!num.test(a) && !studies.length && !num.test(m) && !num.test(n) && ![a, m, n].some((x) => missing.test(x))) return;   // header line such as "study, alpha, items, n"
+      if (!num.test(a) && !studies.length && !num.test(m) && !num.test(n) && ![a, m, n].some((x) => missing.test(x)) && !/\d/.test(t)) return;   // header line such as "study, alpha, items, n"
       for (const [v, what] of [[a, 'alpha'], [m, 'the number of items'], [n, 'the number of participants']]) if (!num.test(v)) fail('Line ' + (ix + 1) + ': ' + what + ' ("' + v + '") is not a number (use a decimal point).');
       studies.push({ study: name || 'Study ' + (studies.length + 1), alpha: Number(a), items: Number(m), n: Number(n) });
     });
