@@ -52,6 +52,7 @@
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "dta-copula-CopulaREMADA.R";
       document.body.appendChild(a); a.click(); a.remove();
     });
+    ["#cop-margin", "#cop-family"].forEach(function (sel) { sec.querySelector(sel).addEventListener("change", function () { if (last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Margins or copula changed. Fit the copula model again."; } }); });
     ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest("[aria-label=Inputs]") && last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Inputs changed. Run the analysis and fit the copula model again."; } }); });
   }
   if (document.readyState !== "loading") build(); else document.addEventListener("DOMContentLoaded", build);
