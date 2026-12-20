@@ -184,3 +184,11 @@ test('a maximum far above rounding noise is still reported, even when it is far 
   const r = P.fit(yi, vi, { side: 'right', alpha: 0.2 });
   assert.ok(r.est > 800 && r.est < 900, String(r.est)); assert.ok(r.tau2 > 100, String(r.tau2));
 });
+
+// R's puni_star (puniform 0.2.8) prints numbers on such data (effect 9740.04, tau2 1338.5, p 0.0019, NA limits) although
+// no finite maximum exists; the refusal says so, so a user comparing with R is not left wondering.
+test('the refusal tells the user that puni_star prints numbers here although no finite maximum exists', () => {
+  const yi = [0.5022, 0.6598, 0.5472, 0.6718, 0.48, 0.4517, 0.5372, 0.1833, 0.4633, 0.4159, 0.6486, 0.5854];
+  const vi = [0.2217, 0.2943, 0.2344, 0.2893, 0.2465, 0.1655, 0.2197, 0.0407, 0.2275, 0.153, 0.2665, 0.2959];
+  assert.throws(() => P.fit(yi, vi, { side: 'right', alpha: 0.2 }), (e) => e.refusal === true && /puni_star/.test(e.message) && /prints a number/.test(e.message) && /9740/.test(e.message));
+});
