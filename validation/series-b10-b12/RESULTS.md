@@ -2,7 +2,7 @@
 
 Protocol: PROTOCOL.md (committed before any run). Raw data: results/*.json. Reproduce: `node validation/series-b10-b12/mutate.mjs <page>` (add `SUPP=1` for the supplement), `node validation/series-b10-b12/triage.mjs`, `node validation/series-b10-b12/b12-conformance.cjs <repo-root> <out.json>` (needs Playwright).
 
-## 1. Corpus agreement (archived R checks, all 12 pass on main today)
+## 1. Corpus agreement (archived R checks, 12 pass on main today: the 11 pages below plus the grade-sof Egger/E-value panel)
 No new corpus was generated: every B10 and B11 numerical page already has a seeded R-comparison corpus merged on main. Largest differences re-read from the test output today:
 
 | Page | Reference | Cases | Largest difference |
@@ -42,7 +42,7 @@ One mutant = one change in the computing code (arithmetic sign, relational shift
 | Total | 621 | 344 (55%) | 277 | | | | 33 | |
 
 Reading: of the 277 survivors, most are boundary shifts on continuous quantities (`>` to `>=`, usually equivalent), constants (tolerances, iteration caps, display digits), text of error messages and drawing positions. These were classified by fixed rules (triage.mjs), not read one by one, so "equivalent" is probable, not proven. The 33 survivors that change arithmetic inside a computation the check does run were read:
-- 9 were the sign or scale of confidence limits (`mu - z*se`, `mu + z*se`) in cross-design (power-prior and design-bias estimators), cross-network, everything-model and living-rob-pool: the archived checks compared the estimate and SE but not every limit. Fixed by the supplement test `hub/shared/tests/unit/ci-limits-b10-b11.test.mjs` (2,083 limit pairs on the same corpora); all nine now die, and the supplement passes on main.
+- 10 were the sign or scale of confidence limits (`mu - z*se`, `mu + z*se`) in cross-design (power-prior and design-bias estimators), cross-network, everything-model and living-rob-pool: the archived checks compared the estimate and SE but not every limit. Fixed by the supplement test `hub/shared/tests/unit/ci-limits-b10-b11.test.mjs` (2,083 limit pairs on the same corpora); all ten now die, and the supplement passes on main.
 - Remaining: starting values or convergence settings that the optimiser polishes afterwards (everything-model `1/vi` weights, tolerance expressions: probably result-equivalent), input validation arithmetic in bucher, a sorting comparator and a convergence sum in nmi, a variance divisor in transitivity, a trial count in bucher. These are real gaps in what the archived checks can see, not shown to be faults in the pages.
 - Low kill rates (bucher 28%, grade-sof 16%) are mostly because the engine file contains parsing, validation and text code that the numerical corpus does not exercise (bucher: 48% of lines run).
 

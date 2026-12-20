@@ -12,7 +12,8 @@ const rd = n => JSON.parse(readFileSync(new URL(n, import.meta.url), 'utf8'));
 const Z = 1.959963984540054;
 let checked = 0;
 function limits(tag, est, se, lo, hi) {
-  if (![est, se, lo, hi].every(Number.isFinite)) return;
+  if (!Number.isFinite(est) || !Number.isFinite(se)) return; // no estimate (for example no RCT anchor): nothing to bound
+  assert.ok(Number.isFinite(lo) && Number.isFinite(hi), `${tag}: estimate ${est} and SE ${se} are finite but the limits are ${lo}, ${hi}`);
   const s = Math.abs(est) + se + 1e-300;
   assert.ok(Math.abs(lo - (est - Z * se)) <= 1e-12 * s, `${tag}: lower ${lo} vs ${est - Z * se}`);
   assert.ok(Math.abs(hi - (est + Z * se)) <= 1e-12 * s, `${tag}: upper ${hi} vs ${est + Z * se}`);
