@@ -89,7 +89,7 @@ test('results go stale when an input changes, and downloads carry the page numbe
   expect(x.csv).toContain(String(s.results.HK.lpi));
   expect(x.r).toContain('library(pimeta)');
   expect(x.r).toContain('method = "HK"');
-  expect(x.r).toContain('alpha = 0.1');
+  expect(x.r).toContain('alpha <- 0.1');
   expect(x.r).toContain('y = c(');
 });
 
