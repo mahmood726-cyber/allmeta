@@ -157,3 +157,10 @@ test('helpers and refusals', () => {
   assert.match(P.rScript1({ stat: 'p', value: 0.03, direction: -1, correct: true }, { n: 72, n1: 42, n2: 40 }), /conv\.2x2\(x2i = -qchisq\(0\.03, df = 1, lower\.tail = FALSE\), ni = 72, n1i = 42, n2i = 40, correct = TRUE\)/);
   assert.match(P.rScript2({ es: 0.6, lb: 0.3, ub: 1.1, m1: 355, m2: 366, e1: 47, dec: 1, measure: 'or' }), /estim_raw\(es = 0\.6, lb = 0\.3, ub = 1\.1, m1 = 355, m2 = 366, e1 = 47, dec = 1, measure = "or"\)/);
 });
+
+test('odds ratio 0: a is the smallest value the margins allow, as in metafor 4.8 conv.2x2', () => {
+  const g = (n, n1, n2) => { const r = P.conv2x2({ n, n1, n2, stat: 'or', value: 0 }); return [r.a, r.b, r.c, r.d]; };
+  assert.deepEqual(g(100, 60, 60), [20, 40, 40, 0]);   // conv.2x2(ori = 0, ni = 100, n1i = 60, n2i = 60)
+  assert.deepEqual(g(100, 30, 40), [0, 30, 40, 30]);
+  assert.deepEqual(g(100, 50, 50), [0, 50, 50, 0]);
+});
