@@ -158,7 +158,7 @@
     var SPEC = { headerRequired: true, allowExtra: true, columns: [
       { key: "study", names: ["label", "author", "studlab", "slab", "name"], type: "label", required: false },
       { key: "yi", names: ["y", "effect", "est", "estimate", "te", "logrr", "loghr", "logor"], type: "number" },
-      { key: "sei", names: ["se", "sd", "stderr", "se.te", "setE", "std.err"], type: "number" }
+      { key: "sei", names: ["se", "stderr", "se.te", "setE", "std.err"], type: "number" }
     ] };
     var last = null, tester = null, bootTimer = null;
 
@@ -170,6 +170,8 @@
         rows.forEach(function (r) { var v = K.parseNumber(r.extra[nm], t.decimalComma || (t.delimiter && t.delimiter !== ",")); if (v == null) { issues.push("line " + r.line + ': moderator "' + nm + '" is not a number ("' + r.extra[nm] + '")'); okc = false; } col.push(v); });
         if (okc) { mods.push(col); names.push(nm); }
       });
+      // a standard deviation is not a standard error: say so instead of using it (or reading it as a moderator)
+      (t.extraNames || []).forEach(function (nm) { if (/^(sd|stdev|std\.?dev|std\.?deviation)$/i.test(nm)) issues.push('the column "' + nm + '" looks like a standard deviation. This page needs the standard error of each estimate (column "sei" or "se"); a standard deviation divided by the square root of the sample size is the standard error.'); });
       var seen = {};
       rows.forEach(function (r, i) {
         var lab = r.values.study === "" || r.values.study == null ? "line " + r.line : r.values.study; r.label = lab;
@@ -181,6 +183,23 @@
       if (!issues.length && mods.length) {
         // a constant or duplicated moderator makes the coefficient unidentifiable
         mods.forEach(function (c, j) { var mn = Math.min.apply(null, c), mx = Math.max.apply(null, c); if (mn === mx) issues.push('moderator "' + names[j] + '" is the same in every study'); });
+        // a moderator that is a linear function of the intercept and the moderators before it cannot be estimated
+        var sumsq = function (v) { return v.reduce(function (a, x) { return a + x * x; }, 0); };
+        var basis = [rows.map(function () { return 1; })];
+        mods.forEach(function (c, j) {
+          var v = c.slice(), n0 = Math.sqrt(sumsq(c));
+          basis.forEach(function (b) { var d = 0, bb = 0, i; for (i = 0; i < v.length; i++) { d += v[i] * b[i]; bb += b[i] * b[i]; } for (i = 0; i < v.length; i++) v[i] -= d / bb * b[i]; });
+          if (Math.sqrt(sumsq(v)) <= 1e-9 * n0) {
+            if (Math.min.apply(null, c) === Math.max.apply(null, c)) return;   // reported above as constant
+            var mean = function (x) { return x.reduce(function (a, y) { return a + y; }, 0) / x.length; }, mc = mean(c), twin = null;
+            for (var q = 0; q < j && !twin; q++) {
+              var bq = mods[q], mq = mean(bq), num = 0, den = 0, k;
+              for (k = 0; k < c.length; k++) { num += (bq[k] - mq) * (c[k] - mc); den += (bq[k] - mq) * (bq[k] - mq); }
+              if (den > 0) { var ok = true; for (k = 0; k < c.length; k++) if (Math.abs(c[k] - mc - num / den * (bq[k] - mq)) > 1e-9 * Math.max(1, Math.abs(c[k]))) ok = false; if (ok) twin = names[q]; }
+            }
+            issues.push('moderator "' + names[j] + '" carries the same information as ' + (twin ? 'moderator "' + twin + '"' : "the intercept and the moderators before it") + " (identical, or a linear function of it), so the coefficients cannot be told apart. Remove one.");
+          } else basis.push(v);
+        });
       }
       return { rows: rows, y: rows.map(function (r) { return r.values.yi; }), se: rows.map(function (r) { return r.values.sei; }), labels: rows.map(function (r) { return r.label; }),
         mods: mods.length ? mods : null, names: names, random: random, level: +$("f-level").value, issues: issues, notes: notes };
@@ -302,13 +321,27 @@
       return K.toCSV(rows);
     }
 
+    // R-safe, unique column names (like make.names + make.unique; "study", "yi" and "sei" are taken)
+    var R_RESERVED = ["if", "else", "repeat", "while", "function", "for", "next", "break", "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_", "NA_character_", "in"];
+    function rNames(names) {
+      var used = { study: 1, yi: 1, sei: 1 }, out = [];
+      names.forEach(function (nm) {
+        var s = String(nm).replace(/[^A-Za-z0-9_.]/g, ".");
+        if (s === "" || !/^([A-Za-z]|\.(?![0-9]))/.test(s)) s = "X" + s;
+        if (R_RESERVED.indexOf(s) >= 0) s += ".";
+        var base = s, k = 1; while (Object.prototype.hasOwnProperty.call(used, s)) s = base + "." + (k++);
+        used[s] = 1; out.push(s);
+      });
+      return out;
+    }
     function rScript() {
       var inp = last.inp, m = last.res.model, L = [];
       L.push("# metaplus analysis of the studies entered on the allmeta page 'Robust meta-analysis' (metaplus-ma).", "# Needs the R package metaplus (CRAN). Note: the second argument is the standard error, not the variance.", "library(metaplus)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(inp.labels) + ",", "  yi = " + K.rVec(inp.y) + ",", "  sei = " + K.rVec(inp.se) + (inp.mods ? "," : ""));
-      if (inp.mods) inp.names.forEach(function (nm, j) { L.push("  " + nm.replace(/[^A-Za-z0-9_.]/g, "_") + " = " + K.rVec(inp.mods[j]) + (j < inp.names.length - 1 ? "," : "")); });
+      var rn = rNames(inp.names);
+      if (inp.mods) { if (rn.some(function (x, j) { return x !== inp.names[j]; })) L.splice(L.length - 4, 0, "# moderator column names made valid and unique for R: " + inp.names.map(function (nm, j) { return '"' + nm + '" -> ' + rn[j]; }).join("; ")); inp.names.forEach(function (nm, j) { L.push("  " + rn[j] + " = " + K.rVec(inp.mods[j]) + (j < inp.names.length - 1 ? "," : "")); }); }
       L.push("  , stringsAsFactors = FALSE)", "");
-      var modArg = inp.mods ? ", mods = dat[, c(" + inp.names.map(function (nm) { return K.rStr(nm.replace(/[^A-Za-z0-9_.]/g, "_")); }).join(", ") + "), drop = FALSE]" : "";
+      var modArg = inp.mods ? ", mods = dat[, c(" + rn.map(function (nm) { return K.rStr(nm); }).join(", ") + "), drop = FALSE]" : "";
       L.push("set.seed(1)", "fit <- metaplus(yi = dat$yi, sei = dat$sei" + modArg + ", random = " + K.rStr(inp.random) + ", slab = dat$study, cores = 1)", "summary(fit)   # estimate, profile 95% interval, LRT p value, logLik, AIC, BIC");
       if (inp.random === "mixture") L.push("outlierProbsMeta(fit)$outlier.prob   # posterior outlier probability of each study");
       if (inp.random !== "normal") L.push("testOutliersMeta(fit, R = " + (last.boot ? last.boot.R : 199) + ", cores = 1)   # bootstrap LRT against the normal model (R's random numbers differ from the page's)");

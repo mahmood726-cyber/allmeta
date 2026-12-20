@@ -98,9 +98,8 @@ test('mixture outlier probabilities equal R where the mixture is identified and 
 
 test('pc2 round 5: bootstrap seed 0 is its own seed, not seed 1', () => {
   const y = [0.1, 0.3, 0.5, -0.2, 0.45, 1.9, 0.25, 0.35], se = [0.2, 0.15, 0.25, 0.3, 0.2, 0.2, 0.18, 0.22];
-  const m = M.fit(y, se, { random: 't-dist' });
-  const t0 = M.outlierTester(m, 0), t1 = M.outlierTester(m, 1);
-  assert.notEqual(JSON.stringify([t0.simulate(), t0.simulate()]), JSON.stringify([t1.simulate(), t1.simulate()]));
-  const a = M.outlierTester(m, 0), b = M.outlierTester(m, 0);
-  assert.equal(JSON.stringify([a.simulate(), a.simulate()]), JSON.stringify([b.simulate(), b.simulate()]));
+  const m = M.fit(y, se, { random: 'mixture' });
+  const draw = seed => { const t = M.outlierTester(m, seed), o = []; for (let i = 0; i < 40; i++) o.push(t.simulate()); return JSON.stringify(o); };
+  assert.notEqual(draw(0), draw(1));
+  assert.equal(draw(0), draw(0));
 });

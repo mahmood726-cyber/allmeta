@@ -480,7 +480,7 @@
     var nfit = model.random === "normal" ? model : fit(d.y, d.se, { random: "normal", X: X });
     var s0 = 2 * (model.ll - nfit.ll);
     var observed = Math.abs(s0 / nfit.ll) < 1e-4 ? 0 : Math.max(0, s0);
-    var G = rng(seed || 1), mu = meanVec(d.X, nfit.coef);
+    var G = rng(seed == null ? 1 : seed), mu = meanVec(d.X, nfit.coef);
     function simulate() {
       var se2 = [], y2 = [], i;
       for (i = 0; i < d.n; i++) se2.push(d.se[Math.floor(G.u() * d.n)]);
