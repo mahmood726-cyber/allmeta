@@ -127,8 +127,13 @@ test('a label with a comma is read as a label when the last two fields are the n
   assert.throws(() => S.parse('A, 0.2, 0.1, 0.3'), /three entries/);
   assert.throws(() => S.parse('A, B, x, 0.1'), /three entries/);
 });
-test('power within rounding of 1 but not exactly 1: the note says R prints an enormous chi-square', () => {
-  const r = S.analyse([2, 2.01, 1.99, 2.02], [0.01, 0.02, 0.015, 0.012], { trueEffect: 2 });
-  assert.ok(Number.isNaN(r.c2));
+test('power within rounding of 1 but not exactly 1: the note about R printing an enormous chi-square only when fewer studies are significant than expected', () => {
+  // O < k: one study is not significant, so R divides by a tiny non-zero number and prints an enormous chi-square
+  const r = S.analyse([2, 2.01, 0, 2.02], [0.01, 0.02, 0.015, 0.012], { trueEffect: 2 });
+  assert.ok(Number.isNaN(r.c2)); assert.ok(r.O < r.k);
   assert.match(r.notes.join(' '), /R .*enormous chi-square|chi-square of the order of billions/);
+  // O = k: R gives chi-square about 2e-9 and p about 0.99996, not an enormous number: the note must not say so
+  const a = S.analyse([2, 2.01, 1.99], [0.01, 0.02, 0.015], { trueEffect: 2 });
+  assert.ok(Number.isNaN(a.c2)); assert.equal(a.O, a.k);
+  assert.doesNotMatch(a.notes.join(' '), /enormous chi-square|order of billions/);
 });
