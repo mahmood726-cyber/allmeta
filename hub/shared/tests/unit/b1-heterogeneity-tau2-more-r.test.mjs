@@ -16,7 +16,7 @@ const id = (f) => `${f.set}/${f.method}/${f.weights}/${f.control}`;
 const fits = new Map(ref.fits.map((f) => [id(f), f]));
 const rel = (a, b, floor) => (a === b ? 0 : Math.abs(a - b) / Math.max(floor || 0, Math.abs(b)));
 const cache = new Map();
-const page = (f) => { const key = `${f.set}/${f.method}/${f.weights}`; if (!cache.has(key)) { const s = sets.get(f.set); cache.set(key, P.estimate(s.yi, s.vi, f.method, { weights: f.weights || undefined })); } return cache.get(key); };
+const page = (f) => { const key = `${f.set}/${f.method}/${f.weights}`; if (!cache.has(key)) { const s = sets.get(f.set); cache.set(key, P.estimate(s.yi, s.vi, f.method, { weights: f.weights || undefined, maxWork: 5e9 })); } return cache.get(key); };
 const unit = (f) => Math.max(...sets.get(f.set).vi);
 const ours = (m) => ref.fits.filter((f) => P.METHODS.includes(f.method) && (!m || m.includes(f.method)));
 // compares every reported quantity of a fit with what the page has for that tau^2
@@ -120,7 +120,10 @@ test('scale: multiplying the effects by c multiplies every tau^2 by c^2 (R\'s ab
     const pick = (r) => (r.limit !== undefined ? r.limit : r.tau2);
     // GENQM rests on Farebrother's series (1e-10); the others are exact
     assert.ok(rel(pick(b), pick(a) * c * c) < (m === 'GENQM' ? 1e-7 : 1e-10), `${m} ${w} ${c}`);
-    if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - (m.endsWith('IT') ? a.I2 : b.I2)) < 1e-5, `${m} I2`);
+    // I2 is scale free. For DLIT/SJIT the printed tau2 depends on R's absolute stopping rule, so compare the I2 of the limit instead
+    // (never a value with itself)
+    if (m.endsWith('IT')) { assert.ok(Number.isFinite(a.I2Limit) && Number.isFinite(b.I2Limit), `${m} I2 of the limit`); assert.ok(Math.abs(a.I2Limit - b.I2Limit) < 1e-6, `${m} I2 of the limit ${a.I2Limit} ${b.I2Limit}`); }
+    else if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - b.I2) < 1e-5, `${m} I2`);
   }
 });
 
@@ -142,4 +145,29 @@ test('refusals, R code and CSV', () => {
   // a work limit on Farebrother's series gives a row that says so, not a wrong number
   const big = sets.get('sim14'), capped = P.compute(big.yi.map((y, i) => ({ est: y, v: big.vi[i] })), { weights: 'unit', maxWork: 1e6, methods: ['GENQM'] });
   assert.match(capped.rows[0].refused, /work limit/);
+});
+
+test('GENQM with very unequal variances refuses at once at the work limit instead of freezing the page for seconds', () => {
+  const vi = [1e-6, 1e-4, 1e-2, 1, 100], yi = [0.178, 1.027, -2.954, -0.7, -2.599];
+  const t0 = Date.now();
+  let msg = null; try { P.estimate(yi, vi, 'GENQM', { weights: 'unit' }); } catch (e) { msg = e.message; }
+  const dt = Date.now() - t0;
+  assert.ok(msg === null || /work limit/.test(msg), String(msg));
+  assert.ok(dt < 2500, `took ${dt} ms`);
+});
+
+test('the default work limit (5e8 terms per evaluation) refuses the one reference set that needs 5e9 (sim14, unit weights, 120 studies) within about a second', () => {
+  const s = sets.get('sim14'); const t0 = Date.now();
+  assert.throws(() => P.estimate(s.yi, s.vi, 'GENQM', { weights: 'unit' }), (e) => e.refusal === true && /work limit/.test(e.message));
+  assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
+  const ok = P.estimate(s.yi, s.vi, 'GENQM', { weights: 'invse' }); assert.ok(Number.isFinite(ok.tau2));
+});
+
+test('a refusal for the work limit is marked retryable, and a worker script exists that can rerun it with the old limit', async () => {
+  const s = sets.get('sim14');
+  const res = P.compute(s.yi.map((y, i) => ({ est: y, v: s.vi[i] })), { weights: 'unit', methods: ['GENQM'] });
+  assert.ok(res.rows[0].refused && /work limit/.test(res.rows[0].refused), String(res.rows[0].refused));
+  assert.equal(res.rows[0].canRetry, true);
+  const { existsSync } = await import('node:fs');
+  assert.ok(existsSync(new URL('../../../../heterogeneity/tau2-more-worker.js', import.meta.url)), 'heterogeneity/tau2-more-worker.js');
 });
