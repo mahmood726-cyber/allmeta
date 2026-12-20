@@ -180,8 +180,9 @@
       curve[side] = arr; umax[side] = { u: um, r: um > 0 ? arr[um - 1].r : arr[0].r, used: um > 0 ? arr[um - 1].used : arr[0].used, complete: !stopped || !open };
     }
     let r, side, used;
-    if (two) { side = claim.less.r < claim.greater.r ? 'less' : 'greater'; r = Math.min(1, 2 * claim[side].r); used = claim[side].used; }
-    else { side = o.alternative; r = claim[side].r; used = claim[side].used; }
+    let logR;
+    if (two) { side = claim.less.logR < claim.greater.logR ? 'less' : 'greater'; r = Math.min(1, 2 * claim[side].r); logR = Math.min(0, Math.LN2 + claim[side].logR); used = claim[side].used; }
+    else { side = o.alternative; r = claim[side].r; logR = claim[side].logR; used = claim[side].used; }
     // what R would print for the same claim, when it differs
     let rR = null;
     if (!o.common) {
@@ -193,11 +194,18 @@
       if (differs) notes.push('For these data metarep prints an r-value of ' + (rR !== rR ? 'NaN' : fmtP(rR)) + ' for this claim. ' + (hasTies(rows) ? 'Some studies have identical z-values, and metarep then combines a different number of p-values than the n − u + 1 the definition asks for.' : 'Some p-values are so small that their product underflows (or is replaced by 1e-39) in R.') + ' The value shown here follows the definition.');
     }
     if (!o.common && o.t < 1) { const few = sides.filter((s2) => claim[s2].reason); if (few.length === sides.length) notes.push('Fewer than ' + o.u + ' studies have a one-sided p-value at or below t = ' + o.t + ' in ' + (two ? 'either direction' : 'this direction') + ', so the r-value is 1 by the rule of the truncated test.'); }
-    return { n, options: o, alphaPerSide: alphaSide, r, side, used, claim, curve, umax, rR, notes,
+    return { n, options: o, alphaPerSide: alphaSide, r, logR, side, used, claim, curve, umax, rR, notes,
       method: o.common ? 'Common-effect' : o.t < 1 ? 'Truncated Pearson (t = ' + o.t + ')' : 'Pearson (Fisher), no truncation' };
   }
   function hasTies(rows) { const z = rows.map((r) => r.te / r.se).sort((a, b) => a - b); for (let i = 1; i < z.length; i++) if (z[i] === z[i - 1]) return true; return false; }
-  function fmtP(p) { if (p !== p) return 'NA'; if (p === 0) return '0'; return p < 1e-4 ? p.toExponential(2) : p.toFixed(4); }
+  function fmtP(p, logP) {
+    if (p !== p) return 'NA';
+    if (p === 0) {                          // below the smallest double: the logarithm is still known, show it as mantissa and power of ten
+      if (typeof logP === 'number' && isFinite(logP)) { const l10 = logP / Math.LN10; let e = Math.floor(l10), m = Math.pow(10, l10 - e); if (m >= 9.995) { m = 1; e += 1; } return m.toFixed(2) + 'e' + e; }
+      return '0';
+    }
+    return p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+  }
   const r17 = (x) => String(Number(x.toPrecision(17)));
   function rCode(rows, o) {
     o = Object.assign({ u: 2, t: 0.05, alternative: 'two-sided', confidence: 0.95, common: false }, o || {});
@@ -270,7 +278,7 @@
       thead.append(hr); table.append(thead);
       const len = Math.max(...Object.keys(res.curve).map((s2) => res.curve[s2].length));
       for (let i = 0; i < len; i++) { const tr = mk('tr'); tr.append(mk('th', { scope: 'row' }, String(i + 1)));
-        for (const s2 of Object.keys(res.curve)) { const v = res.curve[s2][i], td = mk('td', { 'data-key': s2 + '.' + (i + 1) }, v ? fmtP(v.r) + (v.r <= res.alphaPerSide ? ' *' : '') : ''); if (v) td.setAttribute('data-value', String(v.r)); tr.append(td); }
+        for (const s2 of Object.keys(res.curve)) { const v = res.curve[s2][i], td = mk('td', { 'data-key': s2 + '.' + (i + 1) }, v ? fmtP(v.r, v.logR) + (v.r <= res.alphaPerSide ? ' *' : '') : ''); if (v) td.setAttribute('data-value', String(v.r)); tr.append(td); }
         tb.append(tr); }
       table.append(tb);
       const wrap = mk('div', { class: 'table-wrap' }); wrap.append(table);

@@ -30,7 +30,7 @@ same quantities from the definitions in base R, in logarithms; `replicability-re
 A step-by-step port of metarep's own rules (`rValueR`) reproduces every value R prints (7.6e-14), so each difference is
 attributed, not guessed.
 
-Tests: `hub/shared/tests/unit/b1-influence-replicability-r.test.mjs` (13) and
+Tests: `hub/shared/tests/unit/b1-influence-replicability-r.test.mjs` (17) and
 `hub/shared/tests/influence-replicability.spec.mjs` (5).
 
 ## Where the page differs from R, and why
