@@ -49,3 +49,14 @@ test('a first arm line with two bad numbers is an error, not a header; a real he
   const ok = P.parse('study, treatment, events, total\n1, A, 2, 10\n1, B, 3, 10');
   assert.equal(ok.errors.length, 0);
 });
+
+test('a heading that contains digits is refused with a message that says it looks like a heading', () => {
+  const p = P.parse('study, treat, event1, n1\n1, A, 2, 10\n1, B, 3, 10');
+  assert.equal(p.errors.length, 1);
+  assert.match(p.errors[0], /^Line 1: events and total must be numbers/);
+  assert.match(p.errors[0], /looks like a heading/);
+  assert.match(p.errors[0], /remove it|delete it/);
+  // a data line with a bad number later on keeps the plain message
+  const q = P.parse('1, A, 2, 10\n1, B, x, 10\n2, A, 1, 10\n2, B, 4, 10');
+  assert.match(q.errors[0], /^Line 2: events and total must be numbers\.$/);
+});
