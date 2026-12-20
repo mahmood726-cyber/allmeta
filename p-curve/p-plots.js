@@ -123,7 +123,8 @@
   function rCode(d, alb, sch, o) {
     var L = ['library(metap)', 'p <- c(' + d.p.map(r17).join(', ') + ')'];
     if (d.n) L.push('n <- c(' + d.n.map(r17).join(', ') + ')');
-    if (alb && alb.sided === 'two') L.push('# two-sided p with a direction: albatros() expects one-sided p', 'sign <- c(' + d.sign.join(', ') + ')', 'p1 <- ifelse(sign > 0, p / 2, 1 - p / 2)');
+    var two = (alb && alb.sided === 'two') || !!(o && o.twoSided);   // the page converts two-sided p whenever the data are two-sided
+    if (two) L.push('# two-sided p with a direction: albatros() and schweder() expect one-sided p', 'sign <- c(' + d.sign.join(', ') + ')', 'p1 <- ifelse(sign > 0, p / 2, 1 - p / 2)');
     if (alb) {
       var a = [alb.sided === 'two' ? 'p1' : 'p', 'n'];
       if (alb.type && alb.contours.length) a.push('contours = list(type = "' + (alb.type === 'beta' ? 'corr' : alb.type) + '", contvals = c(' + alb.contours.map(function (c) { return r17(c.value); }).join(', ') + '))');
@@ -132,14 +133,18 @@
       if (alb.type === 'beta') L.push('# metap has no contour for equation 7 of Harrison et al.; "corr" draws the Fisher z version');
       if (alb.sided === 'two') L.push('# the axis of this R plot is labelled with one-sided p; the page labels two-sided p');
     }
-    if (sch) L.push('schweder(' + (alb && alb.sided === 'two' ? 'p1' : 'p') + ', drawline = c("bh"' + (sch.ls ? ', "ls"), ls.control = list(frac = ' + r17(o.frac) + ')' : ')') + ')');
+    if (sch) L.push('schweder(' + (two ? 'p1' : 'p') + ', drawline = c("bh"' + (sch.ls ? ', "ls"), ls.control = list(frac = ' + r17(o.frac) + ')' : ')') + ')');
     return L.join('\n');
   }
   function csv(alb, sch) {
     var L = ['plot,item,p,n_or_rank,x,y'];
     if (alb) {
       alb.points.forEach(function (q) { L.push(['albatross', 'study ' + (q.study + 1), q.p, q.n, q.x, q.y].join(',')); });
-      alb.contours.forEach(function (c) { c.points.forEach(function (q) { L.push(['albatross', 'contour ' + alb.type + ' = ' + c.value, q.p, q.n, q.x, q.y].join(',')); }); });
+      alb.contours.forEach(function (c) {
+        c.points.forEach(function (q) { L.push(['albatross', 'contour ' + alb.type + ' = ' + c.value, q.p, q.n, q.x, q.y].join(',')); });
+        // the plot draws each contour on both sides of the centre line (mirrored in x)
+        c.points.forEach(function (q) { L.push(['albatross', 'contour ' + alb.type + ' = ' + c.value + ' (left)', q.p, q.n, -q.x, q.y].join(',')); });
+      });
       L.push('albatross,x limits,,,' + alb.xlims[0] + ',' + alb.xlims[1], 'albatross,y limits,,,' + alb.ylims[0] + ',' + alb.ylims[1]);
     }
     if (sch) {

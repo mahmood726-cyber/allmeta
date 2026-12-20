@@ -157,7 +157,7 @@
     nt = nt.concat(a ? a.notes : [], s.notes);
     if (two2) nt.push('For the Schweder–Spjøtvoll plot the two-sided p-values were turned into one-sided ones with their direction.');
     notes.textContent = nt.join(' '); notes.hidden = !nt.length;
-    pre.textContent = P.rCode(d.hasN ? d : { p: d.p, sign: d.sign }, a, s, { frac: fr });
+    pre.textContent = P.rCode(d.hasN ? d : { p: d.p, sign: d.sign }, a, s, { frac: fr, twoSided: two2 });
     out.hidden = false; csvB.disabled = false;
     status.textContent = 'Calculated for ' + d.p.length + ' studies.';
     return last;

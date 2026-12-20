@@ -266,7 +266,7 @@
     let tau = ptrunc === undefined ? 0.5 : ptrunc;
     if (tau <= 0 || tau > 1) { r.warnings.push('The value of ptrunc must be between 0 and 1; set to 0.5'); tau = 0.5; }
     const n = valid.length, inc = valid.filter((x) => x <= tau), q = -2 * sum(inc.map(Math.log)), T = tail();
-    r.ptrunc = tau; r.included = valid.filter((x) => x < tau).length; r.excluded = n - r.included; r.statistic = q; r.statName = '-2 sum log p (p <= ' + tau + ')';
+    r.ptrunc = tau; r.atCut = valid.filter((x) => x === tau).length; r.included = valid.filter((x) => x < tau).length; r.excluded = n - r.included; r.statistic = q; r.statName = '-2 sum log p (p <= ' + tau + ')';
     if (r.included < 1) r.warnings.push('No p values left after truncation');
     const terms = [q > 0 ? 0 : dbinom(0, n, tau)];
     for (let j = 1; j <= n; j++) { const x = q + 2 * j * Math.log(tau); terms.push(dbinom(j, n, tau) * (x <= 0 ? 1 : T.pchisqUpper(x, 2 * j))); }

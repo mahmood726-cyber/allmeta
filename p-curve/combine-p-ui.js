@@ -24,6 +24,14 @@
     return Number(t);
   }
 
+  /* A comma between digits is ambiguous: "0,05" is 0.05 with a decimal comma but also p = 0 with the value 5. A line with
+   * no decimal point is taken to use decimal commas when a field of 0 or 1 is followed directly by digits ("0,10"), or a
+   * field after a comma starts with a zero and more digits ("05"). Decimal points always win: "0.05, 5" is read as given. */
+  function decimalComma(line) {
+    if (line.indexOf(',') < 0 || /\d\.\d|\.\d/.test(line)) return false;
+    return /(^|[\s;])[01],\d/.test(line) || /,0\d/.test(line);
+  }
+
   /* One study per line: p, then optionally weight and df (in that order), or the columns named in a first heading line
    * (p, weight, df, sign). Separators: spaces, tabs, commas or semicolons. */
   function readData() {
@@ -44,6 +52,7 @@
     const d = { p: [], weight: [], df: [], sign: [], has: {} };
     for (let i = start; i < lines.length; i++) {
       const t = split(lines[i]), where = 'line ' + (i + 1) + ' ("' + lines[i] + '")';
+      if (decimalComma(lines[i])) throw Error(where + ' looks like it uses a decimal comma ("0,05" would be read as p = 0 and a weight of 5): write numbers with a decimal point.');
       if (named ? t.length !== cols.length : t.length > 3) throw Error(where + ' has ' + t.length + ' values, but ' + (named ? cols.length + ' columns are named' : 'at most 3 are read (p, weight, df)') + '.');
       if (i > start && t.length !== d.width) throw Error(where + ' has ' + t.length + ' values; the lines before it have ' + d.width + '.');
       d.width = t.length;
@@ -82,6 +91,7 @@
     if (r.critp !== undefined) n.push('critical p at ' + r.alpha + ': ' + fmt(r.critp));
     if (r.id === 'votep' && r.pos !== undefined) n.push(r.pos + ' below ' + fmt(Math.min(r.alpha, 1 - r.alpha)) + ', ' + r.neg + ' above ' + fmt(Math.max(r.alpha, 1 - r.alpha)));
     if (r.id === 'truncated' && r.included !== undefined) n.push(r.included + ' of ' + r.k + ' p-values below ' + r.ptrunc);
+    if (r.id === 'truncated' && r.atCut > 0) n.push(r.atCut + (r.atCut === 1 ? ' p-value is' : ' p-values are') + ' equal to the truncation point: ' + (r.atCut === 1 ? 'it enters' : 'they enter') + ' the statistic but ' + (r.atCut === 1 ? 'is' : 'are') + ' not counted as included, as in metap');
     if (r.id === 'sump' && Number.isFinite(r.conservativeP)) n.push('conservative p (sum^k / k!): ' + fmtP(r.conservativeP));
     if (r.m !== undefined) n.push('effective number of tests ' + r.m);
     return n.concat(r.warnings || []).join('; ');
@@ -178,7 +188,7 @@
       const poolr = funs.map((f) => guard('poolr-' + f, f, f, () => C.poolr(f, p, { adjust: o.adjust, R: o.adjust === 'none' ? null : R, side: o.side, alpha: o.alpha })));
       if (R && o.adjust !== 'none') {
         const ev = C.jacobiValues(R);
-        if (ev[ev.length - 1] < -1e-8) warnings.push('The correlation matrix is not positive semi-definite (smallest eigenvalue ' + fmt(ev[ev.length - 1]) + '), so it cannot be the correlation matrix of any set of tests. Check it.');
+        if (ev[ev.length - 1] < -1e-8) warnings.push('Impossible correlation matrix: it is not positive semi-definite (smallest eigenvalue ' + fmt(ev[ev.length - 1]) + '), so it cannot be the correlation matrix of any set of tests. The poolr rows that use it (every adjustment other than none) are not valid, because the effective number of tests and the covariances are computed from it. Check the entries (a typo or a sign is the usual cause) before using them.');
       }
       if (p.some((x) => x === 0)) warnings.push('A p-value of exactly 0 is given: Fisher, Stouffer and the other methods that need p > 0 leave it out, as R does ("Some studies omitted"). If it stands for a very small p-value, enter that value (for example 1e-20).');
       state = { data: d, options: o, p, R, metap, poolr, warnings, key: inputKey() };
