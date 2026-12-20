@@ -118,6 +118,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
   },
   {
+    name: "Prediction intervals (pimeta)",
+    folder: "allmeta/prediction-interval-ma",
+    path: "./prediction-interval-ma/",
+    added: "2026-12-20",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Prediction intervals for random-effects meta-analysis, all side by side: Higgins-Thompson-Spiegelhalter, the Partlett-Riley variants after REML (Hartung-Knapp, Sidik-Jonkman, Kenward-Roger, approximate variance), the Nagashima parametric bootstrap from the confidence distribution of the heterogeneity variance, and profile-likelihood and Bartlett-corrected confidence intervals.",
+    note: "Reference: Nagashima, Noma, Furukawa 2019 (Stat Methods Med Res 28:1689-1702); Partlett and Riley 2017 (Stat Med 36:301-317). Matches R pimeta 1.1.4 on 40 data sets (closed-form methods to 1.5e-13); the bootstrap reproduces R's random number stream, so the same seed gives the same interval (limits to 3e-15).",
+    tags: ["prediction-interval", "pimeta", "bootstrap", "random-effects", "kenward-roger", "profile-likelihood", "heterogeneity"]
+  },
+  {
     name: "Prediction model performance",
     folder: "allmeta/prediction-model-ma",
     path: "./prediction-model-ma/",

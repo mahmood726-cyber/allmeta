@@ -22,6 +22,9 @@
         { "label": "One extreme study or heavy-tailed heterogeneity (robust pooling)", "recommend": [
             { "app": "metaplus-ma", "why": "t-distribution or two-component normal mixture for the study effects, with outlier probabilities for each study and a bootstrap test against the normal model." }
         ] },
+        { "label": "Prediction interval for the effect in a new study", "recommend": [
+            { "app": "prediction-interval-ma", "why": "Higgins-Thompson-Spiegelhalter, Partlett-Riley and parametric bootstrap prediction intervals side by side, as R pimeta; also profile-likelihood confidence intervals." }
+        ] },
         { "label": "Prediction model validated in several studies (c-statistic, O:E)", "recommend": [
             { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }
         ] },
