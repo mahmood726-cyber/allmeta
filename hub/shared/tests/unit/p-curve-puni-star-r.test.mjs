@@ -60,7 +60,8 @@ test('estimates, log-likelihood and both likelihood-ratio tests equal the exact 
     assert.equal(r.tau2 === 0, x.tau2 === 0, id);
     worst.L = Math.max(worst.L, Math.abs(r.L0 - x['L.0']), Math.abs(r.Lhet - x['L.het']), Math.abs(r.logLik0 - x.ll0), Math.abs(r.logLikNoHet - x.llNoHet));
     worst.p = Math.max(worst.p, rel(r.p0, x['pval.0']), rel(r.pHet, x['pval.het']));
-    worst.score = Math.max(worst.score, r.tau2 > 0 ? Math.abs(r.score[1]) * u * u : 0, r.tau2 > 0 || Math.abs(r.score[0]) * u < 1e-6 ? Math.abs(r.score[0]) * u : 0);
+    // stationary in the estimate always; in tau2 either zero (interior) or, at the tau2 = 0 boundary, not pointing into tau2 > 0
+    worst.score = Math.max(worst.score, Math.abs(r.score[0]) * u, r.tau2 > 0 ? Math.abs(r.score[1]) * u * u : Math.max(r.score[1], 0) * u * u);
   }
   assert.equal(n, 154);
   assert.ok(worst.ll < 1e-12, `ll ${worst.ll}`); assert.ok(worst.est < 5e-8, `est ${worst.est}`); assert.ok(worst.tau2 < 5e-8, `tau2 ${worst.tau2}`);
