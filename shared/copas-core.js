@@ -2328,7 +2328,7 @@
                             [-Infinity, rhoLim[0], 0, -Infinity],
                             [Infinity, rhoLim[1], Infinity, Infinity]);
         } catch (e3b) { f3b = null; }
-        if (f3b && (!f3 || f3b.value < f3.value)) { f3 = f3b; startsBetter++; }
+        if (f3b && (!f3 || f3b.value < f3.value - 1e-8)) { f3 = f3b; startsBetter++; }   // 1e-8: a tie must not flip the fit
       }
       if (f3) junk3 = f3;
       if (!junk3)

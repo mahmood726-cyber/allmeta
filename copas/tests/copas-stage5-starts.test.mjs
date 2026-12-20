@@ -42,3 +42,17 @@ test("hta_unit: the second start never leaves a worse likelihood than the first"
   const f = fitWith(0);
   assert.ok(f.loglik2.every((v, i) => v <= f.loglik1[i] + 1e-9), "loglik2 (with beta) must not exceed loglik1 (without) as a negative log-likelihood");
 });
+
+// CI-sized version of the stability check for the page's own case (the full 21 sets x 20 perturbations,
+// 441 fits, is a manual script): hta_unit with 20 relative changes of about 1e-12 in the effects.
+test("hta_unit: no adjusted estimate under 20 relative perturbations of about 1e-12", () => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 - 0.5; };
+  for (let t = 0; t < 20; t++) {
+    const y = Y.map((v) => v * (1 + rnd() * 2e-12));
+    const start = CC.metaforREML(y, SE);
+    const f = CC.copas({ TE: y, seTE: SE, TE_random: start.TE_random, seTE_random: start.seTE_random,
+                         tau: start.tau, ngrid: 20, sign_rsb: 0.1, level_ma: 0.95 });
+    assert.ok(Number.isNaN(f.TE_adjust), `try ${t}: adjusted estimate ${f.TE_adjust}`);
+  }
+});
