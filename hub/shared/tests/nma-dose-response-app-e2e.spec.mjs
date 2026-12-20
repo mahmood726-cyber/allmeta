@@ -643,3 +643,22 @@ test('no page errors while every enabled button on every tab is pressed', async 
   await expect(page.locator('#status')).not.toHaveText('WASM load failed.');
   expect(errors).toEqual([]);
 });
+
+// Auto (default) with the joint least-squares solution must still report Target MA / AUC MA as model averages over
+// the candidate fits (Emax, Hill, log-linear, spline, FP, weighted by AICc), not collapse them onto the selected fit.
+// Fault seen on the sample: DrugC Target MA 0.440 became 0.394 = Target once the joint solution replaced the candidates.
+test('Auto keeps Target MA and AUC MA as model averages after the joint least-squares solution', async ({ page }) => {
+  await open(page);
+  await tab(page, 'advanced');
+  let differs = 0;
+  for (const t of DRUGS) {
+    await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
+    const ma = Number(await cells(page, t).nth(COL.targetMa).textContent());
+    const sel = Number(await cells(page, t).nth(COL.target).textContent());
+    const aucMa = Number(await cells(page, t).nth(COL.aucMa).textContent());
+    const auc = Number(await cells(page, t).nth(COL.auc).textContent());
+    if (Math.abs(ma - sel) > 5e-4 || Math.abs(aucMa - auc) > 5e-4) differs += 1;
+  }
+  expect(differs, 'at least one drug has Target MA or AUC MA different from the selected fit').toBeGreaterThan(0);
+  expect(Math.abs(Number(await cells(page, 'DrugC').nth(COL.targetMa).textContent()) - FP.target10.DrugC), 'DrugC Target MA is not just Target').toBeGreaterThan(5e-4);
+});
