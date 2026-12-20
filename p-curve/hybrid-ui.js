@@ -184,8 +184,8 @@
       lines.push(['hybrid', 'effect', n(t.hybrid.est), '', n(t.hybrid.lower), n(t.hybrid.upper), n(t.hybrid.statistic), n(t.hybrid.p), q('95% interval; exact p ' + n(t.hybrid.pExact))].join(','));
       lines.push(['hybrid0', 'effect', n(t.hybrid0.est), '', n(t.hybrid0.lower), n(t.hybrid0.upper), n(t.hybrid0.statistic), n(t.hybrid0.p), q(t.hybrid0.setToZero ? 'set to 0' : 'same as hybrid')].join(','));
       lines.push(['hybridR', 'effect', n(t.hybridR.est), '', n(t.hybridR.lower), n(t.hybridR.upper), n(t.hybridR.statistic), n(t.hybridR.p), q(t.hybridR.usesHybrid ? 'same as hybrid' : 'replications only')].join(','));
-      lines.push(['fixed effect, all studies', 'effect', n(t.fixed.est), n(t.fixed.se), n(t.fixed.lower), n(t.fixed.upper), n(t.fixed.z), n(t.fixed.p), ''].join(','));
-      lines.push(['fixed effect, replications only', 'effect', n(t.replications.est), n(t.replications.se), n(t.replications.lower), n(t.replications.upper), n(t.replications.z), n(t.replications.p), ''].join(','));
+      lines.push([q('fixed effect, all studies'), 'effect', n(t.fixed.est), n(t.fixed.se), n(t.fixed.lower), n(t.fixed.upper), n(t.fixed.z), n(t.fixed.p), ''].join(','));
+      lines.push([q('fixed effect, replications only'), 'effect', n(t.replications.est), n(t.replications.se), n(t.replications.lower), n(t.replications.upper), n(t.replications.z), n(t.replications.p), ''].join(','));
     } else lines.push(['hybrid', 'effect', '', '', '', '', '', '', q('Not shown: ' + state.twoRefused)].join(','));
     lines.push('study,type,effect,variance');
     d.yi.forEach((y, i) => lines.push([q(d.labels[i]), d.conv[i] ? 'conventional' : 'replication', r17(y), r17(d.vi[i])].join(',')));
