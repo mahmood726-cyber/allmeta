@@ -84,7 +84,7 @@
       notes.push('With all ' + d.m + ' studies the estimate is ' + show(d.fit.mu) + ' (between-study variance ' + show(d.fit.tau2) + ', within-study variance ' + show(d.fit.omega2) + ').');
       d.studies.forEach(function (x) { if (x.partial) notes.push('Study ' + x.study + ': ' + x.partial); });
       notes.push(flagged.length ? 'Flagged: ' + flagged.map(function (x) { return x.study; }).join(', ') + '.' : 'No study is flagged.');
-      notes.push('Flags: Cook’s distance above 0.455 (the median of chi-square with 1 df, the rule metafor uses for ordinary models), DFBETAS beyond ±1, or an outlier test with p below 0.05 divided by the number of studies tested (' + showP(d.bonferroni) + '). The rules are conventions, not tests of whether a study is wrong.');
+      notes.push('Flags: Cook’s distance above 0.455 (the median of chi-square with 1 df, the rule metafor uses for ordinary models), DFBETAS beyond ±1, or an outlier test with p below 0.05 divided by the number of studies tested, which is a convention of this page, not a rule of metafor (influence() flags nothing of the kind) (' + showP(d.bonferroni) + '). The rules are conventions, not tests of whether a study is wrong.');
       if (failed.length) notes.push('Not estimable without: ' + failed.map(function (x) { return x.study; }).join(', ') + '.');
       warn.textContent = notes.join(' '); warn.hidden = false;
       pre.textContent = E.rCallDiagnostics(rows, d.fit);

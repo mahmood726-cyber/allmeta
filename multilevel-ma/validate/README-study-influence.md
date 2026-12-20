@@ -61,7 +61,7 @@ badly conditioned covariance matrix (dat.berkey1998) are compared separately at 
 ## Flags
 
 Cook's distance above 0.455 (the median of chi-square with 1 df; metafor's rule for `rma.uni` influence), DFBETAS
-beyond ±1, or an outlier test with p below 0.05 divided by the number of studies tested (a study left out of the outlier test, because without it every study has one effect size, is not counted). These are conventions for where to
+beyond ±1, or an outlier test with p below 0.05 divided by the number of studies tested (a study left out of the outlier test, because without it every study has one effect size, is not counted). That limit is a convention of this page, not a rule of metafor (`influence()` has no such rule). These are conventions for where to
 look, not tests of whether a study is wrong.
 
 ## Not covered
