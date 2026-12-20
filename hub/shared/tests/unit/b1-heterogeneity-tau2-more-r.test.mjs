@@ -162,3 +162,12 @@ test('the default work limit (5e8 terms per evaluation) refuses the one referenc
   assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
   const ok = P.estimate(s.yi, s.vi, 'GENQM', { weights: 'invse' }); assert.ok(Number.isFinite(ok.tau2));
 });
+
+test('a refusal for the work limit is marked retryable, and a worker script exists that can rerun it with the old limit', async () => {
+  const s = sets.get('sim14');
+  const res = P.compute(s.yi.map((y, i) => ({ est: y, v: s.vi[i] })), { weights: 'unit', methods: ['GENQM'] });
+  assert.ok(res.rows[0].refused && /work limit/.test(res.rows[0].refused), String(res.rows[0].refused));
+  assert.equal(res.rows[0].canRetry, true);
+  const { existsSync } = await import('node:fs');
+  assert.ok(existsSync(new URL('../../../../heterogeneity/tau2-more-worker.js', import.meta.url)), 'heterogeneity/tau2-more-worker.js');
+});
