@@ -90,7 +90,7 @@ test('results go stale when an input changes, and downloads carry the page numbe
   expect(x.r).toContain('library(pimeta)');
   expect(x.r).toContain('method = "HK"');
   expect(x.r).toContain('alpha <- 0.1');
-  expect(x.r).toContain('y = c(');
+  expect(x.r).toContain('y  <- c(');
 });
 
 test('no sideways scrolling at 390 px, with results shown', async ({ page }) => {
