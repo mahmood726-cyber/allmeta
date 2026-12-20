@@ -210,11 +210,13 @@
           unit("cstat", "the c-statistic"); pos("cstat_se", "the standard error of c"); unit("cstat_lower", "the lower limit of c"); unit("cstat_upper", "the upper limit of c");
           if (s.cstat_lower != null && s.cstat_upper != null && !(s.cstat_lower < s.cstat_upper)) bad("the lower limit of c is not below the upper limit");
           if ((s.cstat_lower == null) !== (s.cstat_upper == null)) bad("only one confidence limit of c is given");
+          if (s.cstat != null && s.cstat_lower != null && s.cstat_upper != null && !(s.cstat_lower <= s.cstat && s.cstat <= s.cstat_upper)) bad("the c-statistic " + s.cstat + " lies outside its own confidence interval (" + s.cstat_lower + " to " + s.cstat_upper + "); check the columns");
           if (s.sd_lp != null && s.sd_lp < 0) bad("the SD of the linear predictor cannot be negative");
         } else {
           pos("oe", "the O:E ratio"); pos("oe_se", "the standard error of O:E"); pos("oe_lower", "the lower limit of O:E"); pos("oe_upper", "the upper limit of O:E");
           if (s.oe_lower != null && s.oe_upper != null && !(s.oe_lower < s.oe_upper)) bad("the lower limit of O:E is not below the upper limit");
           if ((s.oe_lower == null) !== (s.oe_upper == null)) bad("only one confidence limit of O:E is given");
+          if (s.oe != null && s.oe_lower != null && s.oe_upper != null && !(s.oe_lower <= s.oe && s.oe <= s.oe_upper)) bad("the O:E ratio " + s.oe + " lies outside its own confidence interval (" + s.oe_lower + " to " + s.oe_upper + "); check the columns");
           pos("eo", "the E:O ratio"); pos("eo_se", "the standard error of E:O"); unit("pe", "the mean predicted risk"); pos("po_se", "the standard error of the observed proportion");
         }
       });
@@ -373,8 +375,11 @@
         lines.push("# valmeta() has no argument for the E:O ratio, so the same steps are written out with oecalc() and metafor.",
           "ds <- oecalc(" + args.join(", ") + ", data = dat, slab = study, g = " + (o.scale === "log" ? '"log(OE)"' : "NULL") + ", level = " + o.level + ")",
           "fit <- metafor::rma(yi = ds$theta, sei = ds$theta.se, method = " + K.rStr(o.method) + ", test = " + K.rStr(o.method === "FE" ? "z" : o.test) + ",", "  control = list(threshold = 1e-12, tol = 1e-13, maxiter = 10000))",
-          "p <- predict(fit, level = " + o.level + ")", "tq <- qt(" + (1 + o.level) / 2 + ", df = fit$k - 2)", "pi <- coef(fit) + c(-1, 1) * tq * sqrt(fit$tau2 + fit$se^2)",
-          "tr <- " + (o.scale === "log" ? "exp" : "identity"), "print(c(estimate = tr(coef(fit))[[1]], ci.lb = tr(p$ci.lb), ci.ub = tr(p$ci.ub), pi.lb = tr(pi[1]), pi.ub = tr(pi[2])))", "print(ds)");
+          "p <- predict(fit, level = " + o.level + ")");
+        // the page shows a prediction interval for a random-effects model with at least 3 studies only
+        var withPI = o.method !== "FE" && last.result.fit.k > 2;
+        if (withPI) lines.push("tq <- qt(" + (1 + o.level) / 2 + ", df = fit$k - 2)", "pi <- coef(fit) + c(-1, 1) * tq * sqrt(fit$tau2 + fit$se^2)");
+        lines.push("tr <- " + (o.scale === "log" ? "exp" : "identity"), "print(c(estimate = tr(coef(fit))[[1]], ci.lb = tr(p$ci.lb), ci.ub = tr(p$ci.ub)" + (withPI ? ", pi.lb = tr(pi[1]), pi.ub = tr(pi[2])" : "") + "))", "print(ds)");
       }
       var v = last.result;
       lines.push("", "# Page result: summary " + v.est + ", " + Math.round(o.level * 100) + "% CI " + v.ciLb + " to " + v.ciUb + (v.piLb === v.piLb ? ", prediction interval " + v.piLb + " to " + v.piUb : ""),
