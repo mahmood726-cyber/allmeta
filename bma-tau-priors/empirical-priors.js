@@ -273,15 +273,16 @@
   function asBmaPrior(p) { const f = (tau2) => (tau2 > 0 ? density(p, Math.sqrt(tau2)) / (2 * Math.sqrt(tau2)) : 0); f.tauDensity = (tau) => density(p, tau); f.tail = p.family === 'log-normal' ? Infinity : 1; f.upper = Infinity; return f; }
 
   const r17 = (x) => String(Number(x.toPrecision(17)));
-  function rCode(rows, p) {
+  function rCode(rows, p, level) {
+    level = level === undefined ? 0.95 : level; const pc = Math.round(level * 100 * 1e6) / 1e6, r12 = (x) => String(Number(x.toPrecision(12))), lo = r12((1 - level) / 2), hi = r12(1 - (1 - level) / 2), lv = r12(level);
     const q = (s) => '"' + s + '"', L = ['library(bayesmeta)', 'y <- c(' + rows.map((r) => r17(r.yi)).join(', ') + ')', 'sigma <- sqrt(c(' + rows.map((r) => r17(r.vi)).join(', ') + '))'];
     if (p.implied) L.push('# location -2.85 in place of the printed -3.85 (not available in RhodesEtAlPrior): log-t(5) for tau^2, written for tau', 'dprior <- function(tau, log = FALSE) { l <- dt((log(tau) - (' + r17(p.tau[0]) + ')) / ' + r17(p.tau[1]) + ', df = 5, log = TRUE) - log(' + r17(p.tau[1]) + ') - log(tau); if (log) l else exp(l) }');
     else if (p.source === 'turner') L.push('prior <- TurnerEtAlPrior(' + (p.outcome === 'any' ? '' : [p.outcome, p.comparator1, p.comparator2].map(q).join(', ')) + ')', 'dprior <- prior$dprior   # ' + p.label);
     else L.push('prior <- RhodesEtAlPrior(' + (p.outcome === 'any' ? '' : [p.outcome, p.comparator1, p.comparator2].map(q).join(', ') + ', area = ' + q(p.area)) + ')', 'dprior <- prior$dprior   # ' + p.label);
     var logT = p.family === 'log-t5';
     if (logT) L.push('# With its default integration tolerance (rel.tol.integrate = 1.5e-11) bayesmeta 3.5 stops inside integrate() for', '# this log-t prior ("the integral is probably divergent"). A looser tolerance lets most data sets through.');
-    L.push('fit <- bayesmeta(y = y, sigma = sigma, tau.prior = dprior' + (logT ? ', rel.tol.integrate = 1e-6' : '') + ')', 'fit$summary                                   # mode, median, mean, sd, shortest 95% interval', 'fit$qposterior(mu.p = c(0.025, 0.975))        # central 95% interval of mu',
-      'fit$qposterior(tau.p = c(0.025, 0.5, 0.975))', '# bayesmeta approximates the posterior of mu on a grid (to about 4 digits)' + (logT ? '; with two studies and this prior the true posterior SDs are infinite' : ''));
+    L.push('fit <- bayesmeta(y = y, sigma = sigma, tau.prior = dprior' + (logT ? ', rel.tol.integrate = 1e-6' : '') + ')', 'fit$summary                                   # mode, median, mean, sd, shortest 95% interval (bayesmeta always reports 95% here)', 'fit$qposterior(mu.p = c(' + lo + ', ' + hi + '))        # central ' + pc + '% interval of mu',
+      'fit$qposterior(tau.p = c(' + lo + ', 0.5, ' + hi + '))', 'fit$post.interval(mu.level = ' + lv + ', tau.level = ' + lv + ', method = "shortest")   # shortest ' + pc + '% intervals', '# bayesmeta approximates the posterior of mu on a grid (to about 4 digits)' + (logT ? '; with two studies and this prior the true posterior SDs are infinite' : ''));
     return L.join('\n');
   }
   function csv(res) {

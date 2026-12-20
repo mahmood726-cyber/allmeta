@@ -235,7 +235,10 @@ Trial 5, -0.38, 0.022</textarea>
       var lines = studies.map(function (s) {
         return [s.label || "Study", s.est, s.se * s.se].join(", ");
       });
-      document.getElementById("src").value = lines.join("\n");
+      var srcBox = document.getElementById("src");
+      srcBox.value = lines.join("\n");
+      // a script-set value fires no input event: tell the panels that read the box (the empirical-prior panel clears its old result on it)
+      srcBox.dispatchEvent(new Event("input", { bubbles: true }));
       run();
     });
 

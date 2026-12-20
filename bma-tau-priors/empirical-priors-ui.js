@@ -80,7 +80,7 @@
       const extra = mk('p', { id: 'emp-extra' }, 'τ²: median ' + fmt(res.tau2.median) + ', ' + pct + '% interval ' + fmt(res.tau2.central[0]) + ' to ' + fmt(res.tau2.central[1]) + '. Probability that μ is below 0: ' + fmt(res.mu.pBelow0) + '.');
       extra.setAttribute('data-p-below-0', String(res.mu.pBelow0));
       const notes = mk('p', { id: 'emp-notes', class: 'note' }, res.notes.join(' ')); notes.hidden = !res.notes.length;
-      const det = mk('details'), pre = mk('pre', { id: 'emp-r', style: 'white-space:pre-wrap;overflow-x:auto' }, E.rCode(rows, p)); det.append(mk('summary', {}, 'Equivalent R code (bayesmeta)'), pre);
+      const det = mk('details'), pre = mk('pre', { id: 'emp-r', style: 'white-space:pre-wrap;overflow-x:auto' }, E.rCode(rows, p, res.level)); det.append(mk('summary', {}, 'Equivalent R code (bayesmeta)'), pre);
       out.replaceChildren(wrap, extra, notes, det); dl.disabled = false;
       status.textContent = 'Calculated for ' + res.k + ' studies.';
     }
