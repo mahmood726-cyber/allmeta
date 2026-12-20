@@ -1,0 +1,147 @@
+// metaplus-ma page in the browser: the numbers on screen equal CRAN metaplus (saved R reference,
+// metaplus-ma/validate/metaplus-reference.json), bad input is refused with the line named, moderators and
+// decimal commas are read, the seeded outlier test repeats, results go stale when inputs change, the downloads
+// carry the same numbers, and the page does not scroll sideways on a phone.
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const ref = JSON.parse(readFileSync(new URL('../../../metaplus-ma/validate/metaplus-reference.json', import.meta.url), 'utf8'));
+const R = (c, random) => ref.fits.find(f => f.case === c && f.random === random);
+const close = (a, b, tol) => expect(Math.abs(a - b)).toBeLessThan(tol);
+const fmt = x => { const a = Math.abs(x); if (x === 0) return '0'; const d = Math.max(0, 3 - Math.floor(Math.log10(a))); return x.toFixed(Math.min(d, 12)); };
+
+async function open(page) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/frame-ancestors/.test(m.text())) errors.push(m.text()); });
+  await page.goto('/metaplus-ma/index.html');
+  await expect(page.locator('#tbl-main')).toBeVisible();
+  return errors;
+}
+const state = page => page.evaluate(() => { const l = window.__almMetaplus; if (!l) return null;
+  const m = l.res.model; return { rows: l.res.rows, par: m.par, ll: m.ll, AIC: m.AIC, BIC: m.BIC, outlier: l.res.outlierProb, boot: l.boot, random: l.inp.random }; });
+const run = async page => { await page.locator('#btn-run').click(); await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 90000 }); };
+
+test('the mixture of the built-in example equals metaplus: estimate, profile interval, p, logLik, outlier probabilities', async ({ page }) => {
+  const errors = await open(page);
+  const r = R('out1', 'mixture'), s = await state(page);
+  expect(s.random).toBe('mixture');
+  close(s.ll, r.ll, 1e-7);
+  close(s.rows[0].est, r.results[0], 2e-4); close(s.rows[0].p, r.results[3], 1e-4);
+  close(s.rows[0].lb, r.results[1], 2e-3); close(s.rows[0].ub, r.results[2], 2e-3); // R's interval comes from a coarse grid
+  close(s.AIC, r.AIC, 1e-7); close(s.BIC, r.BIC, 1e-7);
+  r.outlier.forEach((v, i) => close(s.outlier[i], v, 2e-3));
+  await expect(page.locator('#tbl-main tbody tr').nth(0)).toContainText(fmt(s.rows[0].est));
+  await expect(page.locator('#tbl-fit')).toContainText('mixture of two normals');
+  await expect(page.locator('#tbl-studies tbody tr')).toHaveCount(8);
+  await expect(page.locator('#tbl-studies tbody tr').nth(5)).toContainText('1.0000'); // Study F is an outlier with probability ~1
+  await expect(page.locator('#plot svg')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('normal and t-distribution equal metaplus on the same data', async ({ page }) => {
+  await open(page);
+  await page.locator('#f-random').selectOption('normal'); await run(page);
+  let r = R('out1', 'normal'), s = await state(page);
+  close(s.ll, r.ll, 1e-7); close(s.rows[0].est, r.results[0], 1e-5); close(s.rows[0].p, r.results[3], 1e-4);
+  close(s.par[1], r.coef[1], 1e-4);
+  await expect(page.locator('#tbl-fit tbody tr')).toHaveCount(1);
+  await page.locator('#f-random').selectOption('t-dist'); await run(page);
+  r = R('out1', 't-dist'); s = await state(page);
+  close(s.ll, r.ll, 1e-7); close(s.rows[0].est, r.results[0], 1e-4); close(s.rows[0].p, r.results[3], 1e-4);
+  close(s.par[2], r.coef[2], 1e-3 * r.coef[2]);                       // 1/df
+  await expect(page.locator('#tbl-var')).toContainText('Degrees of freedom of the t');
+  await expect(page.locator('#tbl-fit tbody tr')).toHaveCount(2);
+  await expect(page.locator('#vs-normal')).toContainText('Likelihood-ratio statistic against the normal model');
+});
+
+test('BCG vaccine with a moderator: intercept and slope with profile intervals, normal model equals metaplus', async ({ page }) => {
+  await open(page);
+  await page.locator('#f-example').selectOption('bcgmod');
+  await expect(page.locator('#analysis-status')).toBeVisible({ timeout: 90000 });
+  await page.locator('#f-random').selectOption('normal'); await run(page);
+  const r = R('mod2', 'normal'), s = await state(page);
+  expect(s.rows.length).toBe(2);
+  close(s.ll, r.ll, 1e-7);
+  close(s.rows[0].est, r.results[0], 1e-4);                  // intercept; R rows: muhat, tau2, ablat
+  close(s.rows[1].est, r.results[8], 1e-4); close(s.rows[1].p, r.results[11], 2e-3);
+  await expect(page.locator('#tbl-main tbody tr')).toHaveCount(2);
+  await expect(page.locator('#tbl-main')).toContainText('ablat');
+});
+
+test('the seeded outlier test gives the same p value twice and a different seed may differ', async ({ page }) => {
+  test.setTimeout(120000);
+  await open(page);
+  await page.locator('#f-boot').selectOption('99');
+  const go = async () => { await page.locator('#btn-boot').click(); await expect(page.locator('#boot-result')).toContainText('bootstrap p =', { timeout: 100000 }); return await page.locator('#boot-result').innerText(); };
+  const a = await go(); const b = await go();
+  expect(a).toBe(b);
+  const s = await state(page);
+  expect(s.boot.R).toBe(99); close(s.boot.observed, 2 * (R('out1', 'mixture').ll - R('out1', 'normal').ll), 1e-6);
+  expect(s.boot.p).toBeLessThan(0.1);                      // one extreme study among eight is flagged
+  await page.locator('#f-seed').fill('abc'); await page.locator('#btn-boot').click().catch(() => {});
+});
+
+test('bad input is refused with the line named; nothing is analysed', async ({ page }) => {
+  await open(page);
+  const data = page.locator('#f-data'), issues = page.locator('#input-issues');
+  await data.fill('study,yi,sei\nA,0.5,0.2\nB,0.4,-0.1\nA,0.3,0.2\nC,0.2,0\nD,0.1,0.2\nE,0.1,0.2\nF,0.2,0.2\nG,0.4,0.2');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('line 3 (B): the standard error must be above 0');
+  await expect(issues).toContainText('line 4: the label "A" is used twice (line 2)');
+  await expect(issues).toContainText('line 5 (C): the standard error must be above 0');
+  await expect(page.locator('#tbl-main')).toHaveCount(0);
+  await expect(page.locator('#btn-csv')).toBeDisabled();
+  expect(await state(page)).toBeNull();
+  await data.fill('study,yi,sei\nA,0.5,0.2\nB,0.4,0.1\nC,0.2,0.3');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('Only 3 studies');
+  await data.fill('study,yi,sei,x\nA,0.5,0.2,1\nB,0.4,0.1,1\nC,0.2,0.3,1\nD,0.1,0.2,1\nE,0.3,0.2,1\nF,0.3,0.25,1\nG,0.1,0.2,1\nH,0.4,0.3,1');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('moderator "x" is the same in every study');
+  await data.fill('study,yi,sei\nA,abc,0.2');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('line 2');
+});
+
+test('semicolons with decimal commas are read like the comma-separated table', async ({ page }) => {
+  await open(page);
+  const text = (await page.locator('#f-data').inputValue()).trim().split('\n').map((l, i) => { const f = l.split(','); return i ? [f[0], f[1].replace('.', ','), f[2].replace('.', ',')].join(';') : f.join(';'); }).join('\n');
+  await page.locator('#f-data').fill(text); await run(page);
+  await expect(page.locator('#result')).toContainText('read with a decimal comma');
+  const s = await state(page), r = R('out1', 'mixture');
+  close(s.ll, r.ll, 1e-7);
+});
+
+test('downloads carry the numbers on screen and switch off when the inputs change', async ({ page }) => {
+  await open(page);
+  const s = await state(page);
+  const csv = await page.evaluate(() => window.__almMetaplusExports.csv());
+  const lines = csv.trim().split('\r\n');
+  expect(lines[0].split(',').slice(0, 5)).toEqual(['section', 'term', 'estimate', 'lower', 'upper']);
+  expect(lines[1].split(',')[2]).toBe(String(s.rows[0].est));
+  expect(lines.some(l => l.startsWith('variance,outlier_probability'))).toBe(true);
+  expect(lines.filter(l => l.startsWith('study,')).length).toBe(8);
+  const rs = await page.evaluate(() => window.__almMetaplusExports.rScript());
+  expect(rs).toContain('library(metaplus)'); expect(rs).toContain('random = "mixture"'); expect(rs).toContain('outlierProbsMeta(fit)'); expect(rs).toContain('testOutliersMeta(fit');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-json').click()]);
+  expect(dl.suggestedFilename()).toBe('metaplus-results.json');
+  await page.locator('#f-level').selectOption('0.9');
+  await expect(page.locator('#btn-csv')).toBeDisabled();
+  await expect(page.locator('#analysis-stale')).toBeVisible();
+  await run(page);
+  await expect(page.locator('#tbl-main')).toContainText('90% interval');
+  await expect(page.locator('#btn-csv')).toBeEnabled();
+});
+
+test('controls have accessible names and the page does not scroll sideways at 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  for (const id of ['f-data', 'f-random', 'f-level', 'f-example', 'f-boot', 'f-seed']) expect(await page.locator(`label[for="${id}"]`).count(), id).toBeGreaterThan(0);
+  const out = await page.evaluate(() => [...document.querySelectorAll('select, input, textarea, button, .tablewrap, svg, .panel, .toolbar, .msg')]
+    .filter(el => !el.closest('#plot') && el.getBoundingClientRect().right > window.innerWidth + 0.5).map(el => el.id || String(el.className.baseVal ?? el.className) || el.tagName)); // the chart scrolls inside its own box
+  expect(out).toEqual([]);
+  const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }));
+  expect(w.doc).toBeLessThanOrEqual(w.win);
+  await expect(page.locator('#plot svg')).toHaveAttribute('role', 'img');
+});

@@ -5,7 +5,7 @@
 //   2. at phone width the chart was shrunk to the panel, which left its text about 6 px high.
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['crossed-ma', 'dta-glmm', 'rate-glmm', 'missing-outcome-ma'];
+const PAGES = ['crossed-ma', 'dta-glmm', 'rate-glmm', 'missing-outcome-ma', 'metaplus-ma'];
 
 async function open(page, name) {
   await page.goto(`/${name}/index.html`);
