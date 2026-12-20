@@ -112,3 +112,10 @@ test('refusals, reading the data box, R code and CSV', () => {
   assert.ok(csv.includes('summary,median power,,,,,' + r.medianPower)); assert.ok(csv.includes('summary,observed number of significant studies,,,,,15')); assert.equal(csv.filter((l) => l.startsWith('power band,')).length, 8);
   assert.equal(S._rround(0.125, 2), 0.12); assert.equal(S._rround(2.5, 0), 2); assert.equal(S._rround(14.2968, 1), 14.3);
 });
+
+test('a first line is a heading only with no digit; a first data row with two bad numbers is refused, not dropped', () => {
+  const R2 = (fn, re) => assert.throws(fn, (e) => re.test(e.message));
+  R2(() => S.parse('S1, abc, def\nB, 0.3, 0.2'), /estimate "abc" is not a plain number/);
+  R2(() => S.parse('Study 2020, x, y\nB, 0.3, 0.2'), /not a plain number/);
+  assert.deepEqual(S.parse('label, estimate, SE\nA, 0.2, 0.1'), { labels: ['A'], es: [0.2], se: [0.1] });
+});
