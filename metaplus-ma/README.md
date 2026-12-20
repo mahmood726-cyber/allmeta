@@ -1,0 +1,30 @@
+# Robust meta-analysis (metaplus-ma)
+
+Random-effects meta-analysis and meta-regression with a **t-distribution** or a **two-component normal
+mixture** for the between-study effects (CRAN `metaplus`, Beath 2014; Lee and Thompson 2008), so that one
+extreme study does not drive the summary. Maximum likelihood; profile-likelihood interval and
+likelihood-ratio p value for the mean and for every moderator coefficient; AIC/BIC; posterior outlier
+probability of each study (mixture); seeded parametric-bootstrap test of the robust model against the
+normal one (`testOutliersMeta`).
+
+- Engine: `shared/metaplus.js` (`AlmMetaplus`). The t likelihood is evaluated through its scale mixture of
+  normals (adaptive Gauss-Kronrod over log w); every model is maximised from several starts (NM + BFGS) and
+  the best kept. The mixture component with the larger variance is always labelled the outlier one.
+- Input: `study, yi, sei` plus any numeric moderator columns.
+
+## Checked against R
+
+`validate/metaplus-reference.R` (+ `metaplus-load.R`, `metaplus-cases.R`) runs the real CRAN metaplus 1.0-10
+(bbmle 1.0.26 and metafor 4.8-0 from CRAN source, in webR) on 11 data sets x 3 random-effect types = 33 fits,
+including its profile z values: `validate/metaplus-reference.json` (built by `build-reference.mjs`).
+`hub/shared/tests/unit/metaplus-r.test.mjs` and `hub/shared/tests/metaplus-ma.spec.mjs` compare:
+
+- log-likelihood never below R's, equal to 1e-9 in 27 of 33 fits;
+- estimate, profile interval, LRT p value, AIC/BIC, outlier probabilities where R reaches the same maximum.
+
+R faults found: (1) metaplus starts once and stops at a local maximum in 6 of 33 fits (mixture: normand
+logLik -42.08 vs -39.87, mod1 gap 0.31, molloy 0.044; t: mod2 0.012); (2) the same happens in its profile
+and null fits, giving intervals too narrow and p values too small (bcg mixture: p 0.00086 vs 0.00168);
+(3) its intervals come from a spline over a coarse grid and miss the 95% level by up to 0.05 in deviance;
+(4) the t likelihood integrates only m +- 12 se around y - mu, so a study more than 12 se from the mean
+gets a log-likelihood that is too low (e.g. 20 se: -210.0 instead of -189.4).
