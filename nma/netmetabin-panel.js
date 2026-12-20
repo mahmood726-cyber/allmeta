@@ -57,7 +57,7 @@
       var used = parts.length; while (used > 0 && parts[used - 1] === "") used--;
       if (used > 4) { errors.push("Line " + (idx + 1) + ": " + used + " fields where 4 are expected (study, treatment, events, total). Counts are whole numbers; write no decimal comma or thousands separator."); return; }
       var e = Number(parts[2]), n = Number(parts[3]);
-      if (parts[2] === "" || parts[3] === "" || !isFinite(e) || !isFinite(n)) { errors.push("Line " + (idx + 1) + ": events and total must be numbers."); return; }
+      if (parts[2] === "" || parts[3] === "" || !isFinite(e) || !isFinite(n)) { errors.push("Line " + (idx + 1) + ": events and total must be numbers." + (!arms.length && !errors.length && (/[A-Za-z]/.test(parts[2]) && /[A-Za-z]/.test(parts[3])) ? " This first line looks like a heading that contains digits (for example event1, n1): remove it or drop the digits from the column names." : "")); return; }
       if (e < 0 || n <= 0 || e > n || Math.floor(e) !== e || Math.floor(n) !== n) { errors.push("Line " + (idx + 1) + ": events and total must be whole numbers with 0 <= events <= total and total > 0."); return; }
       if (!parts[0] || !parts[1]) { errors.push("Line " + (idx + 1) + ": study and treatment must not be empty."); return; }
       var key = parts[0] + "\u0000" + parts[1];
