@@ -8571,7 +8571,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
+          // The selected model is now the joint solution. With one fixed model that is the whole candidate list; with Auto
+          // the other candidates stay, so Target MA and AUC MA remain model averages (only the selected entry is replaced).
+          candidateFits[t] = modelChoice === "auto" && Array.isArray(candidateFits[t]) && candidateFits[t].some(c => c && c.model === fits[t].model)
+            ? candidateFits[t].map(c => (c && c.model === fits[t].model ? fits[t] : c))
+            : [fits[t]];
         });
       }
     }
