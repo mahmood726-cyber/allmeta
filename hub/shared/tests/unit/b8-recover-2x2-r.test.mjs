@@ -164,3 +164,13 @@ test('odds ratio 0: a is the smallest value the margins allow, as in metafor 4.8
   assert.deepEqual(g(100, 30, 40), [0, 30, 40, 30]);
   assert.deepEqual(g(100, 50, 50), [0, 50, 50, 0]);
 });
+
+test('odds ratio with an empty or full margin: table kept as conv.2x2 gives it, but the odds ratio is said to be undefined there', () => {
+  const r = P.conv2x2({ n: 100, n1: 0, n2: 30, stat: 'or', value: 2 });
+  assert.deepEqual([r.a, r.b, r.c, r.d], [0, 0, 30, 70]);
+  assert.ok(r.notes.some((t) => /odds ratio is undefined/.test(t)), r.notes.join(' | '));
+  const f = P.conv2x2({ n: 100, n1: 100, n2: 30, stat: 'or', value: 2 });
+  assert.ok(f.notes.some((t) => /odds ratio is undefined/.test(t)));
+  const ok = P.conv2x2({ n: 100, n1: 40, n2: 30, stat: 'or', value: 2 });
+  assert.ok(!ok.notes.some((t) => /undefined/.test(t)));
+});
