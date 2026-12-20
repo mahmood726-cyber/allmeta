@@ -190,10 +190,35 @@
       for (j = 0; j < nG; j++) { wts[j] = Number.isFinite(lG[j]) ? wG[j] * tG[j] * Math.exp(lG[j] - CG) : 0; ZG += wts[j]; }
       for (j = 0; j < nG; j++) wts[j] /= ZG;
       cm = cmG; cs = csG;
+      // tau CDF / quantiles from the same Gauss-Legendre panels: panel masses, partial panel by GL on [panel start, u]
+      var pmass = new Array(np).fill(0), pcum = [0];
+      for (j = 0; j < nG; j++) pmass[Math.floor(j / 20)] += wts[j];
+      for (var q = 0; q < np; q++) pcum.push(pcum[q] + pmass[q]);
+      var dens = function (t) {                      // posterior density of tau in the same scale as the panel weights (per unit u: t * p(t))
+        var t2 = t * t, A = A0, B = m0 * A0, w, i;
+        for (i = 0; i < k; i++) { w = 1 / (v[i] + t2); A += w; B += w * yy[i]; }
+        var m = B / A, ll = 0;
+        for (i = 0; i < k; i++) { var V = v[i] + t2, r = yy[i] - m; ll -= 0.5 * (LOG2PI + Math.log(V) + r * r / V); }
+        if (!flat) ll -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - m) * (m0 - m));
+        ll += 0.5 * (LOG2PI - Math.log(A)) + prior.logd(t);
+        return Number.isFinite(ll) ? t * Math.exp(ll - CG) / ZG : 0;
+      };
+      var cdfU = function (x) {
+        if (x <= uLo) return 0; if (x >= uHi) return 1;
+        var p = Math.min(np - 1, Math.floor((x - uLo) / ph)), a = uLo + p * ph, hh = x - a, part = 0;
+        for (var g2 = 0; g2 < 20; g2++) part += 0.5 * hh * 2 * G20.w[g2] * dens(Math.exp(a + hh * G20.nodes[g2]));
+        return Math.min(1, Math.max(pcum[p], pcum[p] + part));
+      };
+      var qU = function (pr) {
+        if (pr <= 0) return 0; if (pr >= 1) return Number.isFinite(prior.upper) ? prior.upper : Infinity;
+        var lo = uLo, hi = uHi;
+        for (var it = 0; it < 80 && hi - lo > 1e-13; it++) { var mid = 0.5 * (lo + hi); if (cdfU(mid) < pr) lo = mid; else hi = mid; }
+        return Math.exp(0.5 * (lo + hi));
+      };
       var self = {
         m: cm, s: cs, w: wts, cum: cum,
-        tauCdf: function (t) { return t <= 0 ? 0 : cum.cdfU(Math.log(t)); },
-        tauQuantile: function (p) { return cum.quantile(p); },
+        tauCdf: function (t) { return t <= 0 ? 0 : cdfU(Math.log(t)); },
+        tauQuantile: function (p) { return qU(p); },
         muCdf: function (x) { return normMixCdf(x, cm, cs, wts); },
         muQuantile: function (p) { return normMixQuantile(p, cm, cs, wts); },
         tauMoment: function (r) { var tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * Math.pow(tG[j], r); return tot; },

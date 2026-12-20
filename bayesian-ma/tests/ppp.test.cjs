@@ -150,3 +150,15 @@ test('bounded (uniform) tau priors: tau and mu moments, mu CDF and mu median mat
   assert.ok(Math.abs(P.statisticOf(st2,y2,{parameter:'tau',statistic:'t',value:.04,tauPrior:{type:'uniform',upper:.05}})-24.39)<0.01);
   assert.ok(Math.abs(P.statisticOf(st2,y2,{parameter:'tau',statistic:'mean',tauPrior:{type:'uniform',upper:5}})-2.77918)<2e-5);
 });
+
+test('half-normal(0.5) tau CDF and median come from the exact quadrature (effects 0,2,-2, SE 0.1)', () => {
+  const P = require('../ppp.js'), BF = require('../bayes-full.js');
+  const y = [0, 2, -2], st = y.map(e => ({ est: e, se: 0.1 })), tp = { type: 'halfnormal', scale: 0.5 };
+  const f = BF.fit(st, { tauPrior: tp });
+  for (const t of [0.3, 0.6, 1.5]) {
+    const a = P.statisticOf(st, y, { parameter: 'tau', statistic: 'cdf', value: t, tauPrior: tp });
+    assert.ok(Math.abs(a - f.tauCdf(t)) < 3e-5, 'cdf at ' + t);
+  }
+  const m = P.statisticOf(st, y, { parameter: 'tau', statistic: 'median', tauPrior: tp });
+  assert.ok(Math.abs(m - f.tau.median) < 1e-4);
+});
