@@ -81,6 +81,7 @@
       const x = v * (p1 + p2) + (1 - p1) - p2, y = Math.sqrt(x * x - 4 * p1 * p2 * v * (v - 1));
       // at OR = 0 the cell a * d is 0: a is as small as the margins allow (conv.2x2 gives max(0, n1 + n2 - n) there, not 0)
       p11 = v === 0 ? Math.max(0, p1 + p2 - 1) : (x + y > 0 ? 2 * p1 * p2 * v / (x + y) : 0);
+      if ((n1 === 0 || n1 === n || n2 === 0 || n2 === n) && v !== 1) out.notes.push('A margin is empty or equals the total, so the table has a whole empty row or column and the odds ratio is undefined there (0/0): no table has an odds ratio of ' + v + '. The cells shown are what conv.2x2() returns.');
       if (v === 1) out.notes.push('At an odds ratio of exactly 1, conv.2x2() returns NaN (0/0 in its formula); the limit is the table of independence, shown here.');
     } else {
       let ri;
