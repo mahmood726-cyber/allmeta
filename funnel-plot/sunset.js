@@ -167,7 +167,7 @@
     lines.forEach(function (l, i) {
       var sep = l.indexOf("\t") >= 0 ? "\t" : l.indexOf(";") >= 0 ? ";" : ",", t = l.split(sep).map(function (x) { return x.trim(); }), where = "line " + (i + 1);
       if (sep !== "," && /\d,\d/.test(l)) refuse(where + ' ("' + l + '") has a comma between digits. Write decimal points.');
-      if (i === 0 && t.length >= 3 && !NUM.test(t[t.length - 1]) && !NUM.test(t[t.length - 2])) return;          // a heading line
+      if (i === 0 && t.length >= 3 && !/\d/.test(l) && !NUM.test(t[t.length - 1]) && !NUM.test(t[t.length - 2])) return;          // a heading line
       if (t.length !== 3) refuse(where + ' ("' + l + '") must have three entries: label, estimate, standard error' + (sep === "," && t.length > 3 ? ". If commas are decimal marks, write decimal points" : "") + ".");
       if (!NUM.test(t[1])) refuse(where + ': the estimate "' + t[1] + '" is not a plain number.');
       if (!NUM.test(t[2])) refuse(where + ': the standard error "' + t[2] + '" is not a plain number.');
