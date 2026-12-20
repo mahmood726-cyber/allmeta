@@ -231,3 +231,31 @@ test("a heading the page cannot read is refused, not read by position", () => {
   assert.ok(p.error && /heading/i.test(p.error), String(p.error));
   assert.equal(p.rows.length, 0);
 });
+
+test("a heading whose extra column is named by a number is still a heading (study,yi,vi,2020)", () => {
+  const p = U.parse("study,yi,vi,2020\nA,0.5,0.04,1\nB,0.3,0.09,2");
+  assert.equal(p.error, null);
+  assert.equal(p.rows.length, 2, JSON.stringify(p.rejected));
+  assert.ok(Math.abs(p.rows[0].vi - 0.04) < 1e-15 && Math.abs(p.rows[1].vi - 0.09) < 1e-15, "variances stay variances");
+});
+
+test("weights of 1e-200 or 1e200 times 1, 2, 3 give the same fit as 1, 2, 3", () => {
+  const yi = [0.5, 0.3, 0.9], vi = [0.04, 0.09, 0.05];
+  const base = U.fit(yi, vi, { scheme: "custom", weights: [1, 2, 3], method: "DL" });
+  for (const m of [1e-200, 1e200]) {
+    const r = U.fit(yi, vi, { scheme: "custom", weights: [1, 2, 3].map((x) => x * m), method: "DL" });
+    assert.ok(Number.isFinite(r.se) && Math.abs(r.se - base.se) <= 1e-12 * base.se, `se ${r.se} vs ${base.se} at ${m}`);
+    assert.ok(Math.abs(r.mu - base.mu) <= 1e-13 && Math.abs(r.robust.se - base.robust.se) <= 1e-12 * base.robust.se, "mu and sandwich se");
+    const g = U.fit(yi, vi, { scheme: "custom", weights: [1, 2, 3].map((x) => x * m), method: "GENQ" });
+    const g0 = U.fit(yi, vi, { scheme: "custom", weights: [1, 2, 3], method: "GENQ" });
+    assert.ok(Math.abs(g.tau2 - g0.tau2) <= 1e-12 * Math.max(g0.tau2, 1e-3), "GENQ tau2");
+  }
+});
+
+test("the sandwich row is in the R code and in the CSV", () => {
+  const p = U.parse("study,yi,vi\nA,0.5,0.04\nB,0.3,0.09\nC,0.9,0.05");
+  const r = U.fit(p.rows.map((x) => x.yi), p.rows.map((x) => x.vi), { scheme: "iv", method: "DL", test: "z" });
+  assert.ok(/robust\(res, cluster = study, adjust = TRUE\)/.test(U.rCode(p.rows, { scheme: "iv", method: "DL", test: "z" })));
+  const csv = U.csv(p.rows, r);
+  assert.ok(/sandwich \(robust\),/.test(csv) && csv.includes(String(r.robust.se)), csv);
+});
