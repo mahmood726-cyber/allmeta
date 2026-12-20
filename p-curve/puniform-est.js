@@ -16,8 +16,9 @@
  *
  * Differences from the R code, on purpose (validate/README-puniform-est.md):
  *   - every equation is solved to full double precision (R: bisection stopped at 1e-4 in d or in the statistic);
- *   - the normal tail is computed in logs with a continued fraction, so no approximation formula and no search
- *     limits are needed: every estimate and limit that exists is returned (R: NA beyond its limits);
+ *   - the normal tail is computed in logs with a continued fraction, so no approximation formula is needed and
+ *     the root searches use wide bracketing ranges instead of R's fixed limits: an estimate or limit that exists
+ *     inside those ranges is returned (R: NA beyond its limits); beyond them the entry stays empty;
  *   - KS: sup(F_n - q) falls and sup(q - F_n) rises with d, so the smallest distance is where they cross;
  *   - AD: the whole range is scanned for the smallest value before the local search (R: one search from d = 0);
  *   - ML: the log-likelihood is concave, the score equation is solved (R: grid from -15 to 3, product of densities);
@@ -325,6 +326,8 @@
     if (!cvInfo.exact && !finite(opts.cvP)) out.notes.push("More than " + IH_EXACT_MAX + " significant studies: the critical value and p-values of method P use the normal approximation.");
     var far = METHODS.filter(function (m) { var e = out.methods[m].est; return e !== null && Math.abs(e) > 20 * Math.max(Math.abs(fe.est), sMax); });
     if (far.length) out.notes.push("The estimate of " + far.join(", ") + " is far from the observed effects. That happens when the significant studies are only just significant: their p-values carry almost no information about the size of the effect.");
+    var none = METHODS.filter(function (m) { return out.methods[m].est === null; });
+    if (none.length) out.notes.push("No estimate for " + none.join(", ") + ": the significant studies sit on the cut-off (z = " + zcv.toPrecision(6) + ") or so close to it that the equation has no solution, so the estimate would be minus infinity (in the stated direction). A study with z a little above the cut-off does get a (very low) estimate.");
     if (out.methods.AD.local_minima > 1) out.notes.push("The Anderson-Darling statistic has " + out.methods.AD.local_minima + " local minima here; the smallest is reported.");
     return out;
   }
