@@ -88,6 +88,14 @@ test("sign mismatch, limits and degenerate beta data are reported, not hidden", 
   assert.ok(C.fit(noFP, "norm", "bvn").atLimit);
 });
 
+test("the page's own Kearon example (two studies report one group only) fits with both margins instead of hanging", () => {
+  const d = ref.data.kearon;
+  assert.ok(d.TP.some((v, i) => v + d.FN[i] === 0) && d.FP.some((v, i) => v + d.TN[i] === 0));
+  assert.ok(C.startValues("beta", d).every(Number.isFinite));
+  for (const m of ["beta", "norm"]) { const fit = C.fit(d, m, "bvn"); assert.ok(Number.isFinite(fit.logLik) && fit.logLik < 0 && fit.logLik > -300, m); }
+  assert.throws(() => C.fit({ TP: [0, 0, 0, 0], FN: [0, 0, 0, 0], FP: [1, 2, 3, 4], TN: [5, 6, 7, 8] }, "beta", "bvn"), /Starting values|no variation|could not/);
+});
+
 test("inputs that cannot be fitted are refused", () => {
   const d = ref.data.LAG;
   assert.throws(() => C.fit(d, "gamma", "bvn"), /margin must be/);

@@ -196,9 +196,12 @@
   function startValues(margin, d) {
     var n = d.TP.length, i, z1 = [], z2 = [];
     if (margin === 'beta') {
-      for (i = 0; i < n; i++) { z1.push(d.TP[i] / (d.TP[i] + d.FN[i])); z2.push(d.TN[i] / (d.TN[i] + d.FP[i])); }
-      var p = [mean(z1), mean(z2)], s2 = [variance(z1), variance(z2)];
-      return p.concat([s2[0] / p[0] / (1 - p[0]), s2[1] / p[1] / (1 - p[1]), kendallTauB(z1, z2)]);
+      for (i = 0; i < n; i++) { z1.push(d.TP[i] + d.FN[i] > 0 ? d.TP[i] / (d.TP[i] + d.FN[i]) : NaN); z2.push(d.TN[i] + d.FP[i] > 0 ? d.TN[i] / (d.TN[i] + d.FP[i]) : NaN); }
+      // studies that report one group only contribute to that group's mean and variance, and to Kendall tau where both exist
+      var f1 = z1.filter(Number.isFinite), f2 = z2.filter(Number.isFinite), both1 = [], both2 = [];
+      for (i = 0; i < n; i++) if (Number.isFinite(z1[i]) && Number.isFinite(z2[i])) { both1.push(z1[i]); both2.push(z2[i]); }
+      var p = [mean(f1), mean(f2)], s2 = [variance(f1), variance(f2)];
+      return p.concat([s2[0] / p[0] / (1 - p[0]), s2[1] / p[1] / (1 - p[1]), both1.length >= 3 ? kendallTauB(both1, both2) : 0]);
     }
     var l1 = [], l2 = [];
     for (i = 0; i < n; i++) {
@@ -264,7 +267,8 @@
     if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
     if (!FAMILIES[family]) throw new Error('family must be one of ' + Object.keys(FAMILIES).join(', ') + '.');
     var n = check(data), start = startValues(margin, data);
-    var f = function (x) { return negLogLik(margin, family, x, data); };
+    if (!start.every(Number.isFinite)) throw new Error('Starting values could not be computed: sensitivity or specificity shows no variation between studies, or too few studies report each group. Use logit-normal margins or check the data.');
+    var f = function (x) { var v = negLogLik(margin, family, x, data); return Number.isFinite(v) ? v : 1e10; };
     // starts: the package's, and the package's with Kendall tau moved to the inside of the copula's range
     // (nlm starts at a Kendall tau that the copula cannot have for rotated Clayton and fails there)
     var T = FAMILIES[family].tau, mid = T[0] === 0 ? 0.3 : T[1] === 0 ? -0.3 : 0.2;
