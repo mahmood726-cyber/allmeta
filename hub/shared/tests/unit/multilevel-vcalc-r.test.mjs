@@ -178,3 +178,21 @@ test('R code and CSV carry the same call and numbers', () => {
   const m = V.csvMatrix(rows, res, 'V').trim().split('\n'); assert.equal(m.length, rows.length + 1); assert.equal(m[1].split(',')[1], String(res.V[0][0])); assert.match(m[0], /^covariance,"S1 #1","S1 #2"/);
   assert.equal(V.csvMatrix(rows, res, 'R').trim().split('\n')[2].split(',')[1], String(res.R[1][0]));
 });
+
+test('vcalc: study "A.B" with subgroup "C" and study "A" with subgroup "B.C" are one cluster in R; the page keeps that and warns', () => {
+  const rows = [{ cluster: 'A.B', subgroup: 'C', y: 0.1, v: 0.01, obs: 1 }, { cluster: 'A.B', subgroup: 'C', y: 0.2, v: 0.01, obs: 2 }, { cluster: 'A', subgroup: 'B.C', y: 0.3, v: 0.01, obs: 1 }, { cluster: 'Z', subgroup: 'C', y: 0.4, v: 0.01, obs: 1 }];
+  const r = V.build(rows, { rhoWithin: 0.5 });
+  assert.equal(r.clusters.length, 2);                       // R's numbers are kept: A.B.C holds three rows
+  assert.deepEqual(r.clusters[0].idx, [0, 1, 2]);
+  assert.ok(r.notes.some((n) => /A\.B/.test(n) && /B\.C/.test(n) && /same cluster|one cluster|same group/.test(n)), r.notes.join(' | '));
+  const ok = V.build([{ cluster: 'A', subgroup: 'B', y: 0.1, v: 0.01, obs: 1 }, { cluster: 'A', subgroup: 'B', y: 0.2, v: 0.01, obs: 2 }, { cluster: 'C', subgroup: 'D', y: 0.3, v: 0.01, obs: 1 }], { rhoWithin: 0.5 });
+  assert.ok(!ok.notes.some((n) => /one cluster/.test(n)));
+});
+
+test('vcalc: a correlation of 1 - 2e-16 with repair ticked is explained, not answered with "tick the repair option"', () => {
+  const rows = [{ cluster: 's', y: 0.1, v: 0.01, obs: 1 }, { cluster: 's', y: 0.2, v: 0.01, obs: 2 }];
+  const r = V.build(rows, { rhoWithin: 0.9999999999999998, nearpd: true });
+  assert.equal(r.usable, false);
+  assert.ok(!/tick the repair option/.test(r.notes.join(' ')), r.notes.join(' | '));
+  assert.match(r.notes.join(' '), /repair option is ticked/);
+});
