@@ -102,4 +102,7 @@ test('a GENQM refusal for the work limit offers "Calculate anyway" which finishe
   await expect(row.locator('td[data-key="tau2"]')).toBeVisible({ timeout: 90_000 });
   close(await value(page, 'GENQM', 'tau2'), fit('sim14', 'GENQM', 'unit').tau2, 1e-6);
   await expect(page.locator('#t2m-status')).toContainText('Calculated');
+  // the note on metafor's default tolerance names the sim14 difference, so a plain-R comparison is not a surprise
+  await expect(page.locator('#t2m-hint')).toContainText('0.0180244');
+  await expect(page.locator('#t2m-hint')).toContainText('0.018037');
 });
