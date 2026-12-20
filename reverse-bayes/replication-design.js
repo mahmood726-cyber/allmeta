@@ -201,6 +201,13 @@
     var z1 = kind === "success" && o.type !== "controlled" ? api.zSceptical(o.level, o.alternative, o.type, 1) : undefined;
     var f = kind === "significance" ? function (c) { return api.powerSignificance(zo, c, o); } : function (c) { return api.powerReplicationSuccess(zo, c, o, z1); };
     for (i = 0; i < g.length; i++) { if (v[i] > mx) { mx = v[i]; at = g[i]; } if (first < 0 && v[i] >= power) first = i; }
+    if (first < 0 && at > 0) {                // the grid can step over the peak: refine the maximum before saying "not reachable"
+      var ib = g.indexOf(at), lo = Math.log(g[Math.max(ib - 1, 0)]), hi = Math.log(g[Math.min(ib + 1, g.length - 1)]), gr = (Math.sqrt(5) - 1) / 2, x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo), f1 = f(Math.exp(x1)), f2 = f(Math.exp(x2)), it;
+      for (it = 0; it < 80; it++) { if (f1 < f2) { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = f(Math.exp(x2)); } else { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = f(Math.exp(x1)); } }
+      var xm = (lo + hi) / 2, cm = Math.exp(xm), pm = f(cm);
+      if (pm > mx) { mx = pm; at = cm; }
+      if (pm >= power && ib > 0) { var cr = brent(function (x) { return f(x) - power; }, g[ib - 1], cm, v[ib - 1] - power, pm - power); return { c: cr, power: f(cr), reachable: true, maxPower: null, maxAt: null, note: "" }; }
+    }
     if (first < 0) return { c: null, power: null, reachable: false, maxPower: mx, maxAt: at, note: "The power does not reach " + power + " for any relative sample size between 0.000001 and 1,000,000; the largest power is " + mx.toPrecision(4) + " (at c = " + at.toPrecision(4) + ")." };
     if (first === 0) return { c: g[0], power: v[0], reachable: true, maxPower: null, maxAt: null, note: "The power is already " + v[0].toPrecision(4) + " at the smallest relative sample size looked at (0.000001)." };
     var c = brent(function (x) { return f(x) - power; }, g[first - 1], g[first], v[first - 1] - power, v[first] - power);

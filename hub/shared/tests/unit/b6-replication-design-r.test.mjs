@@ -39,7 +39,7 @@ test('sample size for replication success (golden, nominal): page equals the ind
   let worst = 0, n = 0, none = 0;
   for (const r of table('success')) {
     const s = E.sampleSize('success', r.zo, r.power, o(r));
-    if (!num(r['own.c'])) { assert.equal(s.c, null, JSON.stringify(r)); assert.ok(Math.abs(s.maxPower - r['own.max']) < 1e-11); none++; continue; }
+    if (!num(r['own.c'])) { assert.equal(s.c, null, JSON.stringify(r)); assert.ok(s.maxPower >= r['own.max'] - 1e-11 && s.maxPower - r['own.max'] < 2e-5, `${s.maxPower} vs grid ${r['own.max']}`); none++; continue; }  // the page refines the grid maximum (round 16)
     worst = Math.max(worst, rel(s.c, r['own.c'])); n++;
     assert.ok(Math.abs(s.power - r.power) < 1e-13, JSON.stringify(r));
   }
