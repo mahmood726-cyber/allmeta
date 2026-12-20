@@ -198,3 +198,33 @@ test("with tau2 > 0 the study standard error and interval are the study's own, w
     assert.ok(Math.abs(p.ciHi - (p.y + 1.959963984540054 * rows[i].se)) < 1e-9);
   });
 });
+
+// round 17: direction without a heading, the page's own heading, and names that collide with Object.prototype
+test("rows without a heading are read in the page's direction (treatment 2 minus treatment 1)", () => {
+  const p = T.parse("s1,A,B,1,0.1\ns2,A,B,1,0.1\ns3,A,C,0.2,0.1\ns4,B,C,-0.8,0.1");
+  assert.equal(p.error, null);
+  assert.equal(p.rows[0].te, -1);
+  assert.ok(p.notes && p.notes.length && /treatment 2 minus treatment 1/.test(p.notes[0]));
+  const a = T.analyse(p.rows, { optMax: true });
+  assert.deepEqual(a.kstar, ["B"]);   // B is 1 better than A in the page's direction
+});
+test("the page's own heading is accepted and read in the page's direction; netmeta's heading keeps treat1 minus treat2", () => {
+  const page = T.parse("study,treatment1,treatment2,estimate,SE\ns1,A,B,1,0.1\ns2,B,C,0.5,0.1\ns3,A,C,1.5,0.1");
+  assert.equal(page.error, null);
+  assert.equal(page.rows.length, 3);
+  assert.equal(page.rows[0].te, -1);
+  const nm = T.parse("studlab,treat1,treat2,TE,seTE\ns1,A,B,1,0.1\ns2,B,C,0.5,0.1\ns3,A,C,1.5,0.1");
+  assert.equal(nm.error, null);
+  assert.equal(nm.rows[0].te, 1);
+  assert.ok(/netmeta/.test(nm.notes[0]));
+});
+test("a study or treatment called constructor / __proto__ does not crash or miscount", () => {
+  const rows = [
+    { study: "constructor", t1: "A", t2: "B", te: 0.5, se: 0.1 },
+    { study: "__proto__", t1: "A", t2: "C", te: 0.3, se: 0.1 },
+    { study: "s3", t1: "B", t2: "C", te: -0.2, se: 0.1 }];
+  const a = T.analyse(rows, { optMax: true });
+  assert.ok(a && a.thresh && a.points.length === 3);
+  const r2 = rows.map((r) => ({ ...r, t1: r.t1 === "A" ? "constructor" : r.t1, t2: r.t2 === "B" ? "__proto__" : r.t2 }));
+  assert.equal(T.analyse(r2, { optMax: true }).points.length, 3);
+});

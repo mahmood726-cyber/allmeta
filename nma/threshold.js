@@ -202,7 +202,7 @@
     var tau2 = opts.tau2 === undefined || opts.tau2 === null ? 0 : opts.tau2;
     if (typeof tau2 !== "number" || !(tau2 >= 0) || !isFinite(tau2)) fail("τ² must be 0 or above.");
     if (!rows || !rows.length) fail("No comparisons to analyse.");
-    var names = {}, i, j;
+    var names = Object.create(null), i, j;   // a study or treatment may be called "constructor" or "__proto__"
     rows.forEach(function (r) {
       if (r.t1 === r.t2) fail("Study " + r.study + " compares " + r.t1 + " with itself.");
       if (!(r.se > 0) || !isFinite(r.se) || !isFinite(r.te)) fail("Study " + r.study + ": every comparison needs an effect and a standard error above 0.");
@@ -213,19 +213,19 @@
       if (trts.indexOf(opts.reference) < 0) fail("The reference treatment " + opts.reference + " is not in the data.");
       trts = [opts.reference].concat(trts.filter(function (t) { return t !== opts.reference; }));
     }
-    var K = trts.length, idx = {};
+    var K = trts.length, idx = Object.create(null);
     trts.forEach(function (t, q) { idx[t] = q + 1; });
     if (K < 2) fail("Need at least 2 treatments.");
 
     // group by study, keeping the order of first appearance
-    var order = [], by = {};
+    var order = [], by = Object.create(null);
     rows.forEach(function (r) { var key = String(r.study); if (!by[key]) { by[key] = []; order.push(key); } by[key].push(r); });
     var points = [], blocks = [];
     order.forEach(function (key) {
-      var rs = by[key], arms = {};
+      var rs = by[key], arms = Object.create(null);
       rs.forEach(function (r) { arms[r.t1] = 1; arms[r.t2] = 1; });
       var A = Object.keys(arms).sort(function (a, b) { return idx[a] - idx[b]; }), mA = A.length;
-      var te = {}, vv = {};
+      var te = Object.create(null), vv = Object.create(null);
       rs.forEach(function (r) {
         var k1 = r.t1 + "\u0001" + r.t2, k2 = r.t2 + "\u0001" + r.t1;
         if (te[k1] !== undefined) fail("Study " + key + " lists the comparison " + r.t1 + " with " + r.t2 + " twice.");
@@ -235,10 +235,10 @@
       var base = A[0], start = points.length, s0 = 0;
       if (mA > 2) {
         // arm variances from the comparison variances: v_ab = s_a + s_b (least squares; exact for 3 arms)
-        var tot = 0, rowSum = {};
+        var tot = 0, rowSum = Object.create(null);
         A.forEach(function (a) { rowSum[a] = 0; });
         for (i = 0; i < mA; i++) for (j = i + 1; j < mA; j++) { var v = vv[A[i] + "\u0001" + A[j]]; tot += v; rowSum[A[i]] += v; rowSum[A[j]] += v; }
-        var sArm = {};
+        var sArm = Object.create(null);
         A.forEach(function (a) { sArm[a] = (rowSum[a] - tot / (mA - 1)) / (mA - 2); });
         for (i = 0; i < mA; i++) {
           if (!(sArm[A[i]] > 0)) fail("Study " + key + ": the standard errors of its comparisons do not fit a multi-arm study (arm " + A[i] + " would have a variance of 0 or below).");
@@ -293,22 +293,30 @@
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
   var ALIASES = { study: "study", studlab: "study", label: "study", trial: "study", treat1: "t1", t1: "t1", treatment1: "t1", treat2: "t2", t2: "t2", treatment2: "t2",
-                  te: "te", effect: "te", yi: "te", sete: "se", se: "se", sei: "se" };
+                  te: "te", effect: "te", yi: "te", sete: "se", se: "se", sei: "se",
+                  studyid: "study", id: "study", arm1: "t1", arm2: "t2", est: "te", estimate: "te", meandiff: "te", standarderror: "se" };
+  function alias(name) { var k = String(name).toLowerCase().replace(/[^a-z0-9]/g, ""); return Object.prototype.hasOwnProperty.call(ALIASES, k) ? ALIASES[k] : undefined; }
   function parse(text) {
-    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [];
+    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [], netmetaOrder = false, headed = false;
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
       if (!t || t.charAt(0) === "#") continue;
       var sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
       var f = t.split(sep).map(function (s) { return s.trim(); });
       if (!cols) {
-        var nm = f.map(function (s) { return ALIASES[s.toLowerCase().replace(/[^a-z0-9]/g, "")]; });
+        var nm = f.map(alias);
         if (f.every(function (s) { return isNaN(num(s)); })) {
           // a heading: read by name, skipping a column the page has no use for (TE2, year, ...); never by position
           var seen = {};
           for (var c = 0; c < nm.length; c++) { if (!nm[c]) continue; if (seen[nm[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + nm[c] + "' twice." }; seen[nm[c]] = 1; }
           if (!(seen.study && seen.t1 && seen.t2 && seen.te && seen.se)) return { rows: [], rejected: [], error: "The heading line needs study, treat1, treat2, TE and seTE." };
-          cols = nm; continue;
+          cols = nm;
+          // netmeta's pairwise() heading (treat1, treat2, TE) means TE is treat1 minus treat2; every other reading, this page's own
+          // heading included, is the page's direction: the estimate is treatment 2 minus treatment 1 (as in the box above)
+          var rawName = function (key) { return f[nm.indexOf(key)].toLowerCase().trim(); };
+          netmetaOrder = rawName("t1") === "treat1" && rawName("t2") === "treat2" && rawName("te") === "te";
+          headed = true;
+          continue;
         }
         cols = ["study", "t1", "t2", "te", "se"];
       }
@@ -323,9 +331,16 @@
       if (!bad && !(r.se > 0)) bad = "the standard error must be above 0";
       if (!bad && r.t1 === r.t2) bad = "the two treatments are the same";
       if (bad) { rejected.push({ line: li + 1, text: raw, reason: bad }); continue; }
+      // te inside this file is treatment 1 minus treatment 2 (netmeta's convention): the page's own direction (the estimate is
+      // treatment 2 minus treatment 1, used for rows without a heading and for the page's own heading) is reversed here
+      if (!netmetaOrder) r.te = -r.te;
       rows.push(r);
     }
-    return { rows: rows, rejected: rejected, error: null };
+    var notes = [];
+    if (rows.length) notes.push(netmetaOrder
+      ? "Read as netmeta pairwise() output: TE is treat1 minus treat2, the opposite of the box above, which is treatment 2 minus treatment 1; the comparisons are the same."
+      : "Each estimate is read as treatment 2 minus treatment 1, as in the box above (netmeta's own heading treat1, treat2, TE is read as treat1 minus treat2).");
+    return { rows: rows, rejected: rejected, error: null, notes: notes, netmetaOrder: netmetaOrder };
   }
 
   /* ---------- R code and CSV ---------- */

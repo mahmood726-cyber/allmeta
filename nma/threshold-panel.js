@@ -117,6 +117,7 @@
         notice(esc(msg)); return;
       }
       last = res;
+      if (parsed.notes && parsed.notes.length) notice(esc(parsed.notes[0]));   // which way the pasted estimates were read
       var nSens = res.points.filter(function (p) { return p.sensitive; }).length, decision = res.mcid > 0 && res.mcidType === "decision";
       var what = decision ? "Treatments recommended now" : res.trtRank > 1 ? "Treatment ranked " + res.trtRank + " now" : "Recommended treatment now";
       $("thr-summary").innerHTML = what + ': <strong data-key="kstar" data-value="' + esc(res.kstar.join("|")) + '">' + (res.kstar.length ? res.kstar.map(esc).join(", ") : "none") + "</strong> (" +
