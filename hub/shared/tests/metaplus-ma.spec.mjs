@@ -100,7 +100,7 @@ test('bad input is refused with the line named; nothing is analysed', async ({ p
   await page.locator('#btn-run').click();
   await expect(issues).toContainText('moderator "x" is the same in every study');
   await data.fill('study,yi,sei\nA,abc,0.2');
-  await page.locator('#btn-run').click();
+  await page.locator('#btn-run').click({ force: true });
   await expect(issues).toContainText('line 2');
 });
 
