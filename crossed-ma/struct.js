@@ -472,7 +472,7 @@
       if (first && first.fit.ll > -Infinity) return first;
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {
-        var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx && S.kind[i] === "tau") s2[i] = th[i] * f;
+        var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
         if (idx < S.nt) for (var j = S.nt; j < th.length; j++) s2[j] = th[j] * f;
         var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
         if (r.fit.ll > best.fit.ll) best = r;
