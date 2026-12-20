@@ -67,7 +67,11 @@
     var notes = [];
     if (ties.length) notes.push("Treatments with the same values on every outcome are drawn as one node: " + ties.map(function (g2) { return g2.map(function (x) { return treatments[x]; }).join(" = "); }).join("; ") + ". netmeta's reduced matrix M0 then has -1 on the diagonal and loses every step between these treatments and the others; the steps are kept here.");
     if (missing.length) notes.push((missing.length === 1 ? "A treatment" : "Treatments") + " with a missing value cannot be compared with any other (as in netmeta): " + missing.map(function (x) { return treatments[x]; }).join(", ") + ".");
-    if (comparable === 0) notes.push("No two treatments can be ordered: each is better on one outcome and worse on another.");
+    if (comparable === 0) {
+      if (!missing.length) notes.push("No two treatments can be ordered: each is better on one outcome and worse on another.");
+      else if (n - missing.length < 2) notes.push("No two treatments can be ordered: fewer than two treatments have a value on every outcome, and a treatment with a missing value is not compared with any other.");
+      else notes.push("No two treatments can be ordered: treatments with a missing value are not compared with any other, and each pair of the others is better on one outcome and worse on another.");
+    }
     if (comparable === n * (n - 1) / 2 && !ties.length) notes.push("Every outcome ranks the treatments in the same order: the partial order is a single chain.");
     return { n: n, o: o, P: P, treatments: treatments, outcomes: outcomes, M: M, inferior: inferior, superior: superior, cover: cover, cls: cls, classes: classes, coverClass: coverC, aboveClass: above,
       level: cls.map(function (x) { return level[x]; }), levelClass: level, ties: ties, missing: missing, comparable: comparable, pairs: n * (n - 1) / 2, top: top, notes: notes };
@@ -135,7 +139,12 @@
     if (r.ties.length) L.push("# Note: " + r.ties.map(function (g) { return g.map(function (x) { return r.treatments[x]; }).join(" and "); }).join("; ") + " have the same values on every outcome. po$M0.common then has -1 on its", "# diagonal and no steps between them and the other treatments; the page keeps those steps.");
     return L.join("\n");
   };
-  function q(s) { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  // A cell that starts with = + - @ tab or CR can be run as a formula by a spreadsheet: prefix an apostrophe and quote it (plain numbers such as -1 are left alone).
+  function q(s) { s = String(s); var f = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s); if (f) s = "'" + s; return f || /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function nameList(r, list) { return list.map(function (x) { return r.treatments[x]; }).join(", "); }
+  api.summaryText = function (r) {
+    return r.n + " treatments, " + r.o + " outcomes. " + r.comparable + " of " + r.pairs + " pairs of treatments can be ordered. Not beaten on every outcome by any other" + (r.missing.length ? " (treatments with a missing value are not compared)" : "") + ": " + nameList(r, r.top) + "." + (r.missing.length ? " Not comparable (missing value): " + nameList(r, r.missing) + "." : "");
+  };
   api.csv = function (r) {
     var L = ["table,treatment,item,value"], i, j;
     for (i = 0; i < r.n; i++) {
@@ -262,7 +271,7 @@
       r.pc = null; r.pcWhy = null;
       if (r.o > 2) { try { r.pc = api.prcomp(r.P); } catch (e2) { if (!e2.refusal) throw e2; r.pcWhy = e2.message; } }
       last = r;
-      $("np-summary").textContent = r.n + " treatments, " + r.o + " outcomes. " + r.comparable + " of " + r.pairs + " pairs of treatments can be ordered. Not beaten on every outcome by any other: " + names(r, r.top) + ".";
+      $("np-summary").textContent = api.summaryText(r);
       var nt = r.notes.slice(); if (r.pcWhy) nt.push("No principal components: " + r.pcWhy);
       $("np-notes").textContent = nt.join(" "); $("np-notes").hidden = !nt.length;
       fillSelects(r); drawHasse(r); drawScatter(r);
