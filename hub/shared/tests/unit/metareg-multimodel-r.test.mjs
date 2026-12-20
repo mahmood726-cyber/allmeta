@@ -163,8 +163,8 @@ test('R code and CSV carry the settings and every model', () => {
 });
 
 test('parser refuses repeated column names and both se and sei', () => {
-  assert.throws(() => M.parse('yi,vi,yi\n0.1,0.02,1\n0.2,0.03,2\n0.3,0.02,3'), /more than once.*yi/);
-  assert.throws(() => M.parse('yi,vi,x,X\n0.1,0.02,1,2\n0.2,0.03,2,3\n0.3,0.02,3,1'), /more than once.*x/i);
+  assert.throws(() => M.parse('yi,vi,yi\n0.1,0.02,1\n0.2,0.03,2\n0.3,0.02,3'), /"yi" appears more than once/);
+  assert.throws(() => M.parse('yi,vi,x,X\n0.1,0.02,1,2\n0.2,0.03,2,3\n0.3,0.02,3,1'), /"X" appears more than once/);
   assert.throws(() => M.parse('yi,se,sei\n0.1,0.1,0.1\n0.2,0.2,0.2\n0.3,0.1,0.1'), /either/i);
   assert.throws(() => M.parse('yi,sei,sei,x\n0.1,0.1,0.1,1\n0.2,0.2,0.2,2\n0.3,0.1,0.1,3'), /more than once/);
 });
