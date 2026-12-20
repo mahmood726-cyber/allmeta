@@ -506,6 +506,10 @@
 
     // Pure-compute hook for R-parity tests (deterministic calculator).
     window.__almM2M = function (scenario, n, a, q1, m, q3, b) {
+      // Same rule as the page: the estimators are defined for a whole sample size of at least 2, so refuse
+      // anything else (n = 0 or 1 gave a mean and no SD; 0 < n < 1 gave a negative SD).
+      if (!Number.isSafeInteger(n) || n < 2)
+        return { refused: true, wan: { mean: NaN, sd: NaN }, luoMean: NaN, shiSD: NaN };
       return {
         wan: wan(scenario, n, a, q1, m, q3, b),
         luoMean: luoMean(scenario, n, a, q1, m, q3, b),
