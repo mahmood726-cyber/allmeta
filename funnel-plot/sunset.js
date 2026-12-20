@@ -101,7 +101,7 @@
     var notes = [];
     if (!given) notes.push("The assumed true effect is the pooled estimate (" + method + "), as metaviz does by default. Power computed at an estimate from the same studies is itself uncertain and, under selective publication, too high.");
     if (delta === 0) notes.push("With a true effect of 0 every study has power equal to the significance level, so there are no power bands.");
-    if (c2 !== c2) notes.push("Every study has power 1 at this true effect, so the expected number of significant studies equals the number of studies and the test of excess significance is not defined (metaviz prints \"NANA\"" + (O < k ? ", or here \"< 0.001\" from a division by zero although fewer studies are significant than expected" : "") + ").");
+    if (c2 !== c2) notes.push("Every study has power 1 at this true effect, so the expected number of significant studies equals the number of studies and the test of excess significance is not defined (metaviz prints \"NANA\"" + (O < k ? ", or here \"< 0.001\" from a division by zero although fewer studies are significant than expected" : "") + "). When the power is within rounding of 1 but not exactly 1, R divides by a tiny non-zero number and prints an enormous chi-square (of the order of billions) with a p-value near 0; that number is rounding noise and says nothing about excess significance.");
     else if (O < E && pTes < 0.1) notes.push("Fewer studies are significant than expected (" + O + " against " + E.toFixed(2) + "). metaviz's p-value (" + fmtP(pTes) + ") is two-sided and is small here as well; it is not evidence of an excess of significant results. The one-sided p-value for an excess is " + fmtP(pExcess) + ".");
     if (k < 10) notes.push("With " + k + " " + (k === 1 ? "study" : "studies") + " the chi-square test of excess significance is rough; the page \"Publication bias tests\" has the exact binomial version.");
     var sigTies = pvals.filter(function (p) { return Math.abs(p - alpha) < 1e-9 * alpha && p !== alpha; }).length;
@@ -168,6 +168,7 @@
       var sep = l.indexOf("\t") >= 0 ? "\t" : l.indexOf(";") >= 0 ? ";" : ",", t = l.split(sep).map(function (x) { return x.trim(); }), where = "line " + (i + 1);
       if (sep !== "," && /\d,\d/.test(l)) refuse(where + ' ("' + l + '") has a comma between digits. Write decimal points.');
       if (i === 0 && t.length >= 3 && !/\d/.test(l) && !NUM.test(t[t.length - 1]) && !NUM.test(t[t.length - 2])) return;          // a heading line
+      if (sep === "," && t.length > 3 && NUM.test(t[t.length - 1]) && NUM.test(t[t.length - 2]) && !t.slice(0, -2).some(function (x) { return NUM.test(x); })) t = [t.slice(0, -2).join(", "), t[t.length - 2], t[t.length - 1]];   // a label that holds commas: the last two fields are the numbers
       if (t.length !== 3) refuse(where + ' ("' + l + '") must have three entries: label, estimate, standard error' + (sep === "," && t.length > 3 ? ". If commas are decimal marks, write decimal points" : "") + ".");
       if (!NUM.test(t[1])) refuse(where + ': the estimate "' + t[1] + '" is not a plain number.');
       if (!NUM.test(t[2])) refuse(where + ': the standard error "' + t[2] + '" is not a plain number.');
@@ -218,7 +219,8 @@
       svg.replaceChildren(sv("title", {}, "Sunset funnel plot"));
       var defs = sv("defs"), cp = sv("clipPath", { id: "sun-clip" }); cp.append(sv("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b })); defs.append(cp); svg.append(defs);
       // power bands: from the bottom (largest SE, lowest power) to the top
-      var edges = [yl[1]].concat(r.bandSe.map(function (s) { return s === null ? null : Math.min(yl[1], s); })).concat([0]);
+      // a band limit at or below the significance level cannot be reached (power never falls below alpha): that edge is the bottom of the plot, so the bands above it are still drawn
+      var edges = [yl[1]].concat(r.bandSe.map(function (s) { return s === null ? yl[1] : Math.min(yl[1], s); })).concat([0]);
       if (r.trueEffect !== 0) for (i = 0; i < 9; i++) { var a = edges[i], b = edges[i + 1]; if (a === null || b === null || !(a > b)) continue;
         svg.append(sv("rect", { x: M.l, y: sy(b).toFixed(2), width: W - M.l - M.r, height: (sy(a) - sy(b)).toFixed(2), fill: api.COLOURS[i], "data-band": api.BANDS[i], "data-from": String(a), "data-to": String(b) })); }
       else svg.append(sv("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: api.COLOURS[0], "data-band": "all at the significance level" }));

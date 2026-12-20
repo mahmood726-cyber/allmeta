@@ -125,7 +125,7 @@ test('a label with a comma is read as a label when the last two fields are the n
   assert.deepEqual(S.parse('Smith, Jr., 0.2, 0.1\nB, 0.5, 0.2'), { labels: ['Smith, Jr.', 'B'], es: [0.2, 0.5], se: [0.1, 0.2] });
   assert.throws(() => S.parse('A, 0,2, 0,1'), /three entries.*decimal marks/);
   assert.throws(() => S.parse('A, 0.2, 0.1, 0.3'), /three entries/);
-  assert.throws(() => S.parse('A, B, x, 0.1'), /not a plain number/);
+  assert.throws(() => S.parse('A, B, x, 0.1'), /three entries/);
 });
 test('power within rounding of 1 but not exactly 1: the note says R prints an enormous chi-square', () => {
   const r = S.analyse([2, 2.01, 1.99, 2.02], [0.01, 0.02, 0.015, 0.012], { trueEffect: 2 });
