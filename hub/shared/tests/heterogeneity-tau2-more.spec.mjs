@@ -88,3 +88,21 @@ test('homogeneous data: every estimator is 0 except what R prints for SJIT, with
   await expect(page.locator('#t2m-body tr[data-method="PMM"] td[data-key="notes"]')).toContainText('rma() searches tau² only up to 100 for these data and stops with an error');
   close(await value(page, 'PMM', 'tau2'), fit('outlier.large', 'PMM').tau2, 1e-7);
 });
+
+test('a GENQM refusal for the work limit offers "Calculate anyway" which finishes with the value of metafor, in a worker', async ({ page }) => {
+  test.setTimeout(120_000);
+  await load(page, 'sim14');
+  await page.locator('#t2m-weights').selectOption('unit');
+  await page.click('#t2m-run');
+  const row = page.locator('#t2m-body tr[data-method="GENQM"]');
+  await expect(row).toContainText("work limit");
+  const btn = row.getByRole('button', { name: /Calculate anyway/ });
+  await expect(btn).toBeVisible();
+  await btn.click();
+  await expect(row.locator('td[data-key="tau2"]')).toBeVisible({ timeout: 90_000 });
+  close(await value(page, 'GENQM', 'tau2'), fit('sim14', 'GENQM', 'unit').tau2, 1e-6);
+  await expect(page.locator('#t2m-status')).toContainText('Calculated');
+  // the note on metafor's default tolerance names the sim14 difference, so a plain-R comparison is not a surprise
+  await expect(page.locator('#t2m-hint')).toContainText('0.0180244');
+  await expect(page.locator('#t2m-hint')).toContainText('0.018037');
+});
