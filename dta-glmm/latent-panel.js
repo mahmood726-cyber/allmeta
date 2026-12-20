@@ -15,7 +15,7 @@
       if (parts.length !== 5) throw new Error("line " + (i + 1) + ": expected label, y11, y10, y01, y00 (5 fields), found " + parts.length);
       if (parts.slice(1).some(function (x) { return x === ""; })) { throw new Error("line " + (i + 1) + ": an empty count; enter 0 if no subjects fall in that cell"); }
       var v = parts.slice(1).map(Number), bad = v.map(function (x) { return !isFinite(x); });
-      if (n === 0 && bad.every(Boolean)) return;                                     // header row: no count field is a number
+      if (n === 0 && bad.every(Boolean) && parts.slice(1).every(function (x) { return /^(y?[01]{2}|tp|fp|fn|tn)$/i.test(x); })) return;   // header row: the count columns are named (y11, y10, y01, y00 or tp, fp, fn, tn); anything else is a data row with bad counts
       if (bad.some(Boolean)) throw new Error("line " + (i + 1) + ": \"" + parts[1 + bad.indexOf(true)] + "\" is not a number");
       if (v.some(function (x) { return !(x >= 0) || Math.floor(x) !== x; })) throw new Error("line " + (i + 1) + ": counts must be whole numbers of 0 or more");
       if (v[0] + v[1] + v[2] + v[3] === 0) throw new Error("line " + (i + 1) + ": all four counts are 0; a study with no subjects carries no information");
