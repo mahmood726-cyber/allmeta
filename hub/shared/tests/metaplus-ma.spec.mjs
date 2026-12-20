@@ -145,3 +145,27 @@ test('controls have accessible names and the page does not scroll sideways at 39
   expect(w.doc).toBeLessThanOrEqual(w.win);
   await expect(page.locator('#plot svg')).toHaveAttribute('role', 'img');
 });
+
+test('pc2 round 2: the forest heading and study bars follow the chosen level, the intercept is named, a decimal-comma moderator is read with semicolons', async ({ page }) => {
+  await open(page);
+  await page.locator('#f-random').selectOption('normal');
+  await page.locator('#f-level').selectOption('0.9');
+  await run(page);
+  await expect(page.locator('#plot svg')).toContainText('Estimate with 90% interval');
+  // first study bar = estimate +/- z se (se = 0.20 in the built-in example); read z from the drawing
+  const z = await page.evaluate(() => {
+    const svg = document.querySelector('#plot svg'), ticks = [...svg.querySelectorAll('text[text-anchor="middle"]')];
+    const t0 = ticks[0], t5 = ticks[ticks.length - 1];
+    const scale = (parseFloat(t5.getAttribute('x')) - parseFloat(t0.getAttribute('x'))) / (parseFloat(t5.textContent) - parseFloat(t0.textContent));
+    const ln = svg.querySelectorAll('line[stroke-width="1.4"]')[0];
+    return (parseFloat(ln.getAttribute('x2')) - parseFloat(ln.getAttribute('x1'))) / scale / (2 * 0.2);
+  });
+  expect(Math.abs(z - 1.6448536269514722)).toBeLessThan(0.03);
+  // semicolons, the moderator has a decimal comma but yi and sei do not
+  const rows = ['a;0.1;0.2;1,5', 'b;0.3;0.15;2,5', 'c;0.5;0.25;3,5', 'd;-0.2;0.3;4,5', 'e;0.45;0.2;5,5', 'f;0.25;0.18;6,5', 'g;0.35;0.22;7,5', 'h;0.2;0.2;8,5'];
+  await page.locator('#f-data').fill(['study;yi;sei;x', ...rows].join('\n'));
+  await run(page);
+  await expect(page.locator('#input-issues .msg.err')).toHaveCount(0);
+  await expect(page.locator('#plot svg')).toContainText('Intercept (normal)');
+  await expect(page.locator('#plot svg')).not.toContainText('Mean (normal)');
+});

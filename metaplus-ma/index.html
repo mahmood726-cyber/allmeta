@@ -167,7 +167,7 @@
       var rows = t.rows;
       (t.extraNames || []).forEach(function (nm) {
         var col = [], okc = true;
-        rows.forEach(function (r) { var v = K.parseNumber(r.extra[nm], t.decimalComma); if (v == null) { issues.push("line " + r.line + ': moderator "' + nm + '" is not a number ("' + r.extra[nm] + '")'); okc = false; } col.push(v); });
+        rows.forEach(function (r) { var v = K.parseNumber(r.extra[nm], t.decimalComma || (t.delimiter && t.delimiter !== ",")); if (v == null) { issues.push("line " + r.line + ': moderator "' + nm + '" is not a number ("' + r.extra[nm] + '")'); okc = false; } col.push(v); });
         if (okc) { mods.push(col); names.push(nm); }
       });
       var seen = {};
@@ -196,13 +196,13 @@
 
     function forest(inp, res) {
       var m = res.model, n = inp.y.length, W = 720, rowH = 22, top = 34, left = 230, right = 30, H = top + (n + 2) * rowH + 50;
-      var z = 1.959963984540054, lo = Infinity, hi = -Infinity, pr = res.outlierProb;
+      var z = inp.level === 0.95 ? 1.959963984540054 : Math.sqrt(M._chisq1Quantile(inp.level)), lo = Infinity, hi = -Infinity, pr = res.outlierProb;
       var rows = inp.y.map(function (y, i) { var a = y - z * inp.se[i], b = y + z * inp.se[i]; lo = Math.min(lo, a); hi = Math.max(hi, b); return { a: a, b: b }; });
       var mu = res.rows[0]; lo = Math.min(lo, mu.lb, 0); hi = Math.max(hi, mu.ub, 0); var pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
       var X = function (x) { return left + (x - lo) / (hi - lo) * (W - left - right); };
       var pct = Math.round(inp.level * 100) + "%", s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="plot-title plot-desc" width="' + W + '" height="' + H + '">';
       s += '<title id="plot-title">Forest plot of ' + n + " studies</title><desc id=\"plot-desc\">Mean " + K.fmt(mu.est, 4) + ", " + pct + " profile-likelihood interval " + ci(mu.lb, mu.ub) + ".</desc>";
-      s += '<text x="8" y="18" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="18" font-size="12" font-weight="600">Estimate with 95% interval' + (pr ? " (outlier probability above 0.5 drawn open)" : "") + "</text>";
+      s += '<text x="8" y="18" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="18" font-size="12" font-weight="600">Estimate with ' + Math.round(inp.level * 100) + '% interval' + (pr ? " (outlier probability above 0.5 drawn open)" : "") + "</text>";
       var ya = H - 30;
       s += '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 8) + '" y2="' + ya + '" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>';
       inp.y.forEach(function (y, i) {
@@ -212,7 +212,7 @@
         s += '<rect x="' + (X(y) - 4) + '" y="' + (yy - 4) + '" width="8" height="8" ' + (out ? 'fill="none" stroke="currentColor" stroke-width="1.6"' : 'fill="currentColor"') + "/>";
       });
       var ys = top + n * rowH + 10;
-      s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">Mean (' + RNAME[inp.random] + ")</text>";
+      s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">' + (inp.mods ? "Intercept" : "Mean") + " (" + RNAME[inp.random] + ")</text>";
       s += '<polygon points="' + X(mu.lb) + "," + ys + " " + X(mu.est) + "," + (ys - 6) + " " + X(mu.ub) + "," + ys + " " + X(mu.est) + "," + (ys + 6) + '" fill="currentColor"/>';
       s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
       for (var i = 0; i <= 5; i++) { var t = lo + (hi - lo) * i / 5, x = left + (W - left - right) * i / 5;
