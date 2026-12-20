@@ -1,0 +1,741 @@
+{
+  "meta": {
+    "package": "estmeansd",
+    "version": "1.0.1",
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "n": 50,
+    "note": "a null field is blank on the page and NA in R; bc.mean.sd uses avoid.mc = TRUE"
+  },
+  "cases": [
+    {
+      "id": "C1-order-a-q1",
+      "scenario": "C1",
+      "kind": "unordered",
+      "fields": {
+        "a": 3.5,
+        "q1": 2.1000000000000001,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 3.5 2.1 4.8 6.1 9.9"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 3.5 2.1 4.8 6.1 9.9"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 3.5 2.1 4.8 6.1 9.9"
+        }
+      }
+    },
+    {
+      "id": "C1-tie-a-q1",
+      "scenario": "C1",
+      "kind": "tie",
+      "fields": {
+        "a": 3.5,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.0544574175148291,
+          "est.sd": 1.70287305800497,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.2907698127577243,
+          "est.sd": 1.7396871040700383,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C1-order-q1-m",
+      "scenario": "C1",
+      "kind": "unordered",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 4.7999999999999998,
+        "m": 3.5,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 4.8 3.5 6.1 9.9"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 4.8 3.5 6.1 9.9"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 4.8 3.5 6.1 9.9"
+        }
+      }
+    },
+    {
+      "id": "C1-tie-q1-m",
+      "scenario": "C1",
+      "kind": "tie",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 4.7999999999999998,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.4655199871843738,
+          "est.sd": 1.2267182898522575,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.3022487244182059,
+          "est.sd": 1.7945994279580237,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C1-order-m-q3",
+      "scenario": "C1",
+      "kind": "unordered",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 6.0999999999999996,
+        "q3": 4.7999999999999998,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 6.1 4.8 9.9"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 6.1 4.8 9.9"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 6.1 4.8 9.9"
+        }
+      }
+    },
+    {
+      "id": "C1-tie-m-q3",
+      "scenario": "C1",
+      "kind": "tie",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 6.0999999999999996,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.2851953259395197,
+          "est.sd": 1.8086469498083222,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.3553377192312137,
+          "est.sd": 1.8976437660508836,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C1-order-q3-b",
+      "scenario": "C1",
+      "kind": "unordered",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": 9.9000000000000004,
+        "b": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 4.8 9.9 6.1"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 4.8 9.9 6.1"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, q1.val, med.val, q3.val, and max.val are: 2.1 3.5 4.8 9.9 6.1"
+        }
+      }
+    },
+    {
+      "id": "C1-tie-q3-b",
+      "scenario": "C1",
+      "kind": "tie",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": 9.9000000000000004,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 6.3675396897566907,
+          "est.sd": 3.9422855305747881,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.9827420451520199,
+          "est.sd": 2.2111494975736776,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C1-missing-a",
+      "scenario": "C1",
+      "kind": "missing",
+      "fields": {
+        "a": null,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 4.7999997945264674,
+          "est.sd": 1.8772896813542184,
+          "tieWarning": false
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 4.7999999999999998,
+          "est.sd": 1.9273828840572822,
+          "tieWarning": false
+        },
+        "mln": {
+          "verdict": "accept",
+          "est.mean": 5.0789503465667929,
+          "est.sd": 2.1055890697439765,
+          "tieWarning": false
+        }
+      }
+    },
+    {
+      "id": "C1-missing-q1",
+      "scenario": "C1",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": null,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.0369493585847964,
+          "est.sd": 1.7362432045380185,
+          "tieWarning": false
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.0133182624205137,
+          "est.sd": 1.8926851435594008,
+          "tieWarning": false
+        },
+        "mln": {
+          "verdict": "accept",
+          "est.mean": 5.042159773147934,
+          "est.sd": 1.7958985342072817,
+          "tieWarning": false
+        }
+      }
+    },
+    {
+      "id": "C1-missing-m",
+      "scenario": "C1",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": null,
+        "q3": 6.0999999999999996,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C1-missing-q3",
+      "scenario": "C1",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": null,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.0369493585847964,
+          "est.sd": 1.7362432045380185,
+          "tieWarning": false
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.0133182624205137,
+          "est.sd": 1.8926851435594008,
+          "tieWarning": false
+        },
+        "mln": {
+          "verdict": "accept",
+          "est.mean": 5.042159773147934,
+          "est.sd": 1.7958985342072817,
+          "tieWarning": false
+        }
+      }
+    },
+    {
+      "id": "C1-missing-b",
+      "scenario": "C1",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996,
+        "b": null
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 4.7999997945264674,
+          "est.sd": 1.8772896813542184,
+          "tieWarning": false
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 4.7999999999999998,
+          "est.sd": 1.9273828840572822,
+          "tieWarning": false
+        },
+        "mln": {
+          "verdict": "accept",
+          "est.mean": 5.0789503465667929,
+          "est.sd": 2.1055890697439765,
+          "tieWarning": false
+        }
+      }
+    },
+    {
+      "id": "C2-order-a-m",
+      "scenario": "C2",
+      "kind": "unordered",
+      "fields": {
+        "a": 4.7999999999999998,
+        "m": 2.1000000000000001,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 4.8 2.1 9.9"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 4.8 2.1 9.9"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 4.8 2.1 9.9"
+        }
+      }
+    },
+    {
+      "id": "C2-tie-a-m",
+      "scenario": "C2",
+      "kind": "tie",
+      "fields": {
+        "a": 4.7999999999999998,
+        "m": 4.7999999999999998,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.4393233364479006,
+          "est.sd": 1.2871361458154291,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 6.1831434868285928,
+          "est.sd": 1.3865669595135492,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C2-order-m-b",
+      "scenario": "C2",
+      "kind": "unordered",
+      "fields": {
+        "a": 2.1000000000000001,
+        "m": 9.9000000000000004,
+        "b": 4.7999999999999998
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 2.1 9.9 4.8"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 2.1 9.9 4.8"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of min.val, med.val, and max.val are: 2.1 9.9 4.8"
+        }
+      }
+    },
+    {
+      "id": "C2-tie-m-b",
+      "scenario": "C2",
+      "kind": "tie",
+      "fields": {
+        "a": 2.1000000000000001,
+        "m": 9.9000000000000004,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 9.5372392187258068,
+          "est.sd": 0.81130276566190607,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 7.55191713222092,
+          "est.sd": 1.7973014961642728,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C2-missing-a",
+      "scenario": "C2",
+      "kind": "missing",
+      "fields": {
+        "a": null,
+        "m": 4.7999999999999998,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C2-missing-m",
+      "scenario": "C2",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "m": null,
+        "b": 9.9000000000000004
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C2-missing-b",
+      "scenario": "C2",
+      "kind": "missing",
+      "fields": {
+        "a": 2.1000000000000001,
+        "m": 4.7999999999999998,
+        "b": null
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C3-order-q1-m",
+      "scenario": "C3",
+      "kind": "unordered",
+      "fields": {
+        "q1": 4.7999999999999998,
+        "m": 3.5,
+        "q3": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 4.8 3.5 6.1"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 4.8 3.5 6.1"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 4.8 3.5 6.1"
+        }
+      }
+    },
+    {
+      "id": "C3-tie-q1-m",
+      "scenario": "C3",
+      "kind": "tie",
+      "fields": {
+        "q1": 4.7999999999999998,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.1538791063650145,
+          "est.sd": 1.0156559431412282,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.2999665250249439,
+          "est.sd": 1.0278157765888005,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C3-order-m-q3",
+      "scenario": "C3",
+      "kind": "unordered",
+      "fields": {
+        "q1": 3.5,
+        "m": 6.0999999999999996,
+        "q3": 4.7999999999999998
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 3.5 6.1 4.8"
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 3.5 6.1 4.8"
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "The quantiles are not in increasing order. The values of q1.val, med.val, and q3.val are: 3.5 6.1 4.8"
+        }
+      }
+    },
+    {
+      "id": "C3-tie-m-q3",
+      "scenario": "C3",
+      "kind": "tie",
+      "fields": {
+        "q1": 3.5,
+        "m": 6.0999999999999996,
+        "q3": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "accept",
+          "est.mean": 5.2087269335749937,
+          "est.sd": 1.1892678532026622,
+          "tieWarning": true
+        },
+        "qe": {
+          "verdict": "accept",
+          "est.mean": 5.2333333333333458,
+          "est.sd": 1.9273828840572724,
+          "tieWarning": true
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "attempt to apply non-function"
+        }
+      }
+    },
+    {
+      "id": "C3-missing-q1",
+      "scenario": "C3",
+      "kind": "missing",
+      "fields": {
+        "q1": null,
+        "m": 4.7999999999999998,
+        "q3": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C3-missing-m",
+      "scenario": "C3",
+      "kind": "missing",
+      "fields": {
+        "q1": 3.5,
+        "m": null,
+        "q3": 6.0999999999999996
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    },
+    {
+      "id": "C3-missing-q3",
+      "scenario": "C3",
+      "kind": "missing",
+      "fields": {
+        "q1": 3.5,
+        "m": 4.7999999999999998,
+        "q3": null
+      },
+      "R": {
+        "bc": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "qe": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        },
+        "mln": {
+          "verdict": "refuse",
+          "error": "Summary measures not in appropriate form. See documentation for appropriate forms."
+        }
+      }
+    }
+  ]
+} 
