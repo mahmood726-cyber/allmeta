@@ -39,7 +39,7 @@
       "<label for='art-example'>Example data<select id='art-example'>" + ex + "</select></label>" +
       "<label for='art-data' style='margin-top:.5rem'>Studies: a heading line that names the columns, then one line per study</label>" +
       "<textarea id='art-data' spellcheck='false' aria-describedby='art-data-hint'></textarea>" +
-      "<p class='note' id='art-data-hint'>Columns: <code>label, r, n</code>, and where known <code>rxx, ryy</code> (reliabilities of X and Y), <code>ux, uy</code> (u ratio = SD in the studied group ÷ SD in the group of interest), <code>kx, ky</code> (number of items; used only for indirect restriction in both variables). Leave out a column that is not known for every study.</p>" +
+      "<p class='note' id='art-data-hint'>Columns: <code>label, r, n</code>, and where known <code>rxx, ryy</code> (reliabilities of X and Y), <code>ux, uy</code> (u ratio = SD in the studied group ÷ SD in the group of interest), <code>kx, ky</code> (number of items; used only for indirect restriction in both variables; at least 2; item counts apply to alpha only, omega is treated as alpha). Leave out a column that is not known for every study.</p>" +
       "<fieldset><legend>Corrections</legend>" +
       "<label><input type='checkbox' id='art-crxx' checked> Measurement error in X (needs rxx)</label>" +
       "<label><input type='checkbox' id='art-cryy' checked> Measurement error in Y (needs ryy)</label>" +
@@ -65,7 +65,7 @@
       "<label for='art-cred'>Credibility level<input type='text' id='art-cred' value='0.80' inputmode='decimal' autocomplete='off'></label>" +
       "<label for='art-cmeth'>Intervals from<select id='art-cmeth'>" + opt("t", "the t distribution, k − 1 degrees of freedom (default)") + opt("norm", "the normal distribution") + "</select></label>" +
       "<label><input type='checkbox' id='art-hs'> Hunter and Schmidt (2004) conventions: sample-size weights, normal intervals, variance divided by k</label>" +
-      "<label for='art-asr'>Numbers<select id='art-asr'>" + opt("0", "Formulas as documented (default)") + opt("1", "Exactly as psychmeta 2.7.0 prints them") + "</select></label>" +
+      "<label for='art-asr'>Numbers<select id='art-asr'>" + opt("0", "Formulas as documented (default)") + opt("1", "Exactly as psychmeta 2.7.0 prints them, except iterative weights (ML, REML, PM, EB)") + "</select></label>" +
       "</details>" +
       "<div id='art-tools'><button type='button' id='art-run'>Correct and pool</button> <button type='button' id='art-csv' disabled>Download CSV</button></div>" +
       "<p id='art-status' role='status' aria-live='polite' class='note'>Not calculated.</p>" +
@@ -74,7 +74,7 @@
       "<div id='art-tablewrap'></div><p id='art-summary'></p><div id='art-notes' class='note'></div>" +
       "<h3 id='art-h-studies'>Study by study</h3><div id='art-studieswrap'></div>" +
       "<h3 id='art-h-single'>One study in detail</h3><label for='art-study'>Study<select id='art-study'></select></label><div id='art-singlewrap'></div>" +
-      "<details id='art-rdetails'><summary>R code that repeats this analysis (psychmeta)</summary><pre id='art-rcode'></pre></details>" +
+      "<details id='art-rdetails'><summary>R code (psychmeta); it prints the package's values, see the note above</summary><pre id='art-rcode'></pre></details>" +
       "</div>";
   }
   var CSS = "#alm-artifact{margin:0 clamp(1rem,3vw,3rem) 1.5rem;overflow-x:auto}" +

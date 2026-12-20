@@ -579,6 +579,7 @@
         st[k2] = Number(t[j]);
       });
       if (!ok) return;
+      if ((st.kx != null && !(st.kx >= 2)) || (st.ky != null && !(st.ky >= 2))) return bad("an item count (kx, ky) must be 2 or more");
       if (!num(st.r) || Math.abs(st.r) > 1) return bad("r must lie between −1 and 1");
       if (!num(st.n) || st.n < 3) return bad("n must be 3 or more");
       if (labels[st.label]) return bad("label already used on line " + labels[st.label]);
@@ -641,7 +642,7 @@
 
   /* ---------- CSV ---------- */
   function csv(res, singles) {
-    var q = function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }, v = function (x) { return (x == null || x !== x) ? "" : x; }, L = [];
+    var q = function (x) { var t = String(x); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, v = function (x) { return (x == null || x !== x) ? "" : x; }, L = [];
     var o = res.settings;
     L.push("section,item,value");
     [["correction", res.typeLabel], ["k", res.k], ["N", res.N], ["weights", o.wtType], ["sampling error variance from", o.errorType === "mean" ? "mean r" : "each study's r"],
