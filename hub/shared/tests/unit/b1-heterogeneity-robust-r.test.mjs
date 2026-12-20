@@ -32,7 +32,7 @@ test('all twelve measures, weighted mean and weighted median equal the full-prec
     if (NOISE.has(b.set)) continue;
     const m = R.measures(...data(b.set));
     for (const k of ALL) { const d = rel(m[k], b.exact[k]); worst = Math.max(worst, d); assert.ok(d < 1e-11, `${b.set} ${k}: ${m[k]} vs ${b.exact[k]}`); }
-    assert.ok(Math.abs(R._pchisqUpper(m.Q, m.k - 1) - b.pQ) <= 1e-12 * Math.max(b.pQ, 1e-3), `${b.set} chi-square p`);
+    assert.ok(pClose(R._pchisqUpper(m.Q, m.k - 1), b.pQ, 1e-12), `${b.set} chi-square p`);
   }
   assert.ok(worst < 1e-12, String(worst));
   const id = R.measures(...data('identical')); assert.ok(id.Q < 1e-28 && id.tau2DL === 0 && id.tau2r === 0 && id.tau2m === 0);
