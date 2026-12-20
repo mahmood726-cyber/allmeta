@@ -138,3 +138,23 @@ test('back-transformation, parser, one study, CSV and R code', () => {
   const raw = R.analyse(studies('near1'), { measure: 'ARAW' });
   assert.ok(raw.rows.every((r) => r.alphaUpper <= 1));
 });
+
+test('a first study with NA values is data, not a header: refused with the field named', () => {
+  assert.throws(() => R.parse('Study 1, NA, NA, 100\nStudy 2, 0.8, 10, 50'), /Line 1: alpha \("NA"\) is not a number/);
+  assert.throws(() => R.parse('Study 1, NA, NA, NA\nStudy 2, 0.8, 10, 50'), /Line 1: alpha \("NA"\) is not a number/);
+  assert.throws(() => R.parse('Study 1, NA\nStudy 2, 0.8, 10, 50'), /Line 1/);
+  assert.equal(R.parse('study, alpha, items, n\nStudy 2, 0.8, 10, 50').length, 1);   // a real header is still skipped
+});
+
+test('the R code computes the prediction interval the way the page does (t with k - 1 df), not predict()\'s normal quantile', () => {
+  const A = R.analyse(R.parse('A,0.97,5,15\nB,0.95,5,20\nC,0.98,6,12\nD,0.9,5,25'), { measure: 'ARAW', method: 'DL' });
+  const code = R.rScript(A);
+  assert.match(code, /qt\(1 - \(1 - 0\.95\) \/ 2, df = res\$k - 1\)/);
+  assert.match(code, /sqrt\(res\$tau2 \+ res\$se\^2\)/);
+});
+
+test('an upper limit cut at 1 is disclosed, for the pooled interval and the prediction interval too', () => {
+  const A = R.analyse(R.parse('A,0.97,5,15\nB,0.95,5,20\nC,0.98,6,12\nD,0.9,5,25'), { measure: 'ARAW', method: 'DL' });
+  assert.ok(A.pooled.piUpper > 1 && A.pooled.alphaPiUpper === 1);
+  assert.ok(A.notes.some((s) => /prediction interval.*passes 1.*cut at 1/.test(s)), A.notes.join(' | '));
+});
