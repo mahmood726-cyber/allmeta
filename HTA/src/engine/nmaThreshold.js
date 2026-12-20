@@ -299,7 +299,9 @@
   function parse(text, opts) {
     // opts.direction: "t2-t1" (default, this page's box above: treatment 2 minus treatment 1) or "t1-t2" (the HTA page: treatment 1 minus
     // treatment 2, the convention of this file)
-    var t1MinusT2 = !!(opts && opts.direction === "t1-t2");
+    // The direction is required: a missing or unknown value would silently flip every effect (and the recommended treatment).
+    if (!opts || (opts.direction !== "t1-t2" && opts.direction !== "t2-t1")) throw new Error('parse(): opts.direction must be "t1-t2" or "t2-t1"');
+    var t1MinusT2 = opts.direction === "t1-t2";
     var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [], netmetaOrder = false, headed = false;
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
