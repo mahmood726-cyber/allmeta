@@ -203,6 +203,13 @@
     return { d, tau2, f: cur.f, g: cur.g, H: cur.H };
   }
 
+  // size of the terms that make up the log-likelihood at (d, tau2): the rounding error of the sum is about 1e-16 times this
+  function noiseScale(M, d, tau2) {
+    let a = 0;
+    for (let i = 0; i < M.k; i++) { const v = M.vi[i] + tau2, r = M.yi[i] - d, u = (M.ycv[i] - d) / Math.sqrt(v); a += 0.5 * r * r / v + 0.5 * u * u + Math.abs(Math.log(v)); }
+    return a;
+  }
+
   function maximise(M, S) {
     const starts = [S.mean, S.lo, S.hi, 0.5 * (S.lo + S.hi), 0];
     const prof = []; let prev = null;
@@ -217,7 +224,10 @@
       if (!best || r.f > best.f) best = r;
     }
     best.optima = found.length;
-    if (M.ridge && !(best.f > M.ridge.sup + 1e-10)) {
+    // A maximum that beats the ridge limit only by rounding is the ridge, not a maximum: far out, each term of the
+    // log-likelihood is of the size r^2 / (2 v) (up to 1e9 with the estimate in the millions), and the sum of such
+    // terms is only good to about 1e-15 times their size, so a gain below that is noise.
+    if (M.ridge && !(best.f > M.ridge.sup + 1e-10 + 1e-15 * noiseScale(M, best.d, best.tau2))) {
       fail((M.ksig === M.k ? 'Every study is statistically significant' : 'No study is statistically significant') + ', and for these effects the likelihood keeps rising as the effect goes to '
         + ((M.ridge.dir * M.flip) < 0 ? 'minus' : 'plus') + ' infinity (with the between-study variance growing with it): p-uniform* has no finite maximum-likelihood estimate for these data.');
     }
