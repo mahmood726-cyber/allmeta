@@ -229,7 +229,7 @@
     // terms is only good to about 1e-15 times their size, so a gain below that is noise.
     if (M.ridge && !(best.f > M.ridge.sup + 1e-10 + 1e-15 * noiseScale(M, best.d, best.tau2))) {
       fail((M.ksig === M.k ? 'Every study is statistically significant' : 'No study is statistically significant') + ', and for these effects the likelihood keeps rising as the effect goes to '
-        + ((M.ridge.dir * M.flip) < 0 ? 'minus' : 'plus') + ' infinity (with the between-study variance growing with it): p-uniform* has no finite maximum-likelihood estimate for these data.');
+        + ((M.ridge.dir * M.flip) < 0 ? 'minus' : 'plus') + ' infinity (with the between-study variance growing with it): p-uniform* has no finite maximum-likelihood estimate for these data. (R\'s puni_star in puniform 0.2.8 still prints a number here, for example an effect of 9740.04 with tau2 1338.5 and no confidence limits on a 12-study example, because its search stops far out along the ridge; that number is not a maximum.)');
     }
     return best;
   }
