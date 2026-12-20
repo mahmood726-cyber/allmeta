@@ -120,7 +120,10 @@ test('scale: multiplying the effects by c multiplies every tau^2 by c^2 (R\'s ab
     const pick = (r) => (r.limit !== undefined ? r.limit : r.tau2);
     // GENQM rests on Farebrother's series (1e-10); the others are exact
     assert.ok(rel(pick(b), pick(a) * c * c) < (m === 'GENQM' ? 1e-7 : 1e-10), `${m} ${w} ${c}`);
-    if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - (m.endsWith('IT') ? a.I2 : b.I2)) < 1e-5, `${m} I2`);
+    // I2 is scale free. For DLIT/SJIT the printed tau2 depends on R's absolute stopping rule, so compare the I2 of the limit instead
+    // (never a value with itself)
+    if (m.endsWith('IT')) { assert.ok(Number.isFinite(a.I2Limit) && Number.isFinite(b.I2Limit), `${m} I2 of the limit`); assert.ok(Math.abs(a.I2Limit - b.I2Limit) < 1e-6, `${m} I2 of the limit ${a.I2Limit} ${b.I2Limit}`); }
+    else if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - b.I2) < 1e-5, `${m} I2`);
   }
 });
 
