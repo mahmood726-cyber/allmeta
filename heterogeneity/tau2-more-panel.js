@@ -199,7 +199,7 @@
             if (out.tau2 == null) throw refuse("the search for tau² failed.");
           }
         } catch (e) {
-          if (e instanceof RangeError) throw refuse("Farebrother's series for " + k + " studies exceeds the panel's work limit.");
+          if (e instanceof RangeError) { var wl = refuse("Farebrother's series for " + k + " studies exceeds the panel's work limit for the automatic run."); wl.workLimit = true; throw wl; }
           throw e;
         }
         tooHigh(out, yi);
@@ -220,7 +220,7 @@
     var d = deps().ci.prep(studies), methods = opts.methods || METHODS, rows = [];
     methods.forEach(function (m) {
       try { rows.push(estimate(d.yi, d.vi, m, opts)); }
-      catch (e) { if (!e.refusal) throw e; rows.push({ method: m, refused: e.message, notes: [], weights: /^GENQ/.test(m) ? (opts.weights || "invse") : undefined }); }
+      catch (e) { if (!e.refusal) throw e; rows.push({ method: m, refused: e.message, canRetry: e.workLimit === true, notes: [], weights: /^GENQ/.test(m) ? (opts.weights || "invse") : undefined }); }
     });
     return { k: d.k, yi: d.yi, vi: d.vi, weights: opts.weights || "invse", rows: rows };
   }
@@ -298,7 +298,28 @@
       if (!studies || studies.length < 2) { clear("Run the analysis first (at least 2 valid studies)."); return; }
       var res;
       try { res = compute(studies, { weights: sel.value }); } catch (e) { clear("Could not compute: " + (e.message || e)); return; }
-      last = res;
+      last = res; render(res);
+      status.textContent = "Six more τ² estimators computed for " + res.k + " studies.";
+    }
+    function retry(res, idx, btn) {
+      var row = res.rows[idx], job = { yi: res.yi, vi: res.vi, method: row.method, weights: res.weights, maxWork: 5e9 };
+      btn.disabled = true;
+      status.textContent = "Calculating " + row.method + " with the full work limit; this may take several seconds" + (typeof Worker === "undefined" ? " and this page may not respond meanwhile" : "") + "…";
+      function done(est, err) {
+        if (last !== res) return;                                    // inputs changed meanwhile: the result no longer belongs here
+        if (err) { btn.disabled = false; status.textContent = "Could not calculate " + row.method + ": " + err; return; }
+        res.rows[idx] = est; render(res);
+        status.textContent = "Calculated " + row.method + " with the full work limit.";
+      }
+      function inline() { setTimeout(function () { var est; try { est = estimate(job.yi, job.vi, job.method, { weights: job.weights, maxWork: job.maxWork }); } catch (e) { done(null, e.message || String(e)); return; } done(est); }, 0); }
+      var w = null;
+      try { if (typeof Worker !== "undefined") w = new Worker("tau2-more-worker.js"); } catch (e) { w = null; }
+      if (!w) { inline(); return; }
+      w.onmessage = function (m) { w.terminate(); m.data.error ? done(null, m.data.error) : done(m.data.est); };
+      w.onerror = function () { w.terminate(); inline(); };
+      w.postMessage(job);
+    }
+    function render(res) {
       var wrap = el("div", null, { style: "overflow-x:auto", role: "region", tabindex: "0", "aria-label": "More tau squared estimators" });
       var table = el("table", null, { "class": "t2m-table", id: "t2m-table" });
       table.append(el("caption", "τ² by six further estimators (k = " + res.k + "). SE(τ²), I² and H² as metafor reports them; pooled estimate with 95% z interval."));
@@ -309,7 +330,11 @@
       res.rows.forEach(function (r) {
         var tr = el("tr", null, { "data-method": r.method });
         tr.append(el("th", r.method + (r.weights ? " (" + WEIGHTS[r.weights].label.replace(/ \(.*$/, "") + ")" : ""), { scope: "row" }));
-        if (r.refused) { var td = el("td", "Not computed: " + r.refused, { colspan: "9", "data-key": "refused" }); tr.append(td); tb.append(tr); return; }
+        if (r.refused) {
+          var td = el("td", "Not computed: " + r.refused + " ", { colspan: "9", "data-key": "refused" }); tr.append(td); tb.append(tr);
+          if (r.canRetry) { var rb = el("button", "Calculate anyway (may take several seconds)", { type: "button", "class": "t2m-retry" }); rb.addEventListener("click", function () { retry(res, res.rows.indexOf(r), rb); }); td.append(rb); }
+          return;
+        }
         cell(tr, f4(r.tau2), "tau2", r.tau2); cell(tr, f4(r.se), "se", r.se); cell(tr, f4(r.tau), "tau", r.tau);
         cell(tr, r.I2.toFixed(2), "I2", r.I2); cell(tr, f4(r.H2), "H2", r.H2);
         cell(tr, f4(r.pooled.est), "estimate", r.pooled.est); cell(tr, f4(r.pooled.lower) + " to " + f4(r.pooled.upper), "ci", r.pooled.lower + " " + r.pooled.upper).style.whiteSpace = "nowrap";
@@ -324,7 +349,6 @@
       var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001); the limit of both iterations is the Paule-Mandel solution, shown beside it. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match).", { "class": "hint", id: "t2m-hint" });
       out.replaceChildren(wrap, hint, det);
       csvBtn.disabled = false;
-      status.textContent = "Six more τ² estimators computed for " + res.k + " studies.";
     }
     runBtn.addEventListener("click", function () { status.textContent = "Computing…"; setTimeout(run, 0); });
     csvBtn.addEventListener("click", function () {
