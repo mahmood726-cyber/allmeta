@@ -26,6 +26,10 @@ on:
       - '.github/workflows/copas-integrity.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   copas-integrity:
     runs-on: ubuntu-24.04
