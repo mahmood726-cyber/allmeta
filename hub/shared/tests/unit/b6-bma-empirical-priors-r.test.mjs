@@ -155,9 +155,23 @@ test('R code asks for the chosen probability level, not always 95%', () => {
   const rows = [{ yi: 0.1, vi: 0.01 }, { yi: 0.2, vi: 0.02 }], p = E.turner();
   const r90 = E.rCode(rows, p, 0.9), r99 = E.rCode(rows, p, 0.99), r95 = E.rCode(rows, p);
   assert.match(r90, /mu\.p = c\(0\.05, 0\.95\)/); assert.match(r90, /tau\.p = c\(0\.05, 0\.5, 0\.95\)/);
-  assert.match(r90, /post\.interval\(mu\.level = 0\.9, tau\.level = 0\.9, method = "shortest"\)/);
+  assert.match(r90, /post\.interval\(mu\.level = 0\.9, method = "shortest"\)/);
+  assert.match(r90, /post\.interval\(tau\.level = 0\.9, method = "shortest"\)/);
+  assert.doesNotMatch(r90, /post\.interval\([^)]*mu\.level[^)]*tau\.level/);   // bayesmeta refuses both in one call
   assert.match(r99, /mu\.p = c\(0\.005, 0\.995\)/); assert.match(r99, /tau\.p = c\(0\.005, 0\.5, 0\.995\)/);
-  assert.match(r99, /post\.interval\(mu\.level = 0\.99, tau\.level = 0\.99, method = "shortest"\)/);
+  assert.match(r99, /post\.interval\(mu\.level = 0\.99, method = "shortest"\)/);
+  assert.match(r99, /post\.interval\(tau\.level = 0\.99, method = "shortest"\)/);
   assert.match(r95, /mu\.p = c\(0\.025, 0\.975\)/);
   assert.doesNotMatch(r90, /0\.025|0\.975/);
+});
+
+// ---- round 16: bayesmeta (real, 3.x, in webR) on effects -0.5,-0.1,-0.8,0.2,-0.35 with variances 0.04,0.06,0.09,0.05,0.03 ----
+// RhodesEtAlPrior: rel.tol.integrate = 1e-6 stops with "the integral is probably divergent"; 1e-5 completes (mu median -0.2915).
+// post.interval(mu.level =, tau.level =) in one call returns NA ("need to supply EITHER tau.level OR mu.level, not both").
+test('R code for a Rhodes log-t prior uses rel.tol.integrate = 1e-5 and one post.interval call per parameter', () => {
+  const rows = [-0.5, -0.1, -0.8, 0.2, -0.35].map((yi, i) => ({ yi, vi: [0.04, 0.06, 0.09, 0.05, 0.03][i] }));
+  const code = E.rCode(rows, E.rhodes(), 0.9);
+  assert.match(code, /rel\.tol\.integrate = 1e-5\)/); assert.doesNotMatch(code, /rel\.tol\.integrate = 1e-6/);
+  assert.match(code, /post\.interval\(mu\.level = 0\.9, method = "shortest"\)/);
+  assert.match(code, /post\.interval\(tau\.level = 0\.9, method = "shortest"\)/);
 });
