@@ -249,12 +249,14 @@
       if (!cols) {
         var names = f.map(function (s) { return ALIASES[s.toLowerCase().replace(/[^a-z]/g, "")]; });
         var known = names.filter(Boolean).length;
-        if (known === f.length && known >= 2 && f.every(function (s) { return isNaN(num(s)); })) {
+        if (known >= 2 && f.every(function (s) { return isNaN(num(s)); })) {
+          // read by name; a column the page has no use for (year, id, ...) is skipped, never read by position
           var seen = {};
-          for (var c = 0; c < names.length; c++) { if (seen[names[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + names[c] + "' twice." }; seen[names[c]] = 1; }
+          for (var c = 0; c < names.length; c++) { if (!names[c]) continue; if (seen[names[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + names[c] + "' twice." }; seen[names[c]] = 1; }
           if (!seen.yi || !(seen.sei || seen.vi)) return { rows: [], rejected: [], error: "The heading line needs yi and one of sei or vi." };
           cols = names; sawHeader = true; continue;
         }
+        if (f.every(function (s) { return isNaN(num(s)); })) return { rows: [], rejected: [], error: "The heading line is not recognised (needs yi and sei or vi by name, for example study,yi,sei,n,weight). Columns are not read by position when there is a heading." };
         cols = ["label", "yi", "sei", "ni", "weight"];
       }
       // a comma line whose fields do not fit, where reading the commas as decimal commas would: refuse it
@@ -270,6 +272,7 @@
       var r = { label: "", yi: NaN, sei: NaN, vi: NaN, ni: null, weight: null }, bad = null;
       for (var j = 0; j < cols.length; j++) {
         var v = j < f.length ? f[j] : "";
+        if (!cols[j]) continue;
         if (cols[j] === "label") { r.label = v; continue; }
         if (v === "" || /^na$/i.test(v)) { if (cols[j] === "yi" || (cols[j] === "sei" && !sawHeader)) bad = "missing " + cols[j]; continue; }
         var x = num(v);
