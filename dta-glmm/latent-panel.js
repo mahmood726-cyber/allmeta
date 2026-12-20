@@ -14,9 +14,11 @@
       var parts = line.split(/[,;\t]/).map(function (s) { return s.trim(); });
       if (parts.length !== 5) throw new Error("line " + (i + 1) + ": expected label, y11, y10, y01, y00 (5 fields), found " + parts.length);
       if (parts.slice(1).some(function (x) { return x === ""; })) { throw new Error("line " + (i + 1) + ": an empty count; enter 0 if no subjects fall in that cell"); }
-      var v = parts.slice(1).map(Number);
-      if (n === 0 && v.some(function (x) { return !isFinite(x); })) return;      // header row
+      var v = parts.slice(1).map(Number), bad = v.map(function (x) { return !isFinite(x); });
+      if (n === 0 && bad.every(Boolean)) return;                                     // header row: no count field is a number
+      if (bad.some(Boolean)) throw new Error("line " + (i + 1) + ": \"" + parts[1 + bad.indexOf(true)] + "\" is not a number");
       if (v.some(function (x) { return !(x >= 0) || Math.floor(x) !== x; })) throw new Error("line " + (i + 1) + ": counts must be whole numbers of 0 or more");
+      if (v[0] + v[1] + v[2] + v[3] === 0) throw new Error("line " + (i + 1) + ": all four counts are 0; a study with no subjects carries no information");
       labels.push(parts[0]); d.y11.push(v[0]); d.y10.push(v[1]); d.y01.push(v[2]); d.y00.push(v[3]); n++;
     });
     return { d: d, labels: labels };
@@ -44,6 +46,7 @@
         window.__almDtaLatent = fit;
       } catch (e) { window.__almDtaLatent = null; out.textContent = e.message; }
     });
+    ["#lc-sel", "#lc-margin", "#lc-mode"].forEach(function (q) { sec.querySelector(q).addEventListener("change", function () { if (out.innerHTML || out.textContent) { window.__almDtaLatent = null; out.textContent = "Settings changed. Fit again."; } }); });
     ta.addEventListener("input", function () { if (out.innerHTML || out.textContent) { window.__almDtaLatent = null; out.textContent = "Inputs changed. Fit again."; } });
   }
   if (document.readyState !== "loading") build(); else document.addEventListener("DOMContentLoaded", build);

@@ -92,5 +92,7 @@ test("inputs that cannot be fitted are refused", () => {
   assert.throws(() => L.fit(d, "gamma", 1), /margin must be/);
   assert.throws(() => L.fit(d, "norm", 6), /select.random/);
   assert.throws(() => L.fit({ y11: [1, 2], y10: [1, 1], y01: [1, 1], y00: [1, 1] }, "norm", 1), /At least 3 studies/);
+  assert.throws(() => L.fit({ y11: [0, 0, 0], y10: [0, 0, 0], y01: [0, 0, 0], y00: [0, 0, 0] }, "norm", 1), /no subjects/);
+  assert.throws(() => L.fit({ y11: [3, 2, 0, 4], y10: [1, 1, 0, 2], y01: [1, 1, 0, 2], y00: [5, 6, 0, 7] }, "norm", 1), /Study 3 has no subjects/);
   assert.throws(() => L.fit({ y11: [1, 2, -3], y10: [1, 1, 1], y01: [1, 1, 1], y00: [1, 1, 1] }, "norm", 1), /whole number/);
 });

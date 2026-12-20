@@ -22,6 +22,7 @@
     var n = d.y11.length;
     if (n < 3) throw new Error('At least 3 studies are needed.');
     for (var i = 0; i < n; i++) ['y11', 'y10', 'y01', 'y00'].forEach(function (c) { var v = d[c][i]; if (!(v >= 0) || Math.floor(v) !== v) throw new Error('Study ' + (i + 1) + ': ' + c + ' must be a whole number of 0 or more.'); });
+    for (var q = 0; q < n; q++) if (d.y11[q] + d.y10[q] + d.y01[q] + d.y00[q] === 0) throw new Error('Study ' + (q + 1) + ' has no subjects (all four counts are 0).');
     return n;
   }
   // negative log-likelihood (R: imperfect.REMADA.loglik.norm / .beta); param on the R scale:
