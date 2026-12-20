@@ -153,8 +153,9 @@
     var yi = [], vi = [];
     rows.forEach(function (r, i) {
       var where = "Row " + (i + 1) + (r.label ? " (" + r.label + ")" : ""), s1, s2, need = function (g, est, lb, lev) { if (!has(est) || !has(lb) || !has(lev)) refuse(where + ": group " + g + " needs the median, the lower limit of its confidence interval and the level of that interval."); if (!(lev > 0 && lev < 1)) refuse(where + ": the level of the confidence interval of group " + g + " must be between 0 and 1 (0.95, not 95)."); };
-      if (estimand !== "median_g2") { need(1, r.med, r.medCiLb, r.medCiLevel); s1 = seFromCi(r.med, r.medCiLb, r.medCiUb, r.medCiLevel); }
-      if (estimand !== "median_g1") { need(2, r.med2, r.medCiLb2, r.medCiLevel2); s2 = seFromCi(r.med2, r.medCiLb2, r.medCiUb2, r.medCiLevel2); }
+      var order = function (g, est, lb, ub) { if (has(ub) && !(lb <= ub)) refuse(where + ": group " + g + " has its lower limit (" + lb + ") above its upper limit (" + ub + "): the interval is reversed."); if (!(lb <= est) || (has(ub) && !(est <= ub))) refuse(where + ": the median of group " + g + " (" + est + ") is outside its confidence interval (" + lb + (has(ub) ? " to " + ub : " and up") + ")."); };
+      if (estimand !== "median_g2") { need(1, r.med, r.medCiLb, r.medCiLevel); order(1, r.med, r.medCiLb, r.medCiUb); s1 = seFromCi(r.med, r.medCiLb, r.medCiUb, r.medCiLevel); }
+      if (estimand !== "median_g1") { need(2, r.med2, r.medCiLb2, r.medCiLevel2); order(2, r.med2, r.medCiLb2, r.medCiUb2); s2 = seFromCi(r.med2, r.medCiLb2, r.medCiUb2, r.medCiLevel2); }
       var y, v;
       if (estimand === "median_g1") { y = r.med; v = s1 * s1; } else if (estimand === "median_g2") { y = r.med2; v = s2 * s2; }
       else if (estimand === "difference_median") { y = r.med - r.med2; v = s1 * s1 + s2 * s2; }
