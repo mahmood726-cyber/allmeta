@@ -42,7 +42,8 @@ R gave no error in the 4,092 fits. The unit test is `hub/shared/tests/unit/user-
 
 1. **Effects on a small scale.** With the effects of the BCG trials multiplied by 1e-4, metafor's ML, REML and PM estimates of τ²
    are 4e-6, 2e-7 and 7e-7 (relative) away from the rescaled estimates of the original data, even with the tight control
-   settings, because its iterations stop on an absolute step. SE, interval and p-value move with it (p by up to 3e-5 relative).
+   settings, because its iterations stop on an absolute step (the unit test allows 5e-6 for τ² there). SE, interval and p-value move with it
+   (p by up to 3e-5 relative; the unit test allows 1e-4). Everywhere else the differences are the ones in the table above.
    The page gives the same answer on every scale (checked to 1e-11).
 2. **One study with nearly all the weight** (weights 1e6 and 1). The generalised Q estimate from metafor's matrix formula is
    6e-11 away from the exact value (rational arithmetic, in the unit test); the page is within 1e-13 of it.
@@ -63,3 +64,11 @@ R gave no error in the 4,092 fits. The unit test is `hub/shared/tests/unit/user-
   weight; the panel says that this is a different, simpler analysis.
 - Moderators with user weights (`rma(..., mods = , weights = )`).
 - GENQM (median-unbiased generalised Q).
+
+## IVhet variance (checked against the source)
+
+The page's variance for any weights a_i is sum(a_i² (v_i + τ²)) / (sum a_i)². For IVhet (a_i = 1/v_i, DerSimonian-Laird τ²) this is
+the variance Doi et al. (Contemp Clin Trials 2015) publish for the IVhet estimator: the weights stay the fixed-effect weights and
+the heterogeneity enters the variance of the weighted mean through v_i + τ², so it is *not* sum(a_i² v_i) / (sum a_i)² (which the page
+shows as the "naive" SE). It is also what metafor's `rma(yi, vi, weights = 1/vi, method = "DL")` reports, and the reference
+comparison above agrees to 8e-14. Nothing was changed for the Codex remark.

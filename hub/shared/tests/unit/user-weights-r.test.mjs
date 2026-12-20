@@ -39,7 +39,7 @@ test("every fit agrees with metafor rma(weights = )", () => {
     const s = sets[f.set], h = ref.hs[f.h], id = `${f.set} ${f.scheme} ${f.method} ${f.test} ${f.level}`;
     const r = fitSet(s, { scheme: f.scheme, method: f.method, test: f.test, level: f.level });
     const sc = Math.max(...s.yi.map(Math.abs));
-    const tol = f.set === TINY && ITER.includes(f.method) ? 5e-5 : ITER.includes(f.method) ? 5e-9 : 2e-10;
+    const tol = f.set === TINY && ITER.includes(f.method) ? 5e-6 : ITER.includes(f.method) ? 5e-9 : 2e-10;
     close(r.mu, f.v[0], 1e-12, sc, id + " estimate");
     close(r.se, f.v[1], tol, 0, id + " se");
     close(r.stat, f.v[2], tol, 0, id + " statistic");

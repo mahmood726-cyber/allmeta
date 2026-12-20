@@ -78,8 +78,8 @@
         a[i] = custom[i];
       }
     } else fail("Unknown weighting: " + scheme);
-    var s = 0; for (i = 0; i < k; i++) s += a[i];
-    if (!(s > 0) || !isFinite(s)) fail("The weights must add up to a positive, finite number.");
+    var mx = 0; for (i = 0; i < k; i++) if (a[i] > mx) mx = a[i];
+    if (!(mx > 0) || !isFinite(mx)) fail("The weights must add up to a positive, finite number.");
     return a;
   }
 
@@ -113,7 +113,14 @@
     if (METHODS.indexOf(method) < 0) fail("Unknown tau² estimator: " + method);
     if (TESTS.indexOf(test) < 0) fail("Unknown test: " + test);
     if (!(level > 0 && level < 1)) fail("The confidence level must be between 0 and 1.");
-    var a = buildWeights(scheme, vi, opts.ni, opts.weights);
+    var aRaw = buildWeights(scheme, vi, opts.ni, opts.weights);
+    // the estimate and its variance do not change when every weight is multiplied by the same number: divide by the
+    // largest weight first, so weights near 1e-200 or 1e200 do not underflow or overflow when squared
+    var aMax = 0; for (i = 0; i < k; i++) if (aRaw[i] > aMax) aMax = aRaw[i];
+    // (by a power of two, so the division is exact and the results for ordinary weights do not change at all)
+    var scale2 = Math.pow(2, Math.floor(Math.log(aMax) / Math.LN2));
+    if (!isFinite(scale2) || scale2 === 0) scale2 = aMax;
+    var a = aRaw.map(function (x) { return x / scale2; });
     var fixed = finite(opts.tau2) && opts.tau2 >= 0 && method !== "FE";
     if (k < 2 && method !== "FE" && !fixed) fail("Need at least 2 studies to estimate tau².");
     if ((test !== "z") && k < 2) fail("The t-based intervals need at least 2 studies.");
@@ -176,7 +183,7 @@
     var studies = [];
     for (i = 0; i < k; i++) {
       studies.push({
-        yi: yi[i], vi: vi[i], a: a[i],
+        yi: yi[i], vi: vi[i], a: aRaw[i],
         weight: 100 * a[i] / sa,
         weightIV: 100 * (1 / (vi[i] + tau2)) / sw,
         weightFE: 100 * (1 / vi[i]) / sw0
@@ -249,7 +256,7 @@
       if (!cols) {
         var names = f.map(function (s) { return ALIASES[s.toLowerCase().replace(/[^a-z]/g, "")]; });
         var known = names.filter(Boolean).length;
-        if (known >= 2 && f.every(function (s) { return isNaN(num(s)); })) {
+        if (known >= 2) {   // two or more known names make it a heading, whatever the other columns are called ("2020" included)
           // read by name; a column the page has no use for (year, id, ...) is skipped, never read by position
           var seen = {};
           for (var c = 0; c < names.length; c++) { if (!names[c]) continue; if (seen[names[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + names[c] + "' twice." }; seen[names[c]] = 1; }
@@ -321,6 +328,7 @@
     if (scheme === "iv" && method === "DL" && test === "z") L.push("# inverse variance heterogeneity (IVhet) model: inverse-variance weights, DerSimonian-Laird tau2");
     L.push("res <- rma(" + args + ")");
     L.push("res");
+    if (rows.length >= 2) L.push("robust(res, cluster = study, adjust = TRUE)   # sandwich row of the page (one cluster per study, t with k - 1 df)");
     L.push("predict(res)");
     L.push("weights(res)");
     return L.join("\n");
@@ -337,6 +345,7 @@
     L.push(["row", "estimate", "se", "ci_lower", "ci_upper", "statistic", "p", "tau2", "I2", "Q", "Q_p", "pi_lower", "pi_upper"].join(","));
     L.push(["chosen weights (" + res.scheme + ")", res.mu, res.se, res.ciLo, res.ciHi, res.stat, res.p, res.tau2, res.I2, res.Q, res.Qp, res.piLo, res.piHi].map(csvCell).join(","));
     L.push(["inverse variance with tau2", res.iv.mu, res.iv.se, res.iv.ciLo, res.iv.ciHi, res.iv.stat, res.iv.p, res.tau2, "", "", "", "", ""].map(csvCell).join(","));
+    if (res.robust) L.push(["sandwich (robust)", res.mu, res.robust.se, res.robust.ciLo, res.robust.ciHi, res.robust.stat, res.robust.p, "", "", "", "", "", ""].map(csvCell).join(","));
     L.push(["common effect", res.fe.mu, res.fe.se, res.fe.ciLo, res.fe.ciHi, "", "", 0, "", "", "", "", ""].map(csvCell).join(","));
     L.push("");
     L.push(["study", "yi", "vi", "weight", "weight_percent", "inverse_variance_tau2_percent", "common_effect_percent"].join(","));
