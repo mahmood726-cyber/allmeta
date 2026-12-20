@@ -164,6 +164,11 @@
       if (!finite(den(i)) || !(den(i) > 0)) fail('Row ' + (i + 1) + ': the correlation cannot be worked out (with a negative autocorrelation the time difference must be a whole number).');
     });
     var clusters = groupRows(rows, function (r) { return spec.subgroup ? S(r.cluster) + '.' + S(r.subgroup) : S(r.cluster); });
+    if (spec.subgroup) {   // R pastes study and subgroup with "." (vcalc: paste(cluster, subgroup, sep = ".")): two different pairs can give one label
+      var pairs = new Map();
+      rows.forEach(function (r) { var key = S(r.cluster) + '.' + S(r.subgroup), pk = S(r.cluster) + '\u0001' + S(r.subgroup); if (!pairs.has(key)) pairs.set(key, new Map()); if (!pairs.get(key).has(pk)) pairs.get(key).set(pk, S(r.cluster) + ' / ' + S(r.subgroup)); });
+      pairs.forEach(function (m, key) { if (m.size > 1) notes.push('Study / subgroup pairs ' + Array.from(m.values()).map(function (x) { return '"' + x + '"'; }).join(' and ') + ' have the same label "' + key + '" once joined with a full stop, so they are treated as one cluster, exactly as metafor\u2019s vcalc does. Rename a study or subgroup if they are different clusters.'); });
+    }
     var R = [], V = [], i, j;
     for (i = 0; i < k; i++) { R.push(new Array(k).fill(0)); V.push(new Array(k).fill(0)); }
     var warnings = [];
@@ -189,7 +194,7 @@
     var bad = clusters.filter(function (c) { return c.status !== 'positive definite' && !c.repaired; });
     if (bad.length) notes.push((bad.length === 1 ? 'Cluster ' + bad[0].label + ' has' : bad.length + ' clusters (' + bad.slice(0, 5).map(function (c) { return c.label; }).join(', ') + (bad.length > 5 ? ', …' : '') + ') have') +
       ' a correlation matrix that is ' + (bad.some(function (c) { return c.status === 'indefinite'; }) ? 'not a valid correlation matrix (a negative eigenvalue)' : 'singular (two estimates, or a combination of them, are treated as perfectly correlated)') +
-      '. A model cannot be fitted with it as it stands: change the assumed correlations, or tick the repair option.');
+      (opts.nearpd ? '. The repair option is ticked, but R\u2019s own check (as metafor does) counts the matrix as positive definite, so it is not repaired, and a model cannot be fitted with it as it stands: lower the assumed correlation a little.' : '. A model cannot be fitted with it as it stands: change the assumed correlations, or tick the repair option.'));
     var rep = clusters.filter(function (c) { return c.repaired; });
     if (rep.length) notes.push((rep.length === 1 ? 'The correlation matrix of cluster ' + rep[0].label + ' was' : 'The correlation matrices of ' + rep.length + ' clusters were') + ' replaced by the nearest valid correlation matrix (Matrix::nearPD, as vcalc(nearpd = TRUE) does). The assumed correlations are therefore not exactly the ones entered.');
     return { call: 'vcalc', k: k, spec: spec, clusters: clusters, R: R, V: V, phi: spec.time1 ? phi : null, rhoWithin: spec.obs ? opts.rhoWithin : null, rhoBetween: spec.type ? opts.rhoBetween : null,
