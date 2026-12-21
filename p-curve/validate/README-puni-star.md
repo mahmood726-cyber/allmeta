@@ -38,6 +38,10 @@ limits within 5e-4, except for the same near-flat case: shipped `puni_star` retu
 for tau2 in this case. These exceptions concern estimate locations; the likelihood, test-statistic and
 profile-limit checks above still include this case.
 
+The stationarity check uses scaled scores: the absolute effect derivative times `u = sqrt(max(vi))`, and
+the absolute tau2 derivative times `u^2` for interior fits (only its positive part at `tau2 = 0`).
+The `5e-6` bound applies to these scaled scores, not the raw derivatives returned in `score`.
+
 ## Where `puni_star` 0.2.8 is weak, and what the page does
 
 - **Fixed search ranges.** `puni_star` looks for the effect in (-2, 2), for tau in (0, 2), and for the limits within 3 of
@@ -51,9 +55,12 @@ profile-limit checks above still include this case.
   proportion, where it tends to `k log(k / sum(yi - ycv)) - k`. If the maximum is less than half the chi-square
   critical value above that, the confidence set has no lower limit for the effect and no upper limit for tau2; the
   page says so. `puni_star` prints a finite upper limit for tau2 in 5 such analyses (an artefact of its (-2, 2) range).
-- **No maximum.** When the likelihood keeps rising along that ridge there is no estimate. `puni_star` returns where
-  its optimiser stops (effect -8,393, tau2 2,826, convergence code 0, no warning, in the test set `no.maximum`); the
-  page refuses with the reason.
+- **Unresolved ridge.** If the search does not find a log-likelihood more than `1e-10` above the limiting ridge,
+  the page refuses with numerical uncertainty and disables export. This numerical acceptance threshold does not
+  prove that a finite maximum is absent: a finite maximum may still exist. For example, effects
+  `[0.391993, 0.391993]` with variances `[0.04, 0.04]` have a finite boundary point above the ridge but within this
+  tolerance. `puni_star` returns where its optimiser stops (effect -8,393, tau2 2,826, convergence code 0, no warning,
+  in the test set `no.maximum`); the page does not report that unresolved estimate.
 - **Tolerance.** `optimize()` and `uniroot()` run at R's default tolerance (about 1e-4), and intervals are always 95%.
   The page offers any level.
 

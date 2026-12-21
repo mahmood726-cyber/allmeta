@@ -232,8 +232,9 @@
     }
     best.optima = found.length;
     if (M.ridge && !(best.f > M.ridge.sup + 1e-10)) {
-      fail((M.ksig === M.k ? 'Every study is statistically significant' : 'No study is statistically significant') + ', and for these effects the likelihood keeps rising as the effect goes to '
-        + ((M.ridge.dir * M.flip) < 0 ? 'minus' : 'plus') + ' infinity (with the between-study variance growing with it): p-uniform* has no finite maximum-likelihood estimate for these data.');
+      // This tolerance is a numerical acceptance gate, not proof that a finite maximum does not exist.
+      fail('Numerical uncertainty: the search did not establish a finite maximum above the limiting ridge within the numerical tolerance. '
+        + 'A finite maximum may still exist; no estimate is reported.');
     }
     return best;
   }
