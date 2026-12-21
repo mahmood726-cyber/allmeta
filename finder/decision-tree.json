@@ -8,6 +8,9 @@
     "start": {
       "question": "What's the shape of your evidence?",
       "options": [
+        { "label": "I have a spreadsheet and do not know which page to use", "recommend": [
+            { "app": "analyse-my-data", "why": "Paste or drop the file: it recognises the kind of data, checks it, recommends and runs the analysis, explains the result, and writes the methods paragraph and R script." }
+        ] },
         { "label": "Pairwise comparisons (one treatment vs control across studies)", "next": "pairwise-outcome" },
         { "label": "Network of ≥3 treatments (mixed direct + indirect)",            "next": "network-outcome" },
         { "label": "Diagnostic test accuracy (sensitivity / specificity per study)", "recommend": [
