@@ -139,6 +139,8 @@ Reading: of the 277 survivors, most are boundary shifts on continuous quantities
 ## 3. B12 conformance (53 checks, 10 instruments)
 Reference = frozen tables in b12-conformance.cjs (items, response options, anchor rules). Internet was reachable only through search snippets, so primary guidance tables were not re-read; the RoB 2 and QUADAS-2 rule checks use only anchor cases whose outcome is certain (best case Low; unambiguous worst case High), not the full decision trees. Full mapping tables were not reproduced. Not run: robvis and PRISMA2020 as R packages (not available); the traffic-light and flow-diagram pages were compared with their conventions (symbols, colours, boxes).
 
+Review correction (21 Dec 2026): the archived results below used weak checks for QUADAS applicability (prose search), PRISMA 2020 identifiers (counts only), and traffic-light colours (hexadecimal prefixes). Their passing rows did not establish those properties. The runner now checks usable applicability selectors separately in D1-D3, the exact 42 PRISMA identifiers, and computed SVG fills against the frozen local palette. Browser regressions in `hub/shared/tests/unit/b12-conformance.test.mjs` reject missing selectors, incorrect item/sub-item identifiers, incorrect palette values and CSS colour overrides. The archived JSON and combined-fix results below are retained as historical runs; the combined tree of 11 fix PRs was not rerun for this correction. The CI-limit supplement adds test coverage; it does not change production estimators.
+
 | Instrument | Checks | Departures on main | Departures with the 11 open fix PRs |
 |---|---|---|---|
 | RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |

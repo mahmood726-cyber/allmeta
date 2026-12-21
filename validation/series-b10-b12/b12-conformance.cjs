@@ -6,6 +6,7 @@ const REF = {
   rob2Ids: ['1.1','1.2','1.3','2.1','2.2','2.3','2.4','2.5','2.6','2.7','3.1','3.2','3.3','3.4','4.1','4.2','4.3','4.4','4.5','5.1','5.2','5.3'],
   rob2Resp: ['Y','PY','PN','N','NI'],
   quadasIds: ['1.1','1.2','1.3','2.1','2.2','3.1','3.2','4.1','4.2','4.3','4.4'],
+  quadasApplicability: ['D1', 'D2', 'D3'],
   robinsIDomains: ['confound', 'selection', 'classification', 'deviation', 'missing', 'measurement', 'report'],
   robinsILevels: ['Low', 'Moderate', 'Serious', 'Critical'],
   robinsEDomains: ['confound', 'exposure', 'selection', 'post-exposure', 'missing', 'outcome', 'report'],
@@ -13,8 +14,11 @@ const REF = {
   cerqualComponents: ['methodological limitations', 'coherence', 'adequacy', 'relevance'],
   cerqualConcern: ['No or very minor concerns', 'Minor concerns', 'Moderate concerns', 'Serious concerns'],
   cerqualConfidence: ['High', 'Moderate', 'Low', 'Very low'],
-  prisma2020Items: 27, prismaNmaItems: 32,
+  prisma2020Ids: ['1','2','3','4','5','6','7','8','9','10a','10b','11','12','13a','13b','13c','13d','13e','13f','14','15','16a','16b','17','18','19','20a','20b','20c','20d','21','22','23a','23b','23c','23d','24a','24b','24c','25','26','27'],
+  prismaNmaItems: 32,
   robvis: { low: '+', some: '-', high: 'x' },
+  // Frozen local palette contract: rob-traffic-light/tests/test_rob_traffic_light.py.
+  robvisColours: { low: '#14a550', some: '#f8c100', high: '#e03b3b' },
   flowBoxes: ['Identification', 'Records removed before screening', 'Records screened', 'Records excluded', 'Reports sought for retrieval', 'Reports not retrieved', 'Reports assessed for eligibility', 'Reports excluded', 'Studies included in review', 'Reports of included studies'],
   thomasHarden: ['coding', 'descriptive themes', 'analytical themes'],
 };
@@ -59,7 +63,16 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
     const r = await pg.evaluate(a => window.__almQuadas(a), { [d]: base });
     add('QUADAS-2', `rule: a No answer in ${d} suggests High (guidance: risk of bias can be judged high)`, 'high', r[d], r[d] === 'high');
   }
-  const appl = (t.match(/applicab/gi) || []).length > 0; add('QUADAS-2', 'applicability concerns offered for domains 1-3', 'present', appl ? 'present' : 'absent', appl);
+  const appl = await pg.evaluate(() => [...document.querySelectorAll('select[data-judge="app"]')].map(s => ({
+    domain: s.dataset.domain,
+    usable: !s.matches(':disabled') && s.getClientRects().length > 0 && getComputedStyle(s).visibility === 'visible',
+    options: [...s.options].filter(o => !o.disabled && o.value).map(o => o.value),
+  })));
+  add('QUADAS-2', 'applicability concerns offered for domains 1-3', 'D1 D2 D3: usable Low / High / Unclear selectors', appl,
+    appl.length === REF.quadasApplicability.length && REF.quadasApplicability.every(d => {
+      const controls = appl.filter(s => s.domain === d);
+      return controls.length === 1 && controls[0].usable && ['low', 'high', 'unclear'].every(v => controls[0].options.includes(v));
+    }));
   await pg.close();
   // ---- ROBINS-I and ROBINS-E
   for (const [name, p, dom, lev] of [['ROBINS-I', 'robins-i', REF.robinsIDomains, REF.robinsILevels], ['ROBINS-E', 'robins-e', REF.robinsEDomains, REF.robinsELevels]]) {
@@ -81,10 +94,10 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   const cite = /2018/.test(t); add('GRADE-CERQual', 'cites the 2018 papers', 'yes', cite ? 'yes' : 'no', cite);
   await pg.close();
   // ---- PRISMA 2020 checklist, PRISMA-NMA
-  pg = await open('prisma-checklist'); t = await text(pg);
-  const pid = [...new Set([...t.matchAll(/PRISMA (\d{1,2}[a-f]?)\b/g)].map(m => m[1]))];
-  const n20 = new Set(pid.map(x => parseInt(x))).size;
-  add('PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)', '27 items / 42 entries', n20 + ' items / ' + pid.length + ' entries', n20 === 27 && pid.length === 42);
+  pg = await open('prisma-checklist');
+  const pid = await pg.evaluate(() => [...document.querySelectorAll('select[data-field="status"]')].map(s => s.dataset.num));
+  add('PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)', REF.prisma2020Ids.join(' '), pid.join(' '),
+    pid.length === REF.prisma2020Ids.length && new Set(pid).size === pid.length && REF.prisma2020Ids.every(id => pid.includes(id)));
   await pg.close();
   pg = await open('prisma-nma'); t = await text(pg);
   const m = t.match(/(\d+)\s*\/\s*(\d+)\s+items filled/); const tot = m ? +m[2] : null;
@@ -98,8 +111,13 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   const got = sym ? { low: dec(sym[1]), some: dec(sym[2]), high: dec(sym[3]) } : null;
   const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : (s === '\u2212' || s === '\u2013') ? '-' : s;
   for (const k of ['low', 'some', 'high']) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], got ? got[k] : 'not found', got && norm(got[k]) === REF.robvis[k]);
-  const colours = html.match(/"low":\s*"(#[0-9a-f]{6})",\s*"some":\s*"(#[0-9a-f]{6})",\s*"high":\s*"(#[0-9a-f]{6})"/i);
-  add('Traffic light (robvis)', 'colours green / yellow / red', 'green, yellow, red', colours ? colours.slice(1).join(' ') : 'not found', !!colours && /^#(0|1)[0-9a-f]..?[0-9a-f]*/i.test(colours[1]) && colours[2].toLowerCase().startsWith('#f') && colours[3].toLowerCase().startsWith('#e'));
+  // Constructed probe row, in rating order, independent of the page's example data.
+  await pg.locator('#f-domains').fill('Low, Some concerns, High');
+  await pg.locator('#f-data').fill('Palette probe, low, some, high');
+  await pg.locator('#f-view').selectOption('tl');
+  const colours = await pg.evaluate(() => [...document.querySelectorAll('#svg-host circle')].map(c => getComputedStyle(c).fill));
+  const palette = Object.values(REF.robvisColours).map(hex => 'rgb(' + hex.slice(1).match(/../g).map(v => parseInt(v, 16)).join(', ') + ')');
+  add('Traffic light (robvis)', 'colours green / yellow / red', palette.join(' / '), colours.join(' / '), colours.length === palette.length && palette.every((colour, i) => colours[i] === colour));
   await pg.close();
   // ---- flow diagram boxes (PRISMA2020 template)
   pg = await open('prisma-flow'); t = await text(pg); const ft = t.toLowerCase();
