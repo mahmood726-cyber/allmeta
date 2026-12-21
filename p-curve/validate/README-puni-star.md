@@ -57,7 +57,15 @@ profile-limit checks above still include this case.
 - **Tolerance.** `optimize()` and `uniroot()` run at R's default tolerance (about 1e-4), and intervals are always 95%.
   The page offers any level.
 
-Not on the page: the estimators `method = "P"` and `"LNP"`, and the hybrid method for replications (`hybrid()`).
+For extreme truncation, the engine cancels the density and tail quadratics algebraically before evaluating the
+log-likelihood. The near-threshold regression (`hub/shared/tests/unit/p-curve-tail-likelihood.test.mjs`) checks
+both truncation directions and mirrored effects against an independent R Mills expansion. For effects
+`[0.3921, 0.3921]` and variances `[0.04, 0.04]`, the fit is approximately effect -372.731359, tau2 = 0,
+log-likelihood 16.281571220434; the former spurious point near effect -37685.39067, tau2 = 4 has a lower
+log-likelihood, approximately 16.281570935902.
+
+Not in this panel: the p-uniform* estimators `method = "P"` and `"LNP"`. The hybrid method for replications
+(`hybrid()`) is available in the separate [hybrid panel](README-hybrid.md).
 
 ## Re-running
 

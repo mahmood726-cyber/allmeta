@@ -132,7 +132,13 @@
       if (!M.trunc[i]) { G = 0; G1 = 0; G2 = 0; }
       else if (M.sig[i]) { const lam = hazardUpper(u); G = logUpper(u); G1 = -lam; G2 = -lam * (lam - u); }
       else { const mu = hazardUpper(-u); G = logUpper(-u); G1 = mu; G2 = -mu * (u + mu); }
-      f += -LOG_SQRT_2PI - 0.5 * Math.log(v) - 0.5 * r * r / v - G;
+      const tail = M.sig[i] ? u : -u;
+      if (M.trunc[i] && tail >= 25) {
+        // Cancel the normal-density and tail quadratics algebraically, before rounding.
+        // r^2 - (ycv-d)^2 = (yi-ycv) * (2*(ycv-d) + yi-ycv).
+        const gap = M.yi[i] - M.ycv[i];
+        f += -gap * (M.ycv[i] - d + 0.5 * gap) / v + Math.log(hazardUpper(tail)) - 0.5 * Math.log(v);
+      } else f += -LOG_SQRT_2PI - 0.5 * Math.log(v) - 0.5 * r * r / v - G;
       if (order > 0) {
         const ud = -1 / s, uv = -u / (2 * v);
         g0 += r / v - G1 * ud; g1 += 0.5 * (r * r / v - 1) / v - G1 * uv;
