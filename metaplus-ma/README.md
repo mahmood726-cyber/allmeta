@@ -11,9 +11,13 @@ a dimensionless numerical-zero cutoff of 1e-8, independent of absolute log-likel
 - Engine: `shared/metaplus.js` (`AlmMetaplus`). The t likelihood is evaluated through its scale mixture of
   normals (adaptive Gauss-Kronrod over log w). The search screens several starts and polishes selected
   candidates with NM + BFGS, retaining the best fit found; this is not a guarantee of a global maximum.
+  Fitting, constrained profiles, and bootstrap refits normalize outcomes and standard errors by their
+  largest absolute value before optimization. Coefficients, variances, confidence regions, and
+  log-likelihoods (including the density Jacobian) are returned in the input measurement units.
   Normal fits optimize all three starts and independently compare the exact zero-variance WLS fit,
   including constrained profile and null fits. Mixture fits, profiles, and bootstrap fits include narrow-component
-  starts at each observation and polish every retained start. Profiles generate starts under the coefficient
+  starts at each observation and polish every retained start. Mixture bootstrap fits use the same full
+  search as observed fits. Profiles generate starts under the coefficient
   constraint. Mixture fits also compare the exact normal submodel and use coincident components on numerical ties.
   Mixture confidence sets retain separate profile regions around accepted modes found by the multistart fit,
   including equally supported modes. The table and forest plot show disconnected regions separately.
@@ -30,6 +34,9 @@ a dimensionless numerical-zero cutoff of 1e-8, independent of absolute log-likel
   variance is `tau2 * df / (df - 2)` only when `df > 2`; it is not finite for `df <= 2`, and the
   population mean does not exist for `df <= 1`. The coefficient is labelled **location** throughout
   the t results and exports. At the normal boundary (`vinv = 0`), variance is `tau2`.
+  Known numerical limitation: for small positive `vinv` near the normal boundary, the t integral can
+  underestimate the density or return a nonfinite log-density. The exact `vinv = 0` boundary is evaluated
+  analytically; accuracy for small positive `vinv` is not established by the saved-reference checks.
 - JSON includes `moderatorNames` and a `moderators` array per study in that same column order, so the
   entered regression can be reconstructed. Both arrays are empty for intercept-only fits.
 - The R export prints profile intervals at the completed analysis's selected confidence level via

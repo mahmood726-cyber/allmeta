@@ -402,7 +402,36 @@
     return st;
   }
 
+  // Keep numerical floors, finite differences and search steps dimensionless.
+  // All public data, parameters, modes and likelihoods remain in the input units.
+  function outcomeScale(d) {
+    return d.y.reduce(function (s, y, i) { return Math.max(s, Math.abs(y), d.se[i]); }, 0) || 1;
+  }
+  function scalePar(par, random, p, scale) {
+    return par.map(function (v, j) {
+      return j < p ? v * scale : (j === p || (random === "mixture" && j === p + 1)) ? v * scale * scale : v;
+    });
+  }
+  function scaleFit(r, random, p, n, scale) {
+    return { par: scalePar(r.par, random, p, scale), ll: r.ll - n * Math.log(scale),
+      modes: r.modes && r.modes.map(function (m) { return scaleFit(m, random, p, n, scale); }) };
+  }
+  function scaleModel(model, scale) {
+    var d = model.d, r = scaleFit(model, model.random, d.p, d.n, scale);
+    return Object.assign({}, model, r, {
+      d: Object.assign({}, d, { y: d.y.map(function (v) { return v * scale; }), se: d.se.map(function (v) { return v * scale; }) }),
+      coef: r.par.slice(0, d.p), tau2: r.par[d.p], tau2out: model.random === "mixture" ? r.par[d.p + 1] : undefined,
+      AIC: -2 * r.ll + 2 * model.npar, BIC: -2 * r.ll + Math.log(d.n) * model.npar
+    });
+  }
   function fit(y, se, opts) {
+    var d = design(y, se, opts && opts.X), scale = outcomeScale(d);
+    var m = fitScaled(y.map(function (v) { return v / scale; }), se.map(function (v) { return v / scale; }), opts);
+    var result = scaleModel(m, scale);
+    result.d = d; // Retain the supplied observations exactly, without round-trip rounding.
+    return result;
+  }
+  function fitScaled(y, se, opts) {
     opts = opts || {};
     var random = opts.random || "normal", d = design(y, se, opts.X);
     if (["normal", "t-dist", "mixture"].indexOf(random) < 0) throw new Error("Unknown random effect type");
@@ -422,7 +451,10 @@
         if (llN >= best.ll - 1e-10) best = { par: asNorm, ll: Math.max(llN, best.ll) };
       }
     } else {
-      best = minimise(random, d, candidateStarts(random, d, opts.fast), null, opts.fast);
+      // Weak mixture modes can be lost by the shortened bootstrap search.
+      // Use the same starts and polishing for observed and simulated mixtures.
+      var fast = opts.fast && random !== "mixture";
+      best = minimise(random, d, candidateStarts(random, d, fast), null, fast);
       if (random === "mixture") {
         // The normal fit is an exact submodel. Prefer its coincident-component
         // representation on numerical ties (an empty component is also unidentifiable).
@@ -444,6 +476,11 @@
 
   // ---------- profile likelihood inference ----------
   function profileLL(model, j, value, warm) {
+    var scale = outcomeScale(model.d), m = scaleModel(model, 1 / scale);
+    var r = profileLLScaled(m, j, value / scale, warm && scalePar(warm, model.random, model.d.p, 1 / scale));
+    return scaleFit(r, model.random, model.d.p, model.d.n, scale);
+  }
+  function profileLLScaled(model, j, value, warm) {
     var d = model.d, random = model.random, starts = [];
     var wp = (warm || model.par).slice(); wp[j] = value; starts.push(wp);
     var m = model.par.slice(); m[j] = value; starts.push(m);
@@ -475,9 +512,14 @@
     return Math.sqrt(1 / w) * (model.d.p > 1 ? 2 : 1) + 1e-6;
   }
   function profileCI(model, j, level) {
+    var scale = outcomeScale(model.d), ci = profileCIScaled(scaleModel(model, 1 / scale), j, level);
+    return { lb: ci.lb * scale, ub: ci.ub * scale,
+      intervals: ci.intervals.map(function (r) { return { lb: r.lb * scale, ub: r.ub * scale }; }) };
+  }
+  function profileCIScaled(model, j, level) {
     level = level || 0.95;
     var crit = level === 0.95 ? 3.841458820694124 : chisq1Quantile(level), est = model.par[j], ll0 = model.ll, step = seStart(model, j);
-    function g(v, warm) { var r = profileLL(model, j, v, warm); return { dev: 2 * (ll0 - r.ll), par: r.par }; }
+    function g(v, warm) { var r = profileLLScaled(model, j, v, warm); return { dev: 2 * (ll0 - r.ll), par: r.par }; }
     function side(center, dir) {
       var lo = 0, hi = step, dlo = g(center), dhi = g(center + dir * hi, dlo.par), tries = 0;
       while (dhi.dev < crit && tries++ < 40) { lo = hi; dlo = dhi; hi *= 1.8; dhi = g(center + dir * hi, dhi.par); }
@@ -542,7 +584,7 @@
     return out;
   }
   function lrtStat(random, y, se, X) {
-    var d = design(y, se, X), n0 = minimise("normal", d, candidateStarts("normal", d));
+    var n0 = fit(y, se, { random: "normal", X: X });
     var alt = fit(y, se, { random: random, X: X });
     var s = 2 * (alt.ll - n0.ll);
     return s < 0 ? 0 : s;
@@ -561,7 +603,7 @@
       for (i = 0; i < d.n; i++) se2.push(d.se[Math.floor(G.u() * d.n)]);
       for (i = 0; i < d.n; i++) y2.push(mu[i] + Math.sqrt(nfit.tau2) * G.n() + se2[i] * G.n());
       try {
-        var dd = design(y2, se2, X), nn = minimise("normal", dd, candidateStarts("normal", dd), null, true);
+        var nn = fit(y2, se2, { random: "normal", X: X, fast: true });
         var alt = fit(y2, se2, { random: model.random, X: X, fast: true }), s = 2 * (alt.ll - nn.ll);
         return s < 1e-8 ? 0 : s;
       } catch (e) { return NaN; }
