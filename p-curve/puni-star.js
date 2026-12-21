@@ -374,10 +374,33 @@
       const s = M.sd[i];
       return M.trunc[i] ? Math.exp(logUpper((y - d) / s) - logUpper((M.ycv[i] - d) / s)) : pnorm((y - d) / s, false);
     });
-    const total = (d) => qAt(d).reduce((a, b) => a + b, 0);
-    // total(d) rises from 0 to k: one root for every target strictly between
+    // Write q as either q or 1-(1-q), removing the integer part before summing.
+    // Keep the small tails in logs and scale them together: a rounded q=1 must
+    // not erase its complement (or create a false root when both tails underflow).
+    const residual = (d, target) => {
+      const positive = [], negative = []; let offset = -target;
+      M.yi.forEach((y, i) => {
+        const z = (y - d) / M.sd[i], c = (M.ycv[i] - d) / M.sd[i];
+        const denom = M.trunc[i] ? logUpper(c) : 0, logQ = logUpper(z) - denom;
+        if (logQ < -Math.LN2) positive.push(logQ);
+        else {
+          offset++;
+          // For conventional studies, 1-q = (Phi(z)-Phi(c))/Q(c).
+          // Use lower tails when z<0; otherwise expm1 on log(q) is stable.
+          const logComplement = !M.trunc[i] ? logUpper(-z) : z < 0
+            ? logUpper(-z) + Math.log(-Math.expm1(logUpper(-c) - logUpper(-z))) - denom
+            : Math.log(-Math.expm1(logQ));
+          negative.push(logComplement);
+        }
+      });
+      if (offset !== 0) (offset > 0 ? positive : negative).push(Math.log(Math.abs(offset)));
+      const scale = Math.max(...positive, ...negative);
+      const sum = (terms) => terms.reduce((a, x) => a + Math.exp(x - scale), 0);
+      return sum(positive) - sum(negative);
+    };
+    // sum(q(d)) rises from 0 to k: one root for every target strictly between.
     const solve = (target) => {
-      const fn = (d) => total(d) - target, w = Math.max(...M.sd);
+      const fn = (d) => residual(d, target), w = Math.max(...M.sd);
       let lo = Math.min(...M.yi) - w, hi = Math.max(...M.yi) + w, flo = fn(lo), fhi = fn(hi), step = w;
       for (let it = 0; flo > 0 && it < 200; it++, step *= 2) { lo -= step; flo = fn(lo); }
       step = w; for (let it = 0; fhi < 0 && it < 200; it++, step *= 2) { hi += step; fhi = fn(hi); }

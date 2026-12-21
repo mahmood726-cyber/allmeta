@@ -161,8 +161,29 @@ limits <- function(D, e, level) {
 
 # ---- the hybrid estimating equations, written out independently ----
 qvals <- function(d, D) ifelse(CONV, exp(pnorm(D$yi, d, sqrt(D$vi), lower.tail = FALSE, log.p = TRUE) - pnorm(D$ycv, d, sqrt(D$vi), lower.tail = FALSE, log.p = TRUE)), pnorm(D$yi, d, sqrt(D$vi), lower.tail = FALSE))
+q.residual <- function(d, target, D) {
+  # Subtract integer parts exactly, then balance small tails on a common log scale.
+  # For conventional studies the complement is P(ycv < Y < yi) / P(Y > ycv).
+  s <- sqrt(D$vi)
+  denom <- ifelse(CONV, pnorm(D$ycv, d, s, lower.tail = FALSE, log.p = TRUE), 0)
+  lq <- pnorm(D$yi, d, s, lower.tail = FALSE, log.p = TRUE) - denom
+  high <- lq >= log(.5); small <- lq
+  for (i in which(high)) {
+    if (!CONV[i]) small[i] <- pnorm(D$yi[i], d, s[i], log.p = TRUE)
+    else if (D$yi[i] < d) {
+      ly <- pnorm(D$yi[i], d, s[i], log.p = TRUE)
+      lc <- pnorm(D$ycv[i], d, s[i], log.p = TRUE)
+      small[i] <- ly + log(-expm1(lc - ly)) - denom[i]
+    } else small[i] <- log(-expm1(lq[i]))
+  }
+  pos <- small[!high]; neg <- small[high]; offset <- sum(high) - target
+  if (offset > 0) pos <- c(pos, log(offset))
+  if (offset < 0) neg <- c(neg, log(-offset))
+  scale <- max(c(pos, neg))
+  sum(exp(pos - scale)) - sum(exp(neg - scale))
+}
 solve.q <- function(target, D) {
-  f <- function(d) sum(qvals(d, D)) - target; w <- max(sqrt(D$vi)); lo <- min(D$yi) - w; hi <- max(D$yi) + w; st <- w
+  f <- function(d) q.residual(d, target, D); w <- max(sqrt(D$vi)); lo <- min(D$yi) - w; hi <- max(D$yi) + w; st <- w
   for (it in 1:200) { if (f(lo) <= 0) break; lo <- lo - st; st <- 2 * st }
   st <- w; for (it in 1:200) { if (f(hi) >= 0) break; hi <- hi + st; st <- 2 * st }
   uniroot(f, c(lo, hi), tol = 1e-13 * max(abs(c(lo, hi))))$root

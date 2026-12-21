@@ -39,6 +39,9 @@ side "left": 56 analyses, each by
 2. an independent solution in R of the same likelihood (`nlminb` from several starts, Newton steps, standard errors
    from the jacobian of a written-out gradient, profile limits by `uniroot` at 1e-13 on brackets that grow) and of the
    estimating equations (`uniroot` at 1e-13), with the exact distribution of the sum of uniforms for the p-value.
+   The root residual separates integer contributions from small tails and balances those tails on a common log
+   scale, avoiding false roots when probabilities round to one or underflow. All 54 estimates and intervals were
+   rechecked with this residual in R 4.6.0; only the two mirrored `pair.huge.original` estimates needed correction.
 
 Results (unit test):
 
@@ -59,7 +62,7 @@ Results (unit test):
 - The upper profile limit of `tau2` is `NA` in 14 analyses (the search stops at `tau2 + 0.5`); the profile limits of the
   effect are `NA` in 6. The page gives all of them.
 - Effects far from the standardised scale (an original with z = 17.5, effects in days or in thousandths): fixed search
-  intervals and absolute tolerances give a wrong hybrid estimate (0.875 where the root is 1.390), an interval that
+  intervals and absolute tolerances give a wrong hybrid estimate (0.875 where the root is 1.508326111970405), an interval that
   includes 0 where the exact one does not, `NA` limits and no standard error.
 - For more than two studies the p-value printed for the hybrid test is a normal approximation; it is more than 5% off
   the exact p-value in 11 analyses (seven studies: 0.0012 printed, 0.00047 exact). The page prints R's value and the
@@ -67,6 +70,11 @@ Results (unit test):
 - `implementation = "two"` runs without complaint when a conventional study is not significant, although its
   conditional probability is then not defined as in the method. The page withholds the three estimators.
 - No standard error where the numerical Hessian fails (2 analyses) although the exact second derivatives give one.
+
+The former page and independent R reference also returned a false root, approximately 1.3896782367819, for effects
+`[3.5, 0.1]`, variances `[0.04, 0.02]`, and conventional flags `[1, 0]`. Summing rounded probabilities hid the
+remaining tails. The regression tests now check the corrected root against an independent R log-tail equation,
+including mirrored and rescaled inputs, repeated pairs, and tails below the probability underflow threshold.
 
 ## Reading the result
 
