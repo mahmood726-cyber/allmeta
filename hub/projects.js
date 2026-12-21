@@ -1,5 +1,18 @@
 window.HTML_APPS_PROJECTS = [
   {
+    name: "Analyse my data",
+    featured: true,
+    folder: "allmeta/analyse-my-data",
+    path: "./analyse-my-data/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Start here if you do not know which page to open. Paste or drop a spreadsheet of study results: the page recognises the kind of data (events and totals, mean/SD/n, effect and standard error, effect with confidence limits, correlations, proportions, diagnostic 2x2, network arms, dose-response), checks it for impossible values, duplicates and outliers, recommends the analysis page and says why, runs the pairwise analyses itself (random effects, REML, Hartung-Knapp, prediction interval), explains the result in plain English, writes the methods paragraph and the metafor script, and can check the numbers against R in the browser.",
+    note: "Pairwise types (binary, continuous, effect size, correlation, proportion) are pooled in the page and checked against R metafor in the browser (all five matched 5 of 5 quantities on the built-in examples). Diagnostic accuracy, network and dose-response data are recognised, checked and routed to the page that fits; they are not pooled here. Examples other than the BCG trials are artificial.",
+    tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
+  },
+  {
     name: "RoB (automated)",
     featured: true,
     course: "https://mahmood726-cyber.github.io/synthesis-courses/risk-of-bias-mastery-course.html",
