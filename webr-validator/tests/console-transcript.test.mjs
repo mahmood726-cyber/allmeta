@@ -60,6 +60,33 @@ for (const field of ['se', 'pi.lb']) {
   }
 }
 
+for (const field of ['se', 'pi.lb']) {
+  for (const value of ['999', 'NA', '0,9', '']) {
+    for (const position of ['before', 'after']) {
+      test(`rejects printed ${field}=${value} ${position} matching output`, () => {
+        const p = page();
+        const printed = `[1] "${field}=${value}"\n`;
+        const text = position === 'before' ? printed + p.output : p.output + printed;
+        assert.equal(p.parse(text).status, 'Mismatch');
+      });
+    }
+  }
+}
+
+test('accepts all result fields printed as R character strings', () => {
+  const p = page();
+  const printed = p.output.trim().split('\n').map(line => `[1] "${line}"`).join('\n');
+  assert.equal(p.parse(printed).status, 'Match');
+});
+
+test('accepts identical printed vector results and checks every quoted element', () => {
+  const p = page();
+  const fields = p.output.trim().split('\n');
+  const printed = `[1] ${fields.map(line => `"${line}"`).join(' ')}\n`;
+  assert.equal(p.parse(printed + p.output).status, 'Match');
+  assert.equal(p.parse(printed.trimEnd() + ' "se=999"\n' + p.output).status, 'Mismatch');
+});
+
 const rscript = process.env.RSCRIPT || 'Rscript';
 const rAvailable = spawnSync(rscript, ['--version'], {encoding: 'utf8'}).status === 0;
 for (const [name, options] of [
@@ -84,6 +111,8 @@ for (const [name, options] of [
       const result = p.parse(run.stdout);
       assert.equal(result.status, 'Match', run.stdout);
       assert.ok(!result.table.includes('∞'), result.table);
+      // Actual print() output must not disappear behind the matching cat() results.
+      assert.equal(p.parse('[1] "se=999"\n' + run.stdout).status, 'Mismatch');
     } finally {
       rmSync(dir, {recursive: true, force: true});
     }
