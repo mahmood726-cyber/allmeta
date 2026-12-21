@@ -15,6 +15,20 @@ and R download. Its beta-margin initialization replaces variance factors at or a
 unadjusted method-of-moments starts. The copula Node suite checks 192 saved likelihood points
 and every fourth saved fit (24 of 96), not a complete 96-fit/SE audit.
 
+Frank conditional quantiles use log-sum-exp (and `expm1`/`log1p` near independence)
+to avoid cancellation at strong dependence. The earlier OGT Frank likelihood gains were
+numerical artifacts, not evidence of improvement over R. Independent base R evaluation and
+optimization of the same 15 x 15 likelihood gives NLL 51.32260511 for beta margins
+(Kendall tau about 0.84141, Hessian SE about 0.50952) and NLL 51.25207098 for logit-normal
+margins (tau about 0.94359, SE about 0.28145). Regression tests check both fitted results
+and likelihoods at the former, inaccurate optima. The downloaded R script calls the package's
+original conditional quantile and `nlm`; it does not include this numerical stabilization,
+so its Frank results at strong dependence may differ.
+
+Copula fitting is rejected when no study observes both outcomes: separate marginal
+observations cannot identify dependence. Constant observed proportions can also prevent
+initialization under either margin; switching to logit-normal margins is not a general remedy.
+
 - Engine: `shared/dta-glmm.js` (`AlmDtaGlmm`): Laplace approximation (as glmer) or adaptive
   Gauss-Hermite quadrature on a grid (which glmer cannot use for this model); Newton's method
   on numerical derivatives of each study's log-likelihood to a gradient below 1e-9.

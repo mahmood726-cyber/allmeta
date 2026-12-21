@@ -6,7 +6,8 @@
  *
  * Likelihood: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
  * (nodes of statmod::gauss.quad.prob(15, "uniform")), copula conditional quantiles and tau-to-parameter
- * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank). Fitting: the package's start
+ * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank), with Frank's conditional
+ * quantile evaluated using log-sum-exp to avoid cancellation at strong dependence. Fitting: the package's start
  * values with out-of-range beta variance factors reset to 0.8 inside (0, 1),
  * then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
  * method) from the unadjusted start; nlm can stop early (its code is not 1), so agreement is checked at the
@@ -112,9 +113,14 @@
   // ---- copulas: conditional quantile q(p | u; theta) and Kendall's tau -> theta ----
   function qcondcln(p, u, c) { if (c === 0) return p; var eta = -c / (1 + c), t = Math.pow(p, eta) - 1; t = t * Math.pow(u, -c) + 1; return Math.pow(t, -1 / c); }
   function qcondfrk(p, u, c) {
-    var c0 = Math.exp(-c), c1 = 1 - c0, et = Math.exp(-c * u + Math.log(1 / p - 1)), tem = 1 - c1 / (et + 1), v = -Math.log(tem) / c;
-    if (!Number.isFinite(v)) v = -Math.log(c0 + et) / c;
-    return v;
+    if (c === 0 || p === 0 || p === 1) return p;
+    // exp(-c*v) = (exp(-c) + et) / (1 + et). Computing it as
+    // 1 - (1 - exp(-c))/(1 + et) loses digits well before it rounds to zero.
+    // Near independence use expm1/log1p; otherwise evaluate both sums in logs.
+    var logEt = -c * u + Math.log1p(-p) - Math.log(p);
+    if (Math.abs(c) < 1) return -Math.log1p(Math.expm1(-c) / (1 + Math.exp(logEt))) / c;
+    var logAdd = function (a, b) { return Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b))); };
+    return (logAdd(0, logEt) - logAdd(-c, logEt)) / c;
   }
   var GL64 = legendre01(64);
   function debyeTau(x) {             // Kendall's tau of the Frank copula with parameter x > 0
@@ -123,6 +129,7 @@
     return 1 - 4 / x + 4 / (x * x) * s;
   }
   function tau2parFrk(tau) {
+    if (tau === 0) return 0;
     var a = 1; if (tau < 0) { a = -1; tau = -tau; }
     var lo = 1e-9, hi = 500;
     if (!(debyeTau(hi) > tau)) return a * hi;
@@ -270,8 +277,11 @@
   function fit(data, margin, family) {
     if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
     if (!FAMILIES[family]) throw new Error('family must be one of ' + Object.keys(FAMILIES).join(', ') + '.');
-    var n = check(data), start = startValues(margin, data);
-    if (!start.every(Number.isFinite)) throw new Error('Starting values could not be computed: sensitivity or specificity shows no variation between studies, or too few studies report each group. Use logit-normal margins or check the data.');
+    var n = check(data);
+    if (!data.TP.some(function (tp, i) { return tp + data.FN[i] > 0 && data.TN[i] + data.FP[i] > 0; }))
+      throw new Error('The copula model could not be fitted: dependence is not identifiable because no study observes both outcomes.');
+    var start = startValues(margin, data);
+    if (!start.every(Number.isFinite)) throw new Error('Starting values could not be computed: sensitivity or specificity shows no variation between studies, or too few studies report each group. Check the data; constant observed proportions can prevent initialization with either margin.');
     var f = function (x) { var v = negLogLik(margin, family, x, data); return Number.isFinite(v) ? v : 1e10; };
     // starts: the package's, and the package's with Kendall tau moved to the inside of the copula's range
     // (nlm starts at a Kendall tau that the copula cannot have for rotated Clayton and fails there)
