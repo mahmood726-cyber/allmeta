@@ -906,7 +906,8 @@ function parseCSVAndLoad(text, fileName) {
   const COL_MAP = {
     trial: ['trial', 'study', 'name', 'label', 'id', 'author', 'source'],
     events: ['events', 'event', 'successes', 'success', 'r', 'x', 'cases', 'responders'],
-    n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled', 'participants', 'subjects', 'randomised', 'randomized'],
+    n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled'],
+    nFallback: ['participants', 'subjects', 'randomised', 'randomized'],
     mean: ['mean', 'avg', 'average', 'estimate', 'yi', 'effect', 'value', 'theta'],
     sd: ['sd', 'std', 'stdev', 'standard_deviation'],
     // A column named for the STANDARD ERROR of the mean is not an SD (it was read as one: every such study came out
@@ -940,7 +941,10 @@ function parseCSVAndLoad(text, fileName) {
   // Order: (1) exact SD name, (2) exact SE name, (3) one header with an SD word, (4) one header with an SE word at its end.
   // More than one candidate at step 3 or 4 (continuous files only): refuse and name them. Test: tests/csv_se_column.test.js.
   const sdWordCols = wordsOf.map((w, i) => (isSDw(w) ? i : -1)).filter(i => i !== -1);
-  let colSD = joined.findIndex(k => EXSD.includes(k)), sdIsSE = false, sdAmbiguous = null, sdViaWord = false, sdIgnored = [];
+  // Preserve legacy exact alias priority before trying normalized names (sd must beat an earlier std).
+  let colSD = COL_MAP.sd.map(alias => rawHeaders.indexOf(alias)).find(i => i !== -1) ?? -1;
+  if (colSD === -1) colSD = joined.findIndex(k => EXSD.includes(k));
+  let sdIsSE = false, sdAmbiguous = null, sdViaWord = false, sdIgnored = [];
   if (colSD === -1) {
     colSD = joined.findIndex(k => EXSE.includes(k));
     if (colSD !== -1) { sdIsSE = true; sdIgnored = sdWordCols; }
@@ -977,7 +981,9 @@ function parseCSVAndLoad(text, fileName) {
 
   const colTrial  = findCol(COL_MAP.trial);
   const colEvents = findCol(COL_MAP.events);
-  const colN      = findCol(COL_MAP.n, [colEvents]);
+  // New aliases must not override established matches such as n_analysed or n_total, or bypass ambiguity.
+  let colN       = findCol(COL_MAP.n, [colEvents]);
+  if (colN === -1 && !ambiguousCols) colN = findCol(COL_MAP.nFallback, [colEvents]);
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
