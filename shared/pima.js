@@ -9,10 +9,11 @@
  *   cima(y, se, { method }) : confidence interval only; the same methods as pima ("DL" = "HTS") and
  *     "PL" profile likelihood (Hardy and Thompson 1996), "BC" Bartlett-corrected profile likelihood.
  *
- * Everything is a line-by-line port of the R code of pimeta 1.1.4, including its own stopping rules: its REML and ML
+ * Port of the R code of pimeta 1.1.4, retaining its default stopping rules: its REML and ML
  * estimates of tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2), and the PL and BC limits come from
- * uniroot() with the default tolerance (about 1.2e-4). The page therefore agrees with the package, not with an exact
- * maximum; the distance to the exact value is reported by the tests.
+ * uniroot() with the default tolerance (about 1.2e-4). ML and fixed-mean profile fits additionally compare the
+ * exact zero-variance boundary; this can differ from pimeta when its fixed point is an inferior interior mode.
+ * Neither fixed-point convergence nor this boundary comparison guarantees a global maximum.
  *
  * The bootstrap reproduces R's random number stream (Mersenne-Twister seeded as set.seed(seed), inversion normals,
  * rt() through rgamma): the same seed gives the same interval as pimeta::pima(..., method = "boot", seed = seed).
@@ -147,18 +148,25 @@
     }, tol);
   }
   function tau2ML(y, se, maxiter, tol) {
-    return iterate(y, se, maxiter || 100, function (wi) {
+    var tau2 = iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
     }, tol);
+    // A fixed point can be an inferior interior mode even when the boundary is
+    // the ML solution. Refit the mean at each variance before comparing likelihoods.
+    var mu = wmean(y, se.map(function (s) { return 1 / (s * s + tau2); }));
+    var mu0 = wmean(y, se.map(function (s) { return 1 / (s * s); }));
+    return ll(mu0, 0, y, se) > ll(mu, tau2, y, se) ? 0 : tau2;
   }
   function tau2PL(mu, y, se, maxiter, tol) {
-    return iterate(y, se, maxiter || 100, function (wi) {
+    var tau2 = iterate(y, se, maxiter || 100, function (wi) {
       var num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - mu) * (y[i] - mu) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
     }, tol);
+    // The same boundary comparison is required at every fixed-mean profile point.
+    return ll(mu, 0, y, se) > ll(mu, tau2, y, se) ? 0 : tau2;
   }
   function i2h(se, tau2h) {
     var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));

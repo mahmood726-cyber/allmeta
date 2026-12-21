@@ -355,7 +355,9 @@
       cands.push({ x: r.x, f: r.f, step: step });
     });
     cands.sort(function (a, b) { return a.f - b.f; });
-    cands.slice(0, starts.length > 3 ? 2 : starts.length).forEach(function (c) {
+    // Mixture profiles can switch modes: a short screening run is not enough
+    // to rank their basins. Polish every constrained start before choosing the fit.
+    cands.slice(0, fixed && random === "mixture" ? starts.length : (starts.length > 3 ? 2 : starts.length)).forEach(function (c) {
       var r = descend(wrap, c.x, c.step, fast);
       if (!best || r.f < best.f) best = r;
     });
@@ -425,7 +427,23 @@
     var wp = (warm || model.par).slice(); wp[j] = value; starts.push(wp);
     var m = model.par.slice(); m[j] = value; starts.push(m);
     if (random === "mixture") {
-      var base = olsStart(d), z = mixStarts(d, base); z.forEach(function (s) { var s2 = s.slice(); s2[j] = value; starts.push(s2); });
+      // Generate starts for the constrained problem itself. Replacing a coefficient in
+      // unconstrained starts leaves the free coefficients far from their conditional fit
+      // (and makes moderator profiles depend on the arbitrary intercept origin).
+      var reduced = { y: d.y.map(function (y, i) { return y - d.X[i][j] * value; }),
+        se: d.se, X: d.X.map(function (row) { return row.filter(function (_, k) { return k !== j; }); }),
+        p: d.p - 1, n: d.n };
+      var base = olsStart(reduced), z = mixStarts(reduced, base);
+      // EM starts can all collapse to the same broad-component mode. Seed a
+      // narrow component at each observation as well, refitting only free betas.
+      reduced.X.forEach(function (row, i) {
+        var norm2 = dot(row, row); if (!norm2) return;
+        var residual = reduced.y[i] - dot(row, base.b);
+        var b = base.b.map(function (v, k) { return v + residual * row[k] / norm2; });
+        var variance = reduced.y.reduce(function (sum, y, k) { return sum + Math.pow(y - dot(reduced.X[k], b), 2); }, 0) / reduced.n;
+        z.push(b.concat([0, Math.max(variance, 1e-3), 0]));
+      });
+      z.forEach(function (s) { var s2 = s.slice(); s2.splice(j, 0, value); starts.push(s2); });
       return minimise(random, d, starts, { j: j, value: value });
     }
     if (random === "t-dist") {

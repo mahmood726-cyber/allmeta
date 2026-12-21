@@ -11,7 +11,9 @@ normal one (`testOutliersMeta`).
   normals (adaptive Gauss-Kronrod over log w). The search screens several starts and polishes selected
   candidates with NM + BFGS, retaining the best fit found; this is not a guarantee of a global maximum.
   Normal fits optimize all three starts and independently compare the exact zero-variance WLS fit,
-  including constrained profile and null fits. The wider mixture component is labelled the outlier one.
+  including constrained profile and null fits. Mixture profiles generate starts under the coefficient constraint,
+  include narrow-component starts at each observation, and polish every start before selecting the best.
+  The wider mixture component is labelled the outlier one.
 - Input: `study, yi, sei` plus any numeric moderator columns.
 - In the t model, `tau2` is the **squared t scale**, not the between-study variance. For positive scale,
   variance is `tau2 * df / (df - 2)` only when `df > 2`; it is not finite for `df <= 2`, and the
