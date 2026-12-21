@@ -121,6 +121,10 @@ For publication-quality analyses, we recommend:
   recomputed after that solve. If a random-effects run then has positive tau², study offsets and
   curve coefficients are jointly refitted using weights from those recomputed tau² estimates;
   this is a conditional weighted refit, not an iterative joint heterogeneity estimator.
+  For random effects, this joint-solve branch is entered only when all preliminary tau² estimates are zero.
+  Random-effects runs with positive tau² after the three preliminary sweeps bypass this joint-solve branch
+  and retain the existing alternating-fit path. Thus the three-sweep limitation does not apply to the
+  zero-to-positive case described above.
   Target MA and AUC MA use AICc weights after refitting alternatives to the final study-adjusted response;
   they are conditional model averages, not a new joint model-selection search. Curves confounded with
   study offsets are withheld with an unidentifiability warning. The displayed global df remains the sum
