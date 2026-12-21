@@ -100,6 +100,22 @@ test('changing the main example invalidates the copula display and download', ()
   assert.equal(await page.locator('#cop-r').isDisabled(), true);
 }));
 
+test('default copula fit visibly warns about quadrature and withholds unreliable SEs', () => withPage(async page => {
+  await page.locator('#cop-run').click();
+  const fit = await page.evaluate(() => window.__almDtaCopula.fit);
+  assert.equal(fit.se, null);
+  assert.match(await page.locator('#cop-quadrature').innerText(), /quadrature.*approximate/i);
+  assert.match(await page.locator('#cop-table caption').innerText(), /approximate/i);
+  assert.deepEqual(await page.locator('#cop-table tbody tr').evaluateAll(rows =>
+    rows.slice(0, 5).map(row => row.cells[2].textContent)), Array(5).fill('n/a'));
+  assert.doesNotMatch(await page.locator('#cop-fit').innerText(), /compared by AIC/);
+  // The compatibility script must carry the same warning, not silently restore unsafe SEs.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#cop-r').click()]);
+  const { readFileSync } = await import('node:fs');
+  const script = readFileSync(await download.path(), 'utf8');
+  assert.match(script, /quadrature.*approximate/i);
+}));
+
 test('copula fits the displayed rows and rejects invalid edits without a main-analysis rerun', () => withPage(async page => {
   await page.locator('#f-example').selectOption('sparse');
   await page.locator('#f-data').fill(rows);
