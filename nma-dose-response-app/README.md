@@ -116,6 +116,13 @@ For publication-quality analyses, we recommend:
 
 ## Validation status (P61 validation archive `dosenma-reproducible`)
 
+- Auto uses the joint weighted least-squares solution when its selected curves are linear in their
+  coefficients, fitting weights are fixed, and covariate adjustment is off. Heterogeneity summaries are
+  recomputed after that solve.
+  Target MA and AUC MA use AICc weights after refitting alternatives to the final study-adjusted response;
+  they are conditional model averages, not a new joint model-selection search. Curves confounded with
+  study offsets are withheld with an unidentifiability warning. The displayed global df remains the sum
+  of per-curve residual df; it does not subtract the fitted study offsets.
 - The former badges "tests 79/79 passing" and "validated R metafor" are withdrawn. The 79 tests in
   `comprehensive_test_results_v2.json` check that functions and page elements exist or run without error; none of them
   compares a page result with an R result.

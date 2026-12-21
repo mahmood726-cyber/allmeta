@@ -8438,7 +8438,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   // Fixed-effect linear dose-response models: the alternating sweeps converge (slowly) to the joint weighted
   // least-squares solution of effect = study offset + curve(dose); solve it directly with a QR decomposition
-  // (modified Gram-Schmidt with re-orthogonalisation; dependent columns get coefficient 0).
+  // (modified Gram-Schmidt with re-orthogonalisation). Confounded curves are withheld below.
   function jointLinearSolve(baseData, fits, freeBaseline) {
     const rows = baseData.filter(r => fits[r.treatment] && linearDesign(fits[r.treatment], r.dose, freeBaseline));
     if (!rows.length) return null;
@@ -8478,17 +8478,35 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
     const beta = new Array(p).fill(0);
     keep.forEach((j, a) => { beta[j] = coef[a]; });
+    // A dropped nonzero column defines a null direction. Both the dropped coefficient and
+    // retained coefficients in that direction are unidentifiable, regardless of column order.
+    // All-zero columns retain the existing zero-curve convention (e.g. log-linear placebo).
+    const unidentifiable = new Set();
+    cols.forEach((col, j) => {
+      if (keep.includes(j) || !col.some(x => x !== 0)) return;
+      const direction = Q.map(q => q.reduce((s, x, i) => s + x * col[i], 0));
+      for (let a = m - 1; a >= 0; a -= 1) {
+        for (let b = a + 1; b < m; b += 1) direction[a] -= Rm[b][a] * direction[b];
+        direction[a] /= Rm[a][a];
+      }
+      const norm = Math.hypot(...col);
+      const affected = [j, ...keep.filter((k, a) => Math.abs(direction[a]) * Math.hypot(...cols[k]) > 1e-8 * norm)];
+      trts.forEach(t => {
+        if (affected.some(k => k >= start[t] && k < start[t] + width[t])) unidentifiable.add(t);
+      });
+    });
     const offsets = new Map();
     studies.forEach((s, i) => offsets.set(s, beta[i]));
     const out = {};
     trts.forEach(t => {
+      if (unidentifiable.has(t)) return;
       const c = beta.slice(start[t], start[t] + width[t]);
       const f = { ...fits[t] };
       if (f.model === "log_linear") { if (freeBaseline) { f.e0 = c[0]; f.slope = c[1]; } else { f.slope = c[0]; } }
       else f.betas = c;
       out[t] = f;
     });
-    return { offsets, fits: out };
+    return { offsets, fits: out, unidentifiable: Array.from(unidentifiable) };
   }
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
@@ -8506,6 +8524,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let globalTau2 = NaN;
     let globalI2 = NaN;
     let globalH2 = NaN;
+    let unidentifiable = [];
 
     for (let iter = 0; iter < iterations; iter += 1) {
       const fitResults = fitAllTreatments(adjusted, modelChoice);
@@ -8566,17 +8585,27 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const studySet = new Set(baseData.map(r => r.study));
         offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
         missingStudies = studySet.size - offsets.size;
+        unidentifiable = joint.unidentifiable;
+        unidentifiable.forEach(t => { delete fits[t]; delete candidateFits[t]; });
         Object.assign(fits, joint.fits);
         adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          // The selected model is now the joint solution. With one fixed model that is the whole candidate list; with Auto
-          // the other candidates stay, so Target MA and AUC MA remain model averages (only the selected entry is replaced).
-          candidateFits[t] = modelChoice === "auto" && Array.isArray(candidateFits[t]) && candidateFits[t].some(c => c && c.model === fits[t].model)
-            ? candidateFits[t].map(c => (c && c.model === fits[t].model ? fits[t] : c))
+          // Keep the selected joint model's structure; fit every alternative to the same final
+          // response before computing AICc weights. Old coefficients/scores used different offsets.
+          candidateFits[t] = modelChoice === "auto"
+            ? ["emax", "hill", "log_linear", "rcs", "fp"]
+              .map(model => model === fits[t].model ? fits[t] : fitModel(pts, model))
+              .filter(fit => fit && Number.isFinite(fit.aicc))
             : [fits[t]];
         });
+        const tau2Result = computeTau2ByTreatment(baseData, fits, offsets, { tau2Method });
+        tau2ByTreatment = tau2Result.tau2ByTreatment;
+        tau2NotEstimable = tau2Result.tau2NotEstimable;
+        globalTau2 = tau2Result.globalTau2;
+        globalI2 = tau2Result.totalDf > 0 ? tau2Result.i2 : NaN;
+        globalH2 = tau2Result.h2;
       }
     }
 
@@ -8594,6 +8623,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalTau2,
       globalI2,
       globalH2,
+      unidentifiable,
       jointSolved
     };
   }
@@ -11060,6 +11090,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalTau2 = networkResult.globalTau2;
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
+    if (networkResult.unidentifiable.length) {
+      state.validation.warnings.push(`Curve unidentifiable for ${networkResult.unidentifiable.join(", ")}: study offsets and dose terms are linearly dependent; no curve or model average reported.`);
+    }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
       if (missingCov) {
