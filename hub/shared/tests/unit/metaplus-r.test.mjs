@@ -37,6 +37,12 @@ test('AIC and BIC follow from the log-likelihood as R reports them', () => {
     assert.equal(m.npar, npar, `${r.case}/${r.random} parameter count`);
     assert.ok(Math.abs((-2 * r.ll + 2 * npar) - r.AIC) < 1e-9);
     assert.ok(Math.abs((-2 * r.ll + Math.log(r.yi.length) * npar) - r.BIC) < 1e-9);
+    assert.ok(Math.abs(m.AIC - (-2 * m.ll + 2 * npar)) < 1e-9);
+    assert.ok(Math.abs(m.BIC - (-2 * m.ll + Math.log(r.yi.length) * npar)) < 1e-9);
+    if (Math.abs(m.ll - r.ll) < 1e-7) {
+      assert.ok(Math.abs(m.AIC - r.AIC) < 2e-7);
+      assert.ok(Math.abs(m.BIC - r.BIC) < 2e-7);
+    }
   }
 });
 
