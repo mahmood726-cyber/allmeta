@@ -13,6 +13,45 @@
   function msg(kind, text) { return el("div", "msg " + kind, text); }
   function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function download(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
+    // ---- extra data checks (shared/data-checks.js): only findings the built-in checks do not already give ----
+  var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1 };
+  function addDataChecks(table, det, fx, findings, host) {
+    if (!window.AlmDataChecks || ["binary", "continuous", "effect-ci"].indexOf(det.type) < 0) return;
+    var m = det.mapping, ids = [], recs = [];
+    function g(row, role) { var x = String(row[m[role]]).replace(",", "."); return Number(x); }
+    fx.studies.forEach(function (st) {
+      var r = table.rows[st.row - 1], o = { label: st.label };
+      var roles = det.type === "binary" ? ["ev1", "n1", "ev0", "n0"] : det.type === "continuous" ? ["m1", "sd1", "n1", "m0", "sd0", "n0"] : ["est", "lo", "hi"];
+      roles.forEach(function (k) { o[k] = g(r, k); });
+      if (det.type === "effect-ci") o.ratio = fx.scale === "log";
+      ids.push(st.row); recs.push(o);
+    });
+    var have = {}; findings.forEach(function (f) { have[f.code] = true; });
+    window.AlmDataChecks.check(det.type, recs).forEach(function (f) {
+      if (!(NEW_CODES[f.code] || (f.code === "EFFECT_OUTLIER" && !have.OUTLIER))) return;
+      var rows = f.rows.map(function (i) { return ids[i - 1]; });
+      var nf = { severity: f.severity, code: f.code, rows: rows, msg: f.msg.replace(/Row [\d, ]+/, "Row " + rows.join(", ")).replace(/row [\d, ]+/, "row " + rows.join(", ")) };
+      findings.push(nf);
+      host.appendChild(msg(nf.severity === "error" ? "err" : "warn", (nf.severity === "error" ? "Problem: " : "Check: ") + nf.msg));
+    });
+    var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
+  }
+  // ---- methods paragraph (shared/methods-text.js) ----
+  function renderMethods(fx, an, verified, mt, notes) {
+    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
+    var r = window.AlmMethodsText.write({ k: an.k, measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
+      model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
+      zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
+      excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the allmeta 'Analyse my data' page" }, rVerified: verified || undefined,
+      result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
+    mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
+    while (notes.firstChild) notes.removeChild(notes.firstChild);
+    var todo = r.missing.filter(function (x) { return !/software/.test(x); });
+    if (todo.length) notes.appendChild(msg("info", "Still to add before you reuse this: " + todo.join("; ") + "."));
+    r.warnings.forEach(function (w) { notes.appendChild(msg("warn", w)); });
+    var d = document.createElement("details"), sm = document.createElement("summary"); sm.textContent = "References for the methods named"; d.appendChild(sm);
+    r.references.forEach(function (x) { d.appendChild(el("p", "hint", x.text)); }); notes.appendChild(d);
+  }
   function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
 
   function setOptions(det, prev) {
@@ -48,6 +87,7 @@
       fx = A.toEffects(table, det, { measure: measure });
       try { an = A.analyse(fx, {}); } catch (e) { p2.appendChild(msg("err", "Could not analyse: " + e.message)); }
     }
+    if (fx) addDataChecks(table, det, fx, findings, p2);
     var rec = A.recommend(det, fx, an, findings);
     // 3 recommendation
     var p3 = panel("Recommended analysis", 3);
@@ -80,7 +120,9 @@
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
     // 6 methods
-    var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, A.methodsText(fx, an, {})); mt.id = "methods"; p6.appendChild(mt);
+    var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
+    var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
+    renderMethods(fx, an, false, mt, mnote);
     var cb = el("button", null, "Copy"); cb.type = "button"; cb.addEventListener("click", function () { copy(mt.textContent, cb); }); p6.appendChild(cb); out.appendChild(p6);
     // 7 R
     var script = A.rScript(table, det, fx, an), p7 = panel("R script and check against R", 7);
@@ -102,7 +144,7 @@
         if (!r.ok) { st.textContent = "WebR failed: " + r.error; ro.textContent = "WebR error: " + r.error; return; }
         var last = r.stdout.trim().split(/\r?\n/).pop(), v = r.versions || {};
         st.textContent = "R (WebR " + (v.webR || "?") + ", metafor " + (v.metafor || "?") + "): " + last; ro.textContent = r.stdout;
-        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) mp.textContent = A.methodsText(fx, an, { verified: true }); }
+        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes")); }
       });
     });
   }
