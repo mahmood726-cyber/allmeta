@@ -55,8 +55,9 @@ test('simulated (mu, tau) and statistics agree with the real bayesmeta in distri
       const z=(mean(ours)-mean(theirs))/se;
       assert.ok(Math.abs(z)<4,c.id+' '+key+' z='+z.toFixed(2));
     }
-    // p-value: R's 60-replicate p against ours, binomial standard errors of both
-    const se=Math.sqrt(r.p*(1-r.p)/N+c.p*(1-c.p)/c.n)||1e-9;
+    // Two-tailed ranks double a single tail count; propagate that factor in both MCSEs.
+    const mcvar=(p,n)=>regionOf(c)==='two.tailed'?4*(p/2)*(1-p/2)/n:p*(1-p)/n;
+    const se=Math.sqrt(mcvar(r.p,N)+mcvar(c.p,c.n))||1e-9;
     assert.ok(Math.abs(r.p-c.p)/se<4,c.id+' p '+r.p+' vs R '+c.p);
   }
 });
@@ -80,7 +81,7 @@ test('tail rule: one-sided, two-tailed and ties',()=>{
   assert.equal(P.tailsOf([1,2,3,4,5],5,'two.tailed').p,0.4);   // upper tail {5}; mirrored lower tail {1}
   assert.deepEqual(P.tailsOf([1,2,3,4,5],5,'two.tailed').tail,['lower','no','no','no','upper']);
   assert.equal(P.tailsOf([2,2,2,2],2,'two.tailed').p,1);
-  assert.equal(P.tailsOf([1,NaN,3],2,'upper.tail').nTail,2);   // a missing statistic counts as in the tail, as in R
+  assert.throws(()=>P.tailsOf([1,NaN,3],2,'upper.tail'),/finite/); // invalid replicates must not become valid p-values
 });
 
 test('inputs that cannot be analysed are refused with a reason',()=>{
