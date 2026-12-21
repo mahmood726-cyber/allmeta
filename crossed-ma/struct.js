@@ -461,18 +461,37 @@
     out.AICc = -2 * ll + 2 * parms * Math.max(kEff, parms + 2) / (Math.max(kEff, parms + 2) - parms - 1); out.parms = parms;
 
     // profile-likelihood interval of one parameter (index into out.params)
-    var cut = D.qchisq(level, 1) / 2;
+    var cut = D.qchisq(level, 1) / 2, invalidMaximum = false;
+    function checkProfile(r) {
+      // A constrained fit cannot exceed the unrestricted maximum. Allow numerical
+      // noise, but invalidate every interval sharing this reference if it does.
+      if (r.fit.ll > ll + 1e-7) invalidMaximum = true;
+      return r;
+    }
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
-      try { return optimise(P, model, fx, [st]); } catch (err) { return { fit: { ll: -Infinity } }; }
+      // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
+      // definite): that returned -Infinity and cut the interval short. Only then, try starts with smaller standard
+      // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
+      var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
+      if (first && first.fit.ll > -Infinity) return checkProfile(first);
+      var best = first || { fit: { ll: -Infinity } };
+      [0.5, 0.25, 0.05, 0].forEach(function (f) {
+        var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
+        if (idx < S.nt) for (var j = S.nt; j < th.length; j++) s2[j] = th[j] * f;
+        var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
+        if (r.fit.ll > best.fit.ll) best = r;
+      });
+      return checkProfile(best);
     }
     Object.defineProperty(out, "profileLogLik", { enumerable: false, value: function (idx, val) { return profLL(idx, val).fit.ll; } });
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
       var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
-      var g = function (val) { return ll - profLL(idx, val).fit.ll - cut; };
+      var failed = 0, endpointMismatch = false;
+      var g = function (val) { var pl = profLL(idx, val).fit.ll; if (pl === -Infinity) failed++; return ll - pl - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
         for (var it2 = 0; it2 < 200; it2++) {
           var xm = 0.5 * (x0 + x1); if (xm === x0 || xm === x1) break;
@@ -480,7 +499,12 @@
           var fm = g(xm); if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
           if (Math.abs(x1 - x0) <= 1e-10 * Math.max(Math.abs(x0), isRho ? 1 : opt.scale[idx] * (S.kind[idx] === "tau" ? opt.scale[idx] : 1))) break;
         }
-        return 0.5 * (x0 + x1);
+        var limit = 0.5 * (x0 + x1), residual = g(limit);
+        // A narrow bracket can straddle a jump between finite local optima,
+        // rather than a likelihood crossing. Check both sides and the returned
+        // endpoint on the likelihood scale before calling the limit reliable.
+        if (!isFinite(residual) || Math.max(Math.abs(f0), Math.abs(f1), Math.abs(residual)) > 1e-6) endpointMismatch = true;
+        return limit;
       };
       var res = {}, f;
       // lower
@@ -493,6 +517,11 @@
         for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
         res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
+      // Read the shared flag lazily: another parameter (or profileLogLik call)
+      // may discover the better fit after this interval has already been returned.
+      res.endpointMismatch = endpointMismatch;
+      Object.defineProperty(res, "referenceInvalid", { enumerable: true, get: function () { return invalidMaximum; } });
+      Object.defineProperty(res, "unreliable", { enumerable: true, get: function () { return failed > 0 || endpointMismatch || invalidMaximum; } });
       return res;
     } });
     return out;
