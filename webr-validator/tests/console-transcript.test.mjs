@@ -87,6 +87,23 @@ test('accepts identical printed vector results and checks every quoted element',
   assert.equal(p.parse(printed.trimEnd() + ' "se=999"\n' + p.output).status, 'Mismatch');
 });
 
+for (const field of ['estimate', 'se', 'ci.lb', 'ci.ub', 'tau^2', 'I^2', 'QE', 'pi.lb', 'pi.ub']) {
+  test(`does not borrow a value from the next vector element for ${field}`, () => {
+    const p = page();
+    const lines = p.output.trim().split('\n');
+    const assignment = lines.find(line => line.startsWith(`${field}=`));
+    assert.ok(assignment, field);
+    const value = assignment.slice(assignment.indexOf('=') + 1);
+    const remaining = lines.filter(line => line !== assignment).join('\n') + '\n';
+    // A matching number in a separate string is not this quantity's value.
+    const printed = `[1] "${field}=" "${value} warnings"\n`;
+    assert.equal(p.parse(remaining + printed).status, 'Mismatch');
+    // Supplying a valid duplicate must not hide the empty assignment either.
+    assert.equal(p.parse(p.output + printed).status, 'Mismatch');
+    assert.equal(p.parse(printed + p.output).status, 'Mismatch');
+  });
+}
+
 const rscript = process.env.RSCRIPT || 'Rscript';
 const rAvailable = spawnSync(rscript, ['--version'], {encoding: 'utf8'}).status === 0;
 for (const [name, options] of [
@@ -113,6 +130,9 @@ for (const [name, options] of [
       assert.ok(!result.table.includes('∞'), result.table);
       // Actual print() output must not disappear behind the matching cat() results.
       assert.equal(p.parse('[1] "se=999"\n' + run.stdout).status, 'Mismatch');
+      const missingTau = run.stdout.replace(/^tau\^2=.*\r?\n/m, '');
+      assert.notEqual(missingTau, run.stdout);
+      assert.equal(p.parse(missingTau + '\n[1] "tau2=" "0 warnings"\n').status, 'Mismatch');
     } finally {
       rmSync(dir, {recursive: true, force: true});
     }
