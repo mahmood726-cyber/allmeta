@@ -85,3 +85,24 @@ status 1 only on genuine failures.
 `tests/fixtures/bayes-full-edge-reference.json`: log Bayes factors far from 1
 integrated on the log scale, and the analytic tail exponents (checked against
 the measured log-log slope of p(tau | y)) that decide which moments exist.
+
+## Predictive p-values
+
+`ppp.js` provides posterior or prior predictive tests of mu or tau using the
+priors selected in the Full Bayesian panel. Deterministic statistics are
+numerical quadrature approximations; comparisons with R use tolerances, not
+claims of exact equality. Narrow log-normal priors use integration bounds and
+spacing scaled to their log SD, with refusal if appreciable boundary mass
+remains. Finite power-tail moments include an asymptotic upper-tail correction,
+and variances use centered moments.
+
+Empty or numerically unresolved null domains, non-finite simulated values and
+blank hypothesised values are refused. The approximate Monte Carlo SE is
+`sqrt(p*(1-p)/n)` for one tail and `2*sqrt((p/2)*(1-p/2)/n)` for the two-tailed
+rank rule; the latter accounts for mirroring the smaller tail count and is a
+continuous-statistic plug-in approximation (ties and clipping at one can affect it).
+
+`tests/ppp.test.cjs` contains ten reference and behavior tests;
+`tests/ppp-regressions.test.mjs` adds ten review regressions. The numerical
+regressions use independent base-R quadrature, the analytic one-study half-t
+variance, the specified log-normal spread and translation invariance.

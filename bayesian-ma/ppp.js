@@ -9,15 +9,16 @@
  * theta and y, re-analyse y with the same priors and compute the statistic. The p-value is the
  * share of replicates in the rejection region defined by the statistic's observed value.
  *
- * Engine: the tau posterior is evaluated on a trapezoid grid in u = log(tau) (trapezoid step 0.05, or 0.00625 for a bounded prior, for the tau CDF; 20-point Gauss-Legendre panels of width 0.25 for the mu mixture and moments, which is
- * spectrally accurate for these smooth integrands); cumulative distribution functions between
- * nodes use the cubic Hermite interpolant of the density, quantiles are found by bisection. The
- * posterior of mu is the resulting normal mixture. tau priors are those of bayes-full.js.
+ * Engine: quadrature in u = log(tau): cubic-Hermite cumulative masses for sampling,
+ * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Narrow log-normal
+ * priors use bounds and spacing scaled to sdlog, with boundary-mass checks. Finite power-tail
+ * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
+ * Variances use centered moments. tau priors are those of bayes-full.js.
  *
  * Randomness: replicate i uses mulberry32(seed + i) and inverse-CDF normals, so a fixed seed
  * reproduces the result exactly in this browser or in node; it does not reproduce R's streams, so
- * agreement with R is agreement in distribution (and exact for every deterministic part: the
- * observed statistic, the statistic of any given data set, and the tail rule).
+ * agreement with R is agreement in distribution; deterministic statistics agree within
+ * numerical integration tolerances. The rank tail rule agrees for finite statistics.
  */
 (function (root) {
   'use strict';
@@ -80,6 +81,7 @@
     var F = new Array(n); F[0] = 0;
     for (var i = 0; i < n - 1; i++) F[i + 1] = F[i] + Math.max(0, h * (0.5 * (g[i] + g[i + 1]) + h * (d[i] - d[i + 1]) / 12));
     var tot = F[n - 1];
+    if (!(tot > 0) || !Number.isFinite(tot)) throw new Error('Sampling density has no finite positive mass.');
     function within(i, s) {          // mass from node i to node i + s (s in [0,1])
       var a = g[i], b = h * d[i], c = g[i + 1], dd = h * d[i + 1];
       var A = -3 * a + 3 * c - 2 * b - dd, B = 2 * a - 2 * c + b + dd;
@@ -139,8 +141,14 @@
     var v = se.map(function (s) { return s * s; });
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
-    if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
     var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
+    var PW = 0.25, narrow = prior.type === 'lognormal' && Number(opts.tauPrior.sdlog) < STEP;
+    if (narrow) {
+      var sdlog = Number(opts.tauPrior.sdlog), meanlog = Number(opts.tauPrior.meanlog);
+      uLo = meanlog - 12 * sdlog; uHi = meanlog + 12 * sdlog;
+      step = sdlog / 8; PW = sdlog;
+    }
+    if (!(uHi > uLo) || !(Math.exp(uLo) > 0) || !Number.isFinite(Math.exp(uHi))) throw new Error('Tau integration bounds are outside numerical resolution.');
     var nn = Math.max(8, Math.round((uHi - uLo) / step) + 1), h = (uHi - uLo) / (nn - 1);
     var u = new Array(nn), tau = new Array(nn);
     for (var j = 0; j < nn; j++) { u[j] = uLo + j * h; tau[j] = Math.exp(u[j]); }
@@ -151,20 +159,27 @@
     if (!(b > 1)) throw new Error('Posterior is improper: ' + prior.describe + ' with ' + (flat ? 'a flat effect prior' : 'this effect prior') + ' and k = ' + k + '.');
     // Gauss-Legendre panels (as bayes-full.js) for the mixture of mu and the moments of tau: spectrally accurate,
     // also when the density is cut off at a bounded prior's upper limit
-    var PW = 0.25, np = Math.max(1, Math.ceil((uHi - uLo) / PW)), ph = (uHi - uLo) / np, G20 = GL20, uG = [], tG = [], wG = [];
+    var np = Math.max(1, Math.ceil((uHi - uLo) / PW)), ph = (uHi - uLo) / np, G20 = GL20, uG = [], tG = [], wG = [];
     for (var pp = 0; pp < np; pp++) for (var gi = 0; gi < 20; gi++) {
       var ug = uLo + (pp + 0.5) * ph + 0.5 * ph * (2 * G20.nodes[gi] - 1); uG.push(ug); tG.push(Math.exp(ug)); wG.push(0.5 * ph * 2 * G20.w[gi]);
     }
     var lpriG = tG.map(function (t) { return prior.logd(t); });
     var ctx = { y: y, se: se, v: v, k: k, flat: flat, m0: m0, s0: s0, A0: A0, prior: prior, u: u, tau: tau, lpri: lpri, h: h, nn: nn, b: b };
+    function checkBounds(g) {
+      if (narrow && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
+        throw new Error('Tau quadrature has appreciable boundary mass; the narrow-prior integration has not converged.');
+      }
+    }
 
     // posterior of (tau, mu) for data yy: tau cumulative + conditional normals
     ctx.analyse = function (yy) {
+      if (yy.length !== k || !yy.every(Number.isFinite)) throw new Error('Analysed data must be finite and match the study count.');
+      var origin = yy[0];
       var lp = new Array(nn), cm = new Array(nn), cs = new Array(nn), C = -Infinity;
       for (var j = 0; j < nn; j++) {
-        var t2 = tau[j] * tau[j], A = A0, B = m0 * A0, w;
-        for (var i = 0; i < k; i++) { w = 1 / (v[i] + t2); A += w; B += w * yy[i]; }
-        var m = B / A, ll = 0;
+        var t2 = tau[j] * tau[j], A = A0, B = (m0 - origin) * A0, w;
+        for (var i = 0; i < k; i++) { w = 1 / (v[i] + t2); A += w; B += w * (yy[i] - origin); }
+        var m = origin + B / A, ll = 0;
         for (i = 0; i < k; i++) { var V = v[i] + t2, r = yy[i] - m; ll -= 0.5 * (LOG2PI + Math.log(V) + r * r / V); }
         if (!flat) ll -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - m) * (m0 - m));
         ll += 0.5 * (LOG2PI - Math.log(A));
@@ -173,13 +188,14 @@
       }
       var g = new Array(nn), Z = 0;
       for (j = 0; j < nn; j++) { g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0; Z += g[j]; }
+      checkBounds(g);
       var cum = makeCum(u, g);
       // mixture over the Gauss-Legendre nodes
       var nG = uG.length, cmG = new Array(nG), csG = new Array(nG), lG = new Array(nG), CG = C;
       for (j = 0; j < nG; j++) {
-        var tt = tG[j], t2g = tt * tt, Ag = A0, Bg = m0 * A0, wg;
-        for (i = 0; i < k; i++) { wg = 1 / (v[i] + t2g); Ag += wg; Bg += wg * yy[i]; }
-        var mg = Bg / Ag, llg = 0;
+        var tt = tG[j], t2g = tt * tt, Ag = A0, Bg = (m0 - origin) * A0, wg;
+        for (i = 0; i < k; i++) { wg = 1 / (v[i] + t2g); Ag += wg; Bg += wg * (yy[i] - origin); }
+        var mg = origin + Bg / Ag, llg = 0;
         for (i = 0; i < k; i++) { var Vg = v[i] + t2g, rg = yy[i] - mg; llg -= 0.5 * (LOG2PI + Math.log(Vg) + rg * rg / Vg); }
         if (!flat) llg -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - mg) * (m0 - mg));
         llg += 0.5 * (LOG2PI - Math.log(Ag));
@@ -188,6 +204,7 @@
       }
       var wts = new Array(nG), ZG = 0;
       for (j = 0; j < nG; j++) { wts[j] = Number.isFinite(lG[j]) ? wG[j] * tG[j] * Math.exp(lG[j] - CG) : 0; ZG += wts[j]; }
+      if (!(ZG > 0) || !Number.isFinite(ZG)) throw new Error('Posterior quadrature has no finite positive mass.');
       for (j = 0; j < nG; j++) wts[j] /= ZG;
       cm = cmG; cs = csG;
       // tau CDF / quantiles from the same Gauss-Legendre panels: panel masses, partial panel by GL on [panel start, u]
@@ -195,9 +212,9 @@
       for (j = 0; j < nG; j++) pmass[Math.floor(j / 20)] += wts[j];
       for (var q = 0; q < np; q++) pcum.push(pcum[q] + pmass[q]);
       var dens = function (t) {                      // posterior density of tau in the same scale as the panel weights (per unit u: t * p(t))
-        var t2 = t * t, A = A0, B = m0 * A0, w, i;
-        for (i = 0; i < k; i++) { w = 1 / (v[i] + t2); A += w; B += w * yy[i]; }
-        var m = B / A, ll = 0;
+        var t2 = t * t, A = A0, B = (m0 - origin) * A0, w, i;
+        for (i = 0; i < k; i++) { w = 1 / (v[i] + t2); A += w; B += w * (yy[i] - origin); }
+        var m = origin + B / A, ll = 0;
         for (i = 0; i < k; i++) { var V = v[i] + t2, r = yy[i] - m; ll -= 0.5 * (LOG2PI + Math.log(V) + r * r / V); }
         if (!flat) ll -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - m) * (m0 - m));
         ll += 0.5 * (LOG2PI - Math.log(A)) + prior.logd(t);
@@ -215,20 +232,40 @@
         for (var it = 0; it < 80 && hi - lo > 1e-13; it++) { var mid = 0.5 * (lo + hi); if (cdfU(mid) < pr) lo = mid; else hi = mid; }
         return Math.exp(0.5 * (lo + hi));
       };
+      function conditional(t) {
+        var A = A0, B = (m0 - origin) * A0;
+        for (var i = 0; i < k; i++) { var w = 1 / (v[i] + t * t); A += w; B += w * (yy[i] - origin); }
+        return { mean: origin + B / A, sd: Math.sqrt(1 / A) };
+      }
+      // At T the posterior is asymptotically tau^-b. The omitted rth moment is
+      // density-in-log-tau(T) * f(T) / (b - 1 - r), including its normalising mass.
+      var T = Math.exp(uHi), tailDensity = Number.isFinite(b) ? dens(T) : 0;
+      var cT = conditional(T), cTe = conditional(T / Math.E);
+      function tailOf(f) {
+        if (!(tailDensity > 0)) return 0;
+        var fT = f(T, cT.mean, cT.sd), fe = f(T / Math.E, cTe.mean, cTe.sd);
+        if (fT === 0) return 0;
+        var ratio = fT / fe, r = ratio > 0 && Number.isFinite(ratio) ? Math.log(ratio) : 0;
+        return b > 1 + r ? tailDensity * fT / (b - 1 - r) : Infinity;
+      }
+      var tailMass = tailDensity / (b - 1);
+      if (!Number.isFinite(b)) tailMass = 0;
+      function average(f) {
+        var tot = 0;
+        for (var j = 0; j < nG; j++) tot += wts[j] * f(tG[j], cm[j], cs[j]);
+        return (tot + tailOf(f)) / (1 + tailMass);
+      }
       var self = {
         m: cm, s: cs, w: wts, cum: cum,
         tauCdf: function (t) { return t <= 0 ? 0 : cdfU(Math.log(t)); },
         tauQuantile: function (p) { return qU(p); },
         muCdf: function (x) { return normMixCdf(x, cm, cs, wts); },
         muQuantile: function (p) { return normMixQuantile(p, cm, cs, wts); },
-        tauMoment: function (r) { var tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * Math.pow(tG[j], r); return tot; },
-        muMean: function () { var tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * cm[j]; return tot; },
-        muVar: function () { var mu = self.muMean(), tot = 0; for (var j = 0; j < nG; j++) tot += wts[j] * (cs[j] * cs[j] + cm[j] * cm[j]); return tot - mu * mu; },
-        tauCondMoment: function (t) {
-          var t2 = t * t, A = A0, B = m0 * A0;
-          for (var i = 0; i < k; i++) { var w = 1 / (v[i] + t2); A += w; B += w * y[i]; }
-          return { mean: B / A, sd: Math.sqrt(1 / A) };
-        }
+        tauMoment: function (r) { return b <= r + 1 ? Infinity : average(function (t) { return Math.pow(t, r); }); },
+        tauVar: function () { var mean = self.tauMoment(1); return b <= 3 ? Infinity : average(function (t) { return (t - mean) * (t - mean); }); },
+        muMean: function () { return origin + average(function (t, m) { return m - origin; }); },
+        muVar: function () { var mu = self.muMean(); return flat && b <= 3 ? Infinity : average(function (t, m, s) { return s * s + (m - mu) * (m - mu); }); },
+        tauCondMoment: conditional
       };
       return self;
     };
@@ -241,6 +278,7 @@
         lp[j] = ll; if (ll > C) C = ll;
       }
       for (j = 0; j < nn; j++) g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0;
+      checkBounds(g);
       return makeCum(u, g);
     };
     ctx.priorCum = function () {
@@ -270,12 +308,13 @@
 
   // the tail rule of bayesmeta::pppvalue (rank-based, equal-tailed for two.tailed)
   function tailsOf(stat, observed, region) {
+    if (!Number.isFinite(observed) || !stat.length || !stat.every(Number.isFinite)) throw new Error('Observed and simulated statistics must all be finite.');
     var n = stat.length, tail = new Array(n), i;
     for (i = 0; i < n; i++) tail[i] = 'no';
     var low = stat.map(function (s) { return s <= observed; }), up = stat.map(function (s) { return s >= observed; });
     var sl = low.reduce(function (a, x) { return a + (x ? 1 : 0); }, 0), su = up.reduce(function (a, x) { return a + (x ? 1 : 0); }, 0);
     function rank(ties) {
-      var idx = stat.map(function (s, i) { return i; }).filter(function (i) { return !Number.isNaN(stat[i]); }).sort(function (a, b) { return stat[a] - stat[b]; });
+      var idx = stat.map(function (s, i) { return i; }).sort(function (a, b) { return stat[a] - stat[b]; });
       var r = new Array(n), p = 0;
       while (p < idx.length) {
         var q = p; while (q + 1 < idx.length && stat[idx[q + 1]] === stat[idx[p]]) q++;
@@ -293,8 +332,7 @@
       for (i = 0; i < n; i++) if (low[i]) tail[i] = 'lower';
       var rk2 = rank('max'); for (i = 0; i < n; i++) if (rk2[i] > n - sl) tail[i] = 'upper';
     }
-    for (i = 0; i < n; i++) if (Number.isNaN(stat[i])) tail[i] = null;
-    var nt = 0; for (i = 0; i < n; i++) if (tail[i] === null || tail[i] !== 'no') nt++;
+    var nt = 0; for (i = 0; i < n; i++) if (tail[i] !== 'no') nt++;
     return { tail: tail, nTail: nt, p: nt / n };
   }
 
@@ -304,7 +342,7 @@
     if (parameter !== 'mu' && parameter !== 'tau') throw new Error('parameter must be "mu" or "tau" (study-specific effects are not covered).');
     if (['two.sided', 'less', 'greater'].indexOf(alt) < 0) throw new Error('alternative must be two.sided, less or greater.');
     var value = o.value == null ? 0 : Number(o.value);
-    if (!Number.isFinite(value)) throw new Error('value must be a finite number.');
+    if (!Number.isFinite(value) || (typeof o.value === 'string' && !o.value.trim())) throw new Error('value must be a finite number.');
     if (parameter === 'tau' && value < 0) throw new Error('value must be non-negative for tau.');
     var stat = String(o.statistic == null ? 'median' : o.statistic).toLowerCase();
     if (STATS.indexOf(stat) < 0) throw new Error('statistic must be one of ' + STATS.join(', ') + '.');
@@ -340,10 +378,11 @@
       }
       if (stat === 'median') return an.tauQuantile(0.5);
       if (stat === 'mean') return an.tauMoment(1);
-      if (stat === 't') { var m1 = an.tauMoment(1); return (m1 - value) / Math.sqrt(Math.max(0, an.tauMoment(2) - m1 * m1)); }
+      if (stat === 't') return (an.tauMoment(1) - value) / Math.sqrt(an.tauVar());
       return an.tauCdf(value);
     }
     var observed = stat === 'q' ? cochranQ(ctx.y, ctx.se) : statOf(post, ctx.y);
+    if (!Number.isFinite(observed)) throw new Error('Observed statistic must be finite.');
     if (parameter === 'tau' && value === 0 && stat === 'cdf') throw new Error('The CDF statistic at tau = 0 is not meaningful.');
     // quantile of the hypothesised value (single-tailed sampling)
     var pq = null, priorTau = null;
@@ -351,6 +390,9 @@
     if (alt !== 'two.sided') {
       if (parameter === 'mu') pq = usePrior ? pnorm((value - ctx.m0) / ctx.s0) : post.muCdf(value);
       else pq = usePrior ? priorTau.cdfU(value > 0 ? Math.log(value) : -Infinity) : post.tauCdf(value);
+      if (!Number.isFinite(pq) || pq < 0 || pq > 1 || (alt === 'less' ? pq === 1 : pq === 0)) {
+        throw new Error('Null domain has zero or numerically unresolved conditional probability.');
+      }
     }
     var rep = { tau: [], mu: [], statistic: [], y: [] };
     var cache = {};
@@ -361,6 +403,7 @@
         if (alt === 'two.sided') rmu = value;
         else {
           var uu = alt === 'less' ? pq + (1 - pq) * U() : pq * U();
+          if (!(uu > 0 && uu < 1)) throw new Error('Null-domain conditional probability is outside numerical resolution.');
           rmu = usePrior ? ctx.m0 + ctx.s0 * qnorm(uu) : post.muQuantile(uu);
         }
         if (usePrior) rtau = priorTau.quantile(U());
@@ -369,20 +412,30 @@
         if (alt === 'two.sided') rtau = value;
         else {
           var up = alt === 'less' ? pq + (1 - pq) * U() : pq * U();
+          if (!(up > 0 && up < 1)) throw new Error('Null-domain conditional probability is outside numerical resolution.');
           rtau = usePrior ? priorTau.quantile(up) : post.tauQuantile(up);
         }
         if (usePrior) rmu = ctx.m0 + ctx.s0 * qnorm(U());
         else { var cmo = post.tauCondMoment(rtau); rmu = cmo.mean + cmo.sd * qnorm(U()); }
       }
+      var tested = parameter === 'mu' ? rmu : rtau;
+      if (!Number.isFinite(rmu) || !Number.isFinite(rtau) || rtau < 0 ||
+          (alt === 'less' && tested < value) || (alt === 'greater' && tested > value)) {
+        throw new Error('Simulated parameters must be finite and inside the null domain.');
+      }
       var yy = new Array(k);
       for (var j = 0; j < k; j++) { var th = rmu + rtau * qnorm(U()); yy[j] = th + ctx.se[j] * qnorm(U()); }
+      if (!yy.every(Number.isFinite)) throw new Error('Simulated data must all be finite.');
       var sv = stat === 'q' ? cochranQ(yy, ctx.se) : statOf(ctx.analyse(yy), yy);
+      if (!Number.isFinite(sv)) throw new Error('Simulated statistics must all be finite.');
       rep.tau.push(rtau); rep.mu.push(rmu); rep.statistic.push(sv); rep.y.push(yy);
     }
     var tl = tailsOf(rep.statistic, observed, region);
+    // Two-tailed ranks mirror the smaller tail count; the assignments are not independent.
+    var mcse = region === 'two.tailed' ? 2 * Math.sqrt((tl.p / 2) * (1 - tl.p / 2) / n) : Math.sqrt(tl.p * (1 - tl.p) / n);
     return {
       p: tl.p, observed: observed, statistic: stat, parameter: parameter, value: value, alternative: alt,
-      rejection: region, prior: usePrior, n: n, seed: seed, nTail: tl.nTail, mcse: Math.sqrt(tl.p * (1 - tl.p) / n),
+      rejection: region, prior: usePrior, n: n, seed: seed, nTail: tl.nTail, mcse: mcse,
       replicates: rep, tails: tl.tail
     };
   }
@@ -400,7 +453,7 @@
     }
     if (stat === 'median') return an.tauQuantile(0.5);
     if (stat === 'mean') return an.tauMoment(1);
-    if (stat === 't') { var m1 = an.tauMoment(1); return (m1 - value) / Math.sqrt(an.tauMoment(2) - m1 * m1); }
+    if (stat === 't') return (an.tauMoment(1) - value) / Math.sqrt(an.tauVar());
     return an.tauCdf(value);
   }
 
