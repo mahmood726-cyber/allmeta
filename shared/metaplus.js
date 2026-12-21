@@ -350,6 +350,19 @@
       starts.push(b.concat([0, Math.max(variance, 1e-3), 0]));
     });
   }
+  function addTStarts(d, base, starts) {
+    // A broad normal fit can hide a narrow, heavy-tailed mode. Seed scales from
+    // sampling error as well as dispersion, at the base fit and each observation.
+    // With a fixed coefficient, d is the reduced design so only free coefficients move.
+    var narrow = d.se.reduce(function (v, se) { return Math.min(v, se * se); }, Infinity) * 0.1;
+    [1, 4].forEach(function (v) { starts.push(base.b.concat([narrow, v])); });
+    d.X.forEach(function (row, i) {
+      var norm2 = dot(row, row); if (!norm2) return;
+      var residual = d.y[i] - dot(row, base.b);
+      var b = base.b.map(function (v, k) { return v + residual * row[k] / norm2; });
+      starts.push(b.concat([narrow, 4]));
+    });
+  }
   function minimise(random, d, starts, fixed, fast) {
     // fixed: { j, value } holds coefficient j at value; the others are free
     var best = null, nat0 = starts[0].length, modes = [];
@@ -366,11 +379,14 @@
       cands.push({ x: r.x, f: r.f, step: step });
     });
     cands.sort(function (a, b) { return a.f - b.f; });
+    // Keep accepted t screening candidates as profile anchors even if they are
+    // not among the two candidates selected for further polishing.
+    if (random === "t-dist" && !fixed) modes = cands.map(function (c) { return { par: toNat(random, d, c.x), ll: -c.f }; });
     // Mixture likelihoods can switch modes: a short screening run is not enough
     // to rank their basins. Polish every start, including unconstrained/bootstrap fits.
     cands.slice(0, random === "mixture" ? starts.length : (starts.length > 3 ? 2 : starts.length)).forEach(function (c) {
       var r = descend(wrap, c.x, c.step, fast);
-      if (random === "mixture" && !fixed) modes.push({ par: toNat(random, d, r.x), ll: -r.f });
+      if (random !== "normal" && !fixed) modes.push({ par: toNat(random, d, r.x), ll: -r.f });
       if (!best || r.f < best.f) best = r;
     });
     var z = best.x.slice(); if (fixed) z.splice(fixed.j, 0, fixed.value);
@@ -394,6 +410,7 @@
         if (!fast) st.push(nf.par.slice(0, p).concat([Math.max(nf.par[p] * 0.4, 1e-3), v]));
       });
       if (!fast) st.push(base.b.concat([base.tau2 + 0.001, 0.1]));
+      addTStarts(d, { b: nf.par.slice(0, p) }, st);
     } else {
       st = mixStarts(d, base);
       if (fast) st = st.slice(0, 2).concat(st.slice(-3));
@@ -439,16 +456,17 @@
     if (df <= 1) { var e = new Error("Insufficient studies to fit model"); e.userMessage = e.message; throw e; }
     var best;
     if (random === "t-dist") {
-      // The normal model is the boundary vinv = 0. A quick search first: unless the t model is clearly better
-      // than the normal one the likelihood is flat in vinv, and polishing it would only grind.
+      // Compare the normal boundary only after searching broad and narrow t modes.
+      // Use the same search for observed fits and bootstrap replicates.
       var nf = minimise("normal", d, candidateStarts("normal", d));
       var asNorm = nf.par.concat([0]), llN = loglik("t-dist", d, asNorm);
       var quick = minimise(random, d, candidateStarts(random, d, true), null, true);
-      if (opts.fast || quick.ll < llN + 1e-6) best = quick.ll < llN + 1e-6 ? { par: asNorm, ll: llN } : quick;
+      if (quick.ll < llN + 1e-6) best = { par: asNorm, ll: llN, modes: quick.modes };
       else {
         var st = candidateStarts(random, d, false); st.unshift(quick.par);
         best = minimise(random, d, st);
-        if (llN >= best.ll - 1e-10) best = { par: asNorm, ll: Math.max(llN, best.ll) };
+        best.modes = best.modes.concat(quick.modes);
+        if (llN >= best.ll - 1e-10) best = { par: asNorm, ll: llN, modes: best.modes };
       }
     } else {
       // Weak mixture modes can be lost by the shortened bootstrap search.
@@ -484,17 +502,22 @@
     var d = model.d, random = model.random, starts = [];
     var wp = (warm || model.par).slice(); wp[j] = value; starts.push(wp);
     var m = model.par.slice(); m[j] = value; starts.push(m);
-    if (random === "mixture") {
+    if (random !== "normal") {
       // Generate starts for the constrained problem itself. Replacing a coefficient in
       // unconstrained starts leaves the free coefficients far from their conditional fit
       // (and makes moderator profiles depend on the arbitrary intercept origin).
       var reduced = { y: d.y.map(function (y, i) { return y - d.X[i][j] * value; }),
         se: d.se, X: d.X.map(function (row) { return row.filter(function (_, k) { return k !== j; }); }),
         p: d.p - 1, n: d.n };
-      var base = olsStart(reduced), z = mixStarts(reduced, base);
-      addNarrowStarts(reduced, base, z);
+      var base = olsStart(reduced), z = [];
+      if (random === "mixture") {
+        z = mixStarts(reduced, base);
+        addNarrowStarts(reduced, base, z);
+      } else {
+        addTStarts(reduced, base, z);
+      }
       z.forEach(function (s) { var s2 = s.slice(); s2.splice(j, 0, value); starts.push(s2); });
-      return minimise(random, d, starts, { j: j, value: value });
+      if (random === "mixture") return minimise(random, d, starts, { j: j, value: value });
     }
     if (random === "t-dist") {
       // the normal model (vinv = 0) at this value is a boundary candidate and a good start
@@ -520,9 +543,11 @@
     level = level || 0.95;
     var crit = level === 0.95 ? 3.841458820694124 : chisq1Quantile(level), est = model.par[j], ll0 = model.ll, step = seStart(model, j);
     function g(v, warm) { var r = profileLLScaled(model, j, v, warm); return { dev: 2 * (ll0 - r.ll), par: r.par }; }
-    function side(center, dir) {
-      var lo = 0, hi = step, dlo = g(center), dhi = g(center + dir * hi, dlo.par), tries = 0;
-      while (dhi.dev < crit && tries++ < 40) { lo = hi; dlo = dhi; hi *= 1.8; dhi = g(center + dir * hi, dhi.par); }
+    var barriers = [];
+    function side(center, dir, initialStep) {
+      var limit = barriers.reduce(function (nearest, v) { var distance = dir * (v - center); return distance > 0 ? Math.min(nearest, distance) : nearest; }, Infinity);
+      var lo = 0, hi = Math.min(initialStep, limit), dlo = g(center), dhi = g(center + dir * hi, dlo.par), tries = 0;
+      while (dhi.dev < crit && tries++ < 40 && hi < limit) { lo = hi; dlo = dhi; hi = Math.min(hi * 1.8, limit); dhi = g(center + dir * hi, dhi.par); }
       if (dhi.dev < crit) return NaN;
       var flo = dlo.dev - crit, fhi = dhi.dev - crit, side0 = 0, warm = dhi.par;
       for (var it = 0; it < 60; it++) { // Illinois (false position)
@@ -535,16 +560,38 @@
       }
       return center + dir * 0.5 * (lo + hi);
     }
-    // Each accepted local maximum can anchor a disconnected confidence region.
+    // Each accepted fit candidate can anchor a disconnected confidence region.
     // Do not discard those modes merely because one other fit is marginally better.
     // As with fitting, finite multistart searches cannot guarantee every mode.
-    var centers = [est], intervals = [];
-    if (model.random === "mixture") (model.modes || []).forEach(function (m) {
-      if (2 * (ll0 - m.ll) < crit) centers.push(m.par[j]);
+    var centers = [{ value: est, step: step }], intervals = [];
+    if (model.random !== "normal") (model.modes || []).forEach(function (m) {
+      if (2 * (ll0 - m.ll) < crit) centers.push({ value: m.par[j],
+        // A broad winning t mode must not set the step for a narrow secondary
+        // mode: that step can jump across a rejected gap into another region.
+        step: model.random === "t-dist" ? Math.min(step, seStart(Object.assign({}, model, { tau2: m.par[model.d.p] }), j)) : step });
     });
-    centers.forEach(function (center) {
+    if (model.random === "t-dist") {
+      // Coalesce nearby screening anchors, then probe between distinct modes.
+      // A geometric expansion alone can jump over a rejected valley and join
+      // disconnected regions. Rejected probes bound the subsequent root searches.
+      var distinct = [];
+      centers.forEach(function (c) {
+        if (!distinct.some(function (a) { return Math.abs(a.value - c.value) < Math.min(a.step, c.step); })) distinct.push(c);
+      });
+      centers = distinct.sort(function (a, b) { return a.value - b.value; });
+      for (var k = 1; k < centers.length; k++) {
+        var left = centers[k - 1].value, width = centers[k].value - left;
+        [.5, .25, .75, .125, .375, .625, .875].some(function (fraction) {
+          var value = left + fraction * width;
+          if (g(value).dev > crit) { barriers.push(value); return true; }
+          return false;
+        });
+      }
+    }
+    centers.forEach(function (c) {
+      var center = c.value;
       if (intervals.some(function (r) { return r.lb <= center && center <= r.ub; })) return;
-      intervals.push({ lb: side(center, -1), ub: side(center, 1) });
+      intervals.push({ lb: side(center, -1, c.step), ub: side(center, 1, c.step) });
     });
     intervals.sort(function (a, b) { return a.lb - b.lb; });
     var merged = [];

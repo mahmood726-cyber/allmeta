@@ -19,11 +19,17 @@ a dimensionless numerical-zero cutoff of 1e-8, independent of absolute log-likel
   starts at each observation and polish every retained start. Mixture bootstrap fits use the same full
   search as observed fits. Profiles generate starts under the coefficient
   constraint. Mixture fits also compare the exact normal submodel and use coincident components on numerical ties.
-  Mixture confidence sets retain separate profile regions around accepted modes found by the multistart fit,
+  The t search includes sampling-error-based narrow scales at the normal fit and at each observation,
+  before comparing the normal boundary. Constrained t fits generate these starts with the coefficient held
+  fixed; t bootstrap fits use the same multistart procedure as observed fits.
+  T confidence sets also retain accepted screening candidates even when only the best two candidates are polished.
+  T and mixture confidence sets retain separate profile regions around accepted candidates found by the multistart fit,
   including equally supported modes. The table and forest plot show disconnected regions separately.
   JSON `intervals` and CSV `confidence_set` retain those regions; `lb`/`ub` and CSV `lower`/`upper`
   are their outer envelope (CSV `interval_kind=envelope` for disconnected sets), not acceptance of the gaps.
   A finite multistart search cannot guarantee that every mode or confidence region has been found.
+  The normal-model zero-heterogeneity message appears only for a fitted variance of exactly zero,
+  independent of measurement units.
   The wider mixture component is labelled the outlier one only when the component variances differ beyond
   numerical tolerance (1e-6 relative to the larger component variance or the smallest sampling variance).
   Otherwise the mixing probability and study classifications are not identifiable: the page explains this,

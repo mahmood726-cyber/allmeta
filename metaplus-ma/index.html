@@ -288,7 +288,7 @@
         var lr = Math.max(0, 2 * (m.ll - normal.model.ll));
         h += '<p id="vs-normal" class="hint">Likelihood-ratio statistic against the normal model: ' + K.fmt(lr, 4) + ". Its null distribution is not χ² (the extra parameters sit on the boundary); use the bootstrap outlier test above.</p>";
       }
-      if (m.tau2 < 1e-6 && inp.random === "normal") h += '<p class="hint">The between-study variance is estimated at zero.</p>';
+      if (m.tau2 === 0 && inp.random === "normal") h += '<p class="hint">The between-study variance is estimated at zero.</p>';
       $("result").innerHTML = h;
       $("plot").innerHTML = forest(inp, res);
       var head = ["Study", "Estimate", "SE"], tb;
