@@ -1,7 +1,7 @@
 /**
  * copas-stage5-starts.test.mjs — stage 5 of shared/copas-core.js (the four-parameter fit with beta) must not
  * depend on rounding. On the HTA unit-test data (8 studies) metasens::copas() finds residual selection bias at every
- * point of the orthogonal line and so reports no adjusted estimate. A single L-BFGS-B start from the random-effects
+ * point of the orthogonal line for the unperturbed fixture, but this can change under rounding. A single L-BFGS-B start from the random-effects
  * estimate stopped at a local point that depended on 1e-12 changes in the input: 7 to 8 of 20 tries gave an adjusted
  * estimate (0.7461 or 0.7125), on Windows/Node 24 even the unperturbed data did.
  *
@@ -40,7 +40,18 @@ test("hta_unit: no adjusted estimate, whatever the 1e-12 rounding of the input (
 
 test("hta_unit: the second start never leaves a worse likelihood than the first", () => {
   const f = fitWith(0);
-  assert.ok(f.loglik2.every((v, i) => v <= f.loglik1[i] + 1e-9), "loglik2 (with beta) must not exceed loglik1 (without) as a negative log-likelihood");
+  const bounds = f.left ? [0, f.rho_bound] : [-f.rho_bound, 0];
+  let improved = 0;
+  f.loglik2.forEach((value, i) => {
+    const gamma = [f.gamma0_slope[i], f.gamma1_slope[i]];
+    const first = CC.optimLBFGSB(p => CC.loglikWithBeta(p, gamma, Y, SE), null,
+      [f.TE_random, f.rho0, f.tau, 0],
+      [-Infinity, bounds[0], 0, -Infinity], [Infinity, bounds[1], Infinity, Infinity]);
+    assert.ok(value <= first.value + 1e-9, `stage 5 point ${i}: worse than the original four-parameter start`);
+    if (value < first.value - 1e-8) improved++;
+  });
+  assert.ok(improved > 0, "this fixture must exercise the second start");
+  assert.equal(improved, f.rsb_second_start_better);
 });
 
 // CI-sized version of the stability check for the page's own case (the full 21 sets x 20 perturbations,
