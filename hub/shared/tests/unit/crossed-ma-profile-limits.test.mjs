@@ -22,6 +22,8 @@ for (const c of ref.cases) {
     const scale = c.kind === "rho" ? 1 : Math.max(f.params[idx].estimate, 1e-3);
     assert.ok(Math.abs(r.lower - c.lower) / scale < 2e-3, `lower: page ${r.lower}, metafor ${c.lower}`);
     assert.ok(Math.abs(r.upper - c.upper) / Math.max(scale, Math.abs(c.upper)) < 2e-3, `upper: page ${r.upper}, metafor ${c.upper}`);
-    assert.equal(r.unreliable, false);
+    // g11 agrees with the printed limits, but recovery finds a likelihood above
+    // the unrestricted fit: those limits do not have a valid reference maximum.
+    assert.equal(r.unreliable, c.set === "g11");
   });
 }
