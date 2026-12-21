@@ -176,6 +176,7 @@
   function check(d) {
     ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { if (!Array.isArray(d[c])) throw new Error('data.' + c + ' must be an array.'); });
     var n = d.TP.length;
+    if (['FN', 'FP', 'TN'].some(function (c) { return d[c].length !== n; })) throw new Error('TP, FN, FP and TN arrays must have the same length.');
     if (n < 3) throw new Error('At least 3 studies are needed.');
     for (var i = 0; i < n; i++) ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { var v = d[c][i]; if (!(v >= 0) || Math.floor(v) !== v) throw new Error('Study ' + (i + 1) + ': ' + c + ' must be a whole number of 0 or more.'); });
     return n;

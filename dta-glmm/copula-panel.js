@@ -13,10 +13,11 @@
     sec.id = "copula-panel"; sec.setAttribute("aria-label", "Copula mixed model"); sec.setAttribute("data-alm-noautosave", "");
     var fam = Object.keys(C.FAMILIES).map(function (k) { return '<option value="' + k + '">' + esc(C.FAMILIES[k].label) + "</option>"; }).join("");
     sec.innerHTML = '<div class="panel"><h2>Copula mixed model (CopulaREMADA)</h2>' +
-      '<p class="hint">Models sensitivity and specificity of each study as a bivariate distribution with a copula, instead of a bivariate normal on the logit scale. Uses the studies of the analysis above. Fitted by maximum likelihood with the same 15 x 15 Gauss-Legendre rule as the R package.</p>' +
+      '<p class="hint">Models sensitivity and specificity of each study as a bivariate distribution with a copula, instead of a bivariate normal on the logit scale. Uses the studies of the analysis above. Fitted by maximum likelihood with the same 15 x 15 Gauss-Legendre rule as the R package for paired outcomes and corrected marginal integration for one-outcome studies.</p>' +
       '<label>Margins <select id="cop-margin"><option value="beta">Beta</option><option value="norm">Logit-normal</option></select></label> ' +
       '<label>Copula <select id="cop-family">' + fam + "</select></label> " +
-      '<button type="button" id="cop-run">Fit copula model</button> <button type="button" id="cop-cancel" disabled>Cancel fit</button> <button type="button" id="cop-r" disabled>Download R script</button>' +
+      '<button type="button" id="cop-run">Fit copula model</button> <button type="button" id="cop-cancel" disabled>Cancel fit</button> <button type="button" id="cop-r" disabled>Download R comparator</button>' +
+      '<p class="hint" id="cop-export-note">The R download runs the original CopulaREMADA package as a comparator. It omits this panel’s one-outcome marginal-integration correction and Frank stabilization, so it can evaluate a different likelihood even at the same parameters.</p>' +
       '<div id="cop-result" aria-live="polite"></div></div>';
     main.appendChild(sec);
     var out = sec.querySelector("#cop-result"), last = null, rbtn = sec.querySelector("#cop-r");
@@ -84,11 +85,14 @@
       var d = last.data, m = last.fit.margin, fm = last.fit.family, q = { bvn: "qcondbvn", cln: "qcondcln", cln90: "qcondcln90", cln180: "qcondcln180", cln270: "qcondcln270", frk: "qcondfrk" }[fm];
       var t = { bvn: "tau2par.bvn", cln: "tau2par.cln", cln90: "tau2par.cln90", cln180: "tau2par.cln180", cln270: "tau2par.cln270", frk: "tau2par.frk" }[fm];
       var v = function (a) { return "c(" + a.join(", ") + ")"; };
-      var txt = ["# Copula mixed model for diagnostic test accuracy (Nikoloulopoulos 2015), as run on the allmeta page dta-glmm.", "library(CopulaREMADA)", "gl <- gauss.quad.prob(15, \"uniform\"); mgrid <- meshgrid(gl$n, gl$n)",
+      var txt = ["# Original CopulaREMADA comparator (Nikoloulopoulos 2015); not a reproduction of the page analysis.",
+        "# Omits the page's one-outcome marginal-integration correction and Frank conditional-quantile stabilization.",
+        "# The likelihood can differ even at identical parameters, before optimization.",
+        "# Page estimates and NLL below are for context only, not expected matching output.", "library(CopulaREMADA)", "gl <- gauss.quad.prob(15, \"uniform\"); mgrid <- meshgrid(gl$n, gl$n)",
         "TP <- " + v(d.TP), "FN <- " + v(d.FN), "FP <- " + v(d.FP), "TN <- " + v(d.TN),
-        "est <- CopulaREMADA." + m + "(TP, FN, FP, TN, gl, mgrid, " + q + ", " + t + ")", "est$estimate; est$minimum   # page: " + last.fit.par.join(", ") + "; " + last.fit.negLogLik,
+        "est <- CopulaREMADA." + m + "(TP, FN, FP, TN, gl, mgrid, " + q + ", " + t + ")", "est$estimate; est$minimum   # corrected page estimates and NLL (context only): " + last.fit.par.join(", ") + "; " + last.fit.negLogLik,
         "# nlm can stop before the optimum (check est$code); the page's optimiser is Nelder-Mead with restarts."].join("\n") + "\n";
-      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "dta-copula-CopulaREMADA.R";
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "dta-copula-CopulaREMADA-comparator.R";
       document.body.appendChild(a); a.click(); a.remove();
     });
     ["#cop-margin", "#cop-family"].forEach(function (sel) { sec.querySelector(sel).addEventListener("change", function () { invalidate("Margins or copula changed. Fit the copula model again."); }); });

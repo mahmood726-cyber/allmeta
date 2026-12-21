@@ -25,7 +25,9 @@ Fits requiring smaller variance factors are unsupported. Its starts can differ f
 unadjusted method-of-moments starts. The copula Node suite checks 192 saved likelihood points
 and every fourth saved fit (24 of 96), not a complete 96-fit/SE audit.
 The saved-fit comparison allows an absolute NLL tolerance of 1e-6 above R's saved
-`nlm` result, not equality to 1e-9. Parameter and SE comparisons apply only where
+`nlm` result, not equality to 1e-9. This is the one-sided bound
+`page NLL - saved R NLL <= 1e-6`: lower page NLLs are allowed, so it is not
+an absolute agreement guarantee. Parameter and SE comparisons apply only where
 R reports convergence code 1 and the absolute NLL difference is at most 1e-6.
 For MK2016/logit-normal/Gaussian, the original page NLL was 117.74265054037946
 versus the saved R value 117.74265060224243 (absolute difference about 6.19e-8).
@@ -42,7 +44,7 @@ numerical artifacts, not evidence of improvement over R. Independent base R eval
 optimization of the same 15 x 15 likelihood gives NLL 51.32260511 for beta margins
 (Kendall tau about 0.84141, Hessian SE about 0.50952) and NLL 51.25207098 for logit-normal
 margins (tau about 0.94359, SE about 0.28145). Regression tests check both fitted results
-and likelihoods at the former, inaccurate optima. The downloaded R script calls the package's
+and likelihoods at the former, inaccurate optima. **Download R comparator** calls the package's
 original conditional quantile and `nlm`; it does not include this numerical stabilization,
 so its Frank results at strong dependence may differ.
 
@@ -54,7 +56,9 @@ the exact beta-binomial probability for beta margins, or one-dimensional 15-node
 Gauss-Legendre quadrature for logit-normal margins. These contributions are independent
 of Kendall tau; paired studies retain the 15 x 15 copula rule. The downloaded R script
 calls the original package and does not include this marginal-integration correction,
-so results for data containing one-outcome studies may differ.
+so results for data containing one-outcome studies may differ even at identical parameters,
+before optimization. The button, panel note and downloaded script identify this as a
+comparator, not a reproduction of the corrected page analysis.
 
 - Engine: `shared/dta-glmm.js` (`AlmDtaGlmm`): Laplace approximation (as glmer) or adaptive
   Gauss-Hermite quadrature on a grid (which glmer cannot use for this model); Newton's method
@@ -118,7 +122,9 @@ page fits no open bundle; it is flagged for a decision (flagship paper or a foll
 ## Reproducibility
 
 - The R script and the saved R results this page is checked against are in `validate/`; the tests that compare the page with them are listed above.
-- **Download R script** on the page writes an R script that fits the same model to the data currently entered.
+- **Download R script** in the main GLMM analysis fits that model to the current data.
+  **Download R comparator** in the copula panel runs the original package without the
+  panel's likelihood corrections, as disclosed above and in the script.
 - This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
 
 <!-- ALM-AUTO-README-END -->
