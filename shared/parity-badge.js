@@ -60,7 +60,7 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmParityBadge = api;
   if (typeof document !== "undefined") {
-    var go = function () { setTimeout(attach, 0); };
+    var go = function () { try { if (typeof setTimeout === "function") setTimeout(attach, 0); else attach(); } catch (e) { /* a page harness without timers or a DOM: no badge */ } };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   }
 })(typeof window !== "undefined" ? window : globalThis);

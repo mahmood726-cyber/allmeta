@@ -20,3 +20,9 @@ test('WebR failure is an error, and a stale result is not shown as a verdict',()
   assert.equal(classify('R result discarded: the analysis on the page changed while R was running').state,'none');
 });
 test('last verdict line wins',()=>{ assert.equal(classify('MISMATCH 1/2 agree\nlater\nMATCH 2/2').state,'match'); });
+test('loading in a vm context with a fake document but no timers does not throw (page test harnesses)',async()=>{
+  const vm=await import('node:vm'), fs=await import('node:fs');
+  const src=fs.readFileSync(new URL('../../../../shared/parity-badge.js',import.meta.url),'utf8');
+  const ctx={document:{readyState:'complete',getElementById:()=>null}}; ctx.window=ctx; vm.createContext(ctx);
+  assert.doesNotThrow(()=>vm.runInContext(src,ctx));
+});
