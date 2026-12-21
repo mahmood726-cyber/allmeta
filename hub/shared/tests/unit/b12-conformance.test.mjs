@@ -17,6 +17,7 @@ const checks = {
   applicability: ['QUADAS-2', 'applicability concerns offered for domains 1-3'],
   items: ['PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)'],
   colours: ['Traffic light (robvis)', 'colours green / yellow / red'],
+  lowSymbol: ['Traffic light (robvis)', 'symbol for low (robvis: +)'],
 };
 let browser, scratch;
 
@@ -57,7 +58,10 @@ async function run(app, mutate = s => s) {
       pg.close = async () => {
         if (pg.url().includes('/quadas-2/')) observed.appDomains = await pg.locator('select[data-judge="app"]').evaluateAll(ss => ss.map(s => s.dataset.domain));
         if (pg.url().includes('/prisma-checklist/')) observed.itemIds = await pg.locator('select[data-field="status"]').evaluateAll(ss => ss.map(s => s.dataset.num));
-        if (pg.url().includes('/rob-traffic-light/')) observed.fills = await pg.locator('#svg-host circle').evaluateAll(cs => cs.map(c => getComputedStyle(c).fill));
+        if (pg.url().includes('/rob-traffic-light/')) {
+          observed.fills = await pg.locator('#svg-host circle').evaluateAll(cs => cs.map(c => getComputedStyle(c).fill));
+          observed.glyphs = await pg.locator('#svg-host circle + text').allTextContents();
+        }
         await close();
       };
       return pg;
@@ -79,9 +83,16 @@ async function run(app, mutate = s => s) {
   } };
 }
 
-test('unmodified pages pass all three targeted conformance checks', async () => {
+test('unmodified pages pass the targeted conformance checks', async () => {
   const result = await run();
   for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, true, key);
+});
+
+test('review: reject incorrect rendered symbols despite unchanged LETTERS constants', async () => {
+  const result = await run('rob-traffic-light', s => s.replace('const glyph = LETTERS[rating];', 'const glyph = "!";'));
+  assert.deepEqual(result.observed.glyphs, ['!', '!', '!']);
+  assert.equal(result.check('lowSymbol').found, '!');
+  assert.equal(result.check('lowSymbol').pass, false);
 });
 
 test('QUADAS: reject all applicability selectors missing despite applicability prose', async () => {
