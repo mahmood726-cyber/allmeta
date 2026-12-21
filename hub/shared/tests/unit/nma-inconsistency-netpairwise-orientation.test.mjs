@@ -47,9 +47,15 @@ test('the note no longer says "as entered" for the effect direction', () => {
 const RSCRIPT = process.env.RSCRIPT;
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const unicodeRows = rows.map(r => ({ ...r, A: rename(r.A), B: rename(r.B) }));
+// Synthetic review fixture: full names must survive a caller's abbreviation setting.
+const abbreviationRows = page.parse(`Aspirin,Placebo,2,0.3,s1
+Aspirin,Placebo,1.5,0.4,s2
+Placebo,Aspirin,-1,0.3,s3
+Placebo,Clopidogrel,0.5,0.5,s4
+Clopidogrel,Aspirin,0.3,0.4,s5`);
 function rename(s) { return s === 'B' ? '\u{1D400}' : s === 'A' ? '\uFF21' : s; }
 const nativeResults = new Map();
-function exportedTable(input) {
+function exportedTable(input, ncharTrts) {
   if (nativeResults.has(input)) return nativeResults.get(input);
   const pairwise = N.pairwise(input, { method: 'DL', chiSqSF: page.chiSqSF });
   mkdirSync(new URL('../../../../.codex-scratch/', import.meta.url), { recursive: true });
@@ -59,6 +65,7 @@ function exportedTable(input) {
     const scriptPath = JSON.stringify(`${dir.replace(/\\/g, '/')}/export.R`);
     const probe = [
       'if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")',
+      ...(ncharTrts === undefined ? [] : ['library(netmeta)', `settings.meta(nchar.trts = ${ncharTrts})`]),
       `result <- source(${scriptPath}, encoding = "UTF-8")$value`,
       'cat("ALM_TABLE ", jsonlite::toJSON(list(table = result, row_names = rownames(result)), dataframe = "rows", digits = 16), "\\n", sep = "")',
     ].join('\n');
@@ -75,9 +82,12 @@ function exportedTable(input) {
 }
 
 const nativeOptions = { skip: !RSCRIPT && 'set RSCRIPT to execute the complete download with netmeta and jsonlite' };
-for (const [name, input] of [['ASCII', rows], ['supplementary Unicode', unicodeRows]]) {
+for (const [name, input, ncharTrts] of [
+  ['ASCII', rows], ['supplementary Unicode', unicodeRows],
+  ['abbreviation enabled (nchar.trts = 4)', abbreviationRows, 4],
+]) {
   test(`native R: ${name} labels and common/random signs match the page`, nativeOptions, () => {
-    const { table, pairwise } = exportedTable(input);
+    const { table, pairwise } = exportedTable(input, ncharTrts);
     const actual = new Map(table.map(r => [r.comparison, r]));
     assert.equal(actual.size, pairwise.comparisons.length);
     for (const p of pairwise.comparisons) {
