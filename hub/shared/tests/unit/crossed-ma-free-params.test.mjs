@@ -1,6 +1,6 @@
 // Which variance and correlation parameters are free in crossed-ma/struct.js, against metafor 4.8 rma.mv
 // (REML). Values from R (webR, metafor 4.8-0): logLik, AIC and `parms` (fixed effects plus free parameters).
-//  - HCS/HAR: a correlation is fixed at 0 when no two levels with a variance to estimate occur together
+//  - HCS/HAR: rho is fixed for two levels with a fixed-zero variance, or one row per outer block
 //  - UN without Cholesky form: a correlation between levels that never occur together is fixed at 0
 import { test } from "node:test";
 import assert from "node:assert/strict";
