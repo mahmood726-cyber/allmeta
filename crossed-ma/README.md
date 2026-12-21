@@ -68,9 +68,11 @@ Checked against R: see `validate/README-struct.md`.
 ## Known correlation matrix between levels (`R =`)
 
 In the main analysis, a random-effects term can have a known correlation matrix between its
-levels: `metafor::rma.mv(yi, vi, random = list(~ 1 | species, ~ 1 | species2), R = list(species = Rmat))`
+levels: `metafor::rma.mv(yi, vi, random = list(~ 1 | species, ~ 1 | species2), R = list(species = Rmat), Rscale = "none")`
 (phylogeny, kinship, any matrix the user supplies). The variance of that term is sigma2 times
-the matrix. The matrix is typed or pasted under the model fields: first line the column name,
+the supplied matrix, without normalization. R exports preserve this scale and allocate distinct
+matrix object names even when grouping names become identical after sanitization.
+The matrix is typed or pasted under the model fields: first line the column name,
 then a header with the level names, then one line per level; the page checks that it is square,
 symmetric, has every level of the data, a positive diagonal, and is positive definite on the levels
 used (levels of the matrix that the data never use are dropped, as metafor does). The same column can
@@ -92,9 +94,12 @@ rational-quadratic or spherical. Parameters are tau2 and the range rho > 0. Rows
 studies are independent; rows of one study at the same location are fully correlated. The mean is
 common (no moderators). Engine: `struct.js`.
 
-`SPLIN` and `SPSPH` are zero beyond the range, so the likelihood has a corner wherever the range
-equals a distance between two locations and the maximum can sit on one. The page tries the ranges
-at the nearest distances and names a corner in the notes.
+`SPLIN` and `SPSPH` are zero beyond the range. `SPLIN` can have a likelihood corner when the range
+equals a within-study distance; `SPSPH` has a continuous first derivative there. The page tries
+nearby within-study distances and checks the free range direction before reporting joint convergence
+(both one-sided derivatives at a `SPLIN` corner). Search scales use only within-study distances.
+Convergence is a local check, not a guarantee of the global maximum; compare exported R results
+and convergence diagnostics.
 
 Checked against R: `validate/spatial-reference.R` (56 cases on 6 data sets: 51 metafor 4.8-0 fits,
 5 where metafor stops with an error; REML and ML, three distances, a distance matrix, t tests, nine
@@ -106,7 +111,7 @@ R faults found (metafor 4.8-0):
 - `rma.mv` with `SPLIN` stops with "Optimizer (nlminb) did not achieve convergence" in 5 of the 10
   SPLIN fits; the page fits all of them to the maximum (the independent R optimum is the check).
 - In 4 of the 51 fits that metafor does return, it ends below the maximum: `SPLIN` and `SPSPH`, by
-  up to 0.054 in the log-likelihood (the corners above).
+  up to 0.054 in the log-likelihood (local optimizer termination, including `SPLIN` corners).
 - `confint(res, rho = 1)` returns estimate / 10 as the lower limit of the range whenever the profile
   never reaches the cut-off (6 of the 9 range intervals checked; in the other 3 the profile crosses the cut-off and metafor agrees with the page); the page says "0 (bound)": the
   data do not exclude a very short range.

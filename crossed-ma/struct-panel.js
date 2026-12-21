@@ -181,8 +181,8 @@
     L.push("res <- rma.mv(yi, V, random = ~ " + inp.coordNames.map(rName).join(" + ") + ' | outer, struct = "' + f.struct + '", dist = "' + inp.distance + '",',
       '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)", "# confint(res)   # profile-likelihood intervals", "",
       "# Page result: mean " + f.beta[0] + " (SE " + f.se[0] + "); tau2 " + f.tau2[0] + "; range rho " + f.rho[0], "# log-likelihood: " + f.logLik,
-      "# The page iterates until the gradient vanishes; metafor's optimiser stops a little earlier (and, for SPLIN and SPSPH,",
-      "# can stop far from the maximum: the likelihood has corners where the range equals a distance), so its log-likelihood is never above the page's.");
+      "# The page checks the free-parameter gradient (one-sided range derivatives at SPLIN corners).",
+      "# Both optimisers can stop at local optima or fail to converge; compare convergence and log-likelihoods.");
     return L.join("\n") + "\n";
   }
   function rScript(inp, f) {

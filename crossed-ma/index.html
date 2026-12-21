@@ -316,13 +316,18 @@
       var rnd = inp.terms.map(function (t) {
         return "~ 1 | " + t.split("/").map(function (part) { var cs = part.split(":").map(function (x) { return rName(x.trim()); }); return cs.length > 1 ? "interaction(" + cs.join(", ") + ")" : cs[0]; }).join("/");
       });
-      var known = inp.R ? Object.keys(inp.R) : [];
+      var known = inp.R ? Object.keys(inp.R) : [], matrixNames = Object.create(null), usedNames = Object.create(null);
       known.forEach(function (nm) {
-        var M = inp.R[nm];
-        L.push("# known correlation matrix for " + nm + (rVar(nm) !== "R_" + nm ? " (R object " + rVar(nm) + ")" : ""), rVar(nm) + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
+        var base = rVar(nm), name = base, suffix = 2;
+        while (usedNames[name]) name = base + "." + suffix++;
+        usedNames[name] = true; matrixNames[nm] = name;
+      });
+      known.forEach(function (nm) {
+        var M = inp.R[nm], name = matrixNames[nm];
+        L.push("# known correlation matrix for " + nm + (name !== "R_" + nm ? " (R object " + name + ")" : ""), name + " <- matrix(" + K.rVec([].concat.apply([], M.matrix.map(function (r) { return r; }))) + ", nrow = " + M.labels.length + ", byrow = TRUE,", "  dimnames = list(" + K.rStrVec(M.labels) + ", " + K.rStrVec(M.labels) + "))");
       });
       if (known.length) L.push("");
-      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + rVar(nm); }).join(", ") + ")," : ""),
+      L.push("res <- rma.mv(yi, vi," + (inp.mods ? " mods = ~ " + Object.keys(inp.mods).map(rName).join(" + ") + "," : ""), "  random = list(" + rnd.join(", ") + ")," + (known.length ? " R = list(" + known.map(function (nm) { return rName(nm) + " = " + matrixNames[nm]; }).join(", ") + '), Rscale = "none",' : ""),
         '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)");
       if (f.p === 1) L.push("predict(res)");
       L.push("confint(res)   # profile-likelihood intervals of the variance components", "",
