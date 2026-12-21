@@ -63,10 +63,18 @@ scaled Hessian entries (1e-3), and available SEs (0.5% plus 1e-6). If these chec
 at the node limit, no fit or SEs are reported. The optional R-compatibility mode retains
 30 nodes and underflow-based study dropping; it does not check quadrature convergence.
 Neither mode guarantees identification or a global optimum.
+All SEs are withheld when the Hessian is nonfinite or fails a positive-definiteness
+check after subtracting 1e-6 times its largest diagonal entry from every diagonal.
+Boundary checks also withhold all SEs, including for a logit-normal SD below 1e-3
+or a beta variance factor within 1e-6 of 0 or 1. Quadrature convergence alone does
+not establish identification; the panel warns separately about invalid covariance.
 
 The R fit-comparison tests explicitly pass `{ mode: "r" }`; their 30-node agreement
 and reproduced underflow dropping describe compatibility mode, not the default.
 Default-mode checks separately test all-studies likelihoods and quadrature refinement.
+For the saved R fits, the page's log-likelihood is no lower only in compatibility mode;
+this is a fixture comparison, not a guarantee for arbitrary data. Log-likelihoods from the two modes are not directly comparable
+when compatibility mode drops studies or uses a materially different quadrature approximation.
 
 Eight original latent tests are in `hub/shared/tests/unit/dta-latent-class.test.mjs`.
 `dta-latent-quadrature.test.mjs` adds two regressions, including a numerical stress case

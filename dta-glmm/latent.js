@@ -100,13 +100,26 @@
   }
   function invDiag(M) {
     var n = M.length, A = M.map(function (r, i) { return r.concat(Array.from({ length: n }, function (_, j) { return i === j ? 1 : 0; })); }), i, j, k;
+    // Positive inverse diagonals do not establish a valid covariance. Require the
+    // entire Hessian to be positive definite above a relative numerical floor.
+    // Cholesky of H - floor * I rejects negative and near-zero curvature directions.
+    var scale = Math.max.apply(null, M.map(function (r, i) { return r[i]; }));
+    if (!(scale > 0) || !M.every(function (r) { return r.every(Number.isFinite); })) return null;
+    var C = M.map(function () { return new Array(n).fill(0); });
+    for (i = 0; i < n; i++) for (j = 0; j <= i; j++) {
+      var s = M[i][j] - (i === j ? 1e-6 * scale : 0);
+      for (k = 0; k < j; k++) s -= C[i][k] * C[j][k];
+      if (!Number.isFinite(s) || (i === j && s <= 0)) return null;
+      C[i][j] = i === j ? Math.sqrt(s) : s / C[j][j];
+    }
     for (i = 0; i < n; i++) {
       var piv = i; for (k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
       if (Math.abs(A[piv][i]) < 1e-14) return null;
       var t = A[i]; A[i] = A[piv]; A[piv] = t; var dd = A[i][i]; for (j = 0; j < 2 * n; j++) A[i][j] /= dd;
       for (k = 0; k < n; k++) if (k !== i) { var m = A[k][i]; for (j = 0; j < 2 * n; j++) A[k][j] -= m * A[i][j]; }
     }
-    return A.map(function (r, i) { return r[n + i]; });
+    var diag = A.map(function (r, i) { return r[n + i]; });
+    return diag.every(function (z) { return Number.isFinite(z) && z > 0; }) ? diag : null;
   }
 
   function fit(data, margin, sel, o) {
@@ -135,8 +148,12 @@
       var x = best.x, H = hessian(f, x), v = invDiag(H), rInfo = {};
       negLogLik(margin, sel, x, data, 'r', rInfo);          // which studies R's likelihood would drop at this optimum
       var est = x.slice(0, 5).map(expit).concat([margin === 'norm' ? Math.exp(x[5]) : expit(x[5])]);
-      var se = v ? x.map(function (xi, i) { var s = v[i] > 0 ? Math.sqrt(v[i]) : null; if (s == null) return null; return i < 5 ? s * expit(xi) * (1 - expit(xi)) : (margin === 'norm' ? s * Math.exp(xi) : s * expit(xi) * (1 - expit(xi))); }) : null;
-      var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; }) || (margin === 'norm' && est[2] + est[4] - 1 < 1e-5) || (se || []).some(function (z) { return z != null && z < 1e-6; });   // Hessian SEs are meaningless on the boundary
+      var se = v ? x.map(function (xi, i) { var s = Math.sqrt(v[i]); return i < 5 ? s * expit(xi) * (1 - expit(xi)) : (margin === 'norm' ? s * Math.exp(xi) : s * expit(xi) * (1 - expit(xi))); }) : null;
+      var covarianceValid = se !== null && se.every(Number.isFinite);
+      if (!covarianceValid) se = null;
+      var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; }) ||
+        (margin === 'norm' ? est[5] < 1e-3 || est[2] + est[4] - 1 < 1e-5 : est[5] < 1e-6 || est[5] > 1 - 1e-6) ||
+        (se || []).some(function (z) { return z < 1e-6; });   // Hessian SEs are meaningless on the boundary
       if (boundary) se = null;
       // Absolute likelihood tolerance prevents large cohorts from relaxing the convergence gate.
       // Compare curvature as well as SEs: inverse-Hessian diagonals alone can hide unstable directions.
@@ -147,7 +164,7 @@
           (se === null ? previous.se === null : previous.se !== null && se.every(function (z, i) { return z === null ? previous.se[i] === null : previous.se[i] !== null && Math.abs(z - previous.se[i]) < 1e-6 + 0.005 * Math.abs(z); }));
       }
       quadrature.nodes = nodes;
-      if (mode === 'r' || quadrature.converged) return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, boundary: boundary, mode: mode, quadrature: quadrature, rDropped: rInfo.dropped, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
+      if (mode === 'r' || quadrature.converged) return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, covarianceValid: covarianceValid, boundary: boundary, mode: mode, quadrature: quadrature, rDropped: rInfo.dropped, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
       if (nodes >= maxNodes) throw new Error('Quadrature did not converge by ' + nodes + ' nodes; no estimates or standard errors are reported.');
       previous = { f: best.f, est: est, se: se, H: H };
       nodes = Math.min(2 * nodes, maxNodes);
