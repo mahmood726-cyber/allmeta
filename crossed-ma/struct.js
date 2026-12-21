@@ -22,8 +22,9 @@
  *     negative correlation), only the marginal covariance V + ZGZ' must be;
  *   - DIAG, HCS, HAR, UN: the variance of a level seen in one outer level only is fixed at 0;
  *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0. With
- *     any such correlation fixed metafor drops the Cholesky form. HCS/HAR/UN: a correlation is also fixed
- *     at 0 when fewer than two levels (HCS/HAR: no two levels together) have a variance to estimate.
+ *     any such correlation fixed metafor drops the Cholesky form. HCS/HAR fix the shared correlation
+ *     at 0 for two levels with a fixed-zero variance, or when every outer block has only one row;
+ *     with three or more levels, fixed-zero variances alone do not remove that parameter.
  *
  * Checked against metafor 4.8-0 and an independent exact optimum in crossed-ma/validate/.
  * Browser: window.AlmStructMa (needs shared/crossed-ma.js). Node: module.exports.
@@ -324,7 +325,7 @@
     var allPairs = true;
     for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (sLevel[i] >= 2 && sLevel[j] >= 2 && pairs[i][j] === 0) allPairs = false;
     var S = struct === "UN" && m >= 3 && allPairs ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
-    var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs }).forEach(function (v) { if (v != null) nfix++; });
+    var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs, blocks: blocks }).forEach(function (v) { if (v != null) nfix++; });
     if (n - p < S.q - nfix) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + (S.q - nfix) + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
@@ -338,12 +339,14 @@
     var fx = [], S = P.S, a, b;
     if (S.chol) return fx;
     if (S.struct === "DIAG" || HETERO[S.struct]) for (a = 0; a < P.m; a++) if (P.sLevel[a] === 1) fx[a] = 0;
-    // metafor counts a correlation as free only when two levels with a variance to estimate (seen in two outer
-    // levels or more) exist; a correlation between levels that never occur together is fixed at 0 as well
-    var free = 0, together = false;
-    for (a = 0; a < P.m; a++) { if (P.sLevel[a] >= 2) free++; for (b = a + 1; b < P.m; b++) if (P.sLevel[a] >= 2 && P.sLevel[b] >= 2 && P.pairs[a][b] > 0) together = true; }
+    var free = 0;
+    for (a = 0; a < P.m; a++) if (P.sLevel[a] >= 2) free++;
     if (S.struct === "UN") for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) if (P.pairs[a][b] === 0 || free < 2) fx[S.pairIndex[a][b]] = 0;
-    if (S.struct === "HCS" || S.struct === "HAR") { if (!together) fx[S.nt] = 0; }
+    // metafor's fixed-zero-variance rule for a shared correlation applies only to two inner levels.
+    // For larger HCS/HAR models it retains rho, even if only one variance can be estimated.
+    if (S.struct === "HCS" || S.struct === "HAR") {
+      if ((P.m === 2 && free < 2) || P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
+    }
     return fx;
   }
   function starts(P, scale0) {
@@ -453,7 +456,7 @@
     }
     var rhoNote = function (val, ia, ib, k) {
       if (ia != null && P.pairs[ia][ib] === 0) return "not estimable: no " + outerName + " has both levels; shown as 0";
-      if (ia == null && k != null && opt.fixed[k] != null) return "fixed at 0: fewer than two levels have a variance to estimate (as in metafor)";
+      if (ia == null && k != null && opt.fixed[k] != null) return "fixed at 0: a two-level variance is fixed at 0, or every outer level has one row (as in metafor)";
       if (!anyTau) return "not identified (all variances are 0)";
       if (ia != null && (d.tau2[ia] <= 0 || d.tau2[ib] <= 0)) return "not identified (a variance is 0)";
       if (S.chol) return Math.abs(val) >= 1 - 1e-9 ? "boundary (the likelihood still rises at " + (val > 0 ? "1" : "-1") + ")" : "";
@@ -488,7 +491,10 @@
       // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
       // definite): that returned -Infinity and cut the interval short. Only then, try starts with smaller standard
       // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
-      var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
+      // Non-Cholesky UN profiles can switch correlation-sign maxima while the first fit remains finite.
+      // Compare the same deterministic starts used for the main fit at every profile point.
+      var profileStarts = S.struct === "UN" && S.nr > 1 ? [st].concat(starts(P, typical(P.v))) : [st];
+      var first; try { first = optimise(P, model, fx, profileStarts); } catch (err) { first = null; }
       if (first && first.fit.ll > -Infinity) return first;
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {

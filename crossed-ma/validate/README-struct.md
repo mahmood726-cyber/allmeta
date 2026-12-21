@@ -70,5 +70,7 @@ compared by log-likelihood only (the page is never below).
 
 Unstructured G with more than five levels (more than 15 parameters) is not in the reference; the
 panel fits it, and reports when the gradient does not vanish. Profile intervals for unstructured
-G with three or more levels are not offered. WebKit and Firefox were not run in the cloud
-container (Chromium only).
+G using a Cholesky factor are not offered. Non-Cholesky UN fits support profile intervals; with
+three or more levels they compare deterministic starts at each profile point, including different
+correlation signs. These starts do not guarantee a global maximum for every data set. WebKit and
+Firefox were not run in the cloud container (Chromium only).

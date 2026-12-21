@@ -58,10 +58,13 @@ with `struct` = `ID`, `CS`, `HCS`, `DIAG`, `UN`, `AR`, `HAR` or `CAR`.
   gradient below 1e-10; variances are held at or above 0 and correlations inside -1 to 1 by an
   active set, so an estimate on a boundary is reported as exactly 0, 1 or -1 and named as such.
 - Conventions taken from metafor, so that the same function is maximised: unstructured G with
-  three or more levels is positive semi-definite (optimised over its Cholesky factor); for the
+  three or more levels uses a Cholesky factor when every pair of estimable levels occurs together;
+  otherwise it uses variances and correlations with missing-pair correlations fixed at 0. For the
   other structures only the marginal covariance must be positive definite; with `DIAG`, `HCS`,
   `HAR`, `UN` the variance of a level that occurs in one study only is fixed at 0; a `UN`
-  correlation whose two levels never occur in the same study is shown as 0 and marked.
+  correlation whose two levels never occur in the same study is shown as 0 and marked. HCS/HAR
+  retain the shared correlation parameter with three or more levels even if only one variance
+  is estimable (unless every outer block has one row), matching metafor's parameter count.
 
 Checked against R: see `validate/README-struct.md`.
 
@@ -70,7 +73,9 @@ Checked against R: see `validate/README-struct.md`.
 A full user-supplied V matrix (the panel offers a common correlation only), random slopes, a
 known correlation matrix between levels (`R =`, phylogeny), spatial structures, two structured
 terms at once (`~ inner | outer` twice), moderators in the structure panel, cluster-robust
-standard errors. Profile intervals are not given for unstructured G with three or more levels.
+standard errors. Profile intervals are not given for UN fits using a Cholesky factor. Non-Cholesky
+UN fits with three or more levels compare deterministic correlation-sign starts at each profile
+point; this does not guarantee a global maximum for every data set.
 Dense matrices: slow above about 500 rows, refused above 2,000 (panel: 1,500).
 
 Series plan: bundle B2 (dependent effects).
