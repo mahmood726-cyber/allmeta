@@ -10,7 +10,8 @@
  *     "PL" profile likelihood (Hardy and Thompson 1996), "BC" Bartlett-corrected profile likelihood.
  *
  * Port of the R code of pimeta 1.1.4. REML retains its default stopping rule (1e-5
- * relative to 1 + tau^2). PL/BC center and scale the data before ML/profile fitting and root solving,
+ * relative to 1 + tau^2); tight REML centers inputs and divides effects and SEs by the largest SE
+ * before applying its 1e-13 tolerance, then restores variance units. PL/BC also normalize before fitting and root solving,
  * using 1e-10 tolerances by default (tight: variance 1e-13, roots 1e-12). This avoids scale-dependent
  * premature convergence from pimeta's absolute tolerances. ML and fixed-mean profile fits also compare the
  * exact zero-variance boundary; this can differ from pimeta when its fixed point is an inferior interior mode.
@@ -143,7 +144,16 @@
   }
   function wmean(y, wi) { return sum(wi.map(function (w, i) { return w * y[i]; })) / sum(wi); }
   function tau2REML(y, se, maxiter, tol) {
-    return iterate(y, se, maxiter || 100, function (wi) {
+    // Explicit convergence tolerances apply in dimensionless coordinates. Keep
+    // the no-tolerance path unchanged for the default pimeta compatibility mode.
+    var scale = 1;
+    if (tol) {
+      scale = Math.max.apply(null, se);
+      var center = y[0];
+      y = y.map(function (v) { return (v - center) / scale; });
+      se = se.map(function (v) { return v / scale; });
+    }
+    return scale * scale * iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), sw = sum(wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) + 1 / sw - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;

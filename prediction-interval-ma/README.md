@@ -2,7 +2,7 @@
 
 Prediction and confidence intervals for random-effects meta-analysis, as the R package **pimeta** 1.1.4
 (Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), a port of pimeta's R code
-and compiled bootstrap sampler, with normalized PL/BC calculations and explicit zero-variance likelihood comparisons for ML and profiles. Quantiles come from `shared/rate-glmm.js`.
+and compiled bootstrap sampler, with normalized PL/BC and tight REML calculations and explicit zero-variance likelihood comparisons for ML and profiles. Quantiles come from `shared/rate-glmm.js`.
 
 - `pima` methods: `HTS` (Higgins-Thompson-Spiegelhalter 2009), `HK`, `SJ`, `KR`, `APX` (Partlett and Riley 2017,
   REML tau^2), `boot` (Nagashima et al. 2019: tau^2 drawn from its confidence distribution, exact Farebrother
@@ -43,7 +43,7 @@ within 1e-6 in both default and tight modes. The raw package fixture is preserve
 
 1. REML, ML and profile tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2): pimeta's REML differs from the
    true REML (metafor, threshold 1e-12) by up to 2.5e-5 in the 40 sets. PL and BC call `uniroot` with its default
-   tolerance (1.2e-4) over those noisy values; absolute tolerances can collapse intervals for small-scale outcomes. The page now centers PL/BC inputs and divides effects and SEs by the largest SE before fitting, then restores the original units. Default variance and root tolerances are 1e-10 in normalized coordinates; "Iterate to convergence" uses 1e-13 for variance and 1e-12 for roots. REML retains the package default unless that option is selected; the tight REML estimates agree with metafor to 1.6e-12 on the saved sets.
+   tolerance (1.2e-4) over those noisy values; absolute tolerances can collapse intervals for small-scale outcomes. The page now centers PL/BC inputs and divides effects and SEs by the largest SE before fitting, then restores the original units. Default variance and root tolerances are 1e-10 in normalized coordinates; "Iterate to convergence" uses 1e-13 for variance and 1e-12 for roots. REML retains the package default unless that option is selected. Tight REML also centers the effects and divides effects and SEs by the largest SE before applying its 1e-13 tolerance, then restores the variance units. Regression tests check tight REML and its intervals across measurement scales; the default REML mode retains the package's unit-dependent stopping rule.
    ML and fixed-mean profiles additionally compare the zero-variance likelihood in both modes: fixed-point
    convergence alone can miss a better boundary fit. PL/BC can therefore differ from pimeta. Neither the
    iteration nor the boundary comparison guarantees finding every interior likelihood mode.

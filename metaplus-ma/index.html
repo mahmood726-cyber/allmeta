@@ -213,6 +213,7 @@
     }
     var RNAME = { normal: "normal", "t-dist": "t-distribution", mixture: "mixture of two normals" };
     function ci(lo, hi) { return K.fmt(lo, 4) + " to " + K.fmt(hi, 4); }
+    function confidenceSet(row) { return row.intervals.map(function (r) { return ci(r.lb, r.ub); }).join(" ∪ "); }
     function locationLabel(inp) { return inp.mods ? "Intercept" : inp.random === "t-dist" ? "Location" : "Mean"; }
 
     function forest(inp, res) {
@@ -222,7 +223,7 @@
       var mu = res.rows[0]; lo = Math.min(lo, mu.lb, 0); hi = Math.max(hi, mu.ub, 0); var pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
       var X = function (x) { return left + (x - lo) / (hi - lo) * (W - left - right); };
       var pct = Math.round(inp.level * 100) + "%", s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="plot-title plot-desc" width="' + W + '" height="' + H + '">';
-      s += '<title id="plot-title">Forest plot of ' + n + " studies</title><desc id=\"plot-desc\">" + locationLabel(inp) + " " + K.fmt(mu.est, 4) + ", " + pct + " profile-likelihood interval " + ci(mu.lb, mu.ub) + ".</desc>";
+      s += '<title id="plot-title">Forest plot of ' + n + " studies</title><desc id=\"plot-desc\">" + locationLabel(inp) + " " + K.fmt(mu.est, 4) + ", " + pct + " profile-likelihood confidence set " + confidenceSet(mu) + ".</desc>";
       s += '<text x="8" y="18" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="18" font-size="12" font-weight="600">Estimate with ' + Math.round(inp.level * 100) + '% interval' + (pr ? " (outlier probability above 0.5 drawn open)" : "") + "</text>";
       var ya = H - 30;
       s += '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 8) + '" y2="' + ya + '" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>';
@@ -234,7 +235,10 @@
       });
       var ys = top + n * rowH + 10;
       s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">' + locationLabel(inp) + " (" + RNAME[inp.random] + ")</text>";
-      s += '<polygon points="' + X(mu.lb) + "," + ys + " " + X(mu.est) + "," + (ys - 6) + " " + X(mu.ub) + "," + ys + " " + X(mu.est) + "," + (ys + 6) + '" fill="currentColor"/>';
+      if (mu.intervals.length > 1) {
+        mu.intervals.forEach(function (r) { s += '<line class="profile-region" x1="' + X(r.lb) + '" x2="' + X(r.ub) + '" y1="' + ys + '" y2="' + ys + '" stroke="currentColor" stroke-width="4"/>'; });
+        s += '<circle cx="' + X(mu.est) + '" cy="' + ys + '" r="5" fill="currentColor"/>';
+      } else s += '<polygon points="' + X(mu.lb) + "," + ys + " " + X(mu.est) + "," + (ys - 6) + " " + X(mu.ub) + "," + ys + " " + X(mu.est) + "," + (ys + 6) + '" fill="currentColor"/>';
       s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
       for (var i = 0; i <= 5; i++) { var t = lo + (hi - lo) * i / 5, x = left + (W - left - right) * i / 5;
         s += '<line x1="' + x + '" x2="' + x + '" y1="' + ya + '" y2="' + (ya + 5) + '" stroke="currentColor"/><text x="' + x + '" y="' + (ya + 18) + '" font-size="11" text-anchor="middle">' + K.fmt(t, 3) + "</text>"; }
@@ -257,10 +261,11 @@
       } catch (e) { $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.userMessage || e.message) + "</p>"; clearOutputs("No result."); return false; }
       var m = res.model, pct = Math.round(inp.level * 100) + "%", h = "";
       // recompute intervals at the chosen level (analyse uses 95%)
-      if (inp.level !== 0.95) res.rows.forEach(function (r, j) { var c = M.profileCI(m, j, inp.level); r.lb = c.lb; r.ub = c.ub; });
+      if (inp.level !== 0.95) res.rows.forEach(function (r, j) { var c = M.profileCI(m, j, inp.level); r.lb = c.lb; r.ub = c.ub; r.intervals = c.intervals; });
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       h += "<p><strong>" + K.esc(RNAME[inp.random].charAt(0).toUpperCase() + RNAME[inp.random].slice(1)) + " random effects</strong>, " + inp.y.length + " studies" + (inp.mods ? ", " + inp.names.length + " moderator" + (inp.names.length > 1 ? "s" : "") : "") + ". Maximum likelihood; " + pct + " profile-likelihood intervals.</p>";
-      var body = res.rows.map(function (r, j) { return [j === 0 ? locationLabel(inp) + (inp.mods ? " (" + (inp.random === "t-dist" ? "location" : "mean") + " at moderators = 0)" : "") : r.name, K.fmt(r.est, 4), ci(r.lb, r.ub), K.fmt(r.chisq, 4), K.fmtP(r.p)]; });
+      if (res.rows.some(function (r) { return r.intervals.length > 1; })) h += '<p class="msg warn">The profile-likelihood confidence set is disconnected. Separate accepted regions are joined by ∪; the gaps are excluded. CSV lower/upper and JSON lb/ub give only the outer envelope; confidence_set / intervals retain the separate regions.</p>';
+      var body = res.rows.map(function (r, j) { return [j === 0 ? locationLabel(inp) + (inp.mods ? " (" + (inp.random === "t-dist" ? "location" : "mean") + " at moderators = 0)" : "") : r.name, K.fmt(r.est, 4), confidenceSet(r), K.fmt(r.chisq, 4), K.fmtP(r.p)]; });
       h += K.table("Fixed effects", ["Term", "Estimate", pct + " interval", "LR χ² (1 df)", "p"], body, { id: "tbl-main" });
       var vb = [[inp.random === "t-dist" ? "τ² (squared t scale)" : "τ² (between-study variance)", K.fmt(m.tau2, 5)]];
       if (inp.random === "t-dist") {
@@ -322,14 +327,16 @@
 
     function csv() {
       var inp = last.inp, res = last.res, m = res.model, n = K.numOut;
-      var rows = [["section", "term", "estimate", "lower", "upper", "lr_chisq", "p", "random", "level"]];
-      res.rows.forEach(function (r) { rows.push(["coefficient", r.name, n(r.est), n(r.lb), n(r.ub), n(r.chisq), n(r.p), inp.random, inp.level]); });
+      var rows = [["section", "term", "estimate", "lower", "upper", "lr_chisq", "p", "random", "level", "interval_kind", "confidence_set"]];
+      res.rows.forEach(function (r) { rows.push(["coefficient", r.name, n(r.est), n(r.lb), n(r.ub), n(r.chisq), n(r.p), inp.random, inp.level,
+        r.intervals.length > 1 ? "envelope" : "interval", r.intervals.map(function (c) { return "[" + n(c.lb) + "; " + n(c.ub) + "]"; }).join(" | ")]); });
       rows.push([inp.random === "t-dist" ? "scale" : "variance", "tau2", n(m.tau2), "", "", "", "", inp.random, inp.level]);
       if (inp.random === "t-dist") rows.push(["shape", "vinv", n(m.vinv), "", "", "", "", inp.random, inp.level]);
       if (inp.random === "mixture") { rows.push(["variance", "tau2out", n(m.tau2out), "", "", "", "", inp.random, inp.level]); rows.push(["variance", "outlier_probability", n(m.pOutlier), "", "", "", "", inp.random, inp.level]); }
       rows.push(["fit", "logLik", n(m.ll), "", "", "", "", inp.random, inp.level], ["fit", "AIC", n(m.AIC), "", "", "", "", inp.random, inp.level], ["fit", "BIC", n(m.BIC), "", "", "", "", inp.random, inp.level]);
       if (last.boot) rows.push(["outlier_test", "lrt_observed", n(last.boot.observed), "", "", "", n(last.boot.p), inp.random, inp.level]);
       inp.labels.forEach(function (l, i) { rows.push(["study", l, n(inp.y[i]), "", "", "", res.outlierProb ? n(res.outlierProb[i]) : "", inp.random, inp.level]); });
+      rows.forEach(function (r) { while (r.length < rows[0].length) r.push(""); });
       return K.toCSV(rows);
     }
 

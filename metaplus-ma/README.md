@@ -15,6 +15,11 @@ a dimensionless numerical-zero cutoff of 1e-8, independent of absolute log-likel
   including constrained profile and null fits. Mixture fits, profiles, and bootstrap fits include narrow-component
   starts at each observation and polish every retained start. Profiles generate starts under the coefficient
   constraint. Mixture fits also compare the exact normal submodel and use coincident components on numerical ties.
+  Mixture confidence sets retain separate profile regions around accepted modes found by the multistart fit,
+  including equally supported modes. The table and forest plot show disconnected regions separately.
+  JSON `intervals` and CSV `confidence_set` retain those regions; `lb`/`ub` and CSV `lower`/`upper`
+  are their outer envelope (CSV `interval_kind=envelope` for disconnected sets), not acceptance of the gaps.
+  A finite multistart search cannot guarantee that every mode or confidence region has been found.
   The wider mixture component is labelled the outlier one only when the component variances differ beyond
   numerical tolerance (1e-6 relative to the larger component variance or the smallest sampling variance).
   Otherwise the mixing probability and study classifications are not identifiable: the page explains this,

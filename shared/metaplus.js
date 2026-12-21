@@ -352,7 +352,7 @@
   }
   function minimise(random, d, starts, fixed, fast) {
     // fixed: { j, value } holds coefficient j at value; the others are free
-    var best = null, nat0 = starts[0].length;
+    var best = null, nat0 = starts[0].length, modes = [];
     function wrap(zfree) {
       var z = zfree.slice(); if (fixed) z.splice(fixed.j, 0, fixed.value);
       var nat = toNat(random, d, z), ll = loglik(random, d, nat);
@@ -370,6 +370,7 @@
     // to rank their basins. Polish every start, including unconstrained/bootstrap fits.
     cands.slice(0, random === "mixture" ? starts.length : (starts.length > 3 ? 2 : starts.length)).forEach(function (c) {
       var r = descend(wrap, c.x, c.step, fast);
+      if (random === "mixture" && !fixed) modes.push({ par: toNat(random, d, r.x), ll: -r.f });
       if (!best || r.f < best.f) best = r;
     });
     var z = best.x.slice(); if (fixed) z.splice(fixed.j, 0, fixed.value);
@@ -379,7 +380,7 @@
       var boundary = wls(d, 0, fixed).concat([0]), ll0 = loglik(random, d, boundary);
       if (ll0 >= -best.f) return { par: boundary, ll: ll0 };
     }
-    return { par: toNat(random, d, z), ll: -best.f };
+    return { par: toNat(random, d, z), ll: -best.f, modes: modes };
   }
 
   function candidateStarts(random, d, fast) {
@@ -426,7 +427,7 @@
         // The normal fit is an exact submodel. Prefer its coincident-component
         // representation on numerical ties (an empty component is also unidentifiable).
         var normal = minimise("normal", d, candidateStarts("normal", d));
-        if (best.ll <= normal.ll + 1e-10) best = { par: normal.par.concat([normal.par[d.p], 0]), ll: normal.ll };
+        if (best.ll <= normal.ll + 1e-10) best = { par: normal.par.concat([normal.par[d.p], 0]), ll: normal.ll, modes: best.modes };
       }
     }
     var par = best.par.slice(), p = d.p;
@@ -438,7 +439,7 @@
     return { random: random, d: d, par: par, ll: best.ll, npar: npar, k: d.n, AIC: -2 * best.ll + 2 * npar, BIC: -2 * best.ll + Math.log(d.n) * npar,
       coef: par.slice(0, p), tau2: par[p], vinv: random === "t-dist" ? par[p + 1] : undefined,
       tau2out: random === "mixture" ? par[p + 1] : undefined, pOutlier: random === "mixture" ? (componentsCoincide(d, par) ? null : 1 / (1 + Math.exp(-par[p + 2]))) : undefined,
-      se: null };
+      se: null, modes: best.modes };
   }
 
   // ---------- profile likelihood inference ----------
@@ -477,22 +478,41 @@
     level = level || 0.95;
     var crit = level === 0.95 ? 3.841458820694124 : chisq1Quantile(level), est = model.par[j], ll0 = model.ll, step = seStart(model, j);
     function g(v, warm) { var r = profileLL(model, j, v, warm); return { dev: 2 * (ll0 - r.ll), par: r.par }; }
-    function side(dir) {
-      var lo = 0, hi = step, dhi = g(est + dir * hi), tries = 0;
-      while (dhi.dev < crit && tries++ < 40) { lo = hi; hi *= 1.8; dhi = g(est + dir * hi, dhi.par); }
+    function side(center, dir) {
+      var lo = 0, hi = step, dlo = g(center), dhi = g(center + dir * hi, dlo.par), tries = 0;
+      while (dhi.dev < crit && tries++ < 40) { lo = hi; dlo = dhi; hi *= 1.8; dhi = g(center + dir * hi, dhi.par); }
       if (dhi.dev < crit) return NaN;
-      var flo = -crit, fhi = dhi.dev - crit, side0 = 0, warm = dhi.par;
+      var flo = dlo.dev - crit, fhi = dhi.dev - crit, side0 = 0, warm = dhi.par;
       for (var it = 0; it < 60; it++) { // Illinois (false position)
         var x = (lo * fhi - hi * flo) / (fhi - flo);
         if (!(x > lo && x < hi)) x = 0.5 * (lo + hi);
-        var dm = g(est + dir * x, warm), fm = dm.dev - crit; warm = dm.par;
+        var dm = g(center + dir * x, warm), fm = dm.dev - crit; warm = dm.par;
         if (Math.abs(fm) < 1e-9 || hi - lo < 1e-11 * (1 + Math.abs(est))) { lo = hi = x; break; }
         if (fm < 0) { lo = x; flo = fm; if (side0 === -1) fhi *= 0.5; side0 = -1; }
         else { hi = x; fhi = fm; if (side0 === 1) flo *= 0.5; side0 = 1; }
       }
-      return est + dir * 0.5 * (lo + hi);
+      return center + dir * 0.5 * (lo + hi);
     }
-    return { lb: side(-1), ub: side(1) };
+    // Each accepted local maximum can anchor a disconnected confidence region.
+    // Do not discard those modes merely because one other fit is marginally better.
+    // As with fitting, finite multistart searches cannot guarantee every mode.
+    var centers = [est], intervals = [];
+    if (model.random === "mixture") (model.modes || []).forEach(function (m) {
+      if (2 * (ll0 - m.ll) < crit) centers.push(m.par[j]);
+    });
+    centers.forEach(function (center) {
+      if (intervals.some(function (r) { return r.lb <= center && center <= r.ub; })) return;
+      intervals.push({ lb: side(center, -1), ub: side(center, 1) });
+    });
+    intervals.sort(function (a, b) { return a.lb - b.lb; });
+    var merged = [];
+    intervals.forEach(function (r) {
+      var prev = merged[merged.length - 1];
+      if (prev && r.lb <= prev.ub) prev.ub = Math.max(prev.ub, r.ub);
+      else merged.push(r);
+    });
+    // lb/ub are the envelope for legacy consumers; intervals is the confidence set.
+    return { lb: merged[0].lb, ub: merged[merged.length - 1].ub, intervals: merged };
   }
   function chisq1Quantile(level) { // solve pchisq1Upper(x) = 1 - level
     var lo = 0, hi = 60;
@@ -566,7 +586,7 @@
     var m = fit(y, se, opts), p = m.d.p, rows = [];
     for (var j = 0; j < p; j++) {
       var ci = profileCI(m, j, 0.95), t = lrtZero(m, j);
-      rows.push({ name: j === 0 ? (m.random === "t-dist" ? "location" : "mean") : (opts.names && opts.names[j - 1]) || "mod" + j, est: m.par[j], lb: ci.lb, ub: ci.ub, chisq: t.chisq, p: t.p });
+      rows.push({ name: j === 0 ? (m.random === "t-dist" ? "location" : "mean") : (opts.names && opts.names[j - 1]) || "mod" + j, est: m.par[j], lb: ci.lb, ub: ci.ub, intervals: ci.intervals, chisq: t.chisq, p: t.p });
     }
     return { model: m, rows: rows, outlierProb: m.random === "mixture" ? outlierProb(m) : null };
   }
