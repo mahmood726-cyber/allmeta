@@ -115,7 +115,16 @@ instead of returning an unreliable statistic. Conditional tau sampling given mu
 has a separate bisected-grid check of normalising mass and CDF (tolerance 1e-6)
 for all priors. Unbounded priors start with a coarser sampling grid and allow
 up to five checks, refining between checks; bounded priors retain one check.
+For every unbounded prior, including Jeffreys, conditional sampling also refuses
+an upper endpoint density in log(tau) above 1e-12 of its grid peak. This is a
+conservative boundary check, not a bound on total omitted probability; bisecting
+the same interval cannot detect truncation. Extreme separation between the study
+SEs and the hypothesised mu can therefore cause refusal rather than automatic
+extension of the conditional integration domain.
 Unresolved conditional distributions are refused before reporting a p-value.
+Both `pppvalue()` and the exported `statisticOf()` check posterior moment existence
+analytically and refuse mean or t statistics when the required mean or SD does
+not exist.
 
 Empty or numerically unresolved null domains, non-finite simulated values and
 blank hypothesised values or missing normal effect-prior means are refused.
@@ -145,6 +154,8 @@ uniform and half-t priors and null labels for both parameters (48 tests across
 those six files).
 `tests/ppp-review-tail-q.test.mjs` adds six checks for exact zero Q and
 extreme-scale half-Cauchy/half-t sampling and the half-Cauchy posterior median.
+`tests/ppp-conditional-moments.test.mjs` covers conditional upper-bound refusal,
+moment-existence guards in both APIs, and supported Jeffreys summaries.
 The eight-case distribution comparison uses 1,500 JavaScript replicates per
 case against 60 stored R replicates per case; the separate 4,000-draw tests
 check prior spread and heavy-tail sampling.

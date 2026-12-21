@@ -353,6 +353,12 @@
       }
       for (j = 0; j < nn; j++) g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0;
       checkBounds(g);
+      // Conditioning on a distant mu can move tau far beyond the marginal
+      // grid, including for improper/power-tail priors. Bisection on that
+      // same interval cannot detect the missing mass: refuse before drawing.
+      if (!Number.isFinite(prior.upper) && g[nn - 1] > 1e-12 * Math.max.apply(null, g)) {
+        throw new Error('Conditional tau sampling has appreciable upper boundary mass; integration has not converged.');
+      }
       var cum = makeCum(u, g);
       // The marginal posterior check does not certify tau | mu. Check the
       // actual sampling interpolant's mass and CDF on a bisected grid too.
@@ -428,6 +434,15 @@
     return { tail: tail, nTail: nt, p: nt / n };
   }
 
+  function checkStatisticMoments(ctx, parameter, stat) {
+    // Analytic existence checks must apply to both exported statistic APIs.
+    if (stat === 'mean' || stat === 't') {
+      if (parameter === 'mu') {
+        if (ctx.flat && ctx.b <= (stat === 't' ? 3 : 2)) throw new Error('The posterior ' + (stat === 't' ? 'SD' : 'mean') + ' of mu does not exist under this tau prior with a flat effect prior; use the median or CDF statistic.');
+      } else if (ctx.b <= (stat === 't' ? 3 : 2)) throw new Error('The posterior ' + (stat === 't' ? 'SD' : 'mean') + ' of tau does not exist under this prior; use the median or CDF statistic.');
+    }
+  }
+
   function pppvalue(studies, o) {
     o = o || {};
     var parameter = o.parameter || 'mu', alt = o.alternative || 'two.sided';
@@ -447,13 +462,7 @@
     var ctx = setup(studies, o);
     var k = ctx.k;
     if (usePrior && (!ctx.prior.proper || ctx.flat)) throw new Error('Prior predictive p-values require proper priors for the effect (normal) and for tau.');
-    // moment existence (decided analytically, as in bayes-full.js)
-    var needMean = stat === 'mean' || stat === 't';
-    if (needMean) {
-      if (parameter === 'mu') {
-        if (ctx.flat && ctx.b <= (stat === 't' ? 3 : 2)) throw new Error('The posterior ' + (stat === 't' ? 'SD' : 'mean') + ' of mu does not exist under this tau prior with a flat effect prior; use the median or CDF statistic.');
-      } else if (ctx.b <= (stat === 't' ? 3 : 2)) throw new Error('The posterior ' + (stat === 't' ? 'SD' : 'mean') + ' of tau does not exist under this prior; use the median or CDF statistic.');
-    }
+    checkStatisticMoments(ctx, parameter, stat);
     var region = o.rejection;
     if (region != null && ['upper.tail', 'lower.tail', 'two.tailed'].indexOf(region) < 0) throw new Error('rejection must be upper.tail, lower.tail or two.tailed.');
     if (!region) {
@@ -538,7 +547,9 @@
   // statistic of an arbitrary data set under the same priors (used to check against R replicates)
   function statisticOf(studies, yy, o) {
     o = o || {};
-    var ctx = setup(studies, o), an = ctx.analyse(yy), stat = String(o.statistic || 'median').toLowerCase(), parameter = o.parameter || 'mu', value = o.value || 0;
+    var ctx = setup(studies, o), stat = String(o.statistic || 'median').toLowerCase(), parameter = o.parameter || 'mu', value = o.value || 0;
+    checkStatisticMoments(ctx, parameter, stat);
+    var an = ctx.analyse(yy);
     if (stat === 'q') return cochranQ(yy, ctx.se);
     if (parameter === 'mu') {
       if (stat === 'median') return an.muQuantile(0.5);
