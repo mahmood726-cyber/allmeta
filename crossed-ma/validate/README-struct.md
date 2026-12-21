@@ -70,7 +70,21 @@ compared by log-likelihood only (the page is never below).
 
 Unstructured G with more than five levels (more than 15 parameters) is not in the reference; the
 panel fits it, and reports when the gradient does not vanish. Profile intervals for unstructured
-G using a Cholesky factor are not offered. Non-Cholesky UN fits support profile intervals; with
-three or more levels they compare deterministic starts at each profile point, including different
-correlation signs. These starts do not guarantee a global maximum for every data set. WebKit and
+G with three or more levels (including sparse designs) are not offered because those fits use a
+Cholesky factor. Two-level UN fits support profile intervals. WebKit and
 Firefox were not run in the cloud container (Chromium only).
+
+## Sparse UN regression
+
+Default metafor constructs a Cholesky covariance before replacing missing-pair correlations
+with zero. Fully observed submatrices retain positive-semidefinite constraints; the reported
+matrix after replacement can nevertheless be indefinite. Disabling Cholesky for the entire
+sparse fit changes the model, so a higher likelihood is not evidence of a better optimum.
+
+`crossed-ma-sparse-un.test.mjs` appends synthetic rows `(y,v,i,o) = (-0.2,0.1,4,separate1)`
+and `(0.2,0.1,4,separate2)` to `cs-cases/c0.csv`. Default `rma.mv(y, v, random=~i|o,
+struct="UN", method="REML")`, reproduced with R 4.6.0 / metafor 5.2.1, gives log-likelihood
+1.34298144978955, pooled-effect SE 0.0358292966746806, and AIC 13.3140371004209.
+The test checks each within 1e-6. The d11 fixture in `crossed-ma-free-params.test.mjs` also
+checks two-sided likelihood agreement and the determinants of its fully observed triples;
+its earlier higher likelihood came from removing constraints, not an R local maximum.

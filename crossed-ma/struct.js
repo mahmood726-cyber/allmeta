@@ -17,13 +17,13 @@
  * parameter vanishes (1e-10, scaled).
  *
  * Conventions taken from metafor so that the same function is maximised:
- *   - unstructured G with three or more levels is positive semi-definite (G = L L', optimised over L)
- *     when every pair of variance-bearing levels occurs together; otherwise G can be indefinite;
+ *   - unstructured G with three or more levels is constructed as L L', optimised over L, then
+ *     missing-pair correlations are replaced by zero; this replacement can make the reported G indefinite;
  *   - for the other structures G itself need not be positive definite (CS and HCS with a strongly
  *     negative correlation), only the marginal covariance V + ZGZ' must be;
  *   - DIAG, HCS, HAR, UN: the variance of a level seen in one outer level only is fixed at 0;
- *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0. With
- *     any such correlation fixed metafor drops the Cholesky form. HCS/HAR fix the shared correlation
+ *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0.
+ *     These fixed correlations do not remove Cholesky constraints on observed pairs. HCS/HAR fix the shared correlation
  *     at 0 for two levels with a fixed-zero variance, or when every outer block has only one row;
  *     with three or more levels, fixed-zero variances alone do not remove that parameter.
  *
@@ -321,13 +321,13 @@
       var has = new Array(m).fill(false); b.rows.forEach(function (r) { has[innerIdx[r]] = true; });
       for (i = 0; i < m; i++) if (has[i]) { sLevel[i]++; for (j = 0; j < m; j++) if (has[j] && j !== i) pairs[i][j]++; }
     });
-    // metafor leaves the Cholesky parametrisation as soon as one correlation is fixed: an unstructured G is
-    // positive semi-definite on the active levels only when every pair of them occurs together somewhere
-    var allPairs = true;
-    for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (sLevel[i] >= 2 && sLevel[j] >= 2 && pairs[i][j] === 0) allPairs = false;
-    var S = struct === "UN" && m >= 3 && allPairs ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
+    // metafor constructs L L' before replacing missing-pair correlations with zero. Those
+    // entries never enter an observed block; describe() masks them in the reported G and R.
+    var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
     var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs, blocks: blocks }).forEach(function (v) { if (v != null) nfix++; });
-    if (n - p < S.q - nfix) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + (S.q - nfix) + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
+    var nVc = S.q - nfix;
+    if (S.chol) { nVc = S.act.length; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (pairs[i][j] > 0) nVc++; }
+    if (n - p < nVc) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + nVc + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
   }
@@ -476,12 +476,13 @@
       var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
       out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
     }
-    if (!S.chol && S.struct === "UN") {
+    if (S.struct === "UN") {
       // On positive-variance levels G and R have the same definiteness. Check R so the
-      // diagnostic is independent of effect units; zero-variance rows of G are all zero.
+      // diagnostic is independent of effect units. Treat numerical zero-variance boundaries
+      // relative to the sampling-variance scale, since Cholesky fits approach zero continuously.
       // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
       var active = [];
-      for (a = 0; a < m; a++) if (d.tau2[a] > 0) active.push(a);
+      for (a = 0; a < m; a++) if (d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
       var na = active.length, checkR = new Float64Array(na * na);
       for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
       out.indefiniteG = isNaN(chol(checkR, na));
@@ -497,6 +498,7 @@
     // profile-likelihood interval of one parameter (index into out.params)
     var cut = D.qchisq(level, 1) / 2;
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
+      if (S.chol) return { fit: { ll: NaN } }; // reporting-scale constraints are not Cholesky coordinates
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
       // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
@@ -551,7 +553,11 @@
 
   // Log-likelihood and gradient at given tau2 / rho (reporting scale), for checks against R.
   function logLikAt(input, tau2, rho) {
-    var P = prepare(input), S = P.S, model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
+    var P = prepare(input), S = P.S;
+    // A reported sparse G has already had missing pairs zeroed and need not be PSD.
+    // Evaluate those supplied entries directly; factorising it again would change them.
+    if (S.chol && P.pairs.some(function (row, a) { return row.some(function (count, b) { return a < b && count === 0; }); })) S = makeStruct("UN", P.m, P.levels.map(Number));
+    var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var th = [], i;
     if (S.chol) { var Gm = [], k = 0, a, b; for (a = 0; a < P.m; a++) { Gm.push([]); Gm[a][a] = tau2[a]; } for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) { Gm[a][b] = Gm[b][a] = rho[k++] * Math.sqrt(tau2[a] * tau2[b]); } th = S.fromG(Gm); }
     else { for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(tau2[i]) : tau2[i]); for (i = 0; i < S.nr; i++) th.push(rho[i]); }

@@ -58,9 +58,9 @@ with `struct` = `ID`, `CS`, `HCS`, `DIAG`, `UN`, `AR`, `HAR` or `CAR`.
   gradient below 1e-10; variances are held at or above 0 and correlations inside -1 to 1 by an
   active set, so an estimate on a boundary is reported as exactly 0, 1 or -1 and named as such.
 - Conventions taken from metafor, so that the same function is maximised: unstructured G with
-  three or more levels uses a Cholesky factor when every pair of estimable levels occurs together;
-  otherwise it uses variances and correlations with missing-pair correlations fixed at 0 and warns
-  if the fitted G is indefinite (not a possible covariance matrix of true effects). For the
+  three or more levels uses a Cholesky factor, then replaces missing-pair correlations with 0.
+  Fully observed submatrices retain their positive-semidefinite constraints. The replacement can
+  make the reported G indefinite; the panel warns when this happens. For the
   other structures only the marginal covariance must be positive definite; with `DIAG`, `HCS`,
   `HAR`, `UN` the variance of a level that occurs in one study only is fixed at 0; a `UN`
   correlation whose two levels never occur in the same study is shown as 0 and marked. HCS/HAR
@@ -76,9 +76,8 @@ Checked against R: see `validate/README-struct.md`.
 A full user-supplied V matrix (the panel offers a common correlation only), random slopes, a
 known correlation matrix between levels (`R =`, phylogeny), spatial structures, two structured
 terms at once (`~ inner | outer` twice), moderators in the structure panel, cluster-robust
-standard errors. Profile intervals are not given for UN fits using a Cholesky factor. Non-Cholesky
-UN fits with three or more levels compare deterministic correlation-sign starts at each profile
-point; this does not guarantee a global maximum for every data set.
+standard errors. Profile intervals are not given for UN fits with three or more levels, including
+sparse designs, because they use a Cholesky factor. Two-level UN fits support profile intervals.
 Dense matrices: slow above about 500 rows, refused above 2,000 (panel: 1,500).
 
 Series plan: bundle B2 (dependent effects).
