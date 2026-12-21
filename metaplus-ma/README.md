@@ -4,16 +4,21 @@ Random-effects meta-analysis and meta-regression with a **t-distribution** or a 
 mixture** for the between-study effects (CRAN `metaplus`, Beath 2014; Lee and Thompson 2008), so that one
 extreme study does not drive the summary. Maximum likelihood; profile-likelihood interval and
 likelihood-ratio p value for the location and for every moderator coefficient; AIC/BIC; posterior outlier
-probability of each study (mixture); seeded parametric-bootstrap test of the robust model against the
-normal one (`testOutliersMeta`).
+probability of each study when mixture components are separated; seeded parametric-bootstrap test of the
+robust model against the normal one (`testOutliersMeta`).
 
 - Engine: `shared/metaplus.js` (`AlmMetaplus`). The t likelihood is evaluated through its scale mixture of
   normals (adaptive Gauss-Kronrod over log w). The search screens several starts and polishes selected
   candidates with NM + BFGS, retaining the best fit found; this is not a guarantee of a global maximum.
   Normal fits optimize all three starts and independently compare the exact zero-variance WLS fit,
-  including constrained profile and null fits. Mixture profiles generate starts under the coefficient constraint,
-  include narrow-component starts at each observation, and polish every start before selecting the best.
-  The wider mixture component is labelled the outlier one.
+  including constrained profile and null fits. Mixture fits, profiles, and bootstrap fits include narrow-component
+  starts at each observation and polish every retained start. Profiles generate starts under the coefficient
+  constraint. Mixture fits also compare the exact normal submodel and use coincident components on numerical ties.
+  The wider mixture component is labelled the outlier one only when the component variances differ beyond
+  numerical tolerance (1e-6 relative to the larger component variance or the smallest sampling variance).
+  Otherwise the mixing probability and study classifications are not identifiable: the page explains this,
+  markers carry no outlier classification, CSV probabilities are blank, and JSON outlier probabilities and
+  the unidentifiable logit parameter are null. This numerical check is not a test of statistical separation.
 - Input: `study, yi, sei` plus any numeric moderator columns.
 - In the t model, `tau2` is the **squared t scale**, not the between-study variance. For positive scale,
   variance is `tau2 * df / (df - 2)` only when `df > 2`; it is not finite for `df <= 2`, and the

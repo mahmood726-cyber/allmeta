@@ -13,11 +13,11 @@
  *   fit(y, se, { random, X })      X: optional array of moderator columns (an intercept is added)
  *   profileCI(model, j, level)     profile-likelihood interval for coefficient j (0 = location)
  *   lrtZero(model, j)              likelihood-ratio test of coefficient j = 0
- *   outlierProb(model)             posterior probability that each study comes from the outlier component
+ *   outlierProb(model)             posterior outlier probabilities, or null when components coincide
  *   testOutliers(model, R, seed)   parametric bootstrap of the LRT of the robust model against the normal one
  *
- * The likelihood search screens several starts and polishes selected candidates with BFGS (all three starts
- * for the normal model). Normal fits also compare the exact zero-variance WLS boundary, including in profiles.
+ * The likelihood search screens several starts and polishes selected candidates with BFGS (every start
+ * for the normal and mixture models). Normal fits also compare the exact zero-variance WLS boundary, including in profiles.
  * CRAN metaplus starts once from the DL fit and can stop at a local maximum.
  * Browser: window.AlmMetaplus. Node: module.exports.
  */
@@ -339,6 +339,17 @@
   }
 
   function sd0(d) { return Math.sqrt(d.p) * 0.1 + 0.05; }
+  function addNarrowStarts(d, base, starts) {
+    // EM starts can all collapse to the broad-component mode. Seed a narrow
+    // component at each observation, projecting only the free coefficients.
+    d.X.forEach(function (row, i) {
+      var norm2 = dot(row, row); if (!norm2) return;
+      var residual = d.y[i] - dot(row, base.b);
+      var b = base.b.map(function (v, k) { return v + residual * row[k] / norm2; });
+      var variance = d.y.reduce(function (sum, y, k) { return sum + Math.pow(y - dot(d.X[k], b), 2); }, 0) / d.n;
+      starts.push(b.concat([0, Math.max(variance, 1e-3), 0]));
+    });
+  }
   function minimise(random, d, starts, fixed, fast) {
     // fixed: { j, value } holds coefficient j at value; the others are free
     var best = null, nat0 = starts[0].length;
@@ -355,9 +366,9 @@
       cands.push({ x: r.x, f: r.f, step: step });
     });
     cands.sort(function (a, b) { return a.f - b.f; });
-    // Mixture profiles can switch modes: a short screening run is not enough
-    // to rank their basins. Polish every constrained start before choosing the fit.
-    cands.slice(0, fixed && random === "mixture" ? starts.length : (starts.length > 3 ? 2 : starts.length)).forEach(function (c) {
+    // Mixture likelihoods can switch modes: a short screening run is not enough
+    // to rank their basins. Polish every start, including unconstrained/bootstrap fits.
+    cands.slice(0, random === "mixture" ? starts.length : (starts.length > 3 ? 2 : starts.length)).forEach(function (c) {
       var r = descend(wrap, c.x, c.step, fast);
       if (!best || r.f < best.f) best = r;
     });
@@ -385,6 +396,7 @@
     } else {
       st = mixStarts(d, base);
       if (fast) st = st.slice(0, 2).concat(st.slice(-3));
+      addNarrowStarts(d, base, st);
     }
     return st;
   }
@@ -408,7 +420,15 @@
         best = minimise(random, d, st);
         if (llN >= best.ll - 1e-10) best = { par: asNorm, ll: Math.max(llN, best.ll) };
       }
-    } else best = minimise(random, d, candidateStarts(random, d, opts.fast), null, opts.fast);
+    } else {
+      best = minimise(random, d, candidateStarts(random, d, opts.fast), null, opts.fast);
+      if (random === "mixture") {
+        // The normal fit is an exact submodel. Prefer its coincident-component
+        // representation on numerical ties (an empty component is also unidentifiable).
+        var normal = minimise("normal", d, candidateStarts("normal", d));
+        if (best.ll <= normal.ll + 1e-10) best = { par: normal.par.concat([normal.par[d.p], 0]), ll: normal.ll };
+      }
+    }
     var par = best.par.slice(), p = d.p;
     if (par[p] < 1e-10) { var z0 = par.slice(); z0[p] = 0; var l0 = loglik(random, d, z0); if (l0 >= best.ll - 1e-12) { par = z0; best.ll = Math.max(best.ll, l0); } }
     if (random === "mixture" && par[p + 1] < par[p]) { // canonical labelling: component 2 is the wider one
@@ -417,7 +437,7 @@
     var npar = p + extra;
     return { random: random, d: d, par: par, ll: best.ll, npar: npar, k: d.n, AIC: -2 * best.ll + 2 * npar, BIC: -2 * best.ll + Math.log(d.n) * npar,
       coef: par.slice(0, p), tau2: par[p], vinv: random === "t-dist" ? par[p + 1] : undefined,
-      tau2out: random === "mixture" ? par[p + 1] : undefined, pOutlier: random === "mixture" ? 1 / (1 + Math.exp(-par[p + 2])) : undefined,
+      tau2out: random === "mixture" ? par[p + 1] : undefined, pOutlier: random === "mixture" ? (componentsCoincide(d, par) ? null : 1 / (1 + Math.exp(-par[p + 2]))) : undefined,
       se: null };
   }
 
@@ -434,15 +454,7 @@
         se: d.se, X: d.X.map(function (row) { return row.filter(function (_, k) { return k !== j; }); }),
         p: d.p - 1, n: d.n };
       var base = olsStart(reduced), z = mixStarts(reduced, base);
-      // EM starts can all collapse to the same broad-component mode. Seed a
-      // narrow component at each observation as well, refitting only free betas.
-      reduced.X.forEach(function (row, i) {
-        var norm2 = dot(row, row); if (!norm2) return;
-        var residual = reduced.y[i] - dot(row, base.b);
-        var b = base.b.map(function (v, k) { return v + residual * row[k] / norm2; });
-        var variance = reduced.y.reduce(function (sum, y, k) { return sum + Math.pow(y - dot(reduced.X[k], b), 2); }, 0) / reduced.n;
-        z.push(b.concat([0, Math.max(variance, 1e-3), 0]));
-      });
+      addNarrowStarts(reduced, base, z);
       z.forEach(function (s) { var s2 = s.slice(); s2.splice(j, 0, value); starts.push(s2); });
       return minimise(random, d, starts, { j: j, value: value });
     }
@@ -493,8 +505,15 @@
   }
 
   // ---------- outliers ----------
+  function componentsCoincide(d, par) {
+    // Numerical equality, relative to the component/marginal variance scale so
+    // changing measurement units cannot change whether labels are identifiable.
+    var minSE2 = d.se.reduce(function (s, se) { return Math.min(s, se * se); }, Infinity);
+    return Math.abs(par[d.p + 1] - par[d.p]) <= 1e-6 * Math.max(par[d.p], par[d.p + 1], minSE2);
+  }
   function outlierProb(model) {
     if (model.random !== "mixture") throw new Error("Outlier probabilities need the mixture model");
+    if (componentsCoincide(model.d, model.par)) return null;
     var d = model.d, p = d.p, par = model.par, mu = meanVec(d.X, par.slice(0, p)), pi = model.pOutlier, out = [];
     for (var i = 0; i < d.n; i++) {
       var r = d.y[i] - mu[i], a = Math.log(1 - pi) + logNormMix(r, par[p] + d.se[i] * d.se[i]), c = Math.log(pi) + logNormMix(r, par[p + 1] + d.se[i] * d.se[i]), mx = Math.max(a, c);

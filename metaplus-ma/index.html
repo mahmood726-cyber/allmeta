@@ -80,7 +80,7 @@
 
   <header>
     <h1>Robust meta-analysis <span style="font-size:.8rem;color:var(--muted);font-weight:400">· t and mixture random effects (metaplus)</span></h1>
-    <p>The usual random-effects model assumes the between-study effects are normal, so one extreme study can pull the summary and widen the interval. This page also fits two robust alternatives by maximum likelihood: a <em>t-distribution</em> for the study effects (heavy tails, with the degrees of freedom estimated) and a <em>mixture of two normals</em> in which a fraction of studies come from a wider “outlier” distribution. It gives profile-likelihood intervals, the probability that each study is an outlier, and a bootstrap test of whether the robust model fits better than the normal one. Moderators (meta-regression) are allowed.</p>
+    <p>The usual random-effects model assumes the between-study effects are normal, so one extreme study can pull the summary and widen the interval. This page also fits two robust alternatives by maximum likelihood: a <em>t-distribution</em> for the study effects (heavy tails, with the degrees of freedom estimated) and a <em>mixture of two normals</em> in which a fraction of studies come from a wider “outlier” distribution. It gives profile-likelihood intervals, outlier probabilities when the mixture components are separated, and a bootstrap test of whether the robust model fits better than the normal one. Moderators (meta-regression) are allowed.</p>
   </header>
 
   <div class="toolbar">
@@ -143,7 +143,7 @@
     </section>
   </main>
 
-  <p class="footer-note"><strong>Method.</strong> Beath (2014, Res Synth Methods 5:12-24) for the mixture, Lee and Thompson (2008, Stat Med 27:2705-21) and Baker and Jackson (2008) for the t model, as in the R package <code>metaplus</code> (Beath). Study i has estimate y<sub>i</sub> with known standard error s<sub>i</sub>: y<sub>i</sub> = x<sub>i</sub>β + u<sub>i</sub> + e<sub>i</sub>, e<sub>i</sub> ~ N(0, s<sub>i</sub><sup>2</sup>), and u<sub>i</sub> is normal, √τ² times a t variable with 1/v degrees of freedom, or drawn from N(0, τ²) with probability 1 − p and N(0, τ²<sub>out</sub>) with probability p. All parameters are estimated together by maximum likelihood; the likelihood is maximised from several starting points and the best is kept (R starts once, so it can stop at a lower maximum). The component with the larger variance is always shown as the outlier component. Moderators enter as extra columns of the data table; the interval and p value of each coefficient come from the profile likelihood.</p>
+  <p class="footer-note"><strong>Method.</strong> Beath (2014, Res Synth Methods 5:12-24) for the mixture, Lee and Thompson (2008, Stat Med 27:2705-21) and Baker and Jackson (2008) for the t model, as in the R package <code>metaplus</code> (Beath). Study i has estimate y<sub>i</sub> with known standard error s<sub>i</sub>: y<sub>i</sub> = x<sub>i</sub>β + u<sub>i</sub> + e<sub>i</sub>, e<sub>i</sub> ~ N(0, s<sub>i</sub><sup>2</sup>), and u<sub>i</sub> is normal, √τ² times a t variable with 1/v degrees of freedom, or drawn from N(0, τ²) with probability 1 − p and N(0, τ²<sub>out</sub>) with probability p. All parameters are estimated together by maximum likelihood; the likelihood is maximised from several starting points and the best is kept (R starts once, so it can stop at a lower maximum). The component with the larger variance is shown as the outlier component when the variances differ beyond numerical tolerance; coincident components do not identify outlier probabilities. Multiple starts do not guarantee a global maximum. Moderators enter as extra columns of the data table; the interval and p value of each coefficient come from the profile likelihood.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -270,7 +270,11 @@
         h += '<p class="hint">The t model estimates a location and a squared scale τ². For df &gt; 2, the between-study variance is τ² × df/(df − 2); at the normal boundary it is τ².</p>';
         if (m.tau2 > 0 && m.vinv >= 1) h += '<p class="msg warn">The population mean does not exist at df ≤ 1; the coefficient is a location parameter.</p>';
       }
-      if (inp.random === "mixture") { vb.push(["τ² of the outlier component", K.fmt(m.tau2out, 5)]); vb.push(["Outlier probability", K.fmt(m.pOutlier, 4)]); }
+      if (inp.random === "mixture") {
+        vb.push(["τ² of the wider component", K.fmt(m.tau2out, 5)]);
+        vb.push(["Outlier probability", m.pOutlier === null ? "not identifiable" : K.fmt(m.pOutlier, 4)]);
+        if (m.pOutlier === null) h += '<p class="msg warn">The mixture components coincide within numerical tolerance. Outlier probabilities are not identifiable; studies are not classified as outliers.</p>';
+      }
       h += K.table(inp.random === "t-dist" ? "Scale and variance parameters" : "Variance parameters", ["Parameter", "Estimate"], vb, { id: "tbl-var" });
       var fb = [[RNAME[inp.random], K.fmt(m.ll, 7), m.npar, K.fmt(m.AIC, 6), K.fmt(m.BIC, 6)]];
       if (inp.random !== "normal") fb.push(["normal", K.fmt(normal.model.ll, 7), normal.model.npar, K.fmt(normal.model.AIC, 6), K.fmt(normal.model.BIC, 6)]);
@@ -351,11 +355,17 @@
       L.push("  , stringsAsFactors = FALSE)", "");
       var modArg = inp.mods ? ", mods = dat[, c(" + rn.map(function (nm) { return K.rStr(nm); }).join(", ") + "), drop = FALSE]" : "";
       L.push("set.seed(1)", "fit <- metaplus(yi = dat$yi, sei = dat$sei" + modArg + ", random = " + K.rStr(inp.random) + ", slab = dat$study, cores = 1)", "summary(fit)   # estimate, profile 95% interval, LRT p value, logLik, AIC, BIC");
-      if (inp.random === "mixture") L.push("outlierProbsMeta(fit)$outlier.prob   # posterior outlier probability of each study");
+      if (inp.random === "mixture") L.push("# Outlier probabilities are not identifiable when the component variances coincide.", "outlierProbsMeta(fit)$outlier.prob   # interpret only if the components are separated");
       if (inp.random !== "normal") L.push("testOutliersMeta(fit, R = " + (last.boot ? last.boot.R : 199) + ", cores = 1)   # bootstrap LRT against the normal model (R's random numbers differ from the page's)");
-      L.push("", "# Page result: logLik " + m.ll + ", AIC " + m.AIC + ", BIC " + m.BIC, "#   estimates (coefficients, then distribution parameters): " + m.par.join(", "),
+      L.push("", "# Page result: logLik " + m.ll + ", AIC " + m.AIC + ", BIC " + m.BIC, "#   estimates (coefficients, then distribution parameters; NA = not identifiable): " + exportParameters(m).map(function (v) { return v === null ? "NA" : v; }).join(", "),
         "# The page maximises from several starting values; metaplus starts once, so its logLik can be lower.");
       return L.join("\n") + "\n";
+    }
+
+    function exportParameters(m) {
+      var par = m.par.slice();
+      if (m.random === "mixture" && m.pOutlier === null) par[par.length - 1] = null;
+      return par;
     }
 
     var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-random, #f-level");
@@ -365,7 +375,7 @@
     $("btn-csv").addEventListener("click", function () { if (last) K.download("metaplus-results.csv", csv(), "text/csv;charset=utf-8"); });
     $("btn-r").addEventListener("click", function () { if (last) K.download("metaplus-analysis.R", rScript(), "text/plain;charset=utf-8"); });
     $("btn-json").addEventListener("click", function () { if (last) K.download("metaplus-results.json", JSON.stringify({ page: "metaplus-ma", producedBy: window.AlmBuildInfo, random: last.inp.random, level: last.inp.level, moderatorNames: last.inp.names, studies: last.inp.labels.map(function (l, i) { return { study: l, yi: last.inp.y[i], sei: last.inp.se[i], moderators: (last.inp.mods || []).map(function (col) { return col[i]; }) }; }),
-      coefficients: last.res.rows, parameters: last.res.model.par, logLik: last.res.model.ll, AIC: last.res.model.AIC, BIC: last.res.model.BIC, outlierProbability: last.res.outlierProb, outlierTest: last.boot }, function (k, v) { return v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? null : v); }, 2), "application/json"); });
+      coefficients: last.res.rows, parameters: exportParameters(last.res.model), logLik: last.res.model.ll, AIC: last.res.model.AIC, BIC: last.res.model.BIC, outlierProbability: last.res.outlierProb, outlierTest: last.boot }, function (k, v) { return v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? null : v); }, 2), "application/json"); });
     function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json", "btn-boot"].forEach(function (id) { $(id).disabled = true; }); stopBoot(); } }
     document.addEventListener("input", staleDownloads, true);
     document.addEventListener("change", staleDownloads, true);
