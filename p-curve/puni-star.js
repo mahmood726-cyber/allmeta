@@ -382,10 +382,10 @@
     const q0 = qAt(0), x = q0.reduce((a, b) => a + b, 0), ave = x / k;
     // test of no effect as puniform prints it: exact for two studies, a normal approximation for more
     let stat, p;
-    if (k === 2) { stat = x < 1 ? x : 2 - x; p = x < 1 ? 0.5 * x * x : -0.5 * x * x + 2 * x - 1; }
-    else { stat = (x - k * 0.5) / Math.sqrt(k / 12); p = pnorm(stat); }
-    p = p > 0.5 ? (1 - p) * 2 : p * 2;
-    const cdf = k <= 25 ? irwinHallCdf(x, k) : NaN, pExact = Number.isFinite(cdf) ? 2 * Math.min(cdf, 1 - cdf) : NaN;
+    // Evaluate the smaller tail directly: subtracting a rounded CDF from 1 loses small p-values.
+    if (k === 2) { stat = Math.min(x, 2 - x); p = stat * stat; }
+    else { stat = (x - k * 0.5) / Math.sqrt(k / 12); p = 2 * pnorm(Math.abs(stat), false); }
+    const pExact = k <= 25 ? 2 * irwinHallCdf(Math.min(x, k - x), k) : NaN;
     const mirror = (r) => (f > 0 ? r : Object.assign({}, r, { est: -r.est, lower: -r.upper, upper: -r.lower, z: r.z === undefined ? undefined : -r.z }));
     const hy = mirror({ est: d, lower: lo, upper: hi }); hy.statistic = stat; hy.p = p; hy.pExact = pExact; hy.sumQ = x;
     const conv = M.yi.map((y, i) => i).filter((i) => M.trunc[i]), repl = M.yi.map((y, i) => i).filter((i) => !M.trunc[i]);

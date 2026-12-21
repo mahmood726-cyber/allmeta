@@ -38,11 +38,11 @@
    * are the numbers; anything before them is the study's label. A first line without any digit is a heading. */
   function readData() {
     const isVar = el('pst-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
-    const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
+    const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.includes('\t') ? l : l.trim(), no: i + 1 })).filter((l) => l.text.trim() !== '' && l.text.trim()[0] !== '#');
     const labels = [], yi = [], vi = [], spread = [];
     lines.forEach((l, idx) => {
       const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
-      const f = l.text.split(sep).map((t) => t.trim()).filter((t) => t !== '');
+      const f = l.text.split(sep).map((t) => t.trim());
       if (decimalCommas(l.text, f, 2)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 2], b = f[f.length - 1];
       if (f.length < 2 || !NUM.test(a) || !NUM.test(b)) {
