@@ -8447,7 +8447,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const width = {}; let p = studies.length; const start = {};
     trts.forEach(t => { start[t] = p; width[t] = linearDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
     const n = rows.length;
-    const sw = rows.map(r => Math.sqrt(Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    const sw = rows.map(r => Math.sqrt(r.weight));
     const cols = [];
     for (let j = 0; j < p; j += 1) cols.push(new Float64Array(n));
     rows.forEach((r, i) => {
@@ -8579,16 +8579,30 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const noHeterogeneity = !randomEffects
       || (tauValues.every(v => v === 0) && (globalTau2 === 0 || !Number.isFinite(globalTau2)) && tauValues.length > 0);
     if (noHeterogeneity && !useCovariate && allLinear) {
-      const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
+      let joint = jointLinearSolve(baseData, fits, state.freeBaseline);
       if (joint) {
         jointSolved = true;
+        const tau2Result = computeTau2ByTreatment(baseData, joint.fits, joint.offsets, { tau2Method });
+        tau2ByTreatment = tau2Result.tau2ByTreatment;
+        tau2NotEstimable = tau2Result.tau2NotEstimable;
+        globalTau2 = tau2Result.globalTau2;
+        globalI2 = tau2Result.totalDf > 0 ? tau2Result.i2 : NaN;
+        globalH2 = tau2Result.h2;
+        // The joint solution can expose heterogeneity hidden by the preliminary sweeps.
+        // Refit offsets and coefficients at the reported tau² before scoring candidates.
+        if (randomEffects && Object.values(tau2ByTreatment).some(v => v > 0)) {
+          const weighted = applyStudyOffsets(baseData, joint.offsets, { randomEffects, tau2ByTreatment });
+          const refit = jointLinearSolve(weighted, joint.fits, state.freeBaseline);
+          refit.unidentifiable = Array.from(new Set([...joint.unidentifiable, ...refit.unidentifiable]));
+          joint = refit;
+        }
         const studySet = new Set(baseData.map(r => r.study));
         offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
         missingStudies = studySet.size - offsets.size;
         unidentifiable = joint.unidentifiable;
         unidentifiable.forEach(t => { delete fits[t]; delete candidateFits[t]; });
         Object.assign(fits, joint.fits);
-        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
+        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
@@ -8600,12 +8614,6 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
               .filter(fit => fit && Number.isFinite(fit.aicc))
             : [fits[t]];
         });
-        const tau2Result = computeTau2ByTreatment(baseData, fits, offsets, { tau2Method });
-        tau2ByTreatment = tau2Result.tau2ByTreatment;
-        tau2NotEstimable = tau2Result.tau2NotEstimable;
-        globalTau2 = tau2Result.globalTau2;
-        globalI2 = tau2Result.totalDf > 0 ? tau2Result.i2 : NaN;
-        globalH2 = tau2Result.h2;
       }
     }
 
