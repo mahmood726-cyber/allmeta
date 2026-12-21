@@ -21,8 +21,10 @@ test('heterogeneous beta/Gaussian data fit instead of being reported as having n
   assert.equal(fit.k, 3);
   assert.ok(Number.isFinite(fit.negLogLik));
   // Independent base R: eigen-derived 15-node rule, qbeta/pnorm/qnorm/dbinom,
-  // and multi-start optim(Nelder-Mead) on the synthetic counts above.
-  assert.ok(Math.abs(fit.negLogLik - 20.61932100172901) < 1e-6);
+  // at [.5499462863194202, .6808092733925905, .7951701466231174,
+  // .15168053520652577, -.9499999999991436]. The broader marginal starts
+  // improve on the former local reference NLL 20.61932100172901.
+  assert.ok(fit.negLogLik <= 20.550594270275454 + 1e-6, `NLL ${fit.negLogLik}`);
   assert.ok(fit.negLogLik < C.negLogLik('beta', 'bvn', C.startValues('beta', heterogeneous), heterogeneous));
   for (const v of fit.par.slice(0, 4)) assert.ok(v > 0 && v < 1);
 });
