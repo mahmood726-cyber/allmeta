@@ -474,7 +474,38 @@
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
     var mu0 = Wy / W, tot = 0, vbar = 0; for (i = 0; i < n; i++) { tot += (y[i] - mu0) * (y[i] - mu0) / (n - 1); vbar += v[i] / n; }
     var s0 = Math.max(tot - vbar, 0.1 * tot, 1e-6) / q, start = new Array(q).fill(s0);
-    var best = model.maximise(start);
+    var hasKnown = groups.some(function (g) { return !!g.K; });
+    var scales = groups.map(function (g) {
+      var diagonal = 1;
+      if (g.K) { diagonal = 0; for (var r = 0; r < n; r++) diagonal += g.K[g.index[r] * g.levels + g.index[r]] / n; }
+      return s0 / diagonal;
+    });
+    function maximise(st, fixed) {
+      fixed = fixed || [];
+      var best = model.maximise(st, fixed);
+      if (!hasKnown) return best;
+      function tryStart(seed, face) {
+        var candidate = model.maximise(seed, face || fixed);
+        // Release artificial boundary constraints before checking joint convergence.
+        if (face) candidate = model.maximise(candidate.sigma2, fixed);
+        var gain = candidate.fit.ll - best.fit.ll, tol = 1e-12 * Math.max(1, Math.abs(best.fit.ll));
+        if (gain > tol || (Math.abs(gain) <= tol && candidate.converged && !best.converged)) best = candidate;
+      }
+      // Known matrices can create separated maxima. Deterministic scales and boundary
+      // faces are also used for nuisance fits, so profiles use the same search policy.
+      [0.01, 1, 100].forEach(function (factor) { tryStart(scales.map(function (x) { return x * factor; })); });
+      tryStart(new Array(q).fill(0));
+      for (var idx = 0; idx < q; idx++) {
+        if (fixed[idx] != null) continue;
+        var face = fixed.slice(); face[idx] = 0;
+        tryStart(scales, face);
+        var axis = fixed.slice();
+        for (var other = 0; other < q; other++) if (other !== idx && axis[other] == null) axis[other] = 0;
+        tryStart(scales.map(function (x) { return x * q; }), axis);
+      }
+      return best;
+    }
+    var best = maximise(start);
     var cur = best.fit, s = best.sigma2, Vb = cur.Vb, k;
     var ddf = test === "t" ? n - p : Infinity, alpha = 1 - level, crit = test === "t" ? qt(1 - alpha / 2, ddf) : qnorm(1 - alpha / 2);
     var out = { method: method, test: test, level: level, k: n, p: p, names: names, converged: best.converged, iterations: best.iterations, notes: notes };
@@ -519,7 +550,7 @@
       var cut = qchisq(level, 1) / 2, llmax = cur.ll;
       out.terms.forEach(function (t, idx) {
         var warm = s.slice();
-        var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = model.maximise(st, fx); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+        var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
         var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
         if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
         var up = Math.max(s[idx] * 2, typ * 0.5, 1e-4), fu = drop(up), tries = 0;
@@ -531,7 +562,7 @@
     // 2 * (maximum log-likelihood - profile log-likelihood with component idx held at val); for checks
     Object.defineProperty(out, "profileDeviance", { enumerable: false, value: function (idx, val) {
       var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val;
-      return 2 * (cur.ll - model.maximise(st, fx).fit.ll);
+      return 2 * (cur.ll - maximise(st, fx).fit.ll);
     } });
     return out;
   }

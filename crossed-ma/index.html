@@ -348,8 +348,9 @@
       L.push("confint(res)   # profile-likelihood intervals of the variance components", "",
         "# Page result: " + f.names.map(function (n, i) { return n + " " + f.beta[i] + " (SE " + f.se[i] + ")"; }).join("; "),
         "# Variance components: " + f.terms.map(function (t) { return t.name + " " + t.sigma2; }).join("; "),
-        "# The page iterates until the gradient vanishes; metafor's optimiser stops a little earlier, so expect",
-        "# agreement to about 1e-6, and to about 1e-4 for the profile intervals (uniroot tolerance).", "",
+        "# Known-matrix fits compare deterministic starts and zero-boundary solutions.",
+        "# Convergence is local, not a global-maximum guarantee. R can reach a different optimum;",
+        "# compare convergence and log-likelihoods before interpreting differences or profile intervals.", "",
         "# Share of variance by grouping (multilevel I2):",
         "W <- diag(1 / dat$vi); X <- model.matrix(res)", "P <- W - W %*% X %*% solve(t(X) %*% W %*% X) %*% t(X) %*% W",
         "100 * effective_variance / (sum(effective_variance) + (res$k - res$p) / sum(diag(P)))");

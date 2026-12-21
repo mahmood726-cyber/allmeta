@@ -90,6 +90,12 @@ for example, a compound-symmetric matrix and an ordinary copy of the same groupi
 under intercept-only REML. Engine: `shared/crossed-ma.js` (`input.R`). Both `fit` and `logLikAt`
 reject matrix names that do not match an expanded random-effects term.
 
+Known-matrix fits compare deterministic starts at several variance scales and zero-boundary
+solutions, releasing boundary constraints before checking convergence. Profile nuisance fits
+use the same search. This is a finite search, not a guarantee of the global maximum; exported
+R can reach a different local optimum, so compare convergence and log-likelihoods.
+Multiple starts add computation, especially for profile intervals.
+
 Checked against R: `validate/crossed-ma-known-reference.R` (26 metafor 4.8-0 fits on 5 data sets
 with 7 matrices, REML and ML, moderators, t tests, a matrix with diagonal 2 and extra labels, two
 known matrices at once); `hub/shared/tests/unit/crossed-ma-known-r.test.mjs` (11 tests) and
@@ -106,7 +112,8 @@ studies are independent; rows of one study at the same location are fully correl
 common (no moderators). Engine: `struct.js`.
 Spatial fits require at least one positive within-study distance. Fits without one are refused
 because the range has no effect on the likelihood; distances between studies do not identify it.
-Spatial R exports allocate internal column names around the supplied coordinate names.
+Spatial R exports use safe internal coordinate names and an explicit mapping to original
+headers, including R keywords and names of `data.frame()` arguments.
 The panel rejects repeated resolved coordinate columns (including case aliases) before fitting,
 so exported R formulas cannot silently deduplicate coordinates used by the page.
 When tau2 is zero, the range is not identified; its displayed estimate and profile interval
