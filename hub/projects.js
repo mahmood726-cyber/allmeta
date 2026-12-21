@@ -118,6 +118,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
   },
   {
+    name: "Exact rare events (gmeta)",
+    folder: "allmeta/exact-rare-events",
+    path: "./exact-rare-events/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Exact meta-analysis of 2x2 tables with rare events, including studies without events and no continuity correction: study-level Fisher exact confidence distributions combined into a common odds ratio with interval and p-value, and the mixed-beta adjusted version.",
+    note: "Reference: Liu, Liu, Xie 2014 (JASA 109:1450-1465); R gmeta 2.3-1 method exact1. Matches the real gmeta R code on 6 data sets at two levels (combined median, interval, p-value to 6e-8; weights and adjusted version to 4e-5 on two flat-likelihood sets, 1e-13 elsewhere).",
+    tags: ["rare-events", "exact", "gmeta", "odds-ratio", "zero-cells", "confidence-distribution", "fisher"]
+  },
+  {
     name: "Prediction intervals (pimeta)",
     folder: "allmeta/prediction-interval-ma",
     path: "./prediction-interval-ma/",

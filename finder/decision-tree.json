@@ -19,6 +19,9 @@
             { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
             { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
         ] },
+        { "label": "Rare events with zero cells, no continuity correction (exact method)", "recommend": [
+            { "app": "exact-rare-events", "why": "Exact Fisher-based confidence distributions per study combined into a common odds ratio, as R gmeta exact1; zero-event studies need no correction." }
+        ] },
         { "label": "Prediction interval for the effect in a new study", "recommend": [
             { "app": "prediction-interval-ma", "why": "Higgins-Thompson-Spiegelhalter, Partlett-Riley and parametric bootstrap prediction intervals side by side, as R pimeta; also profile-likelihood confidence intervals." }
         ] },
