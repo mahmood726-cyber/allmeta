@@ -19,9 +19,16 @@
       '<div id="cop-result" aria-live="polite"></div></div>';
     main.appendChild(sec);
     var out = sec.querySelector("#cop-result"), last = null, rbtn = sec.querySelector("#cop-r");
+    function invalidate(message) {
+      if (!last) return;
+      last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = message;
+    }
     function data() {
       var L = window.__almDtaGlmm;
       if (!L || !L.studies) throw new Error("Run the analysis above first; the copula model uses the same studies.");
+      if (L.rawInput !== document.getElementById("f-data").value ||
+          L.opts.nAGQ !== +document.getElementById("f-nagq").value || L.opts.level !== +document.getElementById("f-level").value)
+        throw new Error("Inputs changed. Run the analysis and fit the copula model again.");
       var d = { TP: [], FN: [], FP: [], TN: [] };
       L.studies.forEach(function (s) { d.TP.push(s.tp); d.FN.push(s.fn); d.FP.push(s.fp); d.TN.push(s.tn); });
       return d;
@@ -42,6 +49,7 @@
     });
     rbtn.addEventListener("click", function () {
       if (!last) return;
+      try { data(); } catch (e) { invalidate(e.message); return; }
       var d = last.data, m = last.fit.margin, fm = last.fit.family, q = { bvn: "qcondbvn", cln: "qcondcln", cln90: "qcondcln90", cln180: "qcondcln180", cln270: "qcondcln270", frk: "qcondfrk" }[fm];
       var t = { bvn: "tau2par.bvn", cln: "tau2par.cln", cln90: "tau2par.cln90", cln180: "tau2par.cln180", cln270: "tau2par.cln270", frk: "tau2par.frk" }[fm];
       var v = function (a) { return "c(" + a.join(", ") + ")"; };
@@ -52,8 +60,9 @@
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "dta-copula-CopulaREMADA.R";
       document.body.appendChild(a); a.click(); a.remove();
     });
-    ["#cop-margin", "#cop-family"].forEach(function (sel) { sec.querySelector(sel).addEventListener("change", function () { if (last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Margins or copula changed. Fit the copula model again."; } }); });
-    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest("[aria-label=Inputs]") && last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Inputs changed. Run the analysis and fit the copula model again."; } }); });
+    ["#cop-margin", "#cop-family"].forEach(function (sel) { sec.querySelector(sel).addEventListener("change", function () { invalidate("Margins or copula changed. Fit the copula model again."); }); });
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest("[aria-label=Inputs]")) invalidate("Inputs changed. Run the analysis and fit the copula model again."); }); });
+    document.addEventListener("dta-glmm-analysis", function () { invalidate("Analysis changed. Fit the copula model again."); });
   }
   if (document.readyState !== "loading") build(); else document.addEventListener("DOMContentLoaded", build);
 })();

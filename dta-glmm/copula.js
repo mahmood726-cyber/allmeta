@@ -7,8 +7,9 @@
  * Likelihood: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
  * (nodes of statmod::gauss.quad.prob(15, "uniform")), copula conditional quantiles and tau-to-parameter
  * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank). Fitting: the package's start
- * values, then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
- * method) from the same start; nlm can stop early (its code is not 1), so agreement is checked at the
+ * values with out-of-range beta variance factors reset to 0.8 inside (0, 1),
+ * then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
+ * method) from the unadjusted start; nlm can stop early (its code is not 1), so agreement is checked at the
  * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
  */
 (function (root) {
@@ -109,7 +110,7 @@
   }
 
   // ---- copulas: conditional quantile q(p | u; theta) and Kendall's tau -> theta ----
-  function qcondcln(p, u, c) { var eta = -c / (1 + c), t = Math.pow(p, eta) - 1; t = t * Math.pow(u, -c) + 1; return Math.pow(t, -1 / c); }
+  function qcondcln(p, u, c) { if (c === 0) return p; var eta = -c / (1 + c), t = Math.pow(p, eta) - 1; t = t * Math.pow(u, -c) + 1; return Math.pow(t, -1 / c); }
   function qcondfrk(p, u, c) {
     var c0 = Math.exp(-c), c1 = 1 - c0, et = Math.exp(-c * u + Math.log(1 / p - 1)), tem = 1 - c1 / (et + 1), v = -Math.log(tem) / c;
     if (!Number.isFinite(v)) v = -Math.log(c0 + et) / c;
@@ -201,7 +202,10 @@
       var f1 = z1.filter(Number.isFinite), f2 = z2.filter(Number.isFinite), both1 = [], both2 = [];
       for (i = 0; i < n; i++) if (Number.isFinite(z1[i]) && Number.isFinite(z2[i])) { both1.push(z1[i]); both2.push(z2[i]); }
       var p = [mean(f1), mean(f2)], s2 = [variance(f1), variance(f2)];
-      return p.concat([s2[0] / p[0] / (1 - p[0]), s2[1] / p[1] / (1 - p[1]), both1.length >= 3 ? kendallTauB(both1, both2) : 0]);
+      // Sample variance can exceed p * (1 - p). Move invalid factors away from
+      // gamma = 1; this adjusts only the start, not the fitted parameter range.
+      var gamma = s2.map(function (v, j) { var g = v / p[j] / (1 - p[j]); return g >= 1 ? 0.8 : g; });
+      return p.concat(gamma, [both1.length >= 3 ? kendallTauB(both1, both2) : 0]);
     }
     var l1 = [], l2 = [];
     for (i = 0; i < n; i++) {

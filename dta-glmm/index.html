@@ -182,6 +182,7 @@
     }
 
     function runOnce() {
+      document.dispatchEvent(new Event("dta-glmm-analysis"));
       var inp = readInputs();
       $("input-issues").innerHTML = "";
       if (inp.issues.length) {
@@ -216,7 +217,7 @@
       var w = function (o) { return o ? pc(o.estimate) + " (" + pc(o.lower) + " to " + pc(o.upper) + ")" : "no participants"; };
       $("studies").innerHTML = K.table("Observed study results (Wilson " + pct + " intervals)", ["Study", "TP", "FN", "FP", "TN", "Sensitivity", "Specificity"],
         S.map(function (d, j) { return [d.label, d.tp, d.fn, d.fp, d.tn, w(fit.studies[j].sens), w(fit.studies[j].spec)]; }), { id: "tbl-studies" });
-      last = { studies: S, opts: inp.opts, fit: fit };
+      last = { studies: S, opts: inp.opts, fit: fit, rawInput: $("f-data").value };
       window.__almDtaGlmm = last;
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;

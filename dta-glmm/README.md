@@ -8,6 +8,13 @@ In R: `lme4::glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | 
 
 The pages `dta-sroc` and `hsroc` use the normal approximation (Reitsma) and are not changed.
 
+The copula panel requires a main analysis matching the current data and options. Editing
+inputs or rerunning the main analysis (including selecting an example) invalidates its result
+and R download. Its beta-margin initialization replaces variance factors at or above 1 with
+0.8; the fitted factors still range over (0, 1). Thus its starts can differ from CopulaREMADA's
+unadjusted method-of-moments starts. The copula Node suite checks 192 saved likelihood points
+and every fourth saved fit (24 of 96), not a complete 96-fit/SE audit.
+
 - Engine: `shared/dta-glmm.js` (`AlmDtaGlmm`): Laplace approximation (as glmer) or adaptive
   Gauss-Hermite quadrature on a grid (which glmer cannot use for this model); Newton's method
   on numerical derivatives of each study's log-likelihood to a gradient below 1e-9.
