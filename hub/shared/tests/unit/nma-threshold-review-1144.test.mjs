@@ -28,6 +28,8 @@ function panel() {
   const el = (id) => elements.get('thr-' + id);
   return { el, run(text, mcid = 0, mcidType = 'decision') {
     for (const [id, value] of Object.entries({ data: text, opt: 'max', rank: '1', tau2: '0', mcid: String(mcid), mcidtype: mcidType })) el(id).value = value;
+    el('data').events.input();
+    if (el('reference')) el('reference').value = 'A';
     el('run').events.click();
     assert.ok(window._almNmaThresh(), el('notice').innerHTML);
     return window._almNmaThresh();

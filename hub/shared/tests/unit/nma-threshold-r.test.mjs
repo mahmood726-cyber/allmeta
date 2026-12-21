@@ -133,10 +133,11 @@ test("two treatments estimated equal: R stops, the page answers", () => {
   assert.ok(cs.filter((c) => c.error).length >= 5);
   assert.ok(cs.filter((c) => c.error).every((c) => /invalid subscript type 'list'/.test(c.error)));
   for (const c of cs) { const r = T.analyse(rowsOf(sets.tied), o2(c.opts)); assert.equal(r.points.length, 4); r.points.forEach((p) => assert.ok(!Number.isNaN(p.lo) && !Number.isNaN(p.hi))); }
-  // exactly tied thresholds name both treatments (the case R's indexing cannot handle)
+  // After treatment 4 overtakes both tied treatments, treatment 3 is third
+  // (treatment 2 wins their persistent tie by code).
   const r = T.nmaThresh({ meanDk: [1, 1, 0.2], lhood: [[0.04, 0, 0], [0, 0.04, 0], [0, 0, 0.04]], post: [[0.04, 0, 0], [0, 0.04, 0], [0, 0, 0.04]], X: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], trtRank: 3 });
   assert.deepEqual(r.kstar, [4]);
-  assert.deepEqual(r.thresholds[2].hiNewKstar, [2, 3]);
+  assert.deepEqual(r.thresholds[2].hiNewKstar, [3]);
   assert.ok(Math.abs(r.thresholds[2].hi - 0.8) < 1e-12);
 });
 

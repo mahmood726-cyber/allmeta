@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REF = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', 'nma', 'validate', 'threshold-reference.json'), 'utf8'));
 const SETS = Object.fromEntries(REF.sets.map(s => [s.name, s]));
-const open = async (page) => { await page.goto('/nma/index.html'); await page.waitForSelector('#alm-nmathresh #thr-run'); };
+const open = async (page) => { await page.goto('http://127.0.0.1:8000/nma/index.html'); await page.waitForSelector('#alm-nmathresh #thr-run'); };
 const attr = (page, key) => page.locator(`#alm-nmathresh [data-key="${key}"]`).first().getAttribute('data-value');
 const num = (v) => (v === 'Infinity' ? Infinity : v === '-Infinity' ? -Infinity : Number(v));
 const rv = (x) => (x === 'Inf' ? Infinity : x === '-Inf' ? -Infinity : x);
@@ -82,6 +82,7 @@ test('other networks: R parity or corrected MCID decision boundaries', async ({ 
     const c = refTh(set, tau2, pred);
     expect(c, set).toBeTruthy();
     await page.fill('#thr-data', boxText(SETS[set]));
+    if (ui.mcidType === 'decision') await page.selectOption('#thr-reference', [...new Set([...SETS[set].t1, ...SETS[set].t2])].sort()[0]);
     await page.selectOption('#thr-opt', ui.opt);
     await page.fill('#thr-rank', String(ui.rank || 1));
     await page.fill('#thr-tau2', String(tau2));
@@ -112,6 +113,7 @@ test('every example loads, sets the direction and computes', async ({ page }) =>
 test('results are cleared when an input changes', async ({ page }) => {
   await open(page);
   for (const change of [
+    () => page.selectOption('#thr-reference', 'A'),
     () => page.selectOption('#thr-opt', 'max'), () => page.fill('#thr-rank', '2'), () => page.fill('#thr-tau2', '0.01'),
     () => page.fill('#thr-mcid', '0.05'), () => page.selectOption('#thr-mcidtype', 'change'), () => page.locator('#thr-data').pressSequentially('\n')]) {
     await page.selectOption('#thr-example', 'smokingcessation');
@@ -144,6 +146,7 @@ test('bad lines and impossible requests are refused with a reason; nothing is ca
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('rank cannot be above');
   await page.fill('#thr-rank', '2'); await page.fill('#thr-mcid', '0.1');
+  await page.selectOption('#thr-reference', 'A');
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('only the best treatment');
   await page.fill('#thr-rank', '1'); await page.fill('#thr-mcid', '0'); await page.fill('#thr-tau2', '-1');
@@ -157,6 +160,41 @@ test('bad lines and impossible requests are refused with a reason; nothing is ca
   await page.keyboard.press('Enter');
   await expect(page.locator('#thr-status')).toHaveText('Thresholds for 2 study results.');
   expect(await attr(page, 'kstar')).toBe('A');   // The threshold panel labels every estimate as treatment 1 minus treatment 2; smallest effect is best.
+});
+
+test('MCID control is explicit, survives renaming, and clears stale results', async ({ page }) => {
+  await open(page);
+  await page.selectOption('#thr-opt', 'max');
+  await page.fill('#thr-mcid', '0.2');
+  for (const reference of ['Placebo', 'APlacebo', 'A, <control>']) {
+    await page.fill('#thr-data', `s1;Drug;${reference};0.5;0.1`);
+    await page.click('#thr-run');
+    await expect(page.locator('#thr-notice')).toContainText('Select a control / reference');
+    await expect(page.locator('#thr-out')).toBeHidden();
+    await page.selectOption('#thr-reference', reference);
+    await page.click('#thr-run');
+    expect(await attr(page, 'kstar')).toBe('Drug');
+    expect(await page.evaluate(() => window._almNmaThresh().fit.treatments[0])).toBe(reference);
+    await page.selectOption('#thr-reference', 'Drug');
+    await expect(page.locator('#thr-out')).toBeHidden();
+    await expect(page.locator('#thr-csv')).toBeDisabled();
+    await page.selectOption('#thr-reference', '');
+  }
+});
+
+test('simultaneous crossings render only an actual rank change', async ({ page }) => {
+  await open(page);
+  await page.fill('#thr-data', 's1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1');
+  await page.selectOption('#thr-opt', 'max');
+  await page.fill('#thr-rank', '2');
+  await page.click('#thr-run');
+  expect(await attr(page, 'kstar')).toBe('C');
+  expect(await attr(page, 'p.0.lo')).toBe('-Infinity');
+  expect(await attr(page, 'p.0.lonew')).toBe('');
+  await page.fill('#thr-rank', '1');
+  await page.click('#thr-run');
+  expect(await attr(page, 'p.0.lo')).toBe('-3');
+  expect(await attr(page, 'p.0.lonew')).toBe('A');
 });
 
 test('CSV and R code carry the analysis', async ({ page }) => {
