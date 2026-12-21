@@ -58,6 +58,18 @@ function fields(line) {
     m[1].startsWith('"') ? m[1].slice(1, -1).replace(/""/g, '"') : m[1]);
 }
 
+test('hybrid page displays and exports the stable root when probabilities round to one', () => withPage(async page => {
+  await page.locator('#hyb-scale').selectOption('var');
+  await page.locator('#hyb-data').fill('Original,3.5,0.04,c\nReplication,0.1,0.02,r');
+  await page.locator('#hyb-run').click();
+  const cell = page.locator('#hyb-two-body tr[data-row="hybrid"] td[data-key="estimate"]');
+  assert.equal(await cell.textContent(), '1.5083');
+  assert.ok(Math.abs(Number(await cell.getAttribute('data-value')) - 1.508326111970405) < 1e-12);
+  const csv = await page.evaluate(() => AlmHybridUI.csv());
+  const row = csv.split('\n').map(fields).find(row => row[0] === 'hybrid');
+  assert.ok(Math.abs(Number(row[2]) - 1.508326111970405) < 1e-12);
+}));
+
 test('hybrid page displays and exports the nonzero exact small tail', () => withPage(async page => {
   await page.locator('#hyb-scale').selectOption('var');
   await page.locator('#hyb-data').fill(['original, 0.4, 0.04, c', ...Array(9).fill('replication, -0.5, 0.01, r')].join('\n'));
