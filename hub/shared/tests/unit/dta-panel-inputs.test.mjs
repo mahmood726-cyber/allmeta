@@ -50,6 +50,46 @@ test('latent duplicate count headers are rejected', () => withPage(async page =>
   assert.match(await page.locator('#lc-result').innerText(), /header|column/i);
 }));
 
+test('latent numeric and mixed header aliases give the same four-study fit as named headers', () => withPage(async page => {
+  await page.locator('#lc-data').fill('label,y11,y10,y01,y00\n' + rows);
+  await page.locator('#lc-run').click();
+  const expected = await page.evaluate(() => window.__almDtaLatent);
+  assert.equal(expected.k, 4);
+  for (const header of ['label,11,10,01,00', 'label,11,y10,01,y00']) {
+    await page.locator('#lc-data').fill(header + '\n' + rows);
+    await page.locator('#lc-run').click();
+    assert.deepEqual(await page.evaluate(() => window.__almDtaLatent), expected);
+    assert.match(await page.locator('#lc-table caption').innerText(), /4 studies/);
+  }
+  const reversed = rows.split('\n').map(row => {
+    const [label, ...counts] = row.split(',');
+    return [label, ...counts.reverse()].join(',');
+  }).join('\n');
+  await page.locator('#lc-data').fill('label,00,01,10,11\n' + reversed);
+  await page.locator('#lc-run').click();
+  assert.deepEqual(await page.evaluate(() => window.__almDtaLatent), expected);
+}));
+
+test('latent duplicate numeric header aliases are rejected', () => withPage(async page => {
+  await page.locator('#lc-data').fill('label,11,11,01,00\n' + rows);
+  await page.locator('#lc-run').click();
+  assert.equal(await page.evaluate(() => window.__almDtaLatent), null);
+  assert.match(await page.locator('#lc-result').innerText(), /header must name each count column exactly once/);
+}));
+
+test('latent headerless numeric data are not mistaken for numeric header aliases', () => withPage(async page => {
+  // Observe parser output without making this input-validation test depend on identifiability.
+  await page.evaluate(() => {
+    window.DtaLatent.fit = data => { window.parsedLatentData = data; throw new Error('Captured input'); };
+  });
+  await page.locator('#lc-data').fill('A,11,10,01,00\n' + rows);
+  await page.locator('#lc-run').click();
+  assert.deepEqual(await page.evaluate(() => window.parsedLatentData), {
+    y11: [11, 20, 15, 30, 12], y10: [10, 3, 6, 2, 5],
+    y01: [1, 4, 5, 8, 6], y00: [0, 70, 80, 60, 90]
+  });
+}));
+
 test('changing the main example invalidates the copula display and download', () => withPage(async page => {
   await page.locator('#cop-run').click();
   assert.equal(await page.evaluate(() => window.__almDtaCopula.fit.k), 14);
