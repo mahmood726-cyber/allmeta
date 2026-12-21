@@ -88,3 +88,16 @@ test('homogeneous data: every estimator is 0 except what R prints for SJIT, with
   await expect(page.locator('#t2m-body tr[data-method="PMM"] td[data-key="notes"]')).toContainText('rma() searches tau² only up to 100 for these data and stops with an error');
   close(await value(page, 'PMM', 'tau2'), fit('outlier.large', 'PMM').tau2, 1e-7);
 });
+
+test('cycling DLIT is not computed and the panel does not promise convergence', async ({ page }) => {
+  const yi = [-0.8, -0.6, -0.7, -0.5], vi = [0.1, 0.1, 0.001, 0.0001];
+  await page.fill('#f-data', yi.map((y, i) => `Trial ${i + 1}, ${y}, ${Math.sqrt(vi[i])}`).join('\n'));
+  await page.click('#btn-run');
+  await page.getByRole('button', { name: 'Compute more τ² estimators', exact: true }).click();
+  const row = page.locator('#t2m-body tr[data-method="DLIT"]');
+  await expect(row.locator('[data-key="refused"]')).toContainText(/Not computed: .*did not converge/);
+  await expect(row.locator('[data-key="tau2"], [data-key="limit"]')).toHaveCount(0);
+  await expect(page.locator('#t2m-hint')).toContainText('DLIT can cycle');
+  await expect(page.locator('#t2m-hint')).not.toContainText('the limit of both iterations');
+  await expect(page.locator('#t2m-rcall')).not.toContainText('goes to the limit');
+});
