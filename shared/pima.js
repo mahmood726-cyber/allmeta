@@ -28,8 +28,17 @@
   var qnorm = Rate._dist.qnorm, pnormUpper = Rate._dist.pnormUpper;
   var EPS = 2.220446049250313e-16;
 
-  // Student-t quantile; R overflows to Inf for a degree of freedom below about 0.005 (the root solver here stops at 1e154)
-  function qt(p, df) { var t = Rate._dist.qt(p, df); return Math.abs(t) > 1e150 ? (t > 0 ? Infinity : -Infinity) : t; }
+  function qt(p, df) {
+    var t = Rate._dist.qt(p, df);
+    if (Math.abs(t) <= 1e100) return t;
+    // In this extreme tail, t*t overflows in the ordinary solver. Invert
+    // I_x(a, 1/2) = x^a / (a*B(a, 1/2)) * (1 + O(x)), x = df/(df+t*t),
+    // in log space; the omitted O(x) term is below floating-point precision.
+    // Only exp(logT) decides overflow, preserving representable large quantiles.
+    var a = df / 2, lg = Rate._dist.lgamma;
+    var logT = 0.5 * Math.log(df) - (Math.log(2 * Math.min(p, 1 - p)) + lg(1 + a) + lg(0.5) - lg(a + 0.5)) / df;
+    return (p > 0.5 ? 1 : -1) * Math.exp(logT);
+  }
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
   function qchisq1(p) { var z = qnorm(0.5 + p / 2); return z * z; }   // qchisq(p, 1)
   function pnorm(z) { return 1 - pnormUpper(z); }

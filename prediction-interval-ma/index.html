@@ -94,7 +94,7 @@
     <button type="button" id="btn-r" aria-describedby="r-export-help" disabled>Download R script</button>
     <button type="button" id="btn-json" disabled>Download JSON</button>
   </div>
-  <p id="r-export-help" class="footer-note">The R download calls pimeta::pima and pimeta::cima on the entered data with the chosen options. CSV and JSON contain the page results.</p>
+  <p id="r-export-help" class="footer-note">The R download calls pimeta::pima and pimeta::cima on the entered data. CSV effects and interval limits use the displayed scale at full precision, with scale metadata; tau-squared stays on the squared analysis scale. JSON and R results use the analysis scale; JSON records the display options.</p>
   <p id="busy" class="msg warn" role="status" hidden style="margin:.4rem clamp(1rem,3vw,3rem)">Running… the bootstrap draws 25 000 values of the heterogeneity variance and can take several seconds.</p>
 
   <main class="layout">
@@ -267,9 +267,9 @@
     }
 
     function csv() {
-      var n = K.numOut, rows = [["method", "tau2", "average_effect", "pi_lower", "pi_upper", "pi_df", "ci_lower", "ci_upper", "ci_df", "I2_percent", "k", "level"]];
+      var n = K.numOut, f = disp(last.opts), rows = [["method", "tau2", "average_effect", "pi_lower", "pi_upper", "pi_df", "ci_lower", "ci_upper", "ci_df", "I2_percent", "k", "level", "effect_scale", "tau2_scale"]];
       ORDER.forEach(function (m) { var r = last.results[m]; if (!r) return; var pi = m !== "PL" && m !== "BC";
-        rows.push([m, n(r.tau2h), n(r.muhat), pi ? n(r.lpi) : "", pi ? n(r.upi) : "", pi ? n(r.nup) : "", n(r.lci), n(r.uci), pi ? n(r.nuc) : "", n(r.i2h), r.K, last.opts.level]); });
+        rows.push([m, n(r.tau2h), n(f(r.muhat)), pi ? n(f(r.lpi)) : "", pi ? n(f(r.upi)) : "", pi ? n(r.nup) : "", n(f(r.lci)), n(f(r.uci)), pi ? n(r.nuc) : "", n(r.i2h), r.K, last.opts.level, last.opts.exp ? "exp(analysis)" : "analysis", "analysis_squared"]); });
       return K.toCSV(rows);
     }
     function rScript() {

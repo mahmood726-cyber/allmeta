@@ -2,7 +2,8 @@
 
 Prediction and confidence intervals for random-effects meta-analysis, as the R package **pimeta** 1.1.4
 (Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), a line-by-line port of pimeta's R code
-and of its compiled bootstrap sampler. Quantiles come from `shared/rate-glmm.js`.
+and of its compiled bootstrap sampler. Quantiles come from `shared/rate-glmm.js`, with log-space inversion
+of the extreme Student-t tail in `shared/pima.js` to preserve finite KR limits beyond the squared-t overflow boundary.
 
 - `pima` methods: `HTS` (Higgins-Thompson-Spiegelhalter 2009), `HK`, `SJ`, `KR`, `APX` (Partlett and Riley 2017,
   REML tau^2), `boot` (Nagashima et al. 2019: tau^2 drawn from its confidence distribution, exact Farebrother
@@ -64,8 +65,11 @@ This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 201
 
 ## Reproducibility
 
-- The downloads (CSV, R script, JSON) carry the numbers shown on the page. The JSON export has no `producedBy` field.
-- `Download R script` writes a script that runs the same analysis in R with the pimeta package.
+- CSV effects and interval limits use the displayed scale at full precision, with `effect_scale` metadata.
+  Tau-squared remains on the squared analysis scale, identified by `tau2_scale`.
+- JSON results and the R script's results use the analysis scale. JSON records the display options and has no `producedBy` field.
+- `Download R script` calls pimeta on the entered data and records page results in comments; it notes when
+  "Iterate to convergence" was enabled, since those page results differ from pimeta's stopping rules.
 - `prediction-interval-ma/validate/` holds the R scripts and references used to check the page against pimeta .
 - The R-reference unit test is `hub/shared/tests/unit/pima-pimeta.test.mjs`.
 
