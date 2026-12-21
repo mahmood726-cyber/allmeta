@@ -102,7 +102,12 @@ exponential, uniform and half-t), the lower bound L satisfies L * p(0) <= 1e-14;
 it is not inferred from the study SEs alone. Appreciable lower boundary mass
 in the posterior or conditional sampling density also causes refusal.
 Finite power-tail moments include an asymptotic upper-tail correction,
-and variances use centered moments. Proper power-tail priors extend the shared
+and variances use centered moments. With a normal effect prior, the power-tail
+grid also extends at least 12 log units beyond sqrt(k) times the effect-prior SD
+so the integration covers the transition to the eventual posterior exponent.
+For a posterior tail proportional to tau^-b, the density per log(tau) must fall
+by b-1 log units over the final log unit, within 1e-6, for each observed or
+replicated dataset; otherwise analysis is refused. Proper power-tail priors extend the shared
 integration and sampling grid to an estimated omitted upper prior mass of at most
 1e-12. For half-Cauchy and half-t priors this uses a scale-aware integrated
 power envelope that bounds omitted mass even before the grid reaches the tail,
@@ -156,6 +161,9 @@ those six files).
 extreme-scale half-Cauchy/half-t sampling and the half-Cauchy posterior median.
 `tests/ppp-conditional-moments.test.mjs` covers conditional upper-bound refusal,
 moment-existence guards in both APIs, and supported Jeffreys summaries.
+`tests/ppp-diffuse-moments.test.mjs` checks effect t statistics and tau means
+against independent base-R quadrature with normal effect-prior SDs of 1e12 and
+1e20; these require resolving moment tails beyond the probability-mass cutoff.
 The eight-case distribution comparison uses 1,500 JavaScript replicates per
 case against 60 stored R replicates per case; the separate 4,000-draw tests
 check prior spread and heavy-tail sampling.

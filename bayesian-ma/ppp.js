@@ -16,7 +16,8 @@
  * exponential upper bounds cover at least 50 inverse-rate scales. Power-tail
  * priors extend the shared integration/sampling grid until omitted prior mass is negligible.
  * Posterior quadrature and conditional sampling for all priors are checked on bisected grids and refused if unconverged. Finite power-tail
- * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
+ * moments extend past the normal effect-prior scale and check the posterior tail
+ * slope before applying an asymptotic correction beyond the grid.
  * Variances use centered moments. tau priors are those of bayes-full.js.
  *
  * Randomness: replicate i uses mulberry32((seed >>> 0) + i) and inverse-CDF normals, so a fixed safe integer seed
@@ -186,6 +187,14 @@
       }
       if (!(logTail <= Math.log(1e-12))) throw new Error('Tau integration tail has not converged.');
     }
+    if (!flat && Number.isFinite(prior.tail) && !Number.isFinite(prior.upper)) {
+      // The normal effect prior adds one power to the eventual posterior tail
+      // only once tau >> sqrt(k) * s0. Small omitted probability before that
+      // transition does not bound omitted moments. At this endpoint the data's
+      // conditional precision is at most exp(-24) times the prior precision.
+      uHi = Math.max(uHi, Math.log(s0) + 0.5 * Math.log(k) + 12);
+      if (uHi > 300) throw new Error('Tau integration tail is outside numerical resolution.');
+    }
     var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
     var PW = 0.25, lognormal = prior.type === 'lognormal';
     if (lognormal) {
@@ -309,6 +318,14 @@
       // At T the posterior is asymptotically tau^-b. The omitted rth moment is
       // density-in-log-tau(T) * f(T) / (b - 1 - r), including its normalising mass.
       var T = Math.exp(uHi), tailDensity = Number.isFinite(b) ? dens(T) : 0;
+      // Grid bisection checks resolution, not truncation. Verify the eventual
+      // density exponent at the boundary for each observed/replicated dataset.
+      if (tailDensity > 0) {
+        var tailSlope = Math.log(dens(T / Math.E) / tailDensity);
+        if (!Number.isFinite(tailSlope) || Math.abs(tailSlope - (b - 1)) > 1e-6) {
+          throw new Error('Posterior tau tail has not converged to its asymptotic exponent.');
+        }
+      }
       var cT = conditional(T), cTe = conditional(T / Math.E);
       function tailOf(f) {
         if (!(tailDensity > 0)) return 0;
