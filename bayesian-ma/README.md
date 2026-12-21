@@ -94,15 +94,27 @@ numerical quadrature approximations; comparisons with R use tolerances, not
 claims of exact equality. Narrow log-normal priors use integration bounds and
 spacing scaled to their log SD, with refusal if appreciable boundary mass
 remains. Finite power-tail moments include an asymptotic upper-tail correction,
-and variances use centered moments.
+and variances use centered moments. Proper power-tail priors extend the shared
+integration and sampling grid to an estimated omitted prior mass of at most
+1e-12 at each end. Numerically unresolvable tails are refused; posterior
+summaries are also refused if estimated omitted upper-tail mass exceeds 1e-10.
+For bounded priors, bisected quadrature panels must agree on normalising mass
+and centered moments; concentrated posteriors that fail this check are refused
+instead of returning an unreliable statistic.
 
 Empty or numerically unresolved null domains, non-finite simulated values and
 blank hypothesised values are refused. The approximate Monte Carlo SE is
 `sqrt(p*(1-p)/n)` for one tail and `2*sqrt((p/2)*(1-p/2)/n)` for the two-tailed
 rank rule; the latter accounts for mirroring the smaller tail count and is a
 continuous-statistic plug-in approximation (ties and clipping at one can affect it).
+The boundary null `tau = 0` with alternative `greater` is a point null: every
+replicate uses tau exactly zero. The CDF statistic at that boundary remains
+undefined and is refused.
 
 `tests/ppp.test.cjs` contains ten reference and behavior tests;
-`tests/ppp-regressions.test.mjs` adds ten review regressions. The numerical
-regressions use independent base-R quadrature, the analytic one-study half-t
-variance, the specified log-normal spread and translation invariance.
+`tests/ppp-regressions.test.mjs` adds ten review regressions, and
+`tests/ppp-blockers.test.mjs` adds five blocker regressions (25 tests total).
+The numerical regressions use independent base-R quadrature, the analytic one-study half-t
+variance and median, the specified log-normal spread and translation invariance.
+The blocker regressions also cover zero-heterogeneity point-null draws,
+heavy-tail prior/posterior sampling, and refusal of unconverged bounded posteriors.

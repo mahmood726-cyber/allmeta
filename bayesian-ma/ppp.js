@@ -11,7 +11,9 @@
  *
  * Engine: quadrature in u = log(tau): cubic-Hermite cumulative masses for sampling,
  * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Narrow log-normal
- * priors use bounds and spacing scaled to sdlog, with boundary-mass checks. Finite power-tail
+ * priors use bounds and spacing scaled to sdlog, with boundary-mass checks. Power-tail
+ * priors extend the shared integration/sampling grid until omitted prior mass is negligible.
+ * Bounded posterior quadrature is checked against bisected panels and refused if unconverged. Finite power-tail
  * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
  * Variances use centered moments. tau priors are those of bayes-full.js.
  *
@@ -115,7 +117,7 @@
   function normMixQuantile(p, m, s, w) {
     var lo = Infinity, hi = -Infinity;
     for (var j = 0; j < m.length; j++) { if (w[j] < 1e-300) continue; lo = Math.min(lo, m[j] - 40 * s[j]); hi = Math.max(hi, m[j] + 40 * s[j]); }
-    for (var it = 0; it < 200 && hi - lo > 1e-14 * Math.max(1, Math.abs(lo) + Math.abs(hi)); it++) {
+    for (var it = 0; it < 1100 && hi - lo > 1e-14 * Math.max(1, Math.abs(lo) + Math.abs(hi)); it++) {
       var mid = 0.5 * (lo + hi);
       if (normMixCdf(mid, m, s, w) < p) lo = mid; else hi = mid;
     }
@@ -141,6 +143,22 @@
     var v = se.map(function (s) { return s * s; });
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
+    // CDFs, quantiles and prior draws must cover the same tail as the moments.
+    // For a proper power tail p(t) ~ t^-a, remaining mass is t*p(t)/(a-1).
+    // Grow the shared grid, rather than renormalising a materially truncated distribution.
+    if (prior.proper && Number.isFinite(prior.tail) && prior.tail > 1) {
+      var rate = prior.tail - 1;
+      // These proper power-tail priors have finite density at zero. Bound the
+      // omitted lower mass too: even a small error shifts a heavy-tail median.
+      uLo -= Math.max(0, prior.logd(Math.exp(uLo)) + uLo - Math.log(1e-12));
+      for (var grow = 0; grow < 8; grow++) {
+        var logTail = prior.logd(Math.exp(uHi)) + uHi - Math.log(rate);
+        if (logTail <= Math.log(1e-12)) break;
+        uHi += Math.max(1, (logTail - Math.log(1e-12)) / rate);
+        if (uHi > 300) throw new Error('Tau integration tail is outside numerical resolution.');
+      }
+      if (logTail > Math.log(1e-12)) throw new Error('Tau integration tail has not converged.');
+    }
     var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
     var PW = 0.25, narrow = prior.type === 'lognormal' && Number(opts.tauPrior.sdlog) < STEP;
     if (narrow) {
@@ -220,6 +238,26 @@
         ll += 0.5 * (LOG2PI - Math.log(A)) + prior.logd(t);
         return Number.isFinite(ll) ? t * Math.exp(ll - CG) / ZG : 0;
       };
+      if (Number.isFinite(prior.upper)) {
+        // Independent panel bisection must agree before reporting summaries or sampling.
+        // Center the second moment to retain sensitivity to a very small posterior SD.
+        var meanCheck = 0, varCheck = 0, fineMass = 0, fineMean = 0, fineVar = 0;
+        for (j = 0; j < nG; j++) meanCheck += wts[j] * tG[j];
+        for (j = 0; j < nG; j++) varCheck += wts[j] * Math.pow(tG[j] - meanCheck, 2);
+        for (var panel = 0; panel < 2 * np; panel++) {
+          for (var node = 0; node < 20; node++) {
+            var tf = Math.exp(uLo + (panel + G20.nodes[node]) * ph / 2);
+            var wf = ph / 2 * G20.w[node] * dens(tf);
+            fineMass += wf; fineMean += wf * (tf - meanCheck);
+            fineVar += wf * Math.pow(tf - meanCheck, 2);
+          }
+        }
+        if (!Number.isFinite(fineMass) || Math.abs(fineMass - 1) > 1e-7 ||
+            Math.abs(fineMean / fineMass) > 1e-5 * Math.sqrt(varCheck) ||
+            Math.abs(fineVar / fineMass - varCheck) > 1e-5 * varCheck) {
+          throw new Error('Tau quadrature has not converged for this concentrated bounded posterior.');
+        }
+      }
       var cdfU = function (x) {
         if (x <= uLo) return 0; if (x >= uHi) return 1;
         var p = Math.min(np - 1, Math.floor((x - uLo) / ph)), a = uLo + p * ph, hh = x - a, part = 0;
@@ -250,6 +288,7 @@
       }
       var tailMass = tailDensity / (b - 1);
       if (!Number.isFinite(b)) tailMass = 0;
+      if (tailMass > 1e-10) throw new Error('Tau quadrature has appreciable omitted tail mass; integration has not converged.');
       function average(f) {
         var tot = 0;
         for (var j = 0; j < nG; j++) tot += wts[j] * f(tG[j], cm[j], cs[j]);
@@ -387,7 +426,8 @@
     // quantile of the hypothesised value (single-tailed sampling)
     var pq = null, priorTau = null;
     if (usePrior) priorTau = ctx.priorCum();
-    if (alt !== 'two.sided') {
+    var zeroTauNull = parameter === 'tau' && value === 0 && alt === 'greater';
+    if (alt !== 'two.sided' && !zeroTauNull) {
       if (parameter === 'mu') pq = usePrior ? pnorm((value - ctx.m0) / ctx.s0) : post.muCdf(value);
       else pq = usePrior ? priorTau.cdfU(value > 0 ? Math.log(value) : -Infinity) : post.tauCdf(value);
       if (!Number.isFinite(pq) || pq < 0 || pq > 1 || (alt === 'less' ? pq === 1 : pq === 0)) {
@@ -409,7 +449,7 @@
         if (usePrior) rtau = priorTau.quantile(U());
         else { var key = String(rmu); var cum = cache[key] || (cache[key] = ctx.tauGivenMu(rmu)); rtau = cum.quantile(U()); }
       } else {
-        if (alt === 'two.sided') rtau = value;
+        if (alt === 'two.sided' || zeroTauNull) rtau = value;
         else {
           var up = alt === 'less' ? pq + (1 - pq) * U() : pq * U();
           if (!(up > 0 && up < 1)) throw new Error('Null-domain conditional probability is outside numerical resolution.');
