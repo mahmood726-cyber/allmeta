@@ -10,14 +10,20 @@ from asreview.models.classifiers import NaiveBayes, SVM
 from asreview.models.balancers import Balanced
 CORP="F:/allmeta-b9pc2/benchmark/data/corpora"; EMB="F:/allmeta-b9pc2/benchmark/b9-pc2-2026-12/emb"
 def ids(): return [d["id"] for d in json.load(open(f"{CORP}/manifest.json"))["datasets"]]
-_cache={}
+_cache={}; _titles={}
 def load(i):
     if i in _cache: return _cache[i]
-    df=pd.read_csv(f"{CORP}/{i}.csv.gz"); txt=(df["title"].fillna("")+" "+df["abstract"].fillna("")).tolist()
+    df=pd.read_csv(f"{CORP}/{i}.csv.gz"); _titles[i]=df["title"].fillna("").tolist(); txt=(df["title"].fillna("")+" "+df["abstract"].fillna("")).tolist()
     y=(df["label_included"].astype(str).str.strip()=="1").astype(int).values
     _cache[i]=(txt,y); return _cache[i]
 def tfidf_u4(txt): return TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True,min_df=1,max_df=0.95).fit_transform(txt)
 def tfidf_u3(txt): return TfidfVectorizer(stop_words="english").fit_transform(txt)
+def tf_custom(i,txt,spec):
+    o=dict(kv.split("=") for kv in spec.split(";") if kv)
+    ng=tuple(int(x) for x in o.get("ng","1,2").split(",")); tw=int(o.get("tw","1"))
+    t=[((a+" ")*(tw-1))+b for a,b in zip(_titles[i],txt)] if tw>1 else txt
+    return TfidfVectorizer(ngram_range=ng,sublinear_tf=o.get("sub","1")=="1",min_df=int(o.get("mindf","1")),max_df=float(o.get("maxdf","0.95")),
+        stop_words="english" if o.get("stop","0")=="1" else None,use_idf=o.get("idf","1")=="1",norm=(o.get("norm","l2") if o.get("norm","l2")!="none" else None)).fit_transform(t)
 def emb(i,model): return np.load(f"{EMB}/{model}__{i}.npy")
 def zs(s): return (s-s.mean())/(s.std()+1e-9)
 def scorer(kind, **kw):
@@ -57,6 +63,7 @@ def run_cfg(i, cfg, seeds):
         t=part["feat"]
         if t=="tfidf_u4": X=tfidf_u4(txt).tocsr()
         elif t=="tfidf_u3": X=tfidf_u3(txt).tocsr()
+        elif t.startswith("tf:"): X=tf_custom(i,txt,t[3:]).tocsr()
         elif t.startswith("emb:"): X=emb(i,t[4:])
         Xs.append(X); scs.append(scorer(part["clf"],**part.get("kw",{}))); wts.append(part.get("w",1.0))
     return [run_one(Xs,scs,wts,y,s) for s in seeds]

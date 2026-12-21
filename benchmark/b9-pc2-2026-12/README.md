@@ -62,3 +62,34 @@ node benchmark/b9-pc2-2026-12/rob_extract.js && python benchmark/b9-pc2-2026-12/
 ```
 Paths inside the scripts point at `F:/allmeta-b9pc2` and `F:/allmeta/benchmark/data/rob` and need editing elsewhere.
 Embeddings (52 MB) and RoBBR-derived records are git-ignored.
+
+## Last try (same day): tuned NB variants and competitor feature check
+NB (ASReview `NaiveBayes` + `Balanced`) on custom TF-IDF features, 1+1 prior protocol, seeds 42 and 7 only (`grid.sh`, `grid2.sh`,
+`grid3.sh`; ASReview SVM at the same protocol is 0.4674 on 3 seeds). All-19 WSS@95:
+
+| Features | ratio | alpha | WSS@95 |
+|---|--:|--:|--:|
+| unigram, stopwords, raw (ASReview u3 style) | 1.2 | 1 | 0.4416 |
+| unigram, sublinear, max_df 0.4 (page style) | 1.2 / 2 / 2 / 5 | 1 / 1 / 2 / 1 | 0.4490 / 0.4304 / 0.4284 / 0.4193 |
+| 1-2gram, sublinear, max_df 0.95 | 1.2 | 1 | 0.4547 |
+| same | 2 | 1 | 0.4514 |
+| same | 5 | 1 | 0.4354 |
+| same | 2 | 0.3 | **0.4597** (best) |
+| same | 1.2 | 0.3 | 0.4413 |
+| same + title repeated twice | 2 | 1 | 0.4522 (no effect vs 0.4514) |
+
+The surface is non-monotone (ratio 1.2 beats 2 at alpha 1 but loses at alpha 0.3), so differences of 0.01 are noise-level; the
+best of ten configs on two seeds (0.4597, still 0.008 below the SVM) is an optimistic pick and was not confirmed on fresh
+seeds or shipped. A JS SVM was not re-tried: the earlier page SVM scored 0.444 against ASReview's 0.4674 on the same sets,
+which points at an implementation or protocol gap that this round did not resolve. ASReview 2.2's core classifiers are SVM,
+NB, logistic and random forest; its embedding models are plugins and embeddings did not help here.
+
+### What the pages offer, checked against current docs (21 Dec 2026)
+* ASReview LAB v2 is browser-based but installed with `pip install asreview` and run locally (also a self-hosted server), so
+  "no installation" is a genuine difference, and "data stays local" is **not**: a local ASReview install keeps data local too.
+  ([docs](https://asreview.readthedocs.io/en/latest/about.html))
+* RobotReviewer's hosted site needs no install, shows judgments with highlighted supporting sentences in a PDF viewer, and
+  covers the first four RoB 1 domains; a hosted upload is not local-only, and local use means a technical install with Grobid.
+  So "shows the evidence sentence" is **not** unique either. ([repo](https://github.com/ijmarshall/robotreviewer))
+* Not verified from docs this round: export formats on either tool. The claim that the pages sit in one workflow with analysis
+  pages is a property of allmeta itself and needs no competitor check.
