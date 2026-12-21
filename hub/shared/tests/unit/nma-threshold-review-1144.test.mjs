@@ -26,8 +26,8 @@ function panel() {
   const window = { AlmNmaThresh: T };
   vm.runInNewContext(panelSource, { document, window });
   const el = (id) => elements.get('thr-' + id);
-  return { el, run(text, mcid = 0) {
-    for (const [id, value] of Object.entries({ data: text, opt: 'max', rank: '1', tau2: '0', mcid: String(mcid), mcidtype: 'decision' })) el(id).value = value;
+  return { el, run(text, mcid = 0, mcidType = 'decision') {
+    for (const [id, value] of Object.entries({ data: text, opt: 'max', rank: '1', tau2: '0', mcid: String(mcid), mcidtype: mcidType })) el(id).value = value;
     el('run').events.click();
     assert.ok(window._almNmaThresh(), el('notice').innerHTML);
     return window._almNmaThresh();
@@ -104,4 +104,37 @@ test('1144: empty MCID entry respects direction and treatment subsets', () => {
 test('1144: the HTA engine copy preserves zero and empty-decision thresholds', () => {
   assert.equal(HT.analyse(rows(0), { optMax: true }).points[0].hi, 0);
   assert.ok(Math.abs(HT.analyse(rows(0.1), { optMax: true, mcid: 0.2 }).points[0].hi - 0.2) < 1e-12);
+});
+
+// Constructed review inputs, not clinical observations. Refit independently on
+// either side of each claimed boundary before checking the threshold result.
+const mcidCases = [
+  { name: 'opposite MCID crossing', effects: [0.6, 0.5], mcid: 0.2,
+    point: 1, side: 'hi', shift: 0.3, before: ['B', 'C'], after: ['C'] },
+  { name: 'reference-ineligible entrant', effects: [0.5, 0.1], mcid: 0.2,
+    point: 0, side: 'lo', shift: -0.3, before: ['B'], after: [] },
+  { name: 'exact MCID boundary', effects: [0.25], mcid: 0.25,
+    point: 0, side: 'lo', shift: 0, before: ['B'], after: [] },
+  { name: 'positive change margin at an exact tie', effects: [0], mcid: 0.2, rule: 'change',
+    point: 0, side: 'hi', shift: 0.2, before: ['A'], after: ['B'] },
+];
+for (const engine of [T, HT]) for (const c of mcidCases) test(`1144 adversarial ${engine === T ? 'NMA' : 'HTA'}: ${c.name}`, () => {
+  const input = c.effects.map((te, i) => ({ study: `s${i + 1}`, t1: ['B', 'C'][i], t2: 'A', te, se: 0.25 }));
+  const opts = { optMax: true, trtRank: 1, tau2: 0, mcid: c.mcid, mcidType: c.rule || 'decision' };
+  const moved = shift => input.map((r, i) => ({ ...r, te: r.te + (i === c.point ? shift : 0) }));
+  const direction = c.side === 'hi' ? 1 : -1;
+  assert.deepEqual(engine.analyse(input, opts).kstar, c.before);
+  if (c.rule !== 'change') assert.deepEqual(engine.analyse(moved(c.shift - direction * 1e-5), opts).kstar, c.before);
+  assert.deepEqual(engine.analyse(moved(c.shift + direction * 1e-5), opts).kstar, c.after);
+  if (c.rule === 'change') {
+    assert.ok(T.fit(moved(c.shift - 1e-5), {}).meanDk[0] < c.mcid);
+    assert.ok(T.fit(moved(c.shift + 1e-5), {}).meanDk[0] > c.mcid);
+  }
+  const p = panel();
+  const text = header + input.map(r => [r.study, r.t1, r.t2, r.te, r.se].join(',')).join('\n');
+  const result = engine === T ? p.run(text, c.mcid, opts.mcidType) : engine.analyse(input, opts), point = result.points[c.point];
+  assert.ok(Math.abs(point[c.side] - c.shift) < 1e-12, `${c.side}: ${point[c.side]}, expected ${c.shift}`);
+  assert.deepEqual(point[c.side + 'NewKstar'], c.after);
+  assert.equal(point.sensitive, true);
+  if (c.shift === 0 && engine === T) assert.match(p.el('summary').innerHTML, /data-key="nsens" data-value="1"/);
 });

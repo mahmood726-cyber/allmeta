@@ -44,7 +44,7 @@ test('network estimates agree with netmeta (common effect, and at netmeta\'s tau
   }
 });
 
-test('thresholds, new choices and the recommended treatment agree with nma_thresh (direction, position, smallest difference that matters, tau2)', () => {
+test('thresholds and choices: R parity without MCID, corrected decision core with MCID', () => {
   let n = 0, art = 0, values = 0;
   for (const c of ref.th) {
     const s = sets[c.set];
@@ -52,9 +52,9 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     const id = `${c.set} tau2 ${c.tau2} higher ${c.higher} rank ${c.rank} mcid ${c.mcid}`;
     assert.equal(lab(r.currentBest), c.kstar.join(', '), id + ': recommended treatment');
     assert.equal(r.thresholds.length, c.lo.length, id);
-    // R misses entry into an empty decision set. The core's one-sided boundary
-    // checks live in nma-threshold-r.test.mjs; here verify the wrapper preserves them.
-    const empty = !c.kstar.length ? TH.analyse(rowsOf(s), { optMax: c.higher, tau2: c.tau2, trtRank: c.rank, mcid: c.mcid }) : null;
+    // Saved R MCID decisions miss crossings and reference eligibility. The core's
+    // independent event-sweep checks live in nma-threshold-r.test.mjs; verify the wrapper.
+    const decision = c.mcid > 0 ? TH.analyse(rowsOf(s), { optMax: c.higher, tau2: c.tau2, trtRank: c.rank, mcid: c.mcid }) : null;
     r.thresholds.forEach((t, i) => {
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
@@ -64,10 +64,10 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
       assert.ok(Math.abs(t.se - own) <= 1e-9 * Math.max(own, 1e-12), id + ' se');
       for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
         const rv = val(rv0);
-        if (empty) {
+        if (decision) {
           const key = side === 'lower' ? 'lo' : 'hi';
-          assert.equal(js, empty.points[i][key], id);
-          assert.deepEqual(nmJs, empty.points[i][key + 'NewKstar'], id);
+          assert.equal(js, decision.points[i][key], id);
+          assert.deepEqual(nmJs, decision.points[i][key + 'NewKstar'], id);
           continue;
         }
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
@@ -91,7 +91,7 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     n++;
   }
   assert.equal(n, 118);
-  assert.ok(values > 4000, 'threshold values compared: ' + values);
+  assert.equal(values, ref.th.filter(c => c.mcid === 0).flatMap(c => [...c.lo, ...c.hi]).filter(v => Math.abs(val(v)) <= ARTEFACT).length, 'R threshold values compared');
   assert.ok(art > 50, 'R rounding-noise thresholds: ' + art);
   report['nma_thresh: values where R reports rounding noise (about 1e15) and the page "no limit"'] = { n: art, max: NaN };
 });

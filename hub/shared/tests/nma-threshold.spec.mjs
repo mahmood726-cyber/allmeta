@@ -18,6 +18,26 @@ const boxText = (s) => ['studlab; treat1; treat2; TE; seTE'].concat(s.study.map(
 const refTh = (set, tau2, pred) => REF.th.find(c => c.set === set && c.tau2 === tau2 && !c.error && pred(c.opts));
 async function checkAgainst(page, c, label) {
   expect(await attr(page, 'kstar'), label).toBe(c.kstar.join('|'));
+  // MCID decision defects also occur in the saved package output. Check the
+  // rendered bounds against the full decision rule on the shifted fitted effects.
+  if (c.opts.mcid > 0 && c.opts.mcidType === 'decision') {
+    const r = await page.evaluate(() => window._almNmaThresh());
+    const choice = (j, shift) => {
+      const d = [0, ...r.fit.meanDk.map((v, i) => v + shift * r.thresh.H[i][j])];
+      const directed = d.map(v => r.optMax ? v : -v), best = Math.max(...directed);
+      return r.fit.treatments.filter((_, i) => directed[i] >= r.mcid && best - directed[i] <= r.mcid);
+    };
+    for (const [j, p] of r.points.entries()) for (const side of ['lo', 'hi']) {
+      const shift = p[side], next = p[side + 'NewKstar'];
+      expect(num(await attr(page, `p.${j}.${side}`)), label).toBe(shift);
+      expect(await attr(page, `p.${j}.${side}new`), label).toBe(next ? next.join('|') : '');
+      if (Number.isFinite(shift)) {
+        expect(choice(j, shift * (1 - 1e-6)), label + ' inside').toEqual(r.kstar);
+        expect(choice(j, shift * (1 + 1e-6)), label + ' beyond').toEqual(next);
+      } else expect(next).toBeNull();
+    }
+    return;
+  }
   for (let i = 0; i < c.lo.length; i++) {
     for (const [side, r, nw] of [['lo', rv(c.lo[i]), c.loNew[i]], ['hi', rv(c.hi[i]), c.hiNew[i]]]) {
       const js = num(await attr(page, `p.${i}.${side}`));
@@ -48,7 +68,7 @@ test('default example (glucose-lowering drugs): thresholds equal nma_thresh', as
   expect(errors).toEqual([]);
 });
 
-test('other networks and options equal nma_thresh', async ({ page }) => {
+test('other networks: R parity or corrected MCID decision boundaries', async ({ page }) => {
   await open(page);
   const cases = [
     ['smokingcessation', 0, o => o.optMax && o.trtRank === 1 && o.mcid === 0 && !o.trtSub, { opt: 'max' }],

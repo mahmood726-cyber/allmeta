@@ -20,31 +20,48 @@ const o2 = (o, numeric) => ({ optMax: o.optMax, trtRank: o.trtRank, mcid: o.mcid
 const lab = (a) => (a === null ? "NA" : a.map(String).join(", "));
 const ARTEFACT = 1e8;   // R reports "thresholds" of 1e15 where the influence is 0 up to rounding (README)
 const isArt = (v) => typeof v === "number" && Math.abs(v) > ARTEFACT;
+// Independent event sweep: evaluate the complete decision rule between every
+// possible reference/pairwise crossing, rather than intersecting eligibility
+// intervals as the engine does. The saved package output misses MCID boundaries.
+function checkDecision(c, th, id, meanDk, trtCode) {
+  const d = [0, ...meanDk], labels = trtCode || d.map((_, i) => i + 1);
+  const sub = d.map((_, i) => i).filter(i => !c.opts.trtSub || c.opts.trtSub.map(String).includes(String(labels[i])));
+  const direction = c.opts.optMax ? 1 : -1, mcid = c.opts.mcid;
+  th.thresholds.forEach((t, j) => {
+    const h = [0, ...th.H.map(row => row[j])], events = [0];
+    const choice = shift => {
+      const values = d.map((v, i) => direction * (v + shift * h[i]));
+      const best = Math.max(...sub.map(i => values[i]));
+      return sub.filter(i => values[i] >= mcid && best - values[i] <= mcid).map(i => labels[i]);
+    };
+    const add = (value, slope, target) => {
+      const x = (target - value) / slope;
+      if (Number.isFinite(x) && Math.abs(x) < ARTEFACT) events.push(x);
+    };
+    for (const p of sub) {
+      add(d[p], h[p], direction * mcid);
+      for (const q of sub) for (const target of [-mcid, mcid]) add(d[q] - d[p], h[q] - h[p], target);
+    }
+    for (const [side, dir] of [['lo', -1], ['hi', 1]]) {
+      const candidates = events.filter(v => dir * v >= 0).sort((a, b) => dir * (a - b))
+        .filter((v, i, a) => i === 0 || Math.abs(v - a[i - 1]) > 1e-10 * Math.max(1, Math.abs(v)));
+      let boundary = dir * Infinity, next = null;
+      for (let k = 0; k < candidates.length; k++) {
+        const at = candidates[k], end = candidates[k + 1];
+        const probe = end === undefined ? at + dir * Math.max(1, Math.abs(at)) : (at + end) / 2;
+        const set = choice(probe);
+        if (lab(set) !== lab(th.kstar)) { boundary = at; next = set; break; }
+      }
+      assert.ok(t[side] === boundary || Math.abs(t[side] - boundary) < 1e-8 * Math.max(1, Math.abs(boundary)), `${id} #${j} ${side}: ${t[side]} vs decision sweep ${boundary}`);
+      assert.deepEqual(t[side + 'NewKstar'], next, `${id} #${j} ${side} decision set`);
+    }
+  });
+}
 function same(c, th, id, tol, counts, meanDk, trtCode) {
   assert.equal(lab(th.kstar), c.kstar.join(", "), id + " k*");
   assert.equal(th.thresholds.length, c.lo.length, id);
-  // The saved R output misses entry into an empty decision set. Check its actual
-  // decision boundary instead of treating those infinities as reference answers.
-  if (!c.kstar.length) {
-    assert.ok(c.opts.mcid > 0 && c.opts.mcidType === "decision", id);
-    const d = [0, ...meanDk], labels = trtCode || d.map((_, i) => i + 1);
-    const sub = d.map((_, i) => i).filter(i => !c.opts.trtSub || c.opts.trtSub.map(String).includes(String(labels[i])));
-    const direction = c.opts.optMax ? 1 : -1;
-    th.thresholds.forEach((t, j) => {
-      const h = [0, ...th.H.map(row => row[j])];
-      const eligible = shift => sub.filter(i => direction * (d[i] + shift * h[i]) >= c.opts.mcid);
-      for (const side of ['lo', 'hi']) {
-        const shift = t[side], next = t[side + 'NewKstar'];
-        if (!Number.isFinite(shift)) {
-          assert.equal(next, null);
-          assert.ok(sub.every(i => direction * h[i] * (side === 'lo' ? -1 : 1) <= 1e-12), id + ' unlimited');
-        } else {
-          assert.deepEqual(eligible(shift * (1 - 1e-6)), [], id + ' inside');
-          assert.deepEqual(eligible(shift * (1 + 1e-6)).map(i => labels[i]), next, id + ' beyond');
-          assert.ok(next.length > 0, id + ' entry');
-        }
-      }
-    });
+  if (c.opts.mcid > 0 && c.opts.mcidType === "decision") {
+    checkDecision(c, th, id, meanDk, trtCode);
     return;
   }
   th.thresholds.forEach((t, i) => {
@@ -99,7 +116,7 @@ test("network estimates agree with netmeta (common effect, and random effects at
   }
 });
 
-test("thresholds of the networks agree with nma_thresh; R's rounding-noise thresholds are infinite on the page", () => {
+test("network thresholds: R parity outside MCID decision, independent decision sweep otherwise", () => {
   const counts = { art: 0 }; let n = 0;
   for (const c of ref.th) {
     if (c.set === "tied") continue;
