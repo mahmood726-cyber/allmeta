@@ -32,13 +32,15 @@ test('keyboard user: the package example gives metamedian\'s median of medians, 
   expect(rel(await value(page, 'est'), wm.est)).toBeLessThan(1e-13); expect(rel(await value(page, 'lb'), wm.lb)).toBeLessThan(1e-13); expect(rel(await value(page, 'ub'), wm.ub)).toBeLessThan(1e-13);
 });
 
-test('exact interval: the sign-test interval, with what metamedian returns and what that really covers', async ({ page }) => {
+test('exact interval: the sign-test interval and metamedian continuous-distribution benchmarks', async ({ page }) => {
   const set = ref.sets.find((s) => s.id === 'simulated, k = 9'), p = ref.pool.find((x) => x.id === set.id && !x.weighted && !x['norm.approx'] && x['coverage.prob'] === 0.95);
   await page.locator('#pm-data').fill('study, med\n' + set.yi.map((y, i) => `S${i + 1}, ${y}`).join('\n')); await page.locator('#pm-interval').selectOption('exact'); await run(page).click();
   expect(await value(page, 'lb')).toBe(p.own.lb); expect(await value(page, 'ub')).toBe(p.own.ub); expect(Math.abs(await value(page, 'coverage') - p.own.coverage)).toBeLessThan(1e-14);
   expect(await value(page, 'r.ub')).toBe(p.ub); expect(Math.abs(await value(page, 'r.coverage') - p.own['r.coverage'])).toBeLessThan(1e-14);
   expect(p.ub).toBeLessThan(p.own.ub); expect(p.own['r.coverage']).toBeLessThan(0.95); expect(p['cov.level']).toBeGreaterThan(0.95);
-  await expect(page.locator('#pm-notes')).toContainText('that interval covers 89.06%, not the 96.09% it reports');
+  await expect(page.locator('#pm-notes')).toContainText('its benchmark coverage is 89.06%, not the 96.09% it reports');
+  await expect(page.locator('#pm-notes')).toContainText('independent study values from a common continuous distribution');
+  await expect(page.locator('#pm-notes')).toContainText('With ties or a discrete population, actual coverage can differ');
   // weighted: R's values, and the page says its coverage is not known
   const w = ref.pool.find((x) => x.id === set.id && x.weighted && !x['norm.approx'] && x['coverage.prob'] === 0.95);
   await page.locator('#pm-data').fill('study, med, n\n' + set.yi.map((y, i) => `S${i + 1}, ${y}, ${set.wi[i]}`).join('\n')); await page.locator('#pm-method').selectOption('wm'); await run(page).click();
