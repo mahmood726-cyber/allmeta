@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REF = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', 'nma', 'validate', 'threshold-reference.json'), 'utf8'));
 const SETS = Object.fromEntries(REF.sets.map(s => [s.name, s]));
-const open = async (page) => { await page.goto('http://127.0.0.1:8000/nma/index.html'); await page.waitForSelector('#alm-nmathresh #thr-run'); };
+const open = async (page) => { await page.goto('/nma/index.html'); await page.waitForSelector('#alm-nmathresh #thr-run'); };
 const attr = (page, key) => page.locator(`#alm-nmathresh [data-key="${key}"]`).first().getAttribute('data-value');
 const num = (v) => (v === 'Infinity' ? Infinity : v === '-Infinity' ? -Infinity : Number(v));
 const rv = (x) => (x === 'Inf' ? Infinity : x === '-Inf' ? -Infinity : x);
