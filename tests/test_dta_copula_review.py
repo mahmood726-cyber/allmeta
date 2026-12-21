@@ -10,6 +10,8 @@ import pytest
 pytest.importorskip("playwright.sync_api")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
+expect.set_options(timeout=35000)  # Fits are asynchronous, with a 30-second deadline.
+
 ROOT = Path(__file__).resolve().parents[1]
 URL = "http://127.0.0.1:8000"
 # Synthetic regression input, not research evidence.
@@ -93,6 +95,7 @@ def test_frank_panel_matches_stable_base_r(page, margin, nll, se_tau):
     page.locator("#cop-margin").select_option(margin)
     page.locator("#cop-family").select_option("frk")
     page.locator("#cop-run").click()
+    expect(page.locator("#cop-table")).to_be_visible()
     fit = page.evaluate("window.__almDtaCopula.fit")
     assert abs(fit["negLogLik"] - nll) < 1e-6
     assert abs(fit["se"][4] - se_tau) < .001
@@ -111,7 +114,65 @@ def test_panel_rejects_dependence_without_paired_outcomes(page, margin):
     assert page.evaluate("window.__almDtaGlmm.studies.length") == 6
     page.locator("#cop-margin").select_option(margin)
     page.locator("#cop-run").click()
-    assert "dependence is not identifiable" in page.locator("#cop-result").inner_text()
+    expect(page.locator("#cop-result")).to_contain_text("dependence is not identifiable")
     assert page.locator("#cop-table").count() == 0
     assert page.locator("#cop-r").is_disabled()
     assert page.evaluate("window.__almDtaCopula == null")
+
+
+def test_near_zero_variance_fit_runs_off_main_thread_and_fails_closed(page):
+    page.locator("#f-data").fill(
+        "study,TP,FN,FP,TN\nA,80,20,10,90\nB,81,19,11,89\nC,79,21,9,91\nD,80,20,10,90"
+    )
+    page.locator("#btn-run").click()
+    # A worker loads its own engine; calling the window's engine is a regression.
+    page.evaluate("() => { window.DtaCopula.fit = () => { throw new Error('MAIN THREAD FIT'); }; }")
+    with page.expect_worker(timeout=3000):
+        page.locator("#cop-run").click(timeout=3000)
+    assert page.evaluate("1 + 1") == 2
+    expect(page.locator("#cop-result")).to_contain_text("near-zero", timeout=15000)
+    expect(page.locator("#cop-run")).to_be_enabled()
+    expect(page.locator("#cop-r")).to_be_disabled()
+    assert page.evaluate("window.__almDtaCopula == null")
+
+
+@pytest.mark.parametrize("action", ["cancel", "margin", "input", "analysis", "deadline", "error"])
+def test_pending_fit_is_terminated_and_late_messages_are_ignored(page, action):
+    # Deliberately stalled worker tests termination independently of machine speed.
+    page.evaluate("""() => {
+      window.Worker = class {
+        constructor() { window.testWorker = this; }
+        postMessage() {}
+        terminate() { this.terminated = true; }
+      };
+    }""")
+    if action == "deadline":
+        page.clock.install()
+    page.locator("#cop-run").click()
+    expect(page.locator("#cop-cancel")).to_be_enabled()
+    expect(page.locator("#cop-run")).to_be_disabled()
+    expect(page.locator("#cop-r")).to_be_disabled()
+    page.evaluate("() => { window.lateMessage = window.testWorker.onmessage; }")
+    if action == "cancel":
+        page.locator("#cop-cancel").click()
+    elif action == "margin":
+        page.locator("#cop-margin").select_option("norm")
+    elif action == "input":
+        page.locator("#f-data").fill(FOUR_STUDIES)
+    elif action == "analysis":
+        page.locator("#btn-run").click()
+    elif action == "deadline":
+        page.clock.fast_forward(30001)
+    else:
+        page.evaluate("window.testWorker.onerror({preventDefault() {}})")
+    expect(page.locator("#cop-run")).to_be_enabled()
+    expect(page.locator("#cop-cancel")).to_be_disabled()
+    assert page.evaluate("window.testWorker.terminated")
+    message = page.locator("#cop-result").inner_text()
+    assert message
+    if action == "deadline":
+        assert "time limit" in message
+    page.evaluate("window.lateMessage({data: {error: 'LATE RESULT'}})")
+    assert page.locator("#cop-result").inner_text() == message
+    assert page.evaluate("window.__almDtaCopula == null")
+    expect(page.locator("#cop-r")).to_be_disabled()
