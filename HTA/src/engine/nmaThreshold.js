@@ -116,7 +116,9 @@
       }
     }
     for (i = 0; i < nC; i++) {
-      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - sign(contr[i]) * mcid) : (-contr[i] + sign(contr[i]) * mcid);
+      // At a tie the lower treatment code ranks first, so retain the margin
+      // in the direction that reverses that ordering (also for minimisation).
+      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - (sign(contr[i]) || (optMax ? -1 : 1)) * mcid) : (-contr[i] + sign(contr[i]) * mcid);
       for (j = 0; j < N; j++) U[i][j] = (1 / DH[i][j]) * f;
     }
 
@@ -148,8 +150,7 @@
       undefinedCells += x.filter(function (v) { return isNaN(v); }).length;
       var hcol = H.map(function (row) { return row[j]; });
       var interval = decision
-        ? (kstar.length ? intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax)
-                       : intEmptyDecision(dSub, DH.slice(0, K - 1).map(function (row) { return row[j]; }), subInternal, trtCode, mcid, optMax))
+        ? intMcid(dSub, DH.map(function (row) { return row[j]; }), dab, subInternal, kstar, trtCode, mcid, optMax)
         : intStandard(x, kstar[0], trtCode, cs);
       if (!decision && mcid === 0 && x.some(function (v) { return v === 0; })) {
         // At an exact tie, order by the one-sided slope, then the usual treatment code.
@@ -185,49 +186,46 @@
     return { lo: lo, loNewKstar: isFinite(lo) ? other(iLo) : null, hi: hi, hiNewKstar: isFinite(hi) ? other(iHi) : null };
   }
 
-  // With no acceptable treatment, the first change is an eligible treatment reaching
-  // the MCID against the reference. There is no current recommendation to compare with.
-  function intEmptyDecision(dSub, hcol, subInternal, trtCode, mcid, optMax) {
+  // Each treatment's decision eligibility is an intersection of linear inequalities:
+  // it must beat the reference by mcid AND be within mcid of every candidate.
+  // Intersecting their shift intervals includes both MCID crossings and exact zero
+  // boundaries, without guessing an epsilon or adding reference-ineligible treatments.
+  function intMcid(d, dh, cs, sub, kstar, codes, mcid, optMax) {
+    var direction = optMax ? 1 : -1, slopes = zeros(d.length, d.length);
+    cs.forEach(function (c, i) { slopes[c.a - 1][c.b - 1] = dh[i]; slopes[c.b - 1][c.a - 1] = -dh[i]; });
+    var ranges = sub.map(function (t) {
+      var lo = -Infinity, hi = Infinity;
+      function constrain(value, slope) { // value + slope * shift >= 0
+        if (slope > 0) lo = Math.max(lo, -value / slope);
+        else if (slope < 0) hi = Math.min(hi, -value / slope);
+        else if (value < 0) { lo = Infinity; hi = -Infinity; }
+      }
+      constrain(direction * d[t - 1] - mcid, direction * slopes[0][t - 1]);
+      sub.forEach(function (q) {
+        constrain(mcid - direction * (d[q - 1] - d[t - 1]), -direction * slopes[t - 1][q - 1]);
+      });
+      return { t: t, lo: lo, hi: hi };
+    });
     var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
-    subInternal.forEach(function (t) {
-      var slope = t === 1 ? 0 : hcol[t - 2];
-      if (slope === 0) return;
-      var shift = ((optMax ? mcid : -mcid) - dSub[t - 1]) / slope;
+    ranges.forEach(function (r) {
+      if (r.lo > r.hi) return;
+      if (kstar.indexOf(r.t) >= 0) {
+        out.lo = Math.max(out.lo, r.lo); out.hi = Math.min(out.hi, r.hi);
+      } else {
+        if (r.hi <= 0) out.lo = Math.max(out.lo, r.hi);
+        if (r.lo >= 0) out.hi = Math.min(out.hi, r.lo);
+      }
+    });
+    ["lo", "hi"].forEach(function (side) {
+      var shift = out[side];
       if (!isFinite(shift)) return;
-      var side = shift < 0 ? "lo" : "hi", key = side + "NewKstar";
-      if (side === "lo" ? shift > out.lo : shift < out.hi) {
-        out[side] = shift; out[key] = [trtCode[t - 1]];
-      } else if (shift === out[side]) out[key].push(trtCode[t - 1]);
+      out[side] = shift === 0 ? 0 : shift;
+      // One-sided membership at the boundary gives the full next recommendation.
+      out[side + "NewKstar"] = ranges.filter(function (r) {
+        return side === "lo" ? r.lo < shift && shift <= r.hi : r.lo <= shift && shift < r.hi;
+      }).map(function (r) { return codes[r.t - 1]; });
     });
     return out;
-  }
-
-  // mcid decision rule: step outwards along the solutions until the set of acceptable treatments changes
-  function intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax) {
-    var dkSet = {}, i;
-    cs.forEach(function (c) { dkSet[c.a] = 1; dkSet[c.b] = 1; });
-    var dk = Object.keys(dkSet).map(Number).sort(function (p, q) { return p - q; });
-    function side(neg) {
-      var idx = [];
-      for (i = 0; i < x.length; i++) if (isFinite(x[i]) && (neg ? x[i] < 0 : x[i] > 0)) idx.push(i);
-      idx.sort(function (p, q) { var c = neg ? x[q] - x[p] : x[p] - x[q]; return c !== 0 ? c : p - q; });
-      for (var s = 0; s < idx.length; s++) {
-        var q = idx[s], ab = [cs[q].a, cs[q].b], xv = x[q];
-        if (ab[0] === 1) return { v: xv, set: kstar.filter(function (t) { return t !== ab[1]; }) };   // dropped below the mcid
-        var dAll = [0].concat(meanDk.map(function (d, r) { return d + xv * hcol[r]; }));
-        var dthr = dk.map(function (t) { return dAll[t - 1]; });
-        var ext = optMax ? Math.max.apply(null, dthr) : Math.min.apply(null, dthr);
-        var kthr = dk.filter(function (t, r) { return dthr[r] === ext; });
-        if (ab.some(function (t) { return kthr.indexOf(t) >= 0; })) {
-          var notBest = ab.filter(function (t) { return kthr.indexOf(t) < 0; });
-          if (ab.every(function (t) { return kstar.indexOf(t) >= 0; })) return { v: xv, set: kstar.filter(function (t) { return notBest.indexOf(t) < 0; }) };
-          return { v: xv, set: kstar.concat(notBest).sort(function (p2, q2) { return p2 - q2; }) };
-        }
-      }
-      return { v: neg ? -Infinity : Infinity, set: null };
-    }
-    var L = side(true), Hh = side(false), lab = function (set) { return set === null ? null : set.map(function (t) { return trtCode[t - 1]; }); };
-    return { lo: L.v, loNewKstar: lab(L.set), hi: Hh.v, hiNewKstar: lab(Hh.set) };
   }
 
   /* ---------- network meta-analysis of study contrasts ---------- */

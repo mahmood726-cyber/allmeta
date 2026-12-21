@@ -22,8 +22,10 @@ With τ² above 0, τ² is added to every variance and τ²/2 to the covariances
 `threshold-reference.R` (R 4.5.1; nmathresh 0.1.6 from its source, netmeta), `threshold-reference-build.mjs`,
 `threshold-reference.json`.
 
-The following table records the original comparison, before the PR #1144 blocker repairs. Empty MCID decision
-sets are now checked against the decision boundary, rather than against the saved R infinities (see below).
+The following table records the original comparison, before the PR #1144 blocker repairs. MCID decision
+thresholds are now checked by an independent sweep of the complete decision rule between all possible
+reference and pairwise crossings, rather than against the saved R output (see below). Other settings
+retain their R parity checks.
 
 | Part | Calls | Largest relative difference in the original comparison |
 |---|---|---|
@@ -57,6 +59,16 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
    The page instead finds the first eligible treatment to reach the MCID against the reference. The tests
    check the recommendation just inside and beyond finite boundaries. For two equally weighted B-versus-A
    inputs of 0.1, MCID 0.2 and largest effect, the upper shift is 0.2 and the entering treatment is B.
+
+6. **Both MCID decision boundaries and reference eligibility.** The page intersects each treatment's
+   reference-eligibility and within-MCID-of-best intervals. It includes both pairwise crossings and recomputes
+   the complete next recommendation. For the constructed review inputs B=0.6, C=0.5 versus A, MCID=0.2,
+   increasing C has a threshold of 0.3 (then only C). For B=0.5, C=0.1, decreasing B has a threshold of
+   -0.3 (then no eligible treatment); C does not enter because it fails the reference criterion.
+7. **Exact MCID boundaries.** At B=0.25 versus A and MCID=0.25, the lower threshold is zero and the
+   result is flagged sensitive. Boundary direction is determined without a numerical epsilon.
+8. **Exact ties with a positive change margin.** At B=A and MCID=0.2, largest-effect selection starts
+   with A; B must rise by 0.2 before taking over under the change rule. The margin is preserved at ties.
 
 These boundary repairs are checked with analytic inputs and the checked-in reference data; they are not a
 claim of fresh nmathresh validation. The generated R code still calls the package and can differ in these cases.

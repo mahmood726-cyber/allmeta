@@ -29,7 +29,7 @@ The data points and their covariance are built in R independently of the page.
     node nma-threshold-reference-build.mjs thr.out
     THR_REPORT=1 node --test hub/shared/tests/unit/hta-nma-threshold-r.test.mjs
 
-## Largest differences (relative)
+## Original comparison before the boundary repairs (relative)
 
 | Quantity | Values compared | Largest difference |
 |---|---:|---:|
@@ -42,11 +42,12 @@ The data points and their covariance are built in R independently of the page.
 
 Where a study cannot move a contrast at all (influence exactly 0), `nma_thresh` divides rounding noise and reports a
 threshold of about 1e15 with a named new treatment. The page reports "no limit" and no new
-treatment for those zero-influence cases. Exact ties and empty MCID decision sets now follow the boundary corrections
+treatment for those zero-influence cases. Exact ties and MCID decision sets now follow the boundary corrections
 documented in `nma/validate/README-threshold.md`: a movable exact tie has a directional zero threshold, and an
-empty decision set can have finite entry thresholds. The HTA reference fixture has 13 empty-set runs (872
-directional thresholds); those are checked against the corrected core, whose boundary tests replace R parity
-for these cases. No fresh nmathresh execution is claimed for these repairs.
+empty decision set can have finite entry thresholds. Decision thresholds include both MCID crossings, enforce
+reference eligibility, and retain zero boundaries; exact ties also retain positive change margins. All MCID
+decision runs are checked against the corrected core, whose independent decision-rule sweep replaces R parity
+for these cases. Other settings retain their R parity checks. No fresh nmathresh execution is claimed for these repairs.
 
 ## Limits
 
