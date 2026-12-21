@@ -147,7 +147,7 @@ for (const d of manifest.datasets) {
   const batch = batchFor(recs.length);
   const runs = [];
   for (const rngSeed of SEEDS) {
-    const out = simulateActiveLearning({ records: recs, batch, rngSeed, cadence: CADENCE, buscar: !!process.env.BUSCAR });
+    const out = simulateActiveLearning({ records: recs, batch, rngSeed, seed: process.env.PRIORS ? +process.env.PRIORS : undefined, cadence: CADENCE, buscar: !!process.env.BUSCAR });
     if (out && out.ok) runs.push(out);
   }
   if (!runs.length) { console.log(`  (skip ${d.id}: no usable run)`); continue; }
