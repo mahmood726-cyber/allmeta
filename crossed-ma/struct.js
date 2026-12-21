@@ -17,7 +17,8 @@
  * parameter vanishes (1e-10, scaled).
  *
  * Conventions taken from metafor so that the same function is maximised:
- *   - unstructured G with three or more levels is positive semi-definite: G = L L', optimised over L;
+ *   - unstructured G with three or more levels is positive semi-definite (G = L L', optimised over L)
+ *     when every pair of variance-bearing levels occurs together; otherwise G can be indefinite;
  *   - for the other structures G itself need not be positive definite (CS and HCS with a strongly
  *     negative correlation), only the marginal covariance V + ZGZ' must be;
  *   - DIAG, HCS, HAR, UN: the variance of a level seen in one outer level only is fixed at 0;
@@ -474,6 +475,16 @@
     if (!S.chol && (S.struct === "CS" || S.struct === "HCS") && d.rho.length) {
       var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
       out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
+    }
+    if (!S.chol && S.struct === "UN") {
+      // On positive-variance levels G and R have the same definiteness. Check R so the
+      // diagnostic is independent of effect units; zero-variance rows of G are all zero.
+      // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
+      var active = [];
+      for (a = 0; a < m; a++) if (d.tau2[a] > 0) active.push(a);
+      var na = active.length, checkR = new Float64Array(na * na);
+      for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
+      out.indefiniteG = isNaN(chol(checkR, na));
     }
     // metafor counts the variance and correlation parameters that are not fixed
     var nFixed = 0; opt.fixed.forEach(function (v) { if (v != null) nFixed++; });

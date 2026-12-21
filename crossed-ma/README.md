@@ -59,12 +59,15 @@ with `struct` = `ID`, `CS`, `HCS`, `DIAG`, `UN`, `AR`, `HAR` or `CAR`.
   active set, so an estimate on a boundary is reported as exactly 0, 1 or -1 and named as such.
 - Conventions taken from metafor, so that the same function is maximised: unstructured G with
   three or more levels uses a Cholesky factor when every pair of estimable levels occurs together;
-  otherwise it uses variances and correlations with missing-pair correlations fixed at 0. For the
+  otherwise it uses variances and correlations with missing-pair correlations fixed at 0 and warns
+  if the fitted G is indefinite (not a possible covariance matrix of true effects). For the
   other structures only the marginal covariance must be positive definite; with `DIAG`, `HCS`,
   `HAR`, `UN` the variance of a level that occurs in one study only is fixed at 0; a `UN`
   correlation whose two levels never occur in the same study is shown as 0 and marked. HCS/HAR
-  retain the shared correlation parameter with three or more levels even if only one variance
-  is estimable (unless every outer block has one row), matching metafor's parameter count.
+  fix the shared correlation at 0 when there are exactly two inner levels and at least one variance
+  is fixed at 0 because its level occurs in only one study. Separately, they fix the correlation at
+  0 when every outer block has only one row. With three or more levels, fixed-zero variances alone
+  do not remove the shared correlation parameter, even if only one variance is estimable.
 
 Checked against R: see `validate/README-struct.md`.
 
