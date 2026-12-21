@@ -211,6 +211,52 @@
       for (r = 0; r < n; r++) for (c = 0; c < n; c++) Dm[r * n + c] = Kj ? Kj[g[r] * rl + g[c]] : (g[r] === g[c] ? 1 : 0);
       return Dm;
     }
+    function checkIdentifiable() {
+      if (!hasK) return;
+      // ML identifies the D_j themselves; REML only sees their residual contrasts
+      // H D_j H, H = I - X (X'X)^-1 X'. A nonidentity K need not distinguish terms.
+      var basis = [], tol = 1e-10;
+      function norm(d) { var ss = 0; for (var k = 0; k < d.length; k++) ss += d[k] * d[k]; return Math.sqrt(ss); }
+      function reject() {
+        fail('The variance components are not identifiable under ' + method +
+          (reml ? ' after removing the fixed effects' : '') +
+          ': their covariance matrices are linearly dependent. Drop a redundant random-effects term or use a distinguishable known matrix.');
+      }
+      for (var term = 0; term < q; term++) {
+        var d = Dmat(term), scale = 0, k, r, c, a, b, pass;
+        for (k = 0; k < d.length; k++) scale = Math.max(scale, Math.abs(d[k]));
+        for (k = 0; k < d.length; k++) d[k] /= scale;
+        var originalNorm = norm(d);
+        // Residualize each row and transpose, twice, to project both matrix axes.
+        if (reml) for (pass = 0; pass < 2; pass++) {
+          var projected = new Float64Array(n * n);
+          for (r = 0; r < n; r++) {
+            var dx = new Float64Array(p), coef = new Float64Array(p);
+            for (c = 0; c < n; c++) for (a = 0; a < p; a++) dx[a] += d[r * n + c] * X[c][a];
+            for (a = 0; a < p; a++) for (b = 0; b < p; b++) coef[a] += cx.inv[a * p + b] * dx[b];
+            for (c = 0; c < n; c++) {
+              var value = d[r * n + c];
+              for (a = 0; a < p; a++) value -= coef[a] * X[c][a];
+              projected[c * n + r] = value;
+            }
+          }
+          d = projected;
+        }
+        var length = norm(d);
+        if (!(length > tol * originalNorm)) reject();
+        for (k = 0; k < d.length; k++) d[k] /= length;
+        // Reorthogonalized Gram-Schmidt on normalized covariance vectors keeps
+        // this rank check invariant to the units of each supplied matrix.
+        for (pass = 0; pass < 2; pass++) basis.forEach(function (v0) {
+          var dot = 0; for (k = 0; k < d.length; k++) dot += d[k] * v0[k];
+          for (k = 0; k < d.length; k++) d[k] -= dot * v0[k];
+        });
+        length = norm(d);
+        if (!(length > tol)) reject();
+        for (k = 0; k < d.length; k++) d[k] /= length;
+        basis.push(d);
+      }
+    }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) M[r * n + r] = v[r];
@@ -323,7 +369,7 @@
       }
       return { sigma2: s, fit: cur, iterations: it, converged: converged };
     }
-    return { evaluate: evaluate, maximise: maximise, n: n, p: p, q: q };
+    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, n: n, p: p, q: q };
   }
 
   /* Root of f on [a, b] where f(a) and f(b) have opposite signs (bisection with secant steps). */
@@ -397,10 +443,10 @@
         var same = true, mp = {};
         for (var r2 = 0; r2 < n && same; r2++) { var a2 = groups[i].index[r2], b2 = groups[j].index[r2]; if (mp[a2] == null) mp[a2] = b2; else if (mp[a2] !== b2) same = false; }
         if (same && !!groups[i].K !== !!groups[j].K) {
-          // a known matrix on one term and a plain copy of the same grouping: identifiable unless the matrix is a multiple of the identity
+          // Fast rejection of scaled identities; the covariance rank check below also accounts for fixed effects.
           var kk = groups[i].K || groups[j].K, nm = groups[i].K ? groups[i].name : groups[j].name, rr = groups[i].levels, ident = true, q;
           for (q = 0; q < rr * rr && ident; q++) { var di = Math.floor(q / rr) === q % rr; if (di ? Math.abs(kk[q] - kk[0]) > 1e-10 * Math.abs(kk[0]) : Math.abs(kk[q]) > 1e-10 * Math.abs(kk[0])) ident = false; }
-          if (ident) fail('The known matrix of "' + nm + '" is an identity matrix (up to scale) and the other term "' + (groups[i].K ? groups[j].name : groups[i].name) + '" groups the rows in the same way: the two variances cannot be told apart. Drop one of the terms, or use a matrix that is not the identity.');
+          if (ident) fail('The known matrix of "' + nm + '" is an identity matrix (up to scale) and the other term "' + (groups[i].K ? groups[j].name : groups[i].name) + '" groups the rows in the same way: the two variances cannot be told apart. Drop one of the terms, or use a distinguishable matrix.');
           continue;
         }
         if (!!groups[i].K !== !!groups[j].K) continue;
@@ -412,6 +458,7 @@
     var p = X[0].length, q = groups.length;
     if (n <= p) fail("Too few rows (" + n + ") for " + p + " coefficient" + (p === 1 ? "" : "s") + ".");
     var model = makeModel(y, v, X, groups, method);
+    model.checkIdentifiable();
 
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }

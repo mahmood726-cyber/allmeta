@@ -168,9 +168,10 @@
     // Only within-outer-level distances enter the likelihood, starts, or numerical scale.
     for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (pairs[i][j] > 0) pos.push(Dm[i * m + j]);
     pos.sort(function (a, b) { return a - b; });
-    var q25 = pos.length ? pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))] : 1;
     var lowPos = pos.filter(function (x) { return x > 0; });
-    var scaleR = lowPos.length ? lowPos[Math.floor(lowPos.length / 2)] : 1;
+    if (!lowPos.length) fail("The spatial range is not identifiable: there is no positive within-study distance. Use the structure ID, or the main analysis above.");
+    var q25 = pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))];
+    var scaleR = lowPos[Math.floor(lowPos.length / 2)];
     return { struct: struct, m: m, q: 2, nt: 1, nr: 1, G: G, dG: dG, lo: [0, 1e-9 * scaleR], hi: [Infinity, Infinity], kind: ["tau2", "range"], pairIndex: [], spatial: true, D: Dm, q25: q25, rangeScale: scaleR,
       corr: function (th, a, b) { return a === b ? 1 : spatialF(struct, Dm[a * m + b], th[1]); } };
   }

@@ -79,8 +79,12 @@ The matrix is typed or pasted under the model fields: first line the column name
 then a header with the level names, then one line per level; the page checks that it is square,
 symmetric, has every level of the data, a positive diagonal, and is positive definite on the levels
 used (levels of the matrix that the data never use are dropped, as metafor does). The same column can
-appear twice only when one of the two terms has a matrix: copy the column under another name for
-the ordinary (non-phylogenetic) variance. Engine: `shared/crossed-ma.js` (`input.R`).
+appear twice only when one of the two terms has a matrix and the covariance components remain
+distinguishable: copy the column under another name for the ordinary (non-phylogenetic) variance.
+Known-matrix fits are refused when their covariance components are linearly dependent (after
+removing the fixed effects for REML). A nonidentity matrix alone does not establish identifiability:
+for example, a compound-symmetric matrix and an ordinary copy of the same grouping are confounded
+under intercept-only REML. Engine: `shared/crossed-ma.js` (`input.R`).
 
 Checked against R: `validate/crossed-ma-known-reference.R` (26 metafor 4.8-0 fits on 5 data sets
 with 7 matrices, REML and ML, moderators, t tests, a matrix with diagonal 2 and extra labels, two
@@ -96,6 +100,8 @@ their true effects are correlated by tau2 * f(d / rho): exponential, Gaussian, l
 rational-quadratic or spherical. Parameters are tau2 and the range rho > 0. Rows of different
 studies are independent; rows of one study at the same location are fully correlated. The mean is
 common (no moderators). Engine: `struct.js`.
+Spatial fits require at least one positive within-study distance. Fits without one are refused
+because the range has no effect on the likelihood; distances between studies do not identify it.
 Spatial R exports allocate internal column names around the supplied coordinate names.
 When tau2 is zero, the range is not identified; its displayed estimate and profile interval
 are unavailable.
