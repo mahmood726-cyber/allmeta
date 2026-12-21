@@ -23,6 +23,6 @@ Serenoa repens example (paper Table 1, nine mean differences), 100,000 draws: es
 | 10 | 60% | 0.925 / 0.38 | 0.952 / 0.44 | 0.947 / 0.43 | -3% |
 | 10 | 90% | 0.917 / 0.77 | 0.950 / 0.88 | 0.942 / 0.86 | -3% |
 
-Reading: REML Wald undercovers badly with few studies and high heterogeneity (0.82 at k=3, I²=90%). CD-Edgington is 3-17% narrower than HKSJ in most scenarios with coverage within about 0.01-0.02 of nominal; at k=3, I²=90% it covers 0.93 against HKSJ's 0.945, so it is not uniformly better; at k=10 and I² 0-30% it is as wide as or slightly wider than HKSJ. At k=3 with I²=0% both overcover (0.98 vs 0.95). Not shown: skew-normal effects, large studies, k=20/50 (paper covers them), prediction intervals (separate paper, arXiv:2510.13216).
+Reading: REML Wald undercovers badly with few studies and high heterogeneity (0.82 at k=3, I²=90%). CD-Edgington is 1-16% narrower than HKSJ in 11 of 12 scenarios with coverage within about 0.01-0.02 of nominal; at k=3, I²=90% it covers 0.93 against HKSJ's 0.945, so it is not uniformly better; at k=10 and I²=0% it is 3% wider. At k=3 with I²=0% it overcovers (0.98 vs HKSJ 0.95), as the paper also reports for no heterogeneity. Not shown: skew-normal effects, large studies, k=20/50 (paper covers them), prediction intervals (separate paper, arXiv:2510.13216).
 
 Not done: a page. This PR is the engine, tests and benchmark.
