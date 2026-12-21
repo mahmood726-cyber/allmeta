@@ -34,6 +34,21 @@ function panel(kind) {
   return { el: suffix => el(`${prefix}-${suffix}`), ui };
 }
 
+test('p-uniform near-ridge uncertainty clears a previous fit and disables export', () => {
+  const { el, ui } = panel('puni-star');
+  el('data').value = 'A,0.2,0.03\nB,0.5,0.04';
+  assert.ok(ui.run());
+  assert.ok(ui.csv());
+  el('data').value = 'A,0.391993,0.04\nB,0.391993,0.04';
+  ui.run();
+  assert.match(el('status').textContent, /Refused: Numerical uncertainty/);
+  assert.match(el('status').textContent, /finite maximum may still exist/i);
+  assert.equal(ui.snapshot(), null);
+  assert.equal(ui.csv(), null);
+  assert.equal(el('out').hidden, true);
+  assert.equal(el('csv').disabled, true);
+});
+
 for (const kind of ['puni-star', 'hybrid']) {
   const hybrid = kind === 'hybrid';
   const rows = hybrid ? 'Jones,0.6,0.04,c\nBrown,0.15,0.02,r' : 'Jones,0.2,0.03\nBrown,0.5,0.04';

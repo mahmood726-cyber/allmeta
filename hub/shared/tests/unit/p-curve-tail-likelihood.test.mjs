@@ -39,3 +39,23 @@ test('likelihood ranks the boundary optimum above the former spurious optimum', 
   assert.ok(Math.abs(spurious - 16.281570935901708) < 1e-12);
   assert.ok(boundary > spurious + 2.8e-7);
 });
+
+for (const side of ['right', 'left']) {
+  test(`near-ridge ${side} refusal reports numerical uncertainty, not nonexistence`, () => {
+    const sign = side === 'right' ? 1 : -1;
+    const yi = [sign * 0.391993, sign * 0.391993], vi = [0.04, 0.04];
+    const M = P._prepare(yi, vi, { side });
+    // Independent 80-digit normal-tail calculation, solving phi(a)/Q(a)-a =
+    // (y-ycv)/sqrt(v): d=-196954.693073626..., ll-ridge=1.03115890145e-12.
+    // A finite point beats the ridge, but by less than the certification tolerance.
+    const gain = P._loglik(M, -196954.693073626, 0, 0).f - M.ridge.sup;
+    assert.ok(gain > 0 && gain < 1e-10, String(gain));
+    assert.throws(() => P.fit(yi, vi, { side }), e => {
+      assert.equal(e.refusal, true);
+      assert.match(e.message, /numerical uncertainty/i);
+      assert.match(e.message, /finite maximum may still exist/i);
+      assert.doesNotMatch(e.message, /has no finite maximum|likelihood keeps rising/i);
+      return true;
+    });
+  });
+}

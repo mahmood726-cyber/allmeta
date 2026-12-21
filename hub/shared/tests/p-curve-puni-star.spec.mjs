@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The "p-uniform*" panel of the p-curve page: what a user sees equals the exact maximisation in R and puni_star
 // (p-curve/validate/puni-star-reference.json), results clear when an input changes, unbounded intervals and data
-// without a maximum are said in words, and the p-curve analysis above is untouched.
+// with an unresolved ridge are said in words, and the p-curve analysis above is untouched.
 const ref = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'p-curve', 'validate', 'puni-star-reference.json'), 'utf8'));
 const exact = (set, side = 'right', alpha = 0.05) => ref.exact.find((x) => x.set === set && x.side === side && x.alpha === alpha);
 const shipped = (set, side = 'right', alpha = 0.05) => ref.r.find((x) => x.set === set && x.side === side && x.alpha === alpha);
@@ -73,7 +73,7 @@ test('standard errors, the negative side, another level and significance level: 
   await expect(page.locator('#pst-csv')).toBeDisabled();
 });
 
-test('every study significant: the missing limits are said in words; data without a maximum and bad input are refused', async ({ page }) => {
+test('every study significant: the missing limits are said in words; unresolved ridges and bad input are refused', async ({ page }) => {
   await page.fill('#pst-data', data('all.significant'));
   await page.click('#pst-run');
   const x = exact('all.significant');
@@ -84,8 +84,13 @@ test('every study significant: the missing limits are said in words; data withou
   await expect(page.locator('#pst-notes')).toContainText('The interval for the effect has no lower limit and the between-study variance has no upper limit: every study is significant');
   await page.fill('#pst-data', data('no.maximum'));
   await page.click('#pst-run');
-  await expect(page.locator('#pst-status')).toContainText('Refused: Every study is statistically significant, and for these effects the likelihood keeps rising');
+  await expect(page.locator('#pst-status')).toContainText('Refused: Numerical uncertainty');
   await expect(page.locator('#pst-out')).toBeHidden();
+  await page.fill('#pst-data', 'A,0.391993,0.04\nB,0.391993,0.04');
+  await page.click('#pst-run');
+  await expect(page.locator('#pst-status')).toContainText('A finite maximum may still exist');
+  await expect(page.locator('#pst-out')).toBeHidden();
+  await expect(page.locator('#pst-csv')).toBeDisabled();
   await page.fill('#pst-data', 'A 0,3 0.1\nB 0.2 0.1');
   await page.click('#pst-run');
   await expect(page.locator('#pst-status')).toContainText('Refused: line 1');

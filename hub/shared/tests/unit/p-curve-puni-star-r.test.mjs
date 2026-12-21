@@ -90,12 +90,12 @@ test('profile-likelihood limits at 95% and 80% equal R to 10 digits; unbounded i
   assert.ok(worst < 1e-10, String(worst));
 });
 
-test('no finite maximum: the page refuses where R\'s exact search finds the likelihood still rising; puni_star returns numbers', () => {
+test('unresolved ridge: the page refuses where R\'s search approaches the limiting likelihood; puni_star returns numbers', () => {
   const bad = ref.exact.filter((x) => x.nomax);
   assert.deepEqual(bad.map(key), ['normand1999/right/0.1', 'no.maximum/right/0.05']);
   for (const x of bad) {
     const s = sets.get(x.set);
-    assert.throws(() => P.fit(s.yi, s.vi, { side: x.side, alpha: x.alpha }), (e) => e.refusal === true && /no finite maximum-likelihood estimate/.test(e.message));
+    assert.throws(() => P.fit(s.yi, s.vi, { side: x.side, alpha: x.alpha }), (e) => e.refusal === true && /Numerical uncertainty/.test(e.message));
     assert.ok(x.ll < x.sup && x.sup - x.ll < 1e-3);                       // R's search climbs towards the supremum without reaching it
   }
   const r = ref.r.find((q) => key(q) === 'no.maximum/right/0.05');
