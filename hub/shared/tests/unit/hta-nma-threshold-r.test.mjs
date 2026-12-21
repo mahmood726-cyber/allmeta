@@ -52,6 +52,9 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     const id = `${c.set} tau2 ${c.tau2} higher ${c.higher} rank ${c.rank} mcid ${c.mcid}`;
     assert.equal(lab(r.currentBest), c.kstar.join(', '), id + ': recommended treatment');
     assert.equal(r.thresholds.length, c.lo.length, id);
+    // R misses entry into an empty decision set. The core's one-sided boundary
+    // checks live in nma-threshold-r.test.mjs; here verify the wrapper preserves them.
+    const empty = !c.kstar.length ? TH.analyse(rowsOf(s), { optMax: c.higher, tau2: c.tau2, trtRank: c.rank, mcid: c.mcid }) : null;
     r.thresholds.forEach((t, i) => {
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
@@ -61,6 +64,12 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
       assert.ok(Math.abs(t.se - own) <= 1e-9 * Math.max(own, 1e-12), id + ' se');
       for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
         const rv = val(rv0);
+        if (empty) {
+          const key = side === 'lower' ? 'lo' : 'hi';
+          assert.equal(js, empty.points[i][key], id);
+          assert.deepEqual(nmJs, empty.points[i][key + 'NewKstar'], id);
+          continue;
+        }
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
           // R fault: a "threshold" of about 1e15 with a named new treatment, where the study cannot move the contrast at all
           assert.ok(!Number.isFinite(js), `${id} #${i} ${side}: R ${rv} is rounding noise, page ${js}`);

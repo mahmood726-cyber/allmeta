@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
 const T0 = require(path.join(root, "nma/threshold.js"));
-// the page passes its direction explicitly (parse() throws without one)
+// Exercise the parser's supported t2-t1 mode explicitly (both threshold panels use t1-t2).
 const T = Object.assign({}, T0, { parse: (text, o) => T0.parse(text, Object.assign({ direction: "t2-t1" }, o)) });
 const ref = JSON.parse(fs.readFileSync(path.join(root, "nma/validate/threshold-reference.json"), "utf8"));
 const val = (x) => (x === "Inf" ? Infinity : x === "-Inf" ? -Infinity : x);
@@ -20,9 +20,33 @@ const o2 = (o, numeric) => ({ optMax: o.optMax, trtRank: o.trtRank, mcid: o.mcid
 const lab = (a) => (a === null ? "NA" : a.map(String).join(", "));
 const ARTEFACT = 1e8;   // R reports "thresholds" of 1e15 where the influence is 0 up to rounding (README)
 const isArt = (v) => typeof v === "number" && Math.abs(v) > ARTEFACT;
-function same(c, th, id, tol, counts) {
+function same(c, th, id, tol, counts, meanDk, trtCode) {
   assert.equal(lab(th.kstar), c.kstar.join(", "), id + " k*");
   assert.equal(th.thresholds.length, c.lo.length, id);
+  // The saved R output misses entry into an empty decision set. Check its actual
+  // decision boundary instead of treating those infinities as reference answers.
+  if (!c.kstar.length) {
+    assert.ok(c.opts.mcid > 0 && c.opts.mcidType === "decision", id);
+    const d = [0, ...meanDk], labels = trtCode || d.map((_, i) => i + 1);
+    const sub = d.map((_, i) => i).filter(i => !c.opts.trtSub || c.opts.trtSub.map(String).includes(String(labels[i])));
+    const direction = c.opts.optMax ? 1 : -1;
+    th.thresholds.forEach((t, j) => {
+      const h = [0, ...th.H.map(row => row[j])];
+      const eligible = shift => sub.filter(i => direction * (d[i] + shift * h[i]) >= c.opts.mcid);
+      for (const side of ['lo', 'hi']) {
+        const shift = t[side], next = t[side + 'NewKstar'];
+        if (!Number.isFinite(shift)) {
+          assert.equal(next, null);
+          assert.ok(sub.every(i => direction * h[i] * (side === 'lo' ? -1 : 1) <= 1e-12), id + ' unlimited');
+        } else {
+          assert.deepEqual(eligible(shift * (1 - 1e-6)), [], id + ' inside');
+          assert.deepEqual(eligible(shift * (1 + 1e-6)).map(i => labels[i]), next, id + ' beyond');
+          assert.ok(next.length > 0, id + ' entry');
+        }
+      }
+    });
+    return;
+  }
   th.thresholds.forEach((t, i) => {
     for (const [side, r, js, nmR, nmJs] of [["lo", c.lo[i], t.lo, c.loNew[i], t.loNewKstar], ["hi", c.hi[i], t.hi, c.hiNew[i], t.hiNewKstar]]) {
       const rv = val(r);
@@ -43,7 +67,7 @@ test("reference has the expected size", () => {
 
 test("the package's own example (thrombolytics, study level): every option", () => {
   const e = ref.exIn;
-  for (const c of ref.ex) same(c, T.nmaThresh(Object.assign({ meanDk: e.meanDk, lhood: e.lhood, post: e.post, X: e.X, nmatype: "fixed" }, o2(c.opts, true))), "thrombo " + JSON.stringify(c.opts), 1e-11);
+  for (const c of ref.ex) same(c, T.nmaThresh(Object.assign({ meanDk: e.meanDk, lhood: e.lhood, post: e.post, X: e.X, nmatype: "fixed" }, o2(c.opts, true))), "thrombo " + JSON.stringify(c.opts), 1e-11, null, e.meanDk);
   // the vignette's headline: opt.max = FALSE, treatment 3 is optimal
   const base = ref.ex.find((c) => !c.opts.optMax && c.opts.trtRank === 1 && c.opts.mcid === 0 && !c.opts.trtSub);
   assert.deepEqual(base.kstar, ["3"]);
@@ -54,7 +78,7 @@ test("random-effects form and infinite variances (synthetic inputs)", () => {
   let nR = 0, nF = 0;
   for (const c of ref.syn) {
     const s = syn[c.id];
-    same(c, T.nmaThresh(Object.assign({ meanDk: s.meanDk, lhood: s.lhood.map((r) => r.map(val)), post: s.post, X: s.X, muDesign: s.muDesign || undefined, nmatype: s.type }, o2(c.opts, true))), `synthetic ${c.id} ${JSON.stringify(c.opts)}`, 1e-10);
+    same(c, T.nmaThresh(Object.assign({ meanDk: s.meanDk, lhood: s.lhood.map((r) => r.map(val)), post: s.post, X: s.X, muDesign: s.muDesign || undefined, nmatype: s.type }, o2(c.opts, true))), `synthetic ${c.id} ${JSON.stringify(c.opts)}`, 1e-10, null, s.meanDk);
     if (s.type === "random") nR++; else nF++;
   }
   assert.ok(nR > 200 && nF > 30, `${nR} ${nF}`);
@@ -81,7 +105,7 @@ test("thresholds of the networks agree with nma_thresh; R's rounding-noise thres
     if (c.set === "tied") continue;
     assert.ok(!c.error, c.set + " R error " + c.error);
     const r = T.analyse(rowsOf(sets[c.set]), Object.assign({ tau2: c.tau2 }, o2(c.opts)));
-    same(c, r.thresh, `${c.set} tau2 ${c.tau2} ${JSON.stringify(c.opts)}`, 1e-8, counts); n++;
+    same(c, r.thresh, `${c.set} tau2 ${c.tau2} ${JSON.stringify(c.opts)}`, 1e-8, counts, r.fit.meanDk, r.fit.treatments); n++;
   }
   assert.ok(n > 230, "cases " + n);
   assert.ok(counts.art > 100, "R artefacts " + counts.art);
@@ -202,7 +226,7 @@ test("with tau2 > 0 the study standard error and interval are the study's own, w
 });
 
 // round 17: direction without a heading, the page's own heading, and names that collide with Object.prototype
-test("rows without a heading are read in the page's direction (treatment 2 minus treatment 1)", () => {
+test("rows without a heading respect the requested t2-t1 parser direction", () => {
   const p = T.parse("s1,A,B,1,0.1\ns2,A,B,1,0.1\ns3,A,C,0.2,0.1\ns4,B,C,-0.8,0.1");
   assert.equal(p.error, null);
   assert.equal(p.rows[0].te, -1);
@@ -210,7 +234,7 @@ test("rows without a heading are read in the page's direction (treatment 2 minus
   const a = T.analyse(p.rows, { optMax: true });
   assert.deepEqual(a.kstar, ["B"]);   // B is 1 better than A in the page's direction
 });
-test("the page's own heading is accepted and read in the page's direction; netmeta's heading keeps treat1 minus treat2", () => {
+test("generic headings respect the requested t2-t1 direction; netmeta headings keep treat1 minus treat2", () => {
   const page = T.parse("study,treatment1,treatment2,estimate,SE\ns1,A,B,1,0.1\ns2,B,C,0.5,0.1\ns3,A,C,1.5,0.1");
   assert.equal(page.error, null);
   assert.equal(page.rows.length, 3);

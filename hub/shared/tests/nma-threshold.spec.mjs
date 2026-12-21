@@ -136,7 +136,7 @@ test('bad lines and impossible requests are refused with a reason; nothing is ca
   await page.locator('#thr-run').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#thr-status')).toHaveText('Thresholds for 2 study results.');
-  expect(await attr(page, 'kstar')).toBe('C');   // rows without a heading: estimate = treatment 2 minus treatment 1 (the page's box), so A is 0.5 and 0.8 above B and C; smallest effect is best
+  expect(await attr(page, 'kstar')).toBe('A');   // The threshold panel labels every estimate as treatment 1 minus treatment 2; smallest effect is best.
 });
 
 test('CSV and R code carry the analysis', async ({ page }) => {
