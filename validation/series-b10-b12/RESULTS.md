@@ -141,6 +141,8 @@ Reference = frozen tables in b12-conformance.cjs (items, response options, ancho
 
 Review correction (21 Dec 2026): the archived results below used weak checks for QUADAS applicability (prose search), PRISMA 2020 identifiers (counts only), and traffic-light colours (hexadecimal prefixes). Their passing rows did not establish those properties. The runner now checks usable applicability selectors separately in D1-D3, the exact 42 PRISMA identifiers, and computed SVG fills against the frozen local palette. Browser regressions in `hub/shared/tests/unit/b12-conformance.test.mjs` reject missing selectors, incorrect item/sub-item identifiers, incorrect palette values and CSS colour overrides. The archived JSON and combined-fix results below are retained as historical runs; the combined tree of 11 fix PRs was not rerun for this correction. The CI-limit supplement adds test coverage; it does not change production estimators.
 
+Symbol-check correction (21 Dec 2026): the former symbol check read source constants and could pass even when the SVG rendered incorrect glyphs. The runner now compares rendered SVG glyphs in low/some/high probe order with the frozen references. A Chromium regression replaces the glyph expression with `"!"` while leaving the constants unchanged and requires the low-risk symbol check to fail. Archived symbol rows remain historical source-constant checks, not evidence of rendered-symbol conformance.
+
 | Instrument | Checks | Departures on main | Departures with the 11 open fix PRs |
 |---|---|---|---|
 | RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |

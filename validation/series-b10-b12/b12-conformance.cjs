@@ -105,16 +105,17 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   const s5 = ['S1', 'S2', 'S3', 'S4', 'S5'].filter(s => new RegExp('^' + s + '\\s*$', 'm').test(t)); add('PRISMA-NMA checklist', 'items S1-S5 present', 5, s5.length, s5.length === 5);
   await pg.close();
   // ---- traffic light symbols
-  pg = await open('rob-traffic-light'); const html = fs.readFileSync(root + '/rob-traffic-light/index.html', 'utf8');
-  const sym = html.match(/"low":\s*"(\\u[0-9a-f]{4}|.?)",\s*"some":\s*"(\\u[0-9a-f]{4}|.?)",\s*"high":\s*"(\\u[0-9a-f]{4}|.?)"/i);
-  const dec = x => x.startsWith('\\u') ? String.fromCharCode(parseInt(x.slice(2), 16)) : x;
-  const got = sym ? { low: dec(sym[1]), some: dec(sym[2]), high: dec(sym[3]) } : null;
-  const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : (s === '\u2212' || s === '\u2013') ? '-' : s;
-  for (const k of ['low', 'some', 'high']) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], got ? got[k] : 'not found', got && norm(got[k]) === REF.robvis[k]);
+  pg = await open('rob-traffic-light');
   // Constructed probe row, in rating order, independent of the page's example data.
   await pg.locator('#f-domains').fill('Low, Some concerns, High');
   await pg.locator('#f-data').fill('Palette probe, low, some, high');
   await pg.locator('#f-view').selectOption('tl');
+  const symbols = await pg.evaluate(() => [...document.querySelectorAll('#svg-host circle')].map(c => {
+    const label = c.nextElementSibling;
+    return label?.matches('text') ? label.textContent.trim() : null;
+  }));
+  const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : (s === '\u2212' || s === '\u2013') ? '-' : s;
+  for (const [i, k] of ['low', 'some', 'high'].entries()) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], symbols[i] ?? 'not found', symbols.length === 3 && norm(symbols[i]) === REF.robvis[k]);
   const colours = await pg.evaluate(() => [...document.querySelectorAll('#svg-host circle')].map(c => getComputedStyle(c).fill));
   const palette = Object.values(REF.robvisColours).map(hex => 'rgb(' + hex.slice(1).match(/../g).map(v => parseInt(v, 16)).join(', ') + ')');
   add('Traffic light (robvis)', 'colours green / yellow / red', palette.join(' / '), colours.join(' / '), colours.length === palette.length && palette.every((colour, i) => colours[i] === colour));
