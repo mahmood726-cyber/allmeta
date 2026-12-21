@@ -60,7 +60,8 @@ Below the main area, an optional panel (`net-impact.js`) gives two further views
 
 R code and a CSV download are offered. Pairwise comparisons use first minus second in JavaScript UTF-16 code-unit
 order. The R download embeds that treatment order to orient both common and random estimates, including supplementary
-Unicode labels, and removes netpairwise's original comparison row names.
+Unicode labels, and removes netpairwise's original comparison row names. It disables treatment-label abbreviation
+for the `netpairwise()` call so matching uses full names even when `settings.meta(nchar.trts = 4)` is active.
 The panel sits below `<main>` and does not change the results, the exported
 state or the page text that the validation replay pins. Checked against netmeta 3.4-0 and meta 8.3-0: see
 `validate/README-netimpact.md`, which also records a fault in netmeta's own `netimpact()` numbers.
