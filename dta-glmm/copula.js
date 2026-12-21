@@ -81,10 +81,16 @@
     // initial value than the small-x asymptote, avoiding costly CDF iterations.
     if (a > 1 && b > 1) t = Math.log(a / (a + b));
     for (var i = 0; i < 100; i++) {
-      var x = Math.exp(t), fx = pbetaLB(x, a, b, lb) - p;
+      var x = Math.exp(t), y = -Math.expm1(t);
+      // Evaluate the CDF in log coordinates too: rounding exp(t) near one
+      // or in the subnormal tail can otherwise stall the Newton residual.
+      var bt = Math.exp(lb + a * t + b * Math.log(y));
+      var cdf = x < (a + 1) / (a + b + 2) ? bt * betacf(x, a, b) / a :
+        1 - bt * betacf(y, b, a) / b;
+      var fx = cdf - p;
       if (Math.abs(fx) <= 1e-14 * p) return reflect ? 1 - x : x;
       if (fx < 0) lo = t; else hi = t;
-      var derivative = Math.exp(lb + a * t + (b - 1) * Math.log1p(-x));
+      var derivative = Math.exp(lb + a * t + (b - 1) * Math.log(y));
       var tn = t - fx / derivative;
       if (!(tn > lo && tn < hi)) tn = 0.5 * (lo + hi);
       // Adjacent representable log values bracket the root; unlike an
