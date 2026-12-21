@@ -533,7 +533,8 @@
     var d = model.d, X = modsOf(d);
     var nfit = model.random === "normal" ? model : fit(d.y, d.se, { random: "normal", X: X });
     var s0 = 2 * (model.ll - nfit.ll);
-    var observed = Math.abs(s0 / nfit.ll) < 1e-4 ? 0 : Math.max(0, s0);
+    // LR is dimensionless; absolute log-likelihood changes with outcome units.
+    var observed = s0 < 1e-8 ? 0 : s0;
     var G = rng(seed == null ? 1 : seed), mu = meanVec(d.X, nfit.coef);
     function simulate() {
       var se2 = [], y2 = [], i;
@@ -541,8 +542,8 @@
       for (i = 0; i < d.n; i++) y2.push(mu[i] + Math.sqrt(nfit.tau2) * G.n() + se2[i] * G.n());
       try {
         var dd = design(y2, se2, X), nn = minimise("normal", dd, candidateStarts("normal", dd), null, true);
-        var alt = fit(y2, se2, { random: model.random, X: X, fast: true }), s = Math.abs((alt.ll - nn.ll) / nn.ll) < 1e-4 ? 0 : 2 * (alt.ll - nn.ll);
-        return s < 0 ? 0 : s;
+        var alt = fit(y2, se2, { random: model.random, X: X, fast: true }), s = 2 * (alt.ll - nn.ll);
+        return s < 1e-8 ? 0 : s;
       } catch (e) { return NaN; }
     }
     return { observed: observed, simulate: simulate };

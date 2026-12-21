@@ -9,9 +9,10 @@
  *   cima(y, se, { method }) : confidence interval only; the same methods as pima ("DL" = "HTS") and
  *     "PL" profile likelihood (Hardy and Thompson 1996), "BC" Bartlett-corrected profile likelihood.
  *
- * Port of the R code of pimeta 1.1.4, retaining its default stopping rules: its REML and ML
- * estimates of tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2), and the PL and BC limits come from
- * uniroot() with the default tolerance (about 1.2e-4). ML and fixed-mean profile fits additionally compare the
+ * Port of the R code of pimeta 1.1.4. REML retains its default stopping rule (1e-5
+ * relative to 1 + tau^2). PL/BC center and scale the data before ML/profile fitting and root solving,
+ * using 1e-10 tolerances by default (tight: variance 1e-13, roots 1e-12). This avoids scale-dependent
+ * premature convergence from pimeta's absolute tolerances. ML and fixed-mean profile fits also compare the
  * exact zero-variance boundary; this can differ from pimeta when its fixed point is an inferior interior mode.
  * Neither fixed-point convergence nor this boundary comparison guarantees a global maximum.
  *
@@ -244,10 +245,16 @@
     return -0.5 * s1 - 0.5 * s2;
   }
   function likelihoodCI(y, se, alpha, bartlett, tight) {
-    var tau2h = tight ? tau2ML(y, se, 100000, 1e-13) : tau2ML(y, se), rtol = tight ? 1e-12 : R_UNIROOT_TOL, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
+    // Solve in dimensionless, centered coordinates: both the variance iteration
+    // and the root tolerance must be independent of the outcome's units.
+    var originalY = y, originalSE = se, center = y[0], scale = Math.max.apply(null, se);
+    y = y.map(function (v) { return (v - center) / scale; });
+    se = se.map(function (v) { return v / scale; });
+    var itol = tight ? 1e-13 : 1e-10, maxiter = tight ? 100000 : 100;
+    var tau2h = tau2ML(y, se, maxiter, itol), rtol = tight ? 1e-12 : 1e-10, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
     var crit = qchisq1(1 - alpha), ll0 = ll(muhat, tau2h, y, se);
     var peqn = function (mu) {
-      var t2 = tight ? tau2PL(mu, y, se, 100000, 1e-13) : tau2PL(mu, y, se), c = 0.5;
+      var t2 = tau2PL(mu, y, se, maxiter, itol), c = 0.5;
       if (bartlett) {
         var v = se.map(function (s) { return s * s + t2; });
         c = 0.5 + sum(v.map(function (x) { return Math.pow(x, -3); })) / (sum(v.map(function (x) { return 1 / x; })) * sum(v.map(function (x) { return Math.pow(x, -2); })));
@@ -261,7 +268,8 @@
     while (peqn(lower) > 0 && n++ < 1000) lower -= step;
     var rl = zeroin(peqn, lower, muhat, rtol, 1000);
     if (ru.status || rl.status) throw new Error("Could not find a solution. Try another estimator.");
-    return fin({ muhat: muhat, lci: rl.root, uci: ru.root, tau2h: tau2h, vmuhat: null, nuc: NaN }, y, se, alpha, bartlett ? "BC" : "PL");
+    return fin({ muhat: center + scale * muhat, lci: center + scale * rl.root, uci: center + scale * ru.root,
+      tau2h: scale * scale * tau2h, vmuhat: null, nuc: NaN }, originalY, originalSE, alpha, bartlett ? "BC" : "PL");
   }
 
   // ---------------------------------------------------------------- bootstrap (confidence distribution of tau^2)

@@ -302,8 +302,8 @@
     function stopBoot() { if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; } tester = null; }
     function runBoot() {
       if (!last || last.inp.random === "normal") return;
-      var R = +$("f-boot").value, seed = parseInt($("f-seed").value, 10);
-      if (!isFinite(seed)) { $("boot-result").textContent = "The seed must be a whole number."; return; }
+      var R = +$("f-boot").value, seedText = $("f-seed").value.trim(), seed = Number(seedText);
+      if (!seedText || !Number.isSafeInteger(seed)) { $("boot-result").textContent = "The seed must be a whole number."; return; }
       stopBoot();
       var t = M.outlierTester(last.res.model, seed), sims = [], mine = last;
       tester = t; $("btn-boot").disabled = true;

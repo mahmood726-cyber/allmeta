@@ -5,7 +5,8 @@ mixture** for the between-study effects (CRAN `metaplus`, Beath 2014; Lee and Th
 extreme study does not drive the summary. Maximum likelihood; profile-likelihood interval and
 likelihood-ratio p value for the location and for every moderator coefficient; AIC/BIC; posterior outlier
 probability of each study when mixture components are separated; seeded parametric-bootstrap test of the
-robust model against the normal one (`testOutliersMeta`).
+robust model against the normal one (`testOutliersMeta`). Observed and simulated LR statistics use
+a dimensionless numerical-zero cutoff of 1e-8, independent of absolute log-likelihood and measurement units.
 
 - Engine: `shared/metaplus.js` (`AlmMetaplus`). The t likelihood is evaluated through its scale mixture of
   normals (adaptive Gauss-Kronrod over log w). The search screens several starts and polishes selected
