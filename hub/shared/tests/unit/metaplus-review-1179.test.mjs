@@ -165,3 +165,20 @@ test('R export makes the reserved moderator NA_complex_ syntactically valid', (t
   if (r.error?.code === 'ENOENT') return t.skip('Rscript unavailable; set RSCRIPT to run the parse check');
   assert.equal(r.status, 0, String(r.error || r.stderr));
 });
+
+for (const level of [.9, .95, .99]) test(`R export preserves the fitted confidence level ${level}`, () => {
+  const p = page();
+  p.el('f-level').value = String(level);
+  const result = p.example('outlier', 'normal');
+  if (level === .9) {
+    // Independent base-R dnorm/optimize/uniroot profile likelihood, review stress example.
+    close(result.res.rows[0].lb, .09343202735756985, '90% lower limit');
+    close(result.res.rows[0].ub, .8326289317693879, '90% upper limit');
+  }
+  // Export the completed analysis even if a control has since changed.
+  p.el('f-level').value = '0.8';
+  p.el('btn-r').click();
+  const script = p.downloads.at(-1).text;
+  assert.match(script, new RegExp(`confint\\(fit\\$profile, level = ${String(level).replace('.', '\\.')}\\)`));
+  assert.match(script, new RegExp(`profile ${Math.round(level * 100)}% interval`));
+});
