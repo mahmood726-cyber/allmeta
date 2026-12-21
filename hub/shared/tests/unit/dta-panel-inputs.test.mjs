@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('@playwright/test');
+const root = new URL('../../../../', import.meta.url);
+const origin = 'http://127.0.0.1:8000';
+const rows = 'A,20,3,4,70\nB,15,6,5,80\nC,30,2,8,60\nD,12,5,6,90';
+
+async function withPage(fn) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      const file = new URL('.' + url.pathname, root);
+      if (!file.href.startsWith(root.href)) return route.abort();
+      try { await route.fulfill({ path: fileURLToPath(file) }); }
+      catch { await route.fulfill({ status: 404, body: 'Not found' }); }
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(120000); // Small boundary fits can require many optimizer restarts.
+    await page.goto(origin + '/dta-glmm/index.html');
+    await fn(page);
+  } finally { await browser.close(); }
+}
+
+test('latent named count columns retain their meaning when reordered', () => withPage(async page => {
+  await page.locator('#lc-data').fill('label,y00,y01,y10,y11\n' + rows);
+  await page.locator('#lc-run').click();
+  const fit = await page.evaluate(() => window.__almDtaLatent);
+  assert.ok(fit, await page.locator('#lc-result').innerText());
+  assert.ok(Math.abs(fit.estimates[0] - 0.791298) < 1e-4, `prevalence ${fit.estimates[0]}`);
+  const canonical = rows.split('\n').map(row => { const [label, ...counts] = row.split(','); return [label, ...counts.reverse()].join(','); }).join('\n');
+  await page.locator('#lc-data').fill('label,y11,y10,y01,y00\n' + canonical);
+  await page.locator('#lc-run').click();
+  const ordered = await page.evaluate(() => window.__almDtaLatent);
+  assert.deepEqual(fit.estimates, ordered.estimates);
+  await page.locator('#lc-data').fill('label,TN,FN,FP,TP\n' + rows);
+  await page.locator('#lc-run').click();
+  assert.deepEqual(await page.evaluate(() => window.__almDtaLatent.estimates), ordered.estimates);
+}));
+
+test('latent duplicate count headers are rejected', () => withPage(async page => {
+  await page.locator('#lc-data').fill('label,y11,y11,y01,y00\n' + rows);
+  await page.locator('#lc-run').click();
+  assert.equal(await page.evaluate(() => window.__almDtaLatent), null);
+  assert.match(await page.locator('#lc-result').innerText(), /header|column/i);
+}));
+
+test('changing the main example invalidates the copula display and download', () => withPage(async page => {
+  await page.locator('#cop-run').click();
+  assert.equal(await page.evaluate(() => window.__almDtaCopula.fit.k), 14);
+  await page.locator('#f-example').selectOption('sparse');
+  assert.equal(await page.evaluate(() => window.__almDtaGlmm.fit.k), 9);
+  assert.equal(await page.locator('#cop-table').count(), 0);
+  assert.equal(await page.evaluate(() => window.__almDtaCopula), null);
+  assert.equal(await page.locator('#cop-r').isDisabled(), true);
+}));
+
+test('copula fits the displayed rows and rejects invalid edits without a main-analysis rerun', () => withPage(async page => {
+  await page.locator('#f-example').selectOption('sparse');
+  await page.locator('#f-data').fill(rows);
+  await page.locator('#cop-run').click();
+  const result = await page.evaluate(() => window.__almDtaCopula);
+  assert.equal(result.fit.k, 4);
+  assert.deepEqual(result.data, { TP: [20, 15, 30, 12], FN: [3, 6, 2, 5], FP: [4, 5, 8, 6], TN: [70, 80, 60, 90] });
+  await page.locator('#f-data').fill(rows + '\nBad,x,1,2,3');
+  await page.locator('#cop-run').click();
+  assert.equal(await page.evaluate(() => window.__almDtaCopula), null);
+  assert.equal(await page.locator('#cop-r').isDisabled(), true);
+  assert.match(await page.locator('#cop-result').innerText(), /line 5.*not a number/);
+}));

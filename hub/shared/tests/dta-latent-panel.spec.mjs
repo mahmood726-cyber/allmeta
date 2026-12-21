@@ -1,5 +1,5 @@
-// dta-glmm page, latent class panel: a first line is a header only when it has no digit, so a first data row whose
-// counts are all bad is refused with its line named instead of being dropped as a header.
+// dta-glmm latent panel: recognized count headers are accepted; malformed data rows
+// are refused with their line named. A valid header must lead to a successful fit.
 import { test, expect } from '@playwright/test';
 
 async function run(page, text) {
@@ -16,9 +16,9 @@ test('latent class panel: a first data row with bad counts is refused, not dropp
   expect(await page.evaluate(() => window.__almDtaLatent)).toBeNull();
 });
 
-test('latent class panel: a real heading line is still skipped', async ({ page }) => {
+test('latent class panel: a real heading line produces a successful fit', async ({ page }) => {
   await run(page, 'label, y11, y10, y01, y00\n' + ROWS);
-  await expect(page.locator('#lc-result')).not.toContainText(/not a number|expected label/, { timeout: 15000 }).catch(() => {});
-  const msg = await page.locator('#lc-result').innerText();
-  expect(msg).not.toMatch(/line 1/);
+  await expect(page.locator('#lc-table')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#lc-table caption')).toContainText('4 studies');
+  expect(await page.evaluate(() => window.__almDtaLatent?.k)).toBe(4);
 });

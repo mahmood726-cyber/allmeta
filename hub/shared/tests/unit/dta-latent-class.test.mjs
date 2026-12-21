@@ -68,8 +68,8 @@ test("log-sum-exp likelihood keeps every study; R's package drops five large stu
   assert.ok(fit.logLik < -15000);                        // the five large studies contribute about -11000
 });
 
-test("all-studies mode uses 200 nodes: matches exact integration (4001 nodes) where 30 nodes are far off", () => {
-  // exact optimum (4001-point rule, pc2 and this run): prevalence 0.589 (SE 0.062), SD of logit prevalence 1.863 (SE 0.206), logLik -20939.4308
+test("all-studies mode refines quadrature: matches the 4001-node reference where 30 nodes are far off", () => {
+  // High-resolution reference (4001-point rule): prevalence 0.589 (SE 0.062), SD of logit prevalence 1.863 (SE 0.206), logLik -20939.4308
   const d = sub(59), fit = L.fit(d, "norm", 1);
   assert.ok(Math.abs(fit.logLik + 20939.4308) <= 1e-3, `logLik ${fit.logLik}`);
   assert.ok(Math.abs(fit.estimates[0] - 0.589) <= 2e-3 && Math.abs(fit.se[0] - 0.062) <= 2e-3, `prevalence ${fit.estimates[0]} (${fit.se[0]})`);
