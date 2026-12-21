@@ -10,14 +10,14 @@
  * share of replicates in the rejection region defined by the statistic's observed value.
  *
  * Engine: quadrature in u = log(tau): cubic-Hermite cumulative masses for sampling,
- * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Narrow log-normal
- * priors use bounds and spacing scaled to sdlog, with boundary-mass checks. Power-tail
+ * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Log-normal
+ * bounds cover mass and both moment tails; narrow priors also scale spacing to sdlog. Power-tail
  * priors extend the shared integration/sampling grid until omitted prior mass is negligible.
- * Bounded posterior quadrature is checked against bisected panels and refused if unconverged. Finite power-tail
+ * Bounded posterior quadrature and conditional sampling are checked on bisected grids and refused if unconverged. Finite power-tail
  * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
  * Variances use centered moments. tau priors are those of bayes-full.js.
  *
- * Randomness: replicate i uses mulberry32(seed + i) and inverse-CDF normals, so a fixed seed
+ * Randomness: replicate i uses mulberry32((seed >>> 0) + i) and inverse-CDF normals, so a fixed safe integer seed
  * reproduces the result exactly in this browser or in node; it does not reproduce R's streams, so
  * agreement with R is agreement in distribution; deterministic statistics agree within
  * numerical integration tolerances. The rank tail rule agrees for finite statistics.
@@ -160,11 +160,13 @@
       if (logTail > Math.log(1e-12)) throw new Error('Tau integration tail has not converged.');
     }
     var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
-    var PW = 0.25, narrow = prior.type === 'lognormal' && Number(opts.tauPrior.sdlog) < STEP;
-    if (narrow) {
+    var PW = 0.25, lognormal = prior.type === 'lognormal';
+    if (lognormal) {
       var sdlog = Number(opts.tauPrior.sdlog), meanlog = Number(opts.tauPrior.meanlog);
-      uLo = meanlog - 12 * sdlog; uHi = meanlog + 12 * sdlog;
-      step = sdlog / 8; PW = sdlog;
+      // Multiplication by tau^r shifts the normal density in log(tau) by r*sdlog^2.
+      // Cover r=0,1,2, not just prior mass: small omitted mass can dominate moments.
+      uLo = meanlog - 12 * sdlog; uHi = meanlog + 2 * sdlog * sdlog + 12 * sdlog;
+      if (sdlog < STEP) { step = sdlog / 8; PW = sdlog; }
     }
     if (!(uHi > uLo) || !(Math.exp(uLo) > 0) || !Number.isFinite(Math.exp(uHi))) throw new Error('Tau integration bounds are outside numerical resolution.');
     var nn = Math.max(8, Math.round((uHi - uLo) / step) + 1), h = (uHi - uLo) / (nn - 1);
@@ -184,8 +186,8 @@
     var lpriG = tG.map(function (t) { return prior.logd(t); });
     var ctx = { y: y, se: se, v: v, k: k, flat: flat, m0: m0, s0: s0, A0: A0, prior: prior, u: u, tau: tau, lpri: lpri, h: h, nn: nn, b: b };
     function checkBounds(g) {
-      if (narrow && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
-        throw new Error('Tau quadrature has appreciable boundary mass; the narrow-prior integration has not converged.');
+      if (lognormal && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
+        throw new Error('Tau quadrature has appreciable boundary mass; the log-normal integration has not converged.');
       }
     }
 
@@ -311,14 +313,34 @@
     // conditional density of tau given mu = mv (data: the observed y)
     ctx.tauGivenMu = function (mv) {
       var g = new Array(nn), C = -Infinity, lp = new Array(nn);
-      for (var j = 0; j < nn; j++) {
-        var t2 = tau[j] * tau[j], ll = lpri[j];
+      function logDensity(t) {
+        var t2 = t * t, ll = prior.logd(t);
         for (var i = 0; i < k; i++) { var V = v[i] + t2, r = y[i] - mv; ll -= 0.5 * (LOG2PI + Math.log(V) + r * r / V); }
+        return ll;
+      }
+      for (var j = 0; j < nn; j++) {
+        var ll = logDensity(tau[j]);
         lp[j] = ll; if (ll > C) C = ll;
       }
       for (j = 0; j < nn; j++) g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0;
       checkBounds(g);
-      return makeCum(u, g);
+      var cum = makeCum(u, g);
+      if (Number.isFinite(prior.upper)) {
+        // The marginal posterior check does not certify tau | mu. Check the
+        // actual sampling interpolant's mass and CDF on a bisected grid too.
+        var uf = [], gf = [];
+        for (j = 0; j < nn - 1; j++) {
+          var mid = (u[j] + u[j + 1]) / 2, lm = logDensity(Math.exp(mid));
+          uf.push(u[j], mid); gf.push(g[j], Number.isFinite(lm) ? Math.exp(lm - C + mid) : 0);
+        }
+        uf.push(u[nn - 1]); gf.push(g[nn - 1]);
+        var fine = makeCum(uf, gf), error = Math.abs(cum.total / fine.total - 1);
+        for (j = 1; j < uf.length - 1; j++) error = Math.max(error, Math.abs(cum.cdfU(uf[j]) - fine.cdfU(uf[j])));
+        if (!Number.isFinite(error) || error > 1e-6) {
+          throw new Error('Conditional tau sampling has not converged for this bounded prior.');
+        }
+      }
+      return cum;
     };
     ctx.priorCum = function () {
       var g = lpri.map(function (l, j) { return Number.isFinite(l) ? Math.exp(l + u[j]) : 0; });
@@ -387,7 +409,9 @@
     if (STATS.indexOf(stat) < 0) throw new Error('statistic must be one of ' + STATS.join(', ') + '.');
     var n = o.n == null ? 1000 : Math.round(Number(o.n));
     if (!(n >= 1) || n > 200000) throw new Error('n must be between 1 and 200000.');
-    var seed = o.seed == null ? Math.floor(Math.random() * 2147483647) : Math.round(Number(o.seed));
+    var seed = o.seed == null ? Math.floor(Math.random() * 2147483647) : Number(o.seed);
+    if (!Number.isSafeInteger(seed) || (typeof o.seed === 'string' && !o.seed.trim())) throw new Error('seed must be a safe integer.');
+    var streamSeed = seed >>> 0;
     var usePrior = !!o.prior;
     var ctx = setup(studies, o);
     var k = ctx.k;
@@ -437,7 +461,7 @@
     var rep = { tau: [], mu: [], statistic: [], y: [] };
     var cache = {};
     for (var i = 1; i <= n; i++) {
-      var rng = mulberry32(seed + i), rtau, rmu;
+      var rng = mulberry32(streamSeed + i), rtau, rmu;
       var U = function () { var x = rng(); return x > 0 ? x : 1e-16; };
       if (parameter === 'mu') {
         if (alt === 'two.sided') rmu = value;
