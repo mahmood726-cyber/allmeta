@@ -4,7 +4,7 @@
  *   TP_i ~ Binomial(TP_i + FN_i, Se_i),  TN_i ~ Binomial(TN_i + FP_i, Sp_i),
  *   (Se_i, Sp_i) ~ bivariate distribution with Beta or logit-normal margins and a copula.
  *
- * Likelihood: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
+ * Likelihood for paired outcomes: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
  * (nodes of statmod::gauss.quad.prob(15, "uniform")), copula conditional quantiles and tau-to-parameter
  * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank), with Frank's conditional
  * quantile evaluated using log-sum-exp to avoid cancellation at strong dependence. Fitting: the package's start
@@ -14,6 +14,8 @@
  * not a guarantee of a global optimum. R uses nlm (a quasi-Newton
  * method) from the unadjusted start; nlm can stop early (its code is not 1), so agreement is checked at the
  * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
+ * One-outcome rows use only their observed margin: exact beta-binomial or 15-node
+ * logit-normal quadrature, independent of the copula and its dependence parameter.
  */
 (function (root) {
   'use strict';
@@ -183,7 +185,7 @@
     var F = FAMILIES[family], g = rule || GL, nq = g.nodes.length, p = [par[0], par[1]], tau = par[4], i, j, k;
     if (p[0] <= 0 || p[0] >= 1 || p[1] <= 0 || p[1] >= 1) return 1e10;
     if (tau < -0.95 || tau >= 0.95) return 1e10;
-    var X1 = new Array(nq), X2 = new Array(nq * nq), th = F.par(tau);
+    var X1 = new Array(nq), X2 = new Array(nq * nq), X2m = new Array(nq), th = F.par(tau);
     if (margin === 'beta') {
       var gg = [par[2], par[3]];
       if (gg[0] <= 0 || gg[0] >= 1 || gg[1] <= 0 || gg[1] >= 1) return 1e10;
@@ -195,6 +197,7 @@
       if (si[0] <= 0 || si[1] <= 0) return 1e10;
       var mu = [Math.log(p[0] / (1 - p[0])), Math.log(p[1] / (1 - p[1]))], ex = function (x) { var t = Math.exp(x); return t / (1 + t); };
       for (j = 0; j < nq; j++) X1[j] = ex(mu[0] + si[0] * qnorm(g.nodes[j]));
+      for (j = 0; j < nq; j++) X2m[j] = ex(mu[1] + si[1] * qnorm(g.nodes[j]));
       for (i = 0; i < nq; i++) for (j = 0; j < nq; j++) X2[i * nq + j] = ex(mu[1] + si[1] * qnorm(F.q(g.nodes[i], g.nodes[j], th)));
     }
     var N = d.TP.length, total = 0;
@@ -204,6 +207,22 @@
     var l1 = new Array(nq), l2 = new Array(nq * nq);
     for (k = 0; k < N; k++) {
       var n1 = d.TP[k] + d.FN[k], n2 = d.TN[k] + d.FP[k], c0 = lchoose(n1, d.TP[k]) + lchoose(n2, d.TN[k]);
+      if (n1 === 0 || n2 === 0) {
+        if (n1 === 0 && n2 === 0) continue;
+        // Integrating the unobserved outcome leaves a univariate marginal.
+        // A finite bivariate rule can spuriously make this depend on tau.
+        var side = n1 === 0 ? 1 : 0, nx = side === 1 ? n2 : n1, x = side === 1 ? d.TN[k] : d.TP[k];
+        if (margin === 'beta') {
+          total += lchoose(nx, x) + lgamma(x + a[side]) + lgamma(nx - x + b[side]) - lgamma(nx + a[side] + b[side])
+            - lgamma(a[side]) - lgamma(b[side]) + lgamma(a[side] + b[side]);
+        } else {
+          var marginal = side === 1 ? X2m : X1, terms = new Array(nq), peak = -Infinity;
+          for (j = 0; j < nq; j++) { terms[j] = Math.log(g.w[j]) + lb(x, nx, marginal[j]); peak = Math.max(peak, terms[j]); }
+          var sum = 0; for (j = 0; j < nq; j++) sum += Math.exp(terms[j] - peak);
+          total += lchoose(nx, x) + peak + Math.log(sum);
+        }
+        continue;
+      }
       for (j = 0; j < nq; j++) l1[j] = lb(d.TP[k], n1, X1[j]);
       for (i = 0; i < nq * nq; i++) l2[i] = lb(d.TN[k], n2, X2[i]);
       var m = -Infinity, vals = new Array(nq * nq);

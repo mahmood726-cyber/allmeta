@@ -49,6 +49,12 @@ so its Frank results at strong dependence may differ.
 Copula fitting is rejected when no study observes both outcomes: separate marginal
 observations cannot identify dependence. Constant observed proportions can also prevent
 initialization under either margin; switching to logit-normal margins is not a general remedy.
+When a study reports only one outcome, its likelihood uses that marginal alone:
+the exact beta-binomial probability for beta margins, or one-dimensional 15-node
+Gauss-Legendre quadrature for logit-normal margins. These contributions are independent
+of Kendall tau; paired studies retain the 15 x 15 copula rule. The downloaded R script
+calls the original package and does not include this marginal-integration correction,
+so results for data containing one-outcome studies may differ.
 
 - Engine: `shared/dta-glmm.js` (`AlmDtaGlmm`): Laplace approximation (as glmer) or adaptive
   Gauss-Hermite quadrature on a grid (which glmer cannot use for this model); Newton's method
