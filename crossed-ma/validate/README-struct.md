@@ -66,37 +66,62 @@ compared by log-likelihood only (the page is never below).
 - **A level seen in one study only** gets variance 0 in DIAG, HCS, HAR and UN (with a warning;
   45 reference fits). The page does the same and says so in the table.
 
-## Profile recovery limitation
-
-The additional HCS fixtures in `profile-limits-reference.json` record metafor's printed
-`confint()` limits. Agreement with those limits does not establish that the fitted likelihood
-is the global maximum. In `g11` (HCS, REML, common mean), profiling at rho = -0.7 recovers a
-log-likelihood of -3.513023, above the fitted -3.982115. The stored limits therefore have an
-invalid reference maximum.
-
-The engine marks all intervals from that fit unreliable when any evaluated profile exceeds
-the fitted likelihood by more than 1e-7, including intervals returned before the discovery.
-The panel and CSV export carry the warning. The fit and limits are not recomputed: refitting
-is required before interpreting them. This check detects better evaluated candidates; it
-does not certify a global maximum. The regression and offline browser checks are
-`crossed-ma-profile-consistency.test.mjs` and `crossed-ma-profile-warning.test.mjs` under
-`hub/shared/tests/unit/`.
-
-Finite recovery fits can also switch between local optima: a narrow parameter bracket
-alone does not establish a likelihood crossing. The engine checks the returned interior
-endpoint and both final bracket sides against the likelihood-drop cutoff (absolute
-tolerance 1e-6). A mismatch marks that interval unreliable, with a warning in the panel
-and CSV; it does not repair the endpoint or certify the profile optimum. The regression
-uses the stored synthetic `g43` fixture with every sampling variance multiplied by 0.7
-(`crossed-ma-profile-discontinuity.test.mjs` and `crossed-ma-profile-warning.test.mjs`).
-
-The saved `g11` limits are version-specific metafor 4.8 output, not a reference for all
-metafor versions; newer versions may return different limits. The likelihood checks and
-unreliable-interval warning still apply.
-
 ## Not checked
 
 Unstructured G with more than five levels (more than 15 parameters) is not in the reference; the
 panel fits it, and reports when the gradient does not vanish. Profile intervals for unstructured
-G with three or more levels are not offered. WebKit and Firefox were not run in the cloud
-container (Chromium only).
+G with three or more levels (including sparse designs) are not offered because those fits use a
+Cholesky factor. Two-level UN fits support profile intervals. WebKit and
+Firefox were not run in the cloud container (Chromium only).
+
+## Sparse UN regression
+
+Default metafor constructs a Cholesky covariance before replacing missing-pair correlations
+with zero. Fully observed submatrices retain positive-semidefinite constraints; the reported
+matrix after replacement can nevertheless be indefinite. Disabling Cholesky for the entire
+sparse fit changes the model, so a higher likelihood is not evidence of a better optimum.
+
+`crossed-ma-sparse-un.test.mjs` appends synthetic rows `(y,v,i,o) = (-0.2,0.1,4,separate1)`
+and `(0.2,0.1,4,separate2)` to `cs-cases/c0.csv`. Default `rma.mv(y, v, random=~i|o,
+struct="UN", method="REML")`, reproduced with R 4.6.0 / metafor 5.2.1, gives log-likelihood
+1.34298144978955, pooled-effect SE 0.0358292966746806, and AIC 13.3140371004209.
+The test checks each within 1e-6. The d11 fixture in `crossed-ma-free-params.test.mjs` also
+checks two-sided likelihood agreement and the determinants of its fully observed triples.
+Reproduced with R 4.6.0 / metafor 5.2.1, d11 gives log-likelihood -8.29710330303 in both
+the page and default R. Sparse UN retains the Cholesky form; the earlier value near -7.669
+came from removing constraints, not an R local maximum. It must not be described as an
+optimizer improvement or evidence of parity for the default model.
+
+No additional non-Cholesky starting points were added to the main fit. The existing
+main-fit multi-start search and the Cholesky constraints for UN with three or more levels
+remain unchanged.
+
+## Profile convergence regression
+
+The synthetic HCS case in `crossed-ma-profile-convergence.test.mjs` has a converged main
+fit but failed nuisance convergence during profiling. Previously its reported lower rho
+limit was -0.9659213786 with a likelihood drop of 3.0275964595 instead of the required
+1.9207294103, and the interval was incorrectly marked reliable. Failed profile evaluations
+now return an unavailable likelihood; the affected limit is unavailable and the interval
+is marked unreliable. Interior limits also require a likelihood-drop residual within 1e-6.
+The independently converged upper limit remains available. The panel and CSV export carry
+the reliability warning. The committed HCS reference g11 also had an unconverged profile
+at rho = -1 (scaled gradient 3.12), despite matching R's printed bound. Its lower limit is
+now unavailable with a warning; its converged upper limit still agrees with the reference.
+These synthetic regression inputs are test data, not study findings.
+
+## Saturated and fixed-zero-variance regressions
+
+`crossed-ma-saturated.test.mjs` uses synthetic review fixtures, checked against R 4.6.0 /
+metafor 5.2.1. With `yi=[0,1,2]`, `vi=[.1,.1,.1]`, three distinct inner and outer levels,
+and separate means, HCS, DIAG and UN use one denominator degree of freedom for t/F inference.
+The nonzero means have p-values 0.1949822290 and 0.0998319659 and 95% intervals
+[-3.0180547383,5.0180547383] and [-2.0180547383,6.0180547383]. Residual heterogeneity
+still has zero degrees of freedom and no p-value.
+
+For UN with `yi=[0,1,2,-.5]`, `vi=[.1,.1,.1,.1]`, `inner=[1,1,2,3]`,
+`outer=[s1,s2,s1,s1]`, REML and a common mean, the row guard counts only the active
+variance and observed covariances between active levels. Correlations involving fixed-zero
+variances do not consume fitted coordinates, but remain in metafor's information-criterion
+parameter count. The fit has log-likelihood -16.81044071133, mean 0.6911436314,
+5 information-criterion parameters and AIC 43.62088142266.
