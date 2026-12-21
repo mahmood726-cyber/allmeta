@@ -66,6 +66,22 @@ compared by log-likelihood only (the page is never below).
 - **A level seen in one study only** gets variance 0 in DIAG, HCS, HAR and UN (with a warning;
   45 reference fits). The page does the same and says so in the table.
 
+## Profile recovery limitation
+
+The additional HCS fixtures in `profile-limits-reference.json` record metafor's printed
+`confint()` limits. Agreement with those limits does not establish that the fitted likelihood
+is the global maximum. In `g11` (HCS, REML, common mean), profiling at rho = -0.7 recovers a
+log-likelihood of -3.513023, above the fitted -3.982115. The stored limits therefore have an
+invalid reference maximum.
+
+The engine marks all intervals from that fit unreliable when any evaluated profile exceeds
+the fitted likelihood by more than 1e-7, including intervals returned before the discovery.
+The panel and CSV export carry the warning. The fit and limits are not recomputed: refitting
+is required before interpreting them. This check detects better evaluated candidates; it
+does not certify a global maximum. The regression and offline browser checks are
+`crossed-ma-profile-consistency.test.mjs` and `crossed-ma-profile-warning.test.mjs` under
+`hub/shared/tests/unit/`.
+
 ## Not checked
 
 Unstructured G with more than five levels (more than 15 parameters) is not in the reference; the

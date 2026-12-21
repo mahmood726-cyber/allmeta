@@ -461,7 +461,13 @@
     out.AICc = -2 * ll + 2 * parms * Math.max(kEff, parms + 2) / (Math.max(kEff, parms + 2) - parms - 1); out.parms = parms;
 
     // profile-likelihood interval of one parameter (index into out.params)
-    var cut = D.qchisq(level, 1) / 2;
+    var cut = D.qchisq(level, 1) / 2, invalidMaximum = false;
+    function checkProfile(r) {
+      // A constrained fit cannot exceed the unrestricted maximum. Allow numerical
+      // noise, but invalidate every interval sharing this reference if it does.
+      if (r.fit.ll > ll + 1e-7) invalidMaximum = true;
+      return r;
+    }
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
@@ -469,7 +475,7 @@
       // definite): that returned -Infinity and cut the interval short. Only then, try starts with smaller standard
       // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
       var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
-      if (first && first.fit.ll > -Infinity) return first;
+      if (first && first.fit.ll > -Infinity) return checkProfile(first);
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {
         var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
@@ -477,7 +483,7 @@
         var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
         if (r.fit.ll > best.fit.ll) best = r;
       });
-      return best;
+      return checkProfile(best);
     }
     Object.defineProperty(out, "profileLogLik", { enumerable: false, value: function (idx, val) { return profLL(idx, val).fit.ll; } });
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
@@ -506,7 +512,10 @@
         for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
         res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
-      res.unreliable = failed > 0;
+      // Read the shared flag lazily: another parameter (or profileLogLik call)
+      // may discover the better fit after this interval has already been returned.
+      Object.defineProperty(res, "referenceInvalid", { enumerable: true, get: function () { return invalidMaximum; } });
+      Object.defineProperty(res, "unreliable", { enumerable: true, get: function () { return failed > 0 || invalidMaximum; } });
       return res;
     } });
     return out;
