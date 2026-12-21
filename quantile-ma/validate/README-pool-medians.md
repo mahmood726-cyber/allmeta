@@ -11,7 +11,8 @@ the median of an outcome it gives:
 | Survival medians | standard errors from the confidence intervals of median survival times; median of one group, difference or ratio; inverse-variance pooling | `metamedian_survival()` with `metafor::rma.uni` |
 
 The data box takes a heading line with metamedian's column names (`med.g1`, `n.g1`, `q1.g1`, ...; ".g1" may be left
-out), so a data frame for the R package can be pasted as it is.
+out). Use unquoted fields separated by commas, tabs or semicolons, with decimal points. Quoted CSV fields are not
+supported; for study labels containing commas, use tabs or semicolons as the separator.
 
 ## How it was checked
 
@@ -25,7 +26,8 @@ example data (rows of the package data) into `pool-medians.js`. The run takes ab
     METAMEDIAN_SRC=/path/to/metamedian HMISC_SRC=/path/to/Hmisc Rscript pool-medians-reference.R > out.txt
     node pool-medians-reference-build.mjs out.txt
 
-Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (9 tests) and
+Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
+`hub/shared/tests/unit/b8-pool-medians-range.test.mjs` (2 tests), and
 `hub/shared/tests/quantile-ma-pool-medians.spec.mjs` (6 browser tests).
 
 ## Result
@@ -57,7 +59,8 @@ Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (9 tests) and
 4. **One study in the confidence-distribution method.** R returns NaN with the warning "NaNs produced"; the page
    says that the jackknife needs at least two studies.
 
-No numerical fault was found in `cd()` or `metamedian_survival()`.
+The committed reference cases agree with R within the tolerances above. Extreme finite inputs can overflow the
+browser's confidence-distribution calculation; these are refused instead of returning non-finite results.
 
 ## Not covered
 

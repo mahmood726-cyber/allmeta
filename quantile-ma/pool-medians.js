@@ -142,7 +142,9 @@
     else { var Qs = 0, A1 = 0, A2 = 0; for (i = 0; i < k; i++) { Qs += (yi[i] - fe) * (yi[i] - fe) / vi[i]; A1 += w[i]; A2 += w[i] * w[i]; }
       tau = Math.max((Qs - (k - 1)) / (A1 - A2 / A1), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
     var jv = jackknife(yi, v2, est), tq = qtUpper((1 - level) / 2, k - 1), se = Math.sqrt(jv);
-    return { method: method, level: level, k: k, est: est, variance: jv, se: se, lb: est - tq * se, ub: est + tq * se, tausq: tau, yi: yi, vi: vi, scenario: sc, df: k - 1 };
+    var lb = est - tq * se, ub = est + tq * se;
+    if (![est, jv, se, lb, ub].every(finite) || (tau !== null && !finite(tau))) refuse("The confidence-distribution calculation exceeds the supported numerical range. Rescale the input units and try again.");
+    return { method: method, level: level, k: k, est: est, variance: jv, se: se, lb: lb, ub: ub, tausq: tau, yi: yi, vi: vi, scenario: sc, df: k - 1 };
   };
 
   // ---- survival medians (metamedian::metamedian_survival) ----
