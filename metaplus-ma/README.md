@@ -51,8 +51,7 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 
 ## Reproducibility
 
-- JSON exports include `producedBy` from `shared/build-info.js` (app version, git SHA, build timestamp).
-  The repository copy uses an all-zero SHA and epoch timestamp; deployment stamps the deployed build identity.
+- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
 - For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
