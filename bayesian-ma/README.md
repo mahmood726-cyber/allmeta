@@ -95,11 +95,16 @@ claims of exact equality. Log-normal integration bounds cover the prior mass
 and the shifted first- and second-moment tails; narrow priors also scale spacing
 to their log SD. Half-normal bounds cover at least exp(-30) to 12 times the
 specified scale, as well as the data-based range. Appreciable boundary mass
-causes refusal for these priors.
+causes refusal for these priors and for exponential priors. Exponential upper
+bounds cover at least 50 inverse-rate scales, including the first two moment
+tails. For decreasing proper densities with finite density at zero (including
+exponential, uniform and half-t), the lower bound L satisfies L * p(0) <= 1e-14;
+it is not inferred from the study SEs alone. Appreciable lower boundary mass
+in the posterior or conditional sampling density also causes refusal.
 Finite power-tail moments include an asymptotic upper-tail correction,
 and variances use centered moments. Proper power-tail priors extend the shared
-integration and sampling grid to an estimated omitted prior mass of at most
-1e-12 at each end. Numerically unresolvable tails are refused; posterior
+integration and sampling grid to an estimated omitted upper prior mass of at most
+1e-12. Numerically unresolvable tails are refused; posterior
 summaries are also refused if estimated omitted upper-tail mass exceeds 1e-10.
 For all priors, bisected quadrature panels must agree on normalising mass
 and centered moments; concentrated posteriors that fail this check are refused
@@ -117,7 +122,9 @@ equivalent modulo 2^32 share a stream. The approximate Monte Carlo SE is
 `sqrt(p*(1-p)/n)` for one tail and `2*sqrt((p/2)*(1-p/2)/n)` for the two-tailed
 rank rule; the latter accounts for mirroring the smaller tail count and is a
 continuous-statistic plug-in approximation (ties and clipping at one can affect it).
-The boundary null `tau = 0` with alternative `greater` is a point null: every
+Displayed null hypotheses match the sampling domain: `greater` uses parameter
+<= value, `less` uses parameter >= value, and `two.sided` uses equality.
+The boundary null `tau <= 0` with alternative `greater` is a point null: every
 replicate uses tau exactly zero. The CDF statistic at that boundary remains
 undefined and is refused.
 
@@ -127,7 +134,9 @@ undefined and is refused.
 `tests/ppp-adversarial.test.mjs` adds five regressions for wide log-normal moments,
 bounded conditional sampling and seed precision. `tests/ppp-review-1178.test.mjs`
 adds eight regressions for unbounded convergence, extreme half-normal scales
-and missing effect-prior means, including the mounted panel (38 tests total).
+and missing effect-prior means, including the mounted panel.
+`tests/ppp-bounds-labels.test.mjs` adds ten regressions for extreme exponential,
+uniform and half-t priors and null labels for both parameters (48 tests total).
 The eight-case distribution comparison uses 1,500 JavaScript replicates per
 case against 60 stored R replicates per case; the separate 4,000-draw tests
 check prior spread and heavy-tail sampling.

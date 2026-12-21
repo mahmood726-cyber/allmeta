@@ -11,7 +11,9 @@
  *
  * Engine: quadrature in u = log(tau): cubic-Hermite cumulative masses for sampling,
  * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Log-normal
- * bounds cover mass and both moment tails; narrow priors also scale spacing to sdlog. Power-tail
+ * bounds cover mass and both moment tails; narrow priors also scale spacing to sdlog.
+ * Decreasing proper priors bound lower omitted mass using their density at zero;
+ * exponential upper bounds cover at least 50 inverse-rate scales. Power-tail
  * priors extend the shared integration/sampling grid until omitted prior mass is negligible.
  * Posterior quadrature and conditional sampling for all priors are checked on bisected grids and refused if unconverged. Finite power-tail
  * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
@@ -145,6 +147,18 @@
     var v = se.map(function (s) { return s * s; });
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
+    // For these decreasing proper densities, P(tau < L) <= L * p(0).
+    // Evaluating p(L) instead can miss almost the entire prior when L is
+    // already far above its scale (notably small-scale half-t priors).
+    var logAtZero = prior.logd(0);
+    if (prior.proper && Number.isFinite(logAtZero)) {
+      uLo = Math.min(uLo, Math.log(1e-14) - logAtZero);
+    }
+    if (prior.type === 'exponential') {
+      // At rate*tau = 50 the omitted mass and first two scaled moments
+      // are bounded by exp(-50) * (50^2 + 2*50 + 2) < 6e-19.
+      uHi = Math.max(uHi, Math.log(50) - Math.log(Number(tauSpec.rate)));
+    }
     if (prior.type === 'halfnormal') {
       // Cover the specified prior as well as the data scale: below exp(-30)
       // scales and above 12 scales, omitted prior mass and scaled moments are negligible.
@@ -157,9 +171,6 @@
     // Grow the shared grid, rather than renormalising a materially truncated distribution.
     if (prior.proper && Number.isFinite(prior.tail) && prior.tail > 1) {
       var rate = prior.tail - 1;
-      // These proper power-tail priors have finite density at zero. Bound the
-      // omitted lower mass too: even a small error shifts a heavy-tail median.
-      uLo -= Math.max(0, prior.logd(Math.exp(uLo)) + uLo - Math.log(1e-12));
       for (var grow = 0; grow < 8; grow++) {
         var logTail = prior.logd(Math.exp(uHi)) + uHi - Math.log(rate);
         if (logTail <= Math.log(1e-12)) break;
@@ -195,7 +206,9 @@
     var lpriG = tG.map(function (t) { return prior.logd(t); });
     var ctx = { y: y, se: se, v: v, k: k, flat: flat, m0: m0, s0: s0, A0: A0, prior: prior, u: u, tau: tau, lpri: lpri, h: h, nn: nn, b: b };
     function checkBounds(g) {
-      if ((lognormal || prior.type === 'halfnormal') && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
+      var peak = Math.max.apply(null, g);
+      if (g[0] > 1e-12 * peak ||
+          ((lognormal || prior.type === 'halfnormal' || prior.type === 'exponential') && g[nn - 1] > 1e-12 * peak)) {
         throw new Error('Tau quadrature has appreciable boundary mass; integration has not converged.');
       }
     }
@@ -536,8 +549,9 @@
   function fmt(x) { return Number.isFinite(x) ? String(Number(x.toPrecision(6))) : 'n/a'; }
   function renderResult(r) {
     var tails = { 'upper.tail': 'upper tail', 'lower.tail': 'lower tail', 'two.tailed': 'both tails (equal-tailed)' };
+    var relation = r.alternative === 'greater' ? '\u2264' : r.alternative === 'less' ? '\u2265' : '=';
     return '<table><caption>' + (r.prior ? 'Prior' : 'Posterior') + ' predictive p-value, ' + (r.alternative === 'two.sided' ? 'two-sided' : 'one-sided (' + r.alternative + ')') + '</caption>' +
-      '<tbody><tr><th scope="row">Null hypothesis</th><td>' + (r.parameter === 'mu' ? 'effect (mu)' : 'heterogeneity (tau)') + ' = ' + fmt(r.value) + '</td></tr>' +
+      '<tbody><tr><th scope="row">Null hypothesis</th><td>' + (r.parameter === 'mu' ? 'effect (mu)' : 'heterogeneity (tau)') + ' ' + relation + ' ' + fmt(r.value) + '</td></tr>' +
       '<tr><th scope="row">Statistic</th><td>' + escapeHtml(r.statistic === 'q' ? 'Cochran Q' : r.statistic) + ', observed ' + fmt(r.observed) + '</td></tr>' +
       '<tr><th scope="row">Rejection region</th><td>' + tails[r.rejection] + '</td></tr>' +
       '<tr><th scope="row">Monte Carlo replicates</th><td>' + r.n + ' (seed ' + r.seed + ')</td></tr>' +
