@@ -12,6 +12,9 @@ Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThres
 
 The threshold panel reads effects as treatment 1 minus treatment 2, with or without the offered
 `studlab,treat1,treat2,TE,seTE` header. This is the convention printed beside its input box.
+For a positive MCID with the decision rule, the panel requires an explicit control / reference selection.
+Changing that selection clears the results; removing the selected treatment clears the selection.
+The R export retains the requested treatment subset and reference ordering.
 
 The network estimates come from generalised least squares on the study contrasts, with the covariance between the
 comparisons of a multi-arm study (variance of the shared arm, recovered from the standard errors of its comparisons).
@@ -38,7 +41,8 @@ A further test moves each two-arm study's result to just inside and just beyond 
 recommendation stands inside and changes to the named treatment beyond (over 100 thresholds).
 
 Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regressions:
-`hub/shared/tests/unit/nma-threshold-review-1144.test.mjs`; browser checks:
+`hub/shared/tests/unit/nma-threshold-review-1144.test.mjs` and
+`hub/shared/tests/unit/nma-threshold-blockers-1144.test.mjs`; browser checks:
 `hub/shared/tests/nma-threshold.spec.mjs`.
 
 ## Where the page and R differ
@@ -49,7 +53,9 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
    networks (Senn2013, Dong2013, Woods2010, Stowe2010). The page sets such influences to 0 and reports "any amount"
    with no new choice.
 2. **Two contrasts reaching their threshold at the same point.** `nma_thresh()` stops with
-   `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied"). The page names both treatments.
+   `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied"). With MCID = 0,
+   the page determines the requested rank just beyond each crossing and names that treatment.
+   A simultaneous crossing that leaves the requested rank unchanged is skipped. Persistent ties use treatment-code order.
 3. **Two treatments estimated exactly equal, and a result that cannot separate them.** R stops with
    `missing value where TRUE/FALSE needed` (0/0). The page reports no threshold for that result and says so.
 4. **An exact tie that a result can separate (MCID = 0).** The page reports a zero threshold on each side

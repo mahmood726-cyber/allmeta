@@ -151,21 +151,8 @@
       var hcol = H.map(function (row) { return row[j]; });
       var interval = decision
         ? intMcid(dSub, DH.map(function (row) { return row[j]; }), dab, subInternal, kstar, trtCode, mcid, optMax)
+        : mcid === 0 ? intRanked(x, dSub, [0].concat(hcol), subInternal, kstar[0], trtCode, trtRank, optMax)
         : intStandard(x, kstar[0], trtCode, cs);
-      if (!decision && mcid === 0 && x.some(function (v) { return v === 0; })) {
-        // At an exact tie, order by the one-sided slope, then the usual treatment code.
-        // This avoids choosing an arbitrary epsilon and respects optMax, rank and subset.
-        [-1, 1].forEach(function (direction) {
-          var slopes = [0].concat(hcol);
-          var ordSide = subInternal.slice().sort(function (p, q) {
-            var c = dSub[p - 1] - dSub[q - 1];
-            if (c === 0) c = direction * (slopes[p - 1] - slopes[q - 1]);
-            return c !== 0 ? (optMax ? -c : c) : p - q;
-          });
-          var next = ordSide[trtRank - 1], side = direction < 0 ? "lo" : "hi";
-          if (next !== kstar[0]) { interval[side] = 0; interval[side + "NewKstar"] = [trtCode[next - 1]]; }
-        });
-      }
       thresholds.push(interval);
     }
     return {
@@ -175,7 +162,35 @@
     };
   }
 
-  // standard rule: nearest nonzero sign change; exact ties are handled by one-sided ranking above.
+  // Rank crossings can coincide without changing the selected rank. Examine the
+  // one-sided order at each crossing of the incumbent, and skip unchanged ranks.
+  // Slopes break boundary ties without choosing a finite perturbation that might
+  // jump over another crossing. Tolerance only absorbs arithmetic roundoff.
+  function intRanked(x, d, h, sub, kstar, codes, rank, optMax) {
+    var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
+    [-1, 1].forEach(function (direction) {
+      var candidates = [0].concat(x.filter(function (v) { return isFinite(v) && direction * v > 0; }))
+        .sort(function (a, b) { return direction * (a - b); });
+      for (var i = 0; i < candidates.length; i++) {
+        var shift = candidates[i];
+        var order = sub.slice().sort(function (p, q) {
+          var a = p - 1, b = q - 1, c = (d[a] - d[b]) + shift * (h[a] - h[b]);
+          var scale = Math.abs(d[a]) + Math.abs(d[b]) + Math.abs(shift * h[a]) + Math.abs(shift * h[b]);
+          if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = direction * (h[a] - h[b]);
+          return c !== 0 ? (optMax ? -c : c) : p - q;
+        });
+        var next = order[rank - 1];
+        if (next !== kstar) {
+          var side = direction < 0 ? "lo" : "hi";
+          out[side] = shift; out[side + "NewKstar"] = [codes[next - 1]];
+          break;
+        }
+      }
+    });
+    return out;
+  }
+
+  // Positive change-margin rule: nearest nonzero margin crossing.
   // A 0/0 cell (two treatments exactly tied and a data point with no influence on their contrast) is "no threshold";
   // R stops there with "missing value where TRUE/FALSE needed".
   function intStandard(x, kstar, trtCode, cs) {
@@ -319,7 +334,8 @@
     });
     var est = f.treatments.map(function (t, q) { return { treatment: t, d: q === 0 ? 0 : f.meanDk[q - 1], se: q === 0 ? 0 : Math.sqrt(f.post[q - 1][q - 1]) }; });
     return { fit: f, thresh: th, points: pts, estimates: est, kstar: th.kstar, optMax: opts.optMax !== false, tau2: f.tau2,
-             mcid: opts.mcid || 0, mcidType: opts.mcidType || "decision", trtRank: opts.trtRank || 1 };
+             mcid: opts.mcid || 0, mcidType: opts.mcidType || "decision", trtRank: opts.trtRank || 1,
+             trtSub: opts.trtSub ? opts.trtSub.slice() : null };
   }
 
   /* ---------- parsing ---------- */
@@ -358,7 +374,7 @@
         }
         cols = ["study", "t1", "t2", "te", "se"];
       }
-      if (sep === "," && /,\s/.test(t) && /\d,\d/.test(t)) { rejected.push({ line: li + 1, text: raw, reason: "looks like decimal commas (use a decimal point, or ; between values)" }); continue; }
+      if (f.length !== cols.length && sep === "," && /,\s/.test(t) && /\d,\d/.test(t)) { rejected.push({ line: li + 1, text: raw, reason: "looks like decimal commas (use a decimal point, or ; between values)" }); continue; }
       if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length }); continue; }
       var r = {}, bad = null;
       for (var j = 0; j < cols.length; j++) {
@@ -398,6 +414,7 @@
     L.push("d <- as.vector(post %*% t(X) %*% solve(V) %*% y)   # treatment effects against " + f.treatments[0]);
     var a = "mean.dk = d, lhood = V, post = post, nmatype = \"fixed\", X = X, opt.max = " + (res.optMax ? "TRUE" : "FALSE") + ", trt.code = trt";
     if (res.trtRank > 1) a += ", trt.rank = " + res.trtRank;
+    if (res.trtSub) a += ", trt.sub = c(" + res.trtSub.map(function (t) { return JSON.stringify(t); }).join(", ") + ")";
     if (res.mcid > 0) a += ", mcid = " + res.mcid + ", mcid.type = \"" + res.mcidType + "\"";
     L.push("thresh <- nma_thresh(" + a + ")");
     L.push("thresh$thresholds");
@@ -416,7 +433,7 @@
       L.push([p.study, p.k, p.b, p.y, p.se, p.ciLo, p.ciHi, p.lo, p.loNewKstar ? p.loNewKstar.join(" + ") : "", p.hi, p.hiNewKstar ? p.hiNewKstar.join(" + ") : "", p.invLo, p.invHi, p.sensitive ? "yes" : "no"].map(csvCell).join(","));
     });
     L.push("");
-    L.push("treatment,effect_vs_" + csvCell(res.fit.treatments[0]) + ",se");
+    L.push(["treatment", "effect_vs_" + res.fit.treatments[0], "se"].map(csvCell).join(","));
     res.estimates.forEach(function (e) { L.push([e.treatment, e.d, e.se].map(csvCell).join(",")); });
     return L.join("\n") + "\n";
   }

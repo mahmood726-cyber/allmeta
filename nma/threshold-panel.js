@@ -33,6 +33,8 @@
       "</label>" +
       '<div style="display:flex;gap:0.4rem 1rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap">' +
         '<label class="hint">Best treatment has the <select id="thr-opt"><option value="max">largest effect</option><option value="min">smallest effect</option></select></label>' +
+        '<label class="hint">Control / reference <select id="thr-reference" aria-describedby="thr-reference-hint"><option value="">Select a reference</option></select></label>' +
+        '<span class="hint" id="thr-reference-hint">Required for a positive smallest difference used as part of the decision. Otherwise, leaving this blank uses the first treatment alphabetically for reporting effects.</span>' +
         '<label class="hint">Examine the treatment ranked <input id="thr-rank" type="number" min="1" step="1" value="1" style="width:4.5em"></label>' +
         '<label class="hint">τ² (0 = common effect) <input id="thr-tau2" type="number" min="0" step="any" value="0" style="width:7em"></label>' +
         '<label class="hint">Smallest difference that matters <input id="thr-mcid" type="number" min="0" step="any" value="0" style="width:6em"></label>' +
@@ -107,8 +109,10 @@
       if ($("thr-tau2").value.trim() === "" || isNaN(tau2) || tau2 < 0) { clearOut(""); notice("τ² must be 0 or above."); return; }
       if ($("thr-mcid").value.trim() === "" || isNaN(mcid) || mcid < 0) { clearOut(""); notice("The smallest difference that matters must be 0 or above."); return; }
       if (!(rank >= 1) || rank !== Math.round(rank)) { clearOut(""); notice("The rank must be a whole number from 1."); return; }
+      var reference = $("thr-reference").value;
+      if (mcid > 0 && $("thr-mcidtype").value === "decision" && !reference) { clearOut(""); notice("Select a control / reference treatment for the MCID decision rule."); return; }
       var res;
-      try { res = T.analyse(parsed.rows, { tau2: tau2, optMax: $("thr-opt").value === "max", trtRank: rank, mcid: mcid, mcidType: $("thr-mcidtype").value }); }
+      try { res = T.analyse(parsed.rows, { reference: reference, tau2: tau2, optMax: $("thr-opt").value === "max", trtRank: rank, mcid: mcid, mcidType: $("thr-mcidtype").value }); }
       catch (e) {
         clearOut("");
         var msg = e.userMessage || ("Could not compute: " + e.message);
@@ -149,13 +153,26 @@
     }
 
     function stale() { if (last) clearOut("Inputs changed: press the button to calculate again."); }
+    function references() {
+      var select = $("thr-reference"), previous = select.value, names = [];
+      T.parse($("thr-data").value, { direction: "t1-t2" }).rows.forEach(function (r) {
+        [r.t1, r.t2].forEach(function (t) { if (names.indexOf(t) < 0) names.push(t); });
+      });
+      names.sort();
+      select.innerHTML = '<option value="">Select a reference</option>' + names.map(function (t) {
+        return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+      }).join("");
+      select.value = names.indexOf(previous) >= 0 ? previous : "";
+    }
     $("thr-run").addEventListener("click", run);
-    ["thr-opt", "thr-mcidtype"].forEach(function (id) { $(id).addEventListener("change", stale); });
-    ["thr-data", "thr-rank", "thr-tau2", "thr-mcid"].forEach(function (id) { $(id).addEventListener("input", stale); });
+    ["thr-opt", "thr-mcidtype", "thr-reference"].forEach(function (id) { $(id).addEventListener("change", stale); });
+    ["thr-rank", "thr-tau2", "thr-mcid"].forEach(function (id) { $(id).addEventListener("input", stale); });
+    $("thr-data").addEventListener("input", function () { references(); stale(); });
     if ($("thr-example")) $("thr-example").addEventListener("change", function () {
       var e = examples[this.value];
       $("thr-data").value = exampleText(this.value);
       if (e) $("thr-opt").value = e.optMax ? "max" : "min";
+      $("thr-reference").value = ""; references();
       stale(); notice("");
     });
     $("thr-csv").addEventListener("click", function () {
@@ -166,6 +183,7 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });
     if (exNames.length) { $("thr-data").value = exampleText(exNames[0]); $("thr-opt").value = examples[exNames[0]].optMax ? "max" : "min"; }
+    references();
     window._almNmaThresh = function () { return last; };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
