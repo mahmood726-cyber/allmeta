@@ -326,7 +326,9 @@
     var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
     var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs, blocks: blocks }).forEach(function (v) { if (v != null) nfix++; });
     var nVc = S.q - nfix;
-    if (S.chol) { nVc = S.act.length; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (pairs[i][j] > 0) nVc++; }
+    // Feasibility counts only observed covariance coordinates between active levels.
+    // Correlations involving fixed-zero variances still count for metafor's ICs below.
+    if (S.chol) { nVc = S.act.length; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (sLevel[i] >= 2 && sLevel[j] >= 2 && pairs[i][j] > 0) nVc++; }
     if (n - p < nVc) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + nVc + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
@@ -365,12 +367,6 @@
     });
     var all = S.struct === "CAR" ? list([0.5, 0.9, 0.1], 1).concat(list([0.5, 0.9], 4)) : S.nr ? list([0.5, 0, -0.3, 0.9], 1).concat(list([0.5, 0.9], 4)) : list([0], 1).concat(list([0], 4));
     var out = all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
-    // unstructured G without the Cholesky form (a correlation is fixed): the likelihood can have several maxima
-    // when the correlations differ in sign, so add starts with a different correlation for every pair
-    if (S.struct === "UN" && S.nr > 1) {
-      var seed = 12345, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-      for (var r = 0; r < 16; r++) { var th2 = []; for (i = 0; i < S.nt; i++) th2.push(Math.sqrt(t2 * (r % 2 ? 1 : 4))); for (i = 0; i < S.nr; i++) th2.push(1.8 * rnd() - 0.9); out.push(th2); }
-    }
     return out;
   }
 
@@ -421,7 +417,8 @@
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
-    var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = n - p;
+    // metafor floors residual denominator df at one for t/F inference, including n === p.
+    var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
       outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };

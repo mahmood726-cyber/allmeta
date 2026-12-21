@@ -86,5 +86,24 @@ and `(0.2,0.1,4,separate2)` to `cs-cases/c0.csv`. Default `rma.mv(y, v, random=~
 struct="UN", method="REML")`, reproduced with R 4.6.0 / metafor 5.2.1, gives log-likelihood
 1.34298144978955, pooled-effect SE 0.0358292966746806, and AIC 13.3140371004209.
 The test checks each within 1e-6. The d11 fixture in `crossed-ma-free-params.test.mjs` also
-checks two-sided likelihood agreement and the determinants of its fully observed triples;
-its earlier higher likelihood came from removing constraints, not an R local maximum.
+checks two-sided likelihood agreement and the determinants of its fully observed triples.
+Reproduced with R 4.6.0 / metafor 5.2.1, d11 gives log-likelihood -8.29710330303 in both
+the page and default R. Sparse UN retains the Cholesky form; the earlier value near -7.669
+came from removing constraints, not an R local maximum. It must not be described as an
+optimizer improvement or evidence of parity for the default model.
+
+## Saturated and fixed-zero-variance regressions
+
+`crossed-ma-saturated.test.mjs` uses synthetic review fixtures, checked against R 4.6.0 /
+metafor 5.2.1. With `yi=[0,1,2]`, `vi=[.1,.1,.1]`, three distinct inner and outer levels,
+and separate means, HCS, DIAG and UN use one denominator degree of freedom for t/F inference.
+The nonzero means have p-values 0.1949822290 and 0.0998319659 and 95% intervals
+[-3.0180547383,5.0180547383] and [-2.0180547383,6.0180547383]. Residual heterogeneity
+still has zero degrees of freedom and no p-value.
+
+For UN with `yi=[0,1,2,-.5]`, `vi=[.1,.1,.1,.1]`, `inner=[1,1,2,3]`,
+`outer=[s1,s2,s1,s1]`, REML and a common mean, the row guard counts only the active
+variance and observed covariances between active levels. Correlations involving fixed-zero
+variances do not consume fitted coordinates, but remain in metafor's information-criterion
+parameter count. The fit has log-likelihood -16.81044071133, mean 0.6911436314,
+5 information-criterion parameters and AIC 43.62088142266.
