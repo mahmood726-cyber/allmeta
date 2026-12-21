@@ -11,4 +11,9 @@ CSV column precedence: exact `sd`, `std`, `stdev`, and `standard_deviation` name
 retain that priority regardless of column order, before normalized SD names are tried.
 The additional sample-size aliases `participants`, `subjects`, `randomised`, and
 `randomized` are fallbacks after existing exact and partial matches (including
-`n_analysed` and `n_total`); they do not bypass an ambiguous sample-size refusal.
+`n_analysed`, `n_total`, and numbered names such as `n1`); they do not bypass an
+ambiguous sample-size refusal. With Continuous selected and mean and SD/SE columns
+present, `n_x` and `n_responders` remain sample-size candidates. Multiple matching
+`n` words or numbered `n` words require an explicit sample-size header such as `n`.
+An `sd` header alone does not guarantee an unchanged import: the mean and sample
+size must also be identified unambiguously.

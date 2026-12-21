@@ -970,8 +970,9 @@ function parseCSVAndLoad(text, fileName) {
     for (const alias of aliases) {
       // Aliases of one or two letters (id, n, yi, r, x) match a whole WORD of the header only ("N analysed", "n_control",
       // "record_id"), never letters inside a word: "trial" holds an r and was read as the events column.
+      // Sample sizes also accept numbered words (n1, n2), subject to the same ambiguity check.
       const short = alias.length < 3;
-      const hit = (h, k) => (short ? hwords(headerCells[k]).includes(alias) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
+      const hit = (h, k) => (short ? hwords(headerCells[k]).some(w => w === alias || (alias === 'n' && /^n\d+$/.test(w))) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
       if (short && alias === 'n') { const all = rawHeaders.map((h, k) => (hit(h, k) ? k : -1)).filter(k => k !== -1); if (all.length > 1) { ambiguousCols = all; return -1; } }
       const idx = rawHeaders.findIndex(hit);
       if (idx !== -1) return idx;
@@ -981,9 +982,12 @@ function parseCSVAndLoad(text, fileName) {
 
   const colTrial  = findCol(COL_MAP.trial);
   const colEvents = findCol(COL_MAP.events);
+  // Continuous sample sizes can contain an events alias (n_x, n_responders).
+  // Keep the exclusion for binary imports, including auto-detection from Continuous.
+  const nExclude = getEndpointType() === 'continuous' && colMean !== -1 && colSD !== -1 ? [] : [colEvents];
   // New aliases must not override established matches such as n_analysed or n_total, or bypass ambiguity.
-  let colN       = findCol(COL_MAP.n, [colEvents]);
-  if (colN === -1 && !ambiguousCols) colN = findCol(COL_MAP.nFallback, [colEvents]);
+  let colN       = findCol(COL_MAP.n, nExclude);
+  if (colN === -1 && !ambiguousCols) colN = findCol(COL_MAP.nFallback, nExclude);
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
