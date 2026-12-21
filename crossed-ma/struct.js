@@ -490,7 +490,7 @@
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
       var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
-      var failed = 0;      // profile points where no start gave a valid fit: the limit is then not reliable
+      var failed = 0, endpointMismatch = false;
       var g = function (val) { var pl = profLL(idx, val).fit.ll; if (pl === -Infinity) failed++; return ll - pl - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
         for (var it2 = 0; it2 < 200; it2++) {
@@ -499,7 +499,12 @@
           var fm = g(xm); if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
           if (Math.abs(x1 - x0) <= 1e-10 * Math.max(Math.abs(x0), isRho ? 1 : opt.scale[idx] * (S.kind[idx] === "tau" ? opt.scale[idx] : 1))) break;
         }
-        return 0.5 * (x0 + x1);
+        var limit = 0.5 * (x0 + x1), residual = g(limit);
+        // A narrow bracket can straddle a jump between finite local optima,
+        // rather than a likelihood crossing. Check both sides and the returned
+        // endpoint on the likelihood scale before calling the limit reliable.
+        if (!isFinite(residual) || Math.max(Math.abs(f0), Math.abs(f1), Math.abs(residual)) > 1e-6) endpointMismatch = true;
+        return limit;
       };
       var res = {}, f;
       // lower
@@ -514,8 +519,9 @@
       }
       // Read the shared flag lazily: another parameter (or profileLogLik call)
       // may discover the better fit after this interval has already been returned.
+      res.endpointMismatch = endpointMismatch;
       Object.defineProperty(res, "referenceInvalid", { enumerable: true, get: function () { return invalidMaximum; } });
-      Object.defineProperty(res, "unreliable", { enumerable: true, get: function () { return failed > 0 || invalidMaximum; } });
+      Object.defineProperty(res, "unreliable", { enumerable: true, get: function () { return failed > 0 || endpointMismatch || invalidMaximum; } });
       return res;
     } });
     return out;

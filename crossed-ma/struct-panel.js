@@ -119,7 +119,8 @@
 
   function profileWarning(c) {
     if (!c || !c.unreliable) return "";
-    return c.referenceInvalid ? "a profile likelihood exceeds the fitted maximum: limit not reliable" : "a profile point could not be fitted: limit not reliable";
+    if (c.referenceInvalid) return "a profile likelihood exceeds the fitted maximum: limit not reliable";
+    return c.endpointMismatch ? "a profile endpoint does not reach the likelihood cutoff: limit not reliable" : "a profile point could not be fitted: limit not reliable";
   }
   function render(inp, f, cis, comp) {
     var pct = Math.round(f.level * 100) + "%", stat = f.test === "t" ? "t" : "z", h = "", v0 = function (v) { return v === 0 ? "0" : K.fmt(v, 4); };

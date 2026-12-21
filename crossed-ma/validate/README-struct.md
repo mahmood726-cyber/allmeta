@@ -82,6 +82,18 @@ does not certify a global maximum. The regression and offline browser checks are
 `crossed-ma-profile-consistency.test.mjs` and `crossed-ma-profile-warning.test.mjs` under
 `hub/shared/tests/unit/`.
 
+Finite recovery fits can also switch between local optima: a narrow parameter bracket
+alone does not establish a likelihood crossing. The engine checks the returned interior
+endpoint and both final bracket sides against the likelihood-drop cutoff (absolute
+tolerance 1e-6). A mismatch marks that interval unreliable, with a warning in the panel
+and CSV; it does not repair the endpoint or certify the profile optimum. The regression
+uses the stored synthetic `g43` fixture with every sampling variance multiplied by 0.7
+(`crossed-ma-profile-discontinuity.test.mjs` and `crossed-ma-profile-warning.test.mjs`).
+
+The saved `g11` limits are version-specific metafor 4.8 output, not a reference for all
+metafor versions; newer versions may return different limits. The likelihood checks and
+unreliable-interval warning still apply.
+
 ## Not checked
 
 Unstructured G with more than five levels (more than 15 parameters) is not in the reference; the
