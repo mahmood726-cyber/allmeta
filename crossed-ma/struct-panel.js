@@ -173,12 +173,17 @@
 
   function rName(s) { return /^[A-Za-z.][A-Za-z0-9._]*$/.test(s) ? s : "`" + String(s).replace(/`/g, "") + "`"; }
   function rScriptSpatial(inp, f) {
+    // Internal columns must not replace coordinates supplied by the user.
+    var used = Object.create(null);
+    inp.coordNames.forEach(function (c) { used[c] = true; });
+    function allocate(base) { var name = base, suffix = 2; while (used[name]) name = base + "." + suffix++; used[name] = true; return name; }
+    var yi = allocate("yi"), vi = allocate("vi"), outer = allocate("outer"), obs = allocate("obs");
     var L = ["# Spatial random effects, as run on the allmeta page 'Crossed and multilevel random effects' (crossed-ma),", "# panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame(",
-      "  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",", "  outer = " + K.rStrVec(inp.outer) + ","];
+      "  " + yi + " = " + K.rVec(inp.yi) + ",", "  " + vi + " = " + K.rVec(inp.vi) + ",", "  " + outer + " = " + K.rStrVec(inp.outer) + ","];
     inp.coordNames.forEach(function (c, k) { L.push("  " + rName(c) + " = " + K.rVec(inp.coords.map(function (r) { return r[k]; })) + ","); });
-    L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "", "# outer is " + inp.outerName);
-    if (f.rhoW !== 0) L.push("dat$obs <- seq_len(nrow(dat))", "V <- vcalc(vi, cluster = outer, obs = obs, rho = " + f.rhoW + ", data = dat)"); else L.push("V <- dat$vi");
-    L.push("res <- rma.mv(yi, V, random = ~ " + inp.coordNames.map(rName).join(" + ") + ' | outer, struct = "' + f.struct + '", dist = "' + inp.distance + '",',
+    L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "", "# " + outer + " is " + inp.outerName);
+    if (f.rhoW !== 0) L.push("dat$" + obs + " <- seq_len(nrow(dat))", "V <- vcalc(" + vi + ", cluster = " + outer + ", obs = " + obs + ", rho = " + f.rhoW + ", data = dat)"); else L.push("V <- dat$" + vi);
+    L.push("res <- rma.mv(" + yi + ", V, random = ~ " + inp.coordNames.map(rName).join(" + ") + ' | ' + outer + ', struct = "' + f.struct + '", dist = "' + inp.distance + '",',
       '  data = dat, method = "' + f.method + '", test = "' + f.test + '", level = ' + f.level * 100 + ")", "print(res)", "# confint(res)   # profile-likelihood intervals", "",
       "# Page result: mean " + f.beta[0] + " (SE " + f.se[0] + "); tau2 " + f.tau2[0] + "; range rho " + f.rho[0], "# log-likelihood: " + f.logLik,
       "# The page checks the free-parameter gradient (one-sided range derivatives at SPLIN corners).",

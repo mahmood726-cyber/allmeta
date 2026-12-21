@@ -584,7 +584,7 @@
       return "";
     };
     if (S.struct === "UN") { for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) { out.params.push({ name: "rho (" + P.levels[a] + ", " + P.levels[b] + ")", kind: "rho", estimate: d.rho[pr], note: rhoNote(d.rho[pr], a, b, S.nt + pr), index: S.chol ? -1 : S.nt + pr }); pr++; } }
-    else if (S.spatial) out.params.push({ name: "range rho", kind: "range", estimate: d.rho[0], note: opt.atKink ? "the likelihood has a corner here: the range equals a within-study distance" + (opt.converged ? "; the one-sided range derivatives satisfy the maximum conditions" : "; joint convergence was not established") : "", index: S.nt });
+    else if (S.spatial) out.params.push({ name: "range rho", kind: "range", estimate: d.rho[0], note: !anyTau ? "not identified (all variances are 0)" : opt.atKink ? "the likelihood has a corner here: the range equals a within-study distance" + (opt.converged ? "; the one-sided range derivatives satisfy the maximum conditions" : "; joint convergence was not established") : "", index: S.nt });
     else if (d.rho.length) out.params.push({ name: "rho", kind: "rho", estimate: d.rho[0], note: rhoNote(d.rho[0], null, null, S.nt), index: S.nt });
     if (S.chol) {                       // is the estimated G on the edge of the positive semi-definite matrices?
       var piv = S.act.map(function (lv, r) { return Math.abs(th[r * (r + 1) / 2 + r]) / Math.sqrt(Math.max(d.tau2[lv], 1e-300)); });

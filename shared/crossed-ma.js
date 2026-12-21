@@ -446,7 +446,7 @@
     out.QE = { statistic: QE, df: n - p, p: pchisqUpper(QE, n - p) };
     var typ = (n - p) / trP;
     out.typicalVariance = typ; out.I2total = 100 * sumS / (sumS + typ);
-    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), I2: 100 * eff[idx] / (sumS + typ), onBoundary: s[idx] <= 0, knownCorrelation: !!g.K }; });
+    out.terms = groups.map(function (g, idx) { return { name: g.name, columns: g.cols, levels: g.levels, sigma2: s[idx], sigma: Math.sqrt(s[idx]), effectiveVariance: eff[idx], I2: 100 * eff[idx] / (sumS + typ), onBoundary: s[idx] <= 0, knownCorrelation: !!g.K }; });
     // Wald test of the moderators
     if (p > 1) {
       var m = p - 1, sub = new Float64Array(m * m); for (a = 1; a < p; a++) for (b = 1; b < p; b++) sub[(a - 1) * m + (b - 1)] = Vb[a * p + b];
@@ -482,7 +482,17 @@
   /* Log-likelihood and gradient at given variance components (used by the tests). */
   function logLikAt(input, sigma2) {
     var terms = expandTerms(input.terms), n = input.yi.length;
-    var groups = terms.map(function (t) { var map = Object.create(null), index = new Int32Array(n), c = 0; for (var r = 0; r < n; r++) { var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000"); if (map[key] == null) map[key] = c++; index[r] = map[key]; } var grp = { index: index, levels: c }; if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], Object.keys(map), t.cols.length); return grp; });
+    var groups = terms.map(function (t) {
+      var map = Object.create(null), index = new Int32Array(n), labels = [];
+      for (var r = 0; r < n; r++) {
+        var key = t.cols.map(function (cl) { return String(input.columns[cl][r]); }).join("\u0000");
+        if (map[key] == null) { map[key] = labels.length; labels.push(key); }
+        index[r] = map[key];
+      }
+      var grp = { index: index, levels: labels.length };
+      if (input.R && input.R[t.name] != null) grp.K = knownMatrix(t.name, input.R[t.name], labels, t.cols.length);
+      return grp;
+    });
     var modNames = input.mods ? Object.keys(input.mods) : [], X = input.yi.map(function (_, i) { return [1].concat(modNames.map(function (m) { return input.mods[m][i]; })); });
     var e = makeModel(input.yi, input.vi, X, groups, input.method || "REML").evaluate(sigma2, true);
     return { logLik: e.ll, gradient: e.grad };

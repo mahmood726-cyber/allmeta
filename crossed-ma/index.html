@@ -297,7 +297,7 @@
       f.beta.forEach(function (b, i) { rows.push(["coefficient", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], "", ""]); });
       if (f.prediction) rows.push(["prediction interval", "new setting", "", "", "", "", f.prediction.lower, f.prediction.upper, "", ""]);
       f.terms.forEach(function (t) { rows.push(["variance component", t.name, t.sigma2, "", "", "", t.lower == null ? "" : t.lower, t.upper == null ? "" : t.upper, t.levels, t.I2]); });
-      rows.push(["variance component", "all groupings", f.sigma2.reduce(function (a, b) { return a + b; }, 0), "", "", "", "", "", "", f.I2total]);
+      rows.push(["variance component", "all groupings", f.terms.reduce(function (a, t) { return a + t.effectiveVariance; }, 0), "", "", "", "", "", "", f.I2total]);
       rows.push(["test", "residual heterogeneity Q (df " + f.QE.df + ")", "", "", f.QE.statistic, f.QE.p, "", "", "", ""]);
       if (f.QM) rows.push(["test", "moderators (df " + f.QM.df + (f.QM.df2 ? ", " + f.QM.df2 : "") + ")", "", "", f.QM.statistic, f.QM.p, "", "", "", ""]);
       [["logLik", f.logLik], ["AIC", f.AIC], ["BIC", f.BIC], ["AICc", f.AICc], ["typical sampling variance", f.typicalVariance]].forEach(function (r) { rows.push(["fit", r[0], r[1], "", "", "", "", "", "", ""]); });
@@ -337,7 +337,13 @@
         "# agreement to about 1e-6, and to about 1e-4 for the profile intervals (uniroot tolerance).", "",
         "# Share of variance by grouping (multilevel I2):",
         "W <- diag(1 / dat$vi); X <- model.matrix(res)", "P <- W - W %*% X %*% solve(t(X) %*% W %*% X) %*% t(X) %*% W",
-        "100 * res$sigma2 / (sum(res$sigma2) + (res$k - res$p) / sum(diag(P)))");
+        "# Average the known-matrix diagonal over observed rows, including repeated groups.",
+        "effective_variance <- res$sigma2 * c(" + f.terms.map(function (t) {
+          if (!t.knownCorrelation) return "1";
+          var name = matrixNames[t.name];
+          return "mean(diag(" + name + ")[match(as.character(dat$" + rName(t.columns[0]) + "), rownames(" + name + "))])";
+        }).join(", ") + ")",
+        "100 * effective_variance / (sum(effective_variance) + (res$k - res$p) / sum(diag(P)))");
       return L.join("\n") + "\n";
     }
 

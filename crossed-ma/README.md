@@ -72,6 +72,9 @@ levels: `metafor::rma.mv(yi, vi, random = list(~ 1 | species, ~ 1 | species2), R
 (phylogeny, kinship, any matrix the user supplies). The variance of that term is sigma2 times
 the supplied matrix, without normalization. R exports preserve this scale and allocate distinct
 matrix object names even when grouping names become identical after sanitization.
+Variance shares in the page and R export weight each component by the supplied matrix's
+diagonal averaged over observed rows. The CSV's "all groupings" estimate sums these effective
+variances; individual component estimates remain on the sigma2 scale.
 The matrix is typed or pasted under the model fields: first line the column name,
 then a header with the level names, then one line per level; the page checks that it is square,
 symmetric, has every level of the data, a positive diagonal, and is positive definite on the levels
@@ -93,6 +96,9 @@ their true effects are correlated by tau2 * f(d / rho): exponential, Gaussian, l
 rational-quadratic or spherical. Parameters are tau2 and the range rho > 0. Rows of different
 studies are independent; rows of one study at the same location are fully correlated. The mean is
 common (no moderators). Engine: `struct.js`.
+Spatial R exports allocate internal column names around the supplied coordinate names.
+When tau2 is zero, the range is not identified; its displayed estimate and profile interval
+are unavailable.
 
 `SPLIN` and `SPSPH` are zero beyond the range. `SPLIN` can have a likelihood corner when the range
 equals a within-study distance; `SPSPH` has a continuous first derivative there. The page tries
