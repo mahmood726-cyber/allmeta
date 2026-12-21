@@ -147,7 +147,25 @@
       var cs = rowsK.map(function (r) { return dab[r]; });
       undefinedCells += x.filter(function (v) { return isNaN(v); }).length;
       var hcol = H.map(function (row) { return row[j]; });
-      thresholds.push(decision ? intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax) : intStandard(x, kstar[0], trtCode, cs));
+      var interval = decision
+        ? (kstar.length ? intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax)
+                       : intEmptyDecision(dSub, DH.slice(0, K - 1).map(function (row) { return row[j]; }), subInternal, trtCode, mcid, optMax))
+        : intStandard(x, kstar[0], trtCode, cs);
+      if (!decision && mcid === 0 && x.some(function (v) { return v === 0; })) {
+        // At an exact tie, order by the one-sided slope, then the usual treatment code.
+        // This avoids choosing an arbitrary epsilon and respects optMax, rank and subset.
+        [-1, 1].forEach(function (direction) {
+          var slopes = [0].concat(hcol);
+          var ordSide = subInternal.slice().sort(function (p, q) {
+            var c = dSub[p - 1] - dSub[q - 1];
+            if (c === 0) c = direction * (slopes[p - 1] - slopes[q - 1]);
+            return c !== 0 ? (optMax ? -c : c) : p - q;
+          });
+          var next = ordSide[trtRank - 1], side = direction < 0 ? "lo" : "hi";
+          if (next !== kstar[0]) { interval[side] = 0; interval[side + "NewKstar"] = [trtCode[next - 1]]; }
+        });
+      }
+      thresholds.push(interval);
     }
     return {
       thresholds: thresholds, U: U, Ukstar: rowsK.map(function (r) { return U[r]; }), H: H,
@@ -156,7 +174,7 @@
     };
   }
 
-  // standard rule: nearest sign change of a contrast with the examined treatment, on each side.
+  // standard rule: nearest nonzero sign change; exact ties are handled by one-sided ranking above.
   // A 0/0 cell (two treatments exactly tied and a data point with no influence on their contrast) is "no threshold";
   // R stops there with "missing value where TRUE/FALSE needed".
   function intStandard(x, kstar, trtCode, cs) {
@@ -165,6 +183,23 @@
     for (i = 0; i < x.length; i++) { if (x[i] === hi) iHi.push(i); if (x[i] === lo) iLo.push(i); }
     var other = function (idx) { return idx.map(function (q) { return trtCode[(cs[q].a === kstar ? cs[q].b : cs[q].a) - 1]; }); };
     return { lo: lo, loNewKstar: isFinite(lo) ? other(iLo) : null, hi: hi, hiNewKstar: isFinite(hi) ? other(iHi) : null };
+  }
+
+  // With no acceptable treatment, the first change is an eligible treatment reaching
+  // the MCID against the reference. There is no current recommendation to compare with.
+  function intEmptyDecision(dSub, hcol, subInternal, trtCode, mcid, optMax) {
+    var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
+    subInternal.forEach(function (t) {
+      var slope = t === 1 ? 0 : hcol[t - 2];
+      if (slope === 0) return;
+      var shift = ((optMax ? mcid : -mcid) - dSub[t - 1]) / slope;
+      if (!isFinite(shift)) return;
+      var side = shift < 0 ? "lo" : "hi", key = side + "NewKstar";
+      if (side === "lo" ? shift > out.lo : shift < out.hi) {
+        out[side] = shift; out[key] = [trtCode[t - 1]];
+      } else if (shift === out[side]) out[key].push(trtCode[t - 1]);
+    });
+    return out;
   }
 
   // mcid decision rule: step outwards along the solutions until the set of acceptable treatments changes
@@ -297,8 +332,8 @@
                   studyid: "study", id: "study", arm1: "t1", arm2: "t2", est: "te", estimate: "te", meandiff: "te", standarderror: "se" };
   function alias(name) { var k = String(name).toLowerCase().replace(/[^a-z0-9]/g, ""); return Object.prototype.hasOwnProperty.call(ALIASES, k) ? ALIASES[k] : undefined; }
   function parse(text, opts) {
-    // opts.direction: "t2-t1" (default, this page's box above: treatment 2 minus treatment 1) or "t1-t2" (the HTA page: treatment 1 minus
-    // treatment 2, the convention of this file)
+    // opts.direction: "t2-t1" for treatment 2 minus treatment 1, or "t1-t2" for
+    // treatment 1 minus treatment 2 (both threshold panels and this file's convention).
     // The direction is required: a missing or unknown value would silently flip every effect (and the recommended treatment).
     if (!opts || (opts.direction !== "t1-t2" && opts.direction !== "t2-t1")) throw new Error('parse(): opts.direction must be "t1-t2" or "t2-t1"');
     var t1MinusT2 = opts.direction === "t1-t2";

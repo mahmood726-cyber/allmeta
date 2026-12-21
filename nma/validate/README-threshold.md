@@ -10,6 +10,9 @@ Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThres
 `nmathresh::nma_thresh()` (nmathresh 0.1.6, GPL-3): fixed and random-effects form, `opt.max`, `trt.rank`, `trt.sub`,
 `mcid` with `mcid.type = "decision"` and `"change"`.
 
+The threshold panel reads effects as treatment 1 minus treatment 2, with or without the offered
+`studlab,treat1,treat2,TE,seTE` header. This is the convention printed beside its input box.
+
 The network estimates come from generalised least squares on the study contrasts, with the covariance between the
 comparisons of a multi-arm study (variance of the shared arm, recovered from the standard errors of its comparisons).
 With τ² above 0, τ² is added to every variance and τ²/2 to the covariances inside a multi-arm study; τ² is treated as known.
@@ -19,7 +22,10 @@ With τ² above 0, τ² is added to every variance and τ²/2 to the covariances
 `threshold-reference.R` (R 4.5.1; nmathresh 0.1.6 from its source, netmeta), `threshold-reference-build.mjs`,
 `threshold-reference.json`.
 
-| Part | Calls | Largest relative difference |
+The following table records the original comparison, before the PR #1144 blocker repairs. Empty MCID decision
+sets are now checked against the decision boundary, rather than against the saved R infinities (see below).
+
+| Part | Calls | Largest relative difference in the original comparison |
 |---|---|---|
 | The package's own example (thrombolytics, study level, 15 data points), 22 settings | 22 | 2e-14, same treatments named |
 | Random-effects form (δ and μ design matrices) and infinite variances, synthetic inputs (seed 20261216) | 278 | 2e-13, same treatments named |
@@ -29,7 +35,9 @@ With τ² above 0, τ² is added to every variance and τ²/2 to the covariances
 A further test moves each two-arm study's result to just inside and just beyond its threshold and refits the network: the
 recommendation stands inside and changes to the named treatment beyond (over 100 thresholds).
 
-Unit test `hub/shared/tests/unit/nma-threshold-r.test.mjs` (11 tests), browser test `hub/shared/tests/nma-threshold.spec.mjs` (9 tests).
+Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regressions:
+`hub/shared/tests/unit/nma-threshold-review-1144.test.mjs`; browser checks:
+`hub/shared/tests/nma-threshold.spec.mjs`.
 
 ## Where the page and R differ
 
@@ -42,6 +50,16 @@ Unit test `hub/shared/tests/unit/nma-threshold-r.test.mjs` (11 tests), browser t
    `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied"). The page names both treatments.
 3. **Two treatments estimated exactly equal, and a result that cannot separate them.** R stops with
    `missing value where TRUE/FALSE needed` (0/0). The page reports no threshold for that result and says so.
+4. **An exact tie that a result can separate (MCID = 0).** The page reports a zero threshold on each side
+   where an arbitrarily small shift changes the selected treatment. The opposite side can remain unlimited.
+   Treatment direction, requested rank and subset determine which side changes.
+5. **No treatment currently meets the MCID decision rule.** Saved R output reports unlimited thresholds.
+   The page instead finds the first eligible treatment to reach the MCID against the reference. The tests
+   check the recommendation just inside and beyond finite boundaries. For two equally weighted B-versus-A
+   inputs of 0.1, MCID 0.2 and largest effect, the upper shift is 0.2 and the entering treatment is B.
+
+These boundary repairs are checked with analytic inputs and the checked-in reference data; they are not a
+claim of fresh nmathresh validation. The generated R code still calls the package and can differ in these cases.
 
 ## Not covered
 
