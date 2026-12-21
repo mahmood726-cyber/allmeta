@@ -27,7 +27,8 @@ example data (rows of the package data) into `pool-medians.js`. The run takes ab
     node pool-medians-reference-build.mjs out.txt
 
 Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
-`hub/shared/tests/unit/b8-pool-medians-range.test.mjs` (2 tests), and
+`hub/shared/tests/unit/b8-pool-medians-range.test.mjs` (2 tests),
+`hub/shared/tests/unit/b8-pool-medians-review1141.test.mjs` (12 regression tests), and
 `hub/shared/tests/quantile-ma-pool-medians.spec.mjs` (6 browser tests).
 
 ## Result
@@ -42,14 +43,15 @@ Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
 ## Where the page differs from the package, on purpose
 
 1. **"Exact" interval of the median of medians** (`pool.med(yi, norm.approx = FALSE)`). The sign-test interval with
-   coverage 1 − 2 P(Bin(k, ½) ≤ T) runs from the (T+1)-th smallest to the (T+1)-th largest study value. The package
-   takes `yi.sorted[n - ind]` as the upper limit, which is the (T+2)-th largest, so the interval is one study value
-   too short at the top and does not have the coverage the function reports as `cov.level`. With 9 studies and 95%
-   asked: reported 96.1%, actual 89.1% (a simulation of 20,000 samples of 9 gave 89.4%). In 45 of the 65 calls with a
-   solution the actual coverage is below the coverage asked for; the largest gap is 15.6 points (5 studies: 93.75%
-   reported, 78.1% actual). The weighted branch of the same function uses the symmetric position, so this is a slip,
-   not a choice. The page shows the sign-test interval, and next to it the upper limit metamedian returns and what
-   that interval covers.
+   continuous-distribution benchmark coverage 1 − 2 P(Bin(k, ½) ≤ T) runs from the (T+1)-th smallest to the
+   (T+1)-th largest study value. The package takes `yi.sorted[n - ind]` as the upper limit, which is the
+   (T+2)-th largest, one order-statistic position lower. Under independent sampling from a common continuous distribution,
+   its coverage differs from the function's `cov.level`. With 9 studies and 95% asked: reported 96.1%, benchmark
+   89.1%. In 45 of the 65 reference calls with a solution the binomial benchmark is below the coverage asked for;
+   the largest gap is 15.6 percentage points (5 studies: 93.75% reported, 78.1% benchmark). These are benchmarks,
+   not actual coverage for tied or discrete populations. For six values all equal to 3.5, both displayed intervals
+   are [3.5, 3.5]; for a population concentrated at 3.5 both procedures cover 100%, despite their continuous
+   benchmarks of 96.88% and 87.50%. The page and CSV qualify both percentages with this assumption.
 2. **"Exact" interval of the weighted median.** R takes weighted quantiles at the positions of the unweighted sign
    test and reports the unweighted coverage. There is no exact interval for a weighted median; the page shows R's
    numbers and says that the coverage is not known.
@@ -58,6 +60,8 @@ Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
    page refuses with the row and the reason.
 4. **One study in the confidence-distribution method.** R returns NaN with the warning "NaNs produced"; the page
    says that the jackknife needs at least two studies.
+5. **Invalid confidence-distribution summaries.** The page refuses reversed confidence limits, quartiles that
+   violate `q1 <= median <= q3`, and tail probabilities outside (0, 1) or summing to 1 or more, before computing variance.
 
 The committed reference cases agree with R within the tolerances above. Extreme finite inputs can overflow the
 browser's confidence-distribution calculation; these are refused instead of returning non-finite results.

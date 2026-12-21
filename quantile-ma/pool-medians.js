@@ -13,7 +13,8 @@
  *   - "exact" interval of the unweighted median of medians. The sign-test interval with coverage
  *     1 - 2 P(Bin(k, 1/2) <= T) runs from the (T+1)-th smallest to the (T+1)-th largest study value. pool.med() takes
  *     the (T+2)-th largest as the upper limit, so its interval is too short and does not have the coverage it reports
- *     (k = 9, 95%: reported 96.1%, actual 89.1%). exactInterval() gives the sign-test interval; poolMed() reproduces R.
+ *     under independent sampling from a common continuous distribution (k = 9, 95%: reported 96.1%, benchmark 89.1%).
+ *     Ties/discrete populations can have different coverage. exactInterval() gives the sign-test interval; poolMed() reproduces R.
  *   - a study without the numbers a method needs is refused with its row, where R drops it silently (weighted median)
  *     or stops with a general message.
  *
@@ -91,7 +92,7 @@
     return { est: q[1], lb: q[0], ub: q[2], covLevel: cov };
   };
   /* Sign-test interval for the median of the study values: from the (T+1)-th smallest to the (T+1)-th largest, T the
-   * largest count with 1 - 2 P(Bin(k, 1/2) <= T) >= coverage. Also what R's exact interval really covers. */
+   * largest count with 1 - 2 P(Bin(k, 1/2) <= T) >= coverage. Coverage values are continuous-distribution benchmarks. */
   api.exactInterval = function (yi, coverage) {
     var k = yi.length, cv = coverages(k), t = -1, j;
     for (j = 0; j < cv.length; j++) if (cv[j] >= coverage) t = j;
@@ -110,8 +111,14 @@
     if (has(r.med) && has(r.q1) && has(r.q3)) return "C5";
     return null;
   };
-  api.cdStudy = function (r) {
+  api.cdStudy = function (r, where) {
     var sc = api.cdScenario(r), y, v, zl, zu;
+    where = where || "Study";
+    if (sc === "C1") {
+      if (!(finite(r.medCiLb) && finite(r.medCiUb) && r.medCiLb < r.medCiUb)) refuse(where + ": the lower confidence limit must be below the upper limit.");
+      if (!(r.alpha1 > 0 && r.alpha1 < 1 && r.alpha2 > 0 && r.alpha2 < 1 && r.alpha1 + r.alpha2 < 1)) refuse(where + ": alpha.1 and alpha.2 must each be between 0 and 1, and their sum must be below 1.");
+    }
+    if (sc === "C5" && !(finite(r.q1) && finite(r.med) && finite(r.q3) && r.q1 <= r.med && r.med <= r.q3)) refuse(where + ": quartiles must satisfy q1 <= median <= q3.");
     if (sc === "C1") { zl = qnorm(r.alpha1); zu = qnorm(1 - r.alpha2); v = Math.pow(r.medCiUb - r.medCiLb, 2) / Math.pow(zu - zl, 2); y = (r.medCiLb + r.medCiUb) / 2 - (zl + zu) * Math.sqrt(v) / 2; }
     else if (sc === "C3") { y = r.med; v = r.medVar; }
     else if (sc === "C4") { y = r.mean; v = has(r.n) ? r.sd * r.sd / r.n : NaN; }
@@ -133,7 +140,7 @@
     if (method !== "RE" && method !== "FE") refuse("The model must be RE or FE.");
     if (!(level > 0 && level < 1)) refuse("The level must be between 0 and 1.");
     var k = rows.length, yi = [], vi = [], sc = [], i;
-    for (i = 0; i < k; i++) { var st = api.cdStudy(rows[i]); if (!st) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + " has none of the forms this method takes: a confidence interval of the median with alpha.1 and alpha.2; a median with its variance; a mean and SD with n; or a median with both quartiles and n.");
+    for (i = 0; i < k; i++) { var st = api.cdStudy(rows[i], "Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "")); if (!st) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + " has none of the forms this method takes: a confidence interval of the median with alpha.1 and alpha.2; a median with its variance; a mean and SD with n; or a median with both quartiles and n.");
       if (!finite(st.vi) || !(st.vi > 0)) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + ": the variance of its estimate cannot be computed (" + (st.scenario === "C4" || st.scenario === "C5" ? "the sample size is missing or too small, or the quartiles are equal" : "it is not positive") + ").");
       yi.push(st.yi); vi.push(st.vi); sc.push(st.scenario); }
     if (k < 2) refuse("The jackknife variance needs at least two studies (R returns NaN for one).");
@@ -202,7 +209,7 @@
       else if (method === "mm") { var e = api.exactInterval(sv.yi, level);
         if (!e.possible) refuse("Not enough studies for an exact interval with coverage of at least " + level + ": with " + rows.length + (rows.length === 1 ? " study" : " studies") + " the highest possible coverage is " + Number(e.maxCoverage.toPrecision(6)) + ".");
         r.est = api.quantile7(sv.yi, 0.5); r.lb = e.lb; r.ub = e.ub; r.coverage = e.coverage; r.exact = e; r.R = api.poolMed(sv.yi, null, false, level);
-        r.notes.push("Exact interval: from the " + ordinal(e.lowerIndex) + " smallest to the " + ordinal(e.lowerIndex) + " largest study value (sign test), coverage " + (e.coverage * 100).toFixed(2) + "%. metamedian's pool.med(norm.approx = FALSE) takes the " + ordinal(e.lowerIndex + 1) + " largest value as the upper limit (" + sigN(r.R.ub) + "); that interval covers " + (e.rCoverage * 100).toFixed(2) + "%, not the " + (e.coverage * 100).toFixed(2) + "% it reports."); }
+        r.notes.push("Exact interval: from the " + ordinal(e.lowerIndex) + " smallest to the " + ordinal(e.lowerIndex) + " largest study value (sign test), continuous-distribution benchmark coverage " + (e.coverage * 100).toFixed(2) + "%. metamedian's pool.med(norm.approx = FALSE) takes the " + ordinal(e.lowerIndex + 1) + " largest value as the upper limit (" + sigN(r.R.ub) + "); its benchmark coverage is " + (e.rCoverage * 100).toFixed(2) + "%, not the " + (e.coverage * 100).toFixed(2) + "% it reports. " + EXACT_COVERAGE_NOTE); }
       else { var pw = api.poolMed(sv.yi, sv.wi, false, level); r.est = pw.est; r.lb = pw.lb; r.ub = pw.ub; r.coverage = null; r.R = pw;
         r.notes.push("There is no exact interval for a weighted median. Shown is what metamedian returns: weighted quantiles at the positions of the unweighted sign test. The coverage it reports (" + (pw.covLevel * 100).toFixed(2) + "%) is that of the unweighted test and does not apply to this interval."); }
     } else if (method === "cd") {
@@ -219,6 +226,7 @@
     return r;
   };
   function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  var EXACT_COVERAGE_NOTE = "Continuous-distribution benchmarks assume independent study values from a common continuous distribution. With ties or a discrete population, actual coverage can differ; both intervals cover 100% for a population concentrated at a single value.";
   function sigN(x, n) { if (x === null || x === undefined || x !== x) return "not available"; var a = Math.abs(x); if (a !== 0 && (a < 1e-4 || a >= 1e7)) return x.toExponential((n || 5) - 1); return String(Number(x.toPrecision(n || 5))); }
   api._ordinal = ordinal;
 
@@ -229,7 +237,7 @@
   api.COLUMNS = Object.keys(COLS);
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   api.parse = function (text) {
-    var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; });
+    var lines = String(text).split(/\r?\n/).filter(function (l) { var trimmed = l.trim(); return trimmed && trimmed[0] !== "#"; });
     if (lines.length < 2) refuse("Enter a heading line that names the columns, then one line per study.");
     var sep = lines[0].indexOf("\t") >= 0 ? "\t" : lines[0].indexOf(";") >= 0 ? ";" : ",", head = lines[0].split(sep).map(function (h) { return h.trim().toLowerCase(); }), keys = [], seen = {};
     head.forEach(function (h, j) {
@@ -265,7 +273,7 @@
     cols.forEach(function (c, j) { L.push("  " + RNAME[c] + " = c(" + rows.map(function (x) { return x[c] === null || x[c] === undefined ? "NA" : String(x[c]); }).join(", ") + ")" + (j < cols.length - 1 ? "," : "")); });
     L.push(")");
     if (r.method === "mm" || r.method === "wm") { L.push('metamedian(dat, median_method = "' + r.method + '", norm.approx = ' + (r.interval === "exact" ? "FALSE" : "TRUE") + ", coverage.prob = " + r.level + ")");
-      if (r.interval === "exact" && r.method === "mm") { L.push("# sign-test interval (the upper limit of pool.med's exact interval is one study value too low):"); L.push("yi <- sort(metamedian(dat, median_method = \"mm\", pool_studies = FALSE)$yi); k <- length(yi)");
+      if (r.interval === "exact" && r.method === "mm") { L.push("# sign-test interval (pool.med's upper order-statistic index is one position lower):"); L.push("# " + EXACT_COVERAGE_NOTE); L.push("yi <- sort(metamedian(dat, median_method = \"mm\", pool_studies = FALSE)$yi); k <- length(yi)");
         L.push("Tn <- max(which(1 - 2 * pbinom(0:floor(k / 2), k, 0.5) >= " + r.level + ")) - 1"); L.push("c(lower = yi[Tn + 1], upper = yi[k - Tn], coverage = 1 - 2 * pbinom(Tn, k, 0.5))"); } }
     else if (r.method === "cd") L.push('metamedian(dat, median_method = "cd", cd_method = "' + r.cdModel + '", coverage.prob = ' + r.level + ")");
     else L.push('metamedian_survival(dat, estimand = "' + r.estimand + '", method = "' + r.tau + '"' + (r.level !== 0.95 ? ", level = " + r.level * 100 : "") + ")   # pooled by metafor::rma.uni");
@@ -276,8 +284,8 @@
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));
-    row("pooled estimate", r.est); row("interval, lower limit", r.lb); row("interval, upper limit", r.ub); row("level asked for", r.level); row("coverage of the interval", r.coverage);
-    if (r.exact) { row("upper limit metamedian returns", r.R.ub); row("coverage of the interval metamedian returns", r.exact.rCoverage); }
+    row("pooled estimate", r.est); row("interval, lower limit", r.lb); row("interval, upper limit", r.ub); row("level asked for", r.level); row("coverage of the interval", r.coverage, r.exact ? EXACT_COVERAGE_NOTE : "");
+    if (r.exact) { row("upper limit metamedian returns", r.R.ub); row("coverage of the interval metamedian returns", r.exact.rCoverage, EXACT_COVERAGE_NOTE); }
     if (r.method === "cd") { row("jackknife variance", r.variance); row("tau squared", r.tausq); }
     if (r.method === "wald") { row("standard error", r.se); row("tau squared", r.tau2); row("Q", r.Q); row("I squared (%)", r.I2); if (r.log) { row("pooled ratio of medians", Math.exp(r.est)); row("ratio, lower limit", Math.exp(r.lb)); row("ratio, upper limit", Math.exp(r.ub)); } }
     return L.join("\n") + "\n";
@@ -341,7 +349,15 @@
       svg.append(sv("text", { x: M.l - 8, y: py + 3.5, "text-anchor": "end", "font-size": "10", "font-weight": "bold", fill: "currentColor" }, "Pooled"));
       var ax = H - M.b + 4; svg.append(sv("line", { x1: M.l, x2: W - M.r, y1: ax, y2: ax, stroke: "currentColor" }));
       var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / 5))), e = span / 5 / step; step *= e >= 5 ? 5 : e >= 2 ? 2 : 1;
-      for (var t = Math.ceil(lo / step) * step; t <= hi + step * 1e-9; t += step) { var tv = Number(t.toPrecision(12)); svg.append(sv("line", { x1: sx(tv), x2: sx(tv), y1: ax, y2: ax + 5, stroke: "currentColor" })); svg.append(sv("text", { x: sx(tv), y: ax + 17, "text-anchor": "middle", "font-size": "10", fill: "currentColor" }, String(tv))); }
+      // Index ticks rather than repeatedly adding a step that may be smaller than one ULP.
+      var start = Math.ceil(lo / step) * step, previousX = -Infinity;
+      for (var tick = 0; tick < 32 && finite(step) && step > 0; tick++) {
+        var t = start + tick * step; if (t > hi) break;
+        var x = sx(t); if (!finite(x) || t < lo || !(x > previousX)) continue;
+        var tv = Number(t.toPrecision(12)); if (Math.abs(tv - t) > step * 0.01) tv = t;
+        svg.append(sv("line", { x1: x, x2: x, y1: ax, y2: ax + 5, stroke: "currentColor" }));
+        svg.append(sv("text", { x: x, y: ax + 17, "text-anchor": "middle", "font-size": "10", fill: "currentColor" }, String(tv))); previousX = x;
+      }
       svg.append(sv("text", { x: (M.l + W - M.r) / 2, y: ax + 34, "text-anchor": "middle", "font-size": "11", fill: "currentColor" }, r.method === "wald" && r.log ? "log ratio of medians" : r.twoGroups || r.estimand === "difference_median" ? "Difference of medians" : "Median"));
       $("pm-figcap").textContent = "Study values" + (r.vi ? " with " + Math.round(r.level * 100) + "% intervals from their standard errors" : ", sorted" + (r.wi ? "; larger dots are larger studies" : "")) + ". Dashed line and diamond: the pooled estimate (" + sigN(r.est) + "); shaded band: its interval (" + sigN(r.lb) + " to " + sigN(r.ub) + ").";
     }
@@ -360,8 +376,8 @@
       $("pm-cap").textContent = names[r.method] + ", " + r.k + (r.k === 1 ? " study" : " studies") + (r.twoGroups ? " (difference between two groups)" : "");
       row(body, "est", "Pooled " + (r.log ? "log ratio of medians" : r.twoGroups || r.estimand === "difference_median" ? "difference of medians" : "median"), r.est, sigN(r.est, 6));
       row(body, "lb", "Interval, lower limit", r.lb, sigN(r.lb, 6)); row(body, "ub", "Interval, upper limit", r.ub, sigN(r.ub, 6));
-      row(body, "coverage", "Coverage of the interval", r.coverage, r.coverage === null ? "not known (see the note)" : (r.coverage * 100).toFixed(2) + "%" + (r.interval === "normal" || r.method === "cd" || r.method === "wald" ? " (nominal)" : ""));
-      if (r.exact) { row(body, "r.ub", "Upper limit metamedian returns", r.R.ub, sigN(r.R.ub, 6)); row(body, "r.coverage", "Coverage of the interval metamedian returns", r.exact.rCoverage, (r.exact.rCoverage * 100).toFixed(2) + "%"); }
+      row(body, "coverage", "Coverage of the interval", r.coverage, r.coverage === null ? "not known (see the note)" : (r.coverage * 100).toFixed(2) + "%" + (r.exact ? " (continuous-distribution benchmark)" : r.interval === "normal" || r.method === "cd" || r.method === "wald" ? " (nominal)" : ""));
+      if (r.exact) { row(body, "r.ub", "Upper limit metamedian returns", r.R.ub, sigN(r.R.ub, 6)); row(body, "r.coverage", "Coverage of the interval metamedian returns", r.exact.rCoverage, (r.exact.rCoverage * 100).toFixed(2) + "% (continuous-distribution benchmark)"); }
       if (r.method === "cd") { row(body, "se", "Jackknife standard error", r.se, sigN(r.se, 5)); if (r.tausq !== null) row(body, "tausq", "Between-study variance (τ²)", r.tausq, sigN(r.tausq, 5)); }
       if (r.method === "wald") { row(body, "se", "Standard error", r.se, sigN(r.se, 5)); row(body, "tau2", "Between-study variance (τ²)", r.tau2, sigN(r.tau2, 5)); row(body, "I2", "I²", r.I2, r.I2.toFixed(1) + "%");
         if (r.log) { row(body, "ratio", "Pooled ratio of medians", Math.exp(r.est), sigN(Math.exp(r.est), 5)); row(body, "ratio.lb", "Ratio, lower limit", Math.exp(r.lb), sigN(Math.exp(r.lb), 5)); row(body, "ratio.ub", "Ratio, upper limit", Math.exp(r.ub), sigN(Math.exp(r.ub), 5)); } }
