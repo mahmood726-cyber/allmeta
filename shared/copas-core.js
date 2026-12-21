@@ -2316,9 +2316,9 @@
       // Second start: the stage-4 maximum with beta = 0 (the nested model). metasens makes a single
       // start from the random-effects estimate, and L-BFGS-B with numerical gradients can stop at a
       // local point there that depends on 1e-12 rounding of the input (it did on the 8-study HTA unit
-      // data: some tries gave an adjusted estimate, metasens gives none). Keeping the better of the
+      // data: the single start can give an adjusted estimate, including in metasens). Keeping the better of the
       // two fits is never worse than metasens' likelihood. Where metasens stops short the residual
-      // selection-bias p-value is therefore smaller than metasens reports; the estimates are unchanged.
+      // selection-bias p-value can be smaller; the selected adjusted estimate can change or be withheld.
       // Start 2 sits at junk1 (stage 4's fit at this point), which stays inside the bounds.
       var f3b = null;
       {
