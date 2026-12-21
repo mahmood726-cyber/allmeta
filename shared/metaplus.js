@@ -1,6 +1,6 @@
 /* shared/metaplus.js — robust random-effects meta-analysis and meta-regression: normal, t-distribution and
  * two-component normal-mixture random effects, fitted by maximum likelihood with profile-likelihood
- * confidence intervals and likelihood-ratio p-values for the mean (and each moderator coefficient), the
+ * confidence intervals and likelihood-ratio p-values for the location (and each moderator coefficient), the
  * posterior outlier probability of each study (mixture), and the parametric-bootstrap outlier test.
  * Same models as CRAN metaplus (Beath 2014, Res Synth Methods 5:12-24; Lee & Thompson 2008, Stat Med
  * 27:2705-2721 for the t model).
@@ -11,13 +11,14 @@
  *   mixture  u ~ (1-p) N(0, tau2) + p N(0, tau2out); p is the outlier probability
  *
  *   fit(y, se, { random, X })      X: optional array of moderator columns (an intercept is added)
- *   profileCI(model, j, level)     profile-likelihood interval for coefficient j (0 = mean)
+ *   profileCI(model, j, level)     profile-likelihood interval for coefficient j (0 = location)
  *   lrtZero(model, j)              likelihood-ratio test of coefficient j = 0
  *   outlierProb(model)             posterior probability that each study comes from the outlier component
  *   testOutliers(model, R, seed)   parametric bootstrap of the LRT of the robust model against the normal one
  *
- * The likelihood is maximised over several starts (and compared with the normal-model boundary), then each
- * candidate is polished with BFGS; CRAN metaplus starts once from the DL fit and can stop at a local maximum.
+ * The likelihood search screens several starts and polishes selected candidates with BFGS (all three starts
+ * for the normal model). Normal fits also compare the exact zero-variance WLS boundary, including in profiles.
+ * CRAN metaplus starts once from the DL fit and can stop at a local maximum.
  * Browser: window.AlmMetaplus. Node: module.exports.
  */
 (function (global) {
@@ -246,18 +247,28 @@
     for (var i = 0; i < n; i++) { var row = [1]; for (var j = 0; j < q; j++) row.push(mods[j][i]); X.push(row); }
     return { y: y.slice(), se: se.slice(), X: X, p: 1 + q, n: n };
   }
-  function olsStart(d) { // weighted least squares with DL tau2
-    var p = d.p, n = d.n, i, j, k;
-    function wls(tau2) {
-      var A = [], r = new Array(p).fill(0);
-      for (j = 0; j < p; j++) A.push(new Array(p).fill(0));
-      for (i = 0; i < n; i++) { var w = 1 / (tau2 + d.se[i] * d.se[i]); for (j = 0; j < p; j++) { r[j] += w * d.X[i][j] * d.y[i]; for (k = 0; k < p; k++) A[j][k] += w * d.X[i][j] * d.X[i][k]; } }
-      return solve(A, r);
+  function wls(d, tau2, fixed) {
+    var free = [], i, j, k;
+    for (j = 0; j < d.p; j++) if (!fixed || j !== fixed.j) free.push(j);
+    var A = [], r = new Array(free.length).fill(0);
+    for (j = 0; j < free.length; j++) A.push(new Array(free.length).fill(0));
+    for (i = 0; i < d.n; i++) {
+      var w = 1 / (tau2 + d.se[i] * d.se[i]), y = d.y[i] - (fixed ? d.X[i][fixed.j] * fixed.value : 0);
+      for (j = 0; j < free.length; j++) {
+        r[j] += w * d.X[i][free[j]] * y;
+        for (k = 0; k < free.length; k++) A[j][k] += w * d.X[i][free[j]] * d.X[i][free[k]];
+      }
     }
-    var b0 = wls(0), Q = 0, W = 0, W2 = 0;
+    var b = free.length ? solve(A, r) : [];
+    if (fixed) b.splice(fixed.j, 0, fixed.value);
+    return b;
+  }
+  function olsStart(d) { // weighted least squares with DL tau2
+    var p = d.p, n = d.n, i;
+    var b0 = wls(d, 0), Q = 0, W = 0, W2 = 0;
     for (i = 0; i < n; i++) { var w0 = 1 / (d.se[i] * d.se[i]), res = d.y[i] - dot(d.X[i], b0); Q += w0 * res * res; W += w0; W2 += w0 * w0; }
     var tau2 = Math.max(0, (Q - (n - p)) / (W - W2 / W));
-    return { b: wls(tau2), tau2: tau2 };
+    return { b: wls(d, tau2), tau2: tau2 };
   }
   function dot(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
   function solve(A, r) { // Gaussian elimination, partial pivoting
@@ -344,11 +355,17 @@
       cands.push({ x: r.x, f: r.f, step: step });
     });
     cands.sort(function (a, b) { return a.f - b.f; });
-    cands.slice(0, starts.length > 3 ? 2 : 1).forEach(function (c) {
+    cands.slice(0, starts.length > 3 ? 2 : starts.length).forEach(function (c) {
       var r = descend(wrap, c.x, c.step, fast);
       if (!best || r.f < best.f) best = r;
     });
     var z = best.x.slice(); if (fixed) z.splice(fixed.j, 0, fixed.value);
+    // A distinct optimum can lie at tau2 = 0 even when the best interior mode is far from zero.
+    // Refit the free coefficients there, also for constrained likelihoods and bootstrap comparisons.
+    if (random === "normal") {
+      var boundary = wls(d, 0, fixed).concat([0]), ll0 = loglik(random, d, boundary);
+      if (ll0 >= -best.f) return { par: boundary, ll: ll0 };
+    }
     return { par: toNat(random, d, z), ll: -best.f };
   }
 
@@ -511,7 +528,7 @@
     var m = fit(y, se, opts), p = m.d.p, rows = [];
     for (var j = 0; j < p; j++) {
       var ci = profileCI(m, j, 0.95), t = lrtZero(m, j);
-      rows.push({ name: j === 0 ? "mean" : (opts.names && opts.names[j - 1]) || "mod" + j, est: m.par[j], lb: ci.lb, ub: ci.ub, chisq: t.chisq, p: t.p });
+      rows.push({ name: j === 0 ? (m.random === "t-dist" ? "location" : "mean") : (opts.names && opts.names[j - 1]) || "mod" + j, est: m.par[j], lb: ci.lb, ub: ci.ub, chisq: t.chisq, p: t.p });
     }
     return { model: m, rows: rows, outlierProb: m.random === "mixture" ? outlierProb(m) : null };
   }

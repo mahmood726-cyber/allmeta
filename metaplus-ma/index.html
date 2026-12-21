@@ -72,6 +72,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/metaplus.js"></script>
+  <script src="../shared/build-info.js"></script>
   <script src="page-kit.js"></script>
 </head>
 <body>
@@ -172,13 +173,13 @@
       });
       // a standard deviation is not a standard error: say so instead of using it (or reading it as a moderator)
       (t.extraNames || []).forEach(function (nm) { if (/^(sd|stdev|std\.?dev|std\.?deviation)$/i.test(nm)) issues.push('the column "' + nm + '" looks like a standard deviation. This page needs the standard error of each estimate (column "sei" or "se"); a standard deviation divided by the square root of the sample size is the standard error.'); });
-      var seen = {};
+      var seen = Object.create(null);
       rows.forEach(function (r, i) {
         var lab = r.values.study === "" || r.values.study == null ? "line " + r.line : r.values.study; r.label = lab;
         if (seen[lab]) issues.push("line " + r.line + ': the label "' + lab + '" is used twice (line ' + seen[lab] + ")"); else seen[lab] = r.line;
         if (!(r.values.sei > 0)) issues.push("line " + r.line + " (" + lab + "): the standard error must be above 0 (found " + r.values.sei + "). The second column is the standard error, not the variance.");
       });
-      var random = $("f-random").value, p = 1 + mods.length, need = p + (random === "normal" ? 1 : random === "t-dist" ? 2 : 3) + 2;
+      var random = $("f-random").value, p = 1 + mods.length, need = p + (random === "normal" ? 1 : random === "t-dist" ? 2 : 3) + 1;
       if (!issues.length && rows.length < need) issues.push("Only " + rows.length + " studies: this model with " + (p - 1) + " moderator" + (p === 2 ? "" : "s") + " needs at least " + need + ".");
       if (!issues.length && mods.length) {
         // a constant or duplicated moderator makes the coefficient unidentifiable
@@ -212,6 +213,7 @@
     }
     var RNAME = { normal: "normal", "t-dist": "t-distribution", mixture: "mixture of two normals" };
     function ci(lo, hi) { return K.fmt(lo, 4) + " to " + K.fmt(hi, 4); }
+    function locationLabel(inp) { return inp.mods ? "Intercept" : inp.random === "t-dist" ? "Location" : "Mean"; }
 
     function forest(inp, res) {
       var m = res.model, n = inp.y.length, W = 720, rowH = 22, top = 34, left = 230, right = 30, H = top + (n + 2) * rowH + 50;
@@ -220,7 +222,7 @@
       var mu = res.rows[0]; lo = Math.min(lo, mu.lb, 0); hi = Math.max(hi, mu.ub, 0); var pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
       var X = function (x) { return left + (x - lo) / (hi - lo) * (W - left - right); };
       var pct = Math.round(inp.level * 100) + "%", s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="plot-title plot-desc" width="' + W + '" height="' + H + '">';
-      s += '<title id="plot-title">Forest plot of ' + n + " studies</title><desc id=\"plot-desc\">Mean " + K.fmt(mu.est, 4) + ", " + pct + " profile-likelihood interval " + ci(mu.lb, mu.ub) + ".</desc>";
+      s += '<title id="plot-title">Forest plot of ' + n + " studies</title><desc id=\"plot-desc\">" + locationLabel(inp) + " " + K.fmt(mu.est, 4) + ", " + pct + " profile-likelihood interval " + ci(mu.lb, mu.ub) + ".</desc>";
       s += '<text x="8" y="18" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="18" font-size="12" font-weight="600">Estimate with ' + Math.round(inp.level * 100) + '% interval' + (pr ? " (outlier probability above 0.5 drawn open)" : "") + "</text>";
       var ya = H - 30;
       s += '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + (top - 8) + '" y2="' + ya + '" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>';
@@ -231,7 +233,7 @@
         s += '<rect x="' + (X(y) - 4) + '" y="' + (yy - 4) + '" width="8" height="8" ' + (out ? 'fill="none" stroke="currentColor" stroke-width="1.6"' : 'fill="currentColor"') + "/>";
       });
       var ys = top + n * rowH + 10;
-      s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">' + (inp.mods ? "Intercept" : "Mean") + " (" + RNAME[inp.random] + ")</text>";
+      s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">' + locationLabel(inp) + " (" + RNAME[inp.random] + ")</text>";
       s += '<polygon points="' + X(mu.lb) + "," + ys + " " + X(mu.est) + "," + (ys - 6) + " " + X(mu.ub) + "," + ys + " " + X(mu.est) + "," + (ys + 6) + '" fill="currentColor"/>';
       s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
       for (var i = 0; i <= 5; i++) { var t = lo + (hi - lo) * i / 5, x = left + (W - left - right) * i / 5;
@@ -258,12 +260,18 @@
       if (inp.level !== 0.95) res.rows.forEach(function (r, j) { var c = M.profileCI(m, j, inp.level); r.lb = c.lb; r.ub = c.ub; });
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       h += "<p><strong>" + K.esc(RNAME[inp.random].charAt(0).toUpperCase() + RNAME[inp.random].slice(1)) + " random effects</strong>, " + inp.y.length + " studies" + (inp.mods ? ", " + inp.names.length + " moderator" + (inp.names.length > 1 ? "s" : "") : "") + ". Maximum likelihood; " + pct + " profile-likelihood intervals.</p>";
-      var body = res.rows.map(function (r) { return [r.name === "mean" ? (inp.mods ? "Intercept (mean at moderators = 0)" : "Mean") : r.name, K.fmt(r.est, 4), ci(r.lb, r.ub), K.fmt(r.chisq, 4), K.fmtP(r.p)]; });
+      var body = res.rows.map(function (r, j) { return [j === 0 ? locationLabel(inp) + (inp.mods ? " (" + (inp.random === "t-dist" ? "location" : "mean") + " at moderators = 0)" : "") : r.name, K.fmt(r.est, 4), ci(r.lb, r.ub), K.fmt(r.chisq, 4), K.fmtP(r.p)]; });
       h += K.table("Fixed effects", ["Term", "Estimate", pct + " interval", "LR χ² (1 df)", "p"], body, { id: "tbl-main" });
-      var vb = [["τ² (between-study variance)", K.fmt(m.tau2, 5)]];
-      if (inp.random === "t-dist") { vb.push(["1/df (v)", K.fmt(m.vinv, 5)]); vb.push(["Degrees of freedom of the t", m.vinv > 0 ? K.fmt(1 / m.vinv, 4) : "infinite (normal)"]); }
+      var vb = [[inp.random === "t-dist" ? "τ² (squared t scale)" : "τ² (between-study variance)", K.fmt(m.tau2, 5)]];
+      if (inp.random === "t-dist") {
+        vb.push(["1/df (v)", K.fmt(m.vinv, 5)]);
+        vb.push(["Degrees of freedom of the t", m.vinv > 0 ? K.fmt(1 / m.vinv, 4) : "infinite (normal)"]);
+        vb.push(["Between-study variance", m.tau2 === 0 ? "0" : m.vinv < 0.5 ? K.fmt(m.tau2 / (1 - 2 * m.vinv), 5) : "not finite (df ≤ 2)"]);
+        h += '<p class="hint">The t model estimates a location and a squared scale τ². For df &gt; 2, the between-study variance is τ² × df/(df − 2); at the normal boundary it is τ².</p>';
+        if (m.tau2 > 0 && m.vinv >= 1) h += '<p class="msg warn">The population mean does not exist at df ≤ 1; the coefficient is a location parameter.</p>';
+      }
       if (inp.random === "mixture") { vb.push(["τ² of the outlier component", K.fmt(m.tau2out, 5)]); vb.push(["Outlier probability", K.fmt(m.pOutlier, 4)]); }
-      h += K.table("Variance parameters", ["Parameter", "Estimate"], vb, { id: "tbl-var" });
+      h += K.table(inp.random === "t-dist" ? "Scale and variance parameters" : "Variance parameters", ["Parameter", "Estimate"], vb, { id: "tbl-var" });
       var fb = [[RNAME[inp.random], K.fmt(m.ll, 7), m.npar, K.fmt(m.AIC, 6), K.fmt(m.BIC, 6)]];
       if (inp.random !== "normal") fb.push(["normal", K.fmt(normal.model.ll, 7), normal.model.npar, K.fmt(normal.model.AIC, 6), K.fmt(normal.model.BIC, 6)]);
       h += K.table("Model fit", ["Model", "Log-likelihood", "Parameters", "AIC", "BIC"], fb, { id: "tbl-fit" });
@@ -312,8 +320,8 @@
       var inp = last.inp, res = last.res, m = res.model, n = K.numOut;
       var rows = [["section", "term", "estimate", "lower", "upper", "lr_chisq", "p", "random", "level"]];
       res.rows.forEach(function (r) { rows.push(["coefficient", r.name, n(r.est), n(r.lb), n(r.ub), n(r.chisq), n(r.p), inp.random, inp.level]); });
-      rows.push(["variance", "tau2", n(m.tau2), "", "", "", "", inp.random, inp.level]);
-      if (inp.random === "t-dist") rows.push(["variance", "vinv", n(m.vinv), "", "", "", "", inp.random, inp.level]);
+      rows.push([inp.random === "t-dist" ? "scale" : "variance", "tau2", n(m.tau2), "", "", "", "", inp.random, inp.level]);
+      if (inp.random === "t-dist") rows.push(["shape", "vinv", n(m.vinv), "", "", "", "", inp.random, inp.level]);
       if (inp.random === "mixture") { rows.push(["variance", "tau2out", n(m.tau2out), "", "", "", "", inp.random, inp.level]); rows.push(["variance", "outlier_probability", n(m.pOutlier), "", "", "", "", inp.random, inp.level]); }
       rows.push(["fit", "logLik", n(m.ll), "", "", "", "", inp.random, inp.level], ["fit", "AIC", n(m.AIC), "", "", "", "", inp.random, inp.level], ["fit", "BIC", n(m.BIC), "", "", "", "", inp.random, inp.level]);
       if (last.boot) rows.push(["outlier_test", "lrt_observed", n(last.boot.observed), "", "", "", n(last.boot.p), inp.random, inp.level]);
@@ -322,7 +330,7 @@
     }
 
     // R-safe, unique column names (like make.names + make.unique; "study", "yi" and "sei" are taken)
-    var R_RESERVED = ["if", "else", "repeat", "while", "function", "for", "next", "break", "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_", "NA_character_", "in"];
+    var R_RESERVED = ["if", "else", "repeat", "while", "function", "for", "next", "break", "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_", "NA_complex_", "NA_character_", "in"];
     function rNames(names) {
       var used = { study: 1, yi: 1, sei: 1 }, out = [];
       names.forEach(function (nm) {
@@ -345,7 +353,7 @@
       L.push("set.seed(1)", "fit <- metaplus(yi = dat$yi, sei = dat$sei" + modArg + ", random = " + K.rStr(inp.random) + ", slab = dat$study, cores = 1)", "summary(fit)   # estimate, profile 95% interval, LRT p value, logLik, AIC, BIC");
       if (inp.random === "mixture") L.push("outlierProbsMeta(fit)$outlier.prob   # posterior outlier probability of each study");
       if (inp.random !== "normal") L.push("testOutliersMeta(fit, R = " + (last.boot ? last.boot.R : 199) + ", cores = 1)   # bootstrap LRT against the normal model (R's random numbers differ from the page's)");
-      L.push("", "# Page result: logLik " + m.ll + ", AIC " + m.AIC + ", BIC " + m.BIC, "#   estimates (coefficients, then variance parameters): " + m.par.join(", "),
+      L.push("", "# Page result: logLik " + m.ll + ", AIC " + m.AIC + ", BIC " + m.BIC, "#   estimates (coefficients, then distribution parameters): " + m.par.join(", "),
         "# The page maximises from several starting values; metaplus starts once, so its logLik can be lower.");
       return L.join("\n") + "\n";
     }
@@ -356,7 +364,7 @@
     $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EXAMPLES[v]; this.value = ""; run(); });
     $("btn-csv").addEventListener("click", function () { if (last) K.download("metaplus-results.csv", csv(), "text/csv;charset=utf-8"); });
     $("btn-r").addEventListener("click", function () { if (last) K.download("metaplus-analysis.R", rScript(), "text/plain;charset=utf-8"); });
-    $("btn-json").addEventListener("click", function () { if (last) K.download("metaplus-results.json", JSON.stringify({ page: "metaplus-ma", random: last.inp.random, level: last.inp.level, studies: last.inp.labels.map(function (l, i) { return { study: l, yi: last.inp.y[i], sei: last.inp.se[i] }; }),
+    $("btn-json").addEventListener("click", function () { if (last) K.download("metaplus-results.json", JSON.stringify({ page: "metaplus-ma", producedBy: window.AlmBuildInfo, random: last.inp.random, level: last.inp.level, moderatorNames: last.inp.names, studies: last.inp.labels.map(function (l, i) { return { study: l, yi: last.inp.y[i], sei: last.inp.se[i], moderators: (last.inp.mods || []).map(function (col) { return col[i]; }) }; }),
       coefficients: last.res.rows, parameters: last.res.model.par, logLik: last.res.model.ll, AIC: last.res.model.AIC, BIC: last.res.model.BIC, outlierProbability: last.res.outlierProb, outlierTest: last.boot }, function (k, v) { return v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? null : v); }, 2), "application/json"); });
     function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json", "btn-boot"].forEach(function (id) { $(id).disabled = true; }); stopBoot(); } }
     document.addEventListener("input", staleDownloads, true);

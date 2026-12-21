@@ -3,14 +3,22 @@
 Random-effects meta-analysis and meta-regression with a **t-distribution** or a **two-component normal
 mixture** for the between-study effects (CRAN `metaplus`, Beath 2014; Lee and Thompson 2008), so that one
 extreme study does not drive the summary. Maximum likelihood; profile-likelihood interval and
-likelihood-ratio p value for the mean and for every moderator coefficient; AIC/BIC; posterior outlier
+likelihood-ratio p value for the location and for every moderator coefficient; AIC/BIC; posterior outlier
 probability of each study (mixture); seeded parametric-bootstrap test of the robust model against the
 normal one (`testOutliersMeta`).
 
 - Engine: `shared/metaplus.js` (`AlmMetaplus`). The t likelihood is evaluated through its scale mixture of
-  normals (adaptive Gauss-Kronrod over log w); every model is maximised from several starts (NM + BFGS) and
-  the best kept. The mixture component with the larger variance is always labelled the outlier one.
+  normals (adaptive Gauss-Kronrod over log w). The search screens several starts and polishes selected
+  candidates with NM + BFGS, retaining the best fit found; this is not a guarantee of a global maximum.
+  Normal fits optimize all three starts and independently compare the exact zero-variance WLS fit,
+  including constrained profile and null fits. The wider mixture component is labelled the outlier one.
 - Input: `study, yi, sei` plus any numeric moderator columns.
+- In the t model, `tau2` is the **squared t scale**, not the between-study variance. For positive scale,
+  variance is `tau2 * df / (df - 2)` only when `df > 2`; it is not finite for `df <= 2`, and the
+  population mean does not exist for `df <= 1`. The coefficient is labelled **location** throughout
+  the t results and exports. At the normal boundary (`vinv = 0`), variance is `tau2`.
+- JSON includes `moderatorNames` and a `moderators` array per study in that same column order, so the
+  entered regression can be reconstructed. Both arrays are empty for intercept-only fits.
 
 ## Checked against R
 
@@ -43,7 +51,8 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 
 ## Reproducibility
 
-- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
+- JSON exports include `producedBy` from `shared/build-info.js` (app version, git SHA, build timestamp).
+  The repository copy uses an all-zero SHA and epoch timestamp; deployment stamps the deployed build identity.
 - For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
