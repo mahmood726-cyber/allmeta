@@ -5024,6 +5024,16 @@
             failed: 0,
 
             runAllTests: async function() {
+                // Each asynchronous run owns its counters and result array.
+                const run = Object.create(this);
+                const summary = await run._runAllTests();
+                this.results = run.results;
+                this.passed = run.passed;
+                this.failed = run.failed;
+                return summary;
+            },
+
+            _runAllTests: async function() {
                 this.results = [];
                 this.passed = 0;
                 this.failed = 0;
