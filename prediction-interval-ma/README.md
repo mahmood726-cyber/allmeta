@@ -1,7 +1,7 @@
 # Prediction intervals (prediction-interval-ma)
 
 Prediction and confidence intervals for random-effects meta-analysis, as the R package **pimeta** 1.1.4
-(Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), a line-by-line port of pimeta's R code
+(Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), by default a line-by-line port of pimeta's R code
 and of its compiled bootstrap sampler. Quantiles come from `shared/rate-glmm.js`, with log-space inversion
 of the extreme Student-t tail in `shared/pima.js` to preserve finite KR limits beyond the squared-t overflow boundary.
 
@@ -39,7 +39,12 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 1. REML, ML and profile tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2): pimeta's REML differs from the
    true REML (metafor, threshold 1e-12) by up to 2.5e-5 in the 40 sets. PL and BC call `uniroot` with its default
    tolerance (1.2e-4) over those noisy values; limits differ from the converged root by up to 3.0e-5 (1.5e-4 of the interval width) in the 40 sets. The page
-   matches R by default and offers "Iterate to convergence" (1e-12), which agrees with metafor to 1.6e-12.
+   matches pimeta by default. "Iterate to convergence" uses damped, nonnegative iterations from DL and sample-variance
+   starting values, compares their converged likelihoods with the zero boundary, and uses a relative-change tolerance
+   of 1e-13 (PL/BC root tolerance 1e-12). This also addresses premature zero estimates: for the synthetic input
+   y = [0, 0, 3.2], se = [0.1, 0.1, 1], local metafor gives REML tau^2 = 2.319850958772251, while the default
+   pimeta-compatible iteration returns zero. Differences can therefore be substantial. Stopping tolerances do not
+   guarantee a global maximum or a fixed number of accurate digits.
 2. Kenward-Roger prediction interval uses nu - 1 degrees of freedom, which is <= 0 with few studies or no
    heterogeneity (10 studies without heterogeneity: nu - 1 = -0.997): `qt` is NaN, so R returns no prediction limits
    (and Inf for tiny positive df). The page does the same and says why.

@@ -9,10 +9,11 @@
  *   cima(y, se, { method }) : confidence interval only; the same methods as pima ("DL" = "HTS") and
  *     "PL" profile likelihood (Hardy and Thompson 1996), "BC" Bartlett-corrected profile likelihood.
  *
- * Everything is a line-by-line port of the R code of pimeta 1.1.4, including its own stopping rules: its REML and ML
+ * The default is a line-by-line port of the R code of pimeta 1.1.4, including its own stopping rules: its REML and ML
  * estimates of tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2), and the PL and BC limits come from
  * uniroot() with the default tolerance (about 1.2e-4). The page therefore agrees with the package, not with an exact
- * maximum; the distance to the exact value is reported by the tests.
+ * maximum; the distance to the exact value is reported by the tests. The optional tight mode uses two damped
+ * iteration starts and compares their likelihoods with the zero boundary, with tighter stopping tolerances.
  *
  * The bootstrap reproduces R's random number stream (Mersenne-Twister seeded as set.seed(seed), inversion normals,
  * rt() through rgamma): the same seed gives the same interval as pimeta::pima(..., method = "boot", seed = seed).
@@ -134,9 +135,31 @@
     return { tau2h: Math.max(0, (Q - (k - 1)) / (sv - sv2 / sv)), Q: Q };
   }
   // The REML / ML / profile fixed-point iterations of pimeta (stop at a relative change below 1e-5).
-  function iterate(y, se, maxiter, tiFn, tol) {
+  function iterate(y, se, maxiter, tiFn, tol, logLik) {
     tol = tol || 1e-5;
     var tau2h = tau2DL(y, se).tau2h, r = 0, autoadj = 0, stepadj = 0.5;
+    if (tol < 1e-5) {
+      // A negative update is not evidence that the likelihood is maximized at zero.
+      // In tight mode use damped, nonnegative updates from both DL and the sample
+      // variance: DL can lie in the basin of a boundary local maximum. Compare
+      // the converged candidates with the boundary using the actual likelihood.
+      var mean = sum(y) / y.length, variance = sum(y.map(function (v) { return (v - mean) * (v - mean); })) / (y.length - 1);
+      var starts = [tau2h, variance], best = 0, bestLL = logLik(0);
+      for (var j = 0; j < starts.length; j++) {
+        tau2h = starts[j];
+        for (r = 0; r < maxiter; r++) {
+          var weights = se.map(function (s) { return 1 / (s * s + tau2h); });
+          var target = tiFn(weights), next = Math.max(0, tau2h + 0.5 * (target - tau2h));
+          if (!isFinite(next)) throw new Error("The heterogeneity variance (tau^2) could not be calculated.");
+          if (Math.abs(next - tau2h) / (1 + tau2h) < tol) { tau2h = next; break; }
+          tau2h = next;
+        }
+        if (r === maxiter) throw new Error("The heterogeneity variance (tau^2) could not be calculated.");
+        var value = logLik(tau2h);
+        if (value > bestLL) { best = tau2h; bestLL = value; }
+      }
+      return best;
+    }
     for (;;) {
       var wi = se.map(function (s) { return 1 / (s * s + tau2h); }), ti = tiFn(wi);
       if (ti <= 0) return 0;
@@ -153,21 +176,27 @@
       var m = wmean(y, wi), sw = sum(wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) + 1 / sw - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
+    }, tol, function (t) {
+      var w = se.map(function (s) { return 1 / (s * s + t); });
+      return ll(wmean(y, w), t, y, se) - 0.5 * Math.log(sum(w));
+    });
   }
   function tau2ML(y, se, maxiter, tol) {
     return iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
+    }, tol, function (t) {
+      var w = se.map(function (s) { return 1 / (s * s + t); });
+      return ll(wmean(y, w), t, y, se);
+    });
   }
   function tau2PL(mu, y, se, maxiter, tol) {
     return iterate(y, se, maxiter || 100, function (wi) {
       var num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - mu) * (y[i] - mu) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
+    }, tol, function (t) { return ll(mu, t, y, se); });
   }
   function i2h(se, tau2h) {
     var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));
