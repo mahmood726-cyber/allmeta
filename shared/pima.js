@@ -16,7 +16,8 @@
  * Neither fixed-point convergence nor this boundary comparison guarantees a global maximum.
  *
  * The bootstrap reproduces R's random number stream (Mersenne-Twister seeded as set.seed(seed), inversion normals,
- * rt() through rgamma): the same seed gives the same interval as pimeta::pima(..., method = "boot", seed = seed).
+ * rt() through rgamma): validated successful evaluations match the saved pimeta bootstrap references.
+ * Failed Farebrother evaluations stop the bootstrap rather than contributing unreliable probabilities.
  * The confidence distribution of tau^2 is inverted exactly at "nodes" points and interpolated (monotone cubic,
  * sampling = "table", the pimeta 1.1.4 default) or inverted for every draw (sampling = "exact").
  *
@@ -355,7 +356,9 @@
     for (i = 0; i < k; i++) { Z.push([]); for (j = 0; j < k; j++) Z[i].push(z[i] * A[i][j] * z[j]); }
     var lam = eigvals(Z, k).slice(1);
     var r = pQ(qa, lam, maxit, eps);
-    if (r.ifault < 0 || r.ifault === 2 || r.ifault === 3) return NaN;
+    if (r.ifault !== 0 || !isFinite(r.prob) || r.prob < 0 || r.prob > 1) {
+      throw new Error("Bootstrap unavailable: Farebrother probability calculation failed (ifault=" + r.ifault + ").");
+    }
     return 1 - r.prob - alpha;
   }
   function findRootTau2(u, qa, sn, A, maxit, eps, lower, upper, maxit2, tol) {

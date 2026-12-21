@@ -354,7 +354,9 @@
       if (inp.mods) { if (rn.some(function (x, j) { return x !== inp.names[j]; })) L.splice(L.length - 4, 0, "# moderator column names made valid and unique for R: " + inp.names.map(function (nm, j) { return '"' + nm + '" -> ' + rn[j]; }).join("; ")); inp.names.forEach(function (nm, j) { L.push("  " + rn[j] + " = " + K.rVec(inp.mods[j]) + (j < inp.names.length - 1 ? "," : "")); }); }
       L.push("  , stringsAsFactors = FALSE)", "");
       var modArg = inp.mods ? ", mods = dat[, c(" + rn.map(function (nm) { return K.rStr(nm); }).join(", ") + "), drop = FALSE]" : "";
-      L.push("set.seed(1)", "fit <- metaplus(yi = dat$yi, sei = dat$sei" + modArg + ", random = " + K.rStr(inp.random) + ", slab = dat$study, cores = 1)", "summary(fit)   # estimate, profile 95% interval, LRT p value, logLik, AIC, BIC");
+      L.push("set.seed(1)", "fit <- metaplus(yi = dat$yi, sei = dat$sei" + modArg + ", random = " + K.rStr(inp.random) + ", slab = dat$study, cores = 1)",
+        "summary(fit)   # package summary uses 95%; selected-level intervals are printed below",
+        "confint(fit$profile, level = " + inp.level + ")   # profile " + Math.round(inp.level * 100) + "% interval, matching the page's selected level");
       if (inp.random === "mixture") L.push("# Outlier probabilities are not identifiable when the component variances coincide.", "outlierProbsMeta(fit)$outlier.prob   # interpret only if the components are separated");
       if (inp.random !== "normal") L.push("testOutliersMeta(fit, R = " + (last.boot ? last.boot.R : 199) + ", cores = 1)   # bootstrap LRT against the normal model (R's random numbers differ from the page's)");
       L.push("", "# Page result: logLik " + m.ll + ", AIC " + m.AIC + ", BIC " + m.BIC, "#   estimates (coefficients, then distribution parameters; NA = not identifiable): " + exportParameters(m).map(function (v) { return v === null ? "NA" : v; }).join(", "),

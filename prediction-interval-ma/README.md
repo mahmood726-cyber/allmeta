@@ -9,7 +9,9 @@ and compiled bootstrap sampler, with explicit zero-variance likelihood compariso
   distribution of Q, 400-node monotone cubic table or exact inversion).
 - `cima` confidence intervals: the same methods, plus `PL` (profile likelihood) and `BC` (Bartlett-corrected).
 - The bootstrap reproduces R's random number stream (`set.seed` Mersenne-Twister, inversion `rnorm`, `rt` through
-  `rgamma`): the same seed gives the same interval as `pimeta::pima(..., method = "boot", seed = s)`.
+  `rgamma`): successful evaluations match the saved R bootstrap references for the same seed.
+  Any failed Farebrother probability evaluation stops the bootstrap with an explicit error; no interval
+  is returned from unreliable probabilities, including when the series does not converge.
 - Input: header row, columns `study`, `y`, and `se` or `v`; commas, semicolons or tabs, decimal commas allowed.
 - Output: all methods side by side, forest plot, CSV, R script (pimeta calls) and JSON downloads.
 

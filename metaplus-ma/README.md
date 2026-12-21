@@ -26,6 +26,8 @@ robust model against the normal one (`testOutliersMeta`).
   the t results and exports. At the normal boundary (`vinv = 0`), variance is `tau2`.
 - JSON includes `moderatorNames` and a `moderators` array per study in that same column order, so the
   entered regression can be reconstructed. Both arrays are empty for intercept-only fits.
+- The R export prints profile intervals at the completed analysis's selected confidence level via
+  `confint(fit$profile, level = ...)`, after the explicitly labelled default 95% package summary.
 
 ## Checked against R
 
@@ -54,7 +56,7 @@ gets a log-likelihood that is too low (e.g. 20 se: -210.0 instead of -189.4).
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Method references are listed in the app's **Method** footer. This app has no “Cite as” button.
 
 ## Reproducibility
 
