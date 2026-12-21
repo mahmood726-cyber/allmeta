@@ -5,6 +5,7 @@
   "use strict";
   var C = window.DtaCopula;
   if (!C) return;
+  var workerURL = new URL('copula-worker.js', document.currentScript.src);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function f4(x) { return x == null || !isFinite(x) ? "n/a" : String(Number(x.toPrecision(5))); }
   function build() {
@@ -15,12 +16,18 @@
       '<p class="hint">Models sensitivity and specificity of each study as a bivariate distribution with a copula, instead of a bivariate normal on the logit scale. Uses the studies of the analysis above. Fitted by maximum likelihood with the same 15 x 15 Gauss-Legendre rule as the R package.</p>' +
       '<label>Margins <select id="cop-margin"><option value="beta">Beta</option><option value="norm">Logit-normal</option></select></label> ' +
       '<label>Copula <select id="cop-family">' + fam + "</select></label> " +
-      '<button type="button" id="cop-run">Fit copula model</button> <button type="button" id="cop-r" disabled>Download R script</button>' +
+      '<button type="button" id="cop-run">Fit copula model</button> <button type="button" id="cop-cancel" disabled>Cancel fit</button> <button type="button" id="cop-r" disabled>Download R script</button>' +
       '<div id="cop-result" aria-live="polite"></div></div>';
     main.appendChild(sec);
     var out = sec.querySelector("#cop-result"), last = null, rbtn = sec.querySelector("#cop-r");
+    var run = sec.querySelector("#cop-run"), cancel = sec.querySelector("#cop-cancel"), pending = null;
+    function stop() {
+      if (pending) { pending.worker.terminate(); clearTimeout(pending.timer); pending = null; }
+      run.disabled = false; cancel.disabled = true;
+    }
     function invalidate(message) {
-      if (!last) return;
+      if (!last && !pending) return;
+      stop();
       last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = message;
     }
     function data() {
@@ -33,19 +40,43 @@
       L.studies.forEach(function (s) { d.TP.push(s.tp); d.FN.push(s.fn); d.FP.push(s.fp); d.TN.push(s.tn); });
       return d;
     }
-    sec.querySelector("#cop-run").addEventListener("click", function () {
-      out.textContent = ""; last = null; rbtn.disabled = true;
+    cancel.addEventListener("click", function () { invalidate("Copula fit cancelled. No estimates were returned."); });
+    run.addEventListener("click", function () {
+      stop();
+      out.textContent = ""; last = null; window.__almDtaCopula = null; rbtn.disabled = true;
       try {
         var d = data(), m = sec.querySelector("#cop-margin").value, fm = sec.querySelector("#cop-family").value;
         var fam = C.FAMILIES[fm];
-        var fit = C.fit(d, m, fm), rows = fit.names.map(function (n, i) { return "<tr><th scope=\"row\">" + esc(n) + "</th><td>" + f4(fit.par[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
-        out.innerHTML = '<table id="cop-table"><caption>' + esc(fam.label) + " copula, " + (m === "beta" ? "beta" : "logit-normal") + " margins, " + fit.k + " studies</caption><thead><tr><th scope=\"col\">Parameter</th><th scope=\"col\">Estimate</th><th scope=\"col\">SE (Hessian)</th></tr></thead><tbody>" + rows +
-          "<tr><th scope=\"row\">Copula parameter</th><td>" + f4(fit.copulaParameter) + "</td><td></td></tr></tbody></table>" +
-          '<p class="hint" id="cop-fit">Log-likelihood ' + f4(fit.logLik) + "; AIC " + f4(fit.AIC) + "; BIC " + f4(fit.BIC) + ". " + (m === "norm" ? "With logit-normal margins the first two rows are medians of the study sensitivity and specificity. " : "") + "A different copula can be compared by AIC.</p>" +
-          (fit.signMismatch ? '<p class="msg warn" id="cop-warn">The fitted Kendall tau (' + f4(fit.par[4]) + ') has the opposite sign to the dependence this copula is built for (' + esc(fam.label) + '). R allows it and so does this page, but the fit is not a Clayton-type fit in the usual sense: choose a copula of matching sign.</p>' : "") +
-          (fit.atLimit ? '<p class="msg warn" id="cop-limit">An estimate is at the limit of its range (a probability or variance factor near 0 or 1, or Kendall tau near plus or minus 0.95), so standard errors are not given.</p>' : "");
-        last = { fit: fit, data: d }; window.__almDtaCopula = last; rbtn.disabled = false;
-      } catch (e) { window.__almDtaCopula = null; out.textContent = e.message; }
+        var analysis = window.__almDtaGlmm;
+        var job = { worker: new Worker(workerURL), timer: null };
+        pending = job; run.disabled = true; cancel.disabled = false;
+        out.textContent = "Fitting copula model (30-second time limit)...";
+        job.timer = setTimeout(function () {
+          if (pending === job) invalidate("Copula fit exceeded its time limit. No estimates were returned.");
+        }, 30000);
+        job.worker.onerror = function (event) {
+          event.preventDefault();
+          if (pending === job) invalidate("Copula worker failed. No estimates were returned; retry the fit.");
+        };
+        job.worker.onmessage = function (event) {
+          if (pending !== job) return;
+          try {
+            data();
+            if (analysis !== window.__almDtaGlmm || m !== sec.querySelector("#cop-margin").value || fm !== sec.querySelector("#cop-family").value)
+              throw new Error("Inputs or analysis changed. Fit the copula model again.");
+            if (event.data.error) throw new Error(event.data.error);
+            var fit = event.data.fit, rows = fit.names.map(function (n, i) { return "<tr><th scope=\"row\">" + esc(n) + "</th><td>" + f4(fit.par[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
+            out.innerHTML = '<table id="cop-table"><caption>' + esc(fam.label) + " copula, " + (m === "beta" ? "beta" : "logit-normal") + " margins, " + fit.k + " studies</caption><thead><tr><th scope=\"col\">Parameter</th><th scope=\"col\">Estimate</th><th scope=\"col\">SE (Hessian)</th></tr></thead><tbody>" + rows +
+              "<tr><th scope=\"row\">Copula parameter</th><td>" + f4(fit.copulaParameter) + "</td><td></td></tr></tbody></table>" +
+              '<p class="hint" id="cop-fit">Log-likelihood ' + f4(fit.logLik) + "; AIC " + f4(fit.AIC) + "; BIC " + f4(fit.BIC) + ". " + (m === "norm" ? "With logit-normal margins the first two rows are medians of the study sensitivity and specificity. " : "") + "A different copula can be compared by AIC.</p>" +
+              (fit.signMismatch ? '<p class="msg warn" id="cop-warn">The fitted Kendall tau (' + f4(fit.par[4]) + ') has the opposite sign to the dependence this copula is built for (' + esc(fam.label) + '). R allows it and so does this page, but the fit is not a Clayton-type fit in the usual sense: choose a copula of matching sign.</p>' : "") +
+              (fit.atLimit ? '<p class="msg warn" id="cop-limit">An estimate is at the limit of its range (a probability or variance factor near 0 or 1, or Kendall tau near plus or minus 0.95), so standard errors are not given.</p>' : "");
+            last = { fit: fit, data: d }; window.__almDtaCopula = last; rbtn.disabled = false;
+          } catch (e) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = e.message; }
+          stop();
+        };
+        job.worker.postMessage({ data: d, margin: m, family: fm });
+      } catch (e) { stop(); window.__almDtaCopula = null; out.textContent = e.message; }
     });
     rbtn.addEventListener("click", function () {
       if (!last) return;

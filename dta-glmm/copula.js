@@ -16,6 +16,8 @@
 (function (root) {
   'use strict';
   var LOG_SQRT_2PI = 0.5 * Math.log(2 * Math.PI);
+  // Resource/precision guard for fitting, not a change to negLogLik's domain.
+  var MIN_BETA_GAMMA = 1e-4;
 
   function legendre01(n) {            // Gauss-Legendre nodes and weights on (0, 1), weights sum to 1
     var x = [], w = [], i, j, z, pp, p1, p2, p3;
@@ -274,7 +276,10 @@
     return A.map(function (r) { return r.slice(n); });
   }
 
-  function fit(data, margin, family) {
+  function fit(data, margin, family, options) {
+    var maxTimeMs = options && options.maxTimeMs !== undefined ? options.maxTimeMs : 30000;
+    if (!(Number.isFinite(maxTimeMs) && maxTimeMs > 0)) throw new Error('maxTimeMs must be positive and finite.');
+    var deadline = performance.now() + maxTimeMs;
     if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
     if (!FAMILIES[family]) throw new Error('family must be one of ' + Object.keys(FAMILIES).join(', ') + '.');
     var n = check(data);
@@ -282,7 +287,19 @@
       throw new Error('The copula model could not be fitted: dependence is not identifiable because no study observes both outcomes.');
     var start = startValues(margin, data);
     if (!start.every(Number.isFinite)) throw new Error('Starting values could not be computed: sensitivity or specificity shows no variation between studies, or too few studies report each group. Check the data; constant observed proportions can prevent initialization with either margin.');
-    var f = function (x) { var v = negLogLik(margin, family, x, data); return Number.isFinite(v) ? v : 1e10; };
+    var f = function (x) {
+      if (performance.now() >= deadline) throw new Error('Copula fit exceeded its time limit; no estimates were returned.');
+      // Near zero gamma, beta shapes grow without bound. The log-gamma
+      // subtraction and continued fraction become ill-conditioned and expensive.
+      // Skip costly trial points, allowing other starts to reach an interior
+      // solution. A final optimum at this guard is refused below, not reported
+      // as a fit of the original model.
+      if (margin === 'beta' && x.slice(0, 4).every(function (v) { return v > 0 && v < 1; }) &&
+          x[4] >= -0.95 && x[4] < 0.95 && Math.min(x[2], x[3]) < MIN_BETA_GAMMA) return 1e10;
+      var v = negLogLik(margin, family, x, data);
+      if (performance.now() >= deadline) throw new Error('Copula fit exceeded its time limit; no estimates were returned.');
+      return Number.isFinite(v) ? v : 1e10;
+    };
     // starts: the package's, and the package's with Kendall tau moved to the inside of the copula's range
     // (nlm starts at a Kendall tau that the copula cannot have for rotated Clayton and fails there)
     var T = FAMILIES[family].tau, mid = T[0] === 0 ? 0.3 : T[1] === 0 ? -0.3 : 0.2;
@@ -298,6 +315,8 @@
       if (nb.f < best.f) best = nb;
     }
     if (!(best.f < 1e9)) throw new Error(margin === 'beta' ? 'The beta-margin model could not be fitted: sensitivity or specificity shows no variation between studies (for example no false positives in any study), so the beta variance is not estimable. Use logit-normal margins.' : 'The model could not be fitted to these data.');
+    if (margin === 'beta' && Math.min(best.x[2], best.x[3]) <= 1.01 * MIN_BETA_GAMMA)
+      throw new Error('Copula fit reached the near-zero beta variance numerical boundary (1e-4). No estimates were returned.');
     var H = hessian(f, best.x), V = invert(H);
     var se = V ? V.map(function (row, i) { return row[i] > 0 ? Math.sqrt(row[i]) : null; }) : null;
     var par = best.x, T2 = FAMILIES[family].tau;

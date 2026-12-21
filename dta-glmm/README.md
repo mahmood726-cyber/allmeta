@@ -9,9 +9,19 @@ In R: `lme4::glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | 
 The pages `dta-sroc` and `hsroc` use the normal approximation (Reitsma) and are not changed.
 
 The copula panel requires a main analysis matching the current data and options. Editing
-inputs or rerunning the main analysis (including selecting an example) invalidates its result
-and R download. Its beta-margin initialization replaces variance factors at or above 1 with
-0.8; the fitted factors still range over (0, 1). Thus its starts can differ from CopulaREMADA's
+inputs or rerunning the main analysis (including selecting an example) cancels any pending fit
+and invalidates its result and R download. Fits run in a dedicated Web Worker, with a Cancel
+fit button and a 30-second limit; worker failure or timeout returns no estimates. Workers must
+be available; there is no synchronous fallback. The engine also checks elapsed time between
+likelihood evaluations (30 seconds by default, configurable through `fit`'s `maxTimeMs` option).
+
+Its beta-margin initialization replaces variance factors at or above 1 with
+0.8. The mathematical parameter range remains (0, 1), but fitting skips trial points with
+either beta variance factor below 1e-4 (beta shape sum above 9999). A final solution within
+1% of that numerical bound is rejected without estimates. This conservative resource and
+precision guard avoids costly beta quantile evaluation at near-zero variance; it does not
+return a variance floored at that bound. Fixed-parameter likelihood evaluation is unchanged.
+Fits requiring smaller variance factors are unsupported. Its starts can differ from CopulaREMADA's
 unadjusted method-of-moments starts. The copula Node suite checks 192 saved likelihood points
 and every fourth saved fit (24 of 96), not a complete 96-fit/SE audit.
 
