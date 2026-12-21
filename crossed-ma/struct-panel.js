@@ -86,7 +86,16 @@
         else if (!find(outerName)) issues.push('Study column (outer): there is no column "' + outerName + '" (columns: ' + cols + ")");
         if (spatial) {
           if (!coordNames.length) issues.push("Location columns: name the numeric column(s) that hold the coordinates (columns: " + cols + ")");
-          coordNames.forEach(function (cn) { if (!find(cn)) issues.push('Location columns: there is no column "' + cn + '" (columns: ' + cols + ")"); else if (find(cn) === find(outerName)) issues.push("The study column cannot also be a location column"); });
+          var seenCoords = Object.create(null);
+          coordNames.forEach(function (cn) {
+            var resolved = find(cn);
+            if (!resolved) issues.push('Location columns: there is no column "' + cn + '" (columns: ' + cols + ")");
+            else {
+              if (seenCoords[resolved]) issues.push('Location columns: "' + resolved + '" appears twice; choose each column only once');
+              seenCoords[resolved] = true;
+              if (resolved === find(outerName)) issues.push("The study column cannot also be a location column");
+            }
+          });
         } else if (!innerName) issues.push("Kind-of-effect column (inner): name a column (columns: " + cols + ")");
         else if (!find(innerName)) issues.push('Kind-of-effect column (inner): there is no column "' + innerName + '" (columns: ' + cols + ")");
         if (!spatial && innerName && outerName && find(innerName) && find(innerName) === find(outerName)) issues.push("The study column and the kind-of-effect column must be two different columns");

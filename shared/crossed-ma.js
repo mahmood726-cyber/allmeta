@@ -384,6 +384,12 @@
     return 0.5 * (a + b);
   }
 
+  function validateKnownNames(R, terms) {
+    Object.keys(R || {}).forEach(function (name) {
+      if (!terms.some(function (t) { return t.name === name; })) fail('Known correlation matrix for "' + name + '": no matching random-effects term.');
+    });
+  }
+
   /* A known correlation matrix for a term (metafor's R = list(term = matrix)): { labels: [...], matrix: [[...]] }.
    * The levels of the term are matched to the labels; labels the data never use are dropped (as metafor does).
    * The returned K is levels x levels, row-major, in the order of the term's levels. */
@@ -391,13 +397,16 @@
     if (ncols !== 1) fail('Known correlation matrix for "' + name + '": only a term on one column can have one.');
     var labels = spec && spec.labels, M = spec && spec.matrix, m = labels ? labels.length : 0, i, j;
     if (!m || !M || M.length !== m) fail('Known correlation matrix for "' + name + '": the labels and the matrix must have the same size.');
-    var pos = Object.create(null);
+    var pos = Object.create(null), scale = 0;
     labels.forEach(function (l, k) { var key = String(l).trim(); if (key in pos) fail('Known correlation matrix for "' + name + '": the label "' + key + '" appears twice.'); pos[key] = k; });
     for (i = 0; i < m; i++) {
       if (!M[i] || M[i].length !== m) fail('Known correlation matrix for "' + name + '" is not square.');
-      for (j = 0; j < m; j++) if (typeof M[i][j] !== "number" || !isFinite(M[i][j])) fail('Known correlation matrix for "' + name + '": entry (' + (i + 1) + ", " + (j + 1) + ") is not a number.");
+      for (j = 0; j < m; j++) {
+        if (typeof M[i][j] !== "number" || !isFinite(M[i][j])) fail('Known correlation matrix for "' + name + '": entry (' + (i + 1) + ", " + (j + 1) + ") is not a number.");
+        scale = Math.max(scale, Math.abs(M[i][j]));
+      }
     }
-    for (i = 0; i < m; i++) for (j = 0; j < i; j++) if (Math.abs(M[i][j] - M[j][i]) > 1e-10 * Math.max(1, Math.abs(M[i][j]))) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
+    for (i = 0; i < m; i++) for (j = 0; j < i; j++) if (scale > 0 && Math.abs(M[i][j] / scale - M[j][i] / scale) > 1e-10) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
     var r = keys.length, K = new Float64Array(r * r), idx = keys.map(function (k) {
       var key = String(k).trim(); if (!(key in pos)) fail('Known correlation matrix for "' + name + '": the level "' + key + '" of the data is not in the matrix (labels: ' + labels.slice(0, 8).join(", ") + (m > 8 ? ", …" : "") + ").");
       return pos[key];
@@ -423,6 +432,7 @@
     }
     var terms = expandTerms(input.terms);
     if (!terms.length) fail("Name at least one random-effects term.");
+    validateKnownNames(input.R, terms);
     var groups = terms.map(function (t) {
       t.cols.forEach(function (c) { if (!input.columns || !input.columns[c]) fail('Random-effects term "' + t.name + '": there is no column "' + c + '".'); if (input.columns[c].length !== n) fail('Column "' + c + '" has ' + input.columns[c].length + " values for " + n + " rows."); });
       var map = Object.create(null), index = new Int32Array(n), labels = [];
@@ -529,6 +539,7 @@
   /* Log-likelihood and gradient at given variance components (used by the tests). */
   function logLikAt(input, sigma2) {
     var terms = expandTerms(input.terms), n = input.yi.length;
+    validateKnownNames(input.R, terms);
     var groups = terms.map(function (t) {
       var map = Object.create(null), index = new Int32Array(n), labels = [];
       for (var r = 0; r < n; r++) {
