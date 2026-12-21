@@ -1,6 +1,7 @@
-// A sequential-ma draft saved before the RIS field existed has no RIS. Restoring it used to keep the example's 4011 and
-// show a table (final boundary 1.979, reject-H0) for an information size the user never entered; with the RIS the
-// rows were meant for (not 4011) the answer changes. The restore now clears the RIS so the page asks for one.
+// A sequential-ma draft saved before the RIS field existed has no RIS. Restoring it used to keep the example's 4011.
+// For the supplied rows, RIS 4011: final boundary 3.925348374, continue;
+// RIS 1000: final boundary 1.979311343, reject-H0. Neither RIS was supplied by the old draft.
+// The restore now clears the RIS so the page asks for one.
 import { test, expect } from '@playwright/test';
 
 const OLD_DRAFT = { version: 1, savedAt: new Date().toISOString(),

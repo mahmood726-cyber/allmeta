@@ -1,7 +1,7 @@
 ## seqma-information-fraction-oracle_pc2.R -- cross-check of seqma-information-fraction-oracle.json against the
 ## group-sequential packages (run on a machine that has them, e.g. pc2). Run from the repository root:
 ##   Rscript sequential-ma/tests/fixtures/seqma-information-fraction-oracle_pc2.R
-## Needs jsonlite, gsDesign and ldbounds. Prints one line per comparison and ends with PC2 OK or PC2 FAIL.
+## Needs jsonlite, gsDesign and ldbounds. Prints PC2 OK (exit 0) or PC2 FAIL (exit 1) after the comparisons.
 ##
 ## The oracle's boundaries use TOTAL two-sided Lan-DeMets spending a(t) (half per side), alpha spent on min(t, 1)
 ## and correlation from the actual information t = N / RIS (last look t = 1.0825).
@@ -40,3 +40,4 @@ lbp <- tryCatch(ldBounds(t = ts, t2 = t, iuse = 1, alpha = 0.05, sides = 2), err
 if (!is.null(lbp)) cat("ldbounds iuse = 1, alpha = 0.05, sides = 2 (per-side convention, not compared):",
                        format(round(lbp$upper.bounds, 6)), "\n")
 cat(if (ok) "PC2 OK\n" else "PC2 FAIL\n")
+quit(status = if (ok) 0L else 1L)
