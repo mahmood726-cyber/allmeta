@@ -4,7 +4,9 @@
 // not say "as entered" (rows entered B,A with TE = 2 appear as A vs B = -2; R prints B:A = 2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { harness } from '../../../../nma-inconsistency/tests/numerics-harness.mjs';
 
@@ -28,7 +30,7 @@ test('page orientation: first minus second in code-unit order (netmeta 3.4 commo
 test('R code converts netpairwise labels and signs to the page orientation', () => {
   const code = N.rCode(state());
   assert.match(code, /lev <- strsplit\(np\$subgroup\.levels, net\$sep\.trts, fixed = TRUE\)/);
-  assert.match(code, /order\(x, method = "radix"\)/);
+  assert.match(code, /page_treatments <- c\("A", "B", "C"\)/);
   assert.match(code, /common = sgn \* np\$TE\.common\.w/);
   assert.match(code, /random = sgn \* np\$TE\.random\.w/);
   assert.match(code, /comparison = comparison/);
@@ -37,4 +39,59 @@ test('R code converts netpairwise labels and signs to the page orientation', () 
 test('the note no longer says "as entered" for the effect direction', () => {
   assert.ok(!/first treatment minus second, as entered/.test(src));
   assert.ok(/not the order of entry/.test(src));
+});
+
+// Native R is opt-in, as in b4-nma-inconsistency-pm-rscript.test.mjs.
+// These are synthetic regression contrasts, not research results. Execute the complete
+// download and inspect its final data.frame, rather than matching sign-expression text.
+const RSCRIPT = process.env.RSCRIPT;
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const unicodeRows = rows.map(r => ({ ...r, A: rename(r.A), B: rename(r.B) }));
+function rename(s) { return s === 'B' ? '\u{1D400}' : s === 'A' ? '\uFF21' : s; }
+const nativeResults = new Map();
+function exportedTable(input) {
+  if (nativeResults.has(input)) return nativeResults.get(input);
+  const pairwise = N.pairwise(input, { method: 'DL', chiSqSF: page.chiSqSF });
+  mkdirSync(new URL('../../../../.codex-scratch/', import.meta.url), { recursive: true });
+  const dir = mkdtempSync(new URL('../../../../.codex-scratch/netpairwise-', import.meta.url));
+  try {
+    writeFileSync(`${dir}/export.R`, N.rCode({ rows: input, model: 'FE', tau2: 0, pairwise }), 'utf8');
+    const scriptPath = JSON.stringify(`${dir.replace(/\\/g, '/')}/export.R`);
+    const probe = [
+      'if (.Platform$OS.type == "windows") Sys.setlocale("LC_CTYPE", ".UTF-8")',
+      `result <- source(${scriptPath}, encoding = "UTF-8")$value`,
+      'cat("ALM_TABLE ", jsonlite::toJSON(list(table = result, row_names = rownames(result)), dataframe = "rows", digits = 16), "\\n", sep = "")',
+    ].join('\n');
+    const run = spawnSync(RSCRIPT, ['--vanilla', '-'], { input: probe, cwd: root, encoding: 'utf8', timeout: 120000 });
+    assert.equal(run.status, 0, `${run.error || ''}\n${run.stdout}\n${run.stderr}`);
+    const line = run.stdout.split(/\r?\n/).find(s => s.startsWith('ALM_TABLE '));
+    assert.ok(line, `No exported table: ${run.stdout}`);
+    const result = { ...JSON.parse(line.slice('ALM_TABLE '.length)), pairwise };
+    nativeResults.set(input, result);
+    return result;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const nativeOptions = { skip: !RSCRIPT && 'set RSCRIPT to execute the complete download with netmeta and jsonlite' };
+for (const [name, input] of [['ASCII', rows], ['supplementary Unicode', unicodeRows]]) {
+  test(`native R: ${name} labels and common/random signs match the page`, nativeOptions, () => {
+    const { table, pairwise } = exportedTable(input);
+    const actual = new Map(table.map(r => [r.comparison, r]));
+    assert.equal(actual.size, pairwise.comparisons.length);
+    for (const p of pairwise.comparisons) {
+      const label = `${p.a} vs ${p.b}`, r = actual.get(label);
+      assert.ok(r, `Missing page orientation ${label}; R exported ${[...actual.keys()].join(', ')}`);
+      for (const model of ['common', 'random']) {
+        assert.ok(Math.abs(r[model] - p[model].est) < 1e-6, `${label} ${model}: R ${r[model]}, page ${p[model].est}`);
+        assert.ok(Math.abs(r[`se.${model}`] - p[model].se) < 1e-6, `${label} ${model} SE`);
+      }
+    }
+  });
+}
+
+test('native R: printed row names do not retain the old comparison orientation', nativeOptions, () => {
+  const result = exportedTable(rows);
+  assert.deepEqual(result.row_names, result.table.map((_, i) => String(i + 1)));
 });
