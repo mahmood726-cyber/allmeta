@@ -104,7 +104,7 @@ AND
     </section>
   </main>
   <footer>
-    PubMed field tags handled: <code>[MeSH Terms]</code>, <code>[Mesh]</code>, <code>[mh]</code>, <code>[majr]</code> / <code>[MeSH Major Topic]</code>, <code>[tiab]</code>, <code>[ti]</code>, <code>[tw]</code>, <code>[pt]</code>, <code>[all]</code>, <code>[la]</code>, <code>[dp]</code>, <code>[au]</code>, on quoted phrases, unquoted words and grouped terms. Any other tag is marked {{NOT TRANSLATED}} and warned about, never passed through. Built-in MeSH→Emtree dictionary is minimal and focused on cardiology / pharmacology examples. This tool is a syntactic translator, not a concept mapper — you still need to review and tune the output. <strong>Behaviourally verified:</strong> every field-tag rewrite, the MeSH→Emtree dictionary mapping, the unmapped-MeSH warning, boolean preservation and multi-line round-trip are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/search-translator-behavior.spec.mjs</code>).
+    PubMed field tags handled: <code>[MeSH Terms]</code>, <code>[Mesh]</code>, <code>[mh]</code>, <code>[majr]</code> / <code>[MeSH Major Topic]</code>, <code>[tiab]</code>, <code>[ti]</code>, <code>[tw]</code>, <code>[pt]</code>, <code>[all]</code>, <code>[la]</code>, <code>[dp]</code>, <code>[au]</code>, on quoted phrases, unquoted words and grouped terms. Any other tag is marked <<NOT TRANSLATED>> and warned about, never passed through. Built-in MeSH→Emtree dictionary is minimal and focused on cardiology / pharmacology examples. This tool is a syntactic translator, not a concept mapper — you still need to review and tune the output. <strong>Behaviourally verified:</strong> every field-tag rewrite, the MeSH→Emtree dictionary mapping, the unmapped-MeSH warning, boolean preservation and multi-line round-trip are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/search-translator-behavior.spec.mjs</code>).
   </footer>
   <script>
     // --- small built-in MeSH → Emtree mapping (editable) ---
@@ -214,8 +214,8 @@ AND
         const r = tagTerm(term, tag, target);
         if (r !== null) return r;
         // No translation: never emit the PubMed tag as if it were Embase / CENTRAL syntax.
-        warn(`No ${target === "embase" ? "Embase" : "CENTRAL"} equivalent for [${tag}] on ${term.trim()} — marked {{NOT TRANSLATED}}; replace it by hand.`);
-        return `{{NOT TRANSLATED: ${term.trim()} (PubMed tag: ${tag})}}`;
+        warn(`No ${target === "embase" ? "Embase" : "CENTRAL"} equivalent for [${tag}] on ${term.trim()} — marked <<NOT TRANSLATED>>; replace it by hand.`);
+        return `<<NOT TRANSLATED: ${term.trim()} (PubMed tag: ${tag})>>`;
       });
       const embase = conv("embase"), central = conv("central");
       return { embase, central };

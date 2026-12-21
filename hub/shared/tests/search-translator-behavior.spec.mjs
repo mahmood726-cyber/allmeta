@@ -111,7 +111,7 @@ test.describe('search-translator', () => {
       }
       // a tag with no equivalent is marked, never passed through as if it were valid syntax
       const r = await tr('"metformin"[Supplementary Concept] AND "aspirin"[tiab:~3]');
-      expect(r.embase).toBe('{{NOT TRANSLATED: "metformin" (PubMed tag: Supplementary Concept)}} AND {{NOT TRANSLATED: "aspirin" (PubMed tag: tiab:~3)}}');
+      expect(r.embase).toBe('<<NOT TRANSLATED: "metformin" (PubMed tag: Supplementary Concept)>> AND <<NOT TRANSLATED: "aspirin" (PubMed tag: tiab:~3)>>');
       expect(r.embase).not.toMatch(/\[[A-Za-z]/);
       expect(r.warnings.some(w => /No Embase equivalent for \[Supplementary Concept\]/.test(w))).toBe(true);
     });
