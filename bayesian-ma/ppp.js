@@ -13,7 +13,7 @@
  * 20-point Gauss-Legendre panels for posterior CDFs, mixtures and moments. Log-normal
  * bounds cover mass and both moment tails; narrow priors also scale spacing to sdlog. Power-tail
  * priors extend the shared integration/sampling grid until omitted prior mass is negligible.
- * Bounded posterior quadrature and conditional sampling are checked on bisected grids and refused if unconverged. Finite power-tail
+ * Posterior quadrature and conditional sampling for all priors are checked on bisected grids and refused if unconverged. Finite power-tail
  * moments include the asymptotic correction beyond the grid, as in bayes-full.js.
  * Variances use centered moments. tau priors are those of bayes-full.js.
  *
@@ -136,13 +136,22 @@
     if (k < 1) throw new Error('At least one study is required.');
     var mp = opts.muPrior || { type: 'flat' };
     var flat = mp.type !== 'normal';
+    if (!flat && (mp.mean == null || String(mp.mean).trim() === '')) throw new Error('Effect prior needs a finite mean and a positive SD.');
     var m0 = flat ? 0 : Number(mp.mean), s0 = flat ? Infinity : Number(mp.sd);
     if (!flat && (!Number.isFinite(m0) || !(s0 > 0) || !Number.isFinite(s0))) throw new Error('Effect prior needs a finite mean and a positive SD.');
     var A0 = flat ? 0 : 1 / (s0 * s0);
-    var prior = BF.makePrior(opts.tauPrior || { type: 'halfnormal', scale: 0.5 }, se);
+    var tauSpec = opts.tauPrior || { type: 'halfnormal', scale: 0.5 };
+    var prior = BF.makePrior(tauSpec, se);
     var v = se.map(function (s) { return s * s; });
     var sc = Math.sqrt(v.reduce(function (a, x) { return a + x; }, 0) / k);
     var uLo = Math.log(sc) - UDOWN, uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + UUP;
+    if (prior.type === 'halfnormal') {
+      // Cover the specified prior as well as the data scale: below exp(-30)
+      // scales and above 12 scales, omitted prior mass and scaled moments are negligible.
+      var logScale = Math.log(Number(tauSpec.scale));
+      uLo = Math.min(uLo, logScale - 30);
+      uHi = Math.max(uHi, logScale + Math.log(12));
+    }
     // CDFs, quantiles and prior draws must cover the same tail as the moments.
     // For a proper power tail p(t) ~ t^-a, remaining mass is t*p(t)/(a-1).
     // Grow the shared grid, rather than renormalising a materially truncated distribution.
@@ -186,8 +195,8 @@
     var lpriG = tG.map(function (t) { return prior.logd(t); });
     var ctx = { y: y, se: se, v: v, k: k, flat: flat, m0: m0, s0: s0, A0: A0, prior: prior, u: u, tau: tau, lpri: lpri, h: h, nn: nn, b: b };
     function checkBounds(g) {
-      if (lognormal && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
-        throw new Error('Tau quadrature has appreciable boundary mass; the log-normal integration has not converged.');
+      if ((lognormal || prior.type === 'halfnormal') && Math.max(g[0], g[nn - 1]) > 1e-12 * Math.max.apply(null, g)) {
+        throw new Error('Tau quadrature has appreciable boundary mass; integration has not converged.');
       }
     }
 
@@ -240,7 +249,7 @@
         ll += 0.5 * (LOG2PI - Math.log(A)) + prior.logd(t);
         return Number.isFinite(ll) ? t * Math.exp(ll - CG) / ZG : 0;
       };
-      if (Number.isFinite(prior.upper)) {
+      {
         // Independent panel bisection must agree before reporting summaries or sampling.
         // Center the second moment to retain sensitivity to a very small posterior SD.
         var meanCheck = 0, varCheck = 0, fineMass = 0, fineMean = 0, fineVar = 0;
@@ -257,7 +266,7 @@
         if (!Number.isFinite(fineMass) || Math.abs(fineMass - 1) > 1e-7 ||
             Math.abs(fineMean / fineMass) > 1e-5 * Math.sqrt(varCheck) ||
             Math.abs(fineVar / fineMass - varCheck) > 1e-5 * varCheck) {
-          throw new Error('Tau quadrature has not converged for this concentrated bounded posterior.');
+          throw new Error('Tau quadrature has not converged for this concentrated posterior.');
         }
       }
       var cdfU = function (x) {
@@ -325,22 +334,23 @@
       for (j = 0; j < nn; j++) g[j] = Number.isFinite(lp[j]) ? Math.exp(lp[j] - C + u[j]) : 0;
       checkBounds(g);
       var cum = makeCum(u, g);
-      if (Number.isFinite(prior.upper)) {
-        // The marginal posterior check does not certify tau | mu. Check the
-        // actual sampling interpolant's mass and CDF on a bisected grid too.
+      // The marginal posterior check does not certify tau | mu. Check the
+      // actual sampling interpolant's mass and CDF on a bisected grid too.
+      // Unbounded priors start with a coarser grid; allow at most five checks.
+      var uc = u, gc = g, checks = Number.isFinite(prior.upper) ? 1 : 5;
+      for (var refinement = 0; refinement < checks; refinement++) {
         var uf = [], gf = [];
-        for (j = 0; j < nn - 1; j++) {
-          var mid = (u[j] + u[j + 1]) / 2, lm = logDensity(Math.exp(mid));
-          uf.push(u[j], mid); gf.push(g[j], Number.isFinite(lm) ? Math.exp(lm - C + mid) : 0);
+        for (j = 0; j < uc.length - 1; j++) {
+          var mid = (uc[j] + uc[j + 1]) / 2, lm = logDensity(Math.exp(mid));
+          uf.push(uc[j], mid); gf.push(gc[j], Number.isFinite(lm) ? Math.exp(lm - C + mid) : 0);
         }
-        uf.push(u[nn - 1]); gf.push(g[nn - 1]);
+        uf.push(uc[uc.length - 1]); gf.push(gc[gc.length - 1]);
         var fine = makeCum(uf, gf), error = Math.abs(cum.total / fine.total - 1);
         for (j = 1; j < uf.length - 1; j++) error = Math.max(error, Math.abs(cum.cdfU(uf[j]) - fine.cdfU(uf[j])));
-        if (!Number.isFinite(error) || error > 1e-6) {
-          throw new Error('Conditional tau sampling has not converged for this bounded prior.');
-        }
+        if (Number.isFinite(error) && error <= 1e-6) return cum;
+        uc = uf; gc = gf; cum = fine;
       }
-      return cum;
+      throw new Error('Conditional tau sampling has not converged for this prior.');
     };
     ctx.priorCum = function () {
       var g = lpri.map(function (l, j) { return Number.isFinite(l) ? Math.exp(l + u[j]) : 0; });
