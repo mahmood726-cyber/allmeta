@@ -468,7 +468,7 @@
 
       // Warnings
       const extras = [];
-      const dError = readDiversity(state).error;
+      const dError = model === "FE" ? readDiversity(state).error : null;
       if (dError) extras.push(dError);
       else if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
       if (boundaryError) extras.push(boundaryError);
