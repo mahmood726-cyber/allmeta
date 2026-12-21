@@ -224,19 +224,29 @@
 
     function evaluate(th, wantGrad, rangeRight) {
       var G = S.G(th), dGs = wantGrad ? S.dG(th, rangeRight) : null, q = S.q, logdet = 0, bi, k;
-      var XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), ytWy = 0, store = [];
+      var XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), ytWy = 0, store = [], reliable = true;
       for (bi = 0; bi < blocks.length; bi++) {
         var rows = blocks[bi].rows, nb = rows.length, M = new Float64Array(nb * nb), Vb = blocks[bi].V;
-        for (i = 0; i < nb; i++) for (j = 0; j < nb; j++) M[i * nb + j] = Vb[i * nb + j] + G[innerIdx[rows[i]] * m + innerIdx[rows[j]]];
+        var normM = 0;
+        for (i = 0; i < nb; i++) {
+          var rowNorm = 0;
+          for (j = 0; j < nb; j++) { M[i * nb + j] = Vb[i * nb + j] + G[innerIdx[rows[i]] * m + innerIdx[rows[j]]]; rowNorm += Math.abs(M[i * nb + j]); }
+          normM = Math.max(normM, rowNorm);
+        }
         var ld = chol(M, nb);
         if (ld !== ld) return { ll: -Infinity };
         logdet += ld;
         var W = cholInv(M, nb), WX = new Float64Array(nb * p), Wy = new Float64Array(nb);
+        var normW = 0;
         for (i = 0; i < nb; i++) {
-          var sy = 0;
-          for (j = 0; j < nb; j++) { var w = W[i * nb + j]; sy += w * y[rows[j]]; for (a = 0; a < p; a++) WX[i * p + a] += w * X[rows[j]][a]; }
+          var sy = 0, sumW = 0;
+          for (j = 0; j < nb; j++) { var w = W[i * nb + j]; sumW += Math.abs(w); sy += w * y[rows[j]]; for (a = 0; a < p; a++) WX[i * p + a] += w * X[rows[j]][a]; }
+          normW = Math.max(normW, sumW);
           Wy[i] = sy;
         }
+        // A finite Cholesky result can still lose the small residual contrasts at huge spatial
+        // variances/ranges. Require a conservative roundoff budget before using it as a CI edge.
+        if (!(Number.EPSILON * nb * normM * normW < 1e-8)) reliable = false;
         for (i = 0; i < nb; i++) {
           ytWy += y[rows[i]] * Wy[i];
           for (a = 0; a < p; a++) { XtWy[a] += X[rows[i]][a] * Wy[i]; for (b = 0; b < p; b++) XtWX[a * p + b] += X[rows[i]][a] * WX[i * p + b]; }
@@ -249,7 +259,7 @@
       for (a = 0; a < p; a++) { for (b = 0; b < p; b++) beta[a] += vb[a * p + b] * XtWy[b]; }
       for (a = 0; a < p; a++) rss -= beta[a] * XtWy[a];
       var ll = constant - 0.5 * logdet - 0.5 * rss - (reml ? 0.5 * xi.logdet : 0);
-      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet };
+      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
       if (!wantGrad) return out;
       var grad = new Float64Array(q);
       for (bi = 0; bi < blocks.length; bi++) {
@@ -607,20 +617,21 @@
 
     // profile-likelihood interval of one parameter (index into out.params)
     var cut = D.qchisq(level, 1) / 2;
+    function profileOK(r) { return r && isFinite(r.fit.ll) && (!S.spatial || (r.converged && r.fit.reliable)); }
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
       // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
-      // definite): that returned -Infinity and cut the interval short. Only then, try starts with smaller standard
-      // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
+      // definite): that returned -Infinity and cut the interval short. Retry invalid fits (also unconverged or
+      // ill-conditioned spatial fits) with smaller standard deviations and correlations nearer 0.
       var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
-      if (first && first.fit.ll > -Infinity) return first;
+      if (profileOK(first)) return first;
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {
         var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
         if (idx < S.nt) for (var j = S.nt; j < th.length; j++) if (S.kind[j] === "rho") s2[j] = th[j] * f;
         var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
-        if (r.fit.ll > best.fit.ll) best = r;
+        if (r.fit.ll > best.fit.ll || (profileOK(r) && r.fit.ll >= best.fit.ll - 1e-10)) best = r;
       });
       return best;
     }
@@ -629,16 +640,20 @@
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
       var isRho = idx >= S.nt && S.kind[idx] === "rho", loB = isRho ? S.lo[idx] : (S.kind[idx] === "range" ? S.lo[idx] : 0), hiB = isRho ? 1 : Infinity;
-      var failed = 0;      // profile points where no start gave a valid fit: the limit is then not reliable
-      var g = function (val) { var pl = profLL(idx, val).fit.ll; if (pl === -Infinity) failed++; return ll - pl - cut; };
+      var failed = 0;      // unresolved profile points must never become interval edges
+      var g = function (val) { var r = profLL(idx, val); if (!profileOK(r)) { failed++; return NaN; } return ll - r.fit.ll - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
+        if (!isFinite(f0) || !isFinite(f1)) return NaN;
         for (var it2 = 0; it2 < 200; it2++) {
           var xm = 0.5 * (x0 + x1); if (xm === x0 || xm === x1) break;
           if (it2 % 2 === 0 && isFinite(f1) && f1 - f0 !== 0) { var xs = x0 - f0 * (x1 - x0) / (f1 - f0); if (xs > Math.min(x0, x1) && xs < Math.max(x0, x1)) xm = xs; }
-          var fm = g(xm); if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
+          var fm = g(xm); if (!isFinite(fm)) return NaN;
+          if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
           if (Math.abs(x1 - x0) <= 1e-10 * Math.max(Math.abs(x0), isRho ? 1 : opt.scale[idx] * (S.kind[idx] === "tau" ? opt.scale[idx] : 1))) break;
         }
-        return 0.5 * (x0 + x1);
+        var edge = 0.5 * (x0 + x1), residual = g(edge);
+        if (!isFinite(residual) || Math.abs(residual) > 1e-6) { failed++; return NaN; }
+        return edge;
       };
       var res = {}, f;
       // lower
@@ -648,8 +663,8 @@
       if (isRho) { f = est < hiB ? g(hiB) : -1; res.upper = f <= 0 ? hiB : solve(est, hiB, -cut, f); res.upperAtBound = f <= 0; }
       else {
         var sc2 = S.kind[idx] === "tau" ? opt.scale[idx] * opt.scale[idx] : opt.scale[idx], x = Math.max(est, 0.5 * sc2), prev = est, fp = -cut; f = -1;
-        for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
-        res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
+        for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (!isFinite(f) || f > 0) break; prev = x; fp = f; }
+        res.upper = !isFinite(f) ? NaN : f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
       if (S.kind[idx] === "range" && res.lowerAtBound) res.lower = 0;       // the range has no lower limit: the profile never reaches the cut-off
       res.unreliable = failed > 0;

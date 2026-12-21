@@ -152,7 +152,12 @@
     var head = ["Parameter", "Estimate"]; if (cis) head.push(pct + " CI (profile likelihood)"); head.push("Note");
     h += K.table("Variances and correlations of the true effects", head, f.params.map(function (pm, i) {
       var r = [pm.kind === "range" ? "range ρ (distance at which the correlation fades)" : pm.name.replace("tau2", "variance τ²").replace("rho", "correlation ρ"), /not identified|not estimable/.test(pm.note) ? "not available" : v0(pm.estimate)];
-      if (cis) { var c = cis[i]; r.push(c.lower !== c.lower ? "not available" : v0(c.lower) + (c.lowerAtBound ? " (bound)" : "") + " to " + (c.upper === Infinity ? "no upper limit" : v0(c.upper) + (c.upperAtBound ? " (bound)" : "")) + (c.unreliable ? " (a profile point could not be fitted: limit not reliable)" : "")); }
+      if (cis) {
+        var c = cis[i];
+        var lower = c.lower !== c.lower ? "not available" : v0(c.lower) + (c.lowerAtBound ? " (bound)" : "");
+        var upper = c.upper !== c.upper ? "not available" : c.upper === Infinity ? "no upper limit" : v0(c.upper) + (c.upperAtBound ? " (bound)" : "");
+        r.push((lower === "not available" && upper === "not available" ? lower : lower + " to " + upper) + (c.unreliable ? " (profile convergence or numerical accuracy could not be established: unresolved limit not available)" : ""));
+      }
       r.push(pm.note || ""); return r;
     }), { id: "almst-params" });
     if (f.params.some(function (pm) { return /boundary/.test(pm.note); })) h += '<p class="hint">An estimate on a boundary is where the likelihood is highest inside the allowed range (variance at least 0, correlation between -1 and 1). R approaches such a value without reaching it.</p>';
