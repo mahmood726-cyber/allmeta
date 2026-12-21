@@ -9,7 +9,9 @@
  * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank), with Frank's conditional
  * quantile evaluated using log-sum-exp to avoid cancellation at strong dependence. Fitting: the package's start
  * values with out-of-range beta variance factors reset to 0.8 inside (0, 1),
- * then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
+ * then deterministic starts varying both marginal means, dispersion and Kendall tau,
+ * followed by Nelder-Mead restarts to a 1e-10 change in the objective. These are local searches,
+ * not a guarantee of a global optimum. R uses nlm (a quasi-Newton
  * method) from the unadjusted start; nlm can stop early (its code is not 1), so agreement is checked at the
  * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
  */
@@ -64,19 +66,33 @@
     return x < (a + 1) / (a + b + 2) ? bt * betacf(x, a, b) / a : 1 - bt * betacf(1 - x, b, a) / b;
   }
   function pbeta(x, a, b) { return pbetaLB(x, a, b, lgamma(a + b) - lgamma(a) - lgamma(b)); }
-  function qbeta(p, a, b) {          // safeguarded Newton inside a shrinking bracket
+  function qbeta(p, a, b) {          // safeguarded Newton in log(x), including very small tails
     if (p <= 0) return 0; if (p >= 1) return 1;
-    var lb = lgamma(a + b) - lgamma(a) - lgamma(b), lo = 0, hi = 1, x = a / (a + b), i, fx, dx;
-    for (i = 0; i < 100; i++) {
-      fx = pbetaLB(x, a, b, lb) - p;
-      if (fx < 0) lo = x; else hi = x;
-      var pdf = Math.exp(lb + (a - 1) * Math.log(x) + (b - 1) * Math.log1p(-x));
-      var xn = pdf > 0 && Number.isFinite(pdf) ? x - fx / pdf : NaN;
-      if (!(xn > lo && xn < hi)) xn = 0.5 * (lo + hi);
-      dx = Math.abs(xn - x); x = xn;
-      if (dx < 1e-15 * Math.max(x, 1e-300) || hi - lo < 1e-300) break;
+    var lb = lgamma(a + b) - lgamma(a) - lgamma(b);
+    // Solve for the smaller probability tail. Reflecting by x rather than p
+    // would turn tiny probabilities into almost-one targets and lose digits.
+    var reflect = p > 0.5;
+    if (reflect) { var tmp = a; a = b; b = tmp; p = 1 - p; }
+    var lo = Math.log(Number.MIN_VALUE), hi = 0;
+    if (pbetaLB(Number.MIN_VALUE, a, b, lb) >= p) return reflect ? 1 : 0;
+    // Leading lower-tail term: I_x(a,b) ~ x^a / (a B(a,b)).
+    var t = Math.max(lo, Math.min(Math.log1p(-Number.EPSILON / 2), (Math.log(p) + Math.log(a) - lb) / a));
+    // For concentrated interior distributions the mean is a much closer
+    // initial value than the small-x asymptote, avoiding costly CDF iterations.
+    if (a > 1 && b > 1) t = Math.log(a / (a + b));
+    for (var i = 0; i < 100; i++) {
+      var x = Math.exp(t), fx = pbetaLB(x, a, b, lb) - p;
+      if (Math.abs(fx) <= 1e-14 * p) return reflect ? 1 - x : x;
+      if (fx < 0) lo = t; else hi = t;
+      var derivative = Math.exp(lb + a * t + (b - 1) * Math.log1p(-x));
+      var tn = t - fx / derivative;
+      if (!(tn > lo && tn < hi)) tn = 0.5 * (lo + hi);
+      // Adjacent representable log values bracket the root; unlike an
+      // iteration cap, this is a precision-based stopping condition.
+      if (hi - lo <= 4 * Number.EPSILON * Math.max(1, Math.abs(t))) return reflect ? 1 - x : x;
+      t = tn;
     }
-    return x;
+    throw new Error('Beta quantile did not converge; no likelihood was returned.');
   }
   function pnorm(x) {                 // series for |x| < 5, continued fraction beyond (absolute error ~1e-16)
     var a = Math.abs(x), phi = Math.exp(-a * a / 2) / Math.sqrt(2 * Math.PI), r;
@@ -304,6 +320,18 @@
     // (nlm starts at a Kendall tau that the copula cannot have for rotated Clayton and fails there)
     var T = FAMILIES[family].tau, mid = T[0] === 0 ? 0.3 : T[1] === 0 ? -0.3 : 0.2;
     var taus = [start[4], mid, T[0] + 0.01, T[1] - 0.01], starts = taus.map(function (t) { return start.slice(0, 4).concat([t]); }), best = null;
+    // Changing tau alone can send every simplex to the same marginal basin.
+    // Retain those starts and also explore centered means and lower dispersion.
+    // Scale beta mean shifts by dispersion so near-degenerate margins do not
+    // waste their evaluation budget starting far outside their narrow basin.
+    // Cross marginal alternatives with the empirical and interior tau starts;
+    // the original starts already cover both tau limits. Keep the search bounded.
+    taus.slice(0, 2).forEach(function (t) {
+      var centered = start.slice(0, 4);
+      for (var j = 0; j < 2; j++) centered[j] += (0.5 - centered[j]) * (margin === 'beta' ? start[j + 2] : 1) / 2;
+      starts.push(centered.concat([t]));
+      starts.push([start[0], start[1], start[2] / 2, start[3] / 2, t]);
+    });
     var stepOf = function (st, ft) { return st.map(function (v, i) { return i === 4 ? ft * 2.5 : Math.max(ft * Math.abs(v), ft / 2); }); };
     starts.forEach(function (st) {                      // phase 1: a quick Nelder-Mead from every start
       var b = nelderMead(f, st, stepOf(st, 0.02), 1e-8, 800);

@@ -20,10 +20,21 @@ Its beta-margin initialization replaces variance factors at or above 1 with
 either beta variance factor below 1e-4 (beta shape sum above 9999). A final solution within
 1% of that numerical bound is rejected without estimates. This conservative resource and
 precision guard avoids costly beta quantile evaluation at near-zero variance; it does not
-return a variance floored at that bound. Fixed-parameter likelihood evaluation is unchanged.
+return a variance floored at that bound. This guard does not apply to fixed-parameter likelihood evaluation.
 Fits requiring smaller variance factors are unsupported. Its starts can differ from CopulaREMADA's
 unadjusted method-of-moments starts. The copula Node suite checks 192 saved likelihood points
 and every fourth saved fit (24 of 96), not a complete 96-fit/SE audit.
+The saved-fit comparison allows an absolute NLL tolerance of 1e-6 above R's saved
+`nlm` result, not equality to 1e-9. Parameter and SE comparisons apply only where
+R reports convergence code 1 and the absolute NLL difference is at most 1e-6.
+For MK2016/logit-normal/Gaussian, the original page NLL was 117.74265054037946
+versus the saved R value 117.74265060224243 (absolute difference about 6.19e-8).
+
+Deterministic copula starts vary the marginal means and dispersion as well as
+Kendall tau before refining the best result. This reduces sensitivity to local
+minima but does not guarantee a global optimum. Beta quantiles are inverted in
+log space with a bracket and convergence checks, including very small tails;
+exhausting the iteration limit raises an error instead of returning an unchecked value.
 
 Frank conditional quantiles use log-sum-exp (and `expm1`/`log1p` near independence)
 to avoid cancellation at strong dependence. The earlier OGT Frank likelihood gains were
