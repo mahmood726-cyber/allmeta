@@ -2,7 +2,7 @@
 
 Validates R meta-analysis code against metafor reference output inside the browser using WebR. Reports numerical parity results.
 
-For pasted R output, all seven core quantities and any prediction interval computed by the browser must be finite and agree to report **Match**. The parser checks every named assignment, including repeated values: malformed values and NA/NaN/Inf in a compared quantity prevent a match. Identical finite repeats are accepted; prediction intervals the selected model does not compute are marked as not compared.
+For pasted R output, all seven core quantities and any prediction interval computed by the browser must be finite and agree to report **Match**. The parser ignores echoed R commands and quoted format strings, and checks every actual result assignment, including repeated values: malformed values and NA/NaN/Inf in a compared quantity prevent a match. Identical finite repeats are accepted; prediction intervals the selected model does not compute are marked as not compared.
 
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 

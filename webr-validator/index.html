@@ -345,6 +345,10 @@
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
+      // Console transcripts include source() echoes and quoted sprintf templates, not just results.
+      // Keep a nonnumeric token for quoted text so a quoted/malformed result value still fails closed.
+      text = text.replace(/^[^\S\r\n]*[>+].*$/gm, "")
+        .replace(/"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/g, '""');
       // Capture every named assignment before validating its whole value. Filtering by numeric syntax here
       // would hide malformed duplicates (se=0,9) and non-finite PI values behind an earlier matching value.
       // Horizontal whitespace prevents an empty assignment from consuming the following output line.
