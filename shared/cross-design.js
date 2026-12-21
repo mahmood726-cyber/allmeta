@@ -224,8 +224,10 @@
     var mu = poolR.mu;
     var sePost = poolR.se;
     var Z975 = 1.959963984540054;
+    var stability = _stability(obs, tau2, deltaObs, deltaSE, biasVar, poolR);
     return {
       method: "DESIGN_BIAS_RE",
+      stability: stability,
       mu: mu, sePost: sePost,
       ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,
       tau2: tau2, deltaObs: deltaObs, deltaSE: deltaSE, biasVar: biasVar,
@@ -233,22 +235,112 @@
     };
   }
 
+
+  // ---- Is the bias estimate trustworthy? ---------------------------------
+  //
+  // sigma2_bias and delta_obs are estimated from the observational studies alone. With few of them the moment estimate
+  // of sigma2_bias rests on k_obs - 1 degrees of freedom (none with one study, where it is fixed at 0 by construction)
+  // and one study can move both. The flag is raised when
+  //   - k_obs < MIN_OBS (5), or
+  //   - leaving out any single observational study moves delta_obs by more than its own standard error (deltaSE), or
+  //   - leaving one out takes sigma2_bias between 0 and a positive value.
+  // `loo` gives the leave-one-out ranges so the page can show them. No observational studies: nothing to flag.
+  var MIN_OBS = 5;
+  function _biasFromObs(obs, tau2, poolR) {
+    var yiO = obs.map(function (r) { return r.yi; }), viO = obs.map(function (r) { return r.vi + tau2; });
+    var bv = _tau2_DL(yiO, viO), pO = _ivPool(yiO, viO, bv);
+    return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };
+  }
+  function _stability(obs, tau2, deltaObs, deltaSE, biasVar, poolR) {
+    var k = obs.length, reasons = [];
+    if (k === 0) return { k_obs: 0, unstable: false, level: "none", reasons: [], loo: null, min_obs: MIN_OBS };
+    var level = "ok";
+    if (k < 2) { level = "not-estimable"; reasons.push("one observational study: the bias variance cannot be estimated (it is set to 0) and the bias is that study alone"); }
+    else if (k < MIN_OBS) { level = "unstable"; reasons.push("only " + k + " observational studies: the bias variance rests on " + (k - 1) + " degree" + (k === 2 ? "" : "s") + " of freedom"); }
+    var loo = null;
+    if (k >= 2) {
+      var bvs = [], ds = [];
+      for (var j = 0; j < k; j++) {
+        var rest = obs.filter(function (_, i) { return i !== j; });
+        var f = _biasFromObs(rest, tau2, poolR);
+        bvs.push(f.biasVar); if (f.delta !== null) ds.push(f.delta);
+      }
+      loo = { biasVar: [Math.min.apply(null, bvs), Math.max.apply(null, bvs)],
+              deltaObs: ds.length ? [Math.min.apply(null, ds), Math.max.apply(null, ds)] : null };
+      if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {
+        if (level === "ok") level = "unstable";
+        reasons.push("leaving out one observational study moves the bias by more than its standard error");
+      }
+      var zeroSet = bvs.concat([biasVar]);
+      if (Math.min.apply(null, zeroSet) === 0 && Math.max.apply(null, zeroSet) > 0) {
+        if (level === "ok") level = "unstable";
+        reasons.push("leaving out one observational study switches the bias variance between 0 and a positive value");
+      }
+    }
+    return { k_obs: k, unstable: level !== "ok", level: level, reasons: reasons, loo: loo, min_obs: MIN_OBS };
+  }
+
+  // ---- Method 3b: design bias with an informative prior on the bias -------
+  //
+  // With the bias estimated from the observational studies themselves, they cannot add information about mu (the
+  // design-bias fit above returns the RCT pool). An informative prior on the bias breaks that circle:
+  //   delta_obs ~ N(m, s^2)  (an outside value: meta-epidemiological, elicited, or a sensitivity value),
+  //   y_j = mu + delta_obs + b_j + e_j,  b_j ~ N(0, sigma2_bias), e_j ~ N(0, v_j + tau2) for each observational study j
+  // gives, with a flat prior on mu, the generalised-least-squares estimate that combines the RCT pool (mu_R, se_R) and the
+  // bias-corrected observational pool (mu_O - m, se_O^2 + s^2):
+  //   mu = (mu_R / se_R^2 + (mu_O - m) / (se_O^2 + s^2)) / (1 / se_R^2 + 1 / (se_O^2 + s^2)).
+  // tau2 is the DL estimate on the RCTs; sigma2_bias is prior.sigma2 when given, else the DL moment estimate on the
+  // observational studies (0 with one study). s -> infinity returns the RCT pool, s = 0 treats m as the known bias.
+  function fit_designBiasPrior(rows, prior) {
+    var Z975 = 1.959963984540054;
+    if (!prior || !isFinite(prior.mean) || !(prior.sd >= 0) || !isFinite(prior.sd)) {
+      return { method: "DESIGN_BIAS_PRIOR", mu: null, sePost: null, ci_lo: null, ci_hi: null, warning: "the bias prior needs a mean and an SD >= 0" };
+    }
+    if (prior.sigma2 != null && !(prior.sigma2 >= 0 && isFinite(prior.sigma2))) {
+      return { method: "DESIGN_BIAS_PRIOR", mu: null, sePost: null, ci_lo: null, ci_hi: null, warning: "the bias variance must be a number >= 0" };
+    }
+    var rcts = rows.filter(function (r) { return r.design === "rct"; });
+    var obs = rows.filter(function (r) { return r.design === "obs"; });
+    if (rcts.length === 0) return { method: "DESIGN_BIAS_PRIOR", mu: null, sePost: null, ci_lo: null, ci_hi: null, warning: "No RCTs: the bias has nothing to be measured against." };
+    var yiR = rcts.map(function (r) { return r.yi; }), viR = rcts.map(function (r) { return r.vi; });
+    var tau2 = _tau2_DL(yiR, viR), pR = _ivPool(yiR, viR, tau2);
+    var base = { method: "DESIGN_BIAS_PRIOR", prior: { mean: prior.mean, sd: prior.sd, sigma2: prior.sigma2 == null ? null : prior.sigma2 }, tau2: tau2, k_rct: rcts.length, k_obs: obs.length };
+    if (!obs.length) {
+      var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: null });
+      z0.warning = "No observational studies: the prior has nothing to act on; the RCT pool is returned.";
+      return z0;
+    }
+    var yiO = obs.map(function (r) { return r.yi; }), viO = obs.map(function (r) { return r.vi + tau2; });
+    var bv = prior.sigma2 != null ? prior.sigma2 : _tau2_DL(yiO, viO);
+    var pO = _ivPool(yiO, viO, bv);
+    var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;
+    var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;
+    var mu, se, share;
+    if (!isFinite(wO)) { mu = muO; se = 0; share = 1; }
+    else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }
+    return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu, se_rct: pR.se, mu_obs_corrected: muO, se_obs_corrected: Math.sqrt(vO) });
+  }
+
   // ---- Combined report -------------------------------------------------
 
   function fitAll(rows, opts) {
     opts = opts || {};
     var alpha = isFinite(opts.alpha) ? opts.alpha : 0.5;
-    return {
+    var out = {
       naive: fit_naive(rows),
       powerPrior: fit_powerPrior(rows, alpha),
       designBias: fit_designBias(rows, opts),
     };
+    if (opts.biasPrior) out.designBiasPrior = fit_designBiasPrior(rows, opts.biasPrior);
+    return out;
   }
 
   var api = {
     fit_naive: fit_naive,
     fit_powerPrior: fit_powerPrior,
     fit_designBias: fit_designBias,
+    fit_designBiasPrior: fit_designBiasPrior,
+    MIN_OBS: MIN_OBS,
     fitAll: fitAll,
     _tau2_DL: _tau2_DL,
     _ivPool: _ivPool,
