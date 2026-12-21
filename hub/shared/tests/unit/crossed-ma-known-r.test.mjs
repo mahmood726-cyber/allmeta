@@ -115,7 +115,9 @@ test("the order of the rows and of the matrix labels does not change the result"
 });
 
 test("variance shares count the known matrix by its average diagonal", () => {
-  const f = fits.find((x) => x.c.id === "sim-bigmatrix-REML").f;   // diagonal 2: the effective variance is twice sigma2
+  const c = ref.cases.find(q => q.id === "sim-species-R-REML"), m = ref.matrices[c.withR.species];
+  const f = G.fit({ ...input(c), R: { species: { labels: m.labels, matrix: m.matrix.map(row => row.map(v => 2 * v)) } } });
+  assert.ok(f.sigma2[0] > 0, "a zero variance would not exercise the diagonal weighting");
   const sum = f.terms.reduce((a, t) => a + t.sigma2 * (t.knownCorrelation ? 2 : 1), 0);
   assert.ok(f.terms[0].knownCorrelation && !f.terms[1].knownCorrelation);
   close(f.I2total, 100 * sum / (sum + f.typicalVariance), 1e-9, "I2 total");
