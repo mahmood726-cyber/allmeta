@@ -175,12 +175,13 @@
       `np <- netpairwise(net, method.tau = "${state.pairwise.method}", common = TRUE, random = TRUE)`,
       '# netpairwise labels and signs each comparison by netmeta\'s own internal order (e.g. "B:A" for rows entered A,B or B,A).',
       '# The page shows first minus second with the two names in code-unit order ("A vs B"); the next lines turn the R table into that.',
+      'page_treatments <- ' + c([...new Set(rows.flatMap((r) => [r.A, r.B]))].sort(byCode), rStr),
       'lev <- strsplit(np$subgroup.levels, net$sep.trts, fixed = TRUE)',
-      'flip <- sapply(lev, function(x) identical(order(x, method = "radix"), 2:1))',
+      'flip <- sapply(lev, function(x) match(x[1], page_treatments) > match(x[2], page_treatments))',
       'sgn <- ifelse(flip, -1, 1)',
       'comparison <- sapply(seq_along(lev), function(i) paste(if (flip[i]) lev[[i]][2:1] else lev[[i]], collapse = " vs "))',
       'data.frame(comparison = comparison, k = np$k.w, common = sgn * np$TE.common.w, se.common = np$seTE.common.w,',
-      '           random = sgn * np$TE.random.w, se.random = np$seTE.random.w, tau2 = np$tau2.w, Q = np$Q.w, I2 = np$I2.w)',
+      '           random = sgn * np$TE.random.w, se.random = np$seTE.random.w, tau2 = np$tau2.w, Q = np$Q.w, I2 = np$I2.w, row.names = NULL)',
     ];
     return lines.join('\n') + '\n';
   }
