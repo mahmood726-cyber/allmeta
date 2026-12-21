@@ -27,6 +27,20 @@ async function withPage(fn) {
   } finally { await browser.close(); }
 }
 
+test('heterogeneous beta/Gaussian copula input produces a result table', () => withPage(async page => {
+  await page.locator('#f-data').fill('study,TP,FN,FP,TN\nA,0,10,1,9\nB,1,9,10,0\nC,9,1,0,10\nD,10,0,9,1');
+  await page.locator('#cop-margin').selectOption('beta');
+  await page.locator('#cop-family').selectOption('bvn');
+  await page.locator('#cop-run').click();
+  const result = await page.evaluate(() => window.__almDtaCopula);
+  assert.ok(result, await page.locator('#cop-result').innerText());
+  assert.equal(result.fit.k, 4);
+  assert.equal(result.fit.atLimit, false);
+  assert.ok(Number.isFinite(result.fit.logLik));
+  assert.equal(await page.locator('#cop-table').count(), 1);
+  assert.equal(await page.locator('#cop-r').isDisabled(), false);
+}));
+
 test('latent named count columns retain their meaning when reordered', () => withPage(async page => {
   await page.locator('#lc-data').fill('label,y00,y01,y10,y11\n' + rows);
   await page.locator('#lc-run').click();
