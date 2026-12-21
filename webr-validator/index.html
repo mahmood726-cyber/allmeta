@@ -345,24 +345,25 @@
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
-      // NUM also reads R's NA / NaN / Inf / -Inf (as NaN / +-Infinity): an R value that is not a number is a
-      // result to compare (it fails against a finite browser value), not an absent line to skip.
-      const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.]|,\\d)";   // not the 0 of a decimal comma (0,9)
+      // Capture every named assignment before validating its whole value. Filtering by numeric syntax here
+      // would hide malformed duplicates (se=0,9) and non-finite PI values behind an earlier matching value.
+      // Horizontal whitespace prevents an empty assignment from consuming the following output line.
+      const VALUE = "[^\\S\\r\\n]*=[^\\S\\r\\n]*(\\S*)";
+      const NUM = /^-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
       const patterns = {
-        estimate: new RegExp("(?<![\\w.])estimate\\s*=\\s*" + NUM),
-        se: new RegExp("(?<![\\w.])se\\s*=\\s*" + NUM),   // not robust.se
-        ci_lb: new RegExp("(?<![\\w.])ci\\.lb\\s*=\\s*" + NUM),
-        ci_ub: new RegExp("(?<![\\w.])ci\\.ub\\s*=\\s*" + NUM),
-        tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
-        I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
-        QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM),   // not residual.QE
-        // The optional prediction interval keeps main's reading: an NA there is "missing in R output", not n/a.
-        pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
+        estimate: new RegExp("(?<![\\w.])estimate" + VALUE),
+        se: new RegExp("(?<![\\w.])se" + VALUE),   // not robust.se
+        ci_lb: new RegExp("(?<![\\w.])ci\\.lb" + VALUE),
+        ci_ub: new RegExp("(?<![\\w.])ci\\.ub" + VALUE),
+        tau2: new RegExp("(?<![\\w.])tau\\^?2" + VALUE, "i"),
+        I2: new RegExp("(?<![\\w.])I\\^?2" + VALUE, "i"),
+        QE: new RegExp("(?<![\\w.])QE?" + VALUE),   // not residual.QE
+        pi_lb: new RegExp("(?<![\\w.])pi\\.lb" + VALUE),
+        pi_ub: new RegExp("(?<![\\w.])pi\\.ub" + VALUE)
       };
       for (const [k, rx] of Object.entries(patterns)) {
         const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
-          .map(v => v === "NA" || v === "NaN" ? NaN : v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : parseFloat(v));
+          .map(v => v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : NUM.test(v) ? Number(v) : NaN);
         // Given twice with different values, a quantity is not known: NaN, which is never part of a Match.
         out[k] = !vals.length ? null : vals.every(v => Object.is(v, vals[0])) ? vals[0] : NaN;
       }

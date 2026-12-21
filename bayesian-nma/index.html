@@ -161,11 +161,11 @@ A, B, -0.32, 0.08</textarea>
         // A line starting with # that is not a contrast row is a comment (main dropped it too). One that IS a
         // valid contrast row is read, as on main ("#Drug" is a treatment name), and named in a warning.
         if (t.charAt(0) === "#") {
-          // Four or more fields, the third and fourth both starting as numbers, are a contrast with a mistake in it
-          // ("#Drug, A, -2x, 0.1"), not a comment: dropped, its treatment would vanish from the ranking unsaid.
-          const numberish = s => /^[+-]?\.?\d/.test(s || "");
+          // One numeric-looking effect/SE is enough to identify a broken contrast, even if the other value is
+          // absent or invalid and this is the only row naming the treatment. R's non-finite tokens count too.
+          const numberish = s => /^[+\-\u2212]?\.?\d/.test(s || "") || /^(?:NA|NaN|[+-]?Inf(?:inity)?)$/i.test(s || "");
           // Otherwise kept aside: it is a broken contrast if its first field is a treatment analysed on another row.
-          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); return; }
+          if (reason && !(parts.length >= 3 && (numberish(parts[2]) || numberish(parts[3])))) { hashed.push({ line: i + 1, name: parts[0], reason }); return; }
           if (reason) { errors.push({ line: i + 1, reason }); return; }
           warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
         }
