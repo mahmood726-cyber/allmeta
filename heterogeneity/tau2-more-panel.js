@@ -29,7 +29,8 @@
  *     (.Machine$double.eps^0.25), so the printed tau^2 is good to about four decimals whatever the unit of the effect
  *     (for effects in thousandths it can be hundreds of times too large, or 0), and it searches only up to
  *     tau2.max = max(100, 10 * mad(yi)^2), stopping with "Value of 'tau2.max' too low" beyond. The panel solves the
- *     same equation at full precision on a bracket that grows; rma(..., control = list(tol = 1e-12)) agrees.
+ *     same equation with a tighter numerical tolerance on a bracket that grows; agreement with R is checked on
+ *     the reference corpus and, for PMM, at 20,000 and 50,000 studies (see validate/README-tau2-more.md).
  *
  * Pure numerics are exported for Node (module.exports) and the browser (window.AlmTau2More); the DOM panel mounts
  * only in a browser page that has #tau2more-mount.
@@ -342,7 +343,7 @@
       table.append(tb); wrap.append(table);
       var det = el("details"), pre = el("pre", rScript(res), { id: "t2m-rcall" });
       det.append(el("summary", "R call"), pre);
-      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001). The Paule-Mandel solution is shown beside it as the limit if the iteration converges. DLIT can cycle; iterations that exceed rma()'s limit are reported as Not computed, without a PM fallback. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match). For example, on the sim14 data (120 equal-weight studies) metafor's default tolerance gives GENQM τ² 0.0180244 and this page 0.018037, so a plain-R comparison differs slightly.", { "class": "hint", id: "t2m-hint" });
+      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001). The Paule-Mandel solution is shown beside it as the limit if the iteration converges. DLIT can cycle; iterations that exceed rma()'s limit are reported as Not computed, without a PM fallback. PMM and GENQM use a tighter numerical tolerance; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) for comparison). For example, on the sim14 data (120 equal-weight studies) metafor's default tolerance gives GENQM τ² 0.0180244 and this page 0.018037, so a plain-R comparison differs slightly.", { "class": "hint", id: "t2m-hint" });
       out.replaceChildren(wrap, hint, det);
       csvBtn.disabled = false;
     }
