@@ -71,33 +71,42 @@
   function qbeta(p, a, b) {          // safeguarded Newton in log(x), including very small tails
     if (p <= 0) return 0; if (p >= 1) return 1;
     var lb = lgamma(a + b) - lgamma(a) - lgamma(b);
-    // Solve for the smaller probability tail. Reflecting by x rather than p
-    // would turn tiny probabilities into almost-one targets and lose digits.
-    var reflect = p > 0.5;
+    // Solve for the smaller coordinate, x or 1-x. The probability median
+    // need not be near x = 0.5 for skewed beta distributions. Reflecting
+    // solely by p can leave a tiny root as a subtraction of almost equals.
+    var reflect = p > pbetaLB(0.5, a, b, lb);
+    // Keep the smaller probability without subtracting it from one. When
+    // coordinate reflection and probability reflection differ, solve using
+    // the survival probability instead of a rounded almost-one CDF target.
+    var upper = reflect ? p <= 0.5 : p > 0.5, target = Math.min(p, 1 - p);
     if (reflect) { var tmp = a; a = b; b = tmp; p = 1 - p; }
-    var lo = Math.log(Number.MIN_VALUE), hi = 0;
+    var lo = Math.log(Number.MIN_VALUE), hi = Math.log(0.5);
     if (pbetaLB(Number.MIN_VALUE, a, b, lb) >= p) return reflect ? 1 : 0;
     // Leading lower-tail term: I_x(a,b) ~ x^a / (a B(a,b)).
-    var t = Math.max(lo, Math.min(Math.log1p(-Number.EPSILON / 2), (Math.log(p) + Math.log(a) - lb) / a));
+    var t = Math.max(lo, Math.min(hi, (Math.log(p) + Math.log(a) - lb) / a));
     // For concentrated interior distributions the mean is a much closer
     // initial value than the small-x asymptote, avoiding costly CDF iterations.
-    if (a > 1 && b > 1) t = Math.log(a / (a + b));
+    if (a > 1 && b > 1) t = Math.min(hi, Math.log(a / (a + b)));
     for (var i = 0; i < 100; i++) {
       var x = Math.exp(t), y = -Math.expm1(t);
-      // Evaluate the CDF in log coordinates too: rounding exp(t) near one
-      // or in the subnormal tail can otherwise stall the Newton residual.
-      var bt = Math.exp(lb + a * t + b * Math.log(y));
-      var cdf = x < (a + 1) / (a + b + 2) ? bt * betacf(x, a, b) / a :
-        1 - bt * betacf(y, b, a) / b;
-      var fx = cdf - p;
-      if (Math.abs(fx) <= 1e-14 * p) return reflect ? 1 - x : x;
+      // Evaluate CDF and survival residuals in log coordinates too, keeping
+      // precision when x is subnormal or the complementary probability is tiny.
+      var logbt = lb + a * t + b * Math.log(y), fx;
+      if (x < (a + 1) / (a + b + 2)) {
+        var logcdf = logbt + Math.log(betacf(x, a, b) / a);
+        fx = upper ? target + Math.expm1(logcdf) : Math.exp(logcdf) - target;
+      } else {
+        var logsf = logbt + Math.log(betacf(y, b, a) / b);
+        fx = upper ? target - Math.exp(logsf) : -Math.expm1(logsf) - target;
+      }
+      if (Math.abs(fx) <= 1e-14 * target) return reflect ? -Math.expm1(t) : x;
       if (fx < 0) lo = t; else hi = t;
       var derivative = Math.exp(lb + a * t + (b - 1) * Math.log(y));
       var tn = t - fx / derivative;
       if (!(tn > lo && tn < hi)) tn = 0.5 * (lo + hi);
       // Adjacent representable log values bracket the root; unlike an
       // iteration cap, this is a precision-based stopping condition.
-      if (hi - lo <= 4 * Number.EPSILON * Math.max(1, Math.abs(t))) return reflect ? 1 - x : x;
+      if (hi - lo <= 4 * Number.EPSILON * Math.abs(t)) return reflect ? -Math.expm1(t) : x;
       t = tn;
     }
     throw new Error('Beta quantile did not converge; no likelihood was returned.');
