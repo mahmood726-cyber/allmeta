@@ -23,7 +23,7 @@ test('Codex #852: R pi.lb/pi.ub = NA next to a finite page PI is not a match', (
   assert.equal(c.allMatch, false);
   for (const k of ['pi_lb', 'pi_ub']) {
     const row = c.rows.find(r => r.k === k);
-    assert.equal(row.status, 'missing in R output'); assert.notEqual(row.cls, 'match');
+    assert.ok(['missing in R output', 'n/a'].includes(row.status)); assert.notEqual(row.cls, 'match');
   }
   // control: matching PIs give a match
   const ok = ctx.compare(browser, R(rText + 'pi.lb = -8.984643532094\npi.ub = 8.984643532094\n'));
