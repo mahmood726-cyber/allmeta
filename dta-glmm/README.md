@@ -42,8 +42,10 @@ The copula panel reads and validates the current main input on each fit. Editing
 selecting an example or rerunning the main analysis clears its previous result and R download.
 The latent-class panel has separate cross-classified input (`label,y11,y10,y01,y00`);
 named count columns may be reordered, but duplicate or missing columns are refused.
+Numeric aliases (`11,10,01,00`) are also accepted; an entirely numeric header must
+start with `label` or `study` to distinguish it from a headerless data row.
 
-Latent all-studies fitting uses log-sum-exp and doubles Gauss-Legendre quadrature from
+The default latent all-studies mode uses log-sum-exp and doubles Gauss-Legendre quadrature from
 200 nodes up to 3,200. Successive fits must agree in negative log-likelihood (absolute
 difference below 1e-5), estimates (1e-4 times their magnitude or 1, whichever is larger),
 scaled Hessian entries (1e-3), and available SEs (0.5% plus 1e-6). If these checks fail
@@ -51,10 +53,14 @@ at the node limit, no fit or SEs are reported. The optional R-compatibility mode
 30 nodes and underflow-based study dropping; it does not check quadrature convergence.
 Neither mode guarantees identification or a global optimum.
 
+The R fit-comparison tests explicitly pass `{ mode: "r" }`; their 30-node agreement
+and reproduced underflow dropping describe compatibility mode, not the default.
+Default-mode checks separately test all-studies likelihoods and quadrature refinement.
+
 Eight original latent tests are in `hub/shared/tests/unit/dta-latent-class.test.mjs`.
 `dta-latent-quadrature.test.mjs` adds two regressions, including a numerical stress case
 made by multiplying the saved Pap counts by ten (not a new clinical dataset).
-`dta-panel-inputs.test.mjs` adds four offline Chromium regressions for headers and copula
+`dta-panel-inputs.test.mjs` adds seven offline Chromium regressions for headers and copula
 input freshness. The browser heading test also requires a successful fit and result table.
 
 ## What R gets wrong or refuses (documented by the tests)

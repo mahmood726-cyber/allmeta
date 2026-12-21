@@ -21,6 +21,7 @@
   function checkData(d) {
     ['y11', 'y10', 'y01', 'y00'].forEach(function (c) { if (!Array.isArray(d[c])) throw new Error('data.' + c + ' must be an array.'); });
     var n = d.y11.length;
+    if (['y10', 'y01', 'y00'].some(function (c) { return d[c].length !== n; })) throw new Error('All count arrays (y11, y10, y01, y00) must have the same length.');
     if (n < 3) throw new Error('At least 3 studies are needed.');
     for (var i = 0; i < n; i++) ['y11', 'y10', 'y01', 'y00'].forEach(function (c) { var v = d[c][i]; if (!(v >= 0) || Math.floor(v) !== v) throw new Error('Study ' + (i + 1) + ': ' + c + ' must be a whole number of 0 or more.'); });
     for (var q = 0; q < n; q++) if (d.y11[q] + d.y10[q] + d.y01[q] + d.y00[q] === 0) throw new Error('Study ' + (q + 1) + ' has no subjects (all four counts are 0).');
