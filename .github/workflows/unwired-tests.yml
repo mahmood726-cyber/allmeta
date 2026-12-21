@@ -41,13 +41,15 @@ jobs:
         run: python -m pytest tests -q -p no:cacheprovider
       # One pytest process per <app>/tests folder: basenames collide across apps.
       # Skipped tests are counted and printed. Limits (raise only with a reason in the commit):
-      #   --max-all-skipped 1: sequential-ma/tests needs node playwright-core + Chrome + R (all skipped here).
+      #   --max-all-skipped 1: historical allowance for sequential-ma/tests; its new engine checks now run here.
       #   --max-skipped 251: the per-app total measured on this job, 15 Dec 2026 (no R, no node playwright-core
       #   here); browser files run in pytest-browsers below. Was 225 on 9 Dec; main reached 247 with R-only tests
       #   merged since, and #852 adds 4 R-only Pairwiseai cases (R export PI vs the page, z and knha x 2 builds).
       #   257 (18 Dec): main measured 249; #1003 adds 6 R-only transported-nma R-export checks (2 scales x 3 fields).
       #   260 (19 Dec): main measured 255; #890 adds 3 tsa random-effects page-vs-R checks (node playwright-core + R).
-      #   261 (19 Dec): #889 (rebased in #1173) adds 1 R-only sequential-ma information-fraction check (no R on this job); 260 was the main total.
+      #   261 (21 Dec, #1173): 258 existing skips + 3 browser-dependent skips from the information-fraction suite.
+      #   Recount at e87918e31: 105 folders, 2218 passed, 261 skipped, 0 failed (Windows, R/Chrome discovery disabled).
+      #   The new suite has 5 engine checks using saved R fixtures and no live-R test. Ubuntu CI was not rerun.
       - name: Every per-app pytest folder, one at a time
         run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
 
