@@ -69,7 +69,7 @@ test('BCG vaccine with a moderator: intercept and slope with profile intervals, 
   await expect(page.locator('#tbl-main')).toContainText('ablat');
 });
 
-test('the seeded outlier test gives the same p value twice and a different seed may differ', async ({ page }) => {
+test('the outlier test repeats for the same seed, uses a changed seed, and rejects an invalid seed', async ({ page }) => {
   test.setTimeout(120000);
   await open(page);
   await page.locator('#f-boot').selectOption('99');
@@ -79,7 +79,42 @@ test('the seeded outlier test gives the same p value twice and a different seed 
   const s = await state(page);
   expect(s.boot.R).toBe(99); close(s.boot.observed, 2 * (R('out1', 'mixture').ll - R('out1', 'normal').ll), 1e-6);
   expect(s.boot.p).toBeLessThan(0.1);                      // one extreme study among eight is flagged
-  await page.locator('#f-seed').fill('abc'); await page.locator('#btn-boot').click().catch(() => {});
+  await page.locator('#f-seed').fill('2'); await go();
+  const changed = await state(page);
+  expect(changed.boot.seed).toBe(2);
+  expect(changed.boot.observed).toBe(s.boot.observed);
+  await page.locator('#f-seed').fill('abc'); await page.locator('#btn-boot').click();
+  await expect(page.locator('#boot-result')).toHaveText('The seed must be a whole number.');
+  expect((await state(page)).boot).toEqual(changed.boot);
+});
+
+test('adversarial mixture reaches the narrow-component mode and reports its inference', async ({ page }) => {
+  await open(page);
+  const y = [-.829, -.298, 1.322, .619, .46, 1.759, -1.016, -1.174, -1.662, 1.731, .36, 1.672, 2.482];
+  const se = [.149, .066, .042, .268, .172, .064, .258, .109, .088, .751, .028, 1.373, .211];
+  await page.locator('#f-data').fill(['study,yi,sei', ...y.map((v, i) => `Synthetic ${i + 1},${v},${se[i]}`)].join('\n'));
+  await run(page);
+  const s = await state(page);
+  close(s.ll, -20.146720, 1e-6);
+  close(s.rows[0].p, .045048, 1e-6);
+  close(s.rows[0].lb, .036819, 1e-6);
+  close(s.rows[0].ub, .634212, 1e-6);
+  await expect(page.locator('#vs-normal')).toContainText('3.163');
+});
+
+test('coincident components do not classify studies in either measurement unit', async ({ page }) => {
+  await open(page);
+  for (const scale of [1, 10]) {
+    await page.locator('#f-data').fill(['study,yi,sei', ...[-1, 1, -1, 1, -1, 1, -1, 1]
+      .map((v, i) => `Synthetic ${i + 1},${v * scale},${.5 * scale}`)].join('\n'));
+    await run(page);
+    expect((await state(page)).outlier).toBeNull();
+    await expect(page.locator('#result')).toContainText('components coincide');
+    await expect(page.locator('#tbl-var')).toContainText('not identifiable');
+    await expect(page.locator('#tbl-studies')).not.toContainText('Outlier probability');
+    await expect(page.locator('#plot svg rect[fill="none"]')).toHaveCount(0);
+    await expect(page.locator('#plot svg rect[fill="currentColor"]')).toHaveCount(8);
+  }
 });
 
 test('bad input is refused with the line named; nothing is analysed', async ({ page }) => {

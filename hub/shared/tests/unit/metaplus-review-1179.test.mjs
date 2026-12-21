@@ -48,6 +48,27 @@ function page() {
   };
 }
 
+test('coincident mixture components are unclassified in the page and exports in either unit', () => {
+  const p = page();
+  for (const scale of [1, 10]) {
+    p.el('f-random').value = 'mixture';
+    p.el('f-data').value = ['study,yi,sei', ...[-1, 1, -1, 1, -1, 1, -1, 1]
+      .map((v, i) => `Synthetic ${i + 1},${v * scale},${.5 * scale}`)].join('\n');
+    assert.equal(p.run(), true);
+    assert.equal(p.context.__almMetaplus.res.outlierProb, null);
+    assert.match(p.el('result').innerHTML, /components coincide/i);
+    assert.match(p.el('result').innerHTML, /not identifiable/i);
+    assert.doesNotMatch(p.el('studies').innerHTML, /Outlier probability/);
+    assert.doesNotMatch(p.el('plot').innerHTML, /drawn open|fill="none"/);
+    const json = p.json();
+    assert.equal(json.outlierProbability, null);
+    assert.equal(json.parameters.at(-1), null, 'do not export an arbitrary logit as an estimate');
+    const csv = p.context.__almMetaplusExports.csv().trim().split('\r\n');
+    assert.equal(csv.find(l => l.startsWith('variance,outlier_probability')).split(',')[2], '');
+    for (const row of csv.filter(l => l.startsWith('study,'))) assert.equal(row.split(',')[6], '');
+  }
+});
+
 const y = [-0.394, -1.222, 2.399, 0.904, 1.382, 0.145, 0.042, 0.964];
 const se = [0.18, 1.539, 1.147, 1.394, 0.888, 0.018, 0.334, 1.923];
 
