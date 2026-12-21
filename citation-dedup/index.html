@@ -405,8 +405,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
       feats.forEach(f => { f.doi = f.dois.length ? f.dois[0] : ""; });
       const sharesDoi = (a, b) => a.some(d => b.includes(d));
-      for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but large lists (tens of
+      // thousands of records) finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      const consider = (i, j) => {
           let dup = false;
           const doiMatch = sharesDoi(feats[i].dois, feats[j].dois);
           // DOI exact match is strong evidence, but NOT on its own: a shared/erroneous
@@ -434,7 +438,40 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
             }
           }
           if (dup) edges.push([i, j, (doiMatch ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
+      };
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but lists of tens of
+      // thousands of records finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      const byDoi = new Map();
+      feats.forEach((f, i) => f.dois.forEach(d => { if (!byDoi.has(d)) byDoi.set(d, []); byDoi.get(d).push(i); }));
+      const doiSeen = new Set();
+      for (const ids of byDoi.values()) {
+        for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
+          const k = ids[x] * n + ids[y];
+          if (!doiSeen.has(k)) { doiSeen.add(k); consider(ids[x], ids[y]); }
         }
+      }
+      const viaDoi = (i, j) => sharesDoi(feats[i].dois, feats[j].dois);
+      if (!(threshold > 0)) {
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (!viaDoi(i, j)) consider(i, j);
+      } else {
+        const tf = new Map();
+        feats.forEach(f => { if (f.titleN) for (const g of f.trig) tf.set(g, (tf.get(g) || 0) + 1); });
+        const inv = new Map();
+        feats.forEach((f, i) => {
+          if (!f.titleN) return;
+          const gs = [...f.trig].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : a > b ? 1 : 0));
+          const p = Math.min(gs.length, gs.length - Math.ceil(threshold * gs.length - 1e-9) + 1);
+          const seen = new Set();
+          for (let k = 0; k < p; k++) {
+            let l = inv.get(gs[k]);
+            if (!l) inv.set(gs[k], l = []);
+            for (const j of l) if (!seen.has(j)) { seen.add(j); if (!viaDoi(i, j)) consider(j, i); }
+            l.push(i);
+          }
+        });
       }
 
       // Two different DOIs identify two registered publications (co-publications, errata, ...), so a cluster may hold
