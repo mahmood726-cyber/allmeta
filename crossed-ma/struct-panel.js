@@ -134,7 +134,12 @@
     var head = ["Parameter", "Estimate"]; if (cis) head.push(pct + " CI (profile likelihood)"); head.push("Note");
     h += K.table("Variances and correlations of the true effects", head, f.params.map(function (pm, i) {
       var r = [pm.name.replace("tau2", "variance τ²").replace("rho", "correlation ρ"), /not identified|not estimable/.test(pm.note) ? "not available" : v0(pm.estimate)];
-      if (cis) { var c = cis[i]; r.push(c.lower !== c.lower ? "not available" : v0(c.lower) + (c.lowerAtBound ? " (bound)" : "") + " to " + (c.upper === Infinity ? "no upper limit" : v0(c.upper) + (c.upperAtBound ? " (bound)" : "")) + (c.unreliable ? " (a profile point could not be fitted: limit not reliable)" : "")); }
+      if (cis) {
+        var c = cis[i], lower = isNaN(c.lower) ? "not available" : v0(c.lower) + (c.lowerAtBound ? " (bound)" : "");
+        var upper = isNaN(c.upper) ? "not available" : c.upper === Infinity ? "no upper limit" : v0(c.upper) + (c.upperAtBound ? " (bound)" : "");
+        r.push((isNaN(c.lower) && isNaN(c.upper) ? "not available" : lower + " to " + upper) +
+          (c.unreliable ? " (a profile fit failed or did not converge: limit not reliable)" : ""));
+      }
       r.push(pm.note || ""); return r;
     }), { id: "almst-params" });
     if (f.params.some(function (pm) { return /boundary/.test(pm.note); })) h += '<p class="hint">An estimate on a boundary is where the likelihood is highest inside the allowed range (variance at least 0, correlation between -1 and 1). R approaches such a value without reaching it.</p>';
@@ -177,7 +182,7 @@
   function csv() {
     var f = last.fit, rows = [["section", "name", "estimate", "se", "statistic", "p_value", "lower", "upper", "note"]];
     f.beta.forEach(function (b, i) { rows.push(["mean effect", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], ""]); });
-    f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", pm.note]); });
+    f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", pm.note + (c && c.unreliable ? (pm.note ? "; " : "") + "a profile fit failed or did not converge: limit not reliable" : "")]); });
     f.levels.forEach(function (a, i) { f.levels.forEach(function (b, j) { if (j <= i) rows.push(["covariance of true effects", a + " : " + b, f.G[i][j], "", "", "", "", "", ""]); }); });
     rows.push(["test", "residual heterogeneity Q (df " + f.QE.df + ")", "", "", f.QE.statistic, f.QE.p, "", "", ""]);
     if (f.QM) rows.push(["test", "all means zero (df " + f.QM.df + (f.QM.df2 ? ", " + f.QM.df2 : "") + ")", "", "", f.QM.statistic, f.QM.p, "", "", ""]);

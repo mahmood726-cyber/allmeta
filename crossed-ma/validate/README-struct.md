@@ -92,6 +92,24 @@ the page and default R. Sparse UN retains the Cholesky form; the earlier value n
 came from removing constraints, not an R local maximum. It must not be described as an
 optimizer improvement or evidence of parity for the default model.
 
+No additional non-Cholesky starting points were added to the main fit. The existing
+main-fit multi-start search and the Cholesky constraints for UN with three or more levels
+remain unchanged.
+
+## Profile convergence regression
+
+The synthetic HCS case in `crossed-ma-profile-convergence.test.mjs` has a converged main
+fit but failed nuisance convergence during profiling. Previously its reported lower rho
+limit was -0.9659213786 with a likelihood drop of 3.0275964595 instead of the required
+1.9207294103, and the interval was incorrectly marked reliable. Failed profile evaluations
+now return an unavailable likelihood; the affected limit is unavailable and the interval
+is marked unreliable. Interior limits also require a likelihood-drop residual within 1e-6.
+The independently converged upper limit remains available. The panel and CSV export carry
+the reliability warning. The committed HCS reference g11 also had an unconverged profile
+at rho = -1 (scaled gradient 3.12), despite matching R's printed bound. Its lower limit is
+now unavailable with a warning; its converged upper limit still agrees with the reference.
+These synthetic regression inputs are test data, not study findings.
+
 ## Saturated and fixed-zero-variance regressions
 
 `crossed-ma-saturated.test.mjs` uses synthetic review fixtures, checked against R 4.6.0 /
