@@ -133,7 +133,7 @@ test('page accepts the engine minimum of three normal, four t, and five mixture 
   }
 });
 
-test('R export makes the reserved moderator NA_complex_ syntactically valid', () => {
+test('R export makes the reserved moderator NA_complex_ syntactically valid', (t) => {
   const p = page(); p.example('bcgmod');
   p.el('f-data').value = p.el('f-data').value.replace('ablat', 'NA_complex_');
   assert.equal(p.run(), true);
@@ -141,5 +141,6 @@ test('R export makes the reserved moderator NA_complex_ syntactically valid', ()
   assert.match(script, /NA_complex_\. = c\(/);
   assert.match(script, /c\("NA_complex_\."\)/);
   const r = spawnSync(process.env.RSCRIPT || 'Rscript', ['--vanilla', '-e', 'parse(file("stdin"))'], { input: script, encoding: 'utf8' });
+  if (r.error?.code === 'ENOENT') return t.skip('Rscript unavailable; set RSCRIPT to run the parse check');
   assert.equal(r.status, 0, String(r.error || r.stderr));
 });
