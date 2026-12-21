@@ -1,5 +1,5 @@
 /* Panel "Copula mixed model" for the dta-glmm page (CopulaREMADA, Nikoloulopoulos 2015).
- * Uses the studies of the last analysis shown on the page (window.__almDtaGlmm). Self-mounting;
+ * Reads the current main input through the main analysis's validated parser. Self-mounting;
  * the panel's own inputs are kept out of the page's saved state (data-alm-noautosave). */
 (function () {
   "use strict";
@@ -12,7 +12,7 @@
     sec.id = "copula-panel"; sec.setAttribute("aria-label", "Copula mixed model"); sec.setAttribute("data-alm-noautosave", "");
     var fam = Object.keys(C.FAMILIES).map(function (k) { return '<option value="' + k + '">' + esc(C.FAMILIES[k].label) + "</option>"; }).join("");
     sec.innerHTML = '<div class="panel"><h2>Copula mixed model (CopulaREMADA)</h2>' +
-      '<p class="hint">Models sensitivity and specificity of each study as a bivariate distribution with a copula, instead of a bivariate normal on the logit scale. Uses the studies of the analysis above. Fitted by maximum likelihood with the same 15 x 15 Gauss-Legendre rule as the R package.</p>' +
+      '<p class="hint">Models sensitivity and specificity of each study as a bivariate distribution with a copula, instead of a bivariate normal on the logit scale. Uses the current studies in the input above. Fitted by maximum likelihood with the same 15 x 15 Gauss-Legendre rule as the R package.</p>' +
       '<label>Margins <select id="cop-margin"><option value="beta">Beta</option><option value="norm">Logit-normal</option></select></label> ' +
       '<label>Copula <select id="cop-family">' + fam + "</select></label> " +
       '<button type="button" id="cop-run">Fit copula model</button> <button type="button" id="cop-r" disabled>Download R script</button>' +
@@ -20,8 +20,9 @@
     main.appendChild(sec);
     var out = sec.querySelector("#cop-result"), last = null, rbtn = sec.querySelector("#cop-r");
     function data() {
-      var L = window.__almDtaGlmm;
-      if (!L || !L.studies) throw new Error("Run the analysis above first; the copula model uses the same studies.");
+      if (!window.__almDtaGlmmReadInputs) throw new Error("The main input parser is unavailable.");
+      var L = window.__almDtaGlmmReadInputs();
+      if (L.issues.length) throw new Error(L.issues.join('\n'));
       var d = { TP: [], FN: [], FP: [], TN: [] };
       L.studies.forEach(function (s) { d.TP.push(s.tp); d.FN.push(s.fn); d.FP.push(s.fp); d.TN.push(s.tn); });
       return d;
@@ -53,7 +54,11 @@
       document.body.appendChild(a); a.click(); a.remove();
     });
     ["#cop-margin", "#cop-family"].forEach(function (sel) { sec.querySelector(sel).addEventListener("change", function () { if (last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Margins or copula changed. Fit the copula model again."; } }); });
-    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest("[aria-label=Inputs]") && last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Inputs changed. Run the analysis and fit the copula model again."; } }); });
+    function invalidate() {
+      if (last) { last = null; window.__almDtaCopula = null; rbtn.disabled = true; out.textContent = "Inputs changed. Fit the copula model again."; }
+    }
+    document.addEventListener('dta-inputs-changed', invalidate);
+    ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && (e.target.closest("[aria-label=Inputs]") || e.target.id === 'f-example')) invalidate(); }); });
   }
   if (document.readyState !== "loading") build(); else document.addEventListener("DOMContentLoaded", build);
 })();

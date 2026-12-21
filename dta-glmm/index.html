@@ -184,6 +184,7 @@
     }
 
     function runOnce() {
+      document.dispatchEvent(new Event('dta-inputs-changed'));
       var inp = readInputs();
       $("input-issues").innerHTML = "";
       if (inp.issues.length) {
@@ -270,6 +271,7 @@
     $("btn-json").addEventListener("click", function () { if (last) K.download("dta-glmm-results.json", JSON.stringify({ page: "dta-glmm", options: last.opts, studies: last.studies, result: last.fit }, null, 2), "application/json"); });
     ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
     window.__almDtaGlmmExports = { csv: csv, rScript: rScript };
+    window.__almDtaGlmmReadInputs = readInputs;
     if (!$("f-data").value.trim()) { $("f-data").value = EX.AuditC; run(); }
   })();
   </script>

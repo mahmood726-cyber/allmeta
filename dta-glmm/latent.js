@@ -7,7 +7,8 @@
  *     p01 = pi (1-Se1) Se2 + (1-pi) Sp1 (1-Sp2),  p00 = 1 - p11 - p10 - p01,
  *   conditional independence of the tests given disease. One of the five parameters (select.random,
  *   1 = pi, 2 = Se1, 3 = Se2, 4 = Sp1, 5 = Sp2) varies between studies, logit-normal or beta; the other
- *   four are common. Marginal likelihood by a Gauss-Legendre rule on the unit interval: 30 points in the as-R mode (as R), 200 points with all studies (30 points are far off for studies with thousands of subjects).
+ *   four are common. Marginal likelihood by a Gauss-Legendre rule on the unit interval: 30 points in
+ *   as-R mode; all-studies fits double from 200 up to 3200, checking estimates, likelihood and curvature.
  * Dependencies: copula.js (quadrature rule, qbeta, qnorm).
  */
 (function (root) {
@@ -113,22 +114,44 @@
     if (!(sel >= 1 && sel <= 5) || Math.floor(sel) !== sel) throw new Error('select.random must be 1 (prevalence), 2 (sensitivity 1), 3 (sensitivity 2), 4 (specificity 1) or 5 (specificity 2).');
     var n = checkData(data);
     var mode = o.mode === 'r' ? 'r' : 'stable';
-    var f = function (x) { return negLogLik(margin, sel, x, data, mode); };
+    var nodes = mode === 'r' ? 30 : N_STABLE, maxNodes = o.maxQuadratureNodes == null ? 3200 : o.maxQuadratureNodes;
+    if (!Number.isInteger(maxNodes) || maxNodes < N_STABLE || maxNodes > 3200) throw new Error('maxQuadratureNodes must be an integer from 200 to 3200.');
+    var f = function (x) { return negLogLik(margin, sel, x, data, mode, null, nodes); };
     var last = margin === 'norm' ? Math.log(0.5) : logit(0.1);
     var starts = [[0.6, 0.6, 0.6, 0.6, 0.6].map(logit).concat([last]),            // the package's example start
                   [0.3, 0.8, 0.8, 0.85, 0.85].map(logit).concat([margin === 'norm' ? Math.log(0.7) : logit(0.2)]),
                   [0.5, 0.9, 0.7, 0.7, 0.9].map(logit).concat([margin === 'norm' ? Math.log(0.3) : logit(0.05)])], best = null;
-    starts.forEach(function (st) { var b = nelderMead(f, st, st.map(function () { return 0.4; }), 1e-9, 1200); if (!best || b.f < best.f) best = b; });
-    for (var r = 0, prev = Infinity; r < 10 && prev - best.f > 1e-10; r++) {
-      prev = best.f; var nb = nelderMead(f, best.x, best.x.map(function () { return 0.1 / (1 + r); }), 1e-12, 1500); if (nb.f < best.f) best = nb;
+    function optimise(seeds) {
+      best = null;
+      seeds.forEach(function (st) { var b = nelderMead(f, st, st.map(function () { return 0.4; }), 1e-9, 1200); if (!best || b.f < best.f) best = b; });
+      for (var r = 0, prev = Infinity; r < 10 && prev - best.f > 1e-10; r++) {
+        prev = best.f; var nb = nelderMead(f, best.x, best.x.map(function () { return 0.1 / (1 + r); }), 1e-12, 1500); if (nb.f < best.f) best = nb;
+      }
     }
-    var x = best.x, H = hessian(f, x), v = invDiag(H), rInfo = {};
-    negLogLik(margin, sel, x, data, 'r', rInfo);          // which studies R's likelihood would drop at this optimum
-    var est = x.slice(0, 5).map(expit).concat([margin === 'norm' ? Math.exp(x[5]) : expit(x[5])]);
-    var se = v ? x.map(function (xi, i) { var s = v[i] > 0 ? Math.sqrt(v[i]) : null; if (s == null) return null; return i < 5 ? s * expit(xi) * (1 - expit(xi)) : (margin === 'norm' ? s * Math.exp(xi) : s * expit(xi) * (1 - expit(xi))); }) : null;
-    var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; }) || (margin === 'norm' && est[2] + est[4] - 1 < 1e-5) || (se || []).some(function (z) { return z != null && z < 1e-6; });   // Hessian SEs are meaningless on the boundary
-    if (boundary) se = null;
-    return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, boundary: boundary, mode: mode, rDropped: rInfo.dropped, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
+    optimise(starts);
+    var previous = null, quadrature = { nodes: nodes, converged: false };
+    while (true) {
+      var x = best.x, H = hessian(f, x), v = invDiag(H), rInfo = {};
+      negLogLik(margin, sel, x, data, 'r', rInfo);          // which studies R's likelihood would drop at this optimum
+      var est = x.slice(0, 5).map(expit).concat([margin === 'norm' ? Math.exp(x[5]) : expit(x[5])]);
+      var se = v ? x.map(function (xi, i) { var s = v[i] > 0 ? Math.sqrt(v[i]) : null; if (s == null) return null; return i < 5 ? s * expit(xi) * (1 - expit(xi)) : (margin === 'norm' ? s * Math.exp(xi) : s * expit(xi) * (1 - expit(xi))); }) : null;
+      var boundary = est.slice(0, 5).some(function (p) { return p < 1e-3 || p > 1 - 1e-3; }) || (margin === 'norm' && est[2] + est[4] - 1 < 1e-5) || (se || []).some(function (z) { return z != null && z < 1e-6; });   // Hessian SEs are meaningless on the boundary
+      if (boundary) se = null;
+      // Absolute likelihood tolerance prevents large cohorts from relaxing the convergence gate.
+      // Compare curvature as well as SEs: inverse-Hessian diagonals alone can hide unstable directions.
+      if (previous) {
+        quadrature.converged = Math.abs(best.f - previous.f) < 1e-5 &&
+          est.every(function (z, i) { return Math.abs(z - previous.est[i]) < 1e-4 * Math.max(1, Math.abs(z)); }) &&
+          H.every(function (row, i) { return row.every(function (z, j) { return Number.isFinite(z) && Math.abs(z - previous.H[i][j]) < 1e-3 * Math.max(1, Math.sqrt(Math.abs(H[i][i] * H[j][j]))); }); }) &&
+          (se === null ? previous.se === null : previous.se !== null && se.every(function (z, i) { return z === null ? previous.se[i] === null : previous.se[i] !== null && Math.abs(z - previous.se[i]) < 1e-6 + 0.005 * Math.abs(z); }));
+      }
+      quadrature.nodes = nodes;
+      if (mode === 'r' || quadrature.converged) return { margin: margin, select: sel, k: n, logLik: -best.f, estimates: est, se: se, boundary: boundary, mode: mode, quadrature: quadrature, rDropped: rInfo.dropped, par: x, names: ['prevalence', 'sensitivity of test 1', 'sensitivity of test 2', 'specificity of test 1', 'specificity of test 2', margin === 'norm' ? 'SD of logit (random parameter)' : 'gamma (beta variance factor)'] };
+      if (nodes >= maxNodes) throw new Error('Quadrature did not converge by ' + nodes + ' nodes; no estimates or standard errors are reported.');
+      previous = { f: best.f, est: est, se: se, H: H };
+      nodes = Math.min(2 * nodes, maxNodes);
+      optimise([x]);
+    }
   }
   var api = { fit: fit, negLogLik: negLogLik };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DtaLatent = api;

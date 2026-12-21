@@ -9,17 +9,23 @@
   var f4 = function (x) { return x == null || !isFinite(x) ? "n/a" : String(Number(x.toPrecision(4))); };
   function parse(text) {
     var d = { y11: [], y10: [], y01: [], y00: [] }, labels = [], lines = String(text).split(/\r?\n/), n = 0;
+    var columns = ['y11', 'y10', 'y01', 'y00'], headerSeen = false;
+    var aliases = { y11: 'y11', y10: 'y10', y01: 'y01', y00: 'y00', '11': 'y11', '10': 'y10', '01': 'y01', '00': 'y00', tp: 'y11', fp: 'y10', fn: 'y01', tn: 'y00' };
     lines.forEach(function (line, i) {
       if (!line.trim()) return;
       var parts = line.split(/[,;\t]/).map(function (s) { return s.trim(); });
       if (parts.length !== 5) throw new Error("line " + (i + 1) + ": expected label, y11, y10, y01, y00 (5 fields), found " + parts.length);
       if (parts.slice(1).some(function (x) { return x === ""; })) { throw new Error("line " + (i + 1) + ": an empty count; enter 0 if no subjects fall in that cell"); }
       var v = parts.slice(1).map(Number), bad = v.map(function (x) { return !isFinite(x); });
-      if (n === 0 && bad.every(Boolean) && parts.slice(1).every(function (x) { return /^(y?[01]{2}|tp|fp|fn|tn)$/i.test(x); })) return;   // header row: the count columns are named (y11, y10, y01, y00 or tp, fp, fn, tn); anything else is a data row with bad counts
+      if (n === 0 && !headerSeen && bad.every(Boolean) && parts.slice(1).every(function (x) { return aliases[x.toLowerCase()]; })) {
+        columns = parts.slice(1).map(function (x) { return aliases[x.toLowerCase()]; });
+        if (new Set(columns).size !== 4) throw new Error('line ' + (i + 1) + ': header must name each count column exactly once');
+        headerSeen = true; return;
+      }
       if (bad.some(Boolean)) throw new Error("line " + (i + 1) + ": \"" + parts[1 + bad.indexOf(true)] + "\" is not a number");
       if (v.some(function (x) { return !(x >= 0) || Math.floor(x) !== x; })) throw new Error("line " + (i + 1) + ": counts must be whole numbers of 0 or more");
       if (v[0] + v[1] + v[2] + v[3] === 0) throw new Error("line " + (i + 1) + ": all four counts are 0; a study with no subjects carries no information");
-      labels.push(parts[0]); d.y11.push(v[0]); d.y10.push(v[1]); d.y01.push(v[2]); d.y00.push(v[3]); n++;
+      labels.push(parts[0]); columns.forEach(function (c, j) { d[c].push(v[j]); }); n++;
     });
     return { d: d, labels: labels };
   }
@@ -40,7 +46,7 @@
         var p = parse(ta.value), fit = L.fit(p.d, sec.querySelector("#lc-margin").value, +sec.querySelector("#lc-sel").value, { mode: sec.querySelector("#lc-mode").value });
         var rows = fit.names.map(function (nm, i) { return '<tr><th scope="row">' + esc(nm) + "</th><td>" + f4(fit.estimates[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
         out.innerHTML = '<table id="lc-table"><caption>' + fit.k + " studies; random parameter: " + esc(fit.names[fit.select - 1]) + '</caption><thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-          '<p class="hint" id="lc-fit">Log-likelihood ' + f4(fit.logLik) + ".</p>" +
+          '<p class="hint" id="lc-fit">Log-likelihood ' + f4(fit.logLik) + '. Quadrature: ' + fit.quadrature.nodes + (fit.quadrature.converged ? ' nodes; convergence checked.' : ' nodes; R compatibility mode, quadrature convergence not checked.') + "</p>" +
           (fit.rDropped && fit.rDropped.length ? '<p class="msg warn" id="lc-dropped">' + (fit.mode === "r" ? "As in CopulaREMADA, " : "CopulaREMADA would drop ") + fit.rDropped.length + " stud" + (fit.rDropped.length === 1 ? "y" : "ies") + " (" + fit.rDropped.map(function (i) { return esc(p.labels[i]) + ", " + (p.d.y11[i] + p.d.y10[i] + p.d.y01[i] + p.d.y00[i]) + " subjects"; }).join("; ") + ") from the likelihood at these estimates, because their probability underflows to 0 in double precision" + (fit.mode === "r" ? ", so these studies do not influence the estimates. Switch to all studies for a likelihood that uses every study." : "; this fit uses them, so its estimates differ from R's.") + "</p>" : "") +
           (fit.boundary ? '<p class="msg warn" id="lc-boundary">An estimate is at the edge of its range (a probability at 0 or 1, test 2 sensitivity plus specificity at 1, or a vanishing standard error), so the model is not identified by these data and standard errors are not given.</p>' : "");
         window.__almDtaLatent = fit;
