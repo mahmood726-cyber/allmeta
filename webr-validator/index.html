@@ -349,7 +349,8 @@
       text = text.replace(/^[^\S\r\n]*[>+].*$/gm, "").split(/\r?\n/).map(line => {
         // print() prefixes character-vector output with [n]: its strings are results, not templates.
         if (/^\s*\[\d+\]\s+/.test(line))
-          return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => quoted.slice(1, -1));
+          // Keep element boundaries: an empty "tau2=" cannot borrow the 0 from "0 warnings".
+          return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => "\n" + quoted.slice(1, -1) + "\n");
         // Keep a nonnumeric token so a quoted/malformed assignment value still fails closed.
         return line.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
       }).join("\n");
