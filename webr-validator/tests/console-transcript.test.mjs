@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import vm from 'node:vm';
+import test from 'node:test';
+
+const harness = fileURLToPath(new URL('./incomplete_r_harness.cjs', import.meta.url));
+const root = path.resolve(path.dirname(harness), '../..');
+
+function page() {
+  // Reuse the app's existing DOM harness and real shared engine, without changing production code.
+  const context = {require: createRequire(harness), __dirname: path.dirname(harness),
+    console, TextEncoder, URLSearchParams, setTimeout, crypto: globalThis.crypto,
+    process: {argv: ['', '', '[]'], stdout: {write() {}}}};
+  vm.runInNewContext(readFileSync(harness, 'utf8') +
+    '\nglobalThis.page = {el, sb, fit, FIELDS};', context);
+  const {el, sb, fit, FIELDS} = context.page;
+  return {
+    // Matching parser fixture, not independent R parity evidence.
+    output: FIELDS.map(([key, name]) => `${name}=${fit[key].toFixed(10)}`).join('\n') + '\n',
+    exportR() {
+      let script;
+      sb.Blob = class { constructor(parts) { script = parts.join(''); } };
+      el('btn-export-r').fire('click');
+      return script;
+    },
+    parse(text) {
+      el('f-r-output').value = text;
+      el('btn-parse-r').fire('click');
+      return {status: el('status').textContent, table: el('compare-host').textContent};
+    }
+  };
+}
+
+const ignored = [
+  ['R prompts', '> estimate=NA\n+ pi.lb=NA\n'],
+  ['double-quoted format string', 'cat(sprintf("estimate=%.10f\\nse=%.10f\\n", x, y))\n'],
+  ['single-quoted format string', "cat(sprintf('pi.lb=%.10f\\npi.ub=%.10f\\n', x, y))\n"],
+  ['escaped quotes', 'cat("a \\"quoted\\" label; estimate=NA")\n'],
+];
+for (const [name, commands] of ignored) {
+  test(`ignores ${name} around matching output`, () => {
+    const p = page();
+    const result = p.parse(commands + p.output + commands);
+    assert.equal(result.status, 'Match');
+    assert.ok(!result.table.includes('∞'), result.table);
+  });
+}
+
+for (const field of ['se', 'pi.lb']) {
+  for (const value of ['', '0,9', '999', 'NA']) {
+    test(`still rejects actual duplicate ${field}=${value} in a transcript`, () => {
+      const p = page();
+      const commands = ignored.map(([, text]) => text).join('');
+      assert.equal(p.parse(commands + p.output + `${field}=${value}\n`).status, 'Mismatch');
+    });
+  }
+}
+
+const rscript = process.env.RSCRIPT || 'Rscript';
+const rAvailable = spawnSync(rscript, ['--version'], {encoding: 'utf8'}).status === 0;
+for (const [name, options] of [
+  ['output only', 'echo=FALSE'],
+  ['default echoed console transcript', 'echo=TRUE'],
+  ['untruncated echoed console transcript', 'echo=TRUE, max.deparse.length=10000'],
+]) {
+  test(`exported R script matches: ${name}`, {skip: !rAvailable && 'Rscript not installed'}, () => {
+    const p = page();
+    const scratch = path.join(root, '.codex-scratch');
+    mkdirSync(scratch, {recursive: true});
+    const dir = mkdtempSync(path.join(scratch, 'validator-transcript-'));
+    try {
+      writeFileSync(path.join(dir, 'validate.R'), p.exportR(), 'utf8');
+      writeFileSync(path.join(dir, 'source.R'), `source("validate.R", ${options})\n`, 'utf8');
+      const run = spawnSync(rscript, ['--vanilla', 'source.R'],
+        {cwd: dir, encoding: 'utf8', timeout: 60000});
+      assert.equal(run.status, 0, run.stderr);
+      assert.match(run.stdout, /estimate=-?\d/);
+      if (options.includes('TRUE')) assert.match(run.stdout, /> cat\(sprintf/);
+      if (options.includes('10000')) assert.match(run.stdout, /\+\s+cat\(sprintf\("pi.lb/);
+      const result = p.parse(run.stdout);
+      assert.equal(result.status, 'Match', run.stdout);
+      assert.ok(!result.table.includes('∞'), result.table);
+    } finally {
+      rmSync(dir, {recursive: true, force: true});
+    }
+  });
+}

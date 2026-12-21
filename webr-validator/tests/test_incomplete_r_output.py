@@ -1,9 +1,8 @@
 """A comparison with R quantities missing or not numbers is not a Match (B6 bug hunt, 2026-12-08).
 
-compare() skipped every quantity the R output did not give (shown as a dash) and still reported "Match" and
-match: true in the receipt: pasting only "estimate=..." checked one of seven numbers and said Match, and an R
-value printed as NA, NaN or Inf (which the parser could not read) was skipped the same way, so R failing to
-compute the SE or a CI bound was reported as agreement.
+The baseline already rejected estimate-only output and output missing QE; those two cases below guard the
+explanatory "not in the R output" wording. The remaining cases cover non-finite or malformed values,
+ambiguous field names, and duplicate assignments so incomplete or conflicting results cannot report Match.
 
 Requirement: "Match" only when all seven quantities were read from R and agree. A quantity R did not give is
 named and the verdict is not Match; an R value of NA/NaN/Inf is read as such and is not a match for a finite
