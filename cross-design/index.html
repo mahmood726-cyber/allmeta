@@ -96,18 +96,18 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         <span>Power-prior α for observational evidence (0 = ignore, 1 = naive)</span>
         <input id="f-alpha" type="number" step="0.05" min="0" max="1" value="0.5" aria-label="F alpha">
       </label>
-      <fieldset style="border:1px solid var(--border);border-radius:6px;margin:0 0 0.7rem;padding:0.5rem 0.7rem">
+      <button type="button" id="btn-run" class="primary" style="width:100%">Run all three methods</button>
+      <div style="display:flex;gap:0.4rem;margin-top:0.5rem">
+        <button type="button" id="btn-bus-load" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Load from bus</button>
+        <button type="button" id="btn-bus-save" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Save to bus</button>
+      </div>
+      <fieldset style="border:1px solid var(--border);border-radius:6px;margin:0.7rem 0;padding:0.5rem 0.7rem">
         <legend style="font-size:0.8rem;color:var(--muted)">Optional: informative prior on the bias of the observational studies</legend>
         <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.4rem">The design-bias row estimates the bias from the observational studies themselves, so they add nothing to the estimate and the bias is unstable when they are few. If you have an outside value for the bias (meta-epidemiological, elicited, or a value to test), give its mean and SD here: a further row then uses the observational studies after subtracting it. Leave blank for none.</p>
         <label>Mean bias m (same scale as yi)<input id="f-bias-mean" type="text" inputmode="decimal" value="" aria-label="Prior mean of the bias"></label>
         <label>SD of the bias s (0 = known exactly)<input id="f-bias-sd" type="text" inputmode="decimal" value="" aria-label="Prior SD of the bias"></label>
         <label>Between-study variance of the bias σ²_bias (blank = estimate it from the observational studies)<input id="f-bias-var" type="text" inputmode="decimal" value="" aria-label="Bias variance"></label>
       </fieldset>
-      <button type="button" id="btn-run" class="primary" style="width:100%">Run all three methods</button>
-      <div style="display:flex;gap:0.4rem;margin-top:0.5rem">
-        <button type="button" id="btn-bus-load" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Load from bus</button>
-        <button type="button" id="btn-bus-save" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Save to bus</button>
-      </div>
       <div class="note">
         <strong>When to use what:</strong> If RCT and observational estimates agree, all three methods give similar μ̂ — use the most efficient. If they disagree, the design-bias RE explicitly quantifies δ_obs (the size of the gap) and σ²_bias (how reliable the obs studies are amongst themselves); naive pooling buries both. Power prior is a middle ground when you trust obs studies partially.
       </div>
@@ -489,6 +489,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       run();
     });
     document.getElementById("f-alpha").addEventListener("input", run);
+    ["f-bias-mean", "f-bias-sd", "f-bias-var"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
     // Studies typed, pasted or loaded (benchmark example, restored draft): the table always belongs to the studies on screen.
     document.getElementById("src").addEventListener("input", run);
     document.getElementById("btn-copy-r").addEventListener("click", function () {
