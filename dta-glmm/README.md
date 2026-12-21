@@ -76,6 +76,18 @@ For the saved R fits, the page's log-likelihood is no lower only in compatibilit
 this is a fixture comparison, not a guarantee for arbitrary data. Log-likelihoods from the two modes are not directly comparable
 when compatibility mode drops studies or uses a materially different quadrature approximation.
 
+For the saved 59-study Pap counts in `validate/latent-class-reference.json`, with
+logit-normal random prevalence (`select.random = 1`), the distinction is:
+
+| Fit | Quadrature nodes | Log-likelihood |
+| --- | ---: | ---: |
+| Default all-studies | 400 | -20939.430758 |
+| Saved R compatibility | 30 | -9792.930593 |
+
+The default converges at 400 nodes and retains all 59 studies. Compatibility mode
+drops five studies through underflow; its higher objective is not evidence of a
+better fit to all studies. These are fixture results, not general performance guarantees.
+
 Eight original latent tests are in `hub/shared/tests/unit/dta-latent-class.test.mjs`.
 `dta-latent-quadrature.test.mjs` adds two regressions, including a numerical stress case
 made by multiplying the saved Pap counts by ten (not a new clinical dataset).

@@ -7,8 +7,9 @@
  * Likelihood: the same 15 x 15 Gauss-Legendre rule on the unit square as the R package
  * (nodes of statmod::gauss.quad.prob(15, "uniform")), copula conditional quantiles and tau-to-parameter
  * maps of the package (Gaussian, Clayton 0/90/180/270 degrees, Frank). Fitting: the package's start
- * values, then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
- * method) from the same start; nlm can stop early (its code is not 1), so agreement is checked at the
+ * values (finite beta variance factors >= 1 replaced by 0.5), then (and from three more starts:
+ * Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a
+ * 1e-10 change in the objective. R uses nlm (a quasi-Newton method); nlm can stop early (its code is not 1), so agreement is checked at the
  * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
  * Before reporting uncertainty, check likelihood and curvature at the fitted parameters with
  * 30 x 30 and 60 x 60 rules. Failed checks retain only an explicitly approximate fit, without
@@ -205,7 +206,10 @@
       var f1 = z1.filter(Number.isFinite), f2 = z2.filter(Number.isFinite), both1 = [], both2 = [];
       for (i = 0; i < n; i++) if (Number.isFinite(z1[i]) && Number.isFinite(z2[i])) { both1.push(z1[i]); both2.push(z2[i]); }
       var p = [mean(f1), mean(f2)], s2 = [variance(f1), variance(f2)];
-      return p.concat([s2[0] / p[0] / (1 - p[0]), s2[1] / p[1] / (1 - p[1]), both1.length >= 3 ? kendallTauB(both1, both2) : 0]);
+      var gamma = p.map(function (m, j) { var g = s2[j] / m / (1 - m); return Number.isFinite(g) && g >= 1 ? 0.5 : g; });
+      // Sample variance can exceed m(1-m). Use an interior seed in that case;
+      // retain zero/nonfinite moments so genuinely degenerate inputs still fail closed.
+      return p.concat(gamma, [both1.length >= 3 ? kendallTauB(both1, both2) : 0]);
     }
     var l1 = [], l2 = [];
     for (i = 0; i < n; i++) {
