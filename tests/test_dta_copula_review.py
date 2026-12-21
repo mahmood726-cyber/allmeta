@@ -155,6 +155,27 @@ def test_high_specificity_beta_gaussian_fit_returns_estimates(page):
     assert page.evaluate("window.__almDtaCopula.fit.negLogLik") < 46.7990744116761
 
 
+def test_specificity_only_rows_have_marginal_likelihood_and_honest_tau_uncertainty(page):
+    # Synthetic review data; independent base R marginal likelihood/Hessian.
+    page.locator("#f-data").fill(
+        "study,TP,FN,FP,TN\nA,20,80,35,65\nB,35,65,20,80\nC,70,30,80,20"
+        "\nD,80,20,10,90\nE,25,75,30,70\nF,50,50,70,30\nG,65,35,15,85"
+        "\nH,90,10,50,50\nI,0,0,900,100\nJ,0,0,700,300\nK,0,0,300,700\nL,0,0,50,950"
+    )
+    page.locator("#btn-run").click()
+    page.locator("#cop-margin").select_option("beta")
+    page.locator("#cop-family").select_option("bvn")
+    page.locator("#cop-run").click()
+    expect(page.locator("#cop-table")).to_be_visible()
+    fit = page.evaluate("window.__almDtaCopula.fit")
+    assert abs(fit["negLogLik"] - 99.94835485766518) < 1e-6
+    tau_row = page.locator("#cop-table tbody tr").filter(
+        has=page.get_by_role("rowheader", name="Kendall tau", exact=True)
+    )
+    assert abs(float(tau_row.locator("td").nth(0).inner_text()) + .09075103620413949) < 1e-4
+    assert abs(float(tau_row.locator("td").nth(1).inner_text()) - .18914914087851933) < .001
+
+
 @pytest.mark.parametrize("action", ["cancel", "margin", "input", "analysis", "deadline", "error"])
 def test_pending_fit_is_terminated_and_late_messages_are_ignored(page, action):
     # Deliberately stalled worker tests termination independently of machine speed.
