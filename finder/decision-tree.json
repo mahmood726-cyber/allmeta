@@ -19,6 +19,9 @@
             { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
             { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
         ] },
+        { "label": "Prediction interval for the effect in a new study", "recommend": [
+            { "app": "prediction-interval-ma", "why": "Higgins-Thompson-Spiegelhalter, Partlett-Riley and parametric bootstrap prediction intervals side by side, as R pimeta; also profile-likelihood confidence intervals." }
+        ] },
         { "label": "Prediction model validated in several studies (c-statistic, O:E)", "recommend": [
             { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }
         ] },
