@@ -357,14 +357,6 @@
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
-      const badSetting = settings.error;
-      if (badSetting) {
-        status.textContent = "Refused, nothing analysed: " + badSetting;
-        document.getElementById("body").innerHTML = "";
-        ["mu-density", "tau-density", "trace"].forEach(id => { const s = document.getElementById(id); if (s) s.innerHTML = ""; });
-        _lastMCMC = null; _rcheck = null;
-        return;
-      }
       btnRun.disabled = true;
       if (resultsPanel) resultsPanel.setAttribute("aria-busy", "true");
       status.textContent = "Sampling…";
