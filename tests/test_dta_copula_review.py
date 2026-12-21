@@ -130,10 +130,29 @@ def test_near_zero_variance_fit_runs_off_main_thread_and_fails_closed(page):
     with page.expect_worker(timeout=3000):
         page.locator("#cop-run").click(timeout=3000)
     assert page.evaluate("1 + 1") == 2
-    expect(page.locator("#cop-result")).to_contain_text("near-zero", timeout=15000)
+    expect(page.locator("#cop-result")).to_contain_text("near-zero")
     expect(page.locator("#cop-run")).to_be_enabled()
     expect(page.locator("#cop-r")).to_be_disabled()
     assert page.evaluate("window.__almDtaCopula == null")
+
+
+def test_high_specificity_beta_gaussian_fit_returns_estimates(page):
+    # Synthetic review input, not research evidence.
+    tp = [50, 57, 64, 71, 78, 85, 52, 59, 66, 73]
+    tn = [100] * 9 + [70]
+    csv = "study,TP,FN,FP,TN\n" + "\n".join(
+        f"Study {i + 1},{a},{100 - a},{100 - b},{b}"
+        for i, (a, b) in enumerate(zip(tp, tn))
+    )
+    page.locator("#f-data").fill(csv)
+    page.locator("#btn-run").click()
+    page.locator("#cop-margin").select_option("beta")
+    page.locator("#cop-family").select_option("bvn")
+    page.locator("#cop-run").click()
+    expect(page.locator("#cop-run")).to_be_enabled()
+    expect(page.locator("#cop-table caption")).to_contain_text("10 studies", timeout=1000)
+    expect(page.locator("#cop-r")).to_be_enabled()
+    assert page.evaluate("window.__almDtaCopula.fit.negLogLik") < 46.7990744116761
 
 
 @pytest.mark.parametrize("action", ["cancel", "margin", "input", "analysis", "deadline", "error"])
