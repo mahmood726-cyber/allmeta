@@ -36,8 +36,8 @@
     return before !== undefined && /^[-+]?\d+$/.test(before) && nums.length >= 2 && nums.every((t) => /^[-+]?\d+$/.test(t));
   }
 
-  /* One study per line: [label] effect spread type. type: c (conventional) or r (replication). A first line without
-   * any digit is a heading. */
+  /* One study per line: [label] effect spread type. type: c (conventional) or r (replication).
+   * Only explicit column names form a heading. */
   function readData() {
     const isVar = el('hyb-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
     const lines = el('hyb-data').value.split(/\r?\n/).map((l, i) => ({ text: l.includes('\t') ? l : l.trim(), no: i + 1 })).filter((l) => l.text.trim() !== '' && l.text.trim()[0] !== '#');
@@ -45,10 +45,13 @@
     lines.forEach((l, idx) => {
       const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
       const f = l.text.split(sep).map((t) => t.trim());
+      const h = f.map((t) => t.toLowerCase());
+      if (idx === 0 && (h.length === 3 || (h.length === 4 && /^(study|label)$/.test(h[0])))
+        && /^(effect|yi)$/.test(h[h.length - 3]) && /^(se|standard error|variance|var|vi)$/.test(h[h.length - 2])
+        && /^(type|conventional)$/.test(h[h.length - 1])) return;
       if (decimalCommas(l.text, f, 3)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 3], b = f[f.length - 2], c = (f[f.length - 1] || '').toLowerCase();
       if (f.length < 3 || !NUM.test(a) || !NUM.test(b) || !Object.prototype.hasOwnProperty.call(TYPE, c)) {
-        if (idx === 0 && !/\d/.test(l.text)) return;                                  // heading line: no digit in it
         if (f.length >= 3 && NUM.test(a) && NUM.test(b)) throw Error('line ' + l.no + ': the last entry must be c (conventional study) or r (replication), not "' + f[f.length - 1] + '".');
         throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") needs an effect, its ' + what + ' (plain numbers with a decimal point) and c or r.');
       }

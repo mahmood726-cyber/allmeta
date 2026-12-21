@@ -11,7 +11,7 @@ const out = { provenance: { script: 'p-curve/validate/puni-star-reference.R', ve
 const tidy = (o) => { for (const k of Object.keys(o)) if (o[k] === 'Inf') o[k] = 'Inf'; return o; };
 for (const file of files) {
   let done = false;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (line === 'ALMPSDONE') { done = true; continue; }
     const m = line.match(/^(ALMPS[A-Z]+) (\{.*\})$/); if (!m) continue;
     const o = JSON.parse(m[2]);

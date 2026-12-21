@@ -35,7 +35,7 @@
   }
 
   /* One study per line: [label] effect spread, separated by spaces, tabs, commas or semicolons. The last two fields
-   * are the numbers; anything before them is the study's label. A first line without any digit is a heading. */
+   * are the numbers; anything before them is the study's label. Only explicit column names form a heading. */
   function readData() {
     const isVar = el('pst-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
     const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.includes('\t') ? l : l.trim(), no: i + 1 })).filter((l) => l.text.trim() !== '' && l.text.trim()[0] !== '#');
@@ -43,10 +43,12 @@
     lines.forEach((l, idx) => {
       const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
       const f = l.text.split(sep).map((t) => t.trim());
+      const h = f.map((t) => t.toLowerCase());
+      if (idx === 0 && (h.length === 2 || (h.length === 3 && /^(study|label)$/.test(h[0])))
+        && /^(effect|yi)$/.test(h[h.length - 2]) && /^(se|standard error|variance|var|vi)$/.test(h[h.length - 1])) return;
       if (decimalCommas(l.text, f, 2)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 2], b = f[f.length - 1];
       if (f.length < 2 || !NUM.test(a) || !NUM.test(b)) {
-        if (idx === 0 && !/\d/.test(l.text)) return;                                  // heading line: no digit in it
         throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") needs an effect and its ' + what + ' as plain numbers with a decimal point.');
       }
       const y = Number(a), s = Number(b);

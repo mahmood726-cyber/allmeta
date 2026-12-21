@@ -25,10 +25,18 @@ to 300 studies) with side right and left and alpha 0.05 and 0.10: 156 analyses, 
 2. an independent maximisation of the same log-likelihood in R (`nlminb` from 8 starts, Newton steps on Richardson
    derivatives, profile limits by `uniroot` at tolerance 1e-13 on brackets that grow), with limits at 95% and 80%.
 
-Results (unit test): the page equals the independent maximisation in all 154 analyses that have a maximum:
-log-likelihood within 2e-13, estimates within 5e-8 (relative), both test statistics within 2e-12, all 1,196 finite
-limits within 1e-10 (relative), and the same 36 limits are unbounded. On standardised scales (143 analyses)
-`puni_star` agrees with the page to its own stopping tolerance (estimates within 1e-4, limits within 5e-4).
+Results (unit test): across all 154 analyses that have a maximum, the page agrees with the independent
+maximisation on log-likelihood within 2e-13, both test statistics within 2e-12, all 1,196 finite limits within
+1e-10 (relative), and the same 36 limits are unbounded. Estimates agree within 5e-8 (relative), with one
+exception: `no.maximum`, side right, alpha 0.1, has a nearly flat ridge. Its JavaScript effect estimate is
+-33.07967438278836 versus the committed independent R estimate -33.07978979276547 (relative difference
+3.49e-6); the test allows 1e-5 relative error for both effect and tau2 in this case.
+
+On standardised scales (143 analyses), `puni_star` estimates agree within 1e-4 and comparable finite effect
+limits within 5e-4, except for the same near-flat case: shipped `puni_star` returns -33.11722345611446
+(absolute effect difference 0.037549). The test allows absolute differences of 0.05 for the effect and 0.02
+for tau2 in this case. These exceptions concern estimate locations; the likelihood, test-statistic and
+profile-limit checks above still include this case.
 
 ## Where `puni_star` 0.2.8 is weak, and what the page does
 
