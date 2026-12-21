@@ -20,7 +20,7 @@ test('mixture moderator profile limits are invariant to latitude centering', () 
     close(ci.lb, -0.04373640618, 'R lower limit');
     close(ci.ub, -0.01542716781, 'R upper limit');
   }
-  for (let i = 0; i < fits.length; i++) for (const endpoint of Object.values(cis[i])) {
+  for (let i = 0; i < fits.length; i++) for (const endpoint of [cis[i].lb, cis[i].ub]) {
     close(2 * (fits[i].ll - M.profileLL(fits[i], 1, endpoint).ll), 3.841458820694124, 'endpoint deviance');
   }
 });
