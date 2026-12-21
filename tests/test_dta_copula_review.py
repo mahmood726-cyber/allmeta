@@ -216,3 +216,23 @@ def test_pending_fit_is_terminated_and_late_messages_are_ignored(page, action):
     assert page.locator("#cop-result").inner_text() == message
     assert page.evaluate("window.__almDtaCopula == null")
     expect(page.locator("#cop-r")).to_be_disabled()
+
+
+def test_kearon_download_is_explicitly_a_different_comparator(page):
+    page.locator('#f-example').select_option('kearon1998')
+    page.locator('#cop-margin').select_option('beta')
+    page.locator('#cop-family').select_option('bvn')
+    page.locator('#cop-run').click()
+    expect(page.locator('#cop-table')).to_be_visible()
+    with page.expect_download() as event:
+        page.locator('#cop-r').click()
+    script = Path(event.value.path()).read_text(encoding='utf-8')
+    assert 'as run on the allmeta page' not in script
+    assert 'comparator' in script.lower()
+    assert 'not a reproduction of the page' in script
+    assert 'one-outcome marginal-integration correction' in script
+    assert 'Frank conditional-quantile stabilization' in script
+    assert 'even at identical parameters, before optimization' in script
+    assert 'CopulaREMADA.beta(TP, FN, FP, TN' in script
+    assert 'Download R comparator' == page.locator('#cop-r').inner_text()
+    expect(page.locator('#cop-export-note')).to_contain_text('different likelihood')
