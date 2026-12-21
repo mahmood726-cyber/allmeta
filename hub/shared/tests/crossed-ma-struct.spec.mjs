@@ -22,6 +22,22 @@ async function open(page) {
 }
 const fit = async page => { await page.locator('#almst-run').click(); };
 
+test('sparse UN warns when G is indefinite while preserving the converged fit', async ({ page }) => {
+  await open(page);
+  await page.locator('#almst-data').fill('trial,outcome,yi,vi\ns1,a,0,.1\ns1,b,.4,.1\ns2,a,1,.1\ns2,c,.7,.1\ns3,b,-.5,.1\ns4,c,.2,.1');
+  await page.locator('#almst-fixed').selectOption('intercept');
+  await page.locator('#almst-profile').uncheck();
+  await fit(page);
+  const f = await state(page);
+  expect(f.converged).toBe(true);
+  expect(f.rho).toEqual([1, 1, 0]);
+  await expect(page.locator('#almst-indefinite')).toBeVisible();
+  await expect(page.locator('#almst-indefinite')).toContainText('not a possible covariance matrix');
+  await expect(page.locator('#almst-indefinite')).toContainText('UN');
+  await expect(page.locator('#almst-indefinite')).not.toContainText('correlation is below');
+  await expect(page.locator('#almst-G')).toBeVisible();
+});
+
 test('the panel starts unfitted with the Berkey data; fitting UN equals R; the analysis above does not change', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('#almst-status')).toHaveText('Not fitted for the current input.');
