@@ -33,8 +33,8 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
 - PMM and GENQM against R with tight tolerance (192 fits): within 2e-7 (limited by R's absolute tolerance and by the
   1e-10 accuracy of Farebrother's series); the PMM equation holds on the page to 1e-9.
 - DLIT and SJIT: the tau² that R prints by default is reproduced to 1e-11 in all 96 fits (the page runs the same
-  iteration with the same stopping rule), and with tight control R arrives at the limit the page shows beside it,
-  which is the Paule-Mandel solution.
+  iteration with the same stopping rule). In these reference fits, tight control brings R to the Paule-Mandel
+  solution shown beside it. This does not establish convergence for other inputs; DLIT can cycle.
 
 ## Where `rma()` falls short by default (pinned in the unit test)
 
@@ -47,7 +47,12 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
   (4 fits, a data set with one far outlier). The page solves the equation and says that R stops.
 - **DLIT and SJIT stop when tau² changes by less than 1e-5** (absolute). The printed value is not the limit: it differs
   from it by more than 1e-6 (relative) in 58 of 96 fits, and SJIT prints a small positive tau² in 11 fits where the
-  limit is 0. The page shows R's value and the limit.
+  limit is 0. For successful iterations the page shows R's value and the PM solution (the limit if convergent).
+- **DLIT need not converge.** For `yi = [-0.8, -0.6, -0.7, -0.5]` and `vi = [0.1, 0.1, 0.001, 0.0001]`, its updates
+  alternate between 0 and approximately 0.01845109. The page reports "Not computed" when an iteration exceeds
+  `rma()`'s iteration limit, and exports the refusal without numeric estimates. It does not substitute PM or
+  claim that increasing the iteration limit guarantees convergence. This case is covered by
+  `hub/shared/tests/unit/b1-heterogeneity-dlit-nonconvergence.test.mjs` and the panel's browser test.
 
 ## Limits
 

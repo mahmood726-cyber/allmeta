@@ -22,9 +22,9 @@
  *
  * Where the page goes beyond what R prints (each said on screen):
  *   - DLIT and SJIT: metafor stops when tau^2 changes by less than 1e-5 (absolute) or fails after 100 iterations.
- *     Both iterations have the Paule-Mandel solution as their limit (Q(tau^2) = k - 1, or 0 when Q(0) < k - 1). The
- *     panel shows the value R prints (the same iteration with the same stopping rule) and the limit beside it, and
- *     still gives the limit when R stops with "did not converge".
+ *     The Paule-Mandel solution is the limit if the iteration converges (DLIT can cycle). The panel shows the
+ *     value R prints (the same iteration with the same stopping rule) and the PM solution beside it. If the
+ *     iteration fails, the row says "Not computed"; no PM fallback is substituted.
  *   - PMM and GENQM: by default metafor stops its root search at an absolute tolerance of 1.2e-4
  *     (.Machine$double.eps^0.25), so the printed tau^2 is good to about four decimals whatever the unit of the effect
  *     (for effects in thousandths it can be hundreds of times too large, or 0), and it searches only up to
@@ -168,14 +168,10 @@
         : function (t) { return t * qAt(yi, vi, t).Q / (k - 1); };
       var start = method === "DLIT" ? 0 : varPop(yi);
       var r = iterate(step, start, R_THRESHOLD, R_MAXITER);
+      if (!r.conv) throw refuse("Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge within rma()'s iteration limit; no estimate reported.");
       out.limit = qRoot(yi, vi, k - 1);                          // the Paule-Mandel solution
       out.iterations = r.iter; out.start = start;
-      if (r.conv) { out.tau2R = r.tau2; out.tau2 = r.tau2; }
-      else {
-        out.tau2R = null; out.tau2 = out.limit;
-        out.rStops = "Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge";
-        out.notes.push("rma() stops with \"" + out.rStops + "\" after 100 iterations; the value shown is the limit of the iteration.");
-      }
+      out.tau2R = r.tau2; out.tau2 = r.tau2;
       out.se = Math.sqrt(2 * k * k / (k - 1)) / qAt(yi, vi, out.tau2).sw;
       out.seLimit = Math.sqrt(2 * k * k / (k - 1)) / qAt(yi, vi, out.limit).sw;
       if (method === "SJIT" && !(start > 0)) out.notes.push("All estimates are equal: the iteration starts at 0 and stays there.");
@@ -229,7 +225,7 @@
   function rCall(row) {
     if (/^GENQ/.test(row.method)) return 'rma(yi, vi, weights = ' + WEIGHTS[row.weights].r + ', method = "' + row.method + '"' + (row.method === "GENQM" ? ', control = list(tol = 1e-12)' : '') + ')';
     if (row.method === "PMM") return 'rma(yi, vi, method = "PMM", control = list(tol = 1e-12))';
-    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '")   # stops when tau^2 changes by less than 1e-5; control = list(threshold = 1e-12, maxiter = 10000) goes to the limit';
+    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '")   # stops when tau^2 changes by less than 1e-5; tighter control does not guarantee convergence (DLIT can cycle)';
     return 'rma(yi, vi, method = "' + row.method + '")';
   }
   function rScript(res) {
@@ -303,7 +299,7 @@
       var table = el("table", null, { "class": "t2m-table", id: "t2m-table" });
       table.append(el("caption", "τ² by six further estimators (k = " + res.k + "). SE(τ²), I² and H² as metafor reports them; pooled estimate with 95% z interval."));
       var hr = el("tr");
-      ["Estimator", "τ²", "SE(τ²)", "τ", "I² (%)", "H²", "Pooled estimate", "95% CI", "Limit of the iteration", "Notes"].forEach(function (h) { hr.append(el("th", h, { scope: "col" })); });
+      ["Estimator", "τ²", "SE(τ²)", "τ", "I² (%)", "H²", "Pooled estimate", "95% CI", "PM solution (limit if convergent)", "Notes"].forEach(function (h) { hr.append(el("th", h, { scope: "col" })); });
       var thead = el("thead"); thead.append(hr); table.append(thead);
       var tb = el("tbody", null, { id: "t2m-body" });
       res.rows.forEach(function (r) {
@@ -321,7 +317,7 @@
       table.append(tb); wrap.append(table);
       var det = el("details"), pre = el("pre", rScript(res), { id: "t2m-rcall" });
       det.append(el("summary", "R call"), pre);
-      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001); the limit of both iterations is the Paule-Mandel solution, shown beside it. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match).", { "class": "hint", id: "t2m-hint" });
+      var hint = el("p", "DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001). The Paule-Mandel solution is shown beside it as the limit if the iteration converges. DLIT can cycle; iterations that exceed rma()'s limit are reported as Not computed, without a PM fallback. PMM and GENQM are solved to full precision; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) to match).", { "class": "hint", id: "t2m-hint" });
       out.replaceChildren(wrap, hint, det);
       csvBtn.disabled = false;
       status.textContent = "Six more τ² estimators computed for " + res.k + " studies.";
