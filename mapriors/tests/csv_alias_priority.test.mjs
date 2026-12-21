@@ -64,3 +64,35 @@ test('a new alias cannot bypass ambiguous existing n columns', () => {
   assert.deepEqual(rows, []);
   assert.match(api.getById('csvImportNotice').textContent, /refused.*n_screened.*n_analysed/);
 });
+
+// Review #1175: synthetic denominators deliberately differ so a fallback cannot
+// silently replace the sample size that belongs to the continuous outcome.
+for (const [n, mean, sd] of [['n_x', 'mean_x', 'sd_x'], ['n_responders', 'mean', 'sd'], ['n1', 'mean1', 'sd1']]) {
+  for (const fallback of [true, false]) {
+    test(`continuous ${n} keeps its value ${fallback ? 'before randomized' : 'without a fallback'}`, () => {
+      const rows = load('continuous', `study,${n},${mean},${sd}${fallback ? ',randomized' : ''}\nA,25,10,5${fallback ? ',100' : ''}`);
+      assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+      assert.equal(rows[0].sd ** 2 / rows[0].n, 1);
+    });
+  }
+}
+
+for (const other of ['n2', 'n_control']) {
+  test(`numbered n1 and ${other} are ambiguous even with randomized`, () => {
+    const rows = load('continuous', `study,n1,${other},mean1,sd1,randomized\nA,25,40,10,5,100`);
+    assert.deepEqual(rows, []);
+    assert.match(api.getById('csvImportNotice').textContent, new RegExp(`refused.*n1.*${other}`));
+  });
+}
+
+test('an exact n still wins over numbered sample-size candidates', () => {
+  const rows = load('continuous', 'study,n1,n2,mean,sd,n,randomized\nA,40,60,10,5,25,100');
+  assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
+
+test('binary imports still exclude the events column when Continuous was selected', () => {
+  for (const type of ['binary', 'continuous']) {
+    const rows = load(type, 'study,n_responders,n_total,randomized\nA,3,25,100');
+    assert.deepEqual(rows, [{ trial: 'A', events: 3, n: 25 }]);
+  }
+});
