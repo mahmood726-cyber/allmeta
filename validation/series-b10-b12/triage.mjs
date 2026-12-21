@@ -2,10 +2,12 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const dir = 'validation/series-b10-b12/results/';
+const experiment = f => f.startsWith('mutation-supp-') ? 'supplement' : 'original';
 const out = [];
 for (const f of readdirSync(dir).filter(f => f.startsWith('mutation-') && f.endsWith('.json'))) {
   const r = JSON.parse(readFileSync(dir + f, 'utf8'));
-  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', `hub/shared/tests/unit/${r.id}-r-validation.test.mjs`], { encoding: 'utf8' }).stdout;
+  const run = experiment(f);
+  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', `hub/shared/tests/unit/${r.id}-r-validation.test.mjs`, ...(run === 'supplement' ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])], { encoding: 'utf8' }).stdout;
   const base = r.file.split('/').pop();
   const row = cov.split('\n').find(l => l.includes(' ' + base + ' ') || l.includes(base));
   let unc = null;
@@ -16,9 +18,9 @@ for (const f of readdirSync(dir).filter(f => f.startsWith('mutation-') && f.ends
   r.survivedUnreached = s.filter(m => m.reached === false).length;
   r.coverageKnown = !!row;
   writeFileSync(dir + f, JSON.stringify(r, null, 1));
-  out.push([r.id, r.mutants.length, r.killed, r.survived, r.survivedReached, r.survivedUnreached, r.coverageKnown]);
+  out.push([run, r.id, r.mutants.length, r.killed, r.survived, r.survivedReached, r.survivedUnreached, r.coverageKnown]);
 }
-console.table(out.map(([id, n, k, s, a, b, c]) => ({ id, run: n, killed: k, survived: s, 'surv. line run': a, 'surv. line not run': b, cov: c })));
+console.table(out.map(([experiment, id, n, k, s, a, b, c]) => ({ experiment, id, run: n, killed: k, survived: s, 'surv. line run': a, 'surv. line not run': b, cov: c })));
 
 // second pass: label survivors by kind (rules fixed here, see PROTOCOL.md section 3)
 const kind = m => {
@@ -33,7 +35,8 @@ const kind = m => {
 const tab = {};
 for (const f of readdirSync(dir).filter(f => f.startsWith('mutation-') && f.endsWith('.json'))) {
   const r = JSON.parse(readFileSync(dir + f, 'utf8'));
-  for (const m of r.mutants) if (m.status === 'survived') { m.kind = kind(m); const k = m.kind; (tab[r.id] ??= {})[k] = (tab[r.id][k] || 0) + 1; }
+  const run = tab[experiment(f)] ??= {};
+  for (const m of r.mutants) if (m.status === 'survived') { m.kind = kind(m); const k = m.kind; (run[r.id] ??= {})[k] = (run[r.id][k] || 0) + 1; }
   writeFileSync(dir + f, JSON.stringify(r, null, 1));
 }
 console.log(JSON.stringify(tab, null, 1));

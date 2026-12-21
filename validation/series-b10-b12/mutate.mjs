@@ -17,7 +17,8 @@ const T = {
   'grade-sof': ['shared/integrity-panel-v1.js', 60],
 };
 const id = process.argv[2]; const [file, N] = T[id];
-const src = readFileSync(file, 'utf8'); const lines = src.split('\n');
+// Sample canonical lines on every platform; retain the original bytes for restoration.
+const src = readFileSync(file, 'utf8'); const lines = src.replace(/\r\n?/g, '\n').split('\n');
 let rng = SEED; const rnd = () => (rng = (rng * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 // restrict to script content for html
 let lo = 0, hi = lines.length;
