@@ -1,4 +1,5 @@
 """PR 1181 browser regressions; requests are fulfilled from this checkout offline."""
+import json
 import mimetypes
 import os
 from pathlib import Path
@@ -75,3 +76,42 @@ def test_example_change_invalidates_fit_and_download_then_refits_current_data(pa
     expect(page.locator("#cop-table caption")).to_contain_text("10 studies")
     expect(page.locator("#cop-r")).to_be_enabled()
     assert page.evaluate("window.__almDtaCopula.data.TP") == page.evaluate("window.__almDtaGlmm.studies.map(s => s.tp)")
+
+
+@pytest.mark.parametrize("margin,nll,se_tau", [
+    ("beta", 51.322605108753, .509519761521),
+    ("norm", 51.252070984067, .281453444735),
+])
+def test_frank_panel_matches_stable_base_r(page, margin, nll, se_tau):
+    data = json.loads((ROOT / "dta-glmm/validate/copula-reference.json").read_text())["data"]["OGT"]
+    csv = "study,TP,FN,FP,TN\n" + "\n".join(
+        f"Study {i + 1}," + ",".join(str(data[key][i]) for key in ["TP", "FN", "FP", "TN"])
+        for i in range(len(data["TP"]))
+    )
+    page.locator("#f-data").fill(csv)
+    page.locator("#btn-run").click()
+    page.locator("#cop-margin").select_option(margin)
+    page.locator("#cop-family").select_option("frk")
+    page.locator("#cop-run").click()
+    fit = page.evaluate("window.__almDtaCopula.fit")
+    assert abs(fit["negLogLik"] - nll) < 1e-6
+    assert abs(fit["se"][4] - se_tau) < .001
+    tau_row = page.locator("#cop-table tbody tr").filter(has=page.get_by_role("rowheader", name="Kendall tau", exact=True))
+    assert abs(float(tau_row.locator("td").nth(1).inner_text()) - se_tau) < .001
+
+
+@pytest.mark.parametrize("margin", ["beta", "norm"])
+def test_panel_rejects_dependence_without_paired_outcomes(page, margin):
+    # Synthetic review input; each study reports only sensitivity or specificity.
+    page.locator("#f-data").fill(
+        "study,TP,FN,FP,TN\nA,90,10,0,0\nB,30,70,0,0\nC,70,30,0,0"
+        "\nD,0,0,20,80\nE,0,0,60,40\nF,0,0,10,90"
+    )
+    page.locator("#btn-run").click()
+    assert page.evaluate("window.__almDtaGlmm.studies.length") == 6
+    page.locator("#cop-margin").select_option(margin)
+    page.locator("#cop-run").click()
+    assert "dependence is not identifiable" in page.locator("#cop-result").inner_text()
+    assert page.locator("#cop-table").count() == 0
+    assert page.locator("#cop-r").is_disabled()
+    assert page.evaluate("window.__almDtaCopula == null")
