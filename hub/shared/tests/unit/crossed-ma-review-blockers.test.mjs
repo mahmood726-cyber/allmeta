@@ -32,22 +32,19 @@ const un = {
   struct: "UN", method: "REML", fixed: "intercept",
 };
 
-test("UN profile compares alternative correlation-sign maxima even when the first fit is finite", () => {
+test("sparse UN does not interpret reporting-scale profile constraints as Cholesky coordinates", () => {
   const f = G.fit(un);
-  // Max of rma.mv(tau2=c(NA, 2.7671573044225615, NA), control=list(
-  // cholesky=FALSE, tau2.init=c(1.3948, 2.7672, .7206), rho.init=c(-.9, r, 0)))
-  // for r in c(-.9, .9); the old endpoint lies inside the confidence set.
-  const ll = f.profileLogLik(1, 2.7671573044225615);
-  assert.ok(Math.abs(ll - (-5.773724754317026)) < 1e-6, `profile logLik ${ll}`);
+  // Earlier references explicitly set cholesky=FALSE, which is not the default model.
+  assert.equal(f.chol, true);
+  assert.ok(Number.isNaN(f.profileLogLik(1, 2.7671573044225615)));
 });
 
-test("UN variance interval reaches the likelihood-ratio cutoff on the higher profile branch", () => {
+test("sparse UN reports profile intervals as unavailable, like other Cholesky UN fits", () => {
   const f = G.fit(un);
   assert.equal(f.converged, true);
-  const ci = f.profileInterval(1);
-  // uniroot over the maximum of the two R profile starts above; qchisq(.95, 1)/2.
-  assert.ok(Math.abs(ci.upper - 3.88900323254077) < 1e-6, `upper ${ci.upper}`);
-  assert.equal(ci.lower, 0);
-  assert.equal(ci.unreliable, false);
-  assert.ok(Math.abs(f.logLik - f.profileLogLik(1, ci.upper) - 1.920729410347062) < 1e-6);
+  for (const [i, p] of f.params.entries()) {
+    assert.equal(p.index, -1);
+    const ci = f.profileInterval(i);
+    assert.ok(Number.isNaN(ci.lower) && Number.isNaN(ci.upper));
+  }
 });

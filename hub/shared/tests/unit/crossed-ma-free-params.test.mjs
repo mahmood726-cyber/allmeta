@@ -1,7 +1,7 @@
 // Which variance and correlation parameters are free in crossed-ma/struct.js, against metafor 4.8 rma.mv
 // (REML). Values from R (webR, metafor 4.8-0): logLik, AIC and `parms` (fixed effects plus free parameters).
 //  - HCS/HAR: rho is fixed for two levels with a fixed-zero variance, or one row per outer block
-//  - UN without Cholesky form: a correlation between levels that never occur together is fixed at 0
+//  - UN: missing-pair correlations are fixed at 0 after constructing a Cholesky covariance
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -26,16 +26,25 @@ const cases = [
   ["UN with two levels, one in one study only", d1, "UN", -11.7890606814721, 2],
   ["UN, one pair of levels never together", d2, "UN", -2.85347884520051, 6],
   ["HCS, no two levels ever together", d23, "HCS", -3.04227738418729, 3],
-  ["UN, four levels, pairs never together (several maxima)", d11, "UN", -8.29710330305447, 10],
+  ["UN, four levels, pairs never together", d11, "UN", -8.29710330305447, 10],
 ];
 for (const [name, d, struct, ll, parms] of cases) {
   test(name + ": parameters counted and log-likelihood as metafor", () => {
     const f = G.fit({ ...d, struct, method: "REML" });
     assert.equal(f.parms, parms, "parms");
     assert.ok(rel(f.AIC, -2 * f.logLik + 2 * parms) < 1e-12, "AIC " + f.AIC);
-    assert.ok(f.logLik >= ll - 1e-7, "logLik " + f.logLik + " below metafor " + ll);
-    // metafor's own optimum is reproduced unless the page finds a higher one (metafor stops at a local maximum in the last case)
-    if (!/several maxima/.test(name)) assert.ok(rel(f.logLik, ll) < 1e-6, "logLik " + f.logLik + " vs " + ll);
+    assert.ok(rel(f.logLik, ll) < 1e-6, "logLik " + f.logLik + " vs " + ll);
+    if (struct === "UN") assert.ok(Math.abs(G.logLikAt({ ...d, struct, method: "REML" }, f.tau2, f.rho).logLik - f.logLik) < 1e-8, "likelihood at reported covariance");
+  });
+}
+for (const triple of [["1", "2", "4"], ["1", "3", "4"]]) {
+  test(`sparse UN retains PSD constraints on fully observed triple ${triple}`, () => {
+    const f = G.fit({ ...d11, struct: "UN", method: "REML" });
+    const [a, b, c] = triple.map(l => f.levels.indexOf(l));
+    assert.ok(f.outerPerPair[a][b] && f.outerPerPair[a][c] && f.outerPerPair[b][c]);
+    const [r, s, t] = [f.R[a][b], f.R[a][c], f.R[b][c]];
+    const det = 1 + 2 * r * s * t - r * r - s * s - t * t;
+    assert.ok(det >= -1e-12, `correlation determinant ${det}`);
   });
 }
 test("HCS: the fixed correlation is reported as fixed at 0", () => {

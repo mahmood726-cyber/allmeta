@@ -19,12 +19,14 @@ for (const scale of [1, 1e-6, 1e6]) {
   test(`sparse UN discloses indefinite G without changing the fit (effect scale ${scale})`, () => {
     const f = G.fit({ ...sparse, yi: sparse.yi.map(y => y * scale), vi: sparse.vi.map(v => v * scale ** 2) });
     assert.equal(f.converged, true);
-    assert.equal(f.chol, false);
-    assert.deepEqual(f.rho, [1, 1, 0]);
+    assert.equal(f.chol, true);
+    f.rho.forEach((r, i) => assert.ok(Math.abs(r - [1, 1, 0][i]) < 1e-12));
     const normalizedG = f.G.map(row => row.map(v => v / scale ** 2));
     assert.ok(Math.abs(det3(normalizedG) - (-0.008774687641144524)) < 1e-10);
     assert.ok(Math.abs(f.logLik + 5 * Math.log(scale) - (-2.8534788451988744)) < 1e-8);
     assert.equal(f.indefiniteG, true, "a negative determinant cannot be a covariance matrix");
+    const at = G.logLikAt({ ...sparse, yi: sparse.yi.map(y => y * scale), vi: sparse.vi.map(v => v * scale ** 2) }, f.tau2, f.rho);
+    assert.ok(Math.abs(at.logLik - f.logLik) < 1e-8, "evaluate the reported missing-pair covariance without projecting it to PSD");
   });
 }
 
@@ -41,14 +43,14 @@ test("singular two-level UN is positive semidefinite, not indefinite", () => {
 
 test("UN with missing pairs and zero variances is not indefinite", () => {
   const f = G.fit({ ...sparse, yi: Array(6).fill(0) });
-  assert.equal(f.chol, false);
-  assert.deepEqual(f.tau2, [0, 0, 0]);
+  assert.equal(f.chol, true);
+  assert.ok(f.tau2.every(t => t < 1e-12));
   assert.equal(f.indefiniteG, false);
 });
 
 test("UN with no observed pairs has a valid diagonal G", () => {
   const f = G.fit({ ...sparse, yi: [-1, -1, 1, -1, 1, 1], outer: ["s1", "s2", "s3", "s4", "s5", "s6"] });
-  assert.equal(f.chol, false);
+  assert.equal(f.chol, true);
   assert.deepEqual(f.rho, [0, 0, 0]);
   assert.ok(f.tau2.every(t => t > 0));
   assert.equal(f.indefiniteG, false);
