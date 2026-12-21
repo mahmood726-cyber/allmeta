@@ -40,6 +40,17 @@ Browser checks: `hub/shared/tests/dta-glmm.spec.mjs` (8 tests) and `dta-glmm-a11
 
 The copula panel reads and validates the current main input on each fit. Editing inputs,
 selecting an example or rerunning the main analysis clears its previous result and R download.
+Copula fitting retains the package's 15 x 15 rule for comparison. Before reporting uncertainty,
+it checks the likelihood and Hessian at those estimates against 30 x 30 and 60 x 60 rules,
+stopping at the first failed check. The absolute negative-log-likelihood difference must be
+below 1e-5, scaled Hessian differences below 1e-3, and available SE differences below 0.5%
+plus 1e-6. A failed check returns `quadrature.converged: false` and a warning, with null SEs,
+Hessian, AIC and BIC. The page labels the retained estimates and log-likelihood as approximate;
+the downloaded R comparison script carries the warning too. This is a bounded local accuracy
+check, not an adaptive refit or a guarantee of a global optimum. A failed fit needs refitting
+with finer quadrature before inference or model comparison. Agreement with the R package's
+15-node approximation alone does not establish integration accuracy.
+
 The latent-class panel has separate cross-classified input (`label,y11,y10,y01,y00`);
 named count columns may be reordered, but duplicate or missing columns are refused.
 Numeric aliases (`11,10,01,00`) are also accepted; an entirely numeric header must
@@ -60,8 +71,10 @@ Default-mode checks separately test all-studies likelihoods and quadrature refin
 Eight original latent tests are in `hub/shared/tests/unit/dta-latent-class.test.mjs`.
 `dta-latent-quadrature.test.mjs` adds two regressions, including a numerical stress case
 made by multiplying the saved Pap counts by ten (not a new clinical dataset).
-`dta-panel-inputs.test.mjs` adds seven offline Chromium regressions for headers and copula
-input freshness. The browser heading test also requires a successful fit and result table.
+`dta-panel-inputs.test.mjs` adds offline Chromium regressions for headers, copula
+input freshness and quadrature warnings. The browser heading test also requires a successful
+fit and result table. `dta-copula-review1184.test.mjs` covers quadrature instability and
+equal-length count arrays.
 
 ## What R gets wrong or refuses (documented by the tests)
 

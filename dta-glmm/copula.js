@@ -10,6 +10,9 @@
  * values, then (and from three more starts: Kendall tau inside the copula's range, and near each end of it) Nelder-Mead with restarts to a 1e-10 change in the objective. R uses nlm (a quasi-Newton
  * method) from the same start; nlm can stop early (its code is not 1), so agreement is checked at the
  * optimum and the log-likelihood at fixed parameters, which does not depend on the optimiser.
+ * Before reporting uncertainty, check likelihood and curvature at the fitted parameters with
+ * 30 x 30 and 60 x 60 rules. Failed checks retain only an explicitly approximate fit, without
+ * SEs, Hessian or information criteria; agreement with the package's 15-node rule is not accuracy.
  */
 (function (root) {
   'use strict';
@@ -142,6 +145,7 @@
   function check(d) {
     ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { if (!Array.isArray(d[c])) throw new Error('data.' + c + ' must be an array.'); });
     var n = d.TP.length;
+    if (['FN', 'FP', 'TN'].some(function (c) { return d[c].length !== n; })) throw new Error('TP, FN, FP and TN must have the same length.');
     if (n < 3) throw new Error('At least 3 studies are needed.');
     for (var i = 0; i < n; i++) ['TP', 'FN', 'FP', 'TN'].forEach(function (c) { var v = d[c][i]; if (!(v >= 0) || Math.floor(v) !== v) throw new Error('Study ' + (i + 1) + ': ' + c + ' must be a whole number of 0 or more.'); });
     return n;
@@ -263,6 +267,30 @@
     return A.map(function (r) { return r.slice(n); });
   }
 
+  // Bounded local accuracy check, not a refit or a guarantee of a global optimum.
+  // Compare both likelihood and curvature: a stable likelihood alone does not validate SEs.
+  function checkQuadrature(margin, family, data, par, nll, H, se) {
+    var result = { nodes: 15, checkedNodes: 15, converged: false, nllDifference: null };
+    var sizes = [30, 60];
+    for (var k = 0; k < sizes.length; k++) {
+      var g = legendre01(sizes[k]);
+      var f = function (x) { return negLogLik(margin, family, x, data, g); };
+      result.checkedNodes = sizes[k];
+      result.nllDifference = Math.abs(f(par) - nll);
+      if (!(result.nllDifference < 1e-5)) return result;
+      var refinedH = hessian(f, par), V = invert(refinedH);
+      if (!refinedH.every(function (row, i) { return row.every(function (z, j) {
+        return Number.isFinite(z) && Math.abs(z - H[i][j]) < 1e-3 * Math.max(1, Math.sqrt(Math.abs(refinedH[i][i] * refinedH[j][j])));
+      }); })) return result;
+      if (se && !se.every(function (s, i) {
+        var refinedSE = V && V[i][i] > 0 ? Math.sqrt(V[i][i]) : null;
+        return s != null && Number.isFinite(s) && refinedSE != null && Number.isFinite(refinedSE) && Math.abs(s - refinedSE) < 1e-6 + 0.005 * Math.abs(refinedSE);
+      })) return result;
+    }
+    result.converged = true;
+    return result;
+  }
+
   function fit(data, margin, family) {
     if (margin !== 'beta' && margin !== 'norm') throw new Error('margin must be "beta" or "norm".');
     if (!FAMILIES[family]) throw new Error('family must be one of ' + Object.keys(FAMILIES).join(', ') + '.');
@@ -292,8 +320,13 @@
       (margin === 'beta' ? [par[2], par[3]].some(function (g) { return g < 1e-3 || g > 1 - 1e-3; }) : [par[2], par[3]].some(function (g) { return g < 1e-3; })) ||
       (se || []).some(function (x) { return x != null && x < 1e-6; });
     if (atLimit) se = null;                                                      // Hessian SEs are meaningless at a limit of the parameter space
+    var quadrature = checkQuadrature(margin, family, data, par, best.f, H, se), warning = null;
+    if (!quadrature.converged) {
+      se = null; H = null;
+      warning = 'Quadrature did not stabilize under refinement. Estimates and log-likelihood are approximate; standard errors and information criteria are withheld. Refit with finer quadrature before inference or AIC comparison.';
+    }
     var names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
-    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: quadrature.converged ? 2 * best.f + 10 : null, BIC: quadrature.converged ? 2 * best.f + 5 * Math.log(n) : null, se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, quadrature: quadrature, warning: warning, copulaParameter: FAMILIES[family].par(par[4]) };
   }
 
   var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };
