@@ -173,11 +173,18 @@
       var rate = prior.tail - 1;
       for (var grow = 0; grow < 8; grow++) {
         var logTail = prior.logd(Math.exp(uHi)) + uHi - Math.log(rate);
+        if (prior.type === 'halfcauchy' || prior.type === 'halft') {
+          // With nu = rate and s = scale, (1 + t^2/(nu*s^2))^(-(nu+1)/2)
+          // <= (t/(s*sqrt(nu)))^(-(nu+1)). Integrating this envelope gives
+          // an upper mass bound for every T, even when T is below the prior scale.
+          logTail = logAtZero + (rate + 1) * (Math.log(Number(tauSpec.scale)) + 0.5 * Math.log(rate))
+            - rate * uHi - Math.log(rate);
+        }
         if (logTail <= Math.log(1e-12)) break;
         uHi += Math.max(1, (logTail - Math.log(1e-12)) / rate);
         if (uHi > 300) throw new Error('Tau integration tail is outside numerical resolution.');
       }
-      if (logTail > Math.log(1e-12)) throw new Error('Tau integration tail has not converged.');
+      if (!(logTail <= Math.log(1e-12))) throw new Error('Tau integration tail has not converged.');
     }
     var step = Number.isFinite(prior.upper) ? STEP / 8 : STEP;           // a bounded prior can leave the density rising steeply at its upper end
     var PW = 0.25, lognormal = prior.type === 'lognormal';
@@ -385,8 +392,9 @@
   var GL20 = legendre01(20);
   var STATS = ['median', 'mean', 't', 'q', 'cdf'];
   function cochranQ(yy, se) {
-    var sw = 0, swy = 0, i; for (i = 0; i < yy.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * yy[i]; }
-    var yh = swy / sw, Q = 0; for (i = 0; i < yy.length; i++) Q += Math.pow((yy[i] - yh) / se[i], 2);
+    // Center before weighting: a singleton (or identical estimates) has exactly zero residuals.
+    var origin = yy[0], sw = 0, swy = 0, i; for (i = 0; i < yy.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * (yy[i] - origin); }
+    var yh = swy / sw, Q = 0; for (i = 0; i < yy.length; i++) Q += Math.pow(((yy[i] - origin) - yh) / se[i], 2);
     return Q;
   }
 

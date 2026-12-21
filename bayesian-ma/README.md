@@ -104,7 +104,10 @@ in the posterior or conditional sampling density also causes refusal.
 Finite power-tail moments include an asymptotic upper-tail correction,
 and variances use centered moments. Proper power-tail priors extend the shared
 integration and sampling grid to an estimated omitted upper prior mass of at most
-1e-12. Numerically unresolvable tails are refused; posterior
+1e-12. For half-Cauchy and half-t priors this uses a scale-aware integrated
+power envelope that bounds omitted mass even before the grid reaches the tail,
+instead of treating the endpoint density as asymptotic. Numerically unresolvable
+tails are refused; posterior
 summaries are also refused if estimated omitted upper-tail mass exceeds 1e-10.
 For all priors, bisected quadrature panels must agree on normalising mass
 and centered moments; concentrated posteriors that fail this check are refused
@@ -127,6 +130,8 @@ Displayed null hypotheses match the sampling domain: `greater` uses parameter
 The boundary null `tau <= 0` with alternative `greater` is a point null: every
 replicate uses tau exactly zero. The CDF statistic at that boundary remains
 undefined and is refused.
+For one study, Cochran Q is exactly zero for the observed and every replicated
+dataset, so its inclusive upper-tail predictive p-value is one.
 
 `tests/ppp.test.cjs` contains ten reference and behavior tests;
 `tests/ppp-regressions.test.mjs` adds ten review regressions, and
@@ -136,7 +141,10 @@ bounded conditional sampling and seed precision. `tests/ppp-review-1178.test.mjs
 adds eight regressions for unbounded convergence, extreme half-normal scales
 and missing effect-prior means, including the mounted panel.
 `tests/ppp-bounds-labels.test.mjs` adds ten regressions for extreme exponential,
-uniform and half-t priors and null labels for both parameters (48 tests total).
+uniform and half-t priors and null labels for both parameters (48 tests across
+those six files).
+`tests/ppp-review-tail-q.test.mjs` adds six checks for exact zero Q and
+extreme-scale half-Cauchy/half-t sampling and the half-Cauchy posterior median.
 The eight-case distribution comparison uses 1,500 JavaScript replicates per
 case against 60 stored R replicates per case; the separate 4,000-draw tests
 check prior spread and heavy-tail sampling.
