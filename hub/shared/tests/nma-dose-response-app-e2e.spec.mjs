@@ -251,8 +251,8 @@ test('treatments with too few doses for a curve are named, not silently left out
   await tab(page, 'advanced');
   await expect(page.locator('#wf-unfitted')).toContainText('DrugC, drugc');
   await expect(page.locator('#wf-unfitted')).toContainText('not in the Model Summary');
-  // the sample fits all four; with "Free baseline" ticked the default Auto model fits nothing at all and Fractional polynomial
-  // drops Placebo. The summary used to shrink or empty with no word of explanation.
+  // With "Free baseline", Auto has no finite-AICc candidates. Explicit FP also
+  // withholds the drug curves because their intercepts are confounded with study offsets.
   await parse(page, SAMPLE);
   await expect(page.locator('#qualityWarnings')).toHaveText('No warnings detected.');
   await tab(page, 'model');
@@ -263,9 +263,9 @@ test('treatments with too few doses for a curve are named, not silently left out
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('fp');
   await tab(page, 'advanced');
-  await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(DRUGS);
-  await expect(page.locator('#wf-unfitted')).toContainText('No curve was fitted for 1 of 4 treatments: Placebo');
-  await expect(page.locator('#qualityWarnings')).toContainText('No curve was fitted for 1 of 4 treatments: Placebo');
+  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await expect(page.locator('#wf-unfitted')).toContainText('No curve was fitted for 4 of 4 treatments: Placebo, DrugA, DrugB, DrugC');
+  await expect(page.locator('#qualityWarnings')).toContainText('unidentifiable for DrugA, DrugB, DrugC');
   await tab(page, 'model');
   await page.locator('#baselineToggle').uncheck();
   await tab(page, 'advanced');
@@ -521,8 +521,8 @@ test('worked examples: each one loads its rows, says what was not fitted, and th
   // say they are illustrative, and three examples loaded into an empty or one-row summary with no explanation.
   await expect(page.locator('#examplesNote')).toContainText('illustrative');
   await expect(page.locator('#examplesNote')).toContainText('not extracted from the named publications');
-  // with the default Auto model: four examples fit no curve at all and three fit a single treatment
-  const expected = [['antidepressants', '12', 4, []], ['diabetes', '9', 4, ['Metformin']], ['vaccine', '8', 5, []], ['diagnostic', '5', 2, ['RapidAg']],
+  // Diabetes and diagnostic curves are absorbed by study offsets and must also be withheld.
+  const expected = [['antidepressants', '12', 4, []], ['diabetes', '9', 4, []], ['vaccine', '8', 5, []], ['diagnostic', '5', 2, []],
     ['ipd', '7', 2, ['DrugA']], ['pubBias', '10', 1, []], ['component', '9', 6, []]];
   for (const [key, rows, treatments, fitted] of expected) {
     if (!(await page.locator('#examplesPanel.open').count())) await page.locator('#examplesToggle').click();
@@ -532,6 +532,7 @@ test('worked examples: each one loads its rows, says what was not fitted, and th
     await expect(page.locator('#qualityTreatments')).toHaveText(String(treatments));
     await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(fitted);
     await expect(page.locator('#qualityWarnings')).toContainText(`No curve was fitted for ${treatments - fitted.length} of ${treatments} treatment`);
+    if (key === 'diabetes' || key === 'diagnostic') await expect(page.locator('#qualityWarnings')).toContainText('unidentifiable');
     await expect(page.locator('.wf-stale').first()).toBeHidden();
   }
 });
@@ -646,7 +647,7 @@ test('no page errors while every enabled button on every tab is pressed', async 
 
 // Auto (default) with the joint least-squares solution must still report Target MA / AUC MA as model averages over
 // the candidate fits (Emax, Hill, log-linear, spline, FP, weighted by AICc), not collapse them onto the selected fit.
-// Fault seen on the sample: DrugC Target MA 0.440 became 0.394 = Target once the joint solution replaced the candidates.
+// R lm.wfit on the final adjusted sample response, AICc weights exp(-delta/2), target dose 10.
 test('Auto keeps Target MA and AUC MA as model averages after the joint least-squares solution', async ({ page }) => {
   await open(page);
   await tab(page, 'advanced');
@@ -660,5 +661,10 @@ test('Auto keeps Target MA and AUC MA as model averages after the joint least-sq
     if (Math.abs(ma - sel) > 5e-4 || Math.abs(aucMa - auc) > 5e-4) differs += 1;
   }
   expect(differs, 'at least one drug has Target MA or AUC MA different from the selected fit').toBeGreaterThan(0);
-  expect(Math.abs(Number(await cells(page, 'DrugC').nth(COL.targetMa).textContent()) - FP.target10.DrugC), 'DrugC Target MA is not just Target').toBeGreaterThan(5e-4);
+  const averages = { DrugA: 0.4197588225664821, DrugB: 0.3663457141971708, DrugC: 0.3945398761640583 };
+  for (const t of DRUGS) {
+    await expect(cells(page, t).nth(COL.targetMa)).toHaveText(fmt(averages[t]));
+  }
+  const actual = await page.evaluate(() => window._nmaState.lastStats.map(s => [s.treatment, s.targetAvg]));
+  for (const [t, value] of actual) if (t in averages) expect(value).toBeCloseTo(averages[t], 6);
 });
