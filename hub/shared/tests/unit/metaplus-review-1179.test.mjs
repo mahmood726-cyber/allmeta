@@ -48,6 +48,13 @@ function page() {
   };
 }
 
+test('bootstrap rejects a fractional seed instead of silently truncating it', () => {
+  const p = page(); p.example('outlier', 'mixture');
+  p.el('f-boot').value = '99'; p.el('f-seed').value = '1.5';
+  p.el('btn-boot').click();
+  assert.equal(p.el('boot-result').textContent, 'The seed must be a whole number.');
+});
+
 test('coincident mixture components are unclassified in the page and exports in either unit', () => {
   const p = page();
   for (const scale of [1, 10]) {
