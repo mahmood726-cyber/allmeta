@@ -1,9 +1,9 @@
-# B10-B12 series validation: results (19 Dec 2026, main 9eda333b)
+# B10-B12 series validation: results (mutation runs 19 Dec 2026 on main 9eda333b; corpus and B12 re-run 22 Dec 2026 on main 275da0a30)
 
 Protocol: PROTOCOL.md (committed before any run). Raw data: results/*.json. Reproduce from the repository root: `node validation/series-b10-b12/mutate.mjs <page>` (set the environment variable `SUPP=1` for the supplement), `node validation/series-b10-b12/triage.mjs`, `node validation/series-b10-b12/b12-conformance.cjs <repo-root> <out.json>`. B12 resolves Playwright from the runner repository's `hub/shared/tests` package; that package's dependencies and the matching Chromium browser must already be installed. `NODE_PATH` is not required. The output directory must exist.
 
 ## 1. Corpus agreement (12 archived R checks)
-No new corpus was generated. The archived checks were re-executed offline on PR #1174 head acaff90c6e124fc958b9deb78df8fc1c5e971d40 on 21 Dec 2026 (Node 24.15.0): 66 tests passed, plus 5 CI-limit supplement tests. These static tables summarize comparisons computed from the source and archived R fixtures, not fresh R package runs. Maxima are rounded to three significant figures. The headline maximum includes every reported category, including package comparisons and displayed residuals; categories use different normalizations and are not interchangeable error units.
+No new corpus was generated. The archived checks were re-executed offline on main 275da0a30 on 22 Dec 2026 (Node 24.15.0): 66 tests passed, plus 5 CI-limit supplement tests. These static tables summarize comparisons computed from the source and archived R fixtures, not fresh R package runs. Maxima are rounded to three significant figures. The headline maximum includes every reported category, including package comparisons and displayed residuals; categories use different normalizations and are not interchangeable error units.
 
 | Page | Reference | Cases | Largest difference |
 |---|---|---|---|
@@ -139,28 +139,22 @@ Reading: of the 277 survivors, most are boundary shifts on continuous quantities
 - Low kill rates (bucher 28%, grade-sof 16%) are mostly because the engine file contains parsing, validation and text code that the numerical corpus does not exercise (bucher: 48% of lines run).
 
 ## 3. B12 conformance (53 checks, 10 instruments)
-Reference = frozen tables in b12-conformance.cjs (items, response options, anchor rules). Internet was reachable only through search snippets, so primary guidance tables were not re-read; the RoB 2 and QUADAS-2 rule checks use only anchor cases whose outcome is certain (best case Low; unambiguous worst case High), not the full decision trees. Full mapping tables were not reproduced. Not run: robvis and PRISMA2020 as R packages (not available); the traffic-light and flow-diagram pages were compared with their conventions (symbols, colours, boxes).
+Re-run on current main (275da0a30, 22 Dec 2026) with `node validation/series-b10-b12/b12-conformance.cjs <repo-root> results/b12-conformance-main.json` (Chromium via Playwright): 53 checks, 11 departures.
 
-Review correction (21 Dec 2026): the archived results below used weak checks for QUADAS applicability (prose search), PRISMA 2020 identifiers (counts only), and traffic-light colours (hexadecimal prefixes). Their passing rows did not establish those properties. The runner now checks usable applicability selectors separately in D1-D3, the exact 42 PRISMA identifiers, and computed SVG fills against the frozen local palette. Browser regressions in `hub/shared/tests/unit/b12-conformance.test.mjs` reject missing selectors, incorrect item/sub-item identifiers, incorrect palette values and CSS colour overrides. The archived JSON and combined-fix results below are retained as historical runs; the combined tree of 11 fix PRs was not rerun for this correction. The CI-limit supplement adds test coverage; it does not change production estimators.
+Reference = the frozen tables in `b12-conformance.cjs` (items, response options, anchor rules), written from the named instruments; the primary guidance documents were not re-read in this run. The RoB 2 and QUADAS-2 rule checks use only anchor cases whose outcome is certain (best case Low; unambiguous worst case High), not the full decision trees. These are structure and vocabulary checks, not a validation of the appraisal decision rules. robvis and PRISMA2020 were not run as R packages (not available): the traffic-light and flow-diagram pages are compared with their conventions (symbols, colours, boxes) read from the rendered SVG. The runner's own regressions (`hub/shared/tests/unit/b12-conformance.test.mjs`) check that it rejects a missing applicability selector, a wrong PRISMA identifier set, a wrong rendered colour or glyph, an empty QUADAS-2 domain result, a missing/disabled/hidden RoB 2 choice, and ROBINS legend/summary labels changed in prose only.
 
-Symbol-check correction (21 Dec 2026): the former symbol check read source constants and could pass even when the SVG rendered incorrect glyphs. The runner now compares rendered SVG glyphs in low/some/high probe order with the frozen references. A Chromium regression replaces the glyph expression with `"!"` while leaving the constants unchanged and requires the low-risk symbol check to fail. Archived symbol rows remain historical source-constant checks, not evidence of rendered-symbol conformance.
+| Instrument | Checks | Departures on main |
+|---|---|---|
+| RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) |
+| QUADAS-2 | 8 | 1 (No in D4 not High) |
+| ROBINS-I | 4 | 1 (rule not labelled simplified) |
+| ROBINS-E | 4 | 1 (judgement scale Moderate / Serious / Critical, not Some concerns / High / Very high) |
+| GRADE-CERQual | 4 | 1 (concern levels not the published names) |
+| PRISMA 2020 checklist | 1 | 0 |
+| PRISMA-NMA checklist | 2 | 1 (34 items, published 32) |
+| Traffic light (robvis) | 4 | 2 (symbols for some concerns and high) |
+| PRISMA flow (PRISMA2020) | 10 | 0 |
+| Thematic synthesis | 3 | 0 |
+| Total | 53 | 11 |
 
-Completeness correction (22 Dec 2026): the former QUADAS-2 all-Yes check accepted empty or partial domain results, and the RoB 2 response check pooled choices across questions. Archived passing rows therefore do not establish complete domain results or usable choices per question. The runner now requires explicit Low results for D1-D4 and all five usable response choices within each rendered RoB 2 question. Chromium regressions reproduce both false passes and cover missing domains, removed choices, disabled choices/questions and hidden choices. These are validation-harness fixes and added coverage; production appraisal pages and estimators are unchanged. The historical archives and combined-fix table below have not been regenerated.
-
-ROBINS scale correction (22 Dec 2026): the archived judgment-name check searched the whole body and matched High inside Very high. Appending only `<p>Some concerns</p>` to the unchanged ROBINS-E page reproduced a false pass for all four checks while its judgments still rendered Moderate / Serious and its legend retained Critical. The runner now compares exact visible legend labels and eight rendered domain/overall judgments after all-Yes and all-No answer probes. Browser regressions reject prose-only changes, legend-only changes, High replaced by Very high, and missing summary output; a constructed display-only control with corrected labels passes. These checks validate label vocabulary, not the decision rules. The current ROBINS-E scale remains a departure. The archived zero departures with fixes does not establish rendered-scale conformance; that combined tree has not been rerun.
-
-| Instrument | Checks | Historical departures on main | Historical departures with the 11 open fix PRs |
-|---|---|---|---|
-| RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |
-| QUADAS-2 | 8 | 1 (No in D4 not High) | 0 |
-| ROBINS-I | 4 | 1 (rule not labelled simplified) | 0 |
-| ROBINS-E | 4 | 1 (judgement name "Some concerns" absent) | 0 |
-| GRADE-CERQual | 4 | 1 (concern levels not the published names) | 0 |
-| PRISMA 2020 checklist | 1 | 0 (27 items, 42 entries) | 0 |
-| PRISMA-NMA checklist | 2 | 1 (34 items, published 32) | 0 |
-| Traffic light (robvis) | 4 | 2 (symbols for some concerns and high) | 0 |
-| PRISMA flow (PRISMA2020) | 10 | 0 | 0 |
-| Thematic synthesis | 3 | 0 | 0 |
-| Total | 53 | 11 | 0 |
-
-With fixes = #950 #954 #956 #957 #958 #959 #960 #962 #939 #932 #931 applied together to main (all apply; #959 conflicts only in a test file). grade-sof has no conformance check here (its statistics are covered by the Egger and E-value corpus in the existing check); cerqual, prisma-screen and prisma-checklist behaviour beyond item lists was not checked.
+Open fix PRs (#931 #932 #939 #950 #954 #956 #957 #958 #959 #960 #962) were not applied in this run; whether they remove these departures is not claimed here. grade-sof has no conformance check (its statistics are covered by the Egger and E-value corpus in section 1); cerqual, prisma-screen and prisma-checklist behaviour beyond item lists was not checked.

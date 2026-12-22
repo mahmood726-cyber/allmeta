@@ -16,8 +16,209 @@
  {
   "instrument": "RoB 2",
   "check": "response options Y PY PN N NI",
-  "expected": "Y PY PN N NI",
-  "found": "Y PY PN N NI",
+  "expected": "each question: Y PY PN N NI",
+  "found": [
+   {
+    "id": "1.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "1.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "1.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.5",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "3.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.4",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "4.5",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.1",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.2",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "5.3",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   }
+  ],
   "pass": true
  },
  {
@@ -108,7 +309,7 @@
   "instrument": "QUADAS-2",
   "check": "rule: all signalling questions Yes -> Low in every domain",
   "expected": "low x4",
-  "found": "low low low low",
+  "found": "D1: low D2: low D3: low D4: low",
   "pass": true
  },
  {
@@ -142,8 +343,36 @@
  {
   "instrument": "QUADAS-2",
   "check": "applicability concerns offered for domains 1-3",
-  "expected": "present",
-  "found": "present",
+  "expected": "D1 D2 D3: usable Low / High / Unclear selectors",
+  "found": [
+   {
+    "domain": "D1",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   },
+   {
+    "domain": "D2",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   },
+   {
+    "domain": "D3",
+    "usable": true,
+    "options": [
+     "low",
+     "high",
+     "unclear"
+    ]
+   }
+  ],
   "pass": true
  },
  {
@@ -164,7 +393,43 @@
   "instrument": "ROBINS-I",
   "check": "judgement names Low / Moderate / Serious / Critical",
   "expected": "Low / Moderate / Serious / Critical",
-  "found": "all present",
+  "found": {
+   "legend": [
+    "Low",
+    "Moderate",
+    "Serious",
+    "Critical",
+    "No information"
+   ],
+   "probes": [
+    {
+     "answer": "Y",
+     "judgments": [
+      "Critical",
+      "Critical",
+      "Serious",
+      "Moderate",
+      "Moderate",
+      "Critical",
+      "Critical",
+      "Critical"
+     ]
+    },
+    {
+     "answer": "N",
+     "judgments": [
+      "Serious",
+      "Moderate",
+      "Serious",
+      "Low",
+      "Serious",
+      "Moderate",
+      "Low",
+      "Serious"
+     ]
+    }
+   ]
+  },
   "pass": true
  },
  {
@@ -192,7 +457,43 @@
   "instrument": "ROBINS-E",
   "check": "judgement names Low / Some concerns / High / Very high",
   "expected": "Low / Some concerns / High / Very high",
-  "found": "missing: Some concerns",
+  "found": {
+   "legend": [
+    "Low",
+    "Moderate",
+    "Serious",
+    "Critical",
+    "No information"
+   ],
+   "probes": [
+    {
+     "answer": "Y",
+     "judgments": [
+      "Serious",
+      "Serious",
+      "Low",
+      "Moderate",
+      "Moderate",
+      "Serious",
+      "Serious",
+      "Serious"
+     ]
+    },
+    {
+     "answer": "N",
+     "judgments": [
+      "Serious",
+      "Serious",
+      "Serious",
+      "Low",
+      "Moderate",
+      "Serious",
+      "Moderate",
+      "Serious"
+     ]
+    }
+   ]
+  },
   "pass": false
  },
  {
@@ -233,8 +534,8 @@
  {
   "instrument": "PRISMA 2020 checklist",
   "check": "items 1-27 present (published: 27 items, 42 with sub-items)",
-  "expected": "27 items / 42 entries",
-  "found": "27 items / 42 entries",
+  "expected": "1 2 3 4 5 6 7 8 9 10a 10b 11 12 13a 13b 13c 13d 13e 13f 14 15 16a 16b 17 18 19 20a 20b 20c 20d 21 22 23a 23b 23c 23d 24a 24b 24c 25 26 27",
+  "found": "1 2 3 4 5 6 7 8 9 10a 10b 11 12 13a 13b 13c 13d 13e 13f 14 15 16a 16b 17 18 19 20a 20b 20c 20d 21 22 23a 23b 23c 23d 24a 24b 24c 25 26 27",
   "pass": true
  },
  {
@@ -275,8 +576,8 @@
  {
   "instrument": "Traffic light (robvis)",
   "check": "colours green / yellow / red",
-  "expected": "green, yellow, red",
-  "found": "#14a550 #f8c100 #e03b3b",
+  "expected": "rgb(20, 165, 80) / rgb(248, 193, 0) / rgb(224, 59, 59)",
+  "found": "rgb(20, 165, 80) / rgb(248, 193, 0) / rgb(224, 59, 59)",
   "pass": true
  },
  {
