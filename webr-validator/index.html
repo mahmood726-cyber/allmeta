@@ -347,6 +347,8 @@
       const out = {};
       // Console transcripts include source() echoes and quoted sprintf templates, not just results.
       text = text.split(/\r?\n/).map(line => {
+        // An echoed assignment can end in a quoted string, just like a matrix row.
+        if (/^\s*[>+][^"']*(?:<-|=)\s*["']/.test(line)) return "";
         // print() uses [n] for vectors, [n,] or an unquoted row name for matrices,
         // and no index for named-vector values. Preserve rows ending in quoted elements,
         // including row names with spaces or leading >/+; complete command calls have trailing syntax.
