@@ -188,7 +188,9 @@
       var where = "Row " + (i + 1) + (r.label ? " (" + r.label + ")" : ""), a = has(r.med) ? r.med : r.mean, b;
       if (!has(a)) refuse(where + " has no median (and no mean to use in its place).");
       if (two) { b = has(r.med2) ? r.med2 : r.mean2; if (!has(b)) refuse(where + " has no median or mean for the second group, and other rows have a second group."); }
-      yi.push(two ? a - b : a); src.push((has(r.med) ? "median" : "mean") + (two ? " − " + (has(r.med2) ? "median" : "mean") : ""));
+      var y = two ? a - b : a;
+      if (!finite(y)) refuse(where + ": the study value exceeds the supported numerical range. Rescale the input units and try again.");
+      yi.push(y); src.push((has(r.med) ? "median" : "mean") + (two ? " − " + (has(r.med2) ? "median" : "mean") : ""));
       if (weighted) { var w = two ? r.n + r.n2 : r.n; if (!has(r.n) || (two && !has(r.n2)) || !(w > 0)) refuse(where + " has no sample size to weight by."); wi.push(w); }
     });
     return { yi: yi, wi: weighted ? wi : null, twoGroups: two, source: src };
@@ -237,7 +239,8 @@
   api.COLUMNS = Object.keys(COLS);
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   api.parse = function (text) {
-    var lines = String(text).split(/\r?\n/).filter(function (l) { var trimmed = l.trim(); return trimmed && trimmed[0] !== "#"; });
+    // Only separator-free hash lines are comments; a delimited row may have a hash-prefixed study label.
+    var lines = String(text).split(/\r?\n/).filter(function (l) { var trimmed = l.trim(); return trimmed && (trimmed[0] !== "#" || /[,;\t]/.test(l)); });
     if (lines.length < 2) refuse("Enter a heading line that names the columns, then one line per study.");
     var sep = lines[0].indexOf("\t") >= 0 ? "\t" : lines[0].indexOf(";") >= 0 ? ";" : ",", head = lines[0].split(sep).map(function (h) { return h.trim().toLowerCase(); }), keys = [], seen = {};
     head.forEach(function (h, j) {
@@ -284,7 +287,9 @@
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));
-    row("pooled estimate", r.est); row("interval, lower limit", r.lb); row("interval, upper limit", r.ub); row("level asked for", r.level); row("coverage of the interval", r.coverage, r.exact ? EXACT_COVERAGE_NOTE : "");
+    row("pooled estimate", r.est); row("interval, lower limit", r.lb); row("interval, upper limit", r.ub); row("level asked for", r.level);
+    row((r.interval === "normal" || r.method === "cd" || r.method === "wald" ? "nominal " : "") + "coverage of the interval", r.coverage, r.exact ? EXACT_COVERAGE_NOTE : "");
+    r.notes.forEach(function (note) { row("note", "", note); });
     if (r.exact) { row("upper limit metamedian returns", r.R.ub); row("coverage of the interval metamedian returns", r.exact.rCoverage, EXACT_COVERAGE_NOTE); }
     if (r.method === "cd") { row("jackknife variance", r.variance); row("tau squared", r.tausq); }
     if (r.method === "wald") { row("standard error", r.se); row("tau squared", r.tau2); row("Q", r.Q); row("I squared (%)", r.I2); if (r.log) { row("pooled ratio of medians", Math.exp(r.est)); row("ratio, lower limit", Math.exp(r.lb)); row("ratio, upper limit", Math.exp(r.ub)); } }
