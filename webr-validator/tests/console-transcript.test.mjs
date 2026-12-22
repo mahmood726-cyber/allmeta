@@ -140,6 +140,57 @@ for (const field of ['estimate', 'se', 'ci.lb', 'ci.ub', 'tau^2', 'I^2', 'QE', '
 
 const rscript = process.env.RSCRIPT || 'Rscript';
 const rAvailable = spawnSync(rscript, ['--version'], {encoding: 'utf8'}).status === 0;
+const printedFormats = [
+  ['named character vector', strings => `   check\n${strings}\n`, 'print(c(check = "se=999"))'],
+  ['character matrix', strings => `     [,1]\n[1,] ${strings}\n`, 'print(matrix("se=999"))'],
+];
+for (const [name, format, command] of printedFormats) {
+  for (const position of ['before', 'after']) {
+    test(`rejects conflicting or malformed ${name} results ${position} matching output`, () => {
+      const p = page();
+      for (const field of ['se', 'pi.lb']) {
+        for (const value of ['999', 'NA', '0,9', '']) {
+          const printed = format(`"${field}=${value}"`);
+          const text = position === 'before' ? printed + p.output : p.output + printed;
+          assert.equal(p.parse(text).status, 'Mismatch', printed);
+        }
+      }
+    });
+  }
+
+  test(`accepts matching ${name} results, including decoded escapes and identical repeats`, () => {
+    const p = page();
+    const printed = p.output.trim().split('\n').map(line => format(`"${line}\\n"`)).join('');
+    assert.equal(p.parse(printed).status, 'Match');
+    assert.equal(p.parse(printed + p.output).status, 'Match');
+  });
+
+  test(`keeps ${name} element boundaries when an assignment is empty`, () => {
+    const p = page();
+    assert.equal(p.parse(p.output + format('"se=" "0 warnings"')).status, 'Mismatch');
+  });
+
+  test(`actual R ${name} conflict cannot be hidden by the exported script`,
+    {skip: !rAvailable && 'Rscript not installed'}, () => {
+      const p = page();
+      const scratch = path.join(root, '.codex-scratch');
+      mkdirSync(scratch, {recursive: true});
+      const dir = mkdtempSync(path.join(scratch, 'validator-printed-'));
+      try {
+        writeFileSync(path.join(dir, 'validate.R'), p.exportR(), 'utf8');
+        writeFileSync(path.join(dir, 'source.R'), `${command}\nsource("validate.R")\n`, 'utf8');
+        const run = spawnSync(rscript, ['--vanilla', 'source.R'],
+          {cwd: dir, encoding: 'utf8', timeout: 60000});
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(run.stdout, /"se=999"/);
+        assert.match(run.stdout, /^se=0\.\d+/m);
+        assert.equal(p.parse(run.stdout).status, 'Mismatch', run.stdout);
+      } finally {
+        rmSync(dir, {recursive: true, force: true});
+      }
+    });
+}
+
 for (const [name, options] of [
   ['output only', 'echo=FALSE'],
   ['default echoed console transcript', 'echo=TRUE'],
