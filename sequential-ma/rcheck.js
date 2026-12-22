@@ -82,7 +82,7 @@
     "# the density of Z_k on its continuation region is carried from look to look on a uniform grid with Simpson",
     "# weights (step <= 0.02 in the z scale, finer when looks are close). Written in base R for this check.",
     "zgrid <- function(lo, hi, mu, step) {",
-    "  a <- max(lo, mu - 9); b <- min(hi, mu + 9)",
+    "  a <- max(lo, mu - 14); b <- min(hi, mu + 14)   # +/-14 SD: the mass cut off (< 1e-43) must be far below the smallest alpha increment (~1e-17 at early OBF looks)",
     "  if (!(b > a)) return(list(z = numeric(0), w = numeric(0)))",
     "  n <- 2 * ceiling((b - a) / step / 2); if (n > 6000) stop(\"two looks are too close in information for this R check\")",
     "  z <- seq(a, b, length.out = n + 1); h <- (b - a) / n",
