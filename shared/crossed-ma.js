@@ -480,10 +480,10 @@
       if (g.K) { diagonal = 0; for (var r = 0; r < n; r++) diagonal += g.K[g.index[r] * g.levels + g.index[r]] / n; }
       return s0 / diagonal;
     });
-    function maximise(st, fixed) {
+    function maximise(st, fixed, quick) {
       fixed = fixed || [];
       var best = model.maximise(st, fixed);
-      if (!hasKnown) return best;
+      if (!hasKnown || quick) return best;
       function tryStart(seed, face) {
         var candidate = model.maximise(seed, face || fixed);
         // Release artificial boundary constraints before checking joint convergence.
@@ -545,18 +545,33 @@
       var pse = Math.sqrt(out.se[0] * out.se[0] + sumS);
       out.prediction = { lower: cur.beta[0] - crit * pse, upper: cur.beta[0] + crit * pse };
     }
-    // Profile-likelihood intervals of the variance components
+    // Profile-likelihood intervals of the variance components.
+    // Each interval is found with one warm-started fit per step (the multi-start search is for the main fit and for
+    // checking the answer); the two limits are then re-checked with the full search, and the whole interval is redone
+    // with the full search at every step only if a limit does not hold up. Same answer, a fraction of the fits.
     if (input.profile !== false) {
       var cut = qchisq(level, 1) / 2, llmax = cur.ll;
       out.terms.forEach(function (t, idx) {
-        var warm = s.slice();
-        var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
-        var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
-        if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
-        var up = Math.max(s[idx] * 2, typ * 0.5, 1e-4), fu = drop(up), tries = 0;
-        while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
-        hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
-        t.lower = lo; t.upper = hi; t.lowerAtBoundary = lo === 0;
+        function interval(quick) {
+          var warm = s.slice();
+          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+          var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
+          if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
+          var up = Math.max(s[idx] * 2, typ * 0.5, 1e-4), fu = drop(up), tries = 0;
+          while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
+          hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
+          return { lo: lo, hi: hi };
+        }
+        function holdsUp(iv) {
+          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; return llmax - maximise(st, fx).fit.ll - cut; };
+          var tol = 1e-7 * Math.max(1, cut);
+          if (iv.lo > 0 ? Math.abs(chk(iv.lo)) > tol : chk(0) > tol) return false;
+          if (isFinite(iv.hi) && Math.abs(chk(iv.hi)) > tol) return false;
+          return true;
+        }
+        var iv = interval(true);
+        if (!holdsUp(iv)) iv = interval(false);
+        t.lower = iv.lo; t.upper = iv.hi; t.lowerAtBoundary = iv.lo === 0;
       });
     }
     // 2 * (maximum log-likelihood - profile log-likelihood with component idx held at val); for checks
