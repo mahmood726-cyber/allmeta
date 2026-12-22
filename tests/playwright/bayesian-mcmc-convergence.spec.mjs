@@ -44,8 +44,12 @@ test('bayesian-mcmc flags non-convergence consistently with diagnostics', async 
   const bad = (Number.isFinite(multi.raw.rhatMu) && multi.raw.rhatMu > 1.01) ||
               (Number.isFinite(multi.raw.rhatTau) && multi.raw.rhatTau > 1.01) ||
               multi.raw.essMu < 400 || multi.raw.essTau < 400;
+  // The hook rounds ESS to an integer (the page decides on the unrounded value), so an ESS of 399.5 to 400.5 cannot tell
+  // which side of 400 the page saw: the banner is then not asserted either way (CI failure 22 Dec: banner shown, hook said 400).
+  const essAmbiguous = [multi.raw.essMu, multi.raw.essTau].some(e => e >= 399.5 && e <= 400.5);
   // The banner must appear exactly when the displayed diagnostics are bad.
-  if (bad) expect(multi.status, 'warns when Rhat>1.01 or ESS<400').toMatch(/Not converged/i);
+  if (essAmbiguous) console.log('  ESS within rounding of 400: banner consistency not asserted');
+  else if (bad) expect(multi.status, 'warns when Rhat>1.01 or ESS<400').toMatch(/Not converged/i);
   else expect(multi.status, 'no warning when converged').not.toMatch(/Not converged/i);
 
   expect(errors, 'no console/page errors').toEqual([]);
