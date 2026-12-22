@@ -121,6 +121,9 @@ For publication-quality analyses, we recommend:
   recomputed after that solve. If a random-effects run then has positive tau², study offsets and
   curve coefficients are jointly refitted using weights from those recomputed tau² estimates;
   this is a conditional weighted refit, not an iterative joint heterogeneity estimator.
+  After that refit, Global Q, df, Q p-value, Q/df, I² and H² retain the initial fixed-effect
+  joint-solve diagnostics. Per-treatment Q values remain weighted residual sums from the final refit
+  and therefore need not sum to Global Q.
   For random effects, this joint-solve branch is entered only when all preliminary tau² estimates are zero.
   Random-effects runs with positive tau² after the three preliminary sweeps bypass this joint-solve branch
   and retain the existing alternating-fit path. Thus the three-sweep limitation does not apply to the

@@ -7231,6 +7231,7 @@ S4,DrugC,35,1.02,0.16`;
     globalTau2: NaN,
     globalI2: NaN,
     globalH2: NaN,
+    fixedEffectHeterogeneity: null,
     networkMetrics: { density: NaN, components: NaN, meanDegree: NaN },
     directEstimates: new Map(),
     loopMetrics: { count: NaN, maxAbs: NaN, q: NaN, p: NaN },
@@ -7862,6 +7863,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
       state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
       state.globalTau2 = state.globalI2 = state.globalH2 = NaN;
+      state.fixedEffectHeterogeneity = null;
       state.validation = { summary: {}, warnings: [error.message] };
       renderDataQuality(state.validation);
       clearBootstrap("Input refused; bootstrap cleared.");
@@ -8524,6 +8526,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let globalTau2 = NaN;
     let globalI2 = NaN;
     let globalH2 = NaN;
+    let fixedEffectHeterogeneity = null;
     let unidentifiable = [];
 
     for (let iter = 0; iter < iterations; iter += 1) {
@@ -8591,6 +8594,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         // The joint solution can expose heterogeneity hidden by the preliminary sweeps.
         // Refit offsets and coefficients at the reported tau² before scoring candidates.
         if (randomEffects && Object.values(tau2ByTreatment).some(v => v > 0)) {
+          // Keep Q and df from the same fixed-effect solve as I2/H2, before
+          // replacing its residuals with those of the conditional weighted refit.
+          fixedEffectHeterogeneity = { Q: tau2Result.totalQ, df: tau2Result.totalDf };
           const weighted = applyStudyOffsets(baseData, joint.offsets, { randomEffects, tau2ByTreatment });
           const refit = jointLinearSolve(weighted, joint.fits, state.freeBaseline);
           refit.unidentifiable = Array.from(new Set([...joint.unidentifiable, ...refit.unidentifiable]));
@@ -8631,6 +8637,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalTau2,
       globalI2,
       globalH2,
+      fixedEffectHeterogeneity,
       unidentifiable,
       jointSolved
     };
@@ -10366,8 +10373,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // never Q = 0 on df = 0 with I² = 0% or a state.globalI2 left from an earlier run (agy, #565).
   function diagnosticsHeterogeneity(stats) {
     const valid = (stats || []).filter(item => Number.isFinite(item.q));
-    const totalQ = valid.reduce((sum, item) => sum + item.q, 0);
-    const totalDf = valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
+    const totalQ = state.fixedEffectHeterogeneity?.Q ?? valid.reduce((sum, item) => sum + item.q, 0);
+    const totalDf = state.fixedEffectHeterogeneity?.df ?? valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
     if (!valid.length || !(totalDf > 0)) return { valid, computed: false, Q: NaN, df: NaN, Qp: NaN, I2: NaN };
     const i2 = Number.isFinite(state.globalI2) ? state.globalI2 : (totalQ > totalDf ? (totalQ - totalDf) / totalQ : 0);
     return { valid, computed: true, Q: totalQ, df: totalDf, Qp: chiSquarePValue(totalQ, totalDf), I2: i2 };
@@ -11098,6 +11105,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalTau2 = networkResult.globalTau2;
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
+    state.fixedEffectHeterogeneity = networkResult.fixedEffectHeterogeneity;
     if (networkResult.unidentifiable.length) {
       state.validation.warnings.push(`Curve unidentifiable for ${networkResult.unidentifiable.join(", ")}: study offsets and dose terms are linearly dependent; no curve or model average reported.`);
     }
