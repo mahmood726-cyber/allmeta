@@ -29,8 +29,8 @@ gradient to a score of about 1e-12. `diag-reference-build.mjs` writes `diag-refe
 
 | Comparison | Cases | Largest difference |
 | --- | --- | --- |
-| Estimate without the study, page vs exact R | 2,234 | 3.9e-14 |
-| Cook's distance, DFBETAS, outlier X², page vs exact R | 2,234 | 2.5e-12 |
+| Estimate without the study, page vs exact R | 2,234 | 5.5e-14 |
+| Cook's distance, DFBETAS, outlier X², page vs exact R | 2,234 | 3.2e-12 |
 | Weight share and internal X², page vs exact R | 2,250 | 1.7e-13 |
 | Page vs shipped metafor, fits with no variance at 0 (82 fits) | 1,494 | 4.7e-4 (Cook's distance, relative) |
 

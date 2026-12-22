@@ -12,7 +12,7 @@
  *
  * Engine. Each study block of the marginal covariance, V_i + tau2 11' + omega2 I, is factorised (Cholesky) and
  * inverted. The restricted (or full) log-likelihood, its gradient and its matrix of second derivatives are exact.
- * The maximum over tau2 >= 0 and omega2 >= 0 is found by Newton steps with an active set from several starts, and
+ * Candidate maxima over tau2 >= 0 and omega2 >= 0 are found by Newton steps with an active set from several starts, and
  * finished with plain Newton steps until the score is zero to rounding. CR2: the adjustment matrices use the fitted
  * covariance as working model, A_i = L_i B_i^(-1/2) L_i' with B_i = L_i'(Sigma_i - 11'/S) L_i (symmetric square root
  * by Jacobi rotations; eigenvalues below 1e-10 of the largest are treated as 0, a relative rule, where clubSandwich
@@ -267,6 +267,11 @@
     // fixed points) can stop at the wrong maximum: add the best points of a coarse grid on a log scale as starts.
     var gscale = Math.max(s0, vy, 1e-300), gridPts = [], gs = [0], gi;
     for (gi = -3; gi <= 3; gi += 0.5) gs.push(gscale * Math.pow(10, gi));
+    // Imprecise rows can inflate gscale far above a narrow interior maximum driven by precise rows.
+    // Extend the same half-decade grid down to their sampling-variance scale (also in each deletion refit).
+    var vmin = rows.reduce(function (v, r) { return Math.min(v, r.v); }, Infinity) * (1 - rho);
+    var lower = Math.max(vmin * 1e-3, 1e-300);
+    for (var small = gscale * Math.pow(10, -3.5); finite(small) && small >= lower; small /= Math.sqrt(10)) gs.push(small);
     gs.forEach(function (a) { (free[1] ? gs : [0]).forEach(function (b) { var e = evaluate(D, a, b, reml); if (e && isFinite(e.ll)) gridPts.push({ x: [a, b], ll: e.ll }); }); });
     gridPts.sort(function (p, q) { return q.ll - p.ll; });
     var gtaken = 0;
@@ -278,7 +283,7 @@
       if (!best || r.e.ll > best.e.ll) best = r;
     });
     if (!best) fail('The covariance matrix is not positive definite for these data and this correlation.');
-    if (found.length > 1) notes.push('The log-likelihood has ' + found.length + ' local maxima; the highest is reported.');
+    if (found.length > 1) notes.push('The search found ' + found.length + ' local maxima; the highest found is reported.');
     var tau2 = best.x[0], omega2 = best.x[1], E = evaluate(D, tau2, omega2, reml, true), M = 1 / E.S, mu = E.mu;
     // cluster-robust variances
     var m = D.m, cr1 = 0, cr2 = 0, sumP = 0, sumT2 = 0, sumT4 = 0, sumOwn = 0, rankLoss = false;

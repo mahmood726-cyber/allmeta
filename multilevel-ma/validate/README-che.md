@@ -32,11 +32,11 @@ the CHE and CE models and REML and ML: 524 fits. For each fit it stores
 | --- | --- | --- |
 | Log-likelihood, page vs exact R maximum | 520 | 1.4e-10 |
 | Variances, page vs exact R maximum (in units of the mean sampling variance) | 520 | 2.6e-11 |
-| CR2 standard error and Satterthwaite df, page vs full-matrix formulas in R (relative) | 520 | 5.8e-13 |
+| CR2 standard error and Satterthwaite df, page vs full-matrix formulas in R (relative) | 520 | 7.2e-13 |
 | CR2 standard error, df, p and limits, page vs clubSandwich on the exact variances | 480 | 2.8e-12 |
 | Page vs shipped metafor + clubSandwich with default settings (ordinary data; relative) | 484 | 3.7e-5 |
 
-The last row is the distance at which `rma.mv` stops with its default optimiser; the page never has a lower
+The last row is the distance at which `rma.mv` stops with its default optimiser; in this reference corpus the page never has a lower
 log-likelihood than R (largest gain 2.9e-7).
 
 Four fits (dat.berkey1998 at correlation 0.95) are compared separately. The covariance matrix is close to singular
@@ -58,16 +58,26 @@ by 10,000 (40 fits) the page does exactly that (estimates scale to 1e-9, df and 
   log-likelihood units): in two it leaves the between-study variance at 0.001, about 450,000 times too large, and in five
   it reports 0 (or 1e-13) for a between-study variance whose maximum is not 0.
 
-On ordinary data (variances of ordinary size) both packages are right and agree with the page.
+For ordinary-scale data in this reference corpus, both packages agree with the page within the reported tolerances.
 
 ## What the page adds
 
 - A table of the result over assumed correlations 0, 0.2, 0.4, 0.6, 0.8 and 0.9 (plus the chosen one), because
   the correlation is a guess.
 - A note when the Satterthwaite degrees of freedom are below 4, when a variance is on its boundary, and when the
-  likelihood has more than one local maximum (the highest is reported).
+  search finds more than one local maximum (the highest found is reported). Multiple starts do not guarantee a global maximum.
 - CHE is refused when every study has one effect size (the two variances cannot be separated); CE then equals the
   ordinary random-effects model.
+
+## Unequal-precision regression
+
+An additional synthetic regression from PR #1129 uses highly unequal sampling variances with CE, ML and correlation 0.
+The original grid missed an interior maximum and falsely flagged an imprecise study. The grid now extends down to
+the smallest sampling-variance scale for both the full fit and deletion refits. Independent base-R 4.6.0 profile
+likelihood optimisation gives between-study variance 0.0387338234, pooled estimate 0.5507005807 and log-likelihood
+-11.0557483960; study 4 has Cook's distance 0.00000437416 and DFBETAS +0.00209217, with neither flag.
+`multilevel-che-precision-range.test.mjs` records the input, reference calculation and checks, including rescaled units;
+the influence browser spec checks the displayed diagnostics. This regression does not establish global optimality for arbitrary inputs.
 
 ## Not covered
 
