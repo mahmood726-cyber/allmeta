@@ -406,6 +406,80 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
   })();
   </script>
 
+  <details id="fdr-panel" class="panel" role="region" aria-label="Drapery plot: p-value functions of the studies and the pooled estimates" data-alm-noautosave
+           style="margin:1.5rem clamp(1rem,3vw,3rem)">
+    <summary>Drapery plot: p-value functions, every confidence level at once (as R meta drapery)</summary>
+    <template id="fdr-controls">
+    <p class="hint">Opt-in plot of the studies above, as the page parses them; nothing above changes. For each study,
+      the common effect model and the random effects model it draws the two-sided p-value of the test that the true
+      effect equals each value on the horizontal axis (R&uuml;cker &amp; Schwarzer, Res Synth Methods 2021), as R meta 8.3
+      <code>drapery(metagen(...))</code>. A horizontal line at p = 0.05 cuts each curve at its 95% confidence limits,
+      p = 0.01 at its 99% limits, and so on; the shaded area is the range of prediction. Effects on the analysis
+      (input) scale. meta draws every curve from the normal distribution, so with Hartung-Knapp its random effects
+      curve does not pass through the interval that <code>print(metagen)</code> reports, and its prediction range
+      matches the prediction interval at 95% only. The reported-interval option uses t distributions where appropriate
+      and recomputes the ad hoc HK choice at each level. IQWiG6 intervals can be non-nested: red points show their
+      endpoints at the tabulated levels instead of a random-effects p-value curve.</p>
+    <label for="fdr-type">Plot (type)</label>
+    <select id="fdr-type">
+      <option value="zvalue">Test statistic, z-value scale: "zvalue" (meta default)</option>
+      <option value="pvalue">P-value: "pvalue"</option>
+      <option value="surprisal">Binary S-value, &minus;log2(p): "surprisal"</option>
+    </select>
+    <label for="fdr-method">Tau squared estimator (method.tau)</label>
+    <select id="fdr-method">
+      <option value="REML">Restricted maximum likelihood (REML; meta default)</option>
+      <option value="DL">DerSimonian-Laird (DL)</option>
+      <option value="PM">Paule-Mandel (PM; the page's pooled row)</option>
+      <option value="ML">Maximum likelihood (ML)</option>
+      <option value="HE">Hedges (HE)</option>
+      <option value="SJ">Sidik-Jonkman (SJ)</option>
+      <option value="HS">Hunter-Schmidt (HS)</option>
+      <option value="EB">Empirical Bayes (EB)</option>
+    </select>
+    <label for="fdr-ci">Random effects interval (method.random.ci, adhoc.hakn.ci)</label>
+    <select id="fdr-ci">
+      <option value="classic">Classic, normal (z): "classic" (meta default)</option>
+      <option value="HK">Hartung-Knapp, t(k-1): "HK"</option>
+      <option value="HK-se">Hartung-Knapp, ad hoc se (the page's pooled row)</option>
+      <option value="HK-ci">Hartung-Knapp, ad hoc ci</option>
+      <option value="HK-IQWiG6">Hartung-Knapp, ad hoc IQWiG6</option>
+    </select>
+    <label for="fdr-pi">Range of prediction (method.predict, adhoc.hakn.pi)</label>
+    <select id="fdr-pi">
+      <option value="V">t(k-1), classic SE: "V" (meta default)</option>
+      <option value="HTS">t(k-2), classic SE: "HTS" (k &ge; 3)</option>
+      <option value="HK">t(k-1), Hartung-Knapp SE: "HK"</option>
+      <option value="HK-se">t(k-1), Hartung-Knapp SE, ad hoc se (the page's prediction interval)</option>
+      <option value="none">None (prediction = FALSE)</option>
+    </select>
+    <label for="fdr-dist">Curves of t-based intervals (Hartung-Knapp, prediction)</label>
+    <select id="fdr-dist">
+      <option value="normal">Normal curves, exactly as meta drapery() draws them</option>
+      <option value="reported">Reported intervals: t curves / level-specific ad hoc HK</option>
+    </select>
+    <label><input type="checkbox" id="fdr-studies" checked> Draw the study curves (study.results)</label>
+    <div class="actions">
+      <button type="button" id="fdr-run">Draw drapery plot</button>
+      <button type="button" id="fdr-csv" disabled>Download CSV</button>
+      <button type="button" id="fdr-svg" disabled>Download plot (SVG)</button>
+    </div>
+    <p id="fdr-message" role="status" aria-live="polite">No plot drawn.</p>
+    <div id="fdr-plot" hidden style="overflow-x:auto"></div>
+    <p id="fdr-key" class="hint" hidden></p>
+    <div style="overflow-x:auto">
+      <table id="fdr-table" class="loo-table" hidden>
+        <caption>Intervals the plot shows: where each pooled curve meets the dashed lines (4 decimals; the CSV carries full precision and the curves)</caption>
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="fdr-r-label" hidden>R code for this plot (data as parsed by the page):</p>
+    <pre id="fdr-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+    </template>
+  </details>
+  <script src="drapery.js"></script>
+
   <p class="footer-note">Pooling: fixed-effect (inverse-variance) and random-effects (Paule-Mandel τ² + Hartung-Knapp-Sidik-Jonkman SE correction with floor q* ≥ 1, per Cochrane Handbook §10.10.4). The dashed band is the 95% prediction interval (μ ± t<sub>k−1</sub> × √(SE<sub>HKSJ</sub><sup>2</sup> + τ<sup>2</sup>) per Cochrane Handbook v6.5, matches <code>metafor::predict</code>; undefined for k&lt;2). Computed client-side; no data leaves the browser.</p>
 
   <script>
