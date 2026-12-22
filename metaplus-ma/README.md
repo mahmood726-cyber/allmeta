@@ -75,7 +75,7 @@ gets a log-likelihood that is too low (e.g. 20 se: -210.0 instead of -189.4).
 
 ## Cite as
 
-Method references are listed in the app's **Method** footer. This app has no “Cite as” button.
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
 
 ## Reproducibility
 
