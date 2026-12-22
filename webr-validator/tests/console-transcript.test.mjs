@@ -37,6 +37,8 @@ function page() {
 
 const ignored = [
   ['R prompts', '> estimate=NA\n+ pi.lb=NA\n'],
+  ['echoed format assignment', '> fmt <- "se=%.10f"\n'],
+  ['continued format assignment', '+ fmt <- "se=%.10f"\n'],
   ['double-quoted format string', 'cat(sprintf("estimate=%.10f\\nse=%.10f\\n", x, y))\n'],
   ['single-quoted format string', "cat(sprintf('pi.lb=%.10f\\npi.ub=%.10f\\n', x, y))\n"],
   ['escaped quotes', 'cat("a \\"quoted\\" label; estimate=NA")\n'],
@@ -208,9 +210,10 @@ for (const position of ['before', 'after']) {
   });
 }
 
-for (const [name, options] of [
+for (const [name, options, prelude = ''] of [
   ['output only', 'echo=FALSE'],
   ['default echoed console transcript', 'echo=TRUE'],
+  ['echoed format assignment', 'echo=TRUE', 'fmt <- "se=%.10f"\n'],
   ['untruncated echoed console transcript', 'echo=TRUE, max.deparse.length=10000'],
   ['printed character results with escaped newlines', 'echo=FALSE'],
 ]) {
@@ -220,7 +223,7 @@ for (const [name, options] of [
     mkdirSync(scratch, {recursive: true});
     const dir = mkdtempSync(path.join(scratch, 'validator-transcript-'));
     try {
-      writeFileSync(path.join(dir, 'validate.R'), p.exportR(), 'utf8');
+      writeFileSync(path.join(dir, 'validate.R'), prelude + p.exportR(), 'utf8');
       const source = name.startsWith('printed character')
         ? 'for (x in capture.output(source("validate.R"))) print(paste0(x, "\\n"))\n'
         : `source("validate.R", ${options})\n`;
@@ -229,6 +232,7 @@ for (const [name, options] of [
         {cwd: dir, encoding: 'utf8', timeout: 60000});
       assert.equal(run.status, 0, run.stderr);
       assert.match(run.stdout, /estimate=-?\d/);
+      if (prelude) assert.match(run.stdout, /^> fmt <- "se=%\.10f"/m);
       if (options.includes('TRUE')) assert.match(run.stdout, /> cat\(sprintf/);
       if (options.includes('10000')) assert.match(run.stdout, /\+\s+cat\(sprintf\("pi.lb/);
       const result = p.parse(run.stdout);
