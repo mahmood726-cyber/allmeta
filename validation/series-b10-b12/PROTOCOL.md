@@ -29,6 +29,8 @@ Written before any run in this folder (committed first). Date: 19 Dec 2026. Base
 
 - Completeness correction (22 Dec 2026): the QUADAS-2 all-Yes anchor requires explicit D1-D4 results, each Low. RoB 2 response choices are checked within every rendered question, including enabled radios and visible associated labels; question presence remains a separate identifier check. These checks reject empty or partial domain results and missing, disabled or hidden choices.
 
+- ROBINS scale correction (22 Dec 2026): compare the rendered traffic-light legend with the exact frozen judgment labels plus No information. For all-Yes and all-No constructed answer probes, require eight visible summary judgments (D1-D7 and overall), each exactly one of the instrument's frozen labels. Prose cannot satisfy these checks, and High is distinct from Very high. These are vocabulary checks, not validation of the simplified decision rules or proof that every rating is reachable. ROBINS-E's existing Moderate / Serious / Critical scale remains a reported departure; production appraisal logic is unchanged.
+
 ## 5. Not done by design
 - No R package run for robvis or PRISMA2020 (not installed, no network): a structural comparison only; reported as such.
 - No merge; draft PRs only.

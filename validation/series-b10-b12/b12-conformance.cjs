@@ -92,8 +92,23 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
     const doms = [...t.matchAll(/^D(\d): (.+)$/gm)].map(m => m[2].toLowerCase());
     add(name, 'seven domains', 7, doms.length, doms.length === 7);
     add(name, 'domain names match the published domains', dom.join(' | '), doms.join(' | '), doms.length === 7 && dom.every((k, i) => doms[i].includes(k)));
-    const missing = lev.filter(l => !new RegExp('\\b' + l + '\\b', 'i').test(t));
-    add(name, 'judgement names ' + lev.join(' / '), lev.join(' / '), missing.length ? 'missing: ' + missing.join(', ') : 'all present', missing.length === 0);
+    // Inspect output nodes, not explanatory prose. These constructed answer
+    // probes check label vocabulary only, not the instrument's decision rules.
+    const rendered = await pg.evaluate(() => {
+      const labels = selector => [...document.querySelectorAll(selector)]
+        .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')
+        .map(el => el.textContent.trim());
+      const probes = ['Y', 'N'].map(answer => {
+        document.querySelectorAll('input[type=radio]').forEach(i => i.checked = i.value === answer);
+        document.querySelector('#btn-eval').click();
+        return { answer, judgments: labels('#summary .chip') };
+      });
+      return { legend: labels('#traffic circle[r="7"] + text'), probes };
+    });
+    const expectedLegend = [...lev, 'No information'];
+    add(name, 'judgement names ' + lev.join(' / '), lev.join(' / '), rendered,
+      rendered.legend.length === expectedLegend.length && rendered.legend.every((l, i) => l === expectedLegend[i]) &&
+      rendered.probes.every(p => p.judgments.length === 8 && p.judgments.every(l => lev.includes(l))));
     const simplified = /simplified|adapted/i.test(t); add(name, 'states that its rule is a simplification (the published tool has no algorithm in this form)', 'stated', simplified ? 'stated' : 'not stated', simplified);
     await pg.close();
   }

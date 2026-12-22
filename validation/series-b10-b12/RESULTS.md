@@ -147,7 +147,9 @@ Symbol-check correction (21 Dec 2026): the former symbol check read source const
 
 Completeness correction (22 Dec 2026): the former QUADAS-2 all-Yes check accepted empty or partial domain results, and the RoB 2 response check pooled choices across questions. Archived passing rows therefore do not establish complete domain results or usable choices per question. The runner now requires explicit Low results for D1-D4 and all five usable response choices within each rendered RoB 2 question. Chromium regressions reproduce both false passes and cover missing domains, removed choices, disabled choices/questions and hidden choices. These are validation-harness fixes and added coverage; production appraisal pages and estimators are unchanged. The historical archives and combined-fix table below have not been regenerated.
 
-| Instrument | Checks | Departures on main | Departures with the 11 open fix PRs |
+ROBINS scale correction (22 Dec 2026): the archived judgment-name check searched the whole body and matched High inside Very high. Appending only `<p>Some concerns</p>` to the unchanged ROBINS-E page reproduced a false pass for all four checks while its judgments still rendered Moderate / Serious and its legend retained Critical. The runner now compares exact visible legend labels and eight rendered domain/overall judgments after all-Yes and all-No answer probes. Browser regressions reject prose-only changes, legend-only changes, High replaced by Very high, and missing summary output; a constructed display-only control with corrected labels passes. These checks validate label vocabulary, not the decision rules. The current ROBINS-E scale remains a departure. The archived zero departures with fixes does not establish rendered-scale conformance; that combined tree has not been rerun.
+
+| Instrument | Checks | Historical departures on main | Historical departures with the 11 open fix PRs |
 |---|---|---|---|
 | RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |
 | QUADAS-2 | 8 | 1 (No in D4 not High) | 0 |
