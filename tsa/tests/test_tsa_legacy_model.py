@@ -68,6 +68,27 @@ def test_state_naming_a_model_keeps_it():
     assert out == {"afterRestore": "DL", "afterImport": "DL"}
 
 
+def test_manual_diversity_warning_only_applies_to_fixed_effect():
+    if ENG.NODE is None:
+        pytest.skip("node not installed")
+    run = HARNESS.replace("console.log(JSON.stringify({ afterRestore,",
+                          "console.log(JSON.stringify({ warn: els['warn-banner'].innerHTML, state: ctx.__almTsaRState(), afterRestore,")
+    outs = {}
+    for model, diversity in [("DL", "0.30"), ("DL", "1"), ("FE", "0.30")]:
+        state = dict(OLD, model=model, diversity=diversity)
+        r = subprocess.run([ENG.NODE, "-e", run, str(HERE.parent / "index.html"),
+                            json.dumps(state), json.dumps(state)],
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
+        assert r.returncode == 0, r.stderr
+        outs[model, diversity] = json.loads(r.stdout.strip().splitlines()[-1])
+    dl = outs["DL", "0.30"]
+    assert dl["state"]["page"] == outs["DL", "1"]["state"]["page"]
+    assert "is not applied" in dl["warn"]
+    assert "must be" not in dl["warn"], dl["warn"]
+    assert outs["FE", "0.30"]["state"] is None
+    assert "must be" in outs["FE", "0.30"]["warn"]
+
+
 def test_dl_warns_when_estimates_dwarf_their_ses():
     # Codex minor note on #890: with effects near 1e6 and SEs near 1e-4, DL tau^2 and D^2 keep few reliable digits.
     if ENG.NODE is None:
