@@ -1,6 +1,6 @@
 // B12 conformance check (PROTOCOL.md section 4). usage: node b12-conformance.cjs <repo-root> <out.json>
 // Reference tables below are frozen from the published instruments (see protocol); edit them to correct a reference.
-const { chromium } = require('playwright'); const fs = require('fs');
+const { chromium } = require(require.resolve('playwright', { paths: [require('path').join(__dirname, '../../hub/shared/tests')] })); const fs = require('fs');
 const root = process.argv[2], out = process.argv[3];
 const REF = {
   rob2Ids: ['1.1','1.2','1.3','2.1','2.2','2.3','2.4','2.5','2.6','2.7','3.1','3.2','3.3','3.4','4.1','4.2','4.3','4.4','4.5','5.1','5.2','5.3'],

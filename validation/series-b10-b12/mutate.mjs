@@ -1,5 +1,5 @@
 // Planted-defect test. usage: node mutate.mjs <target-id> ; see PROTOCOL.md section 3.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, accessSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const SEED = 20261219;
 const T = {
@@ -19,6 +19,17 @@ const T = {
 const id = process.argv[2]; const [file, N] = T[id];
 // Sample canonical lines on every platform; retain the original bytes for restoration.
 const src = readFileSync(file, 'utf8'); const lines = src.replace(/\r\n?/g, '\n').split('\n');
+const tests = [`hub/shared/tests/unit/${id}-r-validation.test.mjs`, ...(process.env.SUPP ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])];
+// Node may ignore a missing test path when another path exists. Check every
+// selected file, then require the exact test command to pass before any mutation.
+try { for (const test of tests) accessSync(test); }
+catch (error) { throw new Error(`Unmodified baseline unavailable: ${error.message}`); }
+const testArgs = ['--test', ...tests];
+const testOptions = { timeout: 120000, encoding: 'utf8' };
+const baseline = spawnSync('node', testArgs, testOptions);
+if (baseline.error || baseline.status !== 0) {
+  throw new Error(`Unmodified baseline failed; no mutants or results written.\n${baseline.error?.message || ''}\n${baseline.stdout || ''}${baseline.stderr || ''}`);
+}
 let rng = SEED; const rnd = () => (rng = (rng * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 // restrict to script content for html
 let lo = 0, hi = lines.length;
@@ -40,7 +51,6 @@ lines.forEach((l, i) => {
 });
 for (let i = sites.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sites[i], sites[j]] = [sites[j], sites[i]]; }
 const pick = sites.slice(0, N);
-const test = `hub/shared/tests/unit/${id}-r-validation.test.mjs`;
 const res = { id, file, candidateSites: sites.length, mutants: [] };
 try {
   for (const s of pick) {
@@ -50,7 +60,7 @@ try {
     const syn = file.endsWith('.js') ? spawnSync('node', ['--check', file]) : { status: 0 };
     let status;
     if (syn.status !== 0) status = 'syntax';
-    else { const r = spawnSync('node', ['--test', test, ...(process.env.SUPP ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])], { timeout: 120000, encoding: 'utf8' }); status = r.error ? 'killed' : r.status === 0 ? 'survived' : 'killed'; }
+    else { const r = spawnSync('node', testArgs, testOptions); status = r.error ? 'killed' : r.status === 0 ? 'survived' : 'killed'; }
     res.mutants.push({ line: s.line + 1, change: s.desc, status, text: L.trim().slice(0, 140) });
   }
 } finally { writeFileSync(file, src); }

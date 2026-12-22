@@ -17,7 +17,7 @@ Written before any run in this folder (committed first). Date: 19 Dec 2026. Base
 - Target: the computing source file of each page (shared engine, or the page's inline script).
 - Operators: arithmetic swap (+/-, *//), relational shift (<, <=, >, >=), numeric constant change (x -> x+1 for integers, x*1.1 for non-integers), Math.min/Math.max swap, literal sign flip on a returned number. Mutants are made only on code lines (not comments, not lines that touch the DOM or only format text).
 - Sampling: all candidate sites are listed in file order; a seeded shuffle (seed 20261219) picks up to 60 sites per target (up to 25 for living-meta, whose test takes 5 s). One mutant = one site, one operator.
-- Run: the page's archived `r-validation.test.mjs`, 120 s timeout. Killed = test fails or errors; survived = test passes. A mutant that fails to parse counts as an error and is dropped from the denominator (reported).
+- Run: first require every selected test file to exist and the unmodified baseline to pass, using the same command and 120 s timeout as each mutant (including the CI-limit supplement when `SUPP` is set). An unavailable or failing baseline aborts before mutation or result publication. After a passing baseline, killed = test fails or errors; survived = test passes. A mutant that fails to parse counts as an error and is dropped from the denominator (reported).
 - Survivors are listed with file, line and the change, and are triaged by reading: equivalent (no effect on any output), unreached by the corpus (a real gap), or not a computation. Kill rate is reported with and without the equivalent survivors. No threshold for success is set in advance beyond "report every survivor".
 
 ## 4. Conformance (B12)
