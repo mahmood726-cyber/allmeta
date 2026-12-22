@@ -114,9 +114,10 @@ test('the panel inputs are not written into the page autosave', async ({ page })
   expect(stored).not.toContain('0.33');
 });
 
-test('a row whose SE is "0.2junk" is refused, not read as 0.2', async ({ page }) => {
+test('a row whose SE is "0.2junk" is dropped with a named note, never read as 0.2', async ({ page }) => {
+  // The page parser (#763) refuses the token and the headline fits the other rows; the panel does the same and says which row.
   await page.evaluate(() => { document.getElementById('src').value = 'A, 0.5, 0.2\nA, 0.7, 0.2junk\nB, 0.1, 0.3\nB, 0.4, 0.3\nC, 0.9, 0.25\nC, 0.2, 0.25'; });
   await run(page).click();
-  await expect(page.locator('#che-status')).toContainText('line 2 has "0.2junk"');
-  await expect(page.locator('#che-body tr')).toHaveCount(0);
+  await expect(page.locator('#che-status')).toContainText('k = 5 effect sizes');
+  await expect(page.locator('#che-warn')).toContainText('Row 2 is not read by the main analysis');
 });
