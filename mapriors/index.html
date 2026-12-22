@@ -973,13 +973,14 @@ function parseCSVAndLoad(text, fileName) {
     for (const alias of aliases) {
       // Aliases of one or two letters (id, n, yi, r, x) match a whole WORD of the header only ("N analysed", "n_control",
       // "record_id"), never letters inside a word: "trial" holds an r and was read as the events column.
-      // Sample sizes also accept compact analyzed/analysed, ni/nobs/nt and numbered n1/n1i/nobs1 names, with the same ambiguity check.
-      // Numbered r/x event counts keep priority over longer partial aliases such as cases_screened.
+      // Sample sizes also accept compact analyzed/analysed, ni/nobs/nt and numbered n1/n1i/ni1/nt1/nobs1 names, with the same ambiguity check.
+      // Compact ri/r1i and numbered r/x event counts keep priority over longer partial aliases such as cases_screened.
       // Numbered yi estimates must match before the longer "effect" alias can select metadata such as effect_direction.
       const short = alias.length < 3;
       const hit = (h, k) => (short ? hwords(headerCells[k]).some(w => w === alias
-        || (alias === 'n' && /^(?:ni|nobs\d*|nt|nanaly[sz]ed|n\d+i?)$/.test(w))
+        || (alias === 'n' && /^(?:n[ti]\d*|nobs\d*|nanaly[sz]ed|n\d+i?)$/.test(w))
         || ((alias === 'r' || alias === 'x') && new RegExp('^' + alias + '\\d+$').test(w))
+        || (alias === 'r' && /^r\d*i$/.test(w))
         || (alias === 'yi' && /^yi\d+$/.test(w))) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
       if (short && alias === 'n') { const all = rawHeaders.map((h, k) => (hit(h, k) ? k : -1)).filter(k => k !== -1); if (all.length > 1) { ambiguousCols = all; return -1; } }
       const idx = rawHeaders.findIndex(hit);
