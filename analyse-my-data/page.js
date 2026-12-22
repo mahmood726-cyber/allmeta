@@ -151,7 +151,30 @@
   $("go").addEventListener("click", run);
   $("mbin").addEventListener("change", run);
   $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
-  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }
+  function fileProblem(text) { $("out").textContent = ""; var pp = panel("This file could not be read"); pp.appendChild(msg("err", text)); $("out").appendChild(pp); }
+  function readFile(f) {
+    if (!f) return;
+    if (f.size > 5e6) { fileProblem("The file is larger than 5 MB; paste the study rows instead."); return; }
+    var spreadsheet = /\.(xlsx|xls|rm5|revman)$/i.test(f.name);
+    var r = new FileReader();
+    if (spreadsheet && window.AlmImport) {
+      r.onload = function () {
+        window.AlmImport.fromBytes(f.name, new Uint8Array(r.result)).then(function (res) {
+          $("data").value = res.text; run();
+          var o = $("out"), pn = panel("Imported from " + f.name); res.notes.forEach(function (n) { pn.appendChild(msg("info", n)); });
+          if (res.outcomes && res.outcomes.length > 1) {
+            var lab = el("label", "hint", "Outcome: "), sel = el("select"); sel.id = "import-outcome"; lab.setAttribute("for", "import-outcome");
+            res.outcomes.forEach(function (oc, i) { var op = el("option", null, (i + 1) + ". " + oc.title + " (" + oc.kind + ", " + oc.rows + " studies)"); op.value = String(i); sel.appendChild(op); });
+            sel.addEventListener("change", function () { $("data").value = res.outcomes[+sel.value].text; run(); var o2 = $("out"); o2.insertBefore(pn, o2.firstChild); });
+            pn.appendChild(lab); pn.appendChild(sel);
+          }
+          o.insertBefore(pn, o.firstChild);
+        }, function (e) { fileProblem(e.message); });
+      };
+      r.readAsArrayBuffer(f); return;
+    }
+    r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f);
+  }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });

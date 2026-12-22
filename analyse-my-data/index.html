@@ -63,6 +63,7 @@
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/data-checks.js"></script>
   <script src="../shared/methods-text.js"></script>
+  <script src="../shared/file-import.js"></script>
   <script src="examples.js"></script>
 </head>
 <body>
@@ -74,7 +75,7 @@
     <section aria-labelledby="in-h">
       <div class="panel">
         <h2 id="in-h"><span class="step">1</span>Your data</h2>
-        <div class="drop" id="drop">Drop a CSV or tab-separated file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></div>
+        <div class="drop" id="drop">Drop a CSV, Excel (.xlsx) or RevMan (.rm5) file here, or <label for="file" style="text-decoration:underline;cursor:pointer">choose a file</label><input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.rm5,.revman,text/csv,text/plain" hidden></div>
         <label for="data" class="hint">Or paste it, with a header row (from Excel, copy and paste works):</label>
         <textarea id="data" spellcheck="false" aria-describedby="data-hint spec"></textarea>
         <p class="hint" id="data-hint">One row per study (or per study arm for a network). Recognised: events and totals for two arms, mean/SD/n for two arms, effect and standard error, effect with confidence limits (OR, RR, HR), correlations with n, diagnostic accuracy TP/FP/FN/TN, single proportions, study arms with a treatment column, dose with effect.</p>
