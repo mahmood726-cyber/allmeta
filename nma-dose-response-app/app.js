@@ -11517,13 +11517,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       { canvas: dom.networkChart, name: "network.png" },
       { canvas: dom.biasChart, name: "bias.png" }
     ];
-    charts.forEach(item => {
-      if (!item.canvas) return;
+    // Space the clicks out: Safari/WebKit keeps only the last of several
+    // download-link clicks made in the same task, so only bias.png arrived.
+    charts.filter(item => item.canvas).forEach((item, i) => {
       const url = item.canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = item.name;
-      link.click();
+      setTimeout(() => {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = item.name;
+        link.click();
+      }, i * 250);
     });
   }
 

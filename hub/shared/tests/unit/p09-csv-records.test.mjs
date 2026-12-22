@@ -56,7 +56,11 @@ function app(restored = null) {
     run: () => element('btn-run').listeners.click(),
     snapshot: () => copy(undoOptions.snapshot()),
     restore: state => undoOptions.restore(state),
-    upload(text) { csvOptions.onParse((csvOptions.parse || csvUpload.parse)(text, csvOptions.columns)); },
+    upload(text) {
+      const result = (csvOptions.parse || csvUpload.parse)(text, csvOptions.columns);
+      csvOptions.onParse(result);
+      return copy(result);
+    },
     importCSV(text) {
       const parsed = (csvOptions.parse || csvUpload.parse)(text, csvOptions.columns);
       assert.deepEqual(copy(parsed.warnings), []);
@@ -269,11 +273,13 @@ for (const [name, text] of [['a quoted empty record', 'events,total,label\n10,10
     const h = app();
     h.run();
     assert.ok(h.result(), 'a fit is on screen before the upload');
-    h.upload(text);
-    assert.equal(h.result(), null);
-    assert.deepEqual(h.bus(), []);
-    assert.match(h.element('res-body').innerHTML, /CSV rejected/);
-    assert.equal(h.element('forest').innerHTML, '');
+    const previous = { result: h.result(), bus: h.bus(), src: h.element('src').value,
+      table: h.element('res-body').innerHTML, forest: h.element('forest').innerHTML };
+    const rejected = h.upload(text);
+    assert.ok(rejected.rejected, 'malformed upload must be explicitly rejected');
+    assert.match(rejected.warnings.join('\n'), /CSV rejected/);
+    assert.deepEqual({ result: h.result(), bus: h.bus(), src: h.element('src').value,
+      table: h.element('res-body').innerHTML, forest: h.element('forest').innerHTML }, previous);
   });
 }
 for (const text of ['﻿label,events,total\r\nA,10,100\r\n\r\n"B, two",20,100\r\n', 'events,total,label\n10,100,"A\rB"\n20,100,B']) {
@@ -310,11 +316,12 @@ test('an uploaded label quoted after a space stays one label (k = 2, metafor PLO
   // R 4.6.0, metafor 5.2.1: transf.ilogit(coef(rma(measure="PLO", xi=c(10,20), ni=c(100,100), method="PM"))) = 0.1465666764
   assert.ok(Math.abs(r.poolP - 0.1465666764) < 1e-6, String(r.poolP));
 });
-test('a rejected upload hides the previous "Analysis updated" notice', () => {
+test('a rejected upload preserves the previous analysis status and reports rejection separately', () => {
   const h = app();
   h.run();
   h.element('analysis-status').hidden = false;
-  h.upload('events,total,label\n10,100,A\n20,100,B\n""');
-  assert.match(h.element('res-body').innerHTML, /CSV rejected/);
-  assert.equal(h.element('analysis-status').hidden, true);
+  const rejected = h.upload('events,total,label\n10,100,A\n20,100,B\n""');
+  assert.ok(rejected.rejected);
+  assert.match(rejected.warnings.join('\n'), /CSV rejected/);
+  assert.equal(h.element('analysis-status').hidden, false);
 });

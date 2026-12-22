@@ -216,7 +216,8 @@
     const yi = input.yi, vi = input.vi, mods = input.mods, k = yi.length;
     if (!Array.isArray(mods) || mods.length !== k || vi.length !== k) fail('yi, vi and the moderators need one value per study.');
     const q = k ? mods[0].length : 0, p = q + 1;
-    if (!(q >= 1)) fail('At least one moderator is needed.');
+    // input.allowNull: the intercept-only model rma(yi, vi) (used by the factor panel when no moderator is chosen).
+    if (!(q >= 1) && !(input.allowNull && q === 0)) fail('At least one moderator is needed.');
     for (let i = 0; i < k; i++) {
       if (!Number.isFinite(yi[i]) || !(vi[i] > 0) || !Number.isFinite(vi[i])) fail('Study ' + (i + 1) + ': need a finite estimate and a positive sampling variance.');
       if (mods[i].length !== q || !mods[i].every(Number.isFinite)) fail('Study ' + (i + 1) + ': every moderator value must be a finite number.');
@@ -248,7 +249,8 @@
       return { name: names[j], estimate: b, se, stat, p: tFamily ? Tail.p2t(stat, ddf) : Tail.p2norm(stat), ci_lb: b - crit * se, ci_ub: b + crit * se };
     });
     // Omnibus test of the moderators, in the scaled coordinates (the same quadratic form).
-    const m = q, gb = f.b.slice(1), Vs = VZ.slice(1).map((row) => row.slice(1));
+    // With moderators QM tests coefficients 2:p; in the intercept-only model it tests the intercept (as metafor).
+    const m = q || 1, gb = q ? f.b.slice(1) : f.b.slice(), Vs = q ? VZ.slice(1).map((row) => row.slice(1)) : VZ;
     const L = Array.from({ length: m }, () => new Array(m).fill(0));
     for (let i = 0; i < m; i++) for (let j = 0; j <= i; j++) {
       let s = Vs[i][j]; for (let l = 0; l < j; l++) s -= L[i][l] * L[j][l];
@@ -259,13 +261,16 @@
     let QM = zz.reduce((s, v) => s + v * v, 0);
     let QMp;
     if (tFamily) { QM /= m; QMp = Tail.pfUpper(QM, m, ddf); } else QMp = Tail.pchisqUpper(QM, m);
+    // input.lean: the coefficient tests and QM only (the permutation test refits thousands of times).
+    if (input.lean) return { method, test, k, p, names, tau2, ddf, coef, beta, vb, QM, QMdf: [m, ddf], QMp };
     // Residual heterogeneity (weights 1/vi), I^2 and H^2 (i2def 1)
     const fe = wls(yi, Z, vi.map((v) => 1 / v));
     const QE = Math.max(0, fe.rss), QEp = Tail.pchisqUpper(QE, k - p);
     const vt = (k - p) / fe.trP, I2 = 100 * tau2 / (vt + tau2), H2 = tau2 / vt + 1;
     // Pseudo-R^2 against the intercept-only model fitted by the same method
     let R2 = null, tau2_0 = null, r2note = null;
-    try {
+    if (q === 0) r2note = 'not defined without moderators';
+    else try {
       tau2_0 = tau2Estimate(yi, vi, Z.map(() => [1]), method).tau2;
       // A tau^2 that is zero but for rounding (under 1e-10 of the typical sampling variance) explains nothing.
       if (tau2_0 <= 1e-10 * vt) {
@@ -373,7 +378,7 @@
 
   // Intercept-only tau^2 by the same algorithms (used for R^2; exposed to cross-check shared/ma-core.js).
   function tau2Intercept(yi, vi, method) { return tau2Estimate(yi, vi, yi.map(() => [1]), method).tau2; }
-  const api = { METHODS, TESTS, fit, rCall, toCSV, parseExtra, parseNewmods, tau2Intercept, _qt975: qt975 };
+  const api = { METHODS, TESTS, fit, rCall, rControl, toCSV, parseExtra, parseNewmods, tau2Intercept, _qt975: qt975 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmMetaRegEstimators = api;
 

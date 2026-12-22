@@ -117,6 +117,14 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           <input id="year-tol" type="number" step="1" min="0" value="1" aria-label="Year tolerance (± years)">
         </label>
         <label>
+          <span class="lbl">Matching engine</span>
+          <select id="engine" aria-label="Matching engine">
+            <option value="rules" selected>Rules (title similarity, DOI, year, author)</option>
+            <option value="learned">Learned pairwise matcher (experimental; uses pages, volume, issue, journal, abstract when present)</option>
+          </select>
+          <span class="hint">The learned matcher ignores the threshold, year tolerance and surname settings above.</span>
+        </label>
+        <label>
           <span class="lbl">Require first-author surname match</span>
           <select id="req-author" aria-label="Require first-author surname match">
             <option value="no">No — title similarity alone can flag</option>
@@ -318,6 +326,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           year: f("year"),
           journal: f("journal"),
           doi: f("doi"),
+          pages: f("pages"),
+          volume: f("volume"),
+          number: f("number"),
+          abstract: f("abstract"),
         });
       }
       return records;
@@ -332,6 +344,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       year: ["year", "publication year", "published year", "pub year", "publication_year", "py", "date", "publication date"],
       journal: ["journal", "source title", "publication title", "journal/book", "secondary title", "source", "journal title", "so", "t2", "jo"],
       doi: ["doi", "di"],
+      pages: ["pages", "page", "start page", "sp", "pg"],
+      volume: ["volume", "vl", "vol"],
+      number: ["number", "issue", "is"],
+      abstract: ["abstract", "ab", "abstract note"],
     };
     function csvHeaderMap(cells) {
       const names = cells.map(c => c.toLowerCase().replace(/\s+/g, " ").trim());
@@ -391,7 +407,63 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p[ra] = rb; }
     }
 
-    function dedup(records, threshold, yearTol, requireAuthor) {
+
+    // --- Learned pairwise matcher (experimental engine; the default engine stays the rule set above) ---
+    // A logistic model over 27 pair features (title trigram Jaccard, DOI equal/conflict, year gap, author surnames,
+    // journal, first page, volume, issue, abstract-start trigram Jaccard and their missingness flags). Candidate pairs come
+    // from blocking (DOI, year+page+volume, year+page+surname, abstract prefix, exact title, title trigram prefix filter),
+    // pairs scoring >= 0.5 are linked strongest first under the same one-DOI-per-cluster rule. Weights were fitted on the
+    // five ASySD labelled sets (benchmark/b9-round2/learned_dedup.cjs; leave-one-set-out F1 in its README).
+    const LEARNED_W = {"mu":[0.887165,1.72405e-05,0.548127,0.0907367,0.361136,0.223954,0.000775822,0.903764,0.781908,0.00255159,0.598163,0.727055,0.00229298,0.667086,0.348654,0.187094,0.617434,0.154837,0.640588,0.145941,0.57503,0.317104,0.76576,0.610995,0.502457,0.562281,0.548612],"sd":[0.264391,0.00415213,0.497678,0.287234,0.48033,0.838171,0.0278428,0.294915,0.41295,0.0504488,0.43715,0.357187,0.0478302,0.471256,0.476544,0.389987,0.486014,0.361749,0.479828,0.353047,0.462682,0.465348,0.411916,0.480217,0.499994,0.496106,0.474205],"w":[1.81387,0.0392685,0.960471,-1.04161,-0.00400758,-0.825827,0.0700883,0.695479,0.396634,0.00814306,-0.0964152,0.709475,-0.0544237,0.65352,0.141773,0.772351,-0.0293377,-0.579116,0.586164,-0.181419,1.51916,2.07619,0.373616,0.831477,-0.412855,-0.1499,1.27407],"b":3.06358};
+    function learnedEdges(records) {
+      const fold = s => String(s == null ? "" : s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const normT = s => fold(s).replace(/<[^>]*>/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(a|an|the|of|in|on|for|and|or|to|with|at|by)\b/g, " ").replace(/\s+/g, " ").trim();
+      const tri = s => { const o = new Set(); const t = "  " + s + "  "; for (let i = 0; i + 3 <= t.length; i++) o.add(t.slice(i, i + 3)); return o; };
+      const jac = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; const s = a.size < b.size ? a : b, l = a.size < b.size ? b : a; for (const x of s) if (l.has(x)) i++; return i / (a.size + b.size - i); };
+      const lDOI = s => { s = fold(s).trim(); try { s = decodeURIComponent(s); } catch (e) { /* keep as is */ } s = s.replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//, "").replace(/^doi:?\s*/, "").replace(/%2f/g, "/").replace(/\s*\[.*$/, "").replace(/[.,;]+$/, ""); const m = s.match(/10\.\d{4,9}\/\S+/); return m ? m[0] : ""; };
+      const R = records.map((r, i) => {
+        const title = normT(r.title), ab = normT(r.abstract || ""), sn = fold(r.authors).replace(/[^a-z .\-']/g, " ").split(/\s+/).filter(x => x.replace(/[.\-']/g, "").length >= 3);
+        const pg = String(r.pages || "").trim();
+        return { i, title, tri: tri(title), ab, abT: ab ? tri(ab.slice(0, 400)) : new Set(), doi: lDOI(r.doi), snSet: new Set(sn), s1: sn[0] || "",
+          year: parseInt(r.year, 10) || NaN, jn: fold(r.journal).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(),
+          p0: (pg.match(/[a-z]?\d+/i) || [""])[0].toLowerCase(), p1: (pg.match(/\d+\s*[-\u2013]\s*(\d+)/) || [])[1] || "",
+          vol: String(r.volume || "").trim().toLowerCase(), num: String(r.number || "").trim().toLowerCase() };
+      });
+      const n = R.length, seen = new Set(), pairs = [];
+      const add = (i, j) => { if (i === j) return; if (i > j) { const t = i; i = j; j = t; } const k = i * n + j; if (!seen.has(k)) { seen.add(k); pairs.push([i, j]); } };
+      const block = (keyf, cap) => { const m = new Map(); R.forEach(r => { const k = keyf(r); if (k) { let l = m.get(k); if (!l) m.set(k, l = []); l.push(r.i); } }); for (const l of m.values()) if (l.length > 1 && l.length <= cap) for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) add(l[x], l[y]); };
+      block(r => r.doi, 1000);
+      block(r => r.p0 && r.vol && !isNaN(r.year) ? [r.year, r.p0, r.vol].join("|") : "", 40);
+      block(r => r.p0 && r.s1 && !isNaN(r.year) ? [r.year, r.p0, r.s1].join("|") : "", 40);
+      block(r => r.ab.length > 60 ? r.ab.slice(0, 80) : "", 40);
+      block(r => r.title.length > 30 ? r.title : "", 60);
+      const T = 0.6, DFCAP = 150, tf = new Map(); R.forEach(r => { if (r.title) for (const g of r.tri) tf.set(g, (tf.get(g) || 0) + 1); });
+      const inv = new Map();
+      R.forEach(r => { if (!r.title) return; const gs = [...r.tri].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : 1)); const p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1); const s = new Set();
+        for (let k = 0; k < p; k++) { let l = inv.get(gs[k]); if (!l) inv.set(gs[k], l = []); if (l.length > DFCAP) continue; for (const j of l) if (!s.has(j)) { s.add(j); if (jac(R[j].tri, r.tri) >= T) add(j, r.i); } l.push(r.i); } });
+      const prob = (a, b) => {
+        const tj = a.title && b.title ? jac(a.tri, b.tri) : 0, tm = a.title && b.title ? 0 : 1;
+        const doiBoth = a.doi && b.doi, doiEq = doiBoth && a.doi === b.doi ? 1 : 0, doiConf = doiBoth && a.doi !== b.doi ? 1 : 0;
+        const yb = !isNaN(a.year) && !isNaN(b.year), yd = yb ? Math.abs(a.year - b.year) : 0;
+        const sb = a.s1 && b.s1, sEq = sb && a.s1 === b.s1 ? 1 : 0;
+        let inter = 0; for (const x of a.snSet) if (b.snSet.has(x)) inter++;
+        const aj = a.snSet.size && b.snSet.size ? inter / (a.snSet.size + b.snSet.size - inter) : 0;
+        const jb = a.jn && b.jn; let jj = 0;
+        if (jb) { jj = jac(tri(a.jn), tri(b.jn)); const x = a.jn.length < b.jn.length ? a.jn : b.jn, y = a.jn.length < b.jn.length ? b.jn : a.jn; if (y.startsWith(x.slice(0, 5))) jj = Math.max(jj, 0.7); }
+        const pb = a.p0 && b.p0, pEq = pb && a.p0 === b.p0 ? 1 : 0, pEnd = a.p1 && b.p1 ? (a.p1 === b.p1 ? 1 : 0) : 0;
+        const vb = a.vol && b.vol, vEq = vb && a.vol === b.vol ? 1 : 0, nb = a.num && b.num, nEq = nb && a.num === b.num ? 1 : 0;
+        const ab = a.abT.size && b.abT.size, aab = ab ? jac(a.abT, b.abT) : 0;
+        const x = [tj, tm, doiEq, doiConf, doiBoth ? 0 : 1, Math.min(yd, 5), yb ? 0 : 1, yd === 0 && yb ? 1 : 0, sEq, sb ? 0 : 1, aj, jj, jb ? 0 : 1, pEq, pEnd, pb ? 0 : 1, vEq, vb && !vEq ? 1 : 0, nEq, nb && !nEq ? 1 : 0, aab, ab ? 0 : 1,
+          tj * (1 - tm) * sEq, tj * pEq, pEq * vEq, pEq * sEq * (yd === 0 ? 1 : 0), aab * tj];
+        let z = LEARNED_W.b; for (let k = 0; k < x.length; k++) z += LEARNED_W.w[k] * (x[k] - LEARNED_W.mu[k]) / LEARNED_W.sd[k];
+        return 1 / (1 + Math.exp(-z));
+      };
+      const edges = [];
+      for (const [i, j] of pairs) { const p = prob(R[i], R[j]); if (p >= 0.5) edges.push([i, j, p]); }
+      return edges;
+    }
+
+    function dedup(records, threshold, yearTol, requireAuthor, engine) {
       const n = records.length;
       const uf = new UF(n);
       const edges = [];   // candidate duplicate links, applied strongest-first below
@@ -405,8 +477,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
       feats.forEach(f => { f.doi = f.dois.length ? f.dois[0] : ""; });
       const sharesDoi = (a, b) => a.some(d => b.includes(d));
-      for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but large lists (tens of
+      // thousands of records) finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      const consider = (i, j) => {
           let dup = false;
           const doiMatch = sharesDoi(feats[i].dois, feats[j].dois);
           // DOI exact match is strong evidence, but NOT on its own: a shared/erroneous
@@ -434,7 +510,42 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
             }
           }
           if (dup) edges.push([i, j, (doiMatch ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
+      };
+      // Candidate pairs. A pair can link only if it shares a DOI (the DOI route) or has trigram Jaccard >= threshold
+      // (the title route), so all-pairs comparison is not needed: DOI matches come from a DOI index, and title matches
+      // from prefix filtering (Chaudhuri et al. 2006; Bayardo et al. 2007), which finds every pair with
+      // Jaccard >= threshold exactly. The result is identical to comparing every pair, but lists of tens of
+      // thousands of records finish in seconds. A threshold of 0 or below compares every pair, as it must.
+      if (engine === "learned") { for (const e of learnedEdges(records)) edges.push(e); } else {
+      const byDoi = new Map();
+      feats.forEach((f, i) => f.dois.forEach(d => { if (!byDoi.has(d)) byDoi.set(d, []); byDoi.get(d).push(i); }));
+      const doiSeen = new Set();
+      for (const ids of byDoi.values()) {
+        for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) {
+          const k = ids[x] * n + ids[y];
+          if (!doiSeen.has(k)) { doiSeen.add(k); consider(ids[x], ids[y]); }
         }
+      }
+      const viaDoi = (i, j) => sharesDoi(feats[i].dois, feats[j].dois);
+      if (!(threshold > 0)) {
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (!viaDoi(i, j)) consider(i, j);
+      } else {
+        const tf = new Map();
+        feats.forEach(f => { if (f.titleN) for (const g of f.trig) tf.set(g, (tf.get(g) || 0) + 1); });
+        const inv = new Map();
+        feats.forEach((f, i) => {
+          if (!f.titleN) return;
+          const gs = [...f.trig].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : a > b ? 1 : 0));
+          const p = Math.min(gs.length, gs.length - Math.ceil(threshold * gs.length - 1e-9) + 1);
+          const seen = new Set();
+          for (let k = 0; k < p; k++) {
+            let l = inv.get(gs[k]);
+            if (!l) inv.set(gs[k], l = []);
+            for (const j of l) if (!seen.has(j)) { seen.add(j); if (!viaDoi(i, j)) consider(j, i); }
+            l.push(i);
+          }
+        });
+      }
       }
 
       // Two different DOIs identify two registered publications (co-publications, errata, ...), so a cluster may hold
@@ -617,7 +728,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       try { records = parseInput(text, format); }
       catch (e) { if (!(e instanceof RangeError)) throw e; clearRun(); Toast.show(e.message, "error"); return; }
       if (records.length === 0) { clearRun(); Toast.show("No citations parsed.", "warn"); return; }
-      const groups = dedup(records, threshold, yearTol, requireAuthor);
+      const engineEl = document.getElementById("engine");
+      const groups = dedup(records, threshold, yearTol, requireAuthor, engineEl && engineEl.value === "learned" ? "learned" : "rules");
       LAST_STATE = { records, groups };
       render();
     });
@@ -633,7 +745,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const groups = dedup(records,
         opts.threshold == null ? 0.85 : +opts.threshold,
         opts.yearTol == null ? 0 : +opts.yearTol,
-        opts.requireAuthor || "no");
+        opts.requireAuthor || "no",
+        opts.engine === "learned" ? "learned" : "rules");
       return {
         clusters: groups.map(g => g.map(i => records[i].id)),
         nClusters: groups.length,
