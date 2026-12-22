@@ -347,8 +347,9 @@
       const out = {};
       // Console transcripts include source() echoes and quoted sprintf templates, not just results.
       text = text.replace(/^[^\S\r\n]*[>+].*$/gm, "").split(/\r?\n/).map(line => {
-        // print() prefixes character-vector output with [n]: its strings are results, not templates.
-        if (/^\s*\[\d+\]\s+/.test(line))
+        // print() uses [n] for vectors, [n,] for matrix rows, and no index for named-vector values.
+        // A row consisting only of quoted values is output; command calls/continuations are not.
+        if (/^\s*\[\d+,?\]\s+/.test(line) || /^\s*"(?:\\.|[^"\\])*"(?:\s+"(?:\\.|[^"\\])*")*\s*$/.test(line))
           // Keep element boundaries: an empty "tau2=" cannot borrow the 0 from "0 warnings".
           return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => {
             // Decode print()'s escapes once, inside each element. A literal \\n stays literal.
