@@ -175,3 +175,62 @@ test('ni and nobs recognition does not match inside unrelated words', () => {
   const rows = load('continuous', 'study,yi,sd,units,unobserved,subjects\nA,10,5,40,60,25');
   assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
 });
+
+// Review #1175: synthetic source cells reproduce the all-caps/lowercase
+// denominator regression and the numbered effect-estimate regression.
+for (const header of ['NANALYZED', 'nanalyzed', 'NANALYSED', 'nanalysed', 'nt', 'NT']) {
+  test(`${header} preserves the outcome denominator across fallback aliases`, () => {
+    for (const type of ['continuous', 'binary']) {
+      for (const fallback of ['randomized', 'randomised', 'participants', 'subjects', '']) {
+        for (const reverse of [false, true]) {
+          const outcome = type === 'continuous' ? [['mean', 10], ['sd', 5]] : [['events', 3]];
+          const columns = [[header, 25], ...outcome, ...(fallback ? [[fallback, 100]] : [])];
+          if (reverse) columns.reverse();
+          const rows = load(type, `study,${columns.map(c => c[0]).join(',')}\nA,${columns.map(c => c[1]).join(',')}`);
+          assert.deepEqual(rows, [type === 'continuous'
+            ? { trial: 'A', mean: 10, sd: 5, n: 25 }
+            : { trial: 'A', events: 3, n: 25 }], `${type}: ${columns.map(c => c[0])}`);
+          if (type === 'continuous') assert.equal(rows[0].sd ** 2 / rows[0].n, 1);
+        }
+      }
+    }
+  });
+}
+
+for (const header of ['NANALYZED', 'nt']) {
+  test(`${header} cannot bypass another sample-size candidate`, () => {
+    const rows = load('continuous', `study,${header},n_screened,mean,sd,randomized\nA,25,40,10,5,100`);
+    assert.deepEqual(rows, []);
+    assert.match(api.getById('csvImportNotice').textContent, new RegExp(`refused.*${header}.*n_screened`));
+  });
+}
+
+test('an exact n keeps priority over compact analyzed and nt aliases', () => {
+  assert.deepEqual(load('continuous', 'study,NANALYZED,nt,n,mean,sd,randomized\nA,40,60,25,10,5,100'),
+    [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
+
+for (const header of ['yi1', 'YI1', 'yi2', 'yi12']) {
+  test(`${header} preserves the effect estimate with or without metadata`, () => {
+    for (const metadata of [true, false]) {
+      for (const reverse of [false, true]) {
+        const columns = [['n1', 25], [header, 10], ['sd1', 5], ...(metadata ? [['effect_direction', 1]] : [])];
+        if (reverse) columns.reverse();
+        const rows = load('continuous', `study,${columns.map(c => c[0]).join(',')}\nA,${columns.map(c => c[1]).join(',')}`);
+        assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+        assert.equal(rows[0].sd ** 2 / rows[0].n, 1);
+      }
+    }
+  });
+}
+
+test('an exact mean keeps priority over numbered yi', () => {
+  assert.deepEqual(load('continuous', 'study,n1,yi1,mean,sd1,effect_direction\nA,25,99,10,5,1'),
+    [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
+
+test('compact short aliases do not match inside unrelated words', () => {
+  assert.deepEqual(load('continuous', 'study,painting,center,unanalyzed,mean,sd,subjects\nA,99,40,60,10,5,25'),
+    [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+  assert.deepEqual(load('continuous', 'study,n1,yi1flag,sd1\nA,25,10,5'), []);
+});
