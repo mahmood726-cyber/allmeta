@@ -252,9 +252,14 @@
     const kw = keep.map((i) => W[i] / Z), km = keep.map((i) => M[i]), ks = keep.map((i) => Math.sqrt(S2[i])), kp = keep.map((i) => Math.sqrt(S2[i] + T2[i])), kt = keep.map((i) => Math.sqrt(T2[i]));
     const a0 = A0 / Z, m0 = c0.m, s0 = Math.sqrt(c0.s2), n = keep.length;
     const finite = prior.family === 'log-normal' || k >= 3;       // log-t(5): the second moment of tau exists only from three studies
-    let muMean = a0 * m0, m2 = a0 * (s0 * s0 + m0 * m0), tauMean = 0, tau2Mean = 0;
-    for (let i = 0; i < n; i++) { muMean += kw[i] * km[i]; m2 += kw[i] * (ks[i] * ks[i] + km[i] * km[i]); tauMean += kw[i] * kt[i]; tau2Mean += kw[i] * kt[i] * kt[i]; }
-    const muSd = finite ? Math.sqrt(Math.max(0, m2 - muMean * muMean)) : Infinity, thSd = finite ? Math.sqrt(Math.max(0, m2 + tau2Mean - muMean * muMean)) : Infinity,
+    let muOffset = 0, tauMean = 0, tau2Mean = 0;
+    for (let i = 0; i < n; i++) { muOffset += kw[i] * (km[i] - m0); tauMean += kw[i] * kt[i]; tau2Mean += kw[i] * kt[i] * kt[i]; }
+    const muMean = m0 + muOffset;
+    // Total variance: E[Var(mu|tau)] + Var(E[mu|tau]), centered to avoid
+    // subtracting nearly equal raw moments for precise, nonzero effects.
+    let muVar = a0 * (s0 * s0 + muOffset * muOffset);
+    for (let i = 0; i < n; i++) { const dm = (km[i] - m0) - muOffset; muVar += kw[i] * (ks[i] * ks[i] + dm * dm); }
+    const muSd = finite ? Math.sqrt(muVar) : Infinity, thSd = finite ? Math.sqrt(muVar + tau2Mean) : Infinity,
       tauSd = finite ? Math.sqrt(Math.max(0, tau2Mean - tauMean * tauMean)) : Infinity;
     const mix = (sd) => ({
       cdf: (x) => { let s = a0 * pnormBoth((x - m0) / s0)[0]; for (let i = 0; i < n; i++) s += kw[i] * pnormBoth((x - km[i]) / sd[i])[0]; return s; },
@@ -303,7 +308,7 @@
     return out;
   }
   // The same prior in the form shared/bma-tau.js takes (a function of tau^2 with the density of tau attached)
-  function asBmaPrior(p) { const f = (tau2) => (tau2 > 0 ? density(p, Math.sqrt(tau2)) / (2 * Math.sqrt(tau2)) : 0); f.tauDensity = (tau) => density(p, tau); f.tail = p.family === 'log-normal' ? Infinity : 1; f.upper = Infinity; return f; }
+  function asBmaPrior(p) { const f = (tau2) => (tau2 > 0 ? density(p, Math.sqrt(tau2)) / (2 * Math.sqrt(tau2)) : 0); f.tauDensity = (tau) => density(p, tau); f.tail = p.family === 'log-normal' ? Infinity : 1; f.logTail = p.family === 'log-normal' ? 0 : 6; f.upper = Infinity; return f; }
 
   const r17 = (x) => String(Number(x.toPrecision(17)));
   function rCode(rows, p, level) {

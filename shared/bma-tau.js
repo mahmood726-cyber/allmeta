@@ -43,7 +43,8 @@
   // Each prior is a function p(τ²) returning the prior density on the τ²
   // scale (as before). It also carries:
   //   .tauDensity(τ)  density on the τ scale (finite at τ = 0),
-  //   .tail           a with p(τ) ~ τ^-a as τ → ∞ (Infinity: lighter than any power),
+  //   .tail           a with p(τ) ~ τ^-a (log τ)^-b as τ → ∞ (Infinity: lighter than any power),
+  //   .logTail        b in that tail (optional; defaults to 0),
   //   .upper          upper end of the support of τ (Infinity if unbounded).
 
   function withMeta(f, tauDensity, tail, upper) {
@@ -221,11 +222,13 @@
   }
 
   // Does the posterior variance of μ exist? With a flat μ prior L(τ) ~ τ^-(k-1)
-  // and E[τ²] < ∞ iff 2 − (k − 1) − tail < −1 (bounded or light-tailed priors: always).
+  // and E[τ²] < ∞ when 2 − (k − 1) − tail < −1. At equality the
+  // logarithmic factor is integrable iff logTail > 1 (bounded/light tails: always).
   function posteriorVarianceFinite(k, prior) {
     var tail = (prior && prior.tail != null) ? prior.tail : Infinity;
     if (prior && prior.upper != null && isFinite(prior.upper)) return true;
-    return (2 - (k - 1) - tail) < -1;
+    var power = 2 - (k - 1) - tail;
+    return power < -1 || (power === -1 && prior.logTail > 1);
   }
 
   // Posterior mode of τ² (density on the τ² scale).

@@ -71,5 +71,8 @@ integration-evidence/
 /integration-evidence/
 /limit-ma/inspect-plus.R
 
+# Local adversarial-review reproductions and test harness artifacts
+/.codex-scratch/
+
 # pytest temporary directories (accidentally committed in 333079a7, removed 30 Nov)
 .pytest_tmp/
