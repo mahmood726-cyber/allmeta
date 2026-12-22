@@ -62,3 +62,29 @@ test('no sideways scroll on a phone', async ({ page }) => {
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   expect(w[0]).toBeLessThanOrEqual(w[1] + 1);
 });
+
+test('methods paragraph comes from the shared writer: results sentence, items still to add, references', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  const m = page.locator('#methods');
+  await expect(m).toContainText('restricted maximum likelihood');
+  await expect(m).toContainText('Hartung-Knapp');
+  await expect(m).toContainText('pooled OR was 0.47');
+  await expect(m).not.toContainText('checked against R'); // not claimed before the R check has run
+  await expect(page.locator('#methods-notes')).toContainText('Still to add');
+  await expect(page.locator('#methods-notes')).toContainText('reporting bias');
+  await expect(page.locator('#methods-notes details')).toContainText('Viechtbauer');
+  expect(errors).toEqual([]);
+});
+
+test('an extra check from the shared checker names the right pasted row (arms swapped)', async ({ page }) => {
+  const errors = await open(page);
+  const rows = ['study,events_treatment,n_treatment,events_control,n_control'];
+  for (let i = 0; i < 10; i++) rows.push(`S${i + 1},${20 + i % 3},200,${50 + i % 4},200`);
+  rows[7] = 'S7,52,200,22,200'; // row 7 has its arms the wrong way round
+  await page.locator('#data').fill(rows.join('\n'));
+  await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('opposite way');
+  await expect(page.locator('#out')).toContainText('Row 7');
+  expect(errors).toEqual([]);
+});
