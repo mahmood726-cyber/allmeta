@@ -8,6 +8,39 @@ const N = require('../netposet-panel.js');
 const run = text => { const d = N.parse(text); return N.poset(d.P, d); };
 const constant = 't A B C\nx 0.1 0.2 0.3\ny 0.1 0.5 0.4\nz 0.1 0.8 0.9';
 const hashName = 't A B\n#1 0.9 0.9\nB 0.7 0.7\nC 0.5 0.5';
+const nearlyTied = 't X Y Z\nA 0.3 0 1\nB 0.30000000000000016 0.5 0.5\nC 0.3000000000000003 1 0';
+const missingHeader = 'A 0.9 NA\nB 0.7 0.8\nC 0.5 0.6';
+
+test('nearly tied PCA has one component and centred scores, matching R prcomp', () => {
+  // R 4.6.0: prcomp(P, scale=TRUE) gives sdev = c(sqrt(3), 0, 0)
+  // and PC1 = c(-sqrt(3), 0, sqrt(3)), up to sign.
+  const { P } = N.parse(nearlyTied);
+  for (const order of [[0, 1, 2], [2, 1, 0], [1, 0, 2]]) {
+    const pc = N.prcomp(order.map(i => P[i]));
+    assert.ok(Math.abs(pc.sdev[0] - Math.sqrt(3)) < 1e-14, JSON.stringify(pc.sdev));
+    assert.ok(pc.sdev.slice(1).every(sd => Math.abs(sd) < 1e-14));
+    assert.equal(pc.center[0], P[1][0]);
+    for (let i = 0; i < order.length; i++) {
+      assert.ok(Math.abs(pc.x[i][0] - (order[i] - 1) * Math.sqrt(3)) < 1e-14);
+      assert.ok(pc.x[i].slice(1).every(x => Math.abs(x) < 1e-14));
+    }
+  }
+});
+
+test('headerless rows with missing values are refused instead of dropping a treatment', () => {
+  assert.throws(() => N.parse(missingHeader), e => e.refusal && /first line must name the outcomes/.test(e.message));
+  for (const sep of [' ', '\t', ';', ',']) {
+    for (const token of ['NA', 'na', 'NaN', '.', ...([';', ','].includes(sep) ? [''] : [])]) {
+      for (const values of [['0.9', token], [token, '0.9'], [token, token]]) {
+        const text = [['A', ...values], ['B', '0.7', '0.8'], ['C', '0.5', '0.6']].map(row => row.join(sep)).join('\n');
+        assert.throws(() => N.parse(text), e => e.refusal && /first line must name the outcomes/.test(e.message), text);
+        const d = N.parse(['t', 'X', 'Y'].join(sep) + '\n' + text);
+        assert.deepEqual(d.treatments, ['A', 'B', 'C']);
+        assert.deepEqual(d.P[0], values.map(v => v === '0.9' ? 0.9 : NaN));
+      }
+    }
+  }
+});
 
 test('PCA refuses constant decimal columns before roundoff creates artificial variance', () => {
   const { P } = N.parse(constant);
@@ -85,6 +118,33 @@ async function calculate(page, text) {
   await page.locator('#np-data').fill(text);
   await page.locator('#np-run').click();
 }
+
+test('browser plots nearly tied PCA without a spurious component', async t => {
+  const page = await open(t);
+  await calculate(page, nearlyTied);
+  await page.locator('#np-x').selectOption('pc');
+  const points = await page.locator('#np-scatter circle').evaluateAll(nodes => nodes.map(node => ({
+    name: node.getAttribute('data-treatment'), x: Number(node.getAttribute('data-x')), y: Number(node.getAttribute('data-y'))
+  })));
+  assert.deepEqual(points.map(p => p.name), ['A', 'B', 'C']);
+  for (let i = 0; i < points.length; i++) {
+    assert.ok(Math.abs(points[i].x) < 1e-14, JSON.stringify(points[i]));
+    assert.ok(Math.abs(points[i].y - (i - 1) * Math.sqrt(3)) < 1e-14);
+  }
+});
+
+test('browser refuses a missing header with NA and recovers all treatments with a header', async t => {
+  const page = await open(t);
+  await calculate(page, N.EXAMPLE);
+  await calculate(page, missingHeader);
+  assert.match(await page.locator('#np-status').textContent(), /Not calculated:.*first line must name the outcomes/);
+  assert.equal(await page.locator('#np-csv').isDisabled(), true);
+  assert.equal(await page.locator('#np-body').isVisible(), false);
+  await calculate(page, 't X Y\n' + missingHeader);
+  assert.equal(await page.locator('#np-status').textContent(), 'Calculated for 3 treatments and 2 outcomes.');
+  assert.equal(await page.locator('#np-body tr[data-treatment="A"]').count(), 1);
+  assert.match(await page.locator('#np-summary').textContent(), /Not comparable \(missing value\): A\./);
+});
 
 test('Hasse diagram distinguishes missing data from unbeaten complete treatments', async t => {
   const page = await open(t);

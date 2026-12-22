@@ -73,7 +73,7 @@ test('what R refuses is refused with a reason', () => {
   assert.throws(() => N.poset([[0.1, 0.2], [0.3, 0.4]], { treatments: ['A', 'A'] }), (e) => e.refusal === true && /same name/.test(e.message));
 });
 
-test('principal components equal prcomp(P, scale = TRUE) up to the sign of a component (82 matrices, 2e-14); R\'s errors are refusals', () => {
+test('principal components equal prcomp(P, scale = TRUE) up to the sign of a component (82 matrices, below 3e-14); R\'s errors are refusals', () => {
   let n = 0, worst = 0, wsd = 0; const errs = {};
   for (const c of ref.cases) { if (c.error) continue;
     if (c['pc.error']) { errs[c['pc.error']] = (errs[c['pc.error']] || 0) + 1;
@@ -86,7 +86,7 @@ test('principal components equal prcomp(P, scale = TRUE) up to the sign of a com
       c['pc.rotation'].forEach((row, i) => { worst = Math.max(worst, Math.abs(row[k] - sg * pc.rotation[i][k])); }); });
     pc.rotation[0].forEach((_, k) => { if (pc.sdev[k] > 1e-12 * top) assert.ok(pc.rotation.reduce((a, row) => a + row[k], 0) >= 0, c.id); });   // the page's sign rule
     c['pc.center'].forEach((v, k) => assert.ok(Math.abs(v - pc.center[k]) < 1e-15)); c['pc.scale'].forEach((v, k) => assert.ok(Math.abs(v - pc.scale[k]) < 1e-15)); }
-  assert.equal(n, 82); assert.ok(worst < 1e-13, 'scores ' + worst); assert.ok(wsd < 1e-14, 'sdev ' + wsd);
+  assert.equal(n, 82); assert.ok(worst < 3e-14, 'scores ' + worst); assert.ok(wsd < 1e-14, 'sdev ' + wsd);
   assert.deepEqual(errs, { "infinite or missing values in 'x'": 5, 'cannot rescale a constant/zero column to unit variance': 4 });
   // the five-outcome example of the netposet help page has a missing P-score, so R's biplot of it stops
   const c = get('Linde2015, five outcomes, random effects P-scores'); assert.equal(c.plot, "infinite or missing values in 'x'"); assert.equal(c.P.flat().filter((v) => v === null).length, 1);
