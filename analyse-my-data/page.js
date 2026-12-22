@@ -96,11 +96,17 @@
     var links = el("div", "links"); links.appendChild(el("span", "hint", "Open in: "));
     [rec.primary].concat(rec.also).forEach(function (r, i) {
       var a = el("a", i === 0 ? "btn primary" : "btn", r.label); a.href = "../" + r.page + "/" + (BUS_PAGES[r.page] && fx ? "?fromBus=1" : ""); a.title = r.why; a.target = "_blank"; a.rel = "noopener";
-      a.addEventListener("click", function () { if (BUS_PAGES[r.page] && fx && ["correlation", "proportion"].indexOf(det.type) < 0 && window.MaStudies) window.MaStudies.write(A.busStudies(fx)); });
+      var hand = !BUS_PAGES[r.page] && window.AlmHandoff && window.AlmHandoff.supported(r.page) ? window.AlmHandoff.convert(r.page, table, det) : null;
+      if (hand && hand.ok) { a.href = "../" + r.page + "/?fromAnalyse=1"; a.title = r.why + " Your " + hand.rows + " row(s) go with you."; }
+      a.addEventListener("click", function () {
+        if (BUS_PAGES[r.page] && fx && ["correlation", "proportion"].indexOf(det.type) < 0 && window.MaStudies) window.MaStudies.write(A.busStudies(fx));
+        if (hand && hand.ok) window.AlmHandoff.store(r.page, hand, "Analyse my data");
+      });
+      if (hand && !hand.ok) { a.title = r.why + " (Your data is not carried over: " + hand.why + ")"; a.dataset.handoff = "none"; }
       links.appendChild(a);
     });
     p3.appendChild(links);
-    p3.appendChild(el("p", "hint", "Pages marked with your data (forest plot, heterogeneity, funnel, influence, meta-regression) open with your studies already loaded; the others open empty and need the data entered there."));
+    p3.appendChild(el("p", "hint", "These pages open with your data already loaded: forest plot, heterogeneity, funnel, influence, meta-regression, and the diagnostic, network, dose-response, rare-events, fragility, correlation and proportion pages (rows are converted to each page's own format and the page says what it did). A page that cannot take your layout opens empty."));
     out.appendChild(p3);
     if (!an) { state = { type: det.type }; return; }
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
