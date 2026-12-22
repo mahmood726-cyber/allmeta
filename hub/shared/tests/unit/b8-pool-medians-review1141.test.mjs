@@ -9,7 +9,7 @@ const E = require('../../../../quantile-ma/pool-medians.js');
 const root = new URL('../../../../', import.meta.url);
 
 // Recording DOM for the real panel, with a VM watchdog for synchronous tick loops.
-function panel(data, interval = 'normal', method = 'mm') {
+function panel(data, interval = 'normal', method = 'mm', tau = 'REML') {
   const els = new Map();
   function element(tag = 'div') {
     return { tagName: tag.toUpperCase(), style: {}, attrs: {}, children: [], value: '', textContent: '',
@@ -25,9 +25,70 @@ function panel(data, interval = 'normal', method = 'mm') {
     vm.runInContext(readFileSync(new URL(file, root), 'utf8'), ctx, { timeout: 1000 });
   }
   for (const [id, value] of Object.entries({ 'pm-data': data, 'pm-method': method, 'pm-level': '0.95',
-    'pm-interval': interval, 'pm-cdmodel': 'RE', 'pm-estimand': 'median_g1', 'pm-tau': 'REML' })) el(id).value = value;
+    'pm-interval': interval, 'pm-cdmodel': 'RE', 'pm-estimand': 'median_g1', 'pm-tau': tau })) el(id).value = value;
   vm.runInContext('AlmPoolMedians.panel.calculate()', ctx, { timeout: 1000 });
-  return { el, result: ctx.AlmPoolMedians.panel.last() };
+  return { el, result: ctx.AlmPoolMedians.panel.last(),
+    calculate: () => vm.runInContext('AlmPoolMedians.panel.calculate()', ctx, { timeout: 1000 }),
+    last: () => ctx.AlmPoolMedians.panel.last() };
+}
+
+for (const sep of ['\t', ';']) {
+  test(`digit-comma-digit study labels are preserved with separator ${JSON.stringify(sep)}`, () => {
+    const data = ['study', 'med'].join(sep) + '\nSmith 2019,2020' + sep + '4\nJones' + sep + '6';
+    const rows = E.parse(data).rows;
+    assert.equal(rows[0].label, 'Smith 2019,2020');
+    assert.equal(E.analyse(rows, { method: 'mm' }).est, 5);
+    const { el, result } = panel(data);
+    assert.equal(result.est, 5);
+    assert.equal(el('pm-status').textContent, 'Calculated for 2 studies.');
+    assert.match(E.csv(result), /study,"Smith 2019,2020",4,/);
+  });
+
+  test(`decimal commas in numeric columns remain refused with separator ${JSON.stringify(sep)}`, () => {
+    assert.throws(() => E.parse('med' + sep + 'study\n4,5' + sep + 'Smith 2019,2020\n6' + sep + 'Jones'),
+      e => e.refusal === true && /line 2.*comma between digits/.test(e.message));
+  });
+}
+
+const survivalOverflow = 'study,med,med.ci.lb,med.ci.ub,med.ci.level\n' +
+  'A,1e160,9.999999999e159,1.0000000001e160,0.95\n' +
+  'B,2e160,1.9999999999e160,2.0000000001e160,0.95';
+
+test('survival pooling refuses non-finite fits from finite study estimates and variances', () => {
+  const rows = E.parse(survivalOverflow).rows;
+  const studies = E.survivalStudies(rows, 'median_g1');
+  assert.ok([...studies.yi, ...studies.vi].every(Number.isFinite));
+  const refused = e => e.refusal === true && /survival.*numerical range/i.test(e.message);
+  assert.throws(() => E.survival(rows, 'median_g1', 'DL', 0.95), refused);
+  assert.throws(() => E.analyse(rows, { method: 'wald', estimand: 'median_g1', tau: 'DL' }), refused);
+});
+
+test('survival overflow clears prior results and disables download', () => {
+  const p = panel(E.EXAMPLES.survival, 'normal', 'wald', 'DL');
+  assert.ok(p.result);
+  assert.equal(p.el('pm-csv').disabled, false);
+  p.el('pm-data').value = survivalOverflow;
+  assert.equal(p.calculate(), null);
+  assert.equal(p.last(), null);
+  assert.match(p.el('pm-status').textContent, /Not calculated:.*survival.*numerical range/i);
+  assert.equal(p.el('pm-out').hidden, true);
+  assert.equal(p.el('pm-csv').disabled, true);
+});
+
+for (const median of [1e16, -1e16, 0]) {
+  test(`identical medians at ${median} have finite SVG coordinates`, () => {
+    const { el, result } = panel(`med\n${median}\n${median}`);
+    assert.equal(result.est, median);
+    const points = el('pm-svg').children.filter(n => n.tagName === 'CIRCLE');
+    assert.equal(points.length, 2);
+    for (const p of points) {
+      const x = Number(p.attrs.cx);
+      assert.ok(Number.isFinite(x) && x >= 150 && x <= 580, `invalid study coordinate: ${p.attrs.cx}`);
+    }
+    for (const node of el('pm-svg').children) {
+      assert.doesNotMatch(JSON.stringify(node.attrs), /NaN|Infinity/);
+    }
+  });
 }
 
 test('plot terminates for adjacent floating-point medians with finite advancing ticks', () => {
