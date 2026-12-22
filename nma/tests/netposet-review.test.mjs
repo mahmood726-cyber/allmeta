@@ -119,6 +119,42 @@ async function calculate(page, text) {
   await page.locator('#np-run').click();
 }
 
+test('PCA caption describes a sign convention without implying treatment benefit', async t => {
+  const { P, treatments } = N.parse(N.EXAMPLE);
+  const rt = treatments.indexOf('RT'), ic = treatments.indexOf('IC-RT');
+  assert.ok(P[ic].every((v, k) => v > P[rt][k]));
+  const page = await open(t);
+  await page.getByRole('button', { name: 'Load ranking example', exact: true }).click();
+  await page.locator('#np-run').click();
+  await page.locator('#np-x').selectOption('pc');
+  const score = async name => Number(await page.locator(`#np-scatter circle[data-treatment="${name}"]`).getAttribute('data-x'));
+  assert.ok(await score('IC-RT') < await score('RT'));
+  const caption = await page.locator('#np-scatter-cap').textContent();
+  assert.doesNotMatch(caption, /larger values go with larger scores/);
+  assert.match(caption, /loadings sum to a nonnegative value/);
+  assert.match(caption, /scores do not rank treatment benefit/);
+});
+
+test('PCA documentation describes the sign convention without a direction claim', () => {
+  const doc = readFileSync(new URL('../validate/README-netposet.md', import.meta.url), 'utf8');
+  assert.doesNotMatch(doc, /larger ranking values go with larger scores/);
+  assert.match(doc, /loadings sum to a nonnegative value/);
+  assert.match(doc, /scores do not rank treatment benefit/);
+});
+
+test('blank final delimited cells are missing values, including on the final line', () => {
+  for (const sep of ['\t', ',', ';']) {
+    for (const text of ['t\tA\tB\nx\t0.1\t\ny\t0.2\t0.3', 't\tA\tB\ny\t0.2\t0.3\nx\t0.1\t']) {
+      const blank = text.replaceAll('\t', sep);
+      const explicit = blank.replace(`x${sep}0.1${sep}`, `x${sep}0.1${sep}NA`);
+      assert.deepEqual(run(blank), run(explicit));
+    }
+  }
+  assert.deepEqual(N.parse('  t A B  \n  x 0.1 NA  \n  y 0.2 0.3  \n  '),
+    N.parse('t A B\nx 0.1 NA\ny 0.2 0.3'));
+  assert.throws(() => N.parse('t\tA\tB\nx\t0.1\ny\t0.2\t0.3'), /line 2 has 2 entries/);
+});
+
 test('browser plots nearly tied PCA without a spurious component', async t => {
   const page = await open(t);
   await calculate(page, nearlyTied);
