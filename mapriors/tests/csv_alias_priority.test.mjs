@@ -96,3 +96,43 @@ test('binary imports still exclude the events column when Continuous was selecte
     assert.deepEqual(rows, [{ trial: 'A', events: 3, n: 25 }]);
   }
 });
+
+// Acronym boundaries must preserve the outcome denominator, regardless of case
+// or fallback-column order. These are synthetic rows, not research findings.
+for (const header of ['NAnalyzed', 'NAnalysed', 'nAnalyzed']) {
+  test(`${header} keeps N=25 and variance=1 before fallback aliases`, () => {
+    for (const fallback of ['participants', 'subjects', 'randomised', 'randomized']) {
+      for (const reverse of [false, true]) {
+        const headers = reverse ? `${fallback},${header}` : `${header},${fallback}`;
+        const cells = reverse ? '100,25' : '25,100';
+        const rows = load('continuous', `study,${headers},mean,sd\nA,${cells},10,5`);
+        assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }], headers);
+        assert.equal(rows[0].sd ** 2 / rows[0].n, 1);
+      }
+    }
+  });
+}
+
+test('two capitalized sample-size candidates refuse instead of using randomized', () => {
+  const rows = load('continuous', 'study,NAnalyzed,NScreened,mean,sd,randomized\nA,25,40,10,5,100');
+  assert.deepEqual(rows, []);
+  assert.match(api.getById('csvImportNotice').textContent, /refused.*NAnalyzed.*NScreened/);
+});
+
+test('exact n still wins over capitalized sample-size candidates', () => {
+  const rows = load('continuous', 'study,NAnalyzed,NScreened,mean,sd,n,randomized\nA,40,60,10,5,25,100');
+  assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
+
+test('SDChange imports as SD like sdChange and sd_change', () => {
+  for (const header of ['SDChange', 'sdChange', 'sd_change']) {
+    assert.deepEqual(load('continuous', `trial,mean,${header},n\nA,10,5,100`),
+      [{ trial: 'A', mean: 10, sd: 5, n: 100 }], header);
+  }
+});
+
+test('capitalized SD word matches retain exact SD and SE precedence', () => {
+  assert.equal(load('continuous', 'trial,mean,SDChange,sd,n\nA,10,9,5,100')[0]?.sd, 5);
+  assert.equal(load('continuous', 'trial,mean,SDChange,se,n\nA,10,9,0.5,100')[0]?.sd, 5);
+  assert.match(api.getById('csvImportNotice').textContent, /SDChange.*not used/);
+});

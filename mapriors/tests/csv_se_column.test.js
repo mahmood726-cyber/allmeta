@@ -3,7 +3,7 @@
 // used to read it as the SD (alias list sd: [... 'se','sei','stderr'...]), so the study was weighted by sd/sqrt(n) with
 // the SE standing in for sd: every such study was too precise by a factor sqrt(n), with no warning.
 // Rule (parser rule, Mahmood 9 Dec): the header names the quantity, so it is certain evidence; the SD is
-// recovered as se*sqrt(n) and the import says so. A real sd column always wins over an se column.
+// recovered as se*sqrt(n) and the import says so. An exact SD name wins over SE; an exact SE name wins over an SD word match.
 // Expected values are the identity sd = se*sqrt(n) (the one RBesT/metafor use: se = sd/sqrt(n)), computed here
 // independently of the page.
 'use strict';
@@ -35,7 +35,7 @@ r = api.csv('binary', 'trial,events,n,response\nA,3,10,1\n');
 ok(r.studies.length === 1 && r.studies[0].events === 3, 'binary file with a "response" column unaffected');
 r = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\nB,11,abc,50\n');
 ok(r.studies.length === 1 && /abc|not loaded/.test(r.status), 'bad se cell still named, row not loaded');
-// both an SD and an SE column: the SD column is used (main's reading), whatever the SD header is called
+// both an exact SD and an SE column: the exact SD name wins, including normalized spellings
 for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['std_dev', 'se'], ['Standard Deviation', 'Standard Error'], ['sd', 'se']]) {
   const q = api.csv('continuous', `trial,mean,${sdh},${seh},n\nA,10,4.92,0.7,100\n`);
   ok(q.studies.length === 1 && q.studies[0].sd === 4.92, `SD "${sdh}" beside SE "${seh}": sd column used (got ${q.studies.map(s => s.sd)})`);
@@ -54,7 +54,7 @@ for (const [col, val] of [['first_dose', 20], ['patients_dosed', 97], ['last_dat
 }
 ok(api.csv('continuous', 'trial,Mean,stdDev,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'camelCase stdDev is an sd');
 ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'Std Deviation is an sd');
-// order: exact SD, one SD word, exact SE, one SE word; ambiguity refuses
+// order: exact SD, exact SE, one SD word, one SE word; ambiguity at a word-match step refuses
 { let q = api.csv('continuous', 'trial,age_mean,age_sd,mean,sd,n\nA,60,9,10,5,100\n');
   ok(q.studies[0]?.sd === 5 && q.studies[0].mean === 10, 'exact "sd" beats age_sd (got ' + q.studies.map(s => s.sd) + ')');
   q = api.csv('continuous', 'trial,mean,baseline_sd,sd,n\nA,10,9,5,100\n');
