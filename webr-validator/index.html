@@ -346,10 +346,10 @@
     function parseROutput(text) {
       const out = {};
       // Console transcripts include source() echoes and quoted sprintf templates, not just results.
-      text = text.replace(/^[^\S\r\n]*[>+].*$/gm, "").split(/\r?\n/).map(line => {
+      text = text.split(/\r?\n/).map(line => {
         // print() uses [n] for vectors, [n,] or an unquoted row name for matrices,
         // and no index for named-vector values. Preserve rows ending in quoted elements,
-        // including row names with spaces; complete command calls have trailing syntax.
+        // including row names with spaces or leading >/+; complete command calls have trailing syntax.
         if (/^\s*\[\d+,?\]\s+/.test(line) || /^\s*(?:[^"\r\n]+\s+)?"(?:\\.|[^"\\])*"(?:\s+"(?:\\.|[^"\\])*")*\s*$/.test(line))
           // Keep element boundaries: an empty "tau2=" cannot borrow the 0 from "0 warnings".
           return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => {
@@ -358,6 +358,8 @@
               "\\": "\\", '"': '"', "'": "'" };
             return "\n" + quoted.slice(1, -1).replace(/\\([abfnrtv\\"'])/g, (_, c) => escapes[c]) + "\n";
           });
+        // Only discard prompts after recognizing printed rows: row names can start with > or +.
+        if (/^\s*[>+]/.test(line)) return "";
         // Keep a nonnumeric token so a quoted/malformed assignment value still fails closed.
         return line.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
       }).join("\n");
