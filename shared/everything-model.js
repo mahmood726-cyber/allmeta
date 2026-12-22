@@ -71,7 +71,9 @@
     var ll = 0, A = null, B = null, i, a, b;
     if (wantCov) { A = []; B = new Array(nPar).fill(0); for (a = 0; a < nPar; a++) { A.push(new Array(nPar).fill(0)); } }
     var xbar = wantCov ? new Array(nPar) : null, xc = wantCov ? new Array(nPar) : null;
+    var tauIn = tau2;   // a number (one variance for every group) or an array (one variance per group)
     for (var s = 0; s < bySt.length; s++) {
+      var tau2 = Array.isArray(tauIn) ? tauIn[s] : tauIn;
       var idx = bySt[s], sInv = 0, logDet = 0, se = 0, n = idx.length, eArr = new Array(n);
       for (i = 0; i < n; i++) {
         var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];
@@ -374,8 +376,114 @@
     };
   }
 
+
+  // ---- Outcome-specific between-study variances ---------------------------
+  //
+  // fit() assumes one between-study variance for every outcome. fitOutcomeVar() gives each outcome o its own tau2_o:
+  //   delta_{i,o} ~ N(0, tau2_o), independent across outcomes within a study, shared by the study's rows of that
+  //   outcome (its time periods); everything else as in fit(). This is
+  //   metafor::rma.mv(yi, vi, mods = X, intercept = FALSE, random = ~ outcome | study, struct = "DIAG", method = "ML")
+  //   (the study's rows of one outcome share one effect). Integrating the effects out, each (study, outcome) block has
+  //   V = diag(v) + tau2_o J, so the likelihood is a sum over blocks and the GLS beta is accumulated over blocks.
+  //   Maximised by alternating (ECM): the GLS beta at the current variances, then for each outcome the tau2_o that
+  //   maximises its part of the likelihood at that beta (root of the exact score, grid + bisection), until the
+  //   log-likelihood and the variances stop changing (1e-14). The independence across outcomes is the assumption
+  //   that is given up in exchange for separate variances: a study that is high on one outcome is not taken to be
+  //   high on the others (the shared-effect model of fit() does take that).
+  function fitOutcomeVar(rowsIn, opts) {
+    opts = opts || {};
+    var biasMap = opts.biasMap || DEFAULT_BIAS_MAP;
+    var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;
+    var rows = rowsIn.filter(function (r) {
+      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;
+    });
+    if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
+    var studies = [], times = [], outcomes = [], sIdx = Object.create(null), tIdx = Object.create(null), oIdx = Object.create(null);
+    rows.forEach(function (r) {
+      if (sIdx[r.study] == null) { sIdx[r.study] = studies.length; studies.push(r.study); }
+      if (tIdx[r.time] == null) { tIdx[r.time] = times.length; times.push(r.time); }
+      if (oIdx[r.outcome] == null) { oIdx[r.outcome] = outcomes.length; outcomes.push(r.outcome); }
+    });
+    var refTime = opts.refTime != null ? opts.refTime : times[0];
+    var rowBias = rows.map(function (r) { return _biasShift(r.rob, biasMap, biasScale); });
+    var nPar = outcomes.length, gCol = [];
+    for (var tq = 0; tq < times.length; tq++) gCol.push(times[tq] === refTime ? -1 : nPar++);
+    var col = rows.map(function (r) { var c = [oIdx[r.outcome]], g = gCol[tIdx[r.time]]; if (g >= 0) c.push(g); return c; });
+    // blocks = (study, outcome)
+    var blkOf = Object.create(null), blocks = [], blockOutcome = [];
+    rows.forEach(function (r, i) {
+      var key = sIdx[r.study] + "|" + oIdx[r.outcome];
+      if (blkOf[key] == null) { blkOf[key] = blocks.length; blocks.push([]); blockOutcome.push(oIdx[r.outcome]); }
+      blocks[blkOf[key]].push(i);
+    });
+    var O = outcomes.length;
+    function tauVec(t) { return blockOutcome.map(function (o) { return t[o]; }); }
+    function prof(t) {
+      var tv = tauVec(t), m = _marginal(rows, rowBias, blocks, col, nPar, new Array(nPar).fill(0), tv, true);
+      if (!m.gls) return null;
+      return { ll: _marginal(rows, rowBias, blocks, col, nPar, m.gls, tv, false).ll, beta: m.gls, cov: m.cov, tau2: t.slice() };
+    }
+    // per-block S = sum 1/v and r = sum e/v at beta, for the one-dimensional score of outcome o
+    function blockStats(beta) {
+      return blocks.map(function (idx) {
+        var S = 0, r = 0;
+        idx.forEach(function (ri) {
+          var e = rows[ri].yi - rowBias[ri]; for (var b = 0; b < col[ri].length; b++) e -= beta[col[ri][b]];
+          S += 1 / rows[ri].vi; r += e / rows[ri].vi;
+        });
+        return { S: S, r: r };
+      });
+    }
+    function bestTau(o, st, U) {
+      var mine = []; for (var b = 0; b < blocks.length; b++) if (blockOutcome[b] === o) mine.push(st[b]);
+      if (!mine.length) return 0;
+      function ll(t) { var a = 0; mine.forEach(function (q) { a += Math.log1p(t * q.S) + q.r * q.r / (q.S * (1 + t * q.S)); }); return -0.5 * a; }
+      function sc(t) { var a = 0; mine.forEach(function (q) { var d = 1 + t * q.S; a += q.S / d - (q.r / d) * (q.r / d); }); return -0.5 * a; }
+      var grid = [0], gi, bestI = 0, bestL = ll(0);
+      for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));
+      for (gi = 1; gi < grid.length; gi++) { var l = ll(grid[gi]); if (l > bestL) { bestL = l; bestI = gi; } }
+      var lo = grid[Math.max(0, bestI - 1)], hi = grid[Math.min(grid.length - 1, bestI + 1)];
+      if (bestI === 0 && !(sc(0) > 0)) return 0;
+      if (sc(lo) > 0 && sc(hi) < 0) {
+        for (var it = 0; it < 200; it++) { var mid = lo + (hi - lo) / 2; if (!(mid > lo && mid < hi)) break; if (sc(mid) > 0) lo = mid; else hi = mid; }
+        return ll(lo) >= bestL - 1e-14 * (1 + Math.abs(bestL)) ? lo : grid[bestI];
+      }
+      return grid[bestI];
+    }
+    var yLo = Infinity, yHi = -Infinity;
+    rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
+    var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));
+    var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);
+    if (!cur) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var iter = 0, conv = false;
+    for (iter = 0; iter < 20000; iter++) {
+      var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
+      if (!nxt) break;
+      var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
+      var dll = Math.abs(nxt.ll - cur.ll);
+      t = tn; var prevll = cur.ll; cur = nxt;
+      if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+    }
+    var Z975 = 1.959963984540054, covB = cur.cov;
+    function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }
+    var mu = Object.create(null), gamma = Object.create(null), tauO = Object.create(null);
+    outcomes.forEach(function (name, o) {
+      var se = seOf(o); mu[name] = { estimate: cur.beta[o], se: se, ci_lo: cur.beta[o] - Z975 * se, ci_hi: cur.beta[o] + Z975 * se };
+      tauO[name] = { tau2: t[o], n_studies: blocks.filter(function (_, b) { return blockOutcome[b] === o; }).length };
+    });
+    times.forEach(function (name, ti) { gamma[name] = { estimate: gCol[ti] >= 0 ? cur.beta[gCol[ti]] : 0, se: gCol[ti] >= 0 ? seOf(gCol[ti]) : 0, is_reference: name === refTime }; });
+    var weak = outcomes.filter(function (name) { return tauO[name].n_studies < 5; });
+    return {
+      ok: true, mu: mu, gamma: gamma, tau2_by_outcome: tauO, log_likelihood: cur.ll, n_iter: iter, converged: conv,
+      studies: studies, times: times, outcomes: outcomes, ref_time: refTime, bias_scale: biasScale,
+      n_params: O + (nPar - O) + O,
+      warning: weak.length ? "Outcome-specific variances rest on few studies for: " + weak.join(", ") + " (fewer than 5 each); a variance near 0 there is weak evidence of homogeneity." : null,
+    };
+  }
+
   var api = {
     fit: fit,
+    fitOutcomeVar: fitOutcomeVar,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     _biasShift: _biasShift,
   };

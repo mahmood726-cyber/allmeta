@@ -77,6 +77,10 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map)</span>
         <input id="f-bias-scale" type="number" step="0.05" min="0" max="1" value="0" aria-label="F bias scale">
       </label>
+      <label style="display:flex;gap:0.5rem;align-items:flex-start">
+        <input id="f-outcome-var" type="checkbox" style="width:auto;margin-top:0.25rem" aria-label="Separate between-study variance for each outcome">
+        <span>Separate between-study variance τ²<sub>o</sub> for each outcome (the default shares one τ² across outcomes). The study effect is then independent between outcomes and shared across a study's time periods, as in <code>rma.mv(…, random = ~ outcome | study, struct = "DIAG")</code>.</span>
+      </label>
       <p id="input-issues" role="status" aria-live="polite" style="color:var(--bad);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit everything model</button>
     </section>
@@ -147,16 +151,21 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       var bs = parseFloat(document.getElementById("f-bias-scale").value);
       // Default bias map applies only when biasScale > 0. Override here:
       var biasMap = { low: 0, "some-concerns": 0.1, "some": 0.1, high: 0.2, critical: 0.3 };
-      var r = AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
+      var sep = !!document.getElementById("f-outcome-var").checked;
+      var r = sep ? AlmEverythingModel.fitOutcomeVar(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 })
+                  : AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
-      document.getElementById("meta").innerHTML =
-        '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>' +
+      var tauCards = sep
+        ? r.outcomes.map(function (o) { var t = r.tau2_by_outcome[o]; return '<div class="card"><span class="k">τ² (' + esc(o) + ')</span><span class="v">' + fmt(t.tau2, 4) + '</span></div>'; }).join("")
+        : '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>';
+      document.getElementById("meta").innerHTML = tauCards +
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +
         '<div class="card"><span class="k">Outcomes</span><span class="v">' + r.outcomes.length + '</span></div>' +
-        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + ' EM (' + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>' +
+        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>' +
         '<div class="card"><span class="k">log-lik (ML)</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
 
+      if (sep && r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
       var muHtml = "";
       for (var o in r.mu) {
         var m = r.mu[o];
@@ -172,7 +181,8 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       document.querySelector("#gamma tbody").innerHTML = gHtml;
 
       var dHtml = "";
-      for (var s in r.delta) {
+      if (sep) dHtml = '<tr><td colspan="2" style="color:var(--muted)">Study effects are not listed when each outcome has its own τ² (one per study and outcome).</td></tr>';
+      for (var s in (sep ? {} : r.delta)) {
         dHtml += "<tr><td>" + esc(s) + "</td><td>" + fmt(r.delta[s].estimate, 4) + "</td></tr>";
       }
       document.querySelector("#delta tbody").innerHTML = dHtml;
@@ -189,6 +199,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
     }
     document.getElementById("src").addEventListener("input", stale);
     document.getElementById("f-bias-scale").addEventListener("input", stale);
+    document.getElementById("f-outcome-var").addEventListener("change", stale);
     run();
   })();
   </script>

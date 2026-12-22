@@ -1201,6 +1201,8 @@ class AdvancedPublicationBias {
             signRsb, level,
             noSelectionOnly,
             optimiserFailures: fit.optim_try_failures,
+            // points where the second stage-5 start (stage-4 maximum, no selection-bias term) beat metasens' single start
+            residualBiasSecondStartBetter: fit.rsb_second_start_better || 0,
             interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
             nStudies: fit.k,
             fit
