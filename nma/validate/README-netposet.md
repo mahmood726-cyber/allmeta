@@ -27,8 +27,12 @@ Tests: `hub/shared/tests/unit/b4-netposet-r.test.mjs` (8) and `hub/shared/tests/
 tests).
 
 `nma/tests/netposet-review.test.mjs` also checks nearly tied rankings against a `prcomp` result verified with
-R 4.6.0, including the plotted coordinates. PCA centers differences from an observed value before scaling, so
-rounding the full column mean does not create a spurious component. The parity figures above describe the stored
+R 4.6.0, including the plotted coordinates. PCA centers differences from an observed value before scaling to avoid
+loss of precision from subtracting a rounded full column mean. The plot also prevents residual roundoff in a
+numerically zero component from expanding across the plot: score ranges at or below machine epsilon times the
+larger matrix dimension times the leading singular value use axis limits of [-1, 1]. Raw PCA scores are unchanged.
+Browser regressions check rendered positions for identical columns and retain a small genuine second component.
+The parity figures above describe the stored
 reference matrices, not an accuracy guarantee for every input at floating-point precision limits.
 The parser rejects a data-shaped first row containing numbers or supported missing-value tokens (`NA`, `na`,
 `NaN`, `.`, or empty fields), rather than treating it as an outcome header and discarding a treatment.

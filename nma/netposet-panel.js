@@ -253,7 +253,10 @@
       var svg = $("np-scatter"), W = 520, H = 420, Mg = { l: 54, r: 16, t: 14, b: 46 }, pcs = selX.value === "pc", xs, ys, xl, yl, xlab, ylab, i, j;
       svg.replaceChildren(sv("title", {}, "Scatter plot of the treatments"));
       if (pcs) { xs = r.pc.x.map(function (v) { return v[1]; }); ys = r.pc.x.map(function (v) { return v[0]; }); xlab = "Principal Component 2"; ylab = "Principal Component 1";
-        var pad = function (v) { var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), d = (hi - lo) * 0.06 || 1; return [lo - d, hi + d]; }; xl = pad(xs); yl = pad(ys); }
+        // Do not autoscale roundoff in a numerically zero component to the full plot width.
+        // Use matrix size and the leading singular value for the display tolerance; keep raw scores intact.
+        var tol = Number.EPSILON * Math.max(r.n, r.o) * r.pc.sdev[0] * Math.sqrt(r.n - 1);
+        var pad = function (v) { var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v); if (hi - lo <= tol) return [-1, 1]; var d = (hi - lo) * 0.06; return [lo - d, hi + d]; }; xl = pad(xs); yl = pad(ys); }
       else { var kx = Number(selX.value), ky = Number(selY.value); xs = r.P.map(function (v) { return v[kx]; }); ys = r.P.map(function (v) { return v[ky]; }); xl = [0, 1]; yl = [0, 1]; xlab = r.outcomes[kx]; ylab = r.outcomes[ky]; }
       var sx = function (x) { return Mg.l + (x - xl[0]) / (xl[1] - xl[0]) * (W - Mg.l - Mg.r); }, sy = function (y) { return H - Mg.b - (y - yl[0]) / (yl[1] - yl[0]) * (H - Mg.t - Mg.b); };
       svg.append(sv("rect", { x: Mg.l, y: Mg.t, width: W - Mg.l - Mg.r, height: H - Mg.t - Mg.b, fill: "none", stroke: "currentColor" }));
