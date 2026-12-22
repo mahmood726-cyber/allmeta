@@ -88,3 +88,40 @@ test('an extra check from the shared checker names the right pasted row (arms sw
   await expect(page.locator('#out')).toContainText('Row 7');
   expect(errors).toEqual([]);
 });
+
+test('a shared link reopens the same analysis, including the chosen measure, and recomputes it', async ({ page, context }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  await page.locator('#mbin').selectOption('RR');
+  await expect(page.locator('#out')).toContainText('Pooled RR');
+  await page.locator('#share').click();
+  const url = await page.locator('#share-url').inputValue();
+  expect(url).toContain('#a=');
+  await expect(page.locator('#share-out')).toContainText('anyone who has the link can read it');
+  const p2 = await context.newPage();
+  const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
+  await p2.goto(url);
+  await expect(p2.locator('#out')).toContainText('Pooled RR');
+  await expect(p2.locator('#mbin')).toHaveValue('RR');
+  await expect(p2.locator('#data')).toHaveValue(/Aronson 1948/);
+  await expect(p2.locator('#share-out')).toContainText('recomputed here');
+  expect(e2).toEqual([]); expect(errors).toEqual([]);
+});
+
+test('a damaged or foreign link says so and loads nothing; an empty page cannot make a link', async ({ page }) => {
+  await open(page);
+  await page.goto('/analyse-my-data/index.html#a=AAAA');
+  await expect(page.locator('#out')).toContainText('Link could not be opened');
+  await expect(page.locator('#data')).toHaveValue('');
+  await page.locator('#share').click();
+  await expect(page.locator('#share-out')).toContainText('Nothing to share yet');
+});
+
+test('a table too large for a link is refused with a reason', async ({ page }) => {
+  await open(page);
+  let big = 'study,events_treatment,n_treatment,events_control,n_control\n';
+  for (let i = 0; i < 800; i++) big += `Study number ${i} ${Math.random().toString(36).slice(2)},${i % 50},${1000 + i},${(i * 7) % 90},${1000 + i}\n`;
+  await page.locator('#data').fill(big);
+  await page.locator('#share').click();
+  await expect(page.locator('#share-out')).toContainText('too large for a link');
+});

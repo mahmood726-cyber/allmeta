@@ -148,6 +148,34 @@
       });
     });
   }
+  // ---- shareable link: the pasted rows and the chosen measure travel in the #a= part of the address (never sent to a server) ----
+  var SHARE_MAX_CHARS = 200000;
+  function shareMsg(kind, text) { var o = $("share-out"); o.textContent = ""; if (text) o.appendChild(msg(kind, text)); return o; }
+  $("share").addEventListener("click", function () {
+    var text = $("data").value;
+    if (!text.trim()) { shareMsg("warn", "Nothing to share yet: paste data or pick an example first."); return; }
+    if (!window.AlmUrlPack) { shareMsg("err", "The link helper did not load."); return; }
+    window.AlmUrlPack.pack({ v: 1, text: text, measure: $("opts").hidden ? null : $("mbin").value }).then(function (s) {
+      var url = location.href.split("#")[0] + "#a=" + s, o = shareMsg("ok", "Link ready (" + url.length + " characters). It contains your data inside the address itself, so anyone who has the link can read it. Do not share it if the data are confidential.");
+      var inp = document.createElement("input"); inp.type = "text"; inp.readOnly = true; inp.value = url; inp.id = "share-url"; inp.setAttribute("aria-label", "Link to this analysis"); inp.style.cssText = "width:100%;margin:.3rem 0";
+      inp.addEventListener("focus", function () { inp.select(); }); o.appendChild(inp);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {});
+    }, function (e) {
+      shareMsg("warn", e && e.code === "TOO_LARGE" ? "This table is too large for a link (" + e.packedLength + " characters; the limit is " + e.maxLen + "). Download the R script from panel 7 and share that instead." : "Could not make a link: " + (e && e.message));
+    });
+  });
+  function openShared() {
+    var m = /^#a=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
+    if (!m) return;
+    if (!window.AlmUrlPack) return;
+    window.AlmUrlPack.unpack(m[1]).then(function (o) {
+      if (!o || o.v !== 1 || typeof o.text !== "string" || o.text.length > SHARE_MAX_CHARS) throw new Error("not a link made by this page");
+      $("data").value = o.text; run();
+      if (typeof o.measure === "string" && !$("opts").hidden && $("mbin").value !== o.measure && Array.prototype.some.call($("mbin").options, function (x) { return x.value === o.measure; })) { $("mbin").value = o.measure; run(); }
+      shareMsg("info", "Opened from a shared link. The numbers were recomputed here; nothing was taken on trust from the link except the pasted rows and the measure.");
+    }).catch(function () { var out = $("out"); out.textContent = ""; var p = panel("Link could not be opened"); p.appendChild(msg("err", "This link is damaged or was not made by this page, so nothing was loaded. Paste your data above instead.")); out.appendChild(p); });
+  }
+  openShared(); window.addEventListener("hashchange", openShared);
   $("go").addEventListener("click", run);
   $("mbin").addEventListener("change", run);
   $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
