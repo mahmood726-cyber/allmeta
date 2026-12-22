@@ -2,7 +2,7 @@
  * How far could one study's result move, through bias or chance, before the recommended treatment changes?
  * Global AlmNmaThresh (browser) / module.exports (Node).
  *
- *   nmaThresh(args)   port of nmathresh::nma_thresh() (R package nmathresh 0.1.6, GPL-3): fixed and random
+ *   nmaThresh(args)   adapted from nmathresh::nma_thresh() (R package nmathresh 0.1.6, GPL-3): fixed and random
  *                     effects form, opt.max, trt.rank, trt.sub, mcid with both rules.
  *   fit(rows, opts)   network meta-analysis of study contrasts by generalised least squares (multi-arm
  *                     studies with their covariance), giving the pieces nma_thresh needs.
@@ -70,7 +70,8 @@
     if (trtSub.length > K) fail("Length of trt.sub should be <= K.");
     var subInternal = [];   // 1-based
     for (i = 0; i < K; i++) if (trtSub.indexOf(trtCode[i]) >= 0) subInternal.push(i + 1);
-    if (trtRank > trtSub.length) fail("trt.rank is larger than the length of trt.sub");
+    if (!subInternal.length || subInternal.length !== trtSub.length) fail("trt.sub must contain distinct treatments present in trt.code.");
+    if (trtRank > subInternal.length) fail("trt.rank is larger than the length of trt.sub");
     var mcid = args.mcid === undefined ? 0 : args.mcid;
     if (typeof mcid !== "number" || !(mcid >= 0)) fail("mcid should be a single non-negative numeric value");
     var mcidType = args.mcidType || "decision";
@@ -146,13 +147,11 @@
     var thresholds = [], undefinedCells = 0;
     for (j = 0; j < N; j++) {
       var x = rowsK.map(function (r) { return U[r][j]; });
-      var cs = rowsK.map(function (r) { return dab[r]; });
       undefinedCells += x.filter(function (v) { return isNaN(v); }).length;
       var hcol = H.map(function (row) { return row[j]; });
       var interval = decision
         ? intMcid(dSub, DH.map(function (row) { return row[j]; }), dab, subInternal, kstar, trtCode, mcid, optMax)
-        : mcid === 0 ? intRanked(x, dSub, [0].concat(hcol), subInternal, kstar[0], trtCode, trtRank, optMax)
-        : intStandard(x, kstar[0], trtCode, cs);
+        : intRanked(x, dSub, [0].concat(hcol), subInternal, kstar[0], trtCode, trtRank, optMax, mcid);
       thresholds.push(interval);
     }
     return {
@@ -166,10 +165,11 @@
   // one-sided order at each crossing of the incumbent, and skip unchanged ranks.
   // Slopes break boundary ties without choosing a finite perturbation that might
   // jump over another crossing. Tolerance only absorbs arithmetic roundoff.
-  function intRanked(x, d, h, sub, kstar, codes, rank, optMax) {
+  // Positive change margins use the margin crossings in x, without a zero candidate.
+  function intRanked(x, d, h, sub, kstar, codes, rank, optMax, mcid) {
     var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
     [-1, 1].forEach(function (direction) {
-      var candidates = [0].concat(x.filter(function (v) { return isFinite(v) && direction * v > 0; }))
+      var candidates = (mcid === 0 ? [0] : []).concat(x.filter(function (v) { return isFinite(v) && direction * v > 0; }))
         .sort(function (a, b) { return direction * (a - b); });
       for (var i = 0; i < candidates.length; i++) {
         var shift = candidates[i];
@@ -188,17 +188,6 @@
       }
     });
     return out;
-  }
-
-  // Positive change-margin rule: nearest nonzero margin crossing.
-  // A 0/0 cell (two treatments exactly tied and a data point with no influence on their contrast) is "no threshold";
-  // R stops there with "missing value where TRUE/FALSE needed".
-  function intStandard(x, kstar, trtCode, cs) {
-    var hi = Infinity, lo = -Infinity, iHi = [], iLo = [], i;
-    for (i = 0; i < x.length; i++) { if (isFinite(x[i]) && x[i] > 0 && x[i] < hi) hi = x[i]; if (isFinite(x[i]) && x[i] < 0 && x[i] > lo) lo = x[i]; }
-    for (i = 0; i < x.length; i++) { if (x[i] === hi) iHi.push(i); if (x[i] === lo) iLo.push(i); }
-    var other = function (idx) { return idx.map(function (q) { return trtCode[(cs[q].a === kstar ? cs[q].b : cs[q].a) - 1]; }); };
-    return { lo: lo, loNewKstar: isFinite(lo) ? other(iLo) : null, hi: hi, hiNewKstar: isFinite(hi) ? other(iHi) : null };
   }
 
   // Each treatment's decision eligibility is an intersection of linear inequalities:
@@ -227,6 +216,8 @@
       if (kstar.indexOf(r.t) >= 0) {
         out.lo = Math.max(out.lo, r.lo); out.hi = Math.min(out.hi, r.hi);
       } else {
+        // A treatment eligible only at one point does not join beyond it.
+        if (r.lo === r.hi) return;
         if (r.hi <= 0) out.lo = Math.max(out.lo, r.hi);
         if (r.lo >= 0) out.hi = Math.min(out.hi, r.lo);
       }
@@ -402,6 +393,13 @@
   function rVec(a) { return "c(" + a.map(function (x) { return x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x); }).join(", ") + ")"; }
   function rCode(res) {
     var f = res.fit, L = [], flat = function (M) { var o = []; M.forEach(function (r) { r.forEach(function (x) { o.push(x); }); }); return o; };
+    L.push("# R package comparison: reproduces the fitted effects, but thresholds may differ.");
+    L.push("# The page repairs rank crossings, ties and zero influences; see validate/README-threshold.md.");
+    if (res.mcid > 0 && res.mcidType === "decision") {
+      var limitation = "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds.";
+      L.push("# LIMITATION: " + limitation);
+      L.push("warning(" + JSON.stringify(limitation) + ")");
+    }
     L.push("library(nmathresh)");
     L.push("# data points: one comparison with the baseline arm per study arm, in the order of the table");
     L.push("y <- " + rVec(f.points.map(function (p) { return p.y; })));

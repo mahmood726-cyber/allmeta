@@ -47,7 +47,7 @@ documented in `nma/validate/README-threshold.md`: a movable exact tie has a dire
 empty decision set can have finite entry thresholds. Decision thresholds include both MCID crossings, enforce
 reference eligibility, and retain zero boundaries; exact ties also retain positive change margins. All MCID
 decision runs are checked against the corrected core, whose independent decision-rule sweep replaces R parity
-for these cases. Other settings retain their R parity checks. No fresh nmathresh execution is claimed for these repairs.
+for these cases. The shared core also checks actual ranks at positive change-margin crossings; its independent margin/rank sweep is documented in `nma/validate/README-threshold.md`. Zero-MCID settings retain their R parity checks with the documented boundary exceptions. Generated R is a package comparison, with an explicit MCID decision limitation and runtime warning; it does not reproduce corrected thresholds. No fresh nmathresh execution is claimed for these repairs.
 
 ## Limits
 

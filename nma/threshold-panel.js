@@ -52,7 +52,7 @@
         '<div id="thr-table" tabindex="0" role="region" aria-label="Thresholds for every study result" style="overflow-x:auto;max-height:28rem;overflow-y:auto"></div>' +
         '<ul id="thr-notes" class="hint"></ul>' +
         '<details><summary>Treatment effects of the network</summary><div id="thr-est" tabindex="0" role="region" aria-label="Treatment effects" style="overflow-x:auto"></div></details>' +
-        '<details><summary>R code (nmathresh) for this analysis</summary><pre id="thr-rcode" tabindex="0" style="overflow-x:auto;white-space:pre"></pre></details>' +
+        '<details><summary>R package comparison (thresholds may differ)</summary><p>Fitted effects are reproduced. MCID decision thresholds and repaired rank boundaries can differ from nmathresh; see the limitations in the code below.</p><pre id="thr-rcode" tabindex="0" style="overflow-x:auto;white-space:pre"></pre></details>' +
       "</div>" +
       '<p class="hint">Checked against nmathresh and netmeta in R: see <code>validate/README-threshold.md</code>.</p>';
     // After <main>, not inside it: the page's own results panel is sticky in <main> and slides over a full-width row

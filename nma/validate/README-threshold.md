@@ -6,7 +6,7 @@ Panel `#alm-nmathresh` on the nma page. Engine `../threshold.js` (`AlmNmaThresh`
 
 For each study result (one comparison with the baseline arm per further arm of a study): how far the result can fall or
 rise, all other results fixed, before the recommended treatment changes, and which treatment then takes its place.
-Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThresh()` is a port of
+Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThresh()` is adapted from
 `nmathresh::nma_thresh()` (nmathresh 0.1.6, GPL-3): fixed and random-effects form, `opt.max`, `trt.rank`, `trt.sub`,
 `mcid` with `mcid.type = "decision"` and `"change"`.
 
@@ -14,7 +14,9 @@ The threshold panel reads effects as treatment 1 minus treatment 2, with or with
 `studlab,treat1,treat2,TE,seTE` header. This is the convention printed beside its input box.
 For a positive MCID with the decision rule, the panel requires an explicit control / reference selection.
 Changing that selection clears the results; removing the selected treatment clears the selection.
-The R export retains the requested treatment subset and reference ordering.
+The R export retains the requested treatment subset and reference ordering. It reproduces fitted effects,
+but calls the unmodified R package for thresholds: MCID decision analyses and repaired rank boundaries
+can differ from the page. Positive MCID decision exports include an explicit comment and runtime warning.
 
 The network estimates come from generalised least squares on the study contrasts, with the covariance between the
 comparisons of a multi-arm study (variance of the shared arm, recovered from the standard errors of its comparisons).
@@ -27,8 +29,9 @@ With τ² above 0, τ² is added to every variance and τ²/2 to the covariances
 
 The following table records the original comparison, before the PR #1144 blocker repairs. MCID decision
 thresholds are now checked by an independent sweep of the complete decision rule between all possible
-reference and pairwise crossings, rather than against the saved R output (see below). Other settings
-retain their R parity checks.
+reference and pairwise crossings, rather than against the saved R output (see below). Positive change-margin
+thresholds are checked by an independent margin-event and rank sweep. MCID = 0 retains the R parity checks,
+subject to the rounding and tie exceptions below.
 
 | Part | Calls | Largest relative difference in the original comparison |
 |---|---|---|
@@ -53,8 +56,8 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
    networks (Senn2013, Dong2013, Woods2010, Stowe2010). The page sets such influences to 0 and reports "any amount"
    with no new choice.
 2. **Two contrasts reaching their threshold at the same point.** `nma_thresh()` stops with
-   `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied"). With MCID = 0,
-   the page determines the requested rank just beyond each crossing and names that treatment.
+   `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied").
+   The page determines the requested rank just beyond each crossing and names that treatment.
    A simultaneous crossing that leaves the requested rank unchanged is skipped. Persistent ties use treatment-code order.
 3. **Two treatments estimated exactly equal, and a result that cannot separate them.** R stops with
    `missing value where TRUE/FALSE needed` (0/0). The page reports no threshold for that result and says so.
@@ -75,9 +78,21 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
    result is flagged sensitive. Boundary direction is determined without a numerical epsilon.
 8. **Exact ties with a positive change margin.** At B=A and MCID=0.2, largest-effect selection starts
    with A; B must rise by 0.2 before taking over under the change rule. The margin is preserved at ties.
+9. **Positive change margins at other ranks.** Margin crossings that leave the requested rank unchanged
+   are skipped; replacement labels name the actual next ranked treatment. For the constructed triangle
+   B-A=2, C-A=1, C-B=-1 with unit SEs, rank 2 and MCID=0.2, reducing the B-A study leaves C second:
+   its lower threshold is unlimited, rather than -3.6 with A and B named as replacements.
+10. **Point-only MCID eligibility.** A treatment eligible only at a single nonzero shift does not join
+    the recommendation beyond that shift, so that point is not reported as a change threshold.
+
+For a concrete saved-R difference, Senn2013 with reference `acar`, largest effect, rank 1, tau2=0,
+MCID=0.5 and the decision rule gives a DeFronzo1995 lower shift of -2.387872689 on the page versus
+-3.455296728 in `threshold-reference.json`. These values are a local recomputation and a saved package
+result, respectively; they do not establish numerical parity for MCID decisions.
 
 These boundary repairs are checked with analytic inputs and the checked-in reference data; they are not a
-claim of fresh nmathresh validation. The generated R code still calls the package and can differ in these cases.
+claim of fresh nmathresh validation. The generated R code is labelled as a package comparison, with the
+MCID decision limitation stated explicitly; it is not a reproduction of the page's corrected thresholds.
 
 ## Not covered
 
