@@ -79,10 +79,11 @@
       </label>
       <div class="grid-2">
         <label><span>Iterations</span><input id="iter" type="number" step="1000" min="1000" value="10000" aria-label="Iterations"></label>
-        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="100" value="2000" aria-label="Burn-in"></label>
+        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="500" value="2000" aria-label="Burn-in"></label>
       </div>
       <div class="grid-2">
-        <label><span>τ prior scale</span><input id="tau-prior" type="number" step="0.1" min="0.01" value="1" aria-label="τ prior scale"><span class="hint">Half-normal SD.</span></label>
+        <label><span>τ prior scale</span><input id="tau-prior" type="number" step="0.1" min="0.01" value="1" aria-label="τ prior scale"><span class="hint" id="tau-prior-hint">Half-normal SD.</span></label>
+        <label><span>τ prior</span><select id="tau-prior-type" aria-label="τ prior family"><option value="halfnormal" selected>Half-normal(0, scale)</option><option value="halfcauchy">Half-Cauchy(0, scale)</option><option value="uniform">Uniform(0, scale)</option></select></label>
         <label><span>Chains</span><input id="chains" type="number" step="1" min="1" max="4" value="2" aria-label="Chains"></label>
       </div>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run MCMC</button>
@@ -174,7 +175,7 @@
     }
 
     // One-chain Gibbs MCMC (reproducible given `seed`).
-    function gibbs(rows, iter, burn, tauPrior, seed) {
+    function gibbs(rows, iter, burn, tauPrior, seed, priorType) {
       const rng = makeRng(seed);
       const rnorm = rng.norm, runif = rng.unif;
       const k = rows.length;
@@ -209,7 +210,10 @@
           if (t <= 0) return -Infinity;
           let lp = 0;
           for (const th of theta) lp += -0.5 * ((th - mu) / t) ** 2 - Math.log(t);
-          lp += -0.5 * (t / tauPrior) ** 2;  // half-normal prior (up to constant)
+          // prior on tau, up to a constant: half-normal(0, scale), half-Cauchy(0, scale) or uniform(0, scale)
+          if (priorType === "halfcauchy") lp += -Math.log(1 + (t / tauPrior) ** 2);
+          else if (priorType === "uniform") { if (t > tauPrior) return -Infinity; }
+          else lp += -0.5 * (t / tauPrior) ** 2;
           return lp;
         };
         const logRatio = logPost(tauProp) - logPost(tau) + logJac;
@@ -281,24 +285,41 @@
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
-    async function run() {
-      const parsed = parse(document.getElementById("src").value);
-      const rows = parsed.rows;
-      // Number, not parseInt: parseInt("2e4") is 2, and a blank box gave NaN draws. A whole number however written
-      // (1000, 1000.0, 1e3), judged on the digits typed: Number("1000.00000000000001") is 1000, so it is checked first.
-      const whole = (id) => { const v = document.getElementById(id).value, t = String(v == null ? "" : v).trim();
+    // [B6] Settings are read exactly or refused. parseInt read a blank burn-in as NaN (no draw kept,
+    // yet "Done." over a table of dashes that the export carried), threw on blank or 0 chains, read
+    // "2.5" chains as 2 and accepted a negative burn-in. gibbs() adapts the τ step size during its
+    // first 500 iterations, so a burn-in below 500 would keep draws from a changing kernel.
+    // A setting is a whole number when the whole field is one number with an integer value, however written
+    // (1000, 1000.0, 1e3); the run uses that validated number, never a parseInt prefix.
+    function readSettings() {
+      const whole = id => { const v = document.getElementById(id).value; const t = String(v == null ? "" : v).trim();
         if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return NaN;
+        // Judged on the digits: Number("1000.00000000000001") is 1000, so a check after conversion would pass it.
         const p = /^[+-]?(\d*)\.?(\d*)(?:e(.+))?$/i.exec(t), scale = Number(p[3] || 0) - p[2].length;
         if (scale < 0 && /[1-9]/.test((p[1] + p[2]).slice(scale))) return NaN;
         const n = Number(t); return Number.isSafeInteger(n) ? n : NaN; };
-      const iter = whole("iter");
-      const burn = whole("burn");
+      const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
+      let error = "";
+      if (!(iter >= 1000)) error = "Iterations must be a whole number of at least 1000.";
+      else if (!(burn >= 500)) error = "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
+      else if (!(chains >= 1 && chains <= 4)) error = "Chains must be a whole number from 1 to 4.";
+      return { iter, burn, chains, error };
+    }
+    function settingsError() { return readSettings().error; }
+
+    async function run() {
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
+      const settings = readSettings();
+      const iter = settings.iter;
+      const burn = settings.burn;
       // [B6] N6: a blank, zero, negative or non-finite scale gave the half-normal a NaN or
       // degenerate density, so no tau proposal was ever accepted and tau stayed at its start
       // value (CrI [0.100, 0.100]). Such a scale is refused, never sampled.
       const tauRaw = String(document.getElementById("tau-prior").value == null ? "" : document.getElementById("tau-prior").value).trim();
       const tauPrior = Number(tauRaw);
-      const chainsN = whole("chains");
+      const priorType = ({ halfnormal: 1, halfcauchy: 1, uniform: 1 })[document.getElementById("tau-prior-type").value] ? document.getElementById("tau-prior-type").value : "halfnormal";
+      const chainsN = settings.chains;
       const status = document.getElementById("status");
       const showInputWarn = (notes) => {
         const box = document.getElementById("input-warn"), list = notes || [];
@@ -341,6 +362,14 @@
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
+      const badSetting = settings.error;
+      if (badSetting) {
+        status.textContent = "Refused, nothing analysed: " + badSetting;
+        document.getElementById("body").innerHTML = "";
+        ["mu-density", "tau-density", "trace"].forEach(id => { const s = document.getElementById(id); if (s) s.innerHTML = ""; });
+        _lastMCMC = null; _rcheck = null;
+        return;
+      }
       btnRun.disabled = true;
       if (resultsPanel) resultsPanel.setAttribute("aria-busy", "true");
       status.textContent = "Sampling…";
@@ -356,7 +385,7 @@
           status.textContent = `Chain ${c + 1} / ${chainsN}…`;
           await new Promise(r => setTimeout(r, 10));
           chains.push(gibbs(rows, iter, burn, tauPrior,
-            (base + c * 0x9E3779B1) >>> 0));
+            (base + c * 0x9E3779B1) >>> 0, priorType));
         }
 
         const muAll = chains.flatMap(c => c.mu);
@@ -390,7 +419,7 @@
         document.getElementById("body").innerHTML = html;
         showInputWarn(parsed.notes);
         // What the R check (r-check.js) recomputes: this run's inputs, its seed and every displayed summary.
-        _rcheck = { rows: rows.map(r => ({ label: r.label, te: r.te, se: r.se })), iter: iter, burn: burn, tauPrior: tauPrior,
+        _rcheck = { rows: rows.map(r => ({ label: r.label, te: r.te, se: r.se })), iter: iter, burn: burn, tauPrior: tauPrior, priorType: priorType,
           chains: chainsN, seed: base, page: { mu: sMu, tau: sTau, pred: sPred, rhatMu: rMu, rhatTau: rTau, essMu: essMu, essTau: essTau } };
         _lastMCMC = { _schema: "bayesian-mcmc-results-v1", k: rows.length, chains: chainsN,
           iter: iter, burn: burn,
@@ -498,7 +527,7 @@
       const chains = [];
       for (let c = 0; c < nC; c++)
         chains.push(gibbs(rows, o.iter, o.burn, o.tauPrior,
-          (base + c * 0x9E3779B1) >>> 0));
+          (base + c * 0x9E3779B1) >>> 0, o.priorType));
       const muAll = chains.flatMap(c => c.mu);
       const tauAll = chains.flatMap(c => c.tau);
       return {
@@ -510,6 +539,9 @@
       };
     };
 
+    document.getElementById("tau-prior-type").addEventListener("change", function () {
+      document.getElementById("tau-prior-hint").textContent = ({ halfnormal: "Half-normal SD.", halfcauchy: "Half-Cauchy scale.", uniform: "Upper bound of the uniform prior." })[this.value] || "";
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     if (window.MaStudies && MaStudies.attachButtons) {
       MaStudies.attachButtons({
@@ -579,5 +611,6 @@
 <script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"bayesian-mcmc",getResults:function(){var f=window.__almLastMCMC;var r=f&&f();return r||{};}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
 </body>
 </html>

@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..
 const R = require(join(root, 'heterogeneity', 'robust-het-panel.js'));
 const ref = JSON.parse(readFileSync(join(root, 'heterogeneity', 'validate', 'robust-het-reference.json'), 'utf8'));
 const nn = (x) => (x === 'NaN' || x === null ? NaN : x === 'Inf' ? Infinity : x === '-Inf' ? -Infinity : x);
+// p-values are compared in relative terms; only where R itself prints exactly 0 (1 - pchisq() in the far tail) may the page be a tiny positive number
+const pClose = (page, r, tol) => { r = nn(r); return r === 0 ? page >= 0 && page < 1e-15 : rel(page, r) < tol; };
 const rel = (a, b) => { a = nn(a); b = nn(b); if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return 0; return Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), 1e-300); };
 const ALL = ['mean', 'median', ...R.KEYS];
 const data = (name) => [ref.sets[name].y, ref.sets[name].s2];
@@ -30,7 +32,7 @@ test('all twelve measures, weighted mean and weighted median equal the full-prec
     if (NOISE.has(b.set)) continue;
     const m = R.measures(...data(b.set));
     for (const k of ALL) { const d = rel(m[k], b.exact[k]); worst = Math.max(worst, d); assert.ok(d < 1e-11, `${b.set} ${k}: ${m[k]} vs ${b.exact[k]}`); }
-    assert.ok(Math.abs(R._pchisqUpper(m.Q, m.k - 1) - b.pQ) <= 1e-12 * Math.max(b.pQ, 1e-3), `${b.set} chi-square p`);
+    assert.ok(pClose(R._pchisqUpper(m.Q, m.k - 1), b.pQ, 1e-12), `${b.set} chi-square p`);
   }
   assert.ok(worst < 1e-12, String(worst));
   const id = R.measures(...data('identical')); assert.ok(id.Q < 1e-28 && id.tau2DL === 0 && id.tau2r === 0 && id.tau2m === 0);
@@ -93,7 +95,7 @@ test('p-values of Q, Qr and Qm agree with 20,000 simulations in R within simulat
   let worst = 0, n = 0;
   for (const o of ref.p) {
     const p = R.pValues(...data(o.set), { B: 40000 });
-    assert.ok(rel(p.pQtheory, o.pQtheory) < 1e-10 || Math.abs(p.pQtheory - o.pQtheory) < 1e-15, o.set);
+    assert.ok(pClose(p.pQtheory, o.pQtheory, 1e-10), `${o.set}: pQtheory ${p.pQtheory} against R ${o.pQtheory}`);
     for (const k of ['pQ', 'pQr', 'pQm']) {
       const se = Math.sqrt(p[k] * (1 - p[k]) / p.B + o[k] * (1 - o[k]) / o.B) + 2e-5, z = Math.abs(p[k] - o[k]) / se; worst = Math.max(worst, z); n++;
       assert.ok(z < 4, `${o.set} ${k}: ${p[k]} vs ${o[k]} (z ${z})`);
@@ -151,7 +153,7 @@ test('what metahet() itself prints with set.seed(1234) and 1,000 resamples is co
       assert.ok(Math.abs(ci[0] - b.intervals[mine].lower) < 0.35 * w + 1e-12 && Math.abs(ci[1] - b.intervals[mine].upper) < 0.35 * w + 1e-12, `${o.set} ${mine} interval ${ci} vs ${b.intervals[mine].lower}, ${b.intervals[mine].upper}`);
     }
     for (const [mine, theirs] of [['pQ', 'p_Q'], ['pQr', 'p_Qr'], ['pQm', 'p_Qm']]) assert.ok(Math.abs(p[mine] - o[theirs]) < 4 * Math.sqrt(o[theirs] * (1 - o[theirs]) / 1000) + 2e-3, `${o.set} ${mine}: ${p[mine]} vs ${o[theirs]}`);
-    assert.ok(rel(p.pQtheory, o.p_Q_theo) < 1e-9 || Math.abs(p.pQtheory - o.p_Q_theo) < 1e-15);   // R's 1 - pchisq() prints 0 in the far tail
+    assert.ok(pClose(p.pQtheory, o.p_Q_theo, 1e-9), `${o.set}: ${p.pQtheory} against R ${o.p_Q_theo}`);   // R's 1 - pchisq() prints 0 in the far tail
   }
   const bcg = ref.metahet.find((o) => o.set === 'bcg'); assert.equal(bcg.p_Q_theo, 0);
   assert.ok(R.pValues(...data('bcg'), { B: 100 }).pQtheory > 1e-27 && R.pValues(...data('bcg'), { B: 100 }).pQtheory < 1e-25);
