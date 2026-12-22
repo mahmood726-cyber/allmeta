@@ -25,3 +25,63 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+# Full Bayesian (integrate over tau)
+
+The third optional panel, **Full Bayesian (integrate over tau)**, fits the full
+Bayesian random-effects model of the R package bayesmeta instead of plugging in
+one tau value: the posterior is integrated over the heterogeneity SD tau under a
+chosen prior (half-normal, half-Cauchy, half-Student-t, uniform(0, upper),
+exponential, log-normal, Jeffreys (Tibshirani; improper), DuMouchel,
+conventional) with a flat or normal prior on the overall effect mu. It reports
+the marginal posteriors of tau and mu and the posterior predictive for a new
+study (mode, median, mean, SD, equal-tailed and shortest credible intervals),
+shrinkage estimates for each study, and Bayes factors for tau = 0 and mu = 0
+(proper priors only), computed on the log scale (log BF is shown too; BFs
+below 1e-4 or above 1e4 are printed in scientific notation, also beyond the
+double range). Under a flat (improper) mu prior the tau = 0 Bayes factor is
+still shown, with a visible note that it depends on the improper prior's
+constant cancelling between H0 and H1 and that bayesmeta does not report it
+(bayesmeta returns NA). Whether a posterior mean or SD exists is decided analytically
+from the tau prior's tail and k (p(tau | y) ~ tau^-b); one that does not exist
+is shown as "does not exist" with the reason (the engine returns null), never as
+a number from a truncated integral. Improper posteriors are refused. The plug-in result in the
+main panel is unchanged. Engine: `bayes-full.js` (Gauss-Legendre quadrature in
+log tau).
+
+Marginal posteriors need not be unimodal (e.g. a normal mu prior that
+conflicts with the data). Modes are found as every local maximum of each
+marginal density (tau, mu, predictive, shrinkage) on a fine grid (tau: tau = 0
+and the quadrature nodes; mu and predictive: 3002 points over
+[q(1e-6), q(1 - 1e-6)]), each refined by golden-section search; the global
+maximum is the reported mode. With more than one local maximum the page marks
+the mode cell "(global; multimodal: see note)" and shows a note listing the
+local modes and the highest-posterior-density (HPD) set; the "shortest CrI"
+column then holds the shortest single interval, labelled as such when the HPD
+set is a union of intervals. `tests/bayes-full-multimodal-reference.R` (base R,
+dense grid + `optimize()` around each local maximum, webR) writes
+`tests/fixtures/bayes-full-multimodal-reference.json` for a bimodal example
+(y = 1, 1.2, 0.9, SE 0.1, mu ~ N(0, 0.3^2), tau ~ half-Cauchy(0.5): local modes
+of mu 0.557 and 0.941) and a unimodal control; `tests/bayes-full-multimodal.test.cjs`
+checks modes, the HPD union at level 0.5 and the shortest single interval to 1e-6.
+
+`tests/bayes-full-reference.R` is an independent base-R reference
+(`integrate()`/`uniroot()`/`optimize()`, run in webR R 4.5 with metafor 4.8)
+that writes `tests/fixtures/bayes-full-reference.json` (6 datasets incl. k = 2,
+k = 3, BCG and Normand 1999; 9 tau priors; flat and normal mu priors).
+`tests/bayes-full.test.cjs` checks the engine against it to 1e-6 (relative to
+max(1, |R|)). `tests/bayes-full-bayesmeta-pc2.R` compares the same fixture with
+`bayesmeta::bayesmeta()` on a machine where bayesmeta is installed (pc2,
+bayesmeta 3.5). It does not count the flat-mu tau = 0 Bayes factor NA as a
+failure ("bayesmeta declines: improper mu prior"); compares the shortest tau
+interval at 1e-4; compares the mu and predictive SDs with the exact variance
+rule (var(mu) = E[s2(tau)] + var(m(tau)), var(pred) = E[tau^2] + var(mu))
+integrated on bayesmeta's own tau posterior, printing bayesmeta's grid values
+as info; scales mu and predictive tolerances by the posterior SD; and lists two
+known bayesmeta errors ("the integral is probably divergent": k2 jeffreys flat,
+retried with looser settings; normand1999 uniform normal, unconfirmed). Exit
+status 1 only on genuine failures.
+`tests/bayes-full-edge-reference.R` (base R, webR) writes
+`tests/fixtures/bayes-full-edge-reference.json`: log Bayes factors far from 1
+integrated on the log scale, and the analytic tail exponents (checked against
+the measured log-log slope of p(tau | y)) that decide which moments exist.

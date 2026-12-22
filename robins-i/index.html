@@ -111,7 +111,11 @@
           { id: "1.5", prompt: "Were all important confounding domains measured validly and reliably?" },
           { id: "1.6", prompt: "Is there evidence that important confounders were NOT measured at all?" },
         ],
+        // Sterne 2016 tool, 1.1: "If N/PN to 1.1: the study can be considered to be at low
+        // risk of bias due to confounding and no further signalling questions need be considered."
+        earlyLow: a => nn(a["1.1"]),
         judge: a => {
+          if (nn(a["1.1"])) return "low";
           // Critical: important confounders unmeasured with no adjustment possible
           if (yy(a["1.6"])) return "crit";
           // Low: all confounders measured AND adjustment used AND no PH concerns
@@ -252,7 +256,7 @@
           const c = document.querySelector(`input[name="${d.id}-${q.id}"]:checked`);
           a[q.id] = c ? c.value : null;
         }
-        const allAns = d.questions.every(q => a[q.id] !== null);
+        const allAns = d.questions.every(q => a[q.id] !== null) || (d.earlyLow && d.earlyLow(a));
         verdicts[d.id] = allAns ? d.judge(a) : "ni";
         const badge = document.querySelector(`#dom-${d.id} [data-verdict]`);
         badge.textContent = verdicts[d.id].toUpperCase();
@@ -307,7 +311,7 @@
       const verdicts = {};
       for (const d of DOMAINS) {
         const a = (answers && answers[d.id]) || {};
-        const allAns = d.questions.every(q => a[q.id] != null);
+        const allAns = d.questions.every(q => a[q.id] != null) || (d.earlyLow && d.earlyLow(a));
         verdicts[d.id] = allAns ? d.judge(a) : "ni";
       }
       verdicts.overall = overall(verdicts);
