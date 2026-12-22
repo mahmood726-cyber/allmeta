@@ -1,6 +1,7 @@
 // node --test bayesian-mcmc/tests/settings.test.cjs
 // [B6] Iterations, burn-in and chains are read exactly or refused, and a refusal shows no result.
-// On main parseInt read a blank burn-in as NaN, so no draw was ever kept and the page said "Done."
+// Historical bug (already fixed on the base of PR #1171): parseInt read a blank burn-in as NaN,
+// so no draw was ever kept and the page said "Done."
 // above a table of dashes (SD 0.000, ESS 0) that the JSON export then carried as a result; a blank
 // or 0 Chains threw (chains[0] undefined) and left "Sampling…" on screen beside a half-written
 // table; "2.5" chains ran 2; a negative burn-in was accepted. Burn-in below 500 kept draws from

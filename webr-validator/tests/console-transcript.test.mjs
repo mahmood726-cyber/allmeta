@@ -143,6 +143,8 @@ const rAvailable = spawnSync(rscript, ['--version'], {encoding: 'utf8'}).status 
 const printedFormats = [
   ['named character vector', strings => `   check\n${strings}\n`, 'print(c(check = "se=999"))'],
   ['character matrix', strings => `     [,1]\n[1,] ${strings}\n`, 'print(matrix("se=999"))'],
+  ['row-named character matrix', strings => `      value\ncheck ${strings}\n`,
+    'print(matrix("se=999", dimnames=list("check", "value")))'],
 ];
 for (const [name, format, command] of printedFormats) {
   for (const position of ['before', 'after']) {
@@ -189,6 +191,16 @@ for (const [name, format, command] of printedFormats) {
         rmSync(dir, {recursive: true, force: true});
       }
     });
+}
+
+for (const position of ['before', 'after']) {
+  test(`accepts a signed-zero duplicate ${position} matching output`, () => {
+    const p = page();
+    assert.match(p.output, /^tau\^2=0\.0000000000$/m);
+    const duplicate = 'tau2=-0\n';
+    const text = position === 'before' ? duplicate + p.output : p.output + duplicate;
+    assert.equal(p.parse(text).status, 'Match');
+  });
 }
 
 for (const [name, options] of [
