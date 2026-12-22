@@ -169,6 +169,41 @@ test('browser plots nearly tied PCA without a spurious component', async t => {
   }
 });
 
+test('browser does not magnify rank-one PCA roundoff into horizontal separation', async t => {
+  const page = await open(t);
+  const rows = ['A 0.1 0.1 0.1', 'B 0.2 0.2 0.2', 'C 0.3 0.3 0.3'];
+  for (const input of [rows, [...rows].reverse(), [rows[1], rows[0], rows[2]], rows.slice(0, 2)]) {
+    await calculate(page, 't X Y Z\n' + input.join('\n'));
+    await page.locator('#np-x').selectOption('pc');
+    const points = await page.locator('#np-scatter circle').evaluateAll(nodes => nodes.map(node => ({
+      x: Number(node.getAttribute('data-x')), cx: Number(node.getAttribute('cx')), cy: Number(node.getAttribute('cy'))
+    })));
+    assert.equal(points.length, input.length);
+    assert.ok(points.every(p => Math.abs(p.x) < 1e-14), JSON.stringify(points));
+    const span = key => Math.max(...points.map(p => p[key])) - Math.min(...points.map(p => p[key]));
+    assert.ok(span('cx') < 0.01, `Numerically zero PC2 spans ${span('cx')} SVG units`);
+    assert.ok(span('cy') > 300, 'PC1 should retain its vertical separation');
+    const edges = await page.locator('#np-scatter line[data-from]').evaluateAll(nodes => nodes.map(node => [
+      Number(node.getAttribute('x1')), Number(node.getAttribute('x2'))
+    ]));
+    assert.equal(edges.length, input.length - 1);
+    assert.ok(edges.every(([x1, x2]) => Math.abs(x1 - x2) < 0.01));
+  }
+});
+
+test('browser retains a small genuine second PCA component', async t => {
+  const page = await open(t);
+  await calculate(page, 't X Y Z\nA 0.1 0.1 0.1\nB 0.2 0.2000000001 0.2\nC 0.3 0.3 0.3');
+  await page.locator('#np-x').selectOption('pc');
+  const points = await page.locator('#np-scatter circle').evaluateAll(nodes => nodes.map(node => ({
+    x: Number(node.getAttribute('data-x')), cx: Number(node.getAttribute('cx'))
+  })));
+  assert.equal(points.length, 3);
+  const magnitude = Math.max(...points.map(p => Math.abs(p.x)));
+  assert.ok(magnitude > 1e-12 && magnitude < 1e-8, JSON.stringify(points));
+  assert.ok(Math.max(...points.map(p => p.cx)) - Math.min(...points.map(p => p.cx)) > 300);
+});
+
 test('browser refuses a missing header with NA and recovers all treatments with a header', async t => {
   const page = await open(t);
   await calculate(page, N.EXAMPLE);
