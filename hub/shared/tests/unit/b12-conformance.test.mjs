@@ -14,6 +14,8 @@ const apps = ['rob2', 'quadas-2', 'robins-i', 'robins-e', 'cerqual', 'prisma-che
   'prisma-nma', 'rob-traffic-light', 'prisma-flow', 'thematic-synthesis'];
 const originals = Object.fromEntries(apps.map(app => [app, fs.readFileSync(join(root, app, 'index.html'), 'utf8')]));
 const checks = {
+  lowDomains: ['QUADAS-2', 'rule: all signalling questions Yes -> Low in every domain'],
+  responses: ['RoB 2', 'response options Y PY PN N NI'],
   applicability: ['QUADAS-2', 'applicability concerns offered for domains 1-3'],
   items: ['PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)'],
   colours: ['Traffic light (robvis)', 'colours green / yellow / red'],
@@ -132,3 +134,30 @@ test('traffic light: reject rendered colour overrides even with unchanged palett
   assert.ok(result.observed.fills.every(c => c === 'rgb(0, 0, 255)'));
   assert.equal(result.check('colours').pass, false);
 });
+
+// Mutate the real hook after initialization, retaining non-Low answers so the
+// other anchor checks cannot mask a vacuous pass for the all-Yes case.
+for (const missing of [null, 'D1', 'D2', 'D3', 'D4']) {
+  test(`review QUADAS: reject missing Low results (${missing ?? 'all domains'})`, async () => {
+    const result = await run('quadas-2', s => s.replace('</body>', `<script>
+      const originalQuadas = window.__almQuadas;
+      window.__almQuadas = answers => Object.fromEntries(
+        Object.entries(originalQuadas(answers)).filter(([domain, value]) =>
+          value !== 'low' || (${JSON.stringify(missing)} !== null && domain !== ${JSON.stringify(missing)})));
+    </script></body>`));
+    assert.equal(result.check('lowDomains').pass, false, JSON.stringify(result.check('lowDomains')));
+  });
+}
+
+for (const [name, mutation] of [
+  ['only Yes remains', `document.querySelectorAll('input[name="D1-1.1"]').forEach(i => { if (i.value !== 'Y') i.remove(); });`],
+  ['all radios missing', `document.querySelectorAll('input[name="D1-1.1"]').forEach(i => i.remove());`],
+  ['disabled choice', `document.querySelector('input[name="D1-1.1"][value="PN"]').disabled = true;`],
+  ['disabled question', `document.querySelector('input[name="D1-1.1"]').closest('fieldset').disabled = true;`],
+  ['hidden choice', `document.querySelector('input[name="D1-1.1"][value="NI"]').closest('label').style.display = 'none';`],
+]) {
+  test(`review RoB 2: reject question 1.1 with ${name}`, async () => {
+    const result = await run('rob2', s => s.replace('</body>', `<script>${mutation}</script></body>`));
+    assert.equal(result.check('responses').pass, false, JSON.stringify(result.check('responses')));
+  });
+}
