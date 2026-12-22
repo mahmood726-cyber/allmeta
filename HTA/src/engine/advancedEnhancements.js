@@ -651,14 +651,18 @@ class ProfileLikelihoodCI {
         const chiCrit = this.chiSquaredQuantile(1 - alpha, 1);
         const threshold = maxLogLik - chiCrit / 2;
 
-        // Find lower bound (search from 0 to tauSquaredML)
+        // Lower bound: 0 when the profile at 0 is still above the threshold, otherwise the root
+        // between 0 and the estimate. Upper bound: the bracket is doubled until the profile falls
+        // below the threshold (a fixed bracket of 10 * tau2 + 1 depended on the scale of the data).
+        const f = t2 => this.logLikelihood(t2, y, v) - threshold;
         let lower = 0;
-        if (tauSquaredML > 0) {
+        if (tauSquaredML > 0 && f(0) < 0) {
             lower = this.findBound(0, tauSquaredML, threshold, y, v, 'lower');
         }
-
-        // Find upper bound (search from tauSquaredML upward)
-        const upper = this.findBound(tauSquaredML, tauSquaredML * 10 + 1, threshold, y, v, 'upper');
+        const vMin = Math.min(...v);
+        let lo = Math.max(0, tauSquaredML), hi = Math.max(tauSquaredML, vMin), guard = 0;
+        while (f(hi) > 0 && guard++ < 2000) { lo = hi; hi *= 2; }
+        const upper = this.findBound(lo, hi, threshold, y, v, 'upper');
 
         return {
             tauSquared: tauSquaredML,
@@ -673,30 +677,17 @@ class ProfileLikelihoodCI {
     }
 
     findBound(low, high, threshold, y, v, direction) {
-        const tol = 1e-8;
-        const maxIter = 100;
-
-        for (let iter = 0; iter < maxIter; iter++) {
+        // Bisection to the last representable step (no absolute tolerance: tau2 may be 1e-7 or 1e6).
+        for (let iter = 0; iter < 400; iter++) {
             const mid = (low + high) / 2;
-            const logLik = this.logLikelihood(mid, y, v);
-
-            if (Math.abs(high - low) < tol) break;
-
+            if (mid === low || mid === high) break;
+            const above = this.logLikelihood(mid, y, v) > threshold;
             if (direction === 'lower') {
-                if (logLik > threshold) {
-                    high = mid;
-                } else {
-                    low = mid;
-                }
+                if (above) high = mid; else low = mid;
             } else {
-                if (logLik > threshold) {
-                    low = mid;
-                } else {
-                    high = mid;
-                }
+                if (above) low = mid; else high = mid;
             }
         }
-
         return (low + high) / 2;
     }
 
@@ -722,16 +713,17 @@ class ProfileLikelihoodCI {
     }
 
     chiSquaredQuantile(p, df) {
-        // Newton-Raphson for chi-squared quantile
-        let x = df;
-        for (let i = 0; i < 20; i++) {
-            const cdf = this.chiSquaredCDF(x, df);
-            const pdf = this.chiSquaredPDF(x, df);
-            if (Math.abs(pdf) < 1e-10) break;
-            x = x - (cdf - p) / pdf;
-            x = Math.max(0.001, x);
+        // Root of pchisq(x, df, lower.tail = FALSE) = 1 - p by bisection on the shared upper tail.
+        if (!(p > 0 && p < 1) || !(df > 0)) return NaN;
+        const target = 1 - p;
+        let lo = 0, hi = Math.max(1, df);
+        while (AlmTail.pchisqUpper(hi, df) > target && hi < 1e300) { lo = hi; hi *= 2; }
+        for (let iter = 0; iter < 400; iter++) {
+            const mid = (lo + hi) / 2;
+            if (mid === lo || mid === hi) break;
+            if (AlmTail.pchisqUpper(mid, df) > target) lo = mid; else hi = mid;
         }
-        return x;
+        return (lo + hi) / 2;
     }
 
     chiSquaredCDF(x, df) {
@@ -896,7 +888,8 @@ class RoystonParmarSurvival {
         const X = [];
         for (let i = 0; i < n; i++) {
             const row = [...splineBasis[i]];
-            if (covariates.length > 0 && covariates[i]) {
+            // (a covariate value of 0 is a value: the old truthiness test dropped the column for it)
+            if (covariates.length > 0 && covariates[i] !== undefined && covariates[i] !== null) {
                 row.push(...(Array.isArray(covariates[i]) ? covariates[i] : [covariates[i]]));
             }
             X.push(row);
@@ -905,34 +898,55 @@ class RoystonParmarSurvival {
     }
 
     newtonRaphson(X, events, logTimes, knots) {
+        // Maximum likelihood by Newton-Raphson with step halving.
+        // log L = sum_events [ log s'(x_i) + eta_i - x_i ] - sum_all exp(eta_i),  x = log t,
+        // eta = X beta (log cumulative hazard), s'(x) = d eta / d x = D(x) . beta.
         const n = X.length;
         const p = X[0].length;
         let beta = new Array(p).fill(0);
-        beta[0] = -2;  // Initial intercept
+        // Start from the exponential model: log H(t) = log(rate) + log t
+        let d = 0, expo = 0;
+        for (let i = 0; i < n; i++) { if (events[i] === 1) d++; expo += Math.exp(logTimes[i]); }
+        beta[0] = Math.log(Math.max(d, 0.5) / expo);
+        beta[1] = 1;
 
-        const maxIter = 50;
-        const tol = 1e-8;
-
+        const maxIter = 200;
+        const tol = 1e-10;
+        let cur = this.calculateDerivatives(X, events, logTimes, beta, knots);
         for (let iter = 0; iter < maxIter; iter++) {
-            // Calculate linear predictor and its derivatives
-            const { logLik, gradient, hessian } = this.calculateDerivatives(X, events, logTimes, beta, knots);
-
-            // Newton step: beta_new = beta - H^{-1} * g
-            const delta = this.solveLinearSystem(hessian, gradient);
-
-            let maxDelta = 0;
-            for (let j = 0; j < p; j++) {
-                beta[j] -= delta[j];
-                maxDelta = Math.max(maxDelta, Math.abs(delta[j]));
+            const delta = this.solveLinearSystem(cur.hessian, cur.gradient);
+            let step = 1, next = null, cand = null;
+            for (let h = 0; h < 60; h++) {
+                cand = beta.map((b, j) => b - step * delta[j]);
+                next = this.calculateDerivatives(X, events, logTimes, cand, knots);
+                if (Number.isFinite(next.logLik) && next.logLik >= cur.logLik - 1e-12 * Math.abs(cur.logLik)) break;
+                step /= 2; next = null;
             }
-
+            if (!next) return { beta, logLik: cur.logLik, converged: false };
+            let maxDelta = 0;
+            for (let j = 0; j < p; j++) maxDelta = Math.max(maxDelta, Math.abs(cand[j] - beta[j]) / (Math.abs(beta[j]) + 1e-8));
+            beta = cand; cur = next;
             if (maxDelta < tol) {
-                return { beta, logLik, converged: true };
+                return { beta, logLik: cur.logLik, converged: true };
             }
         }
+        return { beta, logLik: cur.logLik, converged: false };
+    }
 
-        const { logLik } = this.calculateDerivatives(X, events, logTimes, beta, knots);
-        return { beta, logLik, converged: false };
+    /** d(basis)/d(log t) for one observation, in design-matrix column order (covariate columns are 0). */
+    splineDerivativeBasis(logT, knots, p) {
+        const D = new Array(p).fill(0);
+        D[1] = 1;
+        const k = knots.length;
+        const kLast = knots[k - 1], kSecondLast = knots[k - 2];
+        const sq = u => (u > 0 ? 3 * u * u : 0);
+        for (let j = 0; j < k - 2; j++) {
+            const kj = knots[j];
+            D[j + 2] = sq(logT - kj)
+                - (kLast - kj) / (kLast - kSecondLast) * sq(logT - kSecondLast)
+                + (kSecondLast - kj) / (kLast - kSecondLast) * sq(logT - kLast);
+        }
+        return D;
     }
 
     calculateDerivatives(X, events, logTimes, beta, knots) {
@@ -947,39 +961,38 @@ class RoystonParmarSurvival {
         }
 
         for (let i = 0; i < n; i++) {
-            // Linear predictor eta = X * beta
             let eta = 0;
             for (let j = 0; j < p; j++) {
                 eta += X[i][j] * beta[j];
             }
+            const H = Math.exp(eta);
+            const isEvent = events[i] === 1;
 
-            // Log cumulative hazard
-            const logH = eta;
-            const H = Math.exp(logH);
-
-            // Derivative of log(H) with respect to log(t)
-            // For proportional hazards: d(logH)/d(logt) = spline derivative
-            const dLogH = this.splineDerivative(logTimes[i], beta, knots);
-
-            // Log-likelihood contribution
-            if (events[i] === 1) {
-                logLik += Math.log(dLogH) + logH - H;
-            } else {
-                logLik += -H;
-            }
-
-            // Gradient
+            logLik += -H;
             for (let j = 0; j < p; j++) {
-                const dLdBeta = events[i] === 1 ? X[i][j] - H * X[i][j] : -H * X[i][j];
-                gradient[j] += dLdBeta;
-            }
-
-            // Hessian
-            for (let j = 0; j < p; j++) {
+                gradient[j] += ((isEvent ? 1 : 0) - H) * X[i][j];
                 for (let k = 0; k <= j; k++) {
                     const d2L = -H * X[i][j] * X[i][k];
                     hessian[j][k] += d2L;
                     if (j !== k) hessian[k][j] += d2L;
+                }
+            }
+
+            if (isEvent) {
+                // density term: log h(t) = log s'(x) + eta - x. Its derivative in beta is D / s',
+                // and its second derivative -D D' / s'^2 (both were missing before).
+                const D = this.splineDerivativeBasis(logTimes[i], knots, p);
+                let ds = 0;
+                for (let j = 0; j < p; j++) ds += D[j] * beta[j];
+                if (!(ds > 0)) return { logLik: -Infinity, gradient, hessian };
+                logLik += Math.log(ds) + eta - logTimes[i];
+                for (let j = 0; j < p; j++) {
+                    gradient[j] += D[j] / ds;
+                    for (let k = 0; k <= j; k++) {
+                        const d2L = -D[j] * D[k] / (ds * ds);
+                        hessian[j][k] += d2L;
+                        if (j !== k) hessian[k][j] += d2L;
+                    }
                 }
             }
         }
@@ -1289,8 +1302,12 @@ class MCMCDiagnostics {
 
         const WinvV = this.matrixMultiply(Winv, Vhat);
 
-        // MPSRF is the maximum eigenvalue of W^{-1} * V-hat
-        const eigenvalues = this.computeEigenvalues(WinvV);
+        // MPSRF is the square root of the largest eigenvalue of W^{-1} * V-hat. W^{-1} V-hat is not
+        // symmetric, and the QR iteration in computeEigenvalues() does not return its eigenvalues
+        // (1.0907 where the formula gives 1.1121 on the reference chains). The same
+        // eigenvalues are those of the symmetric matrix L^{-1} V-hat L^{-T}, W = L L^T, found by
+        // Jacobi rotations.
+        const eigenvalues = this.generalisedSymmetricEigenvalues(W, Vhat) || this.computeEigenvalues(WinvV);
         const maxEigen = Math.max(...eigenvalues);
         const mpsrfValue = Math.sqrt(maxEigen);
 
@@ -1304,6 +1321,52 @@ class MCMCDiagnostics {
                            mpsrfValue < 1.2 ? 'Potential convergence issues - consider more iterations' :
                            'Poor multivariate convergence - chains have not mixed'
         };
+    }
+
+    /**
+     * Eigenvalues of W^{-1} V for symmetric V and symmetric positive definite W,
+     * as the eigenvalues of L^{-1} V L^{-T} with W = L L^T (Cholesky), by cyclic Jacobi rotations.
+     * Returns null when W is not positive definite.
+     */
+    generalisedSymmetricEigenvalues(W, V) {
+        const p = W.length;
+        const L = [];
+        for (let i = 0; i < p; i++) {
+            L.push(new Array(p).fill(0));
+            for (let j = 0; j <= i; j++) {
+                let sum = W[i][j];
+                for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+                if (i === j) { if (!(sum > 0)) return null; L[i][i] = Math.sqrt(sum); }
+                else L[i][j] = sum / L[j][j];
+            }
+        }
+        // forward substitution on each column: returns L^{-1} M
+        const lsolve = M => {
+            const X = M.map(r => r.slice());
+            for (let c = 0; c < p; c++) for (let i = 0; i < p; i++) {
+                let sum = M[i][c];
+                for (let k = 0; k < i; k++) sum -= L[i][k] * X[k][c];
+                X[i][c] = sum / L[i][i];
+            }
+            return X;
+        };
+        const Y = lsolve(V);                                   // L^{-1} V
+        const Yt = Y[0].map((_, c) => Y.map(r => r[c]));       // V L^{-T}, transposed
+        const S = lsolve(Yt);                                  // L^{-1} V L^{-T} (symmetric)
+        for (let sweep = 0; sweep < 100; sweep++) {
+            let off = 0;
+            for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) off += S[i][j] * S[i][j];
+            if (off < 1e-30) break;
+            for (let a = 0; a < p - 1; a++) for (let b = a + 1; b < p; b++) {
+                if (Math.abs(S[a][b]) < 1e-300) continue;
+                const theta = (S[b][b] - S[a][a]) / (2 * S[a][b]);
+                const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+                for (let k = 0; k < p; k++) { const x = S[k][a], y = S[k][b]; S[k][a] = c * x - sn * y; S[k][b] = sn * x + c * y; }
+                for (let k = 0; k < p; k++) { const x = S[a][k], y = S[b][k]; S[a][k] = c * x - sn * y; S[b][k] = sn * x + c * y; }
+            }
+        }
+        return S.map((r, i) => r[i]).sort((x, y) => y - x);
     }
 
     /**
@@ -2590,48 +2653,14 @@ class MixtureCureModel {
         let params = this.initializeDistributionParams(times, events);
 
         // EM algorithm
-        for (let iter = 0; iter < this.options.maxIterations; iter++) {
-            const oldPi = pi;
-            const oldParams = { ...params };
-
-            // E-step: Calculate posterior probability of being cured
-            const pCured = [];
-            for (let i = 0; i < n; i++) {
-                if (events[i] === 1) {
-                    // Observed death - definitely not cured
-                    pCured.push(0);
-                } else {
-                    // Censored - could be cured or censored uncured
-                    const Su = this.survivalFunction(times[i], params);
-                    const numerator = pi;
-                    const denominator = pi + (1 - pi) * Su;
-                    pCured.push(numerator / Math.max(denominator, 1e-10));
-                }
-            }
-
-            // M-step: Update cure fraction
-            pi = pCured.reduce((a, b) => a + b, 0) / n;
-            pi = Math.max(0.01, Math.min(0.99, pi));
-
-            // M-step: Update distribution parameters using weighted ML
-            params = this.updateDistributionParams(times, events, pCured, params);
-
-            // Check convergence
-            const maxDiff = Math.max(
-                Math.abs(pi - oldPi),
-                Math.abs(params.scale - oldParams.scale),
-                Math.abs(params.shape - oldParams.shape)
-            );
-
-            if (maxDiff < this.options.tolerance) {
-                break;
-            }
-        }
-
-        // Calculate standard errors via bootstrap or Hessian
-        const se = this.calculateSE(times, events, pi, params);
-
-        // Model fit statistics
+        // Maximum likelihood for (cure fraction, scale, shape) jointly, by direct maximisation of
+        // logLikelihood() on (logit pi, log scale, log shape). The EM used before moved the
+        // distribution parameters by 20 fixed steps *down* the likelihood gradient and only for
+        // the Weibull, so it did not reach the maximum likelihood estimate.
+        const mle = this.maximiseLikelihood(times, events, pi, params);
+        pi = mle.pi;
+        params = mle.params;
+        const se = mle.se;
         const logLik = this.logLikelihood(times, events, pi, params);
         const nParams = 3;  // pi, scale, shape
 
@@ -2663,6 +2692,86 @@ class MixtureCureModel {
         };
     }
 
+    /**
+     * Joint maximum likelihood: Nelder-Mead on theta = (logit pi, log scale, log shape), polished by
+     * Newton steps with numerical derivatives. Standard errors from the observed information
+     * (numerical Hessian in theta, delta method back to pi, scale and shape).
+     */
+    maximiseLikelihood(times, events, piInit, paramsInit) {
+        const unpack = th => ({ pi: 1 / (1 + Math.exp(-th[0])), params: { scale: Math.exp(th[1]), shape: Math.exp(th[2]) } });
+        const f = th => {
+            if (Math.abs(th[0]) > 30 || Math.abs(th[1]) > 50 || Math.abs(th[2]) > 10) return Infinity;
+            const u = unpack(th);
+            const ll = this.logLikelihood(times, events, u.pi, u.params);
+            return Number.isFinite(ll) ? -ll : Infinity;
+        };
+        let best = [Math.log(piInit / (1 - piInit)), Math.log(paramsInit.scale), Math.log(paramsInit.shape)];
+        // Nelder-Mead, restarted until it stops improving
+        for (let restart = 0; restart < 6; restart++) {
+            let simplex = [best.slice()];
+            for (let d = 0; d < 3; d++) { const v = best.slice(); v[d] += 0.5; simplex.push(v); }
+            let fv = simplex.map(f);
+            for (let iter = 0; iter < 2000; iter++) {
+                const order = [0, 1, 2, 3].sort((a, b) => fv[a] - fv[b]);
+                simplex = order.map(o => simplex[o]); fv = order.map(o => fv[o]);
+                if (Math.abs(fv[3] - fv[0]) <= 1e-13 * (Math.abs(fv[0]) + 1e-13)) break;
+                const cen = [0, 1, 2].map(d => (simplex[0][d] + simplex[1][d] + simplex[2][d]) / 3);
+                const along = a => cen.map((cv, d) => cv + a * (simplex[3][d] - cv));
+                const xr = along(-1), fr = f(xr);
+                if (fr < fv[0]) { const xe = along(-2), fe = f(xe); if (fe < fr) { simplex[3] = xe; fv[3] = fe; } else { simplex[3] = xr; fv[3] = fr; } }
+                else if (fr < fv[2]) { simplex[3] = xr; fv[3] = fr; }
+                else {
+                    const xc = fr < fv[3] ? along(-0.5) : along(0.5), fc = f(xc);
+                    if (fc < Math.min(fr, fv[3])) { simplex[3] = xc; fv[3] = fc; }
+                    else { for (let q = 1; q < 4; q++) { simplex[q] = simplex[q].map((x, d) => simplex[0][d] + 0.5 * (x - simplex[0][d])); fv[q] = f(simplex[q]); } }
+                }
+            }
+            const o = [0, 1, 2, 3].sort((a, b) => fv[a] - fv[b])[0];
+            const improved = f(best) - fv[o];
+            best = simplex[o].slice();
+            if (!(improved > 1e-12)) break;
+        }
+        const grad = (th, h) => th.map((_, d) => { const a = th.slice(), b = th.slice(); a[d] += h; b[d] -= h; return (f(a) - f(b)) / (2 * h); });
+        const hess = (th, h) => {
+            const Hm = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], f0 = f(th);
+            for (let a = 0; a < 3; a++) for (let b = a; b < 3; b++) {
+                let val;
+                if (a === b) { const u = th.slice(), w = th.slice(); u[a] += h; w[a] -= h; val = (f(u) - 2 * f0 + f(w)) / (h * h); }
+                else { const pp = th.slice(), pm = th.slice(), mp = th.slice(), mm = th.slice();
+                    pp[a] += h; pp[b] += h; pm[a] += h; pm[b] -= h; mp[a] -= h; mp[b] += h; mm[a] -= h; mm[b] -= h;
+                    val = (f(pp) - f(pm) - f(mp) + f(mm)) / (4 * h * h); }
+                Hm[a][b] = val; Hm[b][a] = val;
+            }
+            return Hm;
+        };
+        const inv3 = M => {
+            const [a, b, c2] = M[0], [d, e, g] = M[1], [h2, k, l] = M[2];
+            const det = a * (e * l - g * k) - b * (d * l - g * h2) + c2 * (d * k - e * h2);
+            if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
+            return [[(e * l - g * k) / det, (c2 * k - b * l) / det, (b * g - c2 * e) / det],
+                    [(g * h2 - d * l) / det, (a * l - c2 * h2) / det, (c2 * d - a * g) / det],
+                    [(d * k - e * h2) / det, (b * h2 - a * k) / det, (a * e - b * d) / det]];
+        };
+        // Newton polish
+        for (let it = 0; it < 20; it++) {
+            const g = grad(best, 1e-5), Hi = inv3(hess(best, 1e-4));
+            if (!Hi || g.some(x => !Number.isFinite(x))) break;
+            const step = [0, 1, 2].map(r => Hi[r][0] * g[0] + Hi[r][1] * g[1] + Hi[r][2] * g[2]);
+            const cand = best.map((x, d) => x - step[d]);
+            if (!(f(cand) <= f(best))) break;
+            const moved = Math.max(...step.map(Math.abs));
+            best = cand;
+            if (moved < 1e-10) break;
+        }
+        const u = unpack(best);
+        const cov = inv3(hess(best, 1e-4));
+        const sd = d => (cov && cov[d][d] > 0 ? Math.sqrt(cov[d][d]) : NaN);
+        return {
+            pi: u.pi, params: u.params,
+            se: { pi: sd(0) * u.pi * (1 - u.pi), scale: sd(1) * u.params.scale, shape: sd(2) * u.params.shape }
+        };
+    }
+
     initializeDistributionParams(times, events) {
         const eventTimes = times.filter((_, i) => events[i] === 1);
         const median = eventTimes.sort((a, b) => a - b)[Math.floor(eventTimes.length / 2)] ||
@@ -2672,50 +2781,6 @@ class MixtureCureModel {
             scale: median / Math.log(2) ** (1 / 1.2),  // Rough Weibull estimate
             shape: 1.2
         };
-    }
-
-    updateDistributionParams(times, events, pCured, params) {
-        // Weighted Newton-Raphson for distribution parameters
-        let scale = params.scale;
-        let shape = params.shape;
-
-        for (let iter = 0; iter < 20; iter++) {
-            let gradScale = 0, gradShape = 0;
-            let hessScaleScale = 0, hessShapeShape = 0, hessScaleShape = 0;
-
-            for (let i = 0; i < times.length; i++) {
-                const w = 1 - pCured[i];  // Weight (probability of being uncured)
-                if (w < 1e-10) continue;
-
-                const t = times[i];
-                const logT = Math.log(Math.max(t, 0.001));
-
-                if (this.options.distribution === 'weibull') {
-                    const z = (t / scale) ** shape;
-                    const logZ = shape * (logT - Math.log(scale));
-
-                    if (events[i] === 1) {
-                        // Contribution from density
-                        gradScale += w * (shape / scale) * (z - 1);
-                        gradShape += w * ((1 / shape) + (logT - Math.log(scale)) * (1 - z));
-                    } else {
-                        // Contribution from survival (censored)
-                        gradScale += w * (shape / scale) * z;
-                        gradShape += w * z * (logT - Math.log(scale));
-                    }
-                }
-            }
-
-            // Simple gradient descent step
-            const lr = 0.01;
-            scale -= lr * gradScale;
-            shape -= lr * gradShape;
-
-            scale = Math.max(0.1, scale);
-            shape = Math.max(0.1, Math.min(10, shape));
-        }
-
-        return { scale, shape };
     }
 
     survivalFunction(t, params) {
@@ -2763,66 +2828,12 @@ class MixtureCureModel {
         return logLik;
     }
 
-    calculateSE(times, events, pi, params) {
-        // Bootstrap SE estimation
-        // Reference: Efron & Tibshirani (1993) recommend 1000+ for reliable SE
-        const nBoot = 1000;
-        const piSamples = [];
-        const scaleSamples = [];
-        const shapeSamples = [];
-
-        for (let b = 0; b < nBoot; b++) {
-            // Bootstrap sample
-            const indices = [];
-            for (let i = 0; i < times.length; i++) {
-                indices.push(Math.floor(this._seededRandom() * times.length));
-            }
-            const bootTimes = indices.map(i => times[i]);
-            const bootEvents = indices.map(i => events[i]);
-
-            // Quick re-fit
-            const bootResult = this.quickFit(bootTimes, bootEvents, pi, params);
-            piSamples.push(bootResult.pi);
-            scaleSamples.push(bootResult.scale);
-            shapeSamples.push(bootResult.shape);
-        }
-
-        const sd = (arr) => {
-            const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
-            const ssq = arr.reduce((s, x) => s + (x - mean) ** 2, 0);
-            return Math.sqrt(ssq / (arr.length - 1));
-        };
-
-        return {
-            pi: sd(piSamples),
-            scale: sd(scaleSamples),
-            shape: sd(shapeSamples)
-        };
-    }
-
-    quickFit(times, events, piInit, paramsInit) {
-        // Simplified single EM iteration for bootstrap
-        let pi = piInit;
-        let params = { ...paramsInit };
-
-        const pCured = [];
-        for (let i = 0; i < times.length; i++) {
-            if (events[i] === 1) {
-                pCured.push(0);
-            } else {
-                const Su = this.survivalFunction(times[i], params);
-                pCured.push(pi / Math.max(pi + (1 - pi) * Su, 1e-10));
-            }
-        }
-
-        pi = Math.max(0.01, Math.min(0.99, pCured.reduce((a, b) => a + b, 0) / times.length));
-
-        return { pi, scale: params.scale, shape: params.shape };
-    }
-
     medianSurvivalUncured(params) {
         if (this.options.distribution === 'weibull') {
             return params.scale * Math.pow(Math.log(2), 1 / params.shape);
+        }
+        if (this.options.distribution === 'lognormal' || this.options.distribution === 'loglogistic') {
+            return params.scale;  // exp(mu) for the lognormal, alpha for the log-logistic
         }
         return params.scale * Math.log(2);
     }

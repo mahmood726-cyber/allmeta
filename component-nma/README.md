@@ -68,3 +68,16 @@ netmeta 3.4 on Linde2016, Linde2015 and the page fixtures (`hub/shared/tests/uni
 - Requested combinations and comparisons are checked: a request with no active component, two identical sides, a repeated
   component or an abbreviated name gets a specific message, where netmeta returns 0 with SE 0 and z NaN, silently counts
   the repeat once, or silently matches the prefix (evidence: `hub/shared/tests/unit/p19-batch2-r-advantage.out`).
+
+## Interaction between components panel
+
+Below the multi-arm panel, an optional panel adds interaction terms to the additive model, as netmeta does with
+`createC(C, comb.ia = "a+b")` followed by `discomb(..., C.matrix = C)` / `netcomb(net, C.matrix = C)`. One interaction
+per line, components separated by `+`; the C matrix gets one more column per interaction, 1 for the treatments that
+contain all its components. The panel reads the contrasts and the inactive component of the multi-arm panel and the
+page's model, confidence level and preset tau, and shows the component and interaction effects, every treatment's
+effect with and without the interaction, the heterogeneity statistics and the test of the interaction terms (Q of the
+additive model minus Q of the interaction model at common-effect weights, chi-squared on the number of interactions),
+with R code and a CSV download. An interaction no treatment contains, one that cannot be told apart from an existing
+term and a model that is not identifiable are refused by name (netmeta warns and drops the term, or reports NA).
+Checked against netmeta 3.4-0: see `validate/README-interactions.md`.
