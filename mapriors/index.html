@@ -973,9 +973,12 @@ function parseCSVAndLoad(text, fileName) {
     for (const alias of aliases) {
       // Aliases of one or two letters (id, n, yi, r, x) match a whole WORD of the header only ("N analysed", "n_control",
       // "record_id"), never letters inside a word: "trial" holds an r and was read as the events column.
-      // Sample sizes also accept established ni/nobs names and numbered words (n1, n2), with the same ambiguity check.
+      // Sample sizes also accept compact analyzed/analysed, ni/nobs/nt and numbered names, with the same ambiguity check.
+      // Numbered yi estimates must match before the longer "effect" alias can select metadata such as effect_direction.
       const short = alias.length < 3;
-      const hit = (h, k) => (short ? hwords(headerCells[k]).some(w => w === alias || (alias === 'n' && /^(?:ni|nobs|n\d+)$/.test(w))) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
+      const hit = (h, k) => (short ? hwords(headerCells[k]).some(w => w === alias
+        || (alias === 'n' && /^(?:ni|nobs|nt|nanaly[sz]ed|n\d+)$/.test(w))
+        || (alias === 'yi' && /^yi\d+$/.test(w))) : h.includes(alias)) && !isSE(h) && !exclude.includes(k);
       if (short && alias === 'n') { const all = rawHeaders.map((h, k) => (hit(h, k) ? k : -1)).filter(k => k !== -1); if (all.length > 1) { ambiguousCols = all; return -1; } }
       const idx = rawHeaders.findIndex(hit);
       if (idx !== -1) return idx;

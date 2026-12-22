@@ -11,12 +11,14 @@ CSV column precedence: exact `sd`, `std`, `stdev`, and `standard_deviation` name
 retain that priority regardless of column order, before normalized SD names are tried.
 The additional sample-size aliases `participants`, `subjects`, `randomised`, and
 `randomized` are fallbacks after exact sample-size aliases and recognized partial matches (including
-`ni`, `nobs`, `n_analysed`, `NAnalyzed`, `n_total`, and numbered names such as `n1`); they do not bypass an
+`ni`, `nobs`, `nt`, `n_analysed`, `NAnalyzed`, `NANALYZED`, `nanalyzed`, `n_total`, and numbered names such as `n1`); they do not bypass an
 ambiguous sample-size refusal. With Continuous selected and mean and SD/SE columns
 present, `n_x` and `n_responders` remain sample-size candidates. Multiple matching
-sample-size words (`n`, `ni`, `nobs`, or numbered `n` words) require an explicit sample-size header such as `n`.
+sample-size words (including compact `nanalyzed`/`nanalysed` and `nt`) require an explicit sample-size header such as `n`.
 An `sd` header alone does not guarantee an unchanged import: the mean and sample
 size must also be identified unambiguously.
+Numbered `yi` words such as `yi1` and `YI1` remain effect-estimate candidates before
+partial `effect` matches such as `effect_direction`; exact mean aliases still take priority.
 Header words split at camel-case and uppercase acronym boundaries (`NAnalyzed`,
 `SDChange`), while SD aliases such as `SDs` remain intact. Dispersion precedence
 is exact SD, exact SE, one SD word match, then one SE word match; multiple candidates
