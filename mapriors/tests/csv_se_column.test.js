@@ -69,47 +69,13 @@ ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[
   ok(q.studies[0] && near(q.studies[0].sd, 5), 'two SD-word columns beside exact se: se used, no refusal');
   api.run('clearAll();'); q = api.csv('binary', 'trial,events,n,age_mean,age_sd,bmi_sd\nA,3,10,60,9,4\n');
   ok(q.studies.length === 1 && q.studies[0].events === 3 && q.studies[0].n === 10, 'binary file with two unused SD-like columns loads');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,standard_error_flag,n\nA,10,2,100\n');
-  ok(q.studies.length === 0, '"standard_error_flag" is not an SE column (got ' + q.studies.map(s => s.sd) + ')');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,se,n\nA,10,1e308,100\nB,10,0.5,100\n');
-  ok(q.studies.length === 1 && /too large/.test(q.status), 'se 1e308: row refused with a message, not counted as imported (' + q.status + ')');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\n');
-  ok(!/\.\.$/.test(api.getById('csvImportNotice').textContent), 'notice does not end with ..');
-  api.run('clearAll();'); q = api.csv('binary', 'trial,deaths,n\nA,3,10\n');
-  ok(q.studies.length === 0 && !/events .*not a number/.test(api.getById('csvImportNotice').textContent + q.status), '"trial" is not read as the events column');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_sd,treated_sd,n\nA,10,4,5,100\n');
-  ok(q.studies.length === 0 && /control_sd/.test(api.getById('csvImportNotice').textContent) && /treated_sd/.test(api.getById('csvImportNotice').textContent), 'two SD-word candidates: refused, both named');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_std_err,treated_std_err,n\nA,10,.4,.5,100\n');
-  ok(q.studies.length === 0 && /refused/.test(api.getById('csvImportNotice').textContent), 'two SE-word candidates: refused');
-  q = api.csv('continuous', 'trial,mean,control_std_err,n\nA,10,0.5,100\n');
-  ok(q.studies[0] && near(q.studies[0].sd, 5) && /control_std_err/.test(api.getById('csvImportNotice').textContent), 'one SE-word candidate: converted, named');
-  for (const h of ['sd1', 'SDs']) { q = api.csv('continuous', `trial,mean,${h},n\nA,10,4.92,100\n`);
-    ok(q.studies[0]?.sd === 4.92, `"${h}" loads as SD as on main`); } }
-// unclear SE-like headers are never an SD; whole-word short aliases
-for (const h of ['std_err_1', 'std_err_of_mean', 'Std. Error (arm 1)', 'std_error_flag']) {
-  api.run('clearAll();'); const q = api.csv('continuous', `trial,mean,${h},n\nA,10,2,100\n`);
-  const t = api.getById('csvImportNotice').textContent;
-  if (h === 'std_err_of_mean') ok(q.studies[0] && near(q.studies[0].sd, 20), `"${h}" is a clear SE (got ${q.studies.map(s => s.sd)})`);
-  else ok(q.studies.length === 0 && /refused/.test(t) && t.includes(h), `"${h}" is not read as SD: refused and named`);
 }
-{ api.run('clearAll();'); let q = api.csv('continuous', 'trial,mean,std_err_1,sd,n\nA,10,2,4,100\n');
-  ok(q.studies[0]?.sd === 4, 'std_err_1 beside sd: sd used');
-  api.run('clearAll();'); q = api.csv('binary', 'record_id,events,n\nA,3,10\n');
-  ok(q.studies[0]?.trial === 'A', '"record_id" is the study name (got ' + q.studies.map(s => s.trial) + ')');
-  api.run('clearAll();'); q = api.csv('continuous', 'trial,sd,avg,N analysed\nA,4,10,100\n');
-  ok(q.studies[0]?.n === 100 && q.studies[0].mean === 10, '"N analysed" is n, avg is mean');
-  api.run('clearAll();'); q = api.csv('continuous', 'study,mean_change,sd_change,n_control\nA,1.5,4,100\n');
-  ok(q.studies[0]?.n === 100 && q.studies[0].sd === 4 && q.studies[0].mean === 1.5, 'mean_change, sd_change, n_control load');
-  api.run('clearAll();'); q = api.csv('binary', 'author,cases,participants\nA,3,10\n');
-  ok(q.studies[0]?.n === 10 && q.studies[0].events === 3, 'participants is n');
-  for (const nm of ['subjects', 'randomised', 'randomized']) { api.run('clearAll();'); q = api.csv('binary', `trial,events,${nm}\nA,3,10\n`); ok(q.studies[0]?.n === 10, `${nm} is n`); } }
-{ api.run('clearAll();'); let q = api.csv('binary', 'study,n_events,n_total\nA,3,10\n');
-  ok(q.studies[0]?.events === 3 && q.studies[0].n === 10, 'n_events/n_total: n is 10, not the events column (got ' + q.studies.map(s => s.n) + ')');
-  api.run('clearAll();'); q = api.csv('binary', 'study,events,n_screened,n_randomised\nA,3,500,10\n');
-  const t = api.getById('csvImportNotice').textContent;
-  ok(q.studies.length === 0 && /refused/.test(t) && t.includes('n_screened') && t.includes('n_randomised'), 'two n-word columns, no exact n: refused and named');
-  api.run('clearAll();'); q = api.csv('binary', 'study,events,n,n_screened\nA,3,10,500\n');
-  ok(q.studies[0]?.n === 10, 'exact n beside n_screened: n used'); }
-{ api.run('clearAll();'); const q = api.csv('continuous', 'trial,avg_effect,sd_of_mean,n\nA,10,5,100\n');
-  ok(q.studies[0]?.mean === 10 && q.studies[0].sd === 5, 'sd_of_mean is the SD only; mean from avg_effect (got ' + q.studies.map(s => s.mean + '/' + s.sd) + ')'); }
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,USD,se,n\nA,10,3,0.5,100\n');
+ok(r.studies.length === 1 && near(r.studies[0].sd, 5), '"USD" is not an SD column');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,control_sd,treated_sd,n\nA,10,4,5,100\n');
+ok(r.studies.length === 0 && /control_sd/.test(api.getById('csvImportNotice').textContent) && /treated_sd/.test(api.getById('csvImportNotice').textContent), 'two SD-word columns, no exact name: refused, both named');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,std_err_1,n\nA,10,2,100\n');
+ok(r.studies.length === 1 && near(r.studies[0].sd, 20) && /standard error/.test(api.getById('csvImportNotice').textContent), 'std_err_1 is read as an SE with a notice, never as an SD');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,se,n\nA,10,1e308,100\nB,11,0.5,100\n');
+ok(r.studies.length === 1 && /too large/.test(r.status + api.getById('csvImportNotice').textContent), 'se 1e308 overflow row refused');
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

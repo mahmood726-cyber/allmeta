@@ -7,21 +7,9 @@ byte-for-byte; later commits on `f1000/p36-mapriors` are fixes found while valid
 
 `validate/PREREG.md` is the pre-registration written before any comparison result.
 
-CSV column precedence: exact `sd`, `std`, `stdev`, and `standard_deviation` names
-retain that priority regardless of column order, before normalized SD names are tried.
-The additional sample-size aliases `participants`, `subjects`, `randomised`, and
-`randomized` are fallbacks after exact sample-size aliases and recognized partial matches (including
-`ni`, `nobs`, `nt`, `n_analysed`, `NAnalyzed`, `NANALYZED`, `nanalyzed`, `n_total`, and numbered names such as `n1`, `n1i`, `ni1`, `nt1`, and `nobs1`); they do not bypass an
-ambiguous sample-size refusal. With Continuous selected and mean and SD/SE columns
-present, `n_x` and `n_responders` remain sample-size candidates. Multiple matching
-sample-size words (including compact `nanalyzed`/`nanalysed` and `nt`) require an explicit sample-size header such as `n`.
-An `sd` header alone does not guarantee an unchanged import: the mean and sample
-size must also be identified unambiguously.
-Numbered `yi` words such as `yi1` and `YI1` remain effect-estimate candidates before
-partial `effect` matches such as `effect_direction`; exact mean aliases still take priority.
-Compact event words such as `ri`, `r1i`, `r1`, and `x1` remain event-count candidates before
-partial `cases` matches such as `cases_screened`; exact event aliases still take priority.
-Header words split at camel-case and uppercase acronym boundaries (`NAnalyzed`,
-`SDChange`), while SD aliases such as `SDs` remain intact. Dispersion precedence
-is exact SD, exact SE, one SD word match, then one SE word match; multiple candidates
-at a word-match step are refused.
+CSV dispersion column: the exact names `sd`, `std`, `stdev`, `stddev`, `standard_deviation` (spaces, dots and hyphens
+read as underscores) are an SD and win over everything else. Otherwise a header that names a standard error (`se`,
+`sei`, `sem`, `stderr`, `std_err`, `Std. Error` ...) is read as an SE, converted to sd = se x sqrt(n), and the import
+says so. Otherwise one header with an sd/std/stdev word is an SD (whole words only: `USD` is not); several such headers
+are refused and named. Other columns (events, n, mean) keep the original matching, except that they never take a header
+that names a standard error.
