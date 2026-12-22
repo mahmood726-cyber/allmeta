@@ -22,6 +22,10 @@ were generated from the output of bayesmeta, not typed. μ is integrated out exa
 Gauss-Legendre on log τ. Below τ_c (τ_c² = 1e-20 of the smallest variance) the likelihood is constant in double
 precision, so that part of each integral is the likelihood at 0 times the prior's CDF, exactly: the log-t prior has a
 density that is unbounded at τ = 0, which ordinary quadrature from 0 handles badly.
+Before returning summaries, each retained integration panel is checked against two half-panels for mass and
+centered moments (relative discrepancy threshold `1e-8`, scaled by the sum of absolute contributions;
+the conditional mean also uses its conditional uncertainty scale to avoid testing roundoff against zero).
+Inputs that fail this resolution check are refused; the grid is not adaptively refined.
 
 ## Check against R
 
@@ -45,6 +49,25 @@ Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (11),
 `hub/shared/tests/bma-tau-priors-empirical.spec.mjs` (6),
 `bma-tau-priors/tests/empirical-priors-regressions.test.mjs` (4), and
 `bma-tau-priors/tests/test_empirical_priors_interval.py` (1, requires Rscript).
+
+Export tolerance and validation scope:
+
+| Setting | Tolerance | Evidence |
+|---|---|---|
+| Exported Rhodes R setting | `rel.tol.integrate = 1e-5` | Generated-code assertion; separate execution on the five-study example below |
+| Stored Rhodes comparisons | `rel.tol.integrate = 1e-6` | 52 entries in `rhodes_tol`; completion and accuracy results above |
+
+The 52 stored comparisons at `1e-6` do not validate the exported `1e-5` setting.
+The separate export check uses the general Rhodes prior with effects `-0.5, -0.1, -0.8, 0.2, -0.35`
+and variances `0.04, 0.06, 0.09, 0.05, 0.03`; the generated script completed on R 4.6.0 with bayesmeta 3.5.
+Successful execution of that example is not a
+52-case accuracy validation at `1e-5`.
+
+`bma-tau-priors/tests/empirical-priors-resolution.test.mjs` checks this distinction and the refusal for a
+constructed input of 10,000 alternating effects `-0.2, 0.2`, all variances `0.01`, with the general Turner prior.
+Independent adaptive integration in base R gives τ SD `0.001633360067`; the unchecked fixed grid gave
+`0.001724097788`, and its nominal 95% central interval contained only `0.939139466954` posterior probability.
+These are numerical regression inputs, not research findings. The stored 104-fit comparisons are unchanged.
 
 The stored 104-fit reference predates the interval boundary correction. Both implementations previously accepted
 an interval starting at zero from local density behavior, without comparing an interior candidate. Both now compare
@@ -115,7 +138,8 @@ non-pharmacological (scale 2.21 where Table 3 has 2.11).
 ## Refusals
 
 Fewer than two studies; unreadable input lines; a variance that is not positive; placebo or control against placebo or
-control (not a comparison in either table).
+control (not a comparison in either table); insufficient quadrature resolution for the supplied data
+(including the concentrated 10,000-study regression above). The panel reports the refusal and offers no result or CSV.
 
 ## Not covered
 

@@ -222,6 +222,33 @@
     if (!(Z > 0) || !Number.isFinite(Z)) fail('The posterior could not be normalised for these data.');
     // nodes that matter (their weight times the largest quantity they are multiplied by)
     const keep = []; for (let i = 0; i < W.length; i++) if (W[i] * Math.max(1, S2[i] + T2[i] + M[i] * M[i]) > 1e-19 * Z) keep.push(i);
+    // Check resolution before using the fixed grid: compare each retained panel
+    // with two half-panels. Check centered moments as well as mass,
+    // since cancellation in E(tau^2) - E(tau)^2 can hide an inaccurate SD.
+    // This is a refusal gate, not an adaptive integrator or a bound on study count.
+    for (const p of new Set(keep.map((i) => Math.floor(i / GLN)))) {
+      const a = uc + p * h, tc = Math.exp(a + h / 2);
+      const coarse = Array(6).fill(0), fine = Array(6).fill(0), scale = Array(6).fill(0);
+      const add = (s, w, t, m, s2) => {
+        const dt = t - tc, dm = m - c0.m;
+        const terms = [1, dt, dt * dt, dm, s2 + dm * dm, s2 + dm * dm + t * t];
+        for (let j = 0; j < terms.length; j++) { const x = w * terms[j]; s[j] += x; scale[j] += Math.abs(x); }
+      };
+      for (let gI = 0; gI < GLN; gI++) {
+        const i = p * GLN + gI; add(coarse, W[i], Math.sqrt(T2[i]), M[i], S2[i]);
+        for (let half = 0; half < 2; half++) {
+          const u = a + (half + 0.5 * (1 + GLX[gI])) * h / 2, c = cond(y, v, u);
+          const w = h / 4 * GLW[gI] * Math.exp(c.ll + logDensityU(prior, u) - off);
+          add(fine, w, Math.sqrt(c.t2), c.m, c.s2);
+        }
+      }
+      // A constant conditional mean can differ by roundoff at different nodes;
+      // judge its first moment on the conditional uncertainty scale, not zero.
+      scale[3] = Math.max(scale[3], Math.sqrt(scale[0]) * Math.sqrt(scale[4]));
+      if (fine.some((x, j) => !Number.isFinite(x) || !Number.isFinite(coarse[j]) ||
+          Math.abs(x - coarse[j]) > 1e-8 * Math.max(scale[j], 1e-300)))
+        fail('Quadrature resolution is insufficient for these data; no posterior summaries were returned. Use an independently checked adaptive integrator.');
+    }
     const kw = keep.map((i) => W[i] / Z), km = keep.map((i) => M[i]), ks = keep.map((i) => Math.sqrt(S2[i])), kp = keep.map((i) => Math.sqrt(S2[i] + T2[i])), kt = keep.map((i) => Math.sqrt(T2[i]));
     const a0 = A0 / Z, m0 = c0.m, s0 = Math.sqrt(c0.s2), n = keep.length;
     const finite = prior.family === 'log-normal' || k >= 3;       // log-t(5): the second moment of tau exists only from three studies
