@@ -14,6 +14,8 @@ The data box takes a heading line with metamedian's column names (`med.g1`, `n.g
 out). Use unquoted fields separated by commas, tabs or semicolons, with decimal points. Quoted CSV fields are not
 supported; for study labels containing commas, use tabs or semicolons as the separator. Study labels beginning
 with `#` are preserved in delimited rows. Only `#` lines without commas, tabs or semicolons are comments.
+SD and median variance may be zero; negative values are refused. The median-of-medians methods do not use
+these fields. Confidence-distribution pooling still requires a strictly positive computed variance for each study.
 
 CSV exports label normal-approximation, confidence-distribution and survival interval coverage as nominal,
 and include the analysis notes, including warnings when too few studies prevent the stated coverage.
@@ -32,7 +34,7 @@ example data (rows of the package data) into `pool-medians.js`. The run takes ab
 
 Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
 `hub/shared/tests/unit/b8-pool-medians-range.test.mjs` (2 tests),
-`hub/shared/tests/unit/b8-pool-medians-review1141.test.mjs` (22 regression tests), and
+`hub/shared/tests/unit/b8-pool-medians-review1141.test.mjs` (38 regression tests), and
 `hub/shared/tests/quantile-ma-pool-medians.spec.mjs` (6 browser tests).
 
 ## Result
@@ -68,7 +70,8 @@ Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
    violate `q1 <= median <= q3`, and tail probabilities outside (0, 1) or summing to 1 or more, before computing variance.
 
 The committed reference cases agree with R within the tolerances above. Extreme finite inputs can overflow the
-browser's confidence-distribution calculation or the subtraction of two group medians; these are refused
+browser's confidence-distribution calculation, the subtraction of two group medians, or the total sample-size
+weight for weighted medians; these are refused
 instead of returning non-finite results.
 
 ## Not covered

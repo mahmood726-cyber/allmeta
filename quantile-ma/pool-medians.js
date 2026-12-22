@@ -59,6 +59,7 @@
     var xs = [], ws = [];
     rows.forEach(function (r) { if (xs.length && xs[xs.length - 1] === r[0]) ws[ws.length - 1] += r[1]; else { xs.push(r[0]); ws.push(r[1]); } });
     var cum = [], n = 0; ws.forEach(function (v) { n += v; cum.push(n); });
+    if (!finite(n)) refuse("The total sample-size weight exceeds the supported numerical range.");
     var at = function (v) {                       // approx(cum, xs, xout = v, method = "constant", f = 1, rule = 2)
       if (v <= cum[0]) return xs[0]; if (v >= cum[cum.length - 1]) return xs[xs.length - 1];
       var j = 0; while (cum[j] < v) j++; return xs[j]; };
@@ -141,7 +142,7 @@
     if (!(level > 0 && level < 1)) refuse("The level must be between 0 and 1.");
     var k = rows.length, yi = [], vi = [], sc = [], i;
     for (i = 0; i < k; i++) { var st = api.cdStudy(rows[i], "Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "")); if (!st) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + " has none of the forms this method takes: a confidence interval of the median with alpha.1 and alpha.2; a median with its variance; a mean and SD with n; or a median with both quartiles and n.");
-      if (!finite(st.vi) || !(st.vi > 0)) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + ": the variance of its estimate cannot be computed (" + (st.scenario === "C4" || st.scenario === "C5" ? "the sample size is missing or too small, or the quartiles are equal" : "it is not positive") + ").");
+      if (!finite(st.vi) || !(st.vi > 0)) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + ": the variance of its estimate cannot be computed (" + (st.scenario === "C4" || st.scenario === "C5" ? "the sample size is missing or too small, the SD is zero, or the quartiles are equal" : "it is not positive") + ").");
       yi.push(st.yi); vi.push(st.vi); sc.push(st.scenario); }
     if (k < 2) refuse("The jackknife variance needs at least two studies (R returns NaN for one).");
     var w = vi.map(function (v) { return 1 / v; }), fe = wmeanR(yi, w), est, v2 = vi, tau = null;
@@ -261,7 +262,7 @@
         if (!NUM.test(t[j])) refuse(where + ': "' + t[j] + '" in column ' + head[j] + " is not a plain number (write NA for a missing value).");
         var x = Number(t[j]); if (!isFinite(x)) refuse(where + ": the value in column " + head[j] + " is out of range.");
         if (/^(n|n2)$/.test(k2) && !(x > 0)) refuse(where + ": the sample size must be positive.");
-        if (/^(sd|sd2|medVar)$/.test(k2) && !(x > 0)) refuse(where + ": " + head[j] + " must be positive.");
+        if (/^(sd|sd2|medVar)$/.test(k2) && x < 0) refuse(where + ": " + head[j] + " must be nonnegative.");
         r[k2] = x;
       });
       if (!keys.some(function (k2) { return k2 !== "label" && r[k2] !== null; })) refuse(where + " has no numbers.");
