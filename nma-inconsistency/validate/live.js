@@ -8,6 +8,9 @@ const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
 function currentState() {
   const rows=window.parse($('src').value), reason=window.inputIssue(rows);
   if(reason) throw Error(reason);
+  // E2E-N5: the live R oracle fits independent two-arm contrasts only (its script stops on a repeated study ID, which
+  // used to surface as "R must emit exactly one ALMJSON record"). Say so before R is started.
+  if(typeof window.hasMultiArm==='function' && window.hasMultiArm(rows)) throw Error('this network has multi-arm studies, and the live R check covers independent two-arm studies only. Use the “Download R script (self-verifying)” button: it refits multi-arm networks with netmeta and compares every number shown.');
   const state=structuredClone(window._almLastInco());
   if(!state || state.status==='refused') throw Error(state?.reason || 'Run the analysis first.');
   // Recompute through the shipped page, but restore exactly what the user was viewing.

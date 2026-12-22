@@ -308,8 +308,10 @@ describe('CalibrationEngine', () => {
 
         const result = await engine.calibrate(project, calibrationParams, targets, {
             method: 'mcmc',
-            samples: 200,
-            burnin: 50,
+            // long enough for the four chains to agree: "converged" is now the Gelman-Rubin
+            // check (it was a constant true), and 200 iterations do not pass it
+            samples: 2000,
+            burnin: 500,
             thin: 1
         });
 

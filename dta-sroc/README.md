@@ -2,6 +2,8 @@
 
 Interactive diagnostic test accuracy app. Paste 2×2 study-level cell counts (TP, FP, FN, TN); the app computes pooled sensitivity and specificity, fits a Moses SROC curve, detects threshold effects via Spearman correlation, and applies continuity correction only when a zero cell is present.
 
+Rows are parsed from the right so labels can contain commas. If the label ends in a numeric token, the app shows a warning identifying the columns it read and includes that warning in results JSON. This includes scientific notation (such as `85e0`) and trailing decimals (`85.`). Ambiguous rows remain accepted; correct unintended extra columns before interpreting results.
+
 ## Tests
 
 ```
@@ -9,7 +11,7 @@ cd dta-sroc
 pytest tests/ -q
 ```
 
-R-parity test (`tests/test_against_mada.py`) validates Moses OLS α and β against mada `reitsma()`. Note: mada parameterises on logit(FPR); the app converts correctly.
+The R fixture test (`tests/test_against_mada.py`) compares stored Moses OLS coefficients with R `lm(D ~ S)` and separately checks stored bivariate values against mada `reitsma()`. It does not execute the JavaScript app. Note: mada parameterises on logit(FPR).
 
 ## Univariate pooling of DOR and likelihood ratios
 
