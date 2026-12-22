@@ -133,3 +133,12 @@ The Senn2013 / DeFronzo1995 comparison above documents both the threshold and re
 
 `nmaThresh()` follows the logic of nmathresh, which is GPL-3; this repository is MIT. Same open question as for the other
 ports from GPL packages.
+
+## Input contract (one format)
+
+The text box (nma page and HTA page, one shared parser) takes a heading line `study` (or `studlab`), `treat1`, `treat2`,
+`TE`, `seTE` in any order, then one row per study comparison. TE is always treat1 minus treat2 (netmeta `pairwise()`
+convention). Separator: comma, semicolon or tab. There is no header guessing, no alias list, no headless input and no
+direction option: a missing, unknown, repeated or extra column is refused with a message and nothing is calculated.
+A row with the wrong field count, an unreadable number, se <= 0 or equal treatments is named and the panel then refuses to
+calculate. This replaces the earlier alias/direction rules that needed a Codex round each.

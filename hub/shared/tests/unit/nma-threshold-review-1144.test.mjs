@@ -10,7 +10,7 @@ const HT = require('../../../../HTA/src/engine/nmaThreshold.js');
 const panelSource = fs.readFileSync(new URL('../../../../nma/threshold-panel.js', import.meta.url), 'utf8');
 const header = 'studlab,treat1,treat2,TE,seTE\n';
 const data = (te) => `s1,B,A,${te},0.1\ns2,B,A,${te},0.1`;
-const rows = (te) => T.parse(header + data(te), { direction: 't1-t2' }).rows;
+const rows = (te) => T.parse(header + data(te)).rows;
 
 // Exercise the panel's actual click handler, including its parser options and rendering.
 function panel() {
@@ -27,7 +27,7 @@ function panel() {
   vm.runInNewContext(panelSource, { document, window });
   const el = (id) => elements.get('thr-' + id);
   return { el, run(text, mcid = 0, mcidType = 'decision') {
-    for (const [id, value] of Object.entries({ data: text, opt: 'max', rank: '1', tau2: '0', mcid: String(mcid), mcidtype: mcidType })) el(id).value = value;
+    for (const [id, value] of Object.entries({ data: (/^(study|studlab)/i.test(text) ? '' : 'study,treat1,treat2,TE,seTE\n') + text, opt: 'max', rank: '1', tau2: '0', mcid: String(mcid), mcidtype: mcidType })) el(id).value = value;
     el('data').events.input();
     if (el('reference')) el('reference').value = 'A';
     el('run').events.click();
@@ -36,14 +36,11 @@ function panel() {
   } };
 }
 
-test('1144: unheaded panel input follows the labelled effect of treatment 1 against 2', () => {
+test('1144: panel reads TE as treatment 1 minus treatment 2 and says so', () => {
   const p = panel();
   const headed = p.run(header + data(0.5));
   assert.deepEqual(headed.kstar, ['B']);
-  const unheaded = p.run(data(0.5));
-  assert.deepEqual(unheaded.kstar, headed.kstar);
-  assert.deepEqual(unheaded.points, headed.points);
-  assert.match(p.el('notice').innerHTML, /treatment 1 minus treatment 2/);
+  assert.match(p.el('notice').innerHTML, /treat1 minus treat2/);
 });
 
 test('1144: exact ties have a directional zero threshold and flag both studies', () => {

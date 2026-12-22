@@ -341,61 +341,46 @@
   /* ---------- parsing ---------- */
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
-  var ALIASES = { study: "study", studlab: "study", label: "study", trial: "study", treat1: "t1", t1: "t1", treatment1: "t1", treat2: "t2", t2: "t2", treatment2: "t2",
-                  te: "te", effect: "te", yi: "te", sete: "se", se: "se", sei: "se",
-                  studyid: "study", id: "study", arm1: "t1", arm2: "t2", est: "te", estimate: "te", meandiff: "te", standarderror: "se" };
-  function alias(name) { var k = String(name).toLowerCase().replace(/[^a-z0-9]/g, ""); return Object.prototype.hasOwnProperty.call(ALIASES, k) ? ALIASES[k] : undefined; }
-  function parse(text, opts) {
-    // opts.direction: "t2-t1" for treatment 2 minus treatment 1, or "t1-t2" for
-    // treatment 1 minus treatment 2 (both threshold panels and this file's convention).
-    // The direction is required: a missing or unknown value would silently flip every effect (and the recommended treatment).
-    if (!opts || (opts.direction !== "t1-t2" && opts.direction !== "t2-t1")) throw new Error('parse(): opts.direction must be "t1-t2" or "t2-t1"');
-    var t1MinusT2 = opts.direction === "t1-t2";
-    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [], netmetaOrder = false, headed = false;
+  // INPUT CONTRACT (one format, no guessing). Text with a heading line naming exactly the five columns
+  // study, treat1, treat2, TE, seTE (any order; case, spaces, dots and underscores ignored; netmeta pairwise() names).
+  // Separator: comma, semicolon or tab, taken from the heading. TE is ALWAYS treat1 minus treat2 (netmeta's convention).
+  // No heading, an unknown, missing or repeated column: refused with a message, nothing is read. A data row that does not
+  // have one field per column or holds an unreadable value is left out and named (callers refuse to calculate then).
+  var COLS = { study: "study", studlab: "study", treat1: "treat1", treat2: "treat2", te: "te", sete: "se" };
+  function parse(text) {
+    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, sep = ",", rows = [], rejected = [];
+    var fail = function (msg) { return { rows: [], rejected: [], error: msg, notes: [] }; };
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
       if (!t || t.charAt(0) === "#") continue;
-      var sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
-      var f = t.split(sep).map(function (s) { return s.trim(); });
       if (!cols) {
-        var nm = f.map(alias);
-        if (f.every(function (s) { return isNaN(num(s)); })) {
-          // a heading: read by name, skipping a column the page has no use for (TE2, year, ...); never by position
-          var seen = {};
-          for (var c = 0; c < nm.length; c++) { if (!nm[c]) continue; if (seen[nm[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + nm[c] + "' twice." }; seen[nm[c]] = 1; }
-          if (!(seen.study && seen.t1 && seen.t2 && seen.te && seen.se)) return { rows: [], rejected: [], error: "The heading line needs study, treat1, treat2, TE and seTE." };
-          cols = nm;
-          // netmeta's pairwise() heading (treat1, treat2, TE) means TE is treat1 minus treat2; every other reading, this page's own
-          // heading included, is the page's direction: the estimate is treatment 2 minus treatment 1 (as in the box above)
-          var rawName = function (key) { return f[nm.indexOf(key)].toLowerCase().trim(); };
-          netmetaOrder = rawName("t1") === "treat1" && rawName("t2") === "treat2" && rawName("te") === "te";
-          headed = true;
-          continue;
+        sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
+        var keys = t.split(sep).map(function (h) { return h.toLowerCase().replace(/[^a-z0-9]/g, ""); }), seen = {};
+        cols = [];
+        for (var c = 0; c < keys.length; c++) {
+          var k = Object.prototype.hasOwnProperty.call(COLS, keys[c]) ? COLS[keys[c]] : null;
+          if (!k) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE; '" + t.split(sep)[c].trim() + "' is not one of them.");
+          if (seen[k]) return fail("The heading line names the column '" + k + "' twice.");
+          seen[k] = 1; cols.push(k);
         }
-        cols = ["study", "t1", "t2", "te", "se"];
+        if (cols.length !== 5) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE (found " + cols.length + " columns).");
+        continue;
       }
-      if (f.length !== cols.length && sep === "," && /,\s/.test(t) && /\d,\d/.test(t)) { rejected.push({ line: li + 1, text: raw, reason: "looks like decimal commas (use a decimal point, or ; between values)" }); continue; }
-      if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length }); continue; }
+      var f = t.split(sep).map(function (x) { return x.trim(); });
+      if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length + (sep === "," && /\d,\d/.test(t) ? " (decimal commas? use a decimal point, or ; between values)" : "") }); continue; }
       var r = {}, bad = null;
-      for (var j = 0; j < cols.length; j++) {
-        if (!cols[j]) continue;
-        if (cols[j] === "te" || cols[j] === "se") { var x = num(f[j]); if (isNaN(x)) { bad = "'" + f[j] + "' is not a number"; break; } r[cols[j]] = x; }
-        else { if (!f[j]) { bad = "empty " + (cols[j] === "study" ? "study" : "treatment") + " name"; break; } r[cols[j]] = f[j]; }
+      for (var j = 0; j < cols.length && !bad; j++) {
+        if (cols[j] === "te" || cols[j] === "se") { var x = num(f[j]); if (isNaN(x)) bad = "'" + f[j] + "' is not a number (decimal point, not comma)"; else r[cols[j]] = x; }
+        else if (!f[j]) bad = "empty " + (cols[j] === "study" ? "study" : "treatment") + " name";
+        else r[cols[j] === "treat1" ? "t1" : cols[j] === "treat2" ? "t2" : cols[j]] = f[j];
       }
       if (!bad && !(r.se > 0)) bad = "the standard error must be above 0";
       if (!bad && r.t1 === r.t2) bad = "the two treatments are the same";
       if (bad) { rejected.push({ line: li + 1, text: raw, reason: bad }); continue; }
-      // te inside this file is treatment 1 minus treatment 2 (netmeta's convention): the page's own direction (the estimate is
-      // treatment 2 minus treatment 1, used for rows without a heading and for the page's own heading) is reversed here
-      if (!netmetaOrder && !t1MinusT2) r.te = -r.te;
       rows.push(r);
     }
-    var notes = [];
-    if (rows.length && t1MinusT2) notes.push("Each estimate is read as treatment 1 minus treatment 2.");
-    else if (rows.length) notes.push(netmetaOrder
-      ? "Read as netmeta pairwise() output: TE is treat1 minus treat2, the opposite of the box above, which is treatment 2 minus treatment 1; the comparisons are the same."
-      : "Each estimate is read as treatment 2 minus treatment 1, as in the box above (netmeta's own heading treat1, treat2, TE is read as treat1 minus treat2).");
-    return { rows: rows, rejected: rejected, error: null, notes: notes, netmetaOrder: netmetaOrder };
+    if (!cols) return fail("Enter a heading line study,treat1,treat2,TE,seTE and one row per study comparison.");
+    return { rows: rows, rejected: rejected, error: null, notes: rows.length ? ["TE is read as treat1 minus treat2 (netmeta's convention)."] : [] };
   }
 
   /* ---------- R code and CSV ---------- */

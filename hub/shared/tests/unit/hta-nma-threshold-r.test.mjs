@@ -153,31 +153,12 @@ test('report', () => {
   if (process.env.THR_REPORT) for (const k of Object.keys(report).sort()) console.log(`${k} | ${report[k].n} | ${report[k].max.toExponential(1)}`);
 });
 
-// Round 18: the HTA page reads an estimate as treatment 1 minus treatment 2 (its rule on main); only the nma page's box reads
-// treatment 2 minus treatment 1. The shared parser takes the direction, so the HTA page recommends what it recommended on main.
+// The HTA and nma pages share one parser (byte-identical files): TE is treat1 minus treat2, heading required.
 const TH = require(path.join(root, 'HTA/src/engine/nmaThreshold.js'));
-const best = (rows) => TH.analyse(rows, { trtRank: 1 }).kstar[0];
-const BARE = 's1,A,Placebo,0.5,0.12\ns2,B,Placebo,0.35,0.15';
-const HEAD = 'study,treat1,treat2,effect,se\ns1,A,Placebo,0.5,0.12\ns2,B,Placebo,0.35,0.15';
-test('HTA direction: rows without a heading are treatment 1 minus treatment 2 (A is best, as on main)', () => {
-  const p = TH.parse(BARE, { direction: 't1-t2' });
+test('HTA parser: TE is treat1 minus treat2 (A is best); a heading-less box is refused', () => {
+  const p = TH.parse('study,treat1,treat2,TE,seTE\ns1,A,Placebo,0.5,0.12\ns2,B,Placebo,0.35,0.15');
   assert.equal(p.error, null);
   assert.equal(p.rows[0].te, 0.5);
-  assert.equal(best(p.rows), 'A');
-});
-test('HTA direction: the page heading study,treat1,treat2,effect,se is treatment 1 minus treatment 2 too', () => {
-  const p = TH.parse(HEAD, { direction: 't1-t2' });
-  assert.equal(p.error, null);
-  assert.equal(p.rows[0].te, 0.5);
-  assert.equal(best(p.rows), 'A');
-});
-test('nma page direction t2-t1 reads treatment 2 minus treatment 1', () => {
-  const p = TH.parse(BARE, { direction: 't2-t1' });
-  assert.equal(p.rows[0].te, -0.5);
-});
-test('a missing or unknown direction throws instead of silently meaning t2-t1', () => {
-  assert.throws(() => TH.parse(BARE), /direction/);
-  assert.throws(() => TH.parse(BARE, {}), /direction/);
-  assert.throws(() => TH.parse(BARE, { direction: 'T1-T2' }), /direction/);
-  assert.throws(() => TH.parse(BARE, { direction: 'up' }), /direction/);
+  assert.equal(TH.analyse(p.rows, { trtRank: 1 }).kstar[0], 'A');
+  assert.ok(TH.parse('s1,A,Placebo,0.5,0.12').error);
 });

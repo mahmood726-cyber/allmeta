@@ -130,18 +130,18 @@ test('results are cleared when an input changes', async ({ page }) => {
 
 test('bad lines and impossible requests are refused with a reason; nothing is calculated on partial data', async ({ page }) => {
   await open(page);
-  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0,8, 0,25\n');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1, B, A, 0.5, 0.2\ns2, C, A, 0,8, 0,25\n');
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('1 line left out');
   await expect(page.locator('#thr-notice')).toContainText('decimal commas');
   await expect(page.locator('#thr-out')).toBeHidden();
-  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, D, C, 0.8, 0.25\n');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1, B, A, 0.5, 0.2\ns2, D, C, 0.8, 0.25\n');
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('not connected');
-  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns1, C, A, 0.8, 0.25\n');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1, B, A, 0.5, 0.2\ns1, C, A, 0.8, 0.25\n');
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('needs all 3 comparisons');
-  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
   await page.fill('#thr-rank', '5');
   await page.click('#thr-run');
   await expect(page.locator('#thr-notice')).toContainText('rank cannot be above');
@@ -154,8 +154,8 @@ test('bad lines and impossible requests are refused with a reason; nothing is ca
   await expect(page.locator('#thr-notice')).toContainText('τ² must be 0 or above');
   await page.fill('#thr-tau2', '0'); await page.fill('#thr-data', '');
   await page.click('#thr-run');
-  await expect(page.locator('#thr-notice')).toContainText('No comparisons');
-  await page.fill('#thr-data', 's1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
+  await expect(page.locator('#thr-notice')).toContainText('Enter a heading line');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1, B, A, 0.5, 0.2\ns2, C, A, 0.8, 0.25\n');
   await page.locator('#thr-run').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#thr-status')).toHaveText('Thresholds for 2 study results.');
@@ -167,7 +167,7 @@ test('MCID control is explicit, survives renaming, and clears stale results', as
   await page.selectOption('#thr-opt', 'max');
   await page.fill('#thr-mcid', '0.2');
   for (const reference of ['Placebo', 'APlacebo', 'A, <control>']) {
-    await page.fill('#thr-data', `s1;Drug;${reference};0.5;0.1`);
+    await page.fill('#thr-data', `study;treat1;treat2;TE;seTE\ns1;Drug;${reference};0.5;0.1`);
     await page.click('#thr-run');
     await expect(page.locator('#thr-notice')).toContainText('Select a control / reference');
     await expect(page.locator('#thr-out')).toBeHidden();
@@ -184,7 +184,7 @@ test('MCID control is explicit, survives renaming, and clears stale results', as
 
 test('simultaneous crossings render only an actual rank change', async ({ page }) => {
   await open(page);
-  await page.fill('#thr-data', 's1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1');
+  await page.fill('#thr-data', 'study,treat1,treat2,TE,seTE\ns1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1');
   await page.selectOption('#thr-opt', 'max');
   await page.fill('#thr-rank', '2');
   await page.click('#thr-run');

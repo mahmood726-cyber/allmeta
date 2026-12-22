@@ -7,7 +7,8 @@ import { spawnSync } from 'node:child_process';
 
 const T = createRequire(import.meta.url)('../../../../nma/threshold.js');
 const source = fs.readFileSync(new URL('../../../../nma/threshold-panel.js', import.meta.url), 'utf8');
-const parse = text => T.parse(text, { direction: 't1-t2' });
+const HEAD = 'study,treat1,treat2,TE,seTE\n';
+const parse = text => T.parse(HEAD + text);
 // Constructed regression networks, not clinical source data.
 const triangle = parse('s1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1').rows;
 
@@ -25,7 +26,7 @@ function panel() {
   vm.runInNewContext(source, { document, window });
   const el = id => elements.get('thr-' + id);
   for (const [id, value] of Object.entries({ opt: 'max', rank: '1', tau2: '0', mcid: '0.2', mcidtype: 'decision' })) el(id).value = value;
-  return { el, data(text) { el('data').value = text; el('data').events.input(); },
+  return { el, data(text) { el('data').value = (/^(study|studlab)/i.test(text) ? '' : text.includes(';') ? 'study;treat1;treat2;TE;seTE\n' : 'study,treat1,treat2,TE,seTE\n') + text; el('data').events.input(); },
     run() { el('run').events.click(); return window._almNmaThresh(); } };
 }
 
@@ -103,7 +104,7 @@ test('1144 blocker 3: R export retains the requested treatment subset', () => {
 
 test('1144 blocker 4: CSV estimate header round-trips as three cells', () => {
   for (const reference of ['A, control', 'A "control"']) {
-    const result = T.analyse(parse(`s1;Drug;${reference};0.5;0.1`).rows);
+    const result = T.analyse(T.parse(`study;treat1;treat2;TE;seTE\ns1;Drug;${reference};0.5;0.1`).rows);
     const read = spawnSync('python', ['-c', 'import csv,io,json,sys; print(json.dumps(list(csv.reader(io.StringIO(sys.stdin.read())))))'],
       { input: T.csv(result), encoding: 'utf8' });
     assert.equal(read.status, 0, read.stderr);

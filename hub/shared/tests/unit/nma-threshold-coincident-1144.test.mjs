@@ -12,7 +12,7 @@ for (const [name, file] of [['NMA', 'nma/threshold.js'], ['HTA', 'HTA/src/engine
       // Constructed regression networks, not clinical observations. Scaling tests
       // roundoff handling without an absolute tolerance tied to the effect units.
       for (const scale of [1, 1e-6, 1e6]) {
-        const rows = T.parse('s1,B,A,-0.4,1\ns2,C,A,0,1\ns3,C,B,0,1', { direction: 't1-t2' }).rows
+        const rows = T.parse('study,treat1,treat2,TE,seTE\ns1,B,A,-0.4,1\ns2,C,A,0,1\ns3,C,B,0,1').rows
           .map(r => ({ ...r, te: r.te * sign * scale, se: scale }));
         const opts = { reference: 'A', optMax, trtRank: 1, mcid: 0.2 * scale, mcidType: 'decision', tau2: 0 };
         const result = T.analyse(rows, opts), p = result.points[2];

@@ -46,7 +46,7 @@ test('1144 claim 1: documentation records the MCID discrepancy, including replac
 
 test('1144 claim 2: documented simultaneous-crossing example names only the selected rank', () => {
   // Constructed review network, not clinical observations.
-  const rows = T.parse('s1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1', { direction: 't1-t2' }).rows;
+  const rows = T.parse('study,treat1,treat2,TE,seTE\ns1,B,A,2,1\ns2,C,A,1,1\ns3,C,B,-1,1').rows;
   const opts = { optMax: true, trtRank: 1, mcid: 0 };
   const r = T.analyse(rows, opts), p = r.points[0];
   assert.deepEqual(r.kstar, ['B']);

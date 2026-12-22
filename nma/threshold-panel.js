@@ -27,9 +27,9 @@
       '<h2 id="thr-title">Threshold analysis: how robust is the recommended treatment?</h2>' +
       '<p>For each study result, how far could it move, through bias or chance, before a different treatment comes out best? A result with thresholds inside its own 95% interval deserves a close look; one with distant thresholds cannot change the recommendation. Method of Phillippo and colleagues (2018, 2019), as the R package <code>nmathresh</code> (<code>nma_thresh</code>), applied to a network meta-analysis of the study contrasts.</p>' +
       (exNames.length ? '<label class="hint">Example <select id="thr-example">' + exNames.map(function (n) { return '<option value="' + esc(n) + '">' + esc(examples[n].title) + "</option>"; }).join("") + "</select></label>" : "") +
-      '<label><span class="lbl">One comparison per line: <code>study, treatment 1, treatment 2, effect of 1 against 2, SE</code></span>' +
+      '<label><span class="lbl">A heading line <code>study,treat1,treat2,TE,seTE</code> (<code>studlab</code> also accepted), then one comparison per line; TE is the effect of treat1 minus treat2</span>' +
         '<textarea id="thr-data" spellcheck="false" rows="9" aria-describedby="thr-data-hint"></textarea>' +
-        '<span class="hint" id="thr-data-hint">A study with three or more arms needs every comparison between its arms. Or start with a heading line: <code>studlab</code>, <code>treat1</code>, <code>treat2</code>, <code>TE</code>, <code>seTE</code> in any order. Values separated by comma, semicolon or tab; decimal point, not comma.</span>' +
+        '<span class="hint" id="thr-data-hint">A study with three or more arms needs every comparison between its arms. The five columns may come in any order; no other columns. Values separated by comma, semicolon or tab; decimal point, not comma.</span>' +
       "</label>" +
       '<div style="display:flex;gap:0.4rem 1rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap">' +
         '<label class="hint">Best treatment has the <select id="thr-opt"><option value="max">largest effect</option><option value="min">smallest effect</option></select></label>' +
@@ -99,7 +99,7 @@
 
     function run() {
       notice("");
-      var parsed = T.parse($("thr-data").value, { direction: "t1-t2" });
+      var parsed = T.parse($("thr-data").value);
       if (parsed.error) { clearOut(""); notice(esc(parsed.error)); return; }
       var rej = parsed.rejected.length ? "<strong>" + parsed.rejected.length + " line" + (parsed.rejected.length === 1 ? "" : "s") + " left out:</strong> " +
         parsed.rejected.slice(0, 5).map(function (r) { return "line " + r.line + " (" + esc(r.reason) + ")"; }).join("; ") + (parsed.rejected.length > 5 ? "; …" : "") : "";
@@ -155,7 +155,7 @@
     function stale() { if (last) clearOut("Inputs changed: press the button to calculate again."); }
     function references() {
       var select = $("thr-reference"), previous = select.value, names = [];
-      T.parse($("thr-data").value, { direction: "t1-t2" }).rows.forEach(function (r) {
+      T.parse($("thr-data").value).rows.forEach(function (r) {
         [r.t1, r.t2].forEach(function (t) { if (names.indexOf(t) < 0) names.push(t); });
       });
       names.sort();

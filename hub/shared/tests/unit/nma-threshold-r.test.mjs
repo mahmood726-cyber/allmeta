@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
 const T0 = require(path.join(root, "nma/threshold.js"));
 // Exercise the parser's supported t2-t1 mode explicitly (both threshold panels use t1-t2).
-const T = Object.assign({}, T0, { parse: (text, o) => T0.parse(text, Object.assign({ direction: "t2-t1" }, o)) });
+const T = T0;
 const ref = JSON.parse(fs.readFileSync(path.join(root, "nma/validate/threshold-reference.json"), "utf8"));
 const val = (x) => (x === "Inf" ? Infinity : x === "-Inf" ? -Infinity : x);
 const sets = Object.fromEntries(ref.sets.map((s) => [s.name, s]));
@@ -242,17 +242,27 @@ test("a four-arm study: arm variances recovered, estimates equal a direct genera
   assert.equal(r.points.length, 4);
 });
 
-test("parse, R code and CSV", () => {
-  let p = T.parse("s1, B, A, 0.5, 0.2\ns2; C; A; 0.8; 0.25\n# note\ns3\tC\tB\t0.1\t0.3\n");
-  assert.equal(p.rows.length, 3); assert.equal(p.rejected.length, 0); assert.equal(p.rows[1].t1, "C");
-  p = T.parse("treat1;treat2;TE;seTE;studlab\nB;A;0.5;0.2;Smith, 2001\n");
+test("parse contract: one heading, one direction, everything else refused", () => {
+  const H = "study,treat1,treat2,TE,seTE\n";
+  let p = T.parse(H + "s1, B, A, 0.5, 0.2\n# note\ns2,C,A,0.8,0.25\n");
+  assert.equal(p.error, null); assert.equal(p.rows.length, 2); assert.equal(p.rejected.length, 0);
+  assert.deepEqual(p.rows[0], { study: "s1", t1: "B", t2: "A", te: 0.5, se: 0.2 });   // TE is treat1 minus treat2
+  p = T.parse("treat1;treat2;TE;seTE;studlab\nB;A;0.5;0.2;Smith, 2001\n");           // any order, other separator, netmeta names
   assert.equal(p.rows[0].study, "Smith, 2001"); assert.equal(p.rows[0].te, 0.5);
-  p = T.parse("s1, B, A, 0,5, 0,2\ns2, C, A, x, 0.25\ns3, C, C, 0.1, 0.3\ns4, C, A, 0.1, 0\ns5, C, A, 0.1\n");
-  assert.equal(p.rows.length, 0); assert.equal(p.rejected.length, 5); assert.match(p.rejected[0].reason, /decimal/);
-  assert.match(T.parse("studlab,treat1,treat1,TE,seTE\n").error, /twice/);
-  // TE2 is not the standard error: with no seTE column the heading is refused, never read by position
-  p = T.parse("studlab,treat1,treat2,TE,TE2\n1,A,B,1,2");
-  assert.match(p.error, /seTE/); assert.equal(p.rows.length, 0);
+  p = T.parse("studlab\ttreat1\ttreat2\tTE\tseTE\ns1\tC\tB\t0.1\t0.3\n"); assert.equal(p.rows.length, 1);
+  // refused with a message, nothing read: no heading, unknown / missing / repeated / extra column
+  for (const bad of ["s1,B,A,0.5,0.2\n", "studlab,treat1,treat2,TE,TE2\n1,A,B,1,2", "studlab,treat1,treat1,TE,seTE\n",
+                     "studlab,treat1,treat2,TE,seTE,year\ns1,B,A,0.5,0.2,2001\n", "study,treatment1,treatment2,estimate,SE\ns1,A,B,1,0.1", "", "study,treat1,treat2,TE\n"]) {
+    p = T.parse(bad); assert.ok(p.error, "refused: " + JSON.stringify(bad)); assert.equal(p.rows.length, 0);
+  }
+  // rows that cannot be read are left out and named
+  p = T.parse(H + "s1, B, A, 0,5, 0,2\ns2, C, A, x, 0.25\ns3, C, C, 0.1, 0.3\ns4, C, A, 0.1, 0\ns5, C, A, 0.1\n");
+  assert.equal(p.rows.length, 0); assert.equal(p.rejected.length, 5);
+  // names that collide with Object.prototype are plain names
+  p = T.parse(H + "constructor,A,__proto__,0.5,0.1\n"); assert.equal(p.rows.length, 1);
+});
+
+test("R code and CSV", () => {
   const rows = [{ study: "=s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }, { study: "s3", t1: "C", t2: "B", te: 0.1, se: 0.3 }];
   const r = T.analyse(rows, { optMax: false, mcid: 0.1, mcidType: "change" });
   const code = T.rCode(r);
@@ -275,12 +285,6 @@ test("examples come from the reference sets", () => {
   }
 });
 
-test("a heading with an extra column is read by name", () => {
-  const p = T.parse("studlab,treat1,treat2,TE,seTE,year\ns1,B,A,0.5,0.2,2001\ns2,C,A,0.8,0.25,2005\n");
-  assert.equal(p.error, null); assert.equal(p.rejected.length, 0); assert.equal(p.rows.length, 2);
-  assert.equal(p.rows[0].se, 0.2); assert.equal(p.rows[0].te, 0.5);
-});
-
 test("with tau2 > 0 the study standard error and interval are the study's own, without tau2", () => {
   const rows = [{ study: "s1", t1: "B", t2: "A", te: 0.5, se: 0.2 }, { study: "s2", t1: "C", t2: "A", te: 0.8, se: 0.25 }, { study: "s3", t1: "C", t2: "B", te: 0.1, se: 0.3 }];
   const r = T.analyse(rows, { tau2: 0.5 });
@@ -290,25 +294,6 @@ test("with tau2 > 0 the study standard error and interval are the study's own, w
   });
 });
 
-// round 17: direction without a heading, the page's own heading, and names that collide with Object.prototype
-test("rows without a heading respect the requested t2-t1 parser direction", () => {
-  const p = T.parse("s1,A,B,1,0.1\ns2,A,B,1,0.1\ns3,A,C,0.2,0.1\ns4,B,C,-0.8,0.1");
-  assert.equal(p.error, null);
-  assert.equal(p.rows[0].te, -1);
-  assert.ok(p.notes && p.notes.length && /treatment 2 minus treatment 1/.test(p.notes[0]));
-  const a = T.analyse(p.rows, { optMax: true });
-  assert.deepEqual(a.kstar, ["B"]);   // B is 1 better than A in the page's direction
-});
-test("generic headings respect the requested t2-t1 direction; netmeta headings keep treat1 minus treat2", () => {
-  const page = T.parse("study,treatment1,treatment2,estimate,SE\ns1,A,B,1,0.1\ns2,B,C,0.5,0.1\ns3,A,C,1.5,0.1");
-  assert.equal(page.error, null);
-  assert.equal(page.rows.length, 3);
-  assert.equal(page.rows[0].te, -1);
-  const nm = T.parse("studlab,treat1,treat2,TE,seTE\ns1,A,B,1,0.1\ns2,B,C,0.5,0.1\ns3,A,C,1.5,0.1");
-  assert.equal(nm.error, null);
-  assert.equal(nm.rows[0].te, 1);
-  assert.ok(/netmeta/.test(nm.notes[0]));
-});
 test("a study or treatment called constructor / __proto__ does not crash or miscount", () => {
   const rows = [
     { study: "constructor", t1: "A", t2: "B", te: 0.5, se: 0.1 },
