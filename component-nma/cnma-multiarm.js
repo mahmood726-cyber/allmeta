@@ -68,6 +68,7 @@
   const TREAT = /^(treat(ment)?\s*[12]|t[12]|arm\s*[12])$/i;
   const EFFECT = /^(te|effect|estimate|yi|est)$/i;
   const SE = /^(sete|se|std\.?\s*err(or)?|sei)$/i;
+  const PLAIN_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
   function headerOf(line) {
     const f = line.split('|').map((s) => s.trim());
     if (!f.length || !STUDY.test(f[0])) return null;
@@ -98,7 +99,8 @@
       const nf = header ? 5 : 4;
       if (f0.length !== nf || f0.some((s) => !s)) fail(header ? `Line ${n}: expected study | treatment 1 | treatment 2 | effect | SE.` : `Line ${n}: expected treatment 1 | treatment 2 | effect | SE.`);
       const f = header ? f0 : [`row ${n}`, ...f0];
-      const te = Number(f[3]), se = Number(f[4]);
+      // Plain decimals only (optional exponent): Number() also reads "0x1" (hexadecimal) as 1.
+      const te = PLAIN_NUMBER.test(f[3]) ? Number(f[3]) : NaN, se = PLAIN_NUMBER.test(f[4]) ? Number(f[4]) : NaN;
       if (!Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) fail(`Line ${n}: effect must be a number and SE a positive number.`);
       const t1 = normLabel(f[header && header.swapped ? 2 : 1]), t2 = normLabel(f[header && header.swapped ? 1 : 2]);
       for (const t of [t1, t2]) {
@@ -209,6 +211,31 @@
     return { comps, C, off };
   }
 
+  // Interaction terms, as netmeta::createC(C, comb.ia = "a+b"): one more column of the C matrix per interaction, the
+  // product of its components' columns (1 for a treatment that contains all of them), named "a * b" as netmeta
+  // names it. netmeta warns and leaves out an interaction no treatment contains, or whose column repeats a column
+  // already there (the model would not be identifiable); here both are refused by name.
+  function addInteractions(base, interactions) {
+    const comps = base.comps.slice(), C = base.C.map((r) => r.slice()), names = [];
+    for (const raw of interactions || []) {
+      const parts = (Array.isArray(raw) ? raw : String(raw).split('+')).map((c) => String(c).trim().toLowerCase()).filter(Boolean).sort();
+      const label = parts.join(' * ');
+      if (parts.length < 2) fail(`Interaction "${parts.join('+')}": an interaction needs at least two components, separated by +.`);
+      if (new Set(parts).size !== parts.length) fail(`Interaction "${label}": a component is named twice.`);
+      for (const c of parts) if (!base.comps.includes(c)) fail(`Interaction "${label}": "${c}" is not an active component (${base.comps.map((x) => `"${x}"`).join(', ')}).`);
+      if (names.includes(label)) fail(`Interaction "${label}" is given twice.`);
+      const idx = parts.map((c) => base.comps.indexOf(c));
+      const col = C.map((row) => (idx.every((i) => row[i] === 1) ? 1 : 0));
+      if (!col.some((x) => x)) fail(`Interaction "${label}" cannot be estimated: no treatment contains ${parts.join(' and ')} together (netmeta ignores it with a warning).`);
+      for (let j = 0; j < comps.length; j++) {
+        if (C.every((row, i) => row[j] === col[i])) fail(`Interaction "${label}" cannot be told apart from "${comps[j]}": the same treatments contain both (netmeta ignores it with a warning).`);
+      }
+      C.forEach((row, i) => row.push(col[i]));
+      comps.push(label); names.push(label);
+    }
+    return { comps, C, off: base.off, interactions: names };
+  }
+
   function solveAdditive(rows, w, X) {
     const p = X[0].length, m = rows.length;
     const L = Array.from({ length: p }, (_, a) => Array.from({ length: p }, (_, b) => { let s = 0; for (let i = 0; i < m; i++) s += X[i][a] * w[i] * X[i][b]; return fin(s); }));
@@ -233,11 +260,16 @@
     const trts = [...new Set(rows.flatMap((r) => [r.t1, r.t2]))].sort();
     const tpos = new Map(trts.map((t, i) => [t, i]));
     const n = trts.length, m = rows.length, k = sts.length;
-    const { comps, C, off } = components(trts, opts.inactive);
+    const additive = components(trts, opts.inactive);
+    const { comps, C, off, interactions } = addInteractions(additive, opts.interactions);
     const p = comps.length;
     if (!p) fail('No active component.');
     const X = rows.map((r) => comps.map((_, c) => C[tpos.get(r.t1)][c] - C[tpos.get(r.t2)][c]));
-    if (rankOf(X) < p) fail('Components are not identifiable from the contrasts.');
+    if (rankOf(X) < p) {
+      fail(interactions.length
+        ? 'Components and interactions are not identifiable from the contrasts: the network does not hold enough different combinations to separate them (netmeta reports NA for the terms it cannot identify).'
+        : 'Components are not identifiable from the contrasts.');
+    }
     const nArms = sts.reduce((s, st) => s + st.k, 0);
     const df = nArms - k - p;
     const weights = (tau2) => sts.flatMap((st) => studyWeights(st, tau2));
@@ -305,7 +337,7 @@
     }
     const i2 = df > 0 ? S.isquared(Q, df, zq) : null;
     return {
-      level, tauPreset, inactive: off, comps, treatments: trts,
+      level, tauPreset, inactive: off, comps, interactions, treatments: trts,
       common: byModel(common), random: byModel(random),
       Q_additive: Q, df_Q_additive: df, pval_Q_additive: df > 0 ? S.chisqUpper(Q, df) : null,
       tau, tau2: tau === null ? null : tau * tau,
@@ -336,6 +368,11 @@
       ['Q_standard', res.Q_standard], ['df_Q_standard', res.df_Q_standard], ['pval_Q_standard', res.pval_Q_standard],
       ['Q_diff', res.Q_diff], ['df_Q_diff', res.df_Q_diff], ['pval_Q_diff', res.pval_Q_diff],
       ...Object.entries(res.network)]) lines.push(['', 'statistic', key, f(v), '', '', '', '', ''].join(','));
+    // What the limits and estimates above depend on: without these rows the file did not say which confidence level
+    // "lower"/"upper" are, which component was inactive, whether tau was preset, or which model the screen showed.
+    for (const [key, v] of [['level', String(res.level)], ['inactive', res.inactive ? q(res.inactive) : ''],
+      ['tau_preset', res.tauPreset === null || res.tauPreset === undefined ? 'none' : String(res.tauPreset)],
+      ...(res.model ? [['model_shown', res.model]] : [])]) lines.push(['', 'setting', key, v, '', '', '', '', ''].join(','));
     return lines.join('\n') + '\n';
   }
 

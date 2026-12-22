@@ -134,6 +134,7 @@ async function runCorpus(files, onProgress) {
 function currentState() {
   const read = id => document.getElementById(id).value;
   const state = {note:'Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0. Differences beyond 1e-6 are FAIL, including version differences.', text:read('f-data'), ref:read('f-ref'), model:read('f-model'), tau:(document.getElementById('f-tau')||{value:'DL'}).value, ci:read('f-ci'), dir:read('f-dir'), scale:read('f-scale')};
+  if (state.ci === 't-dist' && state.model === 're') state.note += ' A netmeta without method.random.ci (3.4-0 has none) gives normal intervals only: for this check the t intervals, their p-values and the P-scores are then computed in R from netmeta\'s estimates, standard errors and degrees of freedom of Q.';
   // Reuse the page's parser and the exact engine used to render its results.
   state.result = window.__almNmaCompute(state.text, state.ref, {randomCi:state.ci, tau:state.tau || 'DL'});
   if (state.result.error) throw new Error(state.result.error);
@@ -186,12 +187,22 @@ handtau <- function(p, ref, method, exact) {
     : exact ? `fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", TRUE))`)}`
     : `fit <- try(${call(`method.tau="${method}"`)}, silent=TRUE)
 if (inherits(fit, "try-error")) fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", FALSE))`)}  # netmeta stopped (e.g. a per-comparison REML fit); its own tau2 step by hand`;
+  // netmeta 3.4-0 (the browser build) has no method.random.ci: it swallows the argument and returns normal intervals,
+  // so every t-based number of the page was reported as FAIL. Where the argument is missing, the t intervals and
+  // p-values are computed here from netmeta's own TE, seTE and df.Q; netrank() then ranks on those p-values.
+  const tFallback = state.ci !== 't-dist' ? '' : `if (!("method.random.ci" %in% names(formals(netmeta))) && isTRUE(fit$df.Q > 0)) {
+  # this netmeta has no t-distribution option: t intervals and p-values from its TE, seTE and df.Q
+  q <- qt(0.975, fit$df.Q)
+  fit$lower.random <- fit$TE.random - q * fit$seTE.random; fit$upper.random <- fit$TE.random + q * fit$seTE.random
+  fit$pval.random <- 2 * pt(-abs(fit$TE.random / fit$seTE.random), fit$df.Q)
+}
+`;
   return `suppressPackageStartupMessages(library(netmeta))
 # Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0.
 # App t2 - t1 corresponds to netmeta treat1 - treat2: swap treatment columns.
 p <- data.frame(TE=${vector('est',true)}, seTE=${vector('se',true)}, treat1=${vector('t2')}, treat2=${vector('t1')}, studlab=${vector('study')})
 ${handtau}${fitLine}
-# Inputs are already on the analysis scale; MD prevents implicit exponentiation.
+${tFallback}# Inputs are already on the analysis scale; MD prevents implicit exponentiation.
 rank <- netrank(fit, small.values=${JSON.stringify(state.dir)})
 values <- list(${assignments})
 num <- function(x) { if (length(x)!=1L || !is.finite(x)) stop("Non-finite R comparison quantity"); sprintf("%.17g", x) }

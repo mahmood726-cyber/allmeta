@@ -555,6 +555,145 @@
     return S;
   }
 
+  // ---- fractional polynomials (dosresmeta::fracpol) ----
+  // Default shift and scale exactly as fracpol(scaling = TRUE) derives them from all doses.
+  function _rRound(x) { var f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); }
+  function fpScaling(doses, shift, scale) {
+    var x = doses.map(Number), i, mn = Math.min.apply(null, x);
+    if (shift == null) {
+      shift = 0;
+      if (mn <= 0) {
+        var srt = x.slice().sort(function (a, b) { return a - b; }), gap = Infinity;
+        for (i = 1; i < srt.length; i++) { var z = srt[i] - srt[i - 1]; if (z > 0 && z < gap) gap = z; }
+        if (!isFinite(gap)) throw new DRError("fractional polynomials need at least two different doses");
+        shift = Math.ceil((gap - mn) * 10) / 10;
+      }
+    }
+    if (scale == null) {
+      var sum = 0; for (i = 0; i < x.length; i++) sum += x[i] + shift;
+      var range = sum / x.length, l10 = Math.log10(range);
+      if (!(range > 0)) throw new DRError("fractional polynomials need positive doses after the shift");
+      scale = Math.pow(10, (l10 > 0 ? 1 : l10 < 0 ? -1 : 0) * _rRound(Math.abs(l10)));
+    }
+    if (!isFinite(shift) || !isFinite(scale) || !(scale > 0)) throw new DRError("the shift must be a number and the scale a positive number");
+    if (!(mn + shift > 0)) throw new DRError("every dose plus the shift must be greater than 0 for a fractional polynomial (lowest dose " + mn + ", shift " + shift + ")");
+    return { shift: shift, scale: scale };
+  }
+  function fpTerm(z, p) { return p === 0 ? Math.log(z) : Math.pow(z, p); }
+  function fpBasisFn(powers, sc) {
+    var p1 = powers[0], p2 = powers.length > 1 ? powers[1] : null;
+    return function (x) {
+      var z = (x + sc.shift) / sc.scale;
+      if (p2 === null) return [fpTerm(z, p1)];
+      return [fpTerm(z, p1), p1 === p2 ? fpTerm(z, p2) * Math.log(z) : fpTerm(z, p2)];
+    };
+  }
+  function fpNames(powers) {
+    var nm = function (p) { return p === 0 ? "log(x)" : "x^" + p; };
+    if (powers.length === 1) return [nm(powers[0])];
+    return [nm(powers[0]), powers[0] === powers[1] ? (powers[1] === 0 ? "log(x)^2" : "log(x)·x^" + powers[1]) : nm(powers[1])];
+  }
+  // Gradient of the profiled (RE)ML log-likelihood in the lower-Cholesky parameters of Psi for
+  // Sigma_i = S_i + Z_i Psi Z_i' (Z_i = null: identity). Used to carry a fit on to the exact optimum.
+  function llGradZ(ctx, par) {
+    var k = ctx.k, Lm = parToL(par, k), Psi = mmul(Lm, mt(Lm)), g = glsfit(ctx.X, ctx.y, sigmas(ctx, Psi));
+    var invS = g.invUl.map(function (iU) { return mmul(iU, mt(iU)); });
+    var res = ctx.X.map(function (X, i) { var f = mvec(X, g.coef); return ctx.y[i].map(function (v, j) { return v - f[j]; }); });
+    var iXWX = ctx.reml ? cholInv(sumCross(g.tUXl), "X'WX") : null;
+    // A_i = Z_i' Sigma_i^-1 r_i ; B_i = Z_i' Sigma_i^-1 Z_i ; C_i = Z_i' Sigma_i^-1 X_i (X'WX)^-1 X_i' Sigma_i^-1 Z_i
+    var M = mz(k, k);
+    for (var i = 0; i < invS.length; i++) {
+      var Z = ctx.Z ? ctx.Z[i] : meye(k), ZtW = mmul(mt(Z), invS[i]), a = mvec(ZtW, res[i]), B = mmul(ZtW, Z), C = null;
+      if (iXWX) { var ZWX = mmul(ZtW, ctx.X[i]); C = mmul(mmul(ZWX, iXWX), mt(ZWX)); }
+      for (var u = 0; u < k; u++) for (var v = 0; v < k; v++) M[u][v] += 0.5 * (a[u] * a[v] - B[u][v] + (C ? C[u][v] : 0));
+    }
+    // dll/dPsi = M (symmetric); Psi = L L' -> dll/dL = 2 M L
+    var ML = mmul(M, Lm);
+    return vechIdx(k).map(function (ab) { return 2 * ML[ab[0]][ab[1]]; });
+  }
+  // Continue from Psi to the exact maximum: BFGS with the exact gradient, restarted until the
+  // log-likelihood no longer moves. Returns {Psi, logLik, grad (largest |gradient|), iter}.
+  // The search runs on orthonormal dose terms (X R^-1 with R'R = X'X / n over all non-reference rows):
+  // the optimum is the same, and the Cholesky parameters stay on one scale when the terms are of very
+  // different size (powers -2 and 3) or nearly collinear (a repeated power).
+  function polishPsi(ctx0, Psi0, Rm) {
+    var k = ctx0.k, Ri = invUpper(Rm), Rt = mt(Rm), Rit = mt(Ri);
+    var fwd = function (M) { return mmul(mmul(Rm, M), Rt); }, back = function (M) { return mmul(mmul(Ri, M), Rit); };
+    var ctx = { k: k, reml: ctx0.reml, const: ctx0.const };
+    if (ctx0.Z) { ctx.X = ctx0.X.map(function (X) { return mmul(X, Ri); }); ctx.Z = ctx0.Z.map(function (Z) { return mmul(Z, Ri); }); ctx.y = ctx0.y; ctx.S = ctx0.S; }
+    else { ctx.X = ctx0.X; ctx.Z = null; ctx.y = ctx0.y.map(function (y) { return mvec(Rm, y); }); ctx.S = ctx0.S.map(fwd); }
+    var Psi = fwd(Psi0);
+    var fn = function (p) { var v; try { v = -loglik(ctx, parToPsi(p, k)); } catch (e) { if (!(e instanceof DRError)) throw e; v = Infinity; } return v; },
+      gr = function (p) { return llGradZ(ctx, p).map(function (v) { return -v; }); },
+      amax = function (v) { return Math.max.apply(null, v.map(Math.abs)); }, iter = 0;
+    // first pass from every start: one BFGS run to a moderate tolerance, enough to tell the maxima apart
+    function scout(par) { var f = fn(par); if (!isFinite(f)) return null; var o = vmmin(fn, gr, par, 300, 1e-10); iter += o.iter; return { par: o.x, f: o.f }; }
+    function climb(par) {
+      var f = fn(par), opt;
+      if (!isFinite(f)) return null;
+      for (var round = 0; round < 40; round++) {
+        opt = vmmin(fn, gr, par, 500, 1e-15); iter += opt.iter;
+        var better = f - opt.f; par = opt.x; f = opt.f;
+        if (amax(gr(par)) < 1e-9 || (round > 0 && !(better > 1e-13 * (Math.abs(f) + 1)))) break;
+      }
+      // Newton steps on the gradient equations (Jacobian of the exact gradient by central differences,
+      // Levenberg damping); a step is kept only when it lowers the largest |gradient| without lowering the likelihood.
+      var n = par.length, g0 = gr(par), gmax = amax(g0);
+      for (var nt = 0; nt < 30 && gmax > 1e-12; nt++) {
+        var J = mz(n, n), j, i2;
+        for (j = 0; j < n; j++) {
+          var h = 1e-5 * (Math.abs(par[j]) + 1e-3), pp = par.slice(), pm = par.slice(); pp[j] += h; pm[j] -= h;
+          var gp = gr(pp), gmn = gr(pm); for (i2 = 0; i2 < n; i2++) J[i2][j] = (gp[i2] - gmn[i2]) / (2 * h);
+        }
+        for (i2 = 0; i2 < n; i2++) for (j = 0; j < i2; j++) { J[i2][j] = J[j][i2] = 0.5 * (J[i2][j] + J[j][i2]); }
+        var jscale = 0; for (i2 = 0; i2 < n; i2++) jscale = Math.max(jscale, Math.abs(J[i2][i2]));
+        var moved = false;
+        for (var lam = 0, tries = 0; tries < 12; tries++, lam = lam ? lam * 10 : 1e-10 * (jscale || 1)) {
+          var A = J.map(function (r, a) { return r.map(function (v, b) { return v + (a === b ? lam : 0); }); }), Ai = _matInv(A);
+          if (!Ai) continue;
+          var step = mvec(Ai, g0), cand = par.map(function (v, a) { return v - step[a]; });
+          if (!cand.every(Number.isFinite)) continue;
+          var fc = fn(cand); if (!isFinite(fc) || fc > f + 1e-12 * (Math.abs(f) + 1)) continue;
+          var gc = gr(cand), gcm = amax(gc);
+          if (gcm < gmax) { par = cand; f = Math.min(f, fc); g0 = gc; gmax = gcm; moved = true; iter++; break; }
+        }
+        if (!moved) break;
+      }
+      return { par: par, f: fn(par), grad: gmax };
+    }
+    // The likelihood can have more than one local maximum (seen with dosresmeta's alcohol_cvd data, powers
+    // 1 and 2 or 1 and 3), so the climb starts from the optimiser's Psi, from its diagonal and from c I for
+    // c = 1e-4, 0.01, 0.1 and 1 (in the orthonormal basis); the highest maximum found is kept.
+    var P = checkPD(Psi), starts = [], dg = mz(k, k), ii;
+    for (ii = 0; ii < k; ii++) dg[ii][ii] = Math.max(P[ii][ii], 1e-6);
+    try { starts.push(psiToPar(P)); } catch (e) { if (!(e instanceof DRError)) throw e; }
+    starts.push(psiToPar(dg));
+    [1e-4, 0.01, 0.1, 1].forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
+    var scouts = [];
+    starts.forEach(function (st) { var c; try { c = scout(st); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; } if (c && isFinite(c.f)) scouts.push(c); });
+    if (!scouts.length) throw new DRError("the log-likelihood could not be maximised");
+    scouts.sort(function (a, b) { return a.f - b.f; });
+    // the highest maximum is refined to the end; a runner-up within 1e-5 is refined too, in case it ends higher
+    var bestC = null;
+    scouts.forEach(function (sc, i) {
+      if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || i > 1)) return;
+      if (i > 0 && sc.par.every(function (v, j) { return Math.abs(v - scouts[0].par[j]) < 1e-4 * (Math.abs(v) + 1e-3); })) return;
+      var c; try { c = climb(sc.par); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; }
+      if (c && isFinite(c.f) && (!bestC || c.f < bestC.f - 1e-12)) bestC = c;
+    });
+    if (!bestC) throw new DRError("the log-likelihood could not be maximised");
+    var par = bestC.par, gmax = bestC.grad;
+    var out = back(parToPsi(par, k)); out = out.map(function (r, i2) { return r.map(function (v, j2) { return 0.5 * (v + out[j2][i2]); }); });
+    return { Psi: out, logLik: loglik(ctx0, out), grad: gmax, iter: iter };
+  }
+
+  function colScale(S, q) { // upper-triangular R with R'R = X'X / n (identity when X'X is not positive definite)
+    var A = mz(q, q), n = 0;
+    S.forEach(function (s) { s.Xb.forEach(function (r) { n++; for (var a = 0; a < q; a++) for (var b = 0; b < q; b++) A[a][b] += r[a] * r[b]; }); });
+    var U = cholU(A.map(function (r) { return r.map(function (v) { return v / n; }); }));
+    return U && U.every(function (r, i) { return isFinite(r[i]) && r[i] > 0; }) ? U : meye(q);
+  }
+
   function basisFn(model, knots) {
     if (model === "linear") return function (x) { return [x]; };
     if (model === "quadratic") return function (x) { return [x, x * x]; };
@@ -596,28 +735,48 @@
     var useMod = !!opts.mod && proc === "2stage", maxiter = opts.maxiter || 100;
     var out = { ok: false, model: model, covariance: covariance, proc: proc, method: method, mod: useMod, excluded: [], warnings: [] };
     try {
-      if (["linear", "quadratic", "rcs"].indexOf(model) < 0) throw new DRError("unknown model " + model);
+      if (["linear", "quadratic", "rcs", "fp"].indexOf(model) < 0) throw new DRError("unknown model " + model);
       if (["gl", "h", "indep"].indexOf(covariance) < 0) throw new DRError("unknown covariance " + covariance);
       if (proc === "2stage" ? ["reml", "ml", "mm", "fixed"].indexOf(method) < 0 : ["reml", "ml", "fixed"].indexOf(method) < 0) throw new DRError("method " + method + " is not available for the " + proc + " approach");
       var S = [];
       studies.forEach(function (st) {
         var rows = st.rows, type = (rows[0] && rows[0].type) || opts.type || "cc";
         var L = rows.map(function (r) { var se = (r.se == null || r.se === "") ? NaN : +r.se; var v = isNaN(se) ? 0 : se * se;
-          return { dose: +r.dose, cases: +r.cases, n: +r.n, y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
+          // A missing count is missing, not 0 (+null and +"" are 0; Codex #764): it fails the covariance check below.
+          var cnt = function (x) { return x == null || x === "" ? NaN : +x; };
+          return { dose: +r.dose, cases: cnt(r.cases), n: cnt(r.n), y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
         var nref = L.filter(function (l) { return l.v === 0; }).length;
         if (nref !== 1) { out.excluded.push({ id: st.id, reason: nref ? "more than one reference row" : "no reference row (SE blank)" }); return; }
         if (L.length < 2) { out.excluded.push({ id: st.id, reason: "no non-reference dose" }); return; }
         if (covariance !== "indep") {
           for (var row = 0; row < L.length; row++) {
             var l = L[row], reason = null;
-            if (!isFinite(l.cases) || !isFinite(l.n) || !(l.cases > 0) || !(l.n > 0)) reason = "cases and n must be finite and greater than 0 for covariance reconstruction";
+            if (!isFinite(l.cases) || !isFinite(l.n) || l.cases < 0 || !(l.n > 0)) reason = "cases must be finite and non-negative; n must be finite and greater than 0 for covariance reconstruction";
             else if ((type === "cc" || type === "ci") && l.cases > l.n) reason = "cases must not exceed n for " + type + " covariance reconstruction";
             if (reason) { out.excluded.push({ id: st.id, reason: "row " + (row + 1) + ": " + reason }); return; }
           }
         }
+        // dosresmeta does not add a continuity correction to supplied counts.
+        // Hamling can reconstruct a zero non-reference category; GL cannot.
+        if (covariance !== "indep" && L.some(function (l) { return l.cases === 0; })) {
+          if (covariance === "gl" || L.some(function (l) { return l.v === 0 && l.cases === 0; })) {
+            throw new DRError("study " + st.id + ": zero cases prevent " + (covariance === "gl" ? "Greenland-Longnecker" : "Hamling reference-cell") +
+              " covariance reconstruction in dosresmeta; no continuity correction is applied. The analysis was not fitted and the study was not dropped.");
+          }
+          out.warnings.push("Study " + st.id + ": zero-case category retained using Hamling reconstruction, as in dosresmeta; no continuity correction applied.");
+        }
         S.push({ id: st.id, type: type, L: L, mod: st.mod });
       });
-      if (S.length < 2) throw new DRError("at least 2 studies are needed (" + S.length + " usable)");
+      if (S.length < 1) throw new DRError("at least 1 usable study is needed (0 usable)");
+      // dosresmeta fits a single study by switching to proc = "1stage", method = "fixed",
+      // whatever was requested (dosresmeta 2.2.0: `if (length(unique(id)) == 1L)`).
+      if (S.length === 1) {
+        if (useMod) throw new DRError("meta-regression needs at least 2 studies (1 usable)");
+        if (proc !== "1stage" || method !== "fixed") {
+          out.warnings.push("A single study was fitted as a one-stage fixed-effect analysis, as dosresmeta does; between-study heterogeneity cannot be estimated from one study.");
+        }
+        proc = out.proc = "1stage"; method = out.method = "fixed";
+      }
       var allDoses = []; S.forEach(function (s) { s.L.forEach(function (l) { allDoses.push(l.dose); }); });
       var knots = null;
       if (model === "rcs") {
@@ -625,8 +784,18 @@
         if (knots.length < 3 || knots.length > 7) throw new DRError("a restricted cubic spline needs 3 to 7 knots");
         for (var kk = 1; kk < knots.length; kk++) if (!(knots[kk] > knots[kk - 1])) throw new DRError("knots must be distinct");
       }
-      var bf = basisFn(model, knots), q = bf(0).length;
-      out.knots = knots; out.q = q; out.names = basisNames(model, knots);
+      var bf, q;
+      if (model === "fp") {
+        var pw = (opts.powers || []).map(Number);
+        if (pw.length < 1 || pw.length > 2 || !pw.every(Number.isFinite)) throw new DRError("a fractional polynomial needs one or two powers");
+        if (useMod) throw new DRError("meta-regression is not available for fractional polynomials");
+        var sc = fpScaling(allDoses, opts.shift == null || opts.shift === "" ? null : +opts.shift, opts.scale == null || opts.scale === "" ? null : +opts.scale);
+        bf = fpBasisFn(pw, sc); q = pw.length;
+        out.powers = pw; out.shift = sc.shift; out.scale = sc.scale; out.knots = null; out.q = q; out.names = fpNames(pw);
+      } else {
+        bf = basisFn(model, knots); q = bf(0).length;
+        out.knots = knots; out.q = q; out.names = basisNames(model, knots);
+      }
       // per-study centred design, response and within-study covariance
       S.forEach(function (s) {
         var ref = s.L.filter(function (l) { return l.v === 0; })[0], b0 = bf(ref.dose);
@@ -644,8 +813,8 @@
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
-      if (proc === "2stage") res = twoStage(S, q, method, useMod);
-      else res = oneStage(S, q, method, maxiter);
+      if (proc === "2stage") res = twoStage(S, q, method, useMod, !!opts.polish);
+      else res = oneStage(S, q, method, maxiter, !!opts.polish);
       for (var key in res) out[key] = res[key];
       if (out.converged === false) out.warnings.push(proc === "1stage"
         ? "The optimiser stopped at its iteration limit (" + maxiter + " likelihood evaluations, dosresmeta's default) before converging; dosresmeta reports the same warning."
@@ -682,7 +851,7 @@
     var chi2 = _quad(M, f); return { chi2: chi2, df: w, p: pchisqUpper(chi2, w) };
   }
 
-  function twoStage(S, q, method, useMod) {
+  function twoStage(S, q, method, useMod, polish) {
     var short = S.filter(function (s) { return s.nr.length < q; });
     if (short.length) throw new DRError("A two-stage fit needs at least " + q + " non-reference dose levels in every study; too few in: " +
       short.map(function (s) { return s.id + " (" + s.nr.length + ")"; }).join(", ") + ". Use the one-stage approach, a simpler curve, or remove these studies.");
@@ -712,6 +881,7 @@
       var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
         psiToPar(Psi), 100, SQRT_EPS);
       Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;
@@ -727,10 +897,10 @@
     var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,
-      qtest: Q, I2: I2, perStudy: per };
+      qtest: Q, I2: I2, perStudy: per, grad: polGrad == null ? null : polGrad };
   }
 
-  function oneStage(S, q, method, maxiter) {
+  function oneStage(S, q, method, maxiter, polish) {
     var ctx = { k: q, X: S.map(function (s) { return s.Xb; }), Z: S.map(function (s) { return s.Xb; }), y: S.map(function (s) { return s.y; }), S: S.map(function (s) { return s.S; }) };
     var nall = S.reduce(function (a, s) { return a + s.nr.length; }, 0), Psi = null, logLik, converged = true, niter = 0;
     if (method === "fixed") {
@@ -740,13 +910,21 @@
       ctx.reml = method === "reml";
       ctx.const = ctx.reml ? -0.5 * (nall - q) * LOG2PI : -0.5 * nall * LOG2PI; // dosresmeta remlprof.fn / mlprof.fn
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 1e-4;
-      for (var it = 0; it < 10; it++) Psi = iglsIterDR(ctx, Psi);
-      var opt = nmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, psiToPar(Psi), maxiter, SQRT_EPS);
-      Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.count;
+      try {
+        for (var it = 0; it < 10; it++) Psi = iglsIterDR(ctx, Psi);
+        var opt = nmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, psiToPar(Psi), maxiter, SQRT_EPS);
+        Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.count;
+      } catch (e) {
+        // dosresmeta's starting values can fail numerically (a Cholesky error on badly scaled dose terms) and it
+        // then stops; when the fit is carried to the exact maximum anyway, the search simply starts elsewhere.
+        if (!(e instanceof DRError) || !polish) throw e;
+        Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 1e-4;
+      }
+      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
     }
     var g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var npar = q + (Psi ? q * (q + 1) / 2 : 0);
-    return { coef: g.coef, vcov: vcovFromR(g.R), Psi: Psi, logLik: logLik, aic: -2 * logLik + 2 * npar, converged: converged, niter: niter, qtest: null, I2: null };
+    return { coef: g.coef, vcov: vcovFromR(g.R), Psi: Psi, logLik: logLik, aic: -2 * logLik + 2 * npar, converged: converged, niter: niter, qtest: null, I2: null, grad: polGrad == null ? null : polGrad };
   }
 
   // dosresmeta::gof(fixed = TRUE): decorrelated least squares of all non-reference points
@@ -773,7 +951,7 @@
       predict: function (dose, refDose) { var p = r.predict([dose], refDose || 0)[0]; return { logRR: p.logRR, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi }; } };
   }
 
-  var api = { fit: fit, fitSpline: fitSpline, fitDR: fitDR, rcsBasis: rcsBasis, rcsKnots: rcsKnots, _grl: _grl, _studySlope: _studySlope, _quantile7: _quantile7,
+  var api = { fit: fit, fitSpline: fitSpline, fitDR: fitDR, rcsBasis: rcsBasis, rcsKnots: rcsKnots, _grl: _grl, _studySlope: _studySlope, _quantile7: _quantile7, fpScaling: fpScaling,
     _internal: { nmmin: nmmin, vmmin: vmmin, covarLogRR: covarLogRR, pchisqUpper: pchisqUpper, symEigen: symEigen, qrLS: qrLS, predictionResult: predictionResult } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmDoseResponse = api;

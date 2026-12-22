@@ -59,7 +59,11 @@
       "need <- if (model == \"CM.EL\") \"BiasedUrn\" else \"lme4\"",
       "have <- requireNamespace(need, quietly = TRUE)",
       "if (!have) cat(\"PACKAGE NOT AVAILABLE: '\", need, \"' is needed by rma.glmm(model = '\", model, \"') and is not installed in this R\", \n      \" (BiasedUrn is not in the allmeta WebR bundle). The GLMM row was NOT checked; run the downloaded script in desktop R.\n\", sep = \"\")",
-      "gl <- if (have) tryCatch(rma.glmm(measure = \"OR\", ai = ai, n1i = n1i, ci = ci, n2i = n2i, model = model),",
+      "## glmer-based models (UM.FS, CM.AL): metafor's defaults stop lme4's inner (PIRLS) iterations at tolPwrss = 1e-7, so the default fit",
+      "## is not the converged likelihood maximum (dat.nielweise2007: log OR -1.23692 by default, -1.236493 converged; tau^2 0.31979 vs 0.31951).",
+      "## The fit below is tight (bobyqa, tolPwrss = 1e-10, rhoend = 1e-10), as the UM.RS script of this page already does.",
+      "ctl <- if (model %in% c(\"UM.FS\", \"CM.AL\")) list(glmerCtrl = list(optimizer = \"bobyqa\", tolPwrss = 1e-10, optCtrl = list(rhoend = 1e-10, maxfun = 1e5))) else list()",
+      "gl <- if (have) tryCatch(rma.glmm(measure = \"OR\", ai = ai, n1i = n1i, ci = ci, n2i = n2i, model = model, control = ctl),",
       "  error = function(e) { cat(\"R could not fit rma.glmm(model = '\", model, \"'): \", conditionMessage(e), \"\n\", sep = \"\"); NULL }) else NULL",
       "if (!is.null(gl)) print(gl)"
     ];
