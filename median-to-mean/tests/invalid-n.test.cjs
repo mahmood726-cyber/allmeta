@@ -40,3 +40,21 @@ test('normal quantile is NaN outside [0, 1] (as R qnorm)', () => {
   const p = page();
   assert.ok(Number.isNaN(p.ctx.__almM2M('C2', 0.2, 1, NaN, 5, NaN, 9).wan.sd));
 });
+
+// The pure-compute hook window.__almM2M (used by the R-parity specs and any script) is a route too: it returned the
+// Wan/Luo mean for n = 0 or 1 (and a negative SD for 0 < n < 1), although the page refuses those. It must refuse the
+// same inputs: every number NaN and refused:true.
+for (const scenario of ['C1', 'C2', 'C3']) for (const n of [-1, 0, 0.5, 1, 1.5, NaN, Infinity, 2 ** 53]) {
+  test(`__almM2M ${scenario} n=${n} refuses (no mean, no SD)`, () => {
+    const p = page();
+    const r = p.ctx.__almM2M(scenario, n, 1, 2, 3, 4, 5);
+    assert.equal(r.refused, true);
+    for (const v of [r.wan.mean, r.wan.sd, r.luoMean, r.shiSD]) assert.ok(Number.isNaN(v), 'number returned: ' + v);
+  });
+}
+for (const scenario of ['C1', 'C2', 'C3']) test(`__almM2M ${scenario} n=2 still estimates`, () => {
+  const p = page();
+  const r = p.ctx.__almM2M(scenario, 2, 1, 2, 3, 4, 5);
+  assert.notEqual(r.refused, true);
+  assert.ok(Number.isFinite(r.wan.mean) && Number.isFinite(r.wan.sd));
+});
