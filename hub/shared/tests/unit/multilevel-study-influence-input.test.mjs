@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const root = new URL('../../../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const html = read('multilevel-ma/index.html');
-const parser = html.slice(html.indexOf('    function parse(text)'), html.indexOf('    function fmt('));
+const parser = html.slice(html.indexOf('    var STRICT_NUM'), html.indexOf('    function fmt('));
 // Synthetic input from the review, used only to exercise input validation.
 const valid = 'A, 0.5, 0.2\nA, 0.7, 0.2\nB, 0.1, 0.3\nB, 0.4, 0.3\nC, 0.9, 0.25\nC, 0.2, 0.25';
 
@@ -45,7 +45,7 @@ function harness() {
 }
 
 for (const [field, token] of [[2, '0.2junk'], [1, '0.7junk'], [1, '0.7e'], [2, '0.2e+'], [1, '0x10'], [2, '0.2 5']]) {
-  test(`influence panel refuses malformed ${field === 1 ? 'effect' : 'SE'} token ${token} and clears prior results`, () => {
+  test(`influence panel drops malformed ${field === 1 ? 'effect' : 'SE'} token ${token} with a named note, never fitting it`, () => {
     const { get, panel } = harness();
     get('src').value = valid;
     get('mldiag-run').click();
@@ -59,14 +59,11 @@ for (const [field, token] of [[2, '0.2junk'], [1, '0.7junk'], [1, '0.7e'], [2, '
     // Programmatic changes need not emit an input event before Calculate.
     get('src').value = lines.join('\n');
     get('mldiag-run').click();
-    assert.match(get('mldiag-status').textContent, /^Not calculated: line 2 .*not wholly a number/);
-    assert.ok(get('mldiag-status').textContent.includes(token));
-    assert.equal(panel.last(), null);
-    assert.equal(get('mldiag-body').children.length, 0);
-    assert.equal(get('mldiag-csv').disabled, true);
-    assert.equal(get('mldiag-rcode').textContent, '');
-    assert.equal(get('mldiag-warn').hidden, true);
-    assert.equal(get('mldiag-warn').textContent, '');
+    // The page parser (#763) refuses a token that is not wholly a number, so main drops this row and says so;
+    // the panel does the same and names the row, and never fits the malformed value itself.
+    assert.match(get('mldiag-status').textContent, /^Calculated: 3 studies left out in turn .*k = 5 effect sizes/);
+    assert.match(get('mldiag-warn').textContent, /^Row 2 is not read by the main analysis and is not used here either\./);
+    assert.equal(panel.last().fit.k, 5);
   });
 }
 
