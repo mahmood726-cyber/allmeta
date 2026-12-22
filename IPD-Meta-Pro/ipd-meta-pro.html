@@ -98146,6 +98146,54 @@ var FrailtySurvival = (function() {
     // Separate baseline hazard per stratum, common treatment effect
     // h_ij(t) = h_0s(t) * exp(X_ij'β) where s = stratum
 
+    // Efron-tie partial likelihood contribution of one stratum (the default of survival::coxph): adds the score to
+    // grad (when given) and the Hessian to H. Risk sets are built over the DISTINCT times, so the result does not
+    // depend on the order in which tied rows were entered.
+    function efronStratum(sData, beta, p, grad, H) {
+        var rows = sData.slice().sort(function(a, b2) { return b2.time - a.time; });
+        var R = 0, S1 = new Array(p).fill(0), S2 = [];
+        for (var r0 = 0; r0 < p; r0++) S2.push(new Array(p).fill(0));
+        var i = 0;
+        while (i < rows.length) {
+            var j = i; while (j < rows.length && rows[j].time === rows[i].time) j++;
+            var m = 0, sd = 0, sd1 = new Array(p).fill(0), sd2 = [];
+            for (var r1 = 0; r1 < p; r1++) sd2.push(new Array(p).fill(0));
+            var xsum = new Array(p).fill(0);
+            for (var q = i; q < j; q++) {
+                var xi = [rows[q].trt].concat(rows[q].covs);
+                var lp = 0; for (var a = 0; a < p; a++) lp += xi[a] * beta[a];
+                var e = Math.exp(Math.min(lp, 500));
+                R += e;
+                for (var a1 = 0; a1 < p; a1++) {
+                    S1[a1] += xi[a1] * e;
+                    for (var b1 = 0; b1 < p; b1++) S2[a1][b1] += xi[a1] * xi[b1] * e;
+                }
+                if (rows[q].event === 1) {
+                    m++; sd += e;
+                    for (var a2 = 0; a2 < p; a2++) {
+                        xsum[a2] += xi[a2]; sd1[a2] += xi[a2] * e;
+                        for (var b2 = 0; b2 < p; b2++) sd2[a2][b2] += xi[a2] * xi[b2] * e;
+                    }
+                }
+            }
+            for (var k = 0; k < m; k++) {
+                var c = k / m, Rk = R - c * sd;
+                if (!(Rk > 0)) continue;
+                for (var a3 = 0; a3 < p; a3++) {
+                    var s1k = S1[a3] - c * sd1[a3];
+                    if (grad) grad[a3] -= s1k / Rk;
+                    for (var b3 = 0; b3 < p; b3++) {
+                        var s1kb = S1[b3] - c * sd1[b3];
+                        H[a3][b3] -= (S2[a3][b3] - c * sd2[a3][b3]) / Rk - (s1k * s1kb) / (Rk * Rk);
+                    }
+                }
+            }
+            if (grad) for (var a4 = 0; a4 < p; a4++) grad[a4] += xsum[a4];
+            i = j;
+        }
+    }
+
+
     function fitStratifiedCox(data, timeVar, eventVar, treatmentVar, stratumVar, covariateVars, options) {
         options = options || {};
         covariateVars = covariateVars || [];
@@ -98190,40 +98238,7 @@ var FrailtySurvival = (function() {
             var H = new Array(p);
             for (var r = 0; r < p; r++) { H[r] = new Array(p).fill(0); }
 
-            stratumLabels.forEach(function(sLabel) {
-                var sData = strata[sLabel];
-                // Sort by decreasing time
-                sData.sort(function(a, b2) { return b2.time - a.time; });
-
-                var riskExpSum = 0;
-                var s1 = new Array(p).fill(0);
-                var s2 = new Array(p);
-                for (var r2 = 0; r2 < p; r2++) s2[r2] = new Array(p).fill(0);
-
-                for (var i = 0; i < sData.length; i++) {
-                    var xi = [sData[i].trt];
-                    for (var c2 = 0; c2 < covariateVars.length; c2++) xi.push(sData[i].covs[c2]);
-
-                    var lp = 0;
-                    for (var j = 0; j < p; j++) lp += xi[j] * beta[j];
-                    var eHat = Math.exp(Math.min(lp, 500));
-
-                    riskExpSum += eHat;
-                    for (var j2 = 0; j2 < p; j2++) {
-                        s1[j2] += xi[j2] * eHat;
-                        for (var k = 0; k < p; k++) s2[j2][k] += xi[j2] * xi[k] * eHat;
-                    }
-
-                    if (sData[i].event === 1 && riskExpSum > 0) {
-                        for (var j3 = 0; j3 < p; j3++) {
-                            grad[j3] += xi[j3] - s1[j3] / riskExpSum;
-                            for (var k2 = 0; k2 < p; k2++) {
-                                H[j3][k2] -= s2[j3][k2] / riskExpSum - (s1[j3] * s1[k2]) / (riskExpSum * riskExpSum);
-                            }
-                        }
-                    }
-                }
-            });
+            stratumLabels.forEach(function(sLabel) { efronStratum(strata[sLabel], beta, p, grad, H); });
 
             // Solve -H * delta = grad
             var negH2 = H.map(function(row, r) {
@@ -98246,33 +98261,7 @@ var FrailtySurvival = (function() {
         var Hfinal = new Array(p);
         for (var r3 = 0; r3 < p; r3++) Hfinal[r3] = new Array(p).fill(0);
 
-        stratumLabels.forEach(function(sLabel) {
-            var sData = strata[sLabel];
-            sData.sort(function(a, b2) { return b2.time - a.time; });
-            var riskExpSum = 0, s1 = new Array(p).fill(0);
-            var s2 = new Array(p);
-            for (var r4 = 0; r4 < p; r4++) s2[r4] = new Array(p).fill(0);
-
-            for (var i = 0; i < sData.length; i++) {
-                var xi = [sData[i].trt];
-                for (var c3 = 0; c3 < covariateVars.length; c3++) xi.push(sData[i].covs[c3]);
-                var lp = 0;
-                for (var j = 0; j < p; j++) lp += xi[j] * beta[j];
-                var eHat = Math.exp(Math.min(lp, 500));
-                riskExpSum += eHat;
-                for (var j2 = 0; j2 < p; j2++) {
-                    s1[j2] += xi[j2] * eHat;
-                    for (var k = 0; k < p; k++) s2[j2][k] += xi[j2] * xi[k] * eHat;
-                }
-                if (sData[i].event === 1 && riskExpSum > 0) {
-                    for (var j3 = 0; j3 < p; j3++) {
-                        for (var k2 = 0; k2 < p; k2++) {
-                            Hfinal[j3][k2] -= s2[j3][k2] / riskExpSum - (s1[j3] * s1[k2]) / (riskExpSum * riskExpSum);
-                        }
-                    }
-                }
-            }
-        });
+        stratumLabels.forEach(function(sLabel) { efronStratum(strata[sLabel], beta, p, null, Hfinal); });
 
         var negHfinal = Hfinal.map(function(row, r) {
             return row.map(function(v, c) { return -v + (r === c ? 1e-10 : 0); });
@@ -98288,7 +98277,7 @@ var FrailtySurvival = (function() {
 
         return {
             method: 'Stratified Cox Proportional Hazards',
-            equivalent: 'R: coxph(Surv(time, event) ~ treatment + strata(study))',
+            equivalent: 'R: coxph(Surv(time, event) ~ treatment + strata(study)) (Efron ties, the coxph default)',
             nPatients: cleaned.length,
             nEvents: cleaned.filter(function(r) { return r.event === 1; }).length,
             nStrata: stratumLabels.length,
