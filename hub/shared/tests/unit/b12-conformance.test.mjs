@@ -20,6 +20,7 @@ const checks = {
   items: ['PRISMA 2020 checklist', 'items 1-27 present (published: 27 items, 42 with sub-items)'],
   colours: ['Traffic light (robvis)', 'colours green / yellow / red'],
   lowSymbol: ['Traffic light (robvis)', 'symbol for low (robvis: +)'],
+  robinsE: ['ROBINS-E', 'judgement names Low / Some concerns / High / Very high'],
 };
 let browser, scratch;
 
@@ -58,6 +59,12 @@ async function run(app, mutate = s => s) {
       await pg.route(/^https?:/, route => route.abort());
       const close = pg.close.bind(pg);
       pg.close = async () => {
+        if (pg.url().includes('/robins-e/')) {
+          await pg.evaluate(() => document.querySelectorAll('input[value="Y"]').forEach(i => i.checked = true));
+          await pg.locator('#btn-eval').click();
+          observed.judgments = await pg.locator('#summary .chip').allTextContents();
+          observed.legend = await pg.locator('#traffic circle[r="7"] + text').allTextContents();
+        }
         if (pg.url().includes('/quadas-2/')) observed.appDomains = await pg.locator('select[data-judge="app"]').evaluateAll(ss => ss.map(s => s.dataset.domain));
         if (pg.url().includes('/prisma-checklist/')) observed.itemIds = await pg.locator('select[data-field="status"]').evaluateAll(ss => ss.map(s => s.dataset.num));
         if (pg.url().includes('/rob-traffic-light/')) {
@@ -86,10 +93,44 @@ async function run(app, mutate = s => s) {
   } };
 }
 
-test('unmodified pages pass the targeted conformance checks', async () => {
+test('unmodified pages pass targeted checks except the known ROBINS-E scale departure', async () => {
   const result = await run();
-  for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, true, key);
+  for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, key !== 'robinsE', key);
 });
+
+test('ROBINS-E: prose-only Some concerns cannot conceal incorrect rendered judgments', async () => {
+  const result = await run('robins-e', s => s.replace('</body>', '<p>Some concerns</p></body>'));
+  assert.ok(result.observed.judgments.includes('Moderate'));
+  assert.ok(result.observed.judgments.includes('Serious'));
+  assert.ok(result.observed.legend.includes('Critical'));
+  assert.equal(result.check('robinsE').pass, false);
+});
+
+// Constructed display-only controls: these do not validate the appraisal rules.
+const correctedScale = s => s.replaceAll('"Moderate"', '"Some concerns"')
+  .replaceAll('"Serious"', '"High"').replaceAll('"Critical"', '"Very high"');
+
+test('ROBINS-E: exact rendered scale passes despite legacy names in explanatory prose', async () => {
+  const result = await run('robins-e', correctedScale);
+  assert.deepEqual(result.observed.legend, ['Low', 'Some concerns', 'High', 'Very high', 'No information']);
+  assert.equal(result.check('robinsE').pass, true);
+});
+
+for (const [name, mutate] of [
+  ['correct legend with incorrect summary judgments', s => s.replace('mod: "Some concerns", ser: "High", crit: "Very high"', 'mod: "Moderate", ser: "Serious", crit: "Critical"')],
+  ['correct summary judgments with incorrect legend', s => s.replace('["mod", "Some concerns"], ["ser", "High"], ["crit", "Very high"]', '["mod", "Moderate"], ["ser", "Serious"], ["crit", "Critical"]')],
+  ['Very high cannot stand in for High', s => s.replaceAll('"High"', '"Very high"')],
+  ['missing rendered summary judgments', s => s.replace('host.innerHTML = __hostParts.join("");', 'host.innerHTML = "";')],
+]) {
+  test(`ROBINS-E: reject ${name}`, async () => {
+    const result = await run('robins-e', s => {
+      const corrected = correctedScale(s), mutated = mutate(corrected);
+      assert.notEqual(mutated, corrected, 'negative control must apply');
+      return mutated;
+    });
+    assert.equal(result.check('robinsE').pass, false);
+  });
+}
 
 test('review: reject incorrect rendered symbols despite unchanged LETTERS constants', async () => {
   const result = await run('rob-traffic-light', s => s.replace('const glyph = LETTERS[rating];', 'const glyph = "!";'));
