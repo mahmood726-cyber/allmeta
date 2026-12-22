@@ -64,6 +64,10 @@ function same(c, th, id, tol, counts, meanDk, trtCode) {
     checkDecision(c, th, id, meanDk, trtCode);
     return;
   }
+  if (c.opts.mcid > 0 && c.opts.mcidType === "change") {
+    checkChange(c, th, id, meanDk, trtCode);
+    return;
+  }
   th.thresholds.forEach((t, i) => {
     for (const [side, r, js, nmR, nmJs] of [["lo", c.lo[i], t.lo, c.loNew[i], t.loNewKstar], ["hi", c.hi[i], t.hi, c.hiNew[i], t.hiNewKstar]]) {
       const rv = val(r);
@@ -71,6 +75,49 @@ function same(c, th, id, tol, counts, meanDk, trtCode) {
       if (rv === js) { assert.equal(lab(nmJs), nmR, `${id} #${i} ${side} new choice`); continue; }
       assert.ok(isFinite(rv) && isFinite(js) && Math.abs(rv - js) <= tol * Math.max(Math.abs(rv), 1e-9), `${id} #${i} ${side}: page ${js}, R ${rv}`);
       assert.equal(lab(nmJs), nmR, `${id} #${i} ${side} new choice`);
+    }
+  });
+}
+
+// Independently reconstruct margin events from fitted effects and influences.
+// Probe between ALL ordering/margin events to determine the actual next rank,
+// including changes that the package's pairwise replacement labels miss.
+function checkChange(c, th, id, meanDk, trtCode) {
+  const d = [0, ...meanDk], labels = trtCode || d.map((_, i) => i + 1);
+  const sub = d.map((_, i) => i).filter(i => !c.opts.trtSub || c.opts.trtSub.map(String).includes(String(labels[i])));
+  const dir = c.opts.optMax ? 1 : -1;
+  const initial = sub.slice().sort((a, b) => dir * (d[b] - d[a]) || a - b);
+  const incumbent = initial[c.opts.trtRank - 1];
+  th.thresholds.forEach((t, j) => {
+    const h = [0, ...th.H.map(row => row[j])], margins = [], events = [];
+    const crossing = (a, b, target) => {
+      const slope = h[b] - h[a];
+      if (Math.abs(slope) <= 1e-10 * (Math.abs(h[a]) + Math.abs(h[b]))) return null;
+      const shift = (target - (d[b] - d[a])) / slope;
+      return Math.abs(shift) < ARTEFACT ? shift : null; // same documented zero-influence cutoff as the saved-R checks
+    };
+    for (const a of sub) for (const b of sub) if (a < b) {
+      const zero = crossing(a, b, 0);
+      if (Number.isFinite(zero)) events.push(zero);
+      if (a !== incumbent && b !== incumbent) continue;
+      const target = -(Math.sign(d[b] - d[a]) || -dir) * c.opts.mcid;
+      const margin = crossing(a, b, target);
+      if (Number.isFinite(margin)) { margins.push(margin); events.push(margin); }
+    }
+    for (const [side, direction] of [['lo', -1], ['hi', 1]]) {
+      const candidates = margins.filter(v => direction * v > 0).sort((a, b) => direction * (a - b));
+      let expected = direction * Infinity, next = null;
+      for (const at of candidates) {
+        const remaining = events.filter(v => direction * (v - at) > 1e-9 * Math.max(1, Math.abs(at)))
+          .sort((a, b) => direction * (a - b));
+        const probe = remaining.length ? (at + remaining[0]) / 2 : at + direction * Math.max(1, Math.abs(at));
+        const order = sub.slice().sort((a, b) => dir * ((d[b] + probe * h[b]) - (d[a] + probe * h[a])) || a - b);
+        if (order[c.opts.trtRank - 1] !== incumbent) {
+          expected = at; next = [labels[order[c.opts.trtRank - 1]]]; break;
+        }
+      }
+      assert.ok(t[side] === expected || Math.abs(t[side] - expected) < 1e-8 * Math.max(1, Math.abs(expected)), `${id} #${j} ${side}: ${t[side]} vs margin sweep ${expected}`);
+      assert.deepEqual(t[side + 'NewKstar'], next, `${id} #${j} ${side} actual rank after margin`);
     }
   });
 }
@@ -116,7 +163,7 @@ test("network estimates agree with netmeta (common effect, and random effects at
   }
 });
 
-test("network thresholds: R parity outside MCID decision, independent decision sweep otherwise", () => {
+test("network thresholds: R parity without MCID, independent decision/rank sweeps with MCID", () => {
   const counts = { art: 0 }; let n = 0;
   for (const c of ref.th) {
     if (c.set === "tied") continue;

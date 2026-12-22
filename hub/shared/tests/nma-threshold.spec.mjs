@@ -191,6 +191,12 @@ test('simultaneous crossings render only an actual rank change', async ({ page }
   expect(await attr(page, 'kstar')).toBe('C');
   expect(await attr(page, 'p.0.lo')).toBe('-Infinity');
   expect(await attr(page, 'p.0.lonew')).toBe('');
+  await page.fill('#thr-mcid', '0.2');
+  await page.selectOption('#thr-mcidtype', 'change');
+  await page.click('#thr-run');
+  expect(await attr(page, 'p.0.lo')).toBe('-Infinity');
+  expect(await attr(page, 'p.0.lonew')).toBe('');
+  await page.fill('#thr-mcid', '0');
   await page.fill('#thr-rank', '1');
   await page.click('#thr-run');
   expect(await attr(page, 'p.0.lo')).toBe('-3');
@@ -244,4 +250,18 @@ test('axe: no violations in the panel', async ({ page }) => {
   await page.click('#thr-run');
   const r = await new AxeBuilder({ page }).include('#alm-nmathresh').analyze();
   expect(r.violations.map(v => v.id + ': ' + v.nodes.length)).toEqual([]);
+});
+
+
+test('MCID R comparison explicitly discloses the threshold limitation', async ({ page }) => {
+  await open(page);
+  await page.selectOption('#thr-example', 'Senn2013');
+  await page.selectOption('#thr-reference', 'acar');
+  await page.selectOption('#thr-opt', 'max');
+  await page.fill('#thr-mcid', '0.5');
+  await page.click('#thr-run');
+  await page.locator('#thr-out details').nth(1).locator('summary').click();
+  await expect(page.locator('#thr-out details').nth(1)).toContainText('thresholds may differ');
+  await expect(page.locator('#thr-rcode')).toContainText('# LIMITATION: MCID decision: nma_thresh() does not reproduce');
+  await expect(page.locator('#thr-rcode')).toContainText('warning("MCID decision:');
 });
