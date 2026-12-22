@@ -347,9 +347,10 @@
       const out = {};
       // Console transcripts include source() echoes and quoted sprintf templates, not just results.
       text = text.replace(/^[^\S\r\n]*[>+].*$/gm, "").split(/\r?\n/).map(line => {
-        // print() uses [n] for vectors, [n,] for matrix rows, and no index for named-vector values.
-        // A row consisting only of quoted values is output; command calls/continuations are not.
-        if (/^\s*\[\d+,?\]\s+/.test(line) || /^\s*"(?:\\.|[^"\\])*"(?:\s+"(?:\\.|[^"\\])*")*\s*$/.test(line))
+        // print() uses [n] for vectors, [n,] or an unquoted row name for matrices,
+        // and no index for named-vector values. Preserve rows ending in quoted elements,
+        // including row names with spaces; complete command calls have trailing syntax.
+        if (/^\s*\[\d+,?\]\s+/.test(line) || /^\s*(?:[^"\r\n]+\s+)?"(?:\\.|[^"\\])*"(?:\s+"(?:\\.|[^"\\])*")*\s*$/.test(line))
           // Keep element boundaries: an empty "tau2=" cannot borrow the 0 from "0 warnings".
           return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => {
             // Decode print()'s escapes once, inside each element. A literal \\n stays literal.
@@ -380,7 +381,7 @@
         const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
           .map(v => v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : NUM.test(v) ? Number(v) : NaN);
         // Given twice with different values, a quantity is not known: NaN, which is never part of a Match.
-        out[k] = !vals.length ? null : vals.every(v => Object.is(v, vals[0])) ? vals[0] : NaN;
+        out[k] = !vals.length ? null : vals.every(v => v === vals[0]) ? vals[0] : NaN;
       }
       return out;
     }
