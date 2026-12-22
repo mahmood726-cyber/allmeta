@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 const load=(f,ctx)=>vm.runInContext(fs.readFileSync(new URL('../../../../'+f,import.meta.url),'utf8'),ctx);
 const ctx=vm.createContext({console}); ctx.window=ctx;
-load('shared/page-rcheck.js',ctx); load('pubbias-tests/r-check.js',ctx);
+load('shared/page-rcheck.js',ctx); load('pubbias-tests/pubbias-rcheck.js',ctx);
 const base={k:6,studies:[0,1,2,3,4,5].map(i=>({te:0.2+0.05*i,se:0.1+0.02*i})),egger_t:2.1,egger_p:0.09,egger_b0:2.45942,egger_se_b0:0.5,begg_tau:0.4,begg_p:0.2,tf_k0:2,tf_est:0.3,tf_se:0.04,thompson_z:1.1,thompson_p:0.3};
 
 test('Egger intercept is read from the slope on sei (Egger z-on-precision intercept), not the effect at se = 0',()=>{

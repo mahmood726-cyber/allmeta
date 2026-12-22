@@ -1,4 +1,4 @@
-/* pubbias-tests/r-check.js - R script for the "Check in R" panel of the publication-bias page.
+/* pubbias-tests/pubbias-rcheck.js - R script for the "Check in R" panel of the publication-bias page.
  * state = window._almLastPubbias() (full-precision results of the last run; null when the run was refused).
  * R reference, on the same effect sizes and standard errors the page analysed:
  *   Egger          metafor::regtest(rma(REML), model = "lm", predictor = "sei")
