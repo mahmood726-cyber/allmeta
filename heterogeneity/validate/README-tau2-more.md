@@ -31,10 +31,16 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
 
 - HSk and GENQ (closed form): tau², SE, I², H², pooled estimate and interval equal R within 1e-11 (384 fits).
 - PMM and GENQM against R with tight tolerance (192 fits): within 2e-7 (limited by R's absolute tolerance and by the
-  1e-10 accuracy of Farebrother's series); the PMM equation holds on the page to 1e-9.
+  1e-10 accuracy of Farebrother's series); on this corpus the PMM equation residual is below 1e-9 times its target.
 - DLIT and SJIT: the tau² that R prints by default is reproduced to 1e-11 in all 96 fits (the page runs the same
-  iteration with the same stopping rule), and with tight control R arrives at the limit the page shows beside it,
-  which is the Paule-Mandel solution.
+  iteration with the same stopping rule). In these reference fits, tight control brings R to the Paule-Mandel
+  solution shown beside it. This does not establish convergence for other inputs; DLIT can cycle.
+
+The separate `hub/shared/tests/unit/b1-heterogeneity-pmm-large-k.test.mjs` regression uses synthetic alternating
+effects -1 and 1 with unit variances at k = 20,000 and 50,000. Here Q(tau²) = k/(1 + tau²), so the exact PMM solution
+is `k / qchisq(0.5, k-1) - 1`. Quantiles were generated offline with R 4.6.0 `stats::qchisq`; the tests require
+tau² within 1e-6 relative error and the shared 2.5%, 50%, and 97.5% chi-square quantiles within 1e-7 absolute error.
+These are numerical tolerance checks, not a guarantee of full precision for arbitrary dataset sizes.
 
 ## Where `rma()` falls short by default (pinned in the unit test)
 
@@ -47,9 +53,18 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
   (4 fits, a data set with one far outlier). The page solves the equation and says that R stops.
 - **DLIT and SJIT stop when tau² changes by less than 1e-5** (absolute). The printed value is not the limit: it differs
   from it by more than 1e-6 (relative) in 58 of 96 fits, and SJIT prints a small positive tau² in 11 fits where the
-  limit is 0. The page shows R's value and the limit.
+  limit is 0. For successful iterations the page shows R's value and the PM solution (the limit if convergent).
+- **DLIT need not converge.** For `yi = [-0.8, -0.6, -0.7, -0.5]` and `vi = [0.1, 0.1, 0.001, 0.0001]`, its updates
+  alternate between 0 and approximately 0.01845109. The page reports "Not computed" when an iteration exceeds
+  `rma()`'s iteration limit, and exports the refusal without numeric estimates. It does not substitute PM or
+  claim that increasing the iteration limit guarantees convergence. This case is covered by
+  `hub/shared/tests/unit/b1-heterogeneity-dlit-nonconvergence.test.mjs` and the panel's browser test.
 
 ## Limits
+
+The shared incomplete-gamma calculation requires convergence at a relative term/update tolerance of 1e-14,
+with a cap of 100,000 iterations. Exhausting either the series or continued fraction raises an error instead of
+returning an unconverged chi-square probability. The panel clears its output and reports the computation error.
 
 GENQM needs Farebrother's series, which becomes slow when the weights are very unequal or the number of studies is large
 (R can take minutes there). The page caps one evaluation at 5e8 series terms (about half a second) and past that the row

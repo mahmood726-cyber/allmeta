@@ -240,6 +240,7 @@ test('nma-global-inconsistency: quoted fields are read as one name; a broken quo
 // Owner's rule: where main accepted an input, keep main's reading and warn. A first line whose number fields are words
 // is still skipped as a header (as main did), but never silently: a warning names the line and its text. Documented
 // headers are skipped quietly; spelled-out missing markers in a first line are refused (branch rule, 482ed948).
+// Quantile-ma now refuses unrecognized word rows to uphold its strict input contract (PR 986).
 const WARN = /Line 1 was read as a column header and skipped: .*If it is data, its numbers are unreadable/;
 test('network pages: a first line of words is skipped with a visible warning; documented headers quietly; missing markers refused', () => {
   const p = NGI();
@@ -287,8 +288,8 @@ test('network pages: a first line of words is skipped with a visible warning; do
   const qData = 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6';
   qm.el('f-quantiles').value = '0.25, 0.75';
   qm.el('f-data').value = 'S0, unavailable, unavailable, unavailable, unavailable\n' + qData; qm.fire('btn-run');
-  assert.ok(qm.ctx.__lastQMA, 'quantile-ma skipped as main did');
-  assert.match(text(qm.el('result').innerHTML), WARN); assert.ok(text(qm.el('result').innerHTML).includes('S0, unavailable'));
+  assert.equal(qm.ctx.__lastQMA, null, 'quantile-ma refuses an unreadable first study');
+  assert.match(text(qm.el('result').innerHTML), /Line 1 \("S0"\), quantile 1: "unavailable"/);
   qm.el('f-data').value = 'label, est, SE, est, SE\n' + qData; qm.fire('btn-run');
   assert.ok(qm.ctx.__lastQMA, 'quantile-ma documented header'); assert.doesNotMatch(text(qm.el('result').innerHTML), /column header/);
   qm.el('f-data').value = 'S0, Not reported, NR, unknown, N.R.\n' + qData; qm.fire('btn-run');
@@ -927,7 +928,7 @@ test('only the first content line can be a header, on all five text-input pages'
     src => { mo.el('src').value = src; mo.fire('btn-run'); return { ok: /m = \d+ studies/.test(text(mo.el('meta').innerHTML)), msg: text(mo.el('meta').innerHTML) }; }]);
   const qm = loadPage('quantile-ma/index.html', { shared: ['shared/ma-core.js', 'shared/quantile-ma-v1.js'], pick: s => s.includes('AlmQuantileMA.analyze') });
   qm.el('f-quantiles').value = '0.25, 0.75';
-  cases.push(['quantile-ma', 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6', ['S0, unavailable, unavailable, unavailable, unavailable', 'label, est, SE, est, SE'],
+  cases.push(['quantile-ma', 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6', ['label, est, SE, est, SE'],
     'S9, unavailable, unavailable, unavailable, unavailable',
     src => { qm.el('f-data').value = src; qm.fire('btn-run'); return { ok: !!qm.ctx.__lastQMA, msg: text(qm.el('result').innerHTML) }; }]);
   for (const [page, data, firsts, words, run] of cases) {
