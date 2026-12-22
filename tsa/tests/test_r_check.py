@@ -68,6 +68,10 @@ CASES = [
     dict(id="manual-below-ris", actions=[["fill", "#f-data", "T1, 0.20, 0.30\nT2, 0.35, 0.25\nT3, 0.15, 0.20"],
                                          ["select", "#f-ris-mode", "manual"], ["fill", "#f-ris-manual", "150"],
                                          ["fill", "#f-alpha", "0.01"]], expect=12),
+    # 16 looks (metadat dat.egger2001, log OR; boundaries up to 30.7, alpha spent down to 1e-200): the pmvnorm-based script
+    # did not finish in 25 min in webR (Miwa cost x6 per dimension) and its boundaries at looks 3-5 were wrong; the recursion
+    # in base R finishes in seconds and every boundary equals the page's.
+    dict(id="mg16-fe", actions=[["fill", "#f-data", "T1, -0.8303483021, 1.2470175581\nT2, -1.0560526742, 0.4140705873\nT3, -1.2783398103, 0.8081392176\nT4, -0.0434851119, 1.4295099923\nT5, 0.2231435513, 0.4891683905\nT6, -2.4075199862, 1.0722075761\nT7, -1.2809338455, 1.1937336386\nT8, -1.1917027117, 1.6612921474\nT9, -0.6957479623, 0.5361776496\nT10, -2.2082744135, 1.1096479988\nT11, -2.0381598827, 0.7807262443\nT12, -0.8501509294, 0.6184485690\nT13, -0.7932306391, 0.6258661501\nT14, -0.2993398741, 0.1465728658\nT15, -1.5707884646, 0.5740394397\nT16, 0.0575872511, 0.0316420622"], ["fill", "#f-delta", "0.2231435513"]], expect=12),
     # an invalid RIS setup: the page shows only k, so there is nothing to check (getState is null)
     dict(id="invalid-ris", actions=[["fill", "#f-power", "0.2"]], expect=None),
 ]
@@ -126,6 +130,17 @@ def test_rscript_prints_match(driven, tmp_path, cid):
     m = re.fullmatch(r"MATCH (\d+)/(\d+)", lines[-1])
     expect = [c["expect"] for c in CASES if c["id"] == cid][0]
     assert m and m.group(1) == m.group(2) and int(m.group(2)) == expect, "\n".join(lines[-20:])
+
+
+def test_sixteen_look_script_finishes_and_matches(driven, tmp_path):
+    """The fixed-effect script at 16 looks used to need > 25 min (pmvnorm at 16 dimensions); the budget here is 120 s."""
+    import time
+    f = tmp_path / "mg16.R"; f.write_text(driven["mg16-fe"]["script"], encoding="utf-8")
+    t0 = time.time()
+    r = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=120, env=r_env())
+    assert r.returncode == 0, r.stderr
+    assert time.time() - t0 < 120
+    assert re.search(r"^MATCH (\d+)/\1$", r.stdout, re.M), r.stdout[-1500:]
 
 
 def test_script_can_fail(driven, tmp_path):
