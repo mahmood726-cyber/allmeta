@@ -89,7 +89,7 @@ test('Rhodes Table 3, mental health with a non-pharmacological intervention: pri
 const scaleOf = (f) => Math.max(Math.sqrt(Math.min(...f.v)), Math.abs(nn(f.own.mu.q[2]) - nn(f.own.mu.q[0])));
 const absd = (a, b) => (nn(a) === nn(b) ? 0 : Math.abs(nn(a) - nn(b)));
 
-test('posterior with each prior: mean, SD, median, central and shortest intervals of mu, tau and a new study equal exact quadrature in R (104 fits)', () => {
+test('posterior with each prior: summaries agree with R quadrature using the same cutoff (104 fits)', () => {
   const w = { location: 0, sd: 0, shortest: 0, tau: 0, tauShortest: 0, logZ: 0, p0: 0 }; let n = 0;
   for (const f of ref.fits) { assert.ok(!f.own.error, f.set + ' ' + f.prior); n++;
     const r = post(f), o = f.own, s = scaleOf(f);
@@ -104,7 +104,7 @@ test('posterior with each prior: mean, SD, median, central and shortest interval
   assert.ok(w.shortest < 1e-10, 'shortest ' + w.shortest); assert.ok(w.tau < 1e-12, 'tau ' + w.tau); assert.ok(w.tauShortest < 1e-9, 'tau shortest ' + w.tauShortest);
 });
 
-test('bayesmeta with the Turner priors (52 fits): tau agrees to 1e-9; its summaries of mu and of a new study are approximate (up to 1% in the SD), the page is exact', () => {
+test('bayesmeta with the Turner priors (52 fits): tau agrees to 1e-9; mu and new-study SDs differ from the page quadrature by up to 1%', () => {
   let n = 0; const w = { tau: 0, tauShort: 0, muMean: 0, muSd: 0, muQ: 0, thetaSd: 0, thetaQ: 0 };
   for (const f of ref.fits) { if (f.family !== 'turner') continue; assert.ok(!f['bm.error'], f.set); n++;
     const r = post(f), s = scaleOf(f), b = f['bm.tau'];
