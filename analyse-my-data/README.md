@@ -21,3 +21,6 @@ Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set
 - Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
 - Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
+
+## Download report
+"Download report (HTML)" writes one self-contained file (`shared/analysis-report.js`): result, plain-English reading, forest and funnel plots as inline SVG, data checks, methods paragraph, R script, and a statement of whether the R check was run. It holds no script and loads nothing; all study names and messages are escaped. The line "compared with R" appears only if Check in R was run on the current analysis (checked in real WebR: MATCH 5/5 appears in the report); otherwise the report says it was not compared.

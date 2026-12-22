@@ -88,3 +88,19 @@ test('an extra check from the shared checker names the right pasted row (arms sw
   await expect(page.locator('#out')).toContainText('Row 7');
   expect(errors).toEqual([]);
 });
+
+test('Download report: one file with the page numbers, plots, and an escaped study name; says R was not run', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#data').fill('study,yi,sei\n<b>Alpha</b>,0.30,0.10\nBeta,0.10,0.15\nGamma,0.45,0.20');
+  await page.locator('#go').click();
+  const headline = (await page.locator('#out .big', { hasText: 'Pooled' }).first().textContent()).trim();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#report').click()]);
+  expect(dl.suggestedFilename()).toBe('meta-analysis-report.html');
+  const html = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  expect(html).toContain(headline);
+  expect(html).toContain('aria-label="Forest plot"');
+  expect(html).toContain('&lt;b&gt;Alpha&lt;/b&gt;');
+  expect(html).not.toContain('<b>Alpha</b>');
+  expect(html).toContain('not</b> been compared with R');
+  expect(errors).toEqual([]);
+});
