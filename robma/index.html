@@ -126,7 +126,7 @@
       catch (e) { document.getElementById("r-note").textContent = e.message; return; }
       var a = document.createElement("a"); a.href = "data:text/x-r;charset=utf-8," + encodeURIComponent(code); a.download = "robma-analysis.R";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 and JAGS. The browser does not fit the full publication-bias ensemble.";
+      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 or later (checked with 4.0.0) and JAGS. The browser does not fit the full publication-bias ensemble.";
     });
     run();
   })();

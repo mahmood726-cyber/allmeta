@@ -91,7 +91,7 @@ CASES = [
     dict(id="dl", actions=[["fill", "#f-data", DATA], ["fill", "#f-delta", repr(O["delta"])], ["select", "#f-model", "DL"]]),
     dict(id="fe", actions=[["fill", "#f-data", DATA], ["fill", "#f-delta", repr(O["delta"])], ["select", "#f-model", "FE"]]),
     # the R user path in DL mode, on 5 heterogeneous trials. The magnesium design above has 14 looks with boundaries
-    # up to 12.4 (tail probabilities near 1e-30), which the script's mvtnorm boundary solver cannot resolve (uniroot
+    # up to 12.4 (tail probabilities near 1e-30); the script used to solve them with mvtnorm, which could not resolve them (uniroot
     # fails; in FE mode it runs for > 10 min) -- a limit of the existing R check, not of DL.
     dict(id="dl-pasted", actions=[["fill", "#f-data", HET], ["fill", "#f-delta", "0.25"], ["select", "#f-model", "DL"]]),
 ]

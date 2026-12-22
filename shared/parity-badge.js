@@ -15,7 +15,9 @@
     if (/R result discarded/i.test(t)) return { state: "none", label: "R check: analysis changed, run again" };
     // last verdict line wins (R output prints one at the end)
     var lines = t.split(/\r?\n/), verdict = "";
-    for (var i = lines.length - 1; i >= 0; i--) { if (/\b(MISMATCH|MATCH|NOT CHECKED|NO CHECKS)\b/.test(lines[i])) { verdict = lines[i]; break; } }
+    // instructions ("... ends with MATCH n/n or MISMATCH.", shown after Download R script) mention the words but report nothing
+    var HELP = /\bn\/n\b|\bMATCH\s+or\s+MISMATCH\b|\bor\s+MISMATCH\b/;
+    for (var i = lines.length - 1; i >= 0; i--) { if (HELP.test(lines[i])) continue; if (/\b(MISMATCH|MATCH|NOT CHECKED|NO CHECKS)\b/.test(lines[i])) { verdict = lines[i]; break; } }
     if (!verdict) return { state: "none", label: "R check: not run in this session" };
     var m = /\b(\d+)\/(\d+)\b/.exec(verdict), counts = m ? m[1] + "/" + m[2] : "";
     if (/\bMISMATCH\b/.test(verdict)) return { state: "mismatch", label: "R check: MISMATCH" + (counts ? " " + counts + " agree" : "") };

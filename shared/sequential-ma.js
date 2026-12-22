@@ -179,12 +179,22 @@
     }
     return p;
   }
-  function _advance(s, Ik, theta, lo, hi, r) { // density of Z_k on (lo, hi) for paths that continued so far
+  var KCUT = 14;
+  function _lowerBound(a, v) {   // first index with a[i] >= v in an ascending array
+    var lo = 0, hi = a.length, mid;
+    while (lo < hi) { mid = (lo + hi) >> 1; if (a[mid] < v) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+  function _advance(s, Ik, theta, lo, hi, r, windowed) { // density of Z_k on (lo, hi) for paths that continued so far
     var d = Ik - s.I, sd = Math.sqrt(d), sq = Math.sqrt(Ik), sp = Math.sqrt(s.I);
     var g = _grid(theta * Math.sqrt(Ik), lo, hi, r), h = new Array(g.z.length);
     for (var i = 0; i < g.z.length; i++) {
       var acc = 0, xs = g.z[i] * sq - theta * d;
-      for (var j = 0; j < s.z.length; j++) acc += s.w[j] * s.h[j] * dnorm((xs - s.z[j] * sp) / sd);
+      // windowed (futility recursion only): old grid points beyond xs +- KCUT * sd (old z-scale; s.z is ascending) are skipped.
+      // At KCUT = 14 SD the kernel is below 1e-42 of its peak; futility boundaries moved by < 1e-12 on the 15-look design.
+      // Not used for the efficacy recursion, whose far-tail boundaries (alpha spent ~1e-60) need every term.
+      var jlo = windowed ? _lowerBound(s.z, (xs - KCUT * sd) / sp) : 0, jhi = windowed ? _lowerBound(s.z, (xs + KCUT * sd) / sp) : s.z.length;
+      for (var j = jlo; j < jhi; j++) acc += s.w[j] * s.h[j] * dnorm((xs - s.z[j] * sp) / sd);
       h[i] = acc * sq / sd;
     }
     return { z: g.z, w: g.w, h: h, I: Ik };
@@ -200,6 +210,26 @@
       if ((fm > 0) === (flo > 0)) { lo = mid; flo = fm; } else { hi = mid; }
     }
     return (lo + hi) / 2;
+  }
+
+  // Root of fn on [lo, hi] (fn(lo), fn(hi) of opposite sign) by the Illinois variant of regula falsi, to 1e-13 in x. Same root as
+  // _solve to ~1e-12, in about a quarter of the evaluations: used for the information-inflation root, where every evaluation
+  // is a full beta-spending recursion over all looks (the cost that froze the page for over 30 s at 15 looks).
+  function _solveFast(fn, lo, hi) {
+    var flo = fn(lo), fhi = fn(hi), x = lo, fx, side = 0, xprev = Infinity;
+    if (flo === 0) return lo;
+    if (fhi === 0) return hi;
+    if ((flo > 0) === (fhi > 0)) return NaN;
+    for (var it = 0; it < 100; it++) {
+      x = (lo * fhi - hi * flo) / (fhi - flo);
+      if (!(x > Math.min(lo, hi) && x < Math.max(lo, hi))) x = (lo + hi) / 2;
+      if (Math.abs(x - xprev) <= 1e-13 || Math.abs(hi - lo) <= 1e-13) return x;
+      xprev = x; fx = fn(x);
+      if (fx === 0) return x;
+      if ((fx > 0) === (flo > 0)) { lo = x; flo = fx; if (side === 1) fhi /= 2; side = 1; }
+      else { hi = x; fhi = fx; if (side === -1) flo /= 2; side = -1; }
+    }
+    return x;
   }
 
   // Exact efficacy boundaries. info: information fractions (may exceed 1); incr: per-side α increments.
@@ -237,7 +267,7 @@
       if (!(inc > 0)) za[k] = -Infinity;
       else if (k === 0) za[0] = theta * Math.sqrt(Ik) + qnorm(inc);
       else za[k] = _solve(function (c) { return _cross(s, Ik, c, theta, false) - inc; }, -40, 40);
-      if (k < K - 1) { var rk = _mesh(k > 0 ? t[k - 1] * R : null, Ik, t[k + 1] * R); s = k === 0 ? _start(Ik, theta, za[0], eff[0], rk) : _advance(s, Ik, theta, za[k], eff[k], rk); }
+      if (k < K - 1) { var rk = _mesh(k > 0 ? t[k - 1] * R : null, Ik, t[k + 1] * R); s = k === 0 ? _start(Ik, theta, za[0], eff[0], rk) : _advance(s, Ik, theta, za[k], eff[k], rk, true); }
     }
     return za;
   }
@@ -259,7 +289,7 @@
     }
     function bracket(x, gx, y, gy) {                  // x, y finite points with g values gx, gy
       if (gy === 0) return y;
-      if ((gx > 0) !== (gy > 0)) return _solve(g, Math.min(x, y), Math.max(x, y));
+      if ((gx > 0) !== (gy > 0)) return _solveFast(g, Math.min(x, y), Math.max(x, y));
       return NaN;
     }
     function scan(from, to, step) {
