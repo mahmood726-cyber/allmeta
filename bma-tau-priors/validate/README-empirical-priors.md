@@ -26,6 +26,7 @@ Before returning summaries, each retained integration panel is checked against t
 centered moments (relative discrepancy threshold `1e-8`, scaled by the sum of absolute contributions;
 the conditional mean also uses its conditional uncertainty scale to avoid testing roundoff against zero).
 Inputs that fail this resolution check are refused; the grid is not adaptively refined.
+This check covers the retained panels only; it does not bound the omitted upper tail.
 
 ## Check against R
 
@@ -35,20 +36,33 @@ the page, so agreement alone is not an independent check that an interval is sho
 `empirical-priors-reference-build.mjs` makes `empirical-priors-reference.json`. `empirical-priors-published.json` holds
 Table IV and Table 3 as transcribed from the full text in PubMed Central.
 
+The JavaScript quadrature and the R reference both stop at `log(τ) = 340`.
+The differences below measure agreement between truncated calculations, not bounds on accuracy for the untruncated posterior.
+In particular, both omit the remaining upper-tail contribution to the posterior second moments.
+For the constructed three-study input with effects `[0.1, 0.15, 1.6]`, variances `[0.01, 0.02, 0.015]`,
+and the Rhodes obstetric / pharmacological versus pharmacological / respiratory prior, JavaScript gives
+τ SD `0.7122165940727385`; independent base-R integration including the moment tail gives
+`0.7122165942461289` (relative difference `2.43e-10`, larger than the `2e-13` agreement below).
+The tail check integrates through `u = log(τ) = 40` and adds the log-t survival probability times
+`1 / (2π√3)` to the unnormalised second moment: for three studies, `L(exp(u)) exp(2u)` tends to that constant,
+with exponentially small corrections at this cutoff. This leaves the four-decimal SD unchanged (`0.7122`).
+This numerical regression is not a research finding or a uniform error bound for other inputs.
+
 | What | Cases | Result |
 |---|---|---|
 | Prior parameters and label, every setting of both functions | 322 | identical to bayesmeta |
 | Prior density, log density, CDF and quantiles | 322 settings, 9 values of τ, 5 probabilities | 5.3e-15 |
 | Built-in tables against the published tables | 80 + 24 cells and both general settings | identical |
-| Posterior of μ, τ and a new study against exact quadrature in R | 104 fits (13 data sets, 8 priors) | means, medians, limits 3e-13 of the interval width; SDs 2e-13; shortest intervals 3e-11 |
+| Posterior of μ, τ and a new study against R quadrature with the same upper cutoff | 104 fits (13 data sets, 8 priors) | observed agreement, excluding shared tail error: means, medians, limits 3e-13 of the interval width; SDs 2e-13; shortest intervals 3e-11 |
 | Posterior against bayesmeta, Turner priors | 52 fits | τ: 6e-10. μ and new study: means 6e-5, limits up to 5e-3 of the interval width, SDs up to 1% (bayesmeta approximates these on a grid, see below) |
-| Posterior against bayesmeta, Rhodes priors, default settings | 52 fits | bayesmeta stopped in all 52, in this R build and on desktop R 4.6.0 (see below); the page equals the exact quadrature |
+| Posterior against bayesmeta, Rhodes priors, default settings | 52 fits | bayesmeta stopped in all 52, in this R build and on desktop R 4.6.0 (see below); the page agrees with the truncated R quadrature as above |
 | Posterior against bayesmeta, Rhodes priors, `rel.tol.integrate = 1e-6` | 52 fits | 41 complete on desktop R, 11 still stop. For the 38 that completed here: τ limits 1.5e-5 of its interval width; μ 1.1e-3 and new study 3.5e-3 of the width of the interval for μ; SDs see below |
 
 Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (11),
 `hub/shared/tests/bma-tau-priors-empirical.spec.mjs` (6),
 `bma-tau-priors/tests/empirical-priors-regressions.test.mjs` (4), and
 `bma-tau-priors/tests/test_empirical_priors_interval.py` (1, requires Rscript).
+`bma-tau-priors/tests/empirical-priors-accuracy-claims.test.mjs` checks the tail counterexample and this qualification.
 
 Export tolerance and validation scope:
 
@@ -98,8 +112,8 @@ and exercises the reference interval routine; the JavaScript test checks probabi
    width, mean and limits of μ within 1.1e-3 and limits for a new study within 3.5e-3 of the width of the interval for μ; the desktop run gave the same
    picture for its 41 (τ 1.5e-5, μ and new study within 0.3%). The page's R code therefore passes
    `rel.tol.integrate = 1e-5` for these priors and says why (the reference run above used 1e-6, which stops on some ordinary data, e.g. effects -0.5, -0.1, -0.8, 0.2, -0.35 with variances 0.04, 0.06, 0.09, 0.05, 0.03; 1e-5 completes there). The page itself integrates on log τ and treats the part
-   next to 0 in closed form; it gives a posterior for all 52 and agrees with the independent R quadrature to 12
-   digits.
+   next to 0 in closed form; it gives a posterior for all 52 with the observed agreement against the truncated R
+   quadrature reported above. This comparison excludes their shared upper-tail error.
    **Posterior SDs with two or three studies.** With two studies and a log-t prior the posterior SDs of τ, μ and a
    new study are infinite: for large τ the likelihood falls as 1/τ and the prior density as 1/(τ (log τ)^6), so
    E(τ²) does not exist. The page shows "—" with a note. bayesmeta (at 1e-6, 6 fits) prints NA for the SD of τ but a
@@ -108,7 +122,7 @@ and exercises the reference interval routine; the JavaScript test checks probabi
    still heavy, and bayesmeta's SDs of μ and of a new study are 2 to 4% too small; from five studies on they are
    within 1% (see item 2).
 2. **bayesmeta's summaries for μ and for a new study are approximations.** bayesmeta represents the posterior of μ as
-   a mixture over a grid of τ values (arguments `delta = 0.01`, `epsilon = 0.0001`). Against exact quadrature its
+   a mixture over a grid of τ values (arguments `delta = 0.01`, `epsilon = 0.0001`). Against the truncated R quadrature its
    posterior SD of μ is up to 0.4% off and that of a new study up to 1%; interval limits move by up to 0.5% of the
    interval width. Its results for τ, computed directly, agree with the page to 6e-10 (shortest interval for τ: 0.7%,
    it is found by a numerical search). The page uses numerical quadrature, with agreement measured by the tests above.
