@@ -66,6 +66,14 @@
       if (odd.length) { clear('Not calculated: line ' + odd[0] + ' contains a semicolon or a tab. Write each row as study, effect, SE with commas between the fields and decimal points in the numbers.'); return null; }
       var dropped = [];
       src.value.trim().split(/\r?\n/).forEach(function (l, i) { if (l.trim() && parse(l).length === 0) dropped.push(i + 1); });
+      // parseFloat accepts numeric prefixes: refuse malformed effect/SE tokens before fitting.
+      var numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, badNum = null;
+      src.value.split(/\r?\n/).forEach(function (l, i) {
+        if (badNum || !l.trim() || parse(l).length === 0) return;
+        var parts = l.split(',').map(function (x) { return x.trim(); });
+        [1, 2].forEach(function (j) { if (!badNum && !numRe.test(parts[j])) badNum = { line: i + 1, text: parts[j] }; });
+      });
+      if (badNum) { clear('Not calculated: line ' + badNum.line + ' has "' + badNum.text + '", which is not wholly a number (the effect and the SE must be plain numbers with a decimal point).'); return null; }
       var rows = parse(src.value).map(function (r) { return { cluster: r.study, y: r.te, v: r.se * r.se }; }), d;
       try { d = E.diagnostics(rows, { rho: readRho(), model: model.value, method: method.value }); }
       catch (e) { clear(e.refusal ? 'Not calculated: ' + e.message : 'Not calculated: unexpected error (' + e.message + ').'); return null; }
