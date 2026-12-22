@@ -124,6 +124,9 @@ The panel rejects repeated resolved coordinate columns (including case aliases) 
 so exported R formulas cannot silently deduplicate coordinates used by the page.
 When tau2 is zero, the range is not identified; its displayed estimate and profile interval
 are unavailable.
+Variance profiles compare deterministic range starts based on within-study distances, even when
+the first nuisance fit converges: a short-range plateau can lie below the profile maximum.
+This finite search does not guarantee a global maximum and adds computation to profile intervals.
 Profile limits require converged nuisance fits, adequately conditioned covariance calculations,
 and a likelihood drop matching the requested cutoff. If these checks fail, the unresolved limit
 is reported as unavailable with a warning; this does not establish an infinite interval.

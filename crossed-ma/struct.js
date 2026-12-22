@@ -628,10 +628,18 @@
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
+      // A short-range plateau can converge below the profile maximum. Compare the
+      // distance-based range starts even when the first nuisance fit converges.
+      var profileStarts = [st];
+      if (S.spatial && idx < S.nt) starts(P, typical(P.v)).forEach(function (s) {
+        if (!profileStarts.some(function (t) { return t[S.nt] === s[S.nt]; })) {
+          var s2 = st.slice(); s2[S.nt] = s[S.nt]; profileStarts.push(s2);
+        }
+      });
       // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
       // definite): that returned -Infinity and cut the interval short. Retry invalid fits (also unconverged or
       // ill-conditioned spatial fits) with smaller standard deviations and correlations nearer 0.
-      var first; try { first = optimise(P, model, fx, [st]); } catch (err) { first = null; }
+      var first; try { first = optimise(P, model, fx, profileStarts); } catch (err) { first = null; }
       if (profileOK(first)) return first;
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {
