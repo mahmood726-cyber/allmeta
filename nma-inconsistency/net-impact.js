@@ -172,9 +172,17 @@
         : 'net <- netmeta(TE, seTE, treat1, treat2, studlab, data = d)',
       'ni <- netimpact(net)',
       random ? 'round(ni$impact.random, 4)   # rows: study removed; columns: comparison' : 'round(ni$impact.common, 4)   # rows: study removed; columns: comparison',
-      `np <- netpairwise(net, method.tau = "${state.pairwise.method}", common = TRUE, random = TRUE)`,
-      'data.frame(comparison = np$subgroup.levels, k = np$k.w, common = np$TE.common.w, se.common = np$seTE.common.w,',
-      '           random = np$TE.random.w, se.random = np$seTE.random.w, tau2 = np$tau2.w, Q = np$Q.w, I2 = np$I2.w)',
+      '# Keep full treatment labels for matching, regardless of settings.meta(nchar.trts).',
+      `np <- netpairwise(net, method.tau = "${state.pairwise.method}", common = TRUE, random = TRUE, nchar.trts = max(nchar(c(d$treat1, d$treat2))))`,
+      '# netpairwise labels and signs each comparison by netmeta\'s own internal order (e.g. "B:A" for rows entered A,B or B,A).',
+      '# The page shows first minus second with the two names in code-unit order ("A vs B"); the next lines turn the R table into that.',
+      'page_treatments <- ' + c([...new Set(rows.flatMap((r) => [r.A, r.B]))].sort(byCode), rStr),
+      'lev <- strsplit(np$subgroup.levels, net$sep.trts, fixed = TRUE)',
+      'flip <- sapply(lev, function(x) match(x[1], page_treatments) > match(x[2], page_treatments))',
+      'sgn <- ifelse(flip, -1, 1)',
+      'comparison <- sapply(seq_along(lev), function(i) paste(if (flip[i]) lev[[i]][2:1] else lev[[i]], collapse = " vs "))',
+      'data.frame(comparison = comparison, k = np$k.w, common = sgn * np$TE.common.w, se.common = np$seTE.common.w,',
+      '           random = sgn * np$TE.random.w, se.random = np$seTE.random.w, tau2 = np$tau2.w, Q = np$Q.w, I2 = np$I2.w, row.names = NULL)',
     ];
     return lines.join('\n') + '\n';
   }
@@ -264,7 +272,7 @@
           `<td>${p.k > 1 ? fmt(p.tau2, 4) : '—'}</td><td>${p.k > 1 ? `${fmt(p.Q, 2)} (${p.df}), ${fmtP(p.pQ)}` : '—'}</td>` +
           `<td>${p.k > 1 ? fmt(100 * p.I2, 1) + '%' + (p.lowerI2 !== null ? ` [${fmt(100 * p.lowerI2, 1)}%, ${fmt(100 * p.upperI2, 1)}%]` : '') : '—'}</td></tr>`).join('');
         const tauName = { DL: 'DerSimonian-Laird', REML: 'REML', ML: 'maximum-likelihood' }[method];
-        $('ni-pw-note').textContent = `Effects are first treatment minus second, as entered. τ² is estimated separately for each comparison (${tauName}` +
+        $('ni-pw-note').textContent = `Each comparison is the first treatment minus the second, with the two names in code-unit order (A vs B), not the order of entry; the R download turns netpairwise's own labels and signs (for example B:A) into this. τ² is estimated separately for each comparison (${tauName}` +
           (model === 'PM' || model === 'FE' ? '; netpairwise offers DL, REML and ML, so DerSimonian-Laird is used here' : '') +
           '). A comparison with one study has no τ². Contrasts of a multi-arm study enter as they were entered, as in netpairwise.';
         $('ni-out').hidden = false; $('ni-csv').disabled = false; $('ni-r').disabled = false;
