@@ -178,3 +178,11 @@ test('A6: after a refused rerun the panel keeps the confidence level its interva
   p.run('APP.config.confLevel = 0.99; APP.lastRunRefused = true;');   // what runAnalysis leaves when a gate refuses the rerun
   assert.equal(rendered(p, 60), before);
 });
+
+test('Codex #770: the baseline-risk field reads whole-string exponent notation ("2e1" is 20%, as main read it)', () => {
+  const p = analysed();
+  for (const [v, want] of [['2e1', 20], ['2E1', 20], ['2.5e1', 25], ['1e-1', 0.1], ['12,5', 12.5], ['20', 20]])
+    assert.equal(p.run(`ipdRiskReadPercent(${JSON.stringify(v)})`), want, v);
+  for (const v of ['2e', 'e1', '2e1%', '20abc', ''])
+    assert.ok(Number.isNaN(p.run(`ipdRiskReadPercent(${JSON.stringify(v)})`)), v);
+});
