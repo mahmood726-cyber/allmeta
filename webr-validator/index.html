@@ -350,7 +350,12 @@
         // print() prefixes character-vector output with [n]: its strings are results, not templates.
         if (/^\s*\[\d+\]\s+/.test(line))
           // Keep element boundaries: an empty "tau2=" cannot borrow the 0 from "0 warnings".
-          return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => "\n" + quoted.slice(1, -1) + "\n");
+          return line.replace(/"(?:\\.|[^"\\])*"/g, quoted => {
+            // Decode print()'s escapes once, inside each element. A literal \\n stays literal.
+            const escapes = { a: "\x07", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v",
+              "\\": "\\", '"': '"', "'": "'" };
+            return "\n" + quoted.slice(1, -1).replace(/\\([abfnrtv\\"'])/g, (_, c) => escapes[c]) + "\n";
+          });
         // Keep a nonnumeric token so a quoted/malformed assignment value still fails closed.
         return line.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
       }).join("\n");
