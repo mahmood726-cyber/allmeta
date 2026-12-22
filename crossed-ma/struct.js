@@ -17,11 +17,15 @@
  * parameter vanishes (1e-10, scaled).
  *
  * Conventions taken from metafor so that the same function is maximised:
- *   - unstructured G with three or more levels is positive semi-definite: G = L L', optimised over L;
+ *   - unstructured G with three or more levels is constructed as L L', optimised over L, then
+ *     missing-pair correlations are replaced by zero; this replacement can make the reported G indefinite;
  *   - for the other structures G itself need not be positive definite (CS and HCS with a strongly
  *     negative correlation), only the marginal covariance V + ZGZ' must be;
  *   - DIAG, HCS, HAR, UN: the variance of a level seen in one outer level only is fixed at 0;
  *   - UN: a correlation whose two levels never occur together cannot be estimated; it is shown as 0.
+ *     These fixed correlations do not remove Cholesky constraints on observed pairs. HCS/HAR fix the shared correlation
+ *     at 0 for two levels with a fixed-zero variance, or when every outer block has only one row;
+ *     with three or more levels, fixed-zero variances alone do not remove that parameter.
  *
  * Checked against metafor 4.8-0 and an independent exact optimum in crossed-ma/validate/.
  * Browser: window.AlmStructMa (needs shared/crossed-ma.js). Node: module.exports.
@@ -317,8 +321,15 @@
       var has = new Array(m).fill(false); b.rows.forEach(function (r) { has[innerIdx[r]] = true; });
       for (i = 0; i < m; i++) if (has[i]) { sLevel[i]++; for (j = 0; j < m; j++) if (has[j] && j !== i) pairs[i][j]++; }
     });
+    // metafor constructs L L' before replacing missing-pair correlations with zero. Those
+    // entries never enter an observed block; describe() masks them in the reported G and R.
     var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
-    if (n - p < S.q) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + S.q + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
+    var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs, blocks: blocks }).forEach(function (v) { if (v != null) nfix++; });
+    var nVc = S.q - nfix;
+    // Feasibility counts only observed covariance coordinates between active levels.
+    // Correlations involving fixed-zero variances still count for metafor's ICs below.
+    if (S.chol) { nVc = S.act.length; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (sLevel[i] >= 2 && sLevel[j] >= 2 && pairs[i][j] > 0) nVc++; }
+    if (n - p < nVc) fail("Too few rows: " + n + " effect sizes for " + p + " fixed effect" + (p > 1 ? "s" : "") + " and " + nVc + " variance and correlation parameters (structure " + struct + "). Choose a simpler structure.");
     if (struct === "CAR") { var mx = 0; levels.forEach(function (l) { mx = Math.max(mx, Math.abs(+l)); }); if (mx > 1e6) fail("Time values above 1,000,000 cannot be used with CAR."); }
     return { y: y, v: v, n: n, X: X, names: names, p: p, m: m, levels: levels, innerIdx: innerIdx, blocks: blocks, S: S, struct: struct, method: method, fixed: fixed, rhoW: rhoW, kLevel: kLevel, sLevel: sLevel, pairs: pairs, numeric: numeric };
   }
@@ -331,7 +342,14 @@
     var fx = [], S = P.S, a, b;
     if (S.chol) return fx;
     if (S.struct === "DIAG" || HETERO[S.struct]) for (a = 0; a < P.m; a++) if (P.sLevel[a] === 1) fx[a] = 0;
-    if (S.struct === "UN") for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) if (P.pairs[a][b] === 0) fx[S.pairIndex[a][b]] = 0;
+    var free = 0;
+    for (a = 0; a < P.m; a++) if (P.sLevel[a] >= 2) free++;
+    if (S.struct === "UN") for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) if (P.pairs[a][b] === 0 || free < 2) fx[S.pairIndex[a][b]] = 0;
+    // metafor's fixed-zero-variance rule for a shared correlation applies only to two inner levels.
+    // For larger HCS/HAR models it retains rho, even if only one variance can be estimated.
+    if (S.struct === "HCS" || S.struct === "HAR") {
+      if ((P.m === 2 && free < 2) || P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
+    }
     return fx;
   }
   function starts(P, scale0) {
@@ -348,7 +366,8 @@
       return S.fromG(Gm);
     });
     var all = S.struct === "CAR" ? list([0.5, 0.9, 0.1], 1).concat(list([0.5, 0.9], 4)) : S.nr ? list([0.5, 0, -0.3, 0.9], 1).concat(list([0.5, 0.9], 4)) : list([0], 1).concat(list([0], 4));
-    return all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
+    var out = all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
+    return out;
   }
 
   function optimise(P, model, fixedIn, startList) {
@@ -398,7 +417,8 @@
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
-    var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = n - p;
+    // metafor floors residual denominator df at one for t/F inference, including n === p.
+    var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
       outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
@@ -434,6 +454,7 @@
     }
     var rhoNote = function (val, ia, ib, k) {
       if (ia != null && P.pairs[ia][ib] === 0) return "not estimable: no " + outerName + " has both levels; shown as 0";
+      if (ia == null && k != null && opt.fixed[k] != null) return "fixed at 0: a two-level variance is fixed at 0, or every outer level has one row (as in metafor)";
       if (!anyTau) return "not identified (all variances are 0)";
       if (ia != null && (d.tau2[ia] <= 0 || d.tau2[ib] <= 0)) return "not identified (a variance is 0)";
       if (S.chol) return Math.abs(val) >= 1 - 1e-9 ? "boundary (the likelihood still rises at " + (val > 0 ? "1" : "-1") + ")" : "";
@@ -452,6 +473,17 @@
       var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
       out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
     }
+    if (S.struct === "UN") {
+      // On positive-variance levels G and R have the same definiteness. Check R so the
+      // diagnostic is independent of effect units. Treat numerical zero-variance boundaries
+      // relative to the sampling-variance scale, since Cholesky fits approach zero continuously.
+      // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
+      var active = [];
+      for (a = 0; a < m; a++) if (d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
+      var na = active.length, checkR = new Float64Array(na * na);
+      for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
+      out.indefiniteG = isNaN(chol(checkR, na));
+    }
     // metafor counts the variance and correlation parameters that are not fixed
     var nFixed = 0; opt.fixed.forEach(function (v) { if (v != null) nFixed++; });
     var nVc = S.q - nFixed;
@@ -463,24 +495,55 @@
     // profile-likelihood interval of one parameter (index into out.params)
     var cut = D.qchisq(level, 1) / 2;
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
+      if (S.chol) return { fit: { ll: NaN } }; // reporting-scale constraints are not Cholesky coordinates
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
-      try { return optimise(P, model, fx, [st]); } catch (err) { return { fit: { ll: -Infinity } }; }
+      // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
+      // definite): that returned -Infinity and cut the interval short. On failure or nonconvergence, try smaller standard
+      // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
+      // Non-Cholesky UN profiles can switch correlation-sign maxima while the first fit remains finite.
+      // Compare the same deterministic starts used for the main fit at every profile point.
+      var profileStarts = S.struct === "UN" && S.nr > 1 ? [st].concat(starts(P, typical(P.v))) : [st];
+      var first; try { first = optimise(P, model, fx, profileStarts); } catch (err) { first = null; }
+      if (first && first.converged && isFinite(first.fit.ll)) return first;
+      var best = first || { fit: { ll: -Infinity } };
+      [0.5, 0.25, 0.05, 0].forEach(function (f) {
+        var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
+        if (idx < S.nt) for (var j = S.nt; j < th.length; j++) s2[j] = th[j] * f;
+        var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
+        // Use the main optimiser's likelihood tie tolerance: rounding noise must not
+        // replace a converged fit with an effectively identical unconverged result.
+        if (!isFinite(best.fit.ll) || r.fit.ll > best.fit.ll + 1e-11 * Math.abs(best.fit.ll) ||
+            (r.converged && !best.converged && r.fit.ll >= best.fit.ll - 1e-11 * Math.abs(best.fit.ll))) best = r;
+      });
+      return best;
     }
-    Object.defineProperty(out, "profileLogLik", { enumerable: false, value: function (idx, val) { return profLL(idx, val).fit.ll; } });
+    Object.defineProperty(out, "profileLogLik", { enumerable: false, value: function (idx, val) {
+      var r = profLL(idx, val); return r.converged && isFinite(r.fit.ll) ? r.fit.ll : NaN;
+    } });
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
       var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
-      var g = function (val) { return ll - profLL(idx, val).fit.ll - cut; };
+      var failed = 0;      // a failed nuisance fit is not evidence of a likelihood crossing
+      var g = function (val) {
+        var r = profLL(idx, val);
+        if (!r.converged || !isFinite(r.fit.ll)) { failed++; return NaN; }
+        return ll - r.fit.ll - cut;
+      };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
+        if (!isFinite(f0) || !isFinite(f1)) return NaN;
         for (var it2 = 0; it2 < 200; it2++) {
           var xm = 0.5 * (x0 + x1); if (xm === x0 || xm === x1) break;
           if (it2 % 2 === 0 && isFinite(f1) && f1 - f0 !== 0) { var xs = x0 - f0 * (x1 - x0) / (f1 - f0); if (xs > Math.min(x0, x1) && xs < Math.max(x0, x1)) xm = xs; }
-          var fm = g(xm); if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
+          var fm = g(xm); if (!isFinite(fm)) return NaN;
+          if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
           if (Math.abs(x1 - x0) <= 1e-10 * Math.max(Math.abs(x0), isRho ? 1 : opt.scale[idx] * (S.kind[idx] === "tau" ? opt.scale[idx] : 1))) break;
         }
-        return 0.5 * (x0 + x1);
+        var limit = 0.5 * (x0 + x1), residual = g(limit);
+        if (!isFinite(residual)) return NaN;
+        if (Math.abs(residual) > 1e-6) { failed++; return NaN; }
+        return limit;
       };
       var res = {}, f;
       // lower
@@ -490,9 +553,10 @@
       if (isRho) { f = est < hiB ? g(hiB) : -1; res.upper = f <= 0 ? hiB : solve(est, hiB, -cut, f); res.upperAtBound = f <= 0; }
       else {
         var sc2 = S.kind[idx] === "tau" ? opt.scale[idx] * opt.scale[idx] : opt.scale[idx], x = Math.max(est, 0.5 * sc2), prev = est, fp = -cut; f = -1;
-        for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (f > 0) break; prev = x; fp = f; }
-        res.upper = f > 0 ? solve(prev, x, fp, f) : Infinity;
+        for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (!isFinite(f) || f > 0) break; prev = x; fp = f; }
+        res.upper = !isFinite(f) ? NaN : f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
+      res.unreliable = failed > 0;
       return res;
     } });
     return out;
@@ -500,7 +564,11 @@
 
   // Log-likelihood and gradient at given tau2 / rho (reporting scale), for checks against R.
   function logLikAt(input, tau2, rho) {
-    var P = prepare(input), S = P.S, model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
+    var P = prepare(input), S = P.S;
+    // A reported sparse G has already had missing pairs zeroed and need not be PSD.
+    // Evaluate those supplied entries directly; factorising it again would change them.
+    if (S.chol && P.pairs.some(function (row, a) { return row.some(function (count, b) { return a < b && count === 0; }); })) S = makeStruct("UN", P.m, P.levels.map(Number));
+    var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var th = [], i;
     if (S.chol) { var Gm = [], k = 0, a, b; for (a = 0; a < P.m; a++) { Gm.push([]); Gm[a][a] = tau2[a]; } for (a = 0; a < P.m; a++) for (b = a + 1; b < P.m; b++) { Gm[a][b] = Gm[b][a] = rho[k++] * Math.sqrt(tau2[a] * tau2[b]); } th = S.fromG(Gm); }
     else { for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(tau2[i]) : tau2[i]); for (i = 0; i < S.nr; i++) th.push(rho[i]); }

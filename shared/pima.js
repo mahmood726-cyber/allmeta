@@ -9,17 +9,14 @@
  *   cima(y, se, { method }) : confidence interval only; the same methods as pima ("DL" = "HTS") and
  *     "PL" profile likelihood (Hardy and Thompson 1996), "BC" Bartlett-corrected profile likelihood.
  *
- * Port of the R code of pimeta 1.1.4. REML retains its default stopping rule (1e-5
- * relative to 1 + tau^2); tight REML centers inputs and divides effects and SEs by the largest SE
- * before applying its 1e-13 tolerance, then restores variance units. PL/BC also normalize before fitting and root solving,
- * using 1e-10 tolerances by default (tight: variance 1e-13, roots 1e-12). This avoids scale-dependent
- * premature convergence from pimeta's absolute tolerances. ML and fixed-mean profile fits also compare the
- * exact zero-variance boundary; this can differ from pimeta when its fixed point is an inferior interior mode.
- * Neither fixed-point convergence nor this boundary comparison guarantees a global maximum.
+ * The default is a line-by-line port of the R code of pimeta 1.1.4, including its own stopping rules: its REML and ML
+ * estimates of tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2), and the PL and BC limits come from
+ * uniroot() with the default tolerance (about 1.2e-4). The page therefore agrees with the package, not with an exact
+ * maximum; the distance to the exact value is reported by the tests. The optional tight mode uses two damped
+ * iteration starts and compares their likelihoods with the zero boundary, with tighter stopping tolerances.
  *
  * The bootstrap reproduces R's random number stream (Mersenne-Twister seeded as set.seed(seed), inversion normals,
- * rt() through rgamma): validated successful evaluations match the saved pimeta bootstrap references.
- * Failed Farebrother evaluations stop the bootstrap rather than contributing unreliable probabilities.
+ * rt() through rgamma): the same seed gives the same interval as pimeta::pima(..., method = "boot", seed = seed).
  * The confidence distribution of tau^2 is inverted exactly at "nodes" points and interpolated (monotone cubic,
  * sampling = "table", the pimeta 1.1.4 default) or inverted for every draw (sampling = "exact").
  *
@@ -32,8 +29,17 @@
   var qnorm = Rate._dist.qnorm, pnormUpper = Rate._dist.pnormUpper;
   var EPS = 2.220446049250313e-16;
 
-  // Student-t quantile; R overflows to Inf for a degree of freedom below about 0.005 (the root solver here stops at 1e154)
-  function qt(p, df) { var t = Rate._dist.qt(p, df); return Math.abs(t) > 1e150 ? (t > 0 ? Infinity : -Infinity) : t; }
+  function qt(p, df) {
+    var t = Rate._dist.qt(p, df);
+    if (Math.abs(t) <= 1e100) return t;
+    // In this extreme tail, t*t overflows in the ordinary solver. Invert
+    // I_x(a, 1/2) = x^a / (a*B(a, 1/2)) * (1 + O(x)), x = df/(df+t*t),
+    // in log space; the omitted O(x) term is below floating-point precision.
+    // Only exp(logT) decides overflow, preserving representable large quantiles.
+    var a = df / 2, lg = Rate._dist.lgamma;
+    var logT = 0.5 * Math.log(df) - (Math.log(2 * Math.min(p, 1 - p)) + lg(1 + a) + lg(0.5) - lg(a + 0.5)) / df;
+    return (p > 0.5 ? 1 : -1) * Math.exp(logT);
+  }
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
   function qchisq1(p) { var z = qnorm(0.5 + p / 2); return z * z; }   // qchisq(p, 1)
   function pnorm(z) { return 1 - pnormUpper(z); }
@@ -129,9 +135,31 @@
     return { tau2h: Math.max(0, (Q - (k - 1)) / (sv - sv2 / sv)), Q: Q };
   }
   // The REML / ML / profile fixed-point iterations of pimeta (stop at a relative change below 1e-5).
-  function iterate(y, se, maxiter, tiFn, tol) {
+  function iterate(y, se, maxiter, tiFn, tol, logLik) {
     tol = tol || 1e-5;
     var tau2h = tau2DL(y, se).tau2h, r = 0, autoadj = 0, stepadj = 0.5;
+    if (tol < 1e-5) {
+      // A negative update is not evidence that the likelihood is maximized at zero.
+      // In tight mode use damped, nonnegative updates from both DL and the sample
+      // variance: DL can lie in the basin of a boundary local maximum. Compare
+      // the converged candidates with the boundary using the actual likelihood.
+      var mean = sum(y) / y.length, variance = sum(y.map(function (v) { return (v - mean) * (v - mean); })) / (y.length - 1);
+      var starts = [tau2h, variance], best = 0, bestLL = logLik(0);
+      for (var j = 0; j < starts.length; j++) {
+        tau2h = starts[j];
+        for (r = 0; r < maxiter; r++) {
+          var weights = se.map(function (s) { return 1 / (s * s + tau2h); });
+          var target = tiFn(weights), next = Math.max(0, tau2h + 0.5 * (target - tau2h));
+          if (!isFinite(next)) throw new Error("The heterogeneity variance (tau^2) could not be calculated.");
+          if (Math.abs(next - tau2h) / (1 + tau2h) < tol) { tau2h = next; break; }
+          tau2h = next;
+        }
+        if (r === maxiter) throw new Error("The heterogeneity variance (tau^2) could not be calculated.");
+        var value = logLik(tau2h);
+        if (value > bestLL) { best = tau2h; bestLL = value; }
+      }
+      return best;
+    }
     for (;;) {
       var wi = se.map(function (s) { return 1 / (s * s + tau2h); }), ti = tiFn(wi);
       if (ti <= 0) return 0;
@@ -144,41 +172,31 @@
   }
   function wmean(y, wi) { return sum(wi.map(function (w, i) { return w * y[i]; })) / sum(wi); }
   function tau2REML(y, se, maxiter, tol) {
-    // Explicit convergence tolerances apply in dimensionless coordinates. Keep
-    // the no-tolerance path unchanged for the default pimeta compatibility mode.
-    var scale = 1;
-    if (tol) {
-      scale = Math.max.apply(null, se);
-      var center = y[0];
-      y = y.map(function (v) { return (v - center) / scale; });
-      se = se.map(function (v) { return v / scale; });
-    }
-    return scale * scale * iterate(y, se, maxiter || 100, function (wi) {
+    return iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), sw = sum(wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) + 1 / sw - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
+    }, tol, function (t) {
+      var w = se.map(function (s) { return 1 / (s * s + t); });
+      return ll(wmean(y, w), t, y, se) - 0.5 * Math.log(sum(w));
+    });
   }
   function tau2ML(y, se, maxiter, tol) {
-    var tau2 = iterate(y, se, maxiter || 100, function (wi) {
+    return iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
-    // A fixed point can be an inferior interior mode even when the boundary is
-    // the ML solution. Refit the mean at each variance before comparing likelihoods.
-    var mu = wmean(y, se.map(function (s) { return 1 / (s * s + tau2); }));
-    var mu0 = wmean(y, se.map(function (s) { return 1 / (s * s); }));
-    return ll(mu0, 0, y, se) > ll(mu, tau2, y, se) ? 0 : tau2;
+    }, tol, function (t) {
+      var w = se.map(function (s) { return 1 / (s * s + t); });
+      return ll(wmean(y, w), t, y, se);
+    });
   }
   function tau2PL(mu, y, se, maxiter, tol) {
-    var tau2 = iterate(y, se, maxiter || 100, function (wi) {
+    return iterate(y, se, maxiter || 100, function (wi) {
       var num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - mu) * (y[i] - mu) - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
-    }, tol);
-    // The same boundary comparison is required at every fixed-mean profile point.
-    return ll(mu, 0, y, se) > ll(mu, tau2, y, se) ? 0 : tau2;
+    }, tol, function (t) { return ll(mu, t, y, se); });
   }
   function i2h(se, tau2h) {
     var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));
@@ -255,16 +273,10 @@
     return -0.5 * s1 - 0.5 * s2;
   }
   function likelihoodCI(y, se, alpha, bartlett, tight) {
-    // Solve in dimensionless, centered coordinates: both the variance iteration
-    // and the root tolerance must be independent of the outcome's units.
-    var originalY = y, originalSE = se, center = y[0], scale = Math.max.apply(null, se);
-    y = y.map(function (v) { return (v - center) / scale; });
-    se = se.map(function (v) { return v / scale; });
-    var itol = tight ? 1e-13 : 1e-10, maxiter = tight ? 100000 : 100;
-    var tau2h = tau2ML(y, se, maxiter, itol), rtol = tight ? 1e-12 : 1e-10, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
+    var tau2h = tight ? tau2ML(y, se, 100000, 1e-13) : tau2ML(y, se), rtol = tight ? 1e-12 : R_UNIROOT_TOL, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
     var crit = qchisq1(1 - alpha), ll0 = ll(muhat, tau2h, y, se);
     var peqn = function (mu) {
-      var t2 = tau2PL(mu, y, se, maxiter, itol), c = 0.5;
+      var t2 = tight ? tau2PL(mu, y, se, 100000, 1e-13) : tau2PL(mu, y, se), c = 0.5;
       if (bartlett) {
         var v = se.map(function (s) { return s * s + t2; });
         c = 0.5 + sum(v.map(function (x) { return Math.pow(x, -3); })) / (sum(v.map(function (x) { return 1 / x; })) * sum(v.map(function (x) { return Math.pow(x, -2); })));
@@ -278,8 +290,7 @@
     while (peqn(lower) > 0 && n++ < 1000) lower -= step;
     var rl = zeroin(peqn, lower, muhat, rtol, 1000);
     if (ru.status || rl.status) throw new Error("Could not find a solution. Try another estimator.");
-    return fin({ muhat: center + scale * muhat, lci: center + scale * rl.root, uci: center + scale * ru.root,
-      tau2h: scale * scale * tau2h, vmuhat: null, nuc: NaN }, originalY, originalSE, alpha, bartlett ? "BC" : "PL");
+    return fin({ muhat: muhat, lci: rl.root, uci: ru.root, tau2h: tau2h, vmuhat: null, nuc: NaN }, y, se, alpha, bartlett ? "BC" : "PL");
   }
 
   // ---------------------------------------------------------------- bootstrap (confidence distribution of tau^2)
@@ -374,9 +385,7 @@
     for (i = 0; i < k; i++) { Z.push([]); for (j = 0; j < k; j++) Z[i].push(z[i] * A[i][j] * z[j]); }
     var lam = eigvals(Z, k).slice(1);
     var r = pQ(qa, lam, maxit, eps);
-    if (r.ifault !== 0 || !isFinite(r.prob) || r.prob < 0 || r.prob > 1) {
-      throw new Error("Bootstrap unavailable: Farebrother probability calculation failed (ifault=" + r.ifault + ").");
-    }
+    if (r.ifault < 0 || r.ifault === 2 || r.ifault === 3) return NaN;
     return 1 - r.prob - alpha;
   }
   function findRootTau2(u, qa, sn, A, maxit, eps, lower, upper, maxit2, tol) {

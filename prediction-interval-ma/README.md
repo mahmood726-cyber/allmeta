@@ -1,17 +1,16 @@
 # Prediction intervals (prediction-interval-ma)
 
 Prediction and confidence intervals for random-effects meta-analysis, as the R package **pimeta** 1.1.4
-(Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), a port of pimeta's R code
-and compiled bootstrap sampler, with normalized PL/BC and tight REML calculations and explicit zero-variance likelihood comparisons for ML and profiles. Quantiles come from `shared/rate-glmm.js`.
+(Nagashima, Noma, Furukawa; CRAN). Engine: `shared/pima.js` (`AlmPima`), by default a line-by-line port of pimeta's R code
+and of its compiled bootstrap sampler. Quantiles come from `shared/rate-glmm.js`, with log-space inversion
+of the extreme Student-t tail in `shared/pima.js` to preserve finite KR limits beyond the squared-t overflow boundary.
 
 - `pima` methods: `HTS` (Higgins-Thompson-Spiegelhalter 2009), `HK`, `SJ`, `KR`, `APX` (Partlett and Riley 2017,
   REML tau^2), `boot` (Nagashima et al. 2019: tau^2 drawn from its confidence distribution, exact Farebrother
   distribution of Q, 400-node monotone cubic table or exact inversion).
 - `cima` confidence intervals: the same methods, plus `PL` (profile likelihood) and `BC` (Bartlett-corrected).
 - The bootstrap reproduces R's random number stream (`set.seed` Mersenne-Twister, inversion `rnorm`, `rt` through
-  `rgamma`): successful evaluations match the saved R bootstrap references for the same seed.
-  Any failed Farebrother probability evaluation stops the bootstrap with an explicit error; no interval
-  is returned from unreliable probabilities, including when the series does not converge.
+  `rgamma`): the same seed gives the same interval as `pimeta::pima(..., method = "boot", seed = s)`.
 - Input: header row, columns `study`, `y`, and `se` or `v`; commas, semicolons or tabs, decimal commas allowed.
 - Output: all methods side by side, forest plot, CSV, R script (pimeta calls) and JSON downloads.
 
@@ -28,25 +27,24 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 | quantity | worst difference |
 |---|---|
 | HTS, HK, SJ, KR, APX (limits, tau^2, variance, df, I^2; 40 sets x 2 levels) | 1.4e-13 |
-| PL and BC limits (39 sets where the boundary correction does not change the fit; saved package uses early stopping) | 3.6e-5 |
+| PL and BC limits (R's uniroot tolerance reproduced) | 3.2e-15 |
 | bootstrap limits (13 runs + 3 examples at B = 25000) | 2.7e-15 |
 | bootstrap tau^2 draws | 8.2e-13 |
 | Farebrother routine against CompQuadForm::farebrother | 1.6e-15 |
 | R random numbers (set.seed, runif, rnorm, rt; 40 seed/df pairs) | 4.0e-15 |
 | symmetric eigenvalues against `eigen()` | 3.0e-15 |
 
-The remaining saved set (index 1, three studies) has a better zero-variance ML fit than pimeta's interior
-fixed point. Its corrected PL/BC limits are checked against independent base-R likelihood optimization:
-within 1e-6 in both default and tight modes. The raw package fixture is preserved.
-
 ## Faults and limits of pimeta found
 
 1. REML, ML and profile tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2): pimeta's REML differs from the
    true REML (metafor, threshold 1e-12) by up to 2.5e-5 in the 40 sets. PL and BC call `uniroot` with its default
-   tolerance (1.2e-4) over those noisy values; absolute tolerances can collapse intervals for small-scale outcomes. The page now centers PL/BC inputs and divides effects and SEs by the largest SE before fitting, then restores the original units. Default variance and root tolerances are 1e-10 in normalized coordinates; "Iterate to convergence" uses 1e-13 for variance and 1e-12 for roots. REML retains the package default unless that option is selected. Tight REML also centers the effects and divides effects and SEs by the largest SE before applying its 1e-13 tolerance, then restores the variance units. Regression tests check tight REML and its intervals across measurement scales; the default REML mode retains the package's unit-dependent stopping rule.
-   ML and fixed-mean profiles additionally compare the zero-variance likelihood in both modes: fixed-point
-   convergence alone can miss a better boundary fit. PL/BC can therefore differ from pimeta. Neither the
-   iteration nor the boundary comparison guarantees finding every interior likelihood mode.
+   tolerance (1.2e-4) over those noisy values; limits differ from the converged root by up to 3.0e-5 (1.5e-4 of the interval width) in the 40 sets. The page
+   matches pimeta by default. "Iterate to convergence" uses damped, nonnegative iterations from DL and sample-variance
+   starting values, compares their converged likelihoods with the zero boundary, and uses a relative-change tolerance
+   of 1e-13 (PL/BC root tolerance 1e-12). This also addresses premature zero estimates: for the synthetic input
+   y = [0, 0, 3.2], se = [0.1, 0.1, 1], local metafor gives REML tau^2 = 2.319850958772251, while the default
+   pimeta-compatible iteration returns zero. Differences can therefore be substantial. Stopping tolerances do not
+   guarantee a global maximum or a fixed number of accurate digits.
 2. Kenward-Roger prediction interval uses nu - 1 degrees of freedom, which is <= 0 with few studies or no
    heterogeneity (10 studies without heterogeneity: nu - 1 = -0.997): `qt` is NaN, so R returns no prediction limits
    (and Inf for tiny positive df). The page does the same and says why.
@@ -72,11 +70,11 @@ This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 201
 
 ## Reproducibility
 
-- CSV effects and interval limits use the displayed scale, including exp(effect) when selected; `effect_scale`
-  identifies it. Tau-squared stays on the squared analysis scale, labelled by `tau2_scale`.
-- JSON retains analysis-scale results and the display options; it has no `producedBy` field.
-- The R script runs pimeta on the analysis-scale input. Its ML/profile fits can differ because the page compares
-  the zero-variance boundary and normalizes PL/BC fits with tighter numerical tolerances.
+- CSV effects and interval limits use the displayed scale at full precision, with `effect_scale` metadata.
+  Tau-squared remains on the squared analysis scale, identified by `tau2_scale`.
+- JSON results and the R script's results use the analysis scale. JSON records the display options and has no `producedBy` field.
+- `Download R script` calls pimeta on the entered data and records page results in comments; it notes when
+  "Iterate to convergence" was enabled, since those page results differ from pimeta's stopping rules.
 - `prediction-interval-ma/validate/` holds the R scripts and references used to check the page against pimeta .
 - The R-reference unit test is `hub/shared/tests/unit/pima-pimeta.test.mjs`.
 

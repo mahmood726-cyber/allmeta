@@ -35,7 +35,26 @@
   }
   function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ""); }
 
-  function detectDelimiter(lines) {
+  function detectDelimiter(lines, byName) {
+    // Header names take precedence over punctuation inside study labels.
+    // Use consistent row widths to break ties, but retain malformed rows for validation.
+    var best = null, bestHits = 1, bestConsistent = -1;
+    ["\t", ";", ","].forEach(function (d) {
+      var header = splitLine(lines[0], d);
+      if (!header || header.length < 2) return;
+      var hits = header.filter(function (f) { return byName[norm(f)]; }).length;
+      if (hits < 2) return;
+      var consistent = lines.slice(1).filter(function (l) {
+        var f = splitLine(l, d);
+        if (!f) return false;
+        while (f.length > header.length && f[f.length - 1] === "") f.pop();
+        return f.length === header.length;
+      }).length;
+      if (hits > bestHits || (hits === bestHits && consistent > bestConsistent)) {
+        best = d; bestHits = hits; bestConsistent = consistent;
+      }
+    });
+    if (best !== null) return best;
     var counts = { "\t": 0, ";": 0, ",": 0 };
     lines.forEach(function (l) { for (var d in counts) { var f = splitLine(l, d); if (f && f.length > 1) counts[d]++; } });
     if (counts["\t"] >= Math.max(1, lines.length / 2)) return "\t";
@@ -55,11 +74,11 @@
     var lines = [];
     String(text || "").split(/\r?\n/).forEach(function (l, i) { if (l.trim()) lines.push({ n: i + 1, text: l }); });
     if (!lines.length) { res.issues.push("No data rows."); return res; }
-    var delim = detectDelimiter(lines.map(function (l) { return l.text; }));
-    res.delimiter = delim;
-    var decimalComma = delim !== ",";
     var cols = spec.columns, byName = {};
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
+    var delim = detectDelimiter(lines.map(function (l) { return l.text; }), byName);
+    res.delimiter = delim;
+    var decimalComma = delim !== ",";
 
     var first = splitLine(lines[0].text, delim), map = null, start = 0;
     if (first) {
