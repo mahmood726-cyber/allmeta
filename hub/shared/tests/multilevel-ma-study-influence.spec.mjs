@@ -6,6 +6,20 @@ test.beforeEach(async ({ page }) => { await page.goto('/multilevel-ma/index.html
 const val = async (loc) => Number(await loc.getAttribute('data-value'));
 const run = (page) => page.getByRole('button', { name: 'Calculate study influence', exact: true });
 
+test('CE ML does not flag an imprecise study after finding the narrow likelihood maximum', async ({ page }) => {
+  await page.locator('#src').fill('4,79,80\n6,0.83,0.14832396974191325\n6,4.8,15.811388300841896\n6,0.28,2.0976176963403033\n7,0.37,0.02683281572999748');
+  await page.locator('#mldiag-rho').fill('0');
+  await page.selectOption('#mldiag-model', 'CE');
+  await page.selectOption('#mldiag-method', 'ML');
+  await run(page).click();
+  await expect(page.locator('#mldiag-body tr')).toHaveCount(3);
+  const row = page.locator('#mldiag-body tr[data-study="4"]');
+  // Independent base-R reference recorded in multilevel-che-precision-range.test.mjs.
+  expect(Math.abs(await val(row.locator('td[data-key="cook"]')) - 4.3741579805009751e-6)).toBeLessThan(1e-6);
+  expect(Math.abs(await val(row.locator('td[data-key="dfbetas"]')) - 0.0020921664754203905)).toBeLessThan(1e-6);
+  await expect(row.locator('td[data-key="flags"]')).toHaveText('');
+});
+
 test('keyboard user gets one row per study for the example; the page tables above do not change', async ({ page }) => {
   await expect(page.locator('#mldiag-body tr')).toHaveCount(0);
   await expect(page.locator('#mldiag-csv')).toBeDisabled();
