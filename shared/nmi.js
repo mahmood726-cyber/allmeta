@@ -119,7 +119,11 @@
     for (it = 0; it < 100; it++) {
       var off = 0, mp = 0, mq = 1, mx = 0;
       for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) { var a = Math.abs(S[p][q]); off += a * a; if (a > mx) { mx = a; mp = p; mq = q; } }
-      if (off < 1e-24) break;
+      // Converged when the off-diagonal part is negligible RELATIVE to the matrix. (An absolute 1e-24 stopped at once
+      // on a covariance in small units, e.g. SEs near 1e-5, and returned the smallest diagonal entry as the smallest
+      // eigenvalue: an indefinite matrix then passed as positive definite and the reference's shift was skipped.)
+      var dg = 0; for (p = 0; p < n; p++) dg += S[p][p] * S[p][p];
+      if (off <= 1e-30 * (dg + 2 * off)) break;
       p = mp; q = mq;
       var app = S[p][p], aqq = S[q][q], apq = S[p][q];
       if (Math.abs(apq) < 1e-300) break;

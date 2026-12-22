@@ -86,4 +86,35 @@ test.describe('robins-e', () => {
     expect(r.D1, 'D1 unanswered → ni').toBe('ni');
     expect(r.overall, 'ni precedence over ser').toBe('ni');
   });
+  // ROBINS-E (Higgins et al. Environ Int 2024;186:108602) judges each domain
+  // and the result as Low / Some concerns / High / Very high risk of bias.
+  // The page keeps its own 4-level mapping but must use those names, and must
+  // not present itself as the official ROBINS-E algorithm.
+  test('uses the ROBINS-E judgement names and says it is a simplified, adapted tool',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+      const pick = async (d, a) => {
+        for (const [q, v] of Object.entries(a))
+          await page.check(`input[name="${d}-${q}"][value="${v}"]`, { force: true });
+      };
+      for (const d of Object.keys(L)) await pick(d, L[d]);
+      await pick('D1', P.D1.mod);
+      await pick('D7', P.D7.ser);
+      await page.click('#btn-eval');
+      expect(await page.textContent('#dom-D1 [data-verdict]')).toBe('SOME CONCERNS');
+      expect(await page.textContent('#dom-D7 [data-verdict]')).toBe('HIGH');
+      const chips = await page.locator('#summary .chip').allTextContents();
+      expect(chips[0]).toBe('Some concerns');
+      expect(chips[6]).toBe('High');
+      expect(chips[7]).toBe('High'); // overall
+      const legend = await page.locator('#traffic text').allTextContents();
+      for (const l of ['Low', 'Some concerns', 'High', 'Very high', 'No information'])
+        expect(legend).toContain(l);
+      const body = await page.textContent('main');
+      expect(body).not.toMatch(/\b(Moderate|Serious|Critical)\b/);
+      const header = await page.textContent('header');
+      expect(header).toMatch(/simplified, adapted tool/i);
+      expect(header).toMatch(/does not implement the official ROBINS-E/i);
+    });
 });

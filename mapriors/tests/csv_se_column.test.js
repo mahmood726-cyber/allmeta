@@ -1,0 +1,81 @@
+// node mapriors/tests/csv_se_column.test.js [page]
+// Requirement: a CSV column headed se / sei / stderr / sem holds a STANDARD ERROR of the mean, not an SD. The import
+// used to read it as the SD (alias list sd: [... 'se','sei','stderr'...]), so the study was weighted by sd/sqrt(n) with
+// the SE standing in for sd: every such study was too precise by a factor sqrt(n), with no warning.
+// Rule (parser rule, Mahmood 9 Dec): the header names the quantity, so it is certain evidence; the SD is
+// recovered as se*sqrt(n) and the import says so. An exact SD name wins over SE; an exact SE name wins over an SD word match.
+// Expected values are the identity sd = se*sqrt(n) (the one RBesT/metafor use: se = sd/sqrt(n)), computed here
+// independently of the page.
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const page = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+const src = fs.readFileSync(page, 'utf8');
+// reuse the minimal DOM of strict_cells.test.js: load its harness part (everything before the first check)
+const h = fs.readFileSync(path.join(__dirname, 'strict_cells.test.js'), 'utf8');
+const cut = h.indexOf('function csv(type, text)');
+const end = h.indexOf('\n', h.indexOf('status: getById', cut)) + 1;
+const harness = h.slice(0, end).replace("process.argv[2] || path.join(__dirname, '..', 'index.html')", JSON.stringify(page));
+const api = new Function('require', '__dirname', 'process', harness + '\nreturn { csv, getById, run, studies };')(require, __dirname, process);
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
+const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+
+for (const hdr of ['se', 'sei', 'stderr', 'SE', 'Std. Error', 'std error', 'std.error', 'stderr_mean', 'control_std_err', 'mean_stderr', 'baseline_standard_error']) {
+  const r = api.csv('continuous', `trial,mean,${hdr},n\nA,10,0.5,100\nB,12,1,25\n`);
+  ok(r.studies.length === 2 && near(r.studies[0].sd, 0.5 * 10) && near(r.studies[1].sd, 1 * 5), `header ${hdr}: sd = se*sqrt(n) (got ${r.studies.map(s => s.sd)})`);
+  ok(/standard error/i.test(api.getById('csvImportNotice').textContent), `header ${hdr}: import says se was converted`);
+}
+let r = api.csv('continuous', 'trial,mean,sd,n\nA,10,5,100\n');
+ok(r.studies[0].sd === 5 && api.getById('csvImportNotice').textContent === '', 'sd column read as sd, no notice');
+r = api.csv('continuous', 'trial,mean,se,sd,n\nA,10,0.5,7,100\n');
+ok(r.studies[0].sd === 7, 'sd column wins over se column');
+r = api.csv('continuous', 'trial,mean,std_err,n\nA,10,0.5,100\n');
+ok(r.studies.length === 1 && near(r.studies[0].sd, 5), 'std_err is a standard error, not an sd');
+r = api.csv('binary', 'trial,events,n,response\nA,3,10,1\n');
+ok(r.studies.length === 1 && r.studies[0].events === 3, 'binary file with a "response" column unaffected');
+r = api.csv('continuous', 'trial,mean,se,n\nA,10,0.5,100\nB,11,abc,50\n');
+ok(r.studies.length === 1 && /abc|not loaded/.test(r.status), 'bad se cell still named, row not loaded');
+// both an exact SD and an SE column: the exact SD name wins, including normalized spellings
+for (const [sdh, seh] of [['Std. Dev.', 'Std. Error'], ['stddev', 'std_err'], ['std_dev', 'se'], ['Standard Deviation', 'Standard Error'], ['sd', 'se']]) {
+  const q = api.csv('continuous', `trial,mean,${sdh},${seh},n\nA,10,4.92,0.7,100\n`);
+  ok(q.studies.length === 1 && q.studies[0].sd === 4.92, `SD "${sdh}" beside SE "${seh}": sd column used (got ${q.studies.map(s => s.sd)})`);
+}
+{ const q = api.csv('continuous', 'trial,mean,Standard Deviation,n\nA,10,4.92,100\n');
+  ok(q.studies.length === 1 && q.studies[0].sd === 4.92, '"Standard Deviation" header loads'); }
+// ordinary columns whose letters happen to contain sd / std are not an SD
+for (const [col, val] of [['first_dose', 20], ['patients_dosed', 97], ['last_date', 2019], ['trials design', 2], ['USD', 3]]) {
+  let q = api.csv('continuous', `trial,${col},mean,se,n\nA,${val},10,0.5,100\n`);
+  ok(q.studies.length === 1 && near(q.studies[0].sd, 5), `"${col}" beside se: sd from se (got ${q.studies.map(s => s.sd)})`);
+  q = api.csv('continuous', `trial,mean,${col},Std. Error,n\nA,10,${val},0.5,100\n`);
+  ok(q.studies.length === 1 && near(q.studies[0].sd, 5), `"${col}" beside Std. Error: sd from se (got ${q.studies.map(s => s.sd)})`);
+  q = api.csv('continuous', `trial,mean,${col},n\nA,10,${val},100\n`);
+  api.run('clearAll();'); q = api.csv('continuous', `trial,mean,${col},n\nA,10,${val},100\n`);
+  ok(q.studies.length === 0, `"${col}" alone is not an sd column: nothing loaded`);
+}
+ok(api.csv('continuous', 'trial,Mean,stdDev,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'camelCase stdDev is an sd');
+ok(api.csv('continuous', 'trial,mean,Std Deviation,n\nA,10,4.92,100\n').studies[0]?.sd === 4.92, 'Std Deviation is an sd');
+// order: exact SD, exact SE, one SD word, one SE word; ambiguity at a word-match step refuses
+{ let q = api.csv('continuous', 'trial,age_mean,age_sd,mean,sd,n\nA,60,9,10,5,100\n');
+  ok(q.studies[0]?.sd === 5 && q.studies[0].mean === 10, 'exact "sd" beats age_sd (got ' + q.studies.map(s => s.sd) + ')');
+  q = api.csv('continuous', 'trial,mean,baseline_sd,sd,n\nA,10,9,5,100\n');
+  ok(q.studies[0]?.sd === 5, 'exact "sd" beats baseline_sd');
+  q = api.csv('continuous', 'trial,mean,age_se,se,n\nA,10,9,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'exact "se" beats age_se (got ' + q.studies.map(s => s.sd) + ')');
+  q = api.csv('continuous', 'trial,mean,control_sd,se,n\nA,10,4.92,0.7,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 7) && /control_sd/.test(api.getById('csvImportNotice').textContent) && /not used/.test(api.getById('csvImportNotice').textContent), 'control_sd beside exact se: se used (superseded rule), notice says control_sd not used');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,age_sd,mean,se,n\nA,9,10,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'age_sd beside exact se: sd 5 from se');
+  api.run('clearAll();'); q = api.csv('continuous', 'trial,mean,control_sd,treated_sd,se,n\nA,10,4,5,0.5,100\n');
+  ok(q.studies[0] && near(q.studies[0].sd, 5), 'two SD-word columns beside exact se: se used, no refusal');
+  api.run('clearAll();'); q = api.csv('binary', 'trial,events,n,age_mean,age_sd,bmi_sd\nA,3,10,60,9,4\n');
+  ok(q.studies.length === 1 && q.studies[0].events === 3 && q.studies[0].n === 10, 'binary file with two unused SD-like columns loads');
+}
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,USD,se,n\nA,10,3,0.5,100\n');
+ok(r.studies.length === 1 && near(r.studies[0].sd, 5), '"USD" is not an SD column');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,control_sd,treated_sd,n\nA,10,4,5,100\n');
+ok(r.studies.length === 0 && /control_sd/.test(api.getById('csvImportNotice').textContent) && /treated_sd/.test(api.getById('csvImportNotice').textContent), 'two SD-word columns, no exact name: refused, both named');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,std_err_1,n\nA,10,2,100\n');
+ok(r.studies.length === 1 && near(r.studies[0].sd, 20) && /standard error/.test(api.getById('csvImportNotice').textContent), 'std_err_1 is read as an SE with a notice, never as an SD');
+api.run('clearAll();'); r = api.csv('continuous', 'trial,mean,se,n\nA,10,1e308,100\nB,11,0.5,100\n');
+ok(r.studies.length === 1 && /too large/.test(r.status + api.getById('csvImportNotice').textContent), 'se 1e308 overflow row refused');
+console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
