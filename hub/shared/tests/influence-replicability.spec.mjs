@@ -32,24 +32,24 @@ test('keyboard user: the page example, default claim; r-value, bounds and curve 
   for (const side of ['less', 'greater']) for (const q of ref.calls.filter((x) => x.set === 'page.example' && x.t === 0.05 && x.alternative === side)) {
     expect(rel(Number(await page.locator(`#repl-body td[data-key="${side}.${q.u}"]`).getAttribute('data-value')), q.own), `${side} u=${q.u}`).toBeLessThan(1e-10);
   }
-  await expect(page.locator('#repl-notes')).toBeHidden();
+  await expect(page.locator('#repl-notes')).toContainText('R was not run');
   await expect(page.locator('#repl-r')).toContainText("metarep(m, u = 2, t = 0.05, alternative = 'two-sided', report.u.max = TRUE, confidence = 0.95)");
   expect(await mainHtml(page)).toBe(before);
   await expect(page.locator('#repl-csv')).toBeEnabled();
 });
 
-test('u = 7 on the page example: tied z-values, the page follows the definition and says what metarep prints', async ({ page }) => {
+test('u = 7 on the page example: tied z-values, the page follows the definition and labels the metarep emulation', async ({ page }) => {
   await page.fill('#repl-u', '7'); await page.selectOption('#repl-alt', 'greater');
   await page.getByRole('button', { name: 'Calculate replicability' }).click();
   const c = ref.calls.find((q) => q.set === 'page.example' && q.u === 7 && q.t === 0.05 && q.alternative === 'greater');
   expect(rel(Number(await page.locator('#repl-result').getAttribute('data-r')), c.own)).toBeLessThan(1e-10);
   expect(c.r / c.own).toBeGreaterThan(27);
-  await expect(page.locator('#repl-notes')).toContainText('metarep prints an r-value of ' + c.r.toFixed(4));
+  await expect(page.locator('#repl-notes')).toContainText('emulated metarep statistic is ' + c.r.toFixed(4));
   await expect(page.locator('#repl-notes')).toContainText('identical z-values');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download replicability CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('replicability.csv');
   const csv = readFileSync(await download.path(), 'utf8');
-  expect(csv).toContain('claim,greater,7,'); expect(csv).toContain('r_value_printed_by_metarep,greater,7,' + String(c.r).slice(0, 12)); expect(csv).toContain('"Jones; Park; Garcia; Ahmed"');
+  expect(csv).toContain('claim,greater,7,'); expect(csv).toContain('emulated_metarep_r_value,greater,7,' + String(c.r).slice(0, 12)); expect(csv).toContain('"Jones; Park; Garcia; Ahmed"');
 });
 
 test('reference data sets through the page, every assumption: equal to the definition in base R', async ({ page }) => {

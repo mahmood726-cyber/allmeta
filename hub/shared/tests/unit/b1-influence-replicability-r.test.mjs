@@ -61,10 +61,10 @@ test('metarep differs from the definition exactly where tied p-values change how
     if (d) { differ++; bySet[c.set] = (bySet[c.set] || 0) + 1; if (hasTie) tie++; else if (hasFloor) floor++;
       assert.ok(hasTie || hasFloor, `unexplained difference: ${c.set} u=${c.u} t=${c.t} ${c.alternative} R ${c.r} definition ${c.own}`);
       if (nn(c.r) > c.own) larger++; else smaller++;
-      const a = R.analyse(rw, { u: c.u, t: c.t, alternative: c.alternative }); assert.match(a.notes.join(' '), /metarep prints an r-value of/);
+      const a = R.analyse(rw, { u: c.u, t: c.t, alternative: c.alternative }); assert.match(a.notes.join(' '), /emulated metarep statistic is/);
     } else {
       if (hasTie || hasFloor) explainedNoDiff++;
-      const a = R.analyse(rw, { u: c.u, t: c.t, alternative: c.alternative }); assert.doesNotMatch(a.notes.join(' '), /metarep prints/);
+      const a = R.analyse(rw, { u: c.u, t: c.t, alternative: c.alternative }); assert.doesNotMatch(a.notes.join(' '), /emulated metarep statistic is/);
     }
   }
   assert.deepEqual({ differ, tie, floor, larger, smaller }, { differ: 52, tie: 44, floor: 8, larger: 44, smaller: 8 });
@@ -156,11 +156,11 @@ test('refusals: fewer than two studies, bad standard errors, u outside 1..n, t o
 
 test('CSV and R code carry the analysis', () => {
   const rw = rows('page.example'), o = { u: 7, t: 0.05, alternative: 'greater', confidence: 0.95 }, a = R.analyse(rw, o), csv = R.csv(a, rw).split('\n');
-  assert.equal(csv[0], 'row,direction,u,r_value,studies_combined');
+  assert.equal(csv[0], 'row,direction,u,r_value,studies_combined,log_r_value');
   assert.ok(csv[1].startsWith('claim,greater,7,' + a.r + ','));
   assert.ok(csv.some((l) => l.startsWith('lower_bound_increased,greater,' + a.umax.greater.u + ',')));
   assert.equal(csv.filter((l) => l.startsWith('curve,greater,')).length, rw.length);
-  assert.ok(csv.some((l) => l.startsWith('r_value_printed_by_metarep,greater,7,' + a.rR)));
+  assert.ok(csv.some((l) => l.startsWith('emulated_metarep_r_value,greater,7,' + a.rR)));
   const code = R.rCode(rw, o); assert.match(code, /metarep\(m, u = 7, t = 0\.05, alternative = 'greater', report\.u\.max = TRUE, confidence = 0\.95\)/); assert.match(code, /TE <- c\(0\.25, 0\.18,/);
   assert.match(R.rCode(rw, { u: 2, common: true }), /common\.effect = TRUE/);
 });
