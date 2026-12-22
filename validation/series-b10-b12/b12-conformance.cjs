@@ -6,6 +6,7 @@ const REF = {
   rob2Ids: ['1.1','1.2','1.3','2.1','2.2','2.3','2.4','2.5','2.6','2.7','3.1','3.2','3.3','3.4','4.1','4.2','4.3','4.4','4.5','5.1','5.2','5.3'],
   rob2Resp: ['Y','PY','PN','N','NI'],
   quadasIds: ['1.1','1.2','1.3','2.1','2.2','3.1','3.2','4.1','4.2','4.3','4.4'],
+  quadasDomains: ['D1', 'D2', 'D3', 'D4'],
   quadasApplicability: ['D1', 'D2', 'D3'],
   robinsIDomains: ['confound', 'selection', 'classification', 'deviation', 'missing', 'measurement', 'report'],
   robinsILevels: ['Low', 'Moderate', 'Serious', 'Critical'],
@@ -33,8 +34,17 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   let pg = await open('rob2'); let t = await text(pg); const rid = ids(t);
   add('RoB 2', 'signalling questions (published: 22)', REF.rob2Ids.length, rid.length, rid.length === 22);
   add('RoB 2', 'question ids equal the published ids', REF.rob2Ids.join(' '), rid.join(' '), rid.join(' ') === REF.rob2Ids.join(' '));
-  const rv = await pg.evaluate(() => [...new Set([...document.querySelectorAll('input[type=radio]')].map(i => i.value))]);
-  add('RoB 2', 'response options Y PY PN N NI', REF.rob2Resp.join(' '), rv.join(' '), REF.rob2Resp.every(x => rv.includes(x)));
+  // Item completeness is checked above; each rendered question must separately
+  // offer usable choices. The page intentionally uses transparent, labeled radios.
+  const rv = await pg.evaluate(() => [...document.querySelectorAll('fieldset.q')].map(q => {
+    const id = q.querySelector('legend strong')?.textContent.trim();
+    const visible = el => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    return { id, options: [...q.querySelectorAll('input[type=radio]')].filter(i =>
+      i.name === `D${id?.split('.')[0]}-${id}` && !i.matches(':disabled') && visible(i) &&
+      [...i.labels].some(visible)).map(i => i.value) };
+  }));
+  add('RoB 2', 'response options Y PY PN N NI', 'each question: ' + REF.rob2Resp.join(' '), rv,
+    rv.length > 0 && rv.every(q => REF.rob2Ids.includes(q.id) && REF.rob2Resp.every(x => q.options.includes(x))));
   const anchors = [
     ['D1 best (random, concealed, no baseline problem) -> Low', { D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'N' } }, 'D1', 'low'],
     ['D1 worst (concealment No, baseline imbalance Yes) -> High', { D1: { '1.1': 'Y', '1.2': 'N', '1.3': 'Y' } }, 'D1', 'high'],
@@ -57,7 +67,9 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   add('QUADAS-2', 'signalling questions (published: 11)', 11, qid.length, qid.length === 11);
   add('QUADAS-2', 'question ids equal the published ids', REF.quadasIds.join(' '), qid.join(' '), qid.join(' ') === REF.quadasIds.join(' '));
   const qa = await pg.evaluate(() => window.__almQuadas({ D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y' }, D2: { '2.1': 'Y', '2.2': 'Y' }, D3: { '3.1': 'Y', '3.2': 'Y' }, D4: { '4.1': 'Y', '4.2': 'Y', '4.3': 'Y', '4.4': 'Y' } }));
-  add('QUADAS-2', 'rule: all signalling questions Yes -> Low in every domain', 'low x4', Object.values(qa).join(' '), Object.values(qa).every(v => v === 'low'));
+  add('QUADAS-2', 'rule: all signalling questions Yes -> Low in every domain', 'low x4',
+    REF.quadasDomains.map(d => `${d}: ${qa?.[d] ?? 'missing'}`).join(' '),
+    REF.quadasDomains.every(d => qa != null && Object.hasOwn(qa, d) && qa[d] === 'low'));
   for (const [d, qs] of [['D1', ['1.1', '1.2', '1.3']], ['D2', ['2.1', '2.2']], ['D3', ['3.1', '3.2']], ['D4', ['4.1', '4.2', '4.3', '4.4']]]) {
     const base = Object.fromEntries(qs.map(q => [q, 'Y'])); base[qs[0]] = 'N';
     const r = await pg.evaluate(a => window.__almQuadas(a), { [d]: base });

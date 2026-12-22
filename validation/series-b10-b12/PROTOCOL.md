@@ -27,6 +27,8 @@ Written before any run in this folder (committed first). Date: 19 Dec 2026. Base
 - Each departure is counted and listed. Pages are run as they are on main, and again with the open fix PRs (#950, #954, #956, #957, #958, #959, #960, #962, #939, #932, #931) applied together, to show what the fixes change.
 - Symbol-check correction (21 Dec 2026): traffic-light symbols are read from the rendered SVG text beside each circle after populating the same low/some/high probe row. Source palette constants are not evidence of rendered glyphs. The frozen symbol references and existing minus/cross normalization are unchanged.
 
+- Completeness correction (22 Dec 2026): the QUADAS-2 all-Yes anchor requires explicit D1-D4 results, each Low. RoB 2 response choices are checked within every rendered question, including enabled radios and visible associated labels; question presence remains a separate identifier check. These checks reject empty or partial domain results and missing, disabled or hidden choices.
+
 ## 5. Not done by design
 - No R package run for robvis or PRISMA2020 (not installed, no network): a structural comparison only; reported as such.
 - No merge; draft PRs only.

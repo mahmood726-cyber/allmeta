@@ -143,6 +143,8 @@ Review correction (21 Dec 2026): the archived results below used weak checks for
 
 Symbol-check correction (21 Dec 2026): the former symbol check read source constants and could pass even when the SVG rendered incorrect glyphs. The runner now compares rendered SVG glyphs in low/some/high probe order with the frozen references. A Chromium regression replaces the glyph expression with `"!"` while leaving the constants unchanged and requires the low-risk symbol check to fail. Archived symbol rows remain historical source-constant checks, not evidence of rendered-symbol conformance.
 
+Completeness correction (22 Dec 2026): the former QUADAS-2 all-Yes check accepted empty or partial domain results, and the RoB 2 response check pooled choices across questions. Archived passing rows therefore do not establish complete domain results or usable choices per question. The runner now requires explicit Low results for D1-D4 and all five usable response choices within each rendered RoB 2 question. Chromium regressions reproduce both false passes and cover missing domains, removed choices, disabled choices/questions and hidden choices. These are validation-harness fixes and added coverage; production appraisal pages and estimators are unchanged. The historical archives and combined-fix table below have not been regenerated.
+
 | Instrument | Checks | Departures on main | Departures with the 11 open fix PRs |
 |---|---|---|---|
 | RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |
