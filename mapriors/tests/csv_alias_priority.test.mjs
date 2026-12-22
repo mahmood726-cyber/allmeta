@@ -136,3 +136,42 @@ test('capitalized SD word matches retain exact SD and SE precedence', () => {
   assert.equal(load('continuous', 'trial,mean,SDChange,se,n\nA,10,9,0.5,100')[0]?.sd, 5);
   assert.match(api.getById('csvImportNotice').textContent, /SDChange.*not used/);
 });
+
+// Synthetic conflicting denominators reproduce review #1175: ni/nobs must
+// retain N=25 (continuous variance 5^2/25=1), never take a fallback's N=100.
+for (const alias of ['ni', 'nobs']) {
+  for (const type of ['continuous', 'binary']) {
+    test(`${type} ${alias} retains its sample size before fallback aliases`, () => {
+      for (const header of [alias, alias.toUpperCase()]) {
+        for (const fallback of [alias === 'ni' ? 'subjects' : 'randomized', '', 'subjects', 'randomized', 'participants', 'randomised']) {
+          for (const reverse of [false, true]) {
+            const columns = [[header, 25], ...(fallback ? [[fallback, 100]] : [])];
+            if (reverse) columns.reverse();
+            const outcome = type === 'continuous' ? ['yi,sd', '10,5'] : ['events', '3'];
+            const rows = load(type, `study,${outcome[0]},${columns.map(c => c[0]).join(',')}\nA,${outcome[1]},${columns.map(c => c[1]).join(',')}`);
+            const expected = type === 'continuous' ? { trial: 'A', mean: 10, sd: 5, n: 25 } : { trial: 'A', events: 3, n: 25 };
+            assert.deepEqual(rows, [expected], columns.map(c => c[0]).join(','));
+            if (type === 'continuous') assert.equal(rows[0].sd ** 2 / rows[0].n, 1);
+          }
+        }
+      }
+    });
+  }
+  test(`${alias} and another sample-size candidate refuse before fallbacks`, () => {
+    for (const other of ['n_analysed', alias === 'ni' ? 'nobs' : 'ni']) {
+      const rows = load('continuous', `study,yi,sd,${alias},${other},subjects\nA,10,5,25,40,100`);
+      assert.deepEqual(rows, []);
+      assert.match(api.getById('csvImportNotice').textContent, new RegExp(`refused.*${alias}.*${other}`));
+    }
+  });
+}
+
+test('exact n still wins over ni and nobs', () => {
+  const rows = load('continuous', 'study,yi,sd,ni,nobs,n,subjects\nA,10,5,40,60,25,100');
+  assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
+
+test('ni and nobs recognition does not match inside unrelated words', () => {
+  const rows = load('continuous', 'study,yi,sd,units,unobserved,subjects\nA,10,5,40,60,25');
+  assert.deepEqual(rows, [{ trial: 'A', mean: 10, sd: 5, n: 25 }]);
+});
