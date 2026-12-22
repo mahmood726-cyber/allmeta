@@ -88,11 +88,20 @@
   api.prcomp = function (P) {
     var n = P.length, o = P[0].length, i, j, k;
     for (i = 0; i < n; i++) for (k = 0; k < o; k++) if (!finite(P[i][k])) refuse("Principal components need a value for every treatment and outcome.");
-    var center = [], scale = [];
-    for (k = 0; k < o; k++) { var s = 0; for (i = 0; i < n; i++) s += P[i][k]; var mu = s / n, ss = 0; for (i = 0; i < n; i++) ss += (P[i][k] - mu) * (P[i][k] - mu); center.push(mu); scale.push(Math.sqrt(ss / (n - 1))); }
+    var center = [], scale = [], A = zeros(n, o);
+    // Centre differences from an observed value, retaining the small residuals rather than
+    // subtracting a rounded full mean. Scaling nearly tied values otherwise magnifies roundoff.
+    for (k = 0; k < o; k++) {
+      var origin = P[0][k], s = 0;
+      for (i = 0; i < n; i++) { A[i][k] = P[i][k] - origin; s += A[i][k]; }
+      var mu = s / n, ss = 0;
+      for (i = 0; i < n; i++) { A[i][k] -= mu; ss += A[i][k] * A[i][k]; }
+      center.push(origin + mu); scale.push(Math.sqrt(ss / (n - 1)));
+    }
     // Check the original values too: summing a constant decimal column can round its mean away from that value.
     for (k = 0; k < o; k++) if (P.every(function (r) { return r[k] === P[0][k]; }) || !(scale[k] > 0)) refuse("Outcome " + (k + 1) + " has the same value for every treatment, so it cannot be scaled to unit variance (prcomp stops here as well).");
-    var A = P.map(function (r) { return r.map(function (v, c) { return (v - center[c]) / scale[c]; }); }), V = zeros(o, o);
+    for (i = 0; i < n; i++) for (k = 0; k < o; k++) A[i][k] /= scale[k];
+    var V = zeros(o, o);
     for (k = 0; k < o; k++) V[k][k] = 1;
     for (var sweep = 0; sweep < 60; sweep++) {
       var off = 0;
@@ -160,6 +169,7 @@
 
   // ---- reading the data box ----
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var MISSING = /^(NA|na|NaN|\.|)$/;
   api.parse = function (text) {
     var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
     if (lines.length < 3) refuse("enter a heading line with the outcome names and at least two treatments, one per line.");
@@ -168,7 +178,7 @@
     if (sep !== "," ) lines.forEach(function (l, i) { if (i > 0 && split(l).slice(1).some(function (v) { return /\d,\d/.test(v); })) refuse('line ' + (i + 1) + ' ("' + l + '") has a comma between digits. Write decimal points.'); });
     var head = split(lines[0]);
     if (head.length < 3) refuse("the heading line must name the treatment column and at least two outcomes (for example: treatment OS PFS).");
-    if (head.slice(1).every(function (t) { return NUM.test(t); })) refuse("the first line must name the outcomes; it holds numbers.");
+    if (head.slice(1).every(function (t) { return NUM.test(t) || MISSING.test(t); })) refuse("the first line must name the outcomes; it holds numbers or missing values.");
     var outcomes = head.slice(1), treatments = [], P = [];
     if (outcomes.some(function (t) { return !t; })) refuse("an outcome in the heading line has no name.");
     lines.slice(1).forEach(function (l, i) {
@@ -178,7 +188,7 @@
       if (!t[0]) refuse(where + ": the treatment has no name.");
       treatments.push(t[0]);
       P.push(t.slice(1).map(function (tok, k) {
-        if (/^(NA|na|NaN|\.|)$/.test(tok)) return NaN;
+        if (MISSING.test(tok)) return NaN;
         if (!NUM.test(tok)) refuse(where + ', outcome "' + outcomes[k] + '": "' + tok + '" is not a plain number (write NA for a missing value).');
         return Number(tok);
       }));

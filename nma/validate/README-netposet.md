@@ -20,11 +20,18 @@ Result: `netposet-reference.json` (`node netposet-reference-build.mjs <R output>
 | Relation M and counts O (at least as good as / beaten by) | 91 accepted by R | identical |
 | Reduced matrix M0 (direct steps), no identical treatments | 86 | identical |
 | R's M0 reproduced by `r0()` (including the 5 with identical treatments) | 91 | identical |
-| Principal component scores, loadings, standard deviations | 82 | 2e-14, up to the sign of a component |
+| Principal component scores, loadings, standard deviations | 82 | below 3e-14, up to the sign of a component |
 | Input R refuses | 5 | refused with a reason |
 
 Tests: `hub/shared/tests/unit/b4-netposet-r.test.mjs` (8) and `hub/shared/tests/nma-netposet.spec.mjs` (5 browser
 tests).
+
+`nma/tests/netposet-review.test.mjs` also checks nearly tied rankings against a `prcomp` result verified with
+R 4.6.0, including the plotted coordinates. PCA centers differences from an observed value before scaling, so
+rounding the full column mean does not create a spurious component. The parity figures above describe the stored
+reference matrices, not an accuracy guarantee for every input at floating-point precision limits.
+The parser rejects a data-shaped first row containing numbers or supported missing-value tokens (`NA`, `na`,
+`NaN`, `.`, or empty fields), rather than treating it as an outcome header and discarding a treatment.
 
 ## Where the page does not follow R, and why
 
