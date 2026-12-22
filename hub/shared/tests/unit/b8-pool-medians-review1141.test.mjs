@@ -9,7 +9,7 @@ const E = require('../../../../quantile-ma/pool-medians.js');
 const root = new URL('../../../../', import.meta.url);
 
 // Recording DOM for the real panel, with a VM watchdog for synchronous tick loops.
-function panel(data, interval = 'normal') {
+function panel(data, interval = 'normal', method = 'mm') {
   const els = new Map();
   function element(tag = 'div') {
     return { tagName: tag.toUpperCase(), style: {}, attrs: {}, children: [], value: '', textContent: '',
@@ -24,7 +24,7 @@ function panel(data, interval = 'normal') {
   for (const file of ['shared/upper-tail.js', 'shared/ma-core.js', 'quantile-ma/pool-medians.js']) {
     vm.runInContext(readFileSync(new URL(file, root), 'utf8'), ctx, { timeout: 1000 });
   }
-  for (const [id, value] of Object.entries({ 'pm-data': data, 'pm-method': 'mm', 'pm-level': '0.95',
+  for (const [id, value] of Object.entries({ 'pm-data': data, 'pm-method': method, 'pm-level': '0.95',
     'pm-interval': interval, 'pm-cdmodel': 'RE', 'pm-estimand': 'median_g1', 'pm-tau': 'REML' })) el(id).value = value;
   vm.runInContext('AlmPoolMedians.panel.calculate()', ctx, { timeout: 1000 });
   return { el, result: ctx.AlmPoolMedians.panel.last() };
@@ -142,6 +142,57 @@ test('overflowing median differences cannot be displayed or downloaded', () => {
   const { el, result } = panel('study,med,med.g2\nA,1e308,-1e308\nB,1e308,-1e308');
   assert.equal(result, null);
   assert.match(el('pm-status').textContent, /Not calculated:.*numerical range/);
+  assert.equal(el('pm-out').hidden, true);
+  assert.equal(el('pm-csv').disabled, true);
+});
+
+for (const method of ['mm', 'wm']) {
+  for (const column of ['sd', 'sd.g1', 'sd.g2', 'med.var']) {
+    test(`${method} accepts zero ${column} when pooling medians`, () => {
+      const groups = column === 'sd.g2' ? ',med.g2,n.g2' : '';
+      const extra = groups ? ',0,10' : '';
+      const data = `study,med,n,${column}${groups}\nA,0,20,0${extra}\nB,2,30,1${extra}\nC,4,40,2${extra}`;
+      const { el, result } = panel(data, 'normal', method);
+      assert.ok(result, el('pm-status').textContent);
+      assert.equal(result.est, 2);
+      assert.equal(el('pm-status').textContent, 'Calculated for 3 studies.');
+      assert.equal(el('pm-csv').disabled, false);
+    });
+  }
+}
+
+for (const column of ['sd', 'sd.g2', 'med.var']) {
+  test(`negative ${column} remains invalid`, () => {
+    assert.throws(() => E.parse(`med,${column}\n1,-1`),
+      e => e.refusal === true && /line 2:/.test(e.message));
+  });
+}
+
+for (const cdModel of ['FE', 'RE']) {
+  test(`${cdModel} refuses zero variance at calculation, not parsing`, () => {
+    for (const data of ['study,mean,sd,n\nA,0,0,20\nB,2,1,30',
+      'study,med,med.var\nA,0,0\nB,2,1']) {
+      const rows = E.parse(data).rows;
+      assert.throws(() => E.analyse(rows, { method: 'cd', cdModel }),
+        e => e.refusal === true && /Row 1 \(A\): the variance/.test(e.message));
+    }
+  });
+}
+
+for (const interval of ['normal', 'exact']) {
+  test(`${interval} weighted medians refuse overflowing weight totals`, () => {
+    for (const data of ['med,n\n1,1e308\n2,1e308', 'med,n\n1,1e308\n1,1e308',
+      'med,n,med.g2,n.g2\n1,1e308,0,1e308\n2,10,0,10']) {
+      assert.throws(() => E.analyse(E.parse(data).rows, { method: 'wm', interval, level: 0.5 }),
+        e => e.refusal === true && /weight.*numerical range/i.test(e.message));
+    }
+  });
+}
+
+test('overflowing weights cannot be displayed or downloaded', () => {
+  const { el, result } = panel('med,n\n1,1e308\n2,1e308', 'normal', 'wm');
+  assert.equal(result, null);
+  assert.match(el('pm-status').textContent, /Not calculated:.*weight.*numerical range/i);
   assert.equal(el('pm-out').hidden, true);
   assert.equal(el('pm-csv').disabled, true);
 });
