@@ -11,6 +11,14 @@ const doc = read('README-threshold.md');
 const tableRows = doc.split('\n').filter(line => line.startsWith('|'))
   .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
 
+test('1144 claim correction: PR summary explicitly limits parity and reproduction claims', () => {
+  const correction = doc.split('## PR description correction')[1]?.split('\n## ')[0];
+  assert.ok(correction, 'keep replacement PR wording with the validation evidence');
+  assert.match(correction, /Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures/);
+  assert.match(correction, /Generated R reproduces fitted effects, but does not reproduce the corrected MCID decision thresholds/);
+  assert.match(correction, /No fresh nmathresh execution is claimed/);
+});
+
 test('1144 claim 1: documentation records the MCID discrepancy, including replacement treatments', () => {
   const s = ref.sets.find(s => s.name === 'Senn2013');
   const c = ref.th.find(c => c.set === s.name && c.tau2 === 0 && c.opts.optMax
