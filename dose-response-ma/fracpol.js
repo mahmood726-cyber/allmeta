@@ -101,7 +101,7 @@
     L.push("# rank by the one-stage " + (s.rank === "ml" ? "maximum likelihood" : "fixed-effect") + " deviance (not REML: restricted likelihoods of different dose terms are not comparable)");
     L.push("fits <- lapply(sets, fitfp, method = \"" + s.rank + "\")");
     L.push("tab <- data.frame(powers = sapply(sets, paste, collapse = \", \"), deviance = -2 * sapply(fits, function(f) as.numeric(logLik(f))), AIC = sapply(fits, AIC))");
-    L.push("tab[order(tab$AIC), ]   # dosresmeta stops its one-stage search after 100 steps; the page continues to the maximum, so deviances can differ slightly");
+    L.push("tab[order(tab$AIC), ]   # dosresmeta stops its one-stage search after 100 evaluations, often before the maximum (e.g. milk_mort powers -0.5, 3, ML: logLik -27.01 against 21.85 at the maximum; its log-likelihood is lower by 48.863560 and its deviance is higher by 97.727120); the page continues to the maximum, so the deviances and the AIC ranking can differ from this table, and the page value is the better one");
     L.push("best <- fitfp(c(" + chosen.join(", ") + "), \"" + method + "\")");
     L.push("summary(best)");
     var dd = [xref].concat(doses.filter(function (v) { return v !== xref; }));

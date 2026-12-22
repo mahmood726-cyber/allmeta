@@ -13,7 +13,7 @@ Landing a stack of PRs without a checkout, a rebase or a force push.
 
 1. Fetch, then triage. `ahead_main == 0` means the head is already in main: close it as superseded.
 2. Review the candidates. Green CI is necessary, not sufficient.
-3. `train.py`, push the branch, and open a **draft PR** from it. A branch push alone runs only `plus-pixels`; the other suites need `pull_request`.
+3. `train.py`, push the branch, and open a **draft PR** from it. A branch push alone runs nothing (`plus-pixels` runs on pushes to main and on `pull_request`); the suites need `pull_request`.
 4. When every check is green, fast-forward main to the tip. GitHub marks each contained PR merged.
 5. Prove with `git ls-remote <URL> refs/heads/main`, by URL, not by the name `origin`.
 

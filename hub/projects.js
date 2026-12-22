@@ -1,5 +1,18 @@
 window.HTML_APPS_PROJECTS = [
   {
+    name: "Analyse my data",
+    featured: true,
+    folder: "allmeta/analyse-my-data",
+    path: "./analyse-my-data/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Start here if you do not know which page to open. Paste or drop a spreadsheet of study results: the page recognises the kind of data (events and totals, mean/SD/n, effect and standard error, effect with confidence limits, correlations, proportions, diagnostic 2x2, network arms, dose-response), checks it for impossible values, duplicates and outliers, recommends the analysis page and says why, runs the pairwise analyses itself (random effects, REML, Hartung-Knapp, prediction interval), explains the result in plain English, writes the methods paragraph and the metafor script, and can check the numbers against R in the browser.",
+    note: "Pairwise types (binary, continuous, effect size, correlation, proportion) are pooled in the page and checked against R metafor in the browser (all five matched 5 of 5 quantities on the built-in examples). Diagnostic accuracy, network and dose-response data are recognised, checked and routed to the page that fits; they are not pooled here. Examples other than the BCG trials are artificial.",
+    tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
+  },
+  {
     name: "RoB (automated)",
     featured: true,
     course: "https://mahmood726-cyber.github.io/synthesis-courses/risk-of-bias-mastery-course.html",
@@ -116,6 +129,30 @@ window.HTML_APPS_PROJECTS = [
     summary: "Sensitivity analysis for missing binary outcome data in two-arm trials: informative missingness odds ratios (IMOR), missing = event / no event, risk of the own, control or experimental arm, best and worst case, and Gamble-Hollis uncertainty intervals, side by side with a 5 x 5 IMOR grid.",
     note: "Reference: Higgins, White, Wood 2008 (Clin Trials 5:225-239); Gamble & Hollis 2005. Matches metasens::metamiss on 255 saved runs (trial effects to 5e-15).",
     tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
+  },
+  {
+    name: "Exact rare events (gmeta)",
+    folder: "allmeta/exact-rare-events",
+    path: "./exact-rare-events/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Exact meta-analysis of 2x2 tables with rare events, including studies without events and no continuity correction: study-level Fisher exact confidence distributions combined into a common odds ratio with interval and p-value, and the mixed-beta adjusted version.",
+    note: "Reference: Liu, Liu, Xie 2014 (JASA 109:1450-1465); R gmeta 2.3-1 method exact1. Matches the real gmeta R code on 6 data sets at two levels (combined median, interval, p-value to 6e-8; weights and adjusted version to 4e-5 on two flat-likelihood sets, 1e-13 elsewhere).",
+    tags: ["rare-events", "exact", "gmeta", "odds-ratio", "zero-cells", "confidence-distribution", "fisher"]
+  },
+  {
+    name: "Prediction intervals (pimeta)",
+    folder: "allmeta/prediction-interval-ma",
+    path: "./prediction-interval-ma/",
+    added: "2026-12-20",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Prediction intervals for random-effects meta-analysis, all side by side: Higgins-Thompson-Spiegelhalter, the Partlett-Riley variants after REML (Hartung-Knapp, Sidik-Jonkman, Kenward-Roger, approximate variance), the Nagashima parametric bootstrap from the confidence distribution of the heterogeneity variance, and profile-likelihood and Bartlett-corrected confidence intervals.",
+    note: "Reference: Nagashima, Noma, Furukawa 2019 (Stat Methods Med Res 28:1689-1702); Partlett and Riley 2017 (Stat Med 36:301-317). Matches R pimeta 1.1.4 on 40 data sets (closed-form methods to 1.5e-13); the bootstrap reproduces R's random number stream, so the same seed gives the same interval (limits to 3e-15).",
+    tags: ["prediction-interval", "pimeta", "bootstrap", "random-effects", "kenward-roger", "profile-likelihood", "heterogeneity"]
   },
   {
     name: "Prediction model performance",
