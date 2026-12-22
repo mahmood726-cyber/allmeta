@@ -165,7 +165,10 @@
   function density(p, tau, log) { if (!(tau > 0) || tau === Infinity) return log ? -Infinity : 0; const l = logDensityU(p, Math.log(tau)) - Math.log(tau); return log ? l : Math.exp(l); }
   function cdfU(p, u) { const x = (u - p.tau[0]) / p.tau[1]; return p.family === 'log-normal' ? pnormBoth(x)[0] : pt5(x); }
   function cdf(p, tau) { return tau > 0 ? cdfU(p, Math.log(tau)) : 0; }
-  function quantile(p, prob) { return Math.exp(p.tau[0] + p.tau[1] * (p.family === 'log-normal' ? qnorm(prob) : qt5(prob))); }
+  function quantile(p, prob) {
+    if (!(prob > 0 && prob < 1)) return prob === 0 ? 0 : prob === 1 ? Infinity : NaN;
+    return Math.exp(p.tau[0] + p.tau[1] * (p.family === 'log-normal' ? qnorm(prob) : qt5(prob)));
+  }
   function priorSummary(p) {
     const q = [0.025, 0.5, 0.975].map((x) => quantile(p, x));
     return { tau: { median: q[1], lower: q[0], upper: q[2] }, tau2: { median: q[1] * q[1], lower: q[0] * q[0], upper: q[2] * q[2] } };
@@ -252,12 +255,15 @@
       for (let i = 0; i < N; i++) { const p = tail * (0.01 + 0.98 * i / (N - 1)); ps.push(p); ws.push(q(p + level) - q(p)); if (ws[i] < ws[best]) best = i; }
       const gfun = (p) => den(q(p)) - den(q(p + level));
       let lo = best === 0 ? tail * 2e-6 : ps[best - 1], hi = best === N - 1 ? tail * (1 - 2e-6) : ps[best + 1];
-      if (lower0 !== undefined && best === 0 && gfun(lo) > 0) return [lower0, q(level)];
+      // The log-t density diverges at zero but can have an interior mode as well.
+      // Local density at the boundary cannot decide which interval is narrower.
+      const boundary = lower0 === undefined ? null : [lower0, q(level)];
+      const choose = (p) => { const interior = [q(p), q(p + level)]; return boundary && boundary[1] - boundary[0] <= interior[1] - interior[0] ? boundary : interior; };
       let gl = gfun(lo), gh = gfun(hi);
-      if (gl * gh < 0) { for (let it = 0; it < 60; it++) { const mid = 0.5 * (lo + hi), gm = gfun(mid); if ((gm < 0) === (gl < 0)) { lo = mid; gl = gm; } else { hi = mid; gh = gm; } } const p = 0.5 * (lo + hi); return [q(p), q(p + level)]; }
+      if (gl < 0 && gh > 0) { for (let it = 0; it < 60; it++) { const mid = 0.5 * (lo + hi), gm = gfun(mid); if ((gm < 0) === (gl < 0)) { lo = mid; gl = gm; } else { hi = mid; gh = gm; } } const p = 0.5 * (lo + hi); return choose(p); }
       const gr = (Math.sqrt(5) - 1) / 2, wd = (p) => q(p + level) - q(p); let a = lo, b = hi, c = b - gr * (b - a), d = a + gr * (b - a), fc = wd(c), fd = wd(d);
       for (let it = 0; it < 60; it++) { if (fc < fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = wd(c); } else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = wd(d); } }
-      const p = 0.5 * (a + b); return [q(p), q(p + level)];
+      const p = 0.5 * (a + b); return choose(p);
     };
     const lo = (1 - level) / 2, dMu = mix(ks), dTh = mix(kp), qMu = qReal(dMu), qTh = qReal(dTh);
     const pack = (mean, sd, q, den, lower0) => ({ mean, sd, median: q(0.5), central: [q(lo), q(1 - lo)], shortest: shortest(q, den, lower0) });

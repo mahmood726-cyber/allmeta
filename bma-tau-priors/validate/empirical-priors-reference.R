@@ -10,8 +10,9 @@
 # Part 4: the 52 fits with a Rhodes prior again as bayesmeta(..., rel.tol.integrate = 1e-6). With bayesmeta's default
 # (2^16 * .Machine$double.eps = 1.5e-11) integrate() stops in every one of them, here and on desktop R 4.6.0.
 # Parts 1 to 3: 13 data sets x 8 priors. For each, bayesmeta(y, sigma, tau.prior = <prior>$dprior) (flat prior on mu),
-# and the same posterior by adaptive quadrature written here (stats::integrate on u = log tau, uniroot), sharing no code
-# with bayesmeta or with the page: mean, SD, median, central and shortest 95% intervals of mu, tau and of the effect in
+# and the same posterior by adaptive quadrature written here (stats::integrate on u = log tau, uniroot).
+# Quadrature is separate from the page; the interval search follows the same strategy.
+# Outputs: mean, SD, median, central and shortest 95% intervals of mu, tau and of the effect in
 # a new study (theta). Below tau_c (tau_c^2 = 1e-20 min(v)) the likelihood is constant in double precision, so that
 # part of the integral is L(0) times the prior CDF, exactly.
 src <- Sys.getenv("BAYESMETA_SRC"); part <- as.integer(Sys.getenv("ALMEP_PART", "0"))
@@ -112,9 +113,11 @@ own <- function(y, v, fam, par) {      # par: location and scale of log(tau)
     width <- function(p) q(p + 0.95) - q(p); ps <- seq(0.0005, 0.0495, length.out = 15); ws <- vapply(ps, width, 0); i <- which.min(ws)
     g <- function(p) den(q(p)) - den(q(p + 0.95))
     lo <- if (i == 1) 1e-7 else ps[i - 1]; hi <- if (i == length(ps)) 0.05 - 1e-7 else ps[i + 1]
-    if (!is.null(lower0) && i == 1 && g(lo) > 0) return(c(lower0, q(0.95)))     # density falls from the lower end: the interval starts there
-    p <- if (g(lo) * g(hi) < 0) uniroot(g, c(lo, hi), tol = 1e-12)$root else optimize(width, c(lo, hi), tol = 1e-10)$minimum
-    c(q(p), q(p + 0.95)) }
+    # A singular density at zero does not exclude a narrower interior interval.
+    p <- if (g(lo) < 0 && g(hi) > 0) uniroot(g, c(lo, hi), tol = 1e-12)$root else optimize(width, c(lo, hi), tol = 1e-10)$minimum
+    interior <- c(q(p), q(p + 0.95))
+    if (!is.null(lower0)) { boundary <- c(lower0, q(0.95)); if (diff(boundary) <= diff(interior)) return(boundary) }
+    interior }
   sc <- max(s0, 1e-12) * 10
   qm <- function(p) qreal(cdf.mu, p, mu.mean, sc); qt <- function(p) qreal(cdf.th, p, mu.mean, sc)
   res$mu <- list(mean = mu.mean, sd = mu.sd, q = vapply(c(0.025, 0.5, 0.975), qm, 0), shortest = shortest(qm, den.mu), p.below.0 = cdf.mu(0))

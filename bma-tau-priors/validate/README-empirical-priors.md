@@ -14,6 +14,8 @@ In R these are `bayesmeta::TurnerEtAlPrior` and `bayesmeta::RhodesEtAlPrior`, us
 τ), and the posterior for the studies in the input box with a flat prior on μ: mean, standard deviation, median,
 equal-tailed and shortest intervals for μ, for τ and for the effect in a new study, the interval for τ², the probability
 that μ is below 0, the R call and a CSV. Nothing in the model-averaging results above it changes.
+Parser warnings, including decimal-comma ambiguities and their input line numbers, are retained beside the results
+and in the CSV. These rows are still interpreted by the shared parser; the warnings ask the user to check that reading.
 
 Code: `bma-tau-priors/empirical-priors.js` (`AlmEmpiricalPriors`) and `empirical-priors-ui.js`. The tables in the code
 were generated from the output of bayesmeta, not typed. μ is integrated out exactly; τ by composite 20-point
@@ -23,8 +25,9 @@ density that is unbounded at τ = 0, which ordinary quadrature from 0 handles ba
 
 ## Check against R
 
-`empirical-priors-reference.R` runs bayesmeta 3.5 (from its CRAN source, R 4.5.1) and, for the posteriors, an
-independent adaptive quadrature in base R (`integrate`, `uniroot`) that shares no code with bayesmeta or the page.
+`empirical-priors-reference.R` runs bayesmeta 3.5 (from its CRAN source, R 4.5.1) and, for the posteriors, a
+separate adaptive quadrature in base R (`integrate`, `uniroot`). Its interval search follows the same strategy as
+the page, so agreement alone is not an independent check that an interval is shortest.
 `empirical-priors-reference-build.mjs` makes `empirical-priors-reference.json`. `empirical-priors-published.json` holds
 Table IV and Table 3 as transcribed from the full text in PubMed Central.
 
@@ -38,8 +41,18 @@ Table IV and Table 3 as transcribed from the full text in PubMed Central.
 | Posterior against bayesmeta, Rhodes priors, default settings | 52 fits | bayesmeta stopped in all 52, in this R build and on desktop R 4.6.0 (see below); the page equals the exact quadrature |
 | Posterior against bayesmeta, Rhodes priors, `rel.tol.integrate = 1e-6` | 52 fits | 41 complete on desktop R, 11 still stop. For the 38 that completed here: τ limits 1.5e-5 of its interval width; μ 1.1e-3 and new study 3.5e-3 of the width of the interval for μ; SDs see below |
 
-Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (9) and
-`hub/shared/tests/bma-tau-priors-empirical.spec.mjs` (5).
+Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (11),
+`hub/shared/tests/bma-tau-priors-empirical.spec.mjs` (6),
+`bma-tau-priors/tests/empirical-priors-regressions.test.mjs` (4), and
+`bma-tau-priors/tests/test_empirical_priors_interval.py` (1, requires Rscript).
+
+The stored 104-fit reference predates the interval boundary correction. Both implementations previously accepted
+an interval starting at zero from local density behavior, without comparing an interior candidate. Both now compare
+their widths. A constructed regression with effects `0, 0.56`, variances `0.01, 0.01`, and the general Rhodes prior
+gives a 95% shortest τ interval of approximately `[0.0420455, 1.4009884]` (width `1.3589429`), narrower than
+`[0, 1.3786171]`. The new R test integrates this two-study posterior separately to check the candidate's probability
+and exercises the reference interval routine; the JavaScript test checks probability and width as well. The existing
+104 stored comparisons still pass; the full reference has not been regenerated for this correction.
 
 ## Where the page differs from R, and why
 
@@ -75,7 +88,7 @@ Tests: `hub/shared/tests/unit/b6-bma-empirical-priors-r.test.mjs` (9) and
    a mixture over a grid of τ values (arguments `delta = 0.01`, `epsilon = 0.0001`). Against exact quadrature its
    posterior SD of μ is up to 0.4% off and that of a new study up to 1%; interval limits move by up to 0.5% of the
    interval width. Its results for τ, computed directly, agree with the page to 6e-10 (shortest interval for τ: 0.7%,
-   it is found by a numerical search). The page's values are the exact ones.
+   it is found by a numerical search). The page uses numerical quadrature, with agreement measured by the tests above.
 3. **Placebo or control against placebo or control**: both R functions stop with "subscript out of bounds" (40
    settings); the page says that this comparison is not in the tables.
 4. **The cell printed as −3.85** (next section).

@@ -64,6 +64,7 @@
         if (parsed.errors.length) { const e = new Error('line ' + parsed.errors[0].line + ' of the input: ' + parsed.errors[0].reason + '.'); e.refusal = true; throw e; }
         rows = parsed.rows; p = currentPrior();
         res = E.posterior(rows.map((r) => r.yi), rows.map((r) => r.vi), p, { level: Number(level.value) });
+        res.notes = parsed.notes.map((n) => 'Check your data, the results may be wrong: line ' + n.line + ': ' + n.reason + '.').concat(res.notes);
       } catch (e) { clear(e.refusal ? 'Not calculated: ' + e.message : 'Not calculated: unexpected error (' + e.message + ').'); return; }
       last = { res, rows }; key = currentKey();
       const pct = Math.round(res.level * 100), table = mk('table', { id: 'emp-table', 'aria-labelledby': 'emp-h' }), thead = mk('thead'), hr = mk('tr'), tb = mk('tbody', { id: 'emp-body' });
