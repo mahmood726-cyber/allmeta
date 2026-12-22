@@ -908,32 +908,65 @@ function parseCSVAndLoad(text, fileName) {
     events: ['events', 'event', 'successes', 'success', 'r', 'x', 'cases', 'responders'],
     n: ['n', 'total', 'sample', 'sample_size', 'samplesize', 'patients', 'enrolled'],
     mean: ['mean', 'avg', 'average', 'estimate', 'yi', 'effect', 'value', 'theta'],
-    sd: ['sd', 'std', 'stdev', 'se', 'sei', 'stderr', 'standard_deviation']
+    sd: ['sd', 'std', 'stdev', 'standard_deviation']
   };
+  // A column headed for the STANDARD ERROR of the mean is not an SD (it was read as one: every such study came out
+  // sqrt(n) times too precise, silently). Rule: the header names the quantity, so an SE header is converted
+  // (sd = se * sqrt(n)) and the import says so. An exact SD column always wins; a header that merely looks like an SE
+  // (se/sei/sem/stderr as a whole word, or std/standard followed by err/error) is never read as an SD.
+  // Test: tests/csv_se_column.test.js.
+  const isSEHeader = h => /(^|[^a-z0-9])(se|sei|sem|stderr|semean)([^a-z0-9]|$)/.test(h) || /(^|[^a-z])(std|standard)[^a-z0-9]*err/.test(h);
 
-  function findCol(aliases) {
+  function findCol(aliases, sdSearch) {
+    // Outside the SD search, a header that names a standard error is never taken ("std_err" contains "std").
+    const okh = h => sdSearch || !isSEHeader(h);
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
       if (idx !== -1) return idx;
     }
     // Partial match fallback
     for (const alias of aliases) {
-      const idx = rawHeaders.findIndex(h => h.includes(alias));
+      // SD: whole words only ("USD", "first_dose" hold the letters sd but are not SDs).
+      const hit = h => sdSearch ? (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) : h.includes(alias) && okh(h);
+      const idx = rawHeaders.findIndex(hit);
       if (idx !== -1) return idx;
     }
     return -1;
   }
+  // SE column: exact names first, then any header that reads as a standard error. Used only when no SD column exists.
+  const colSEfound = (() => {
+    const exact = rawHeaders.findIndex(h => /^(se|sei|sem|stderr|std_err|std_error|standard_error|stderror|se_mean)$/.test(h.replace(/[ .\-]+/g, '_').replace(/^_+|_+$/g, '')));
+    return exact !== -1 ? exact : rawHeaders.findIndex(isSEHeader);
+  })();
 
   const colTrial  = findCol(COL_MAP.trial);
   const colEvents = findCol(COL_MAP.events);
   const colN      = findCol(COL_MAP.n);
   const colMean   = findCol(COL_MAP.mean);
-  const colSD     = findCol(COL_MAP.sd);
+  let colSD       = findCol(COL_MAP.sd, true);
+  // Order: exact SD name, exact SE name, one SD-word header, one SE-looking header. Several SD-word headers and no exact
+  // name: refuse and name them, never pick one.
+  const exactSDi = rawHeaders.findIndex(h => /^(sd|std|stdev|stddev|std_dev|std_deviation|standard_deviation)$/.test(h.replace(/[ .\-]+/g, '_').replace(/^_+|_+$/g, '')));
+  if (exactSDi !== -1 && (colSD === -1 || !COL_MAP.sd.includes(rawHeaders[colSD]))) colSD = exactSDi;
+  const exactSDname = exactSDi !== -1 || (colSD !== -1 && COL_MAP.sd.includes(rawHeaders[colSD]));
+  const exactSE = rawHeaders.findIndex(h => /^(se|sei|sem|stderr|std_err|std_error|standard_error|stderror|se_mean)$/.test(h.replace(/[ .\-]+/g, '_').replace(/^_+|_+$/g, '')));
+  const sdWordCols = rawHeaders.map((h, k) => (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) ? k : -1).filter(k => k !== -1);
+  const sdCandidates = (!exactSDname && exactSE === -1) ? sdWordCols : [];
+  const sdIsSE    = !exactSDname && (exactSE !== -1 || colSD === -1) && colSEfound !== -1;
+  if (sdIsSE) colSD = colSEfound;
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = colEvents !== -1 && colN !== -1;
   const hasContinuous = colMean !== -1 && colSD !== -1 && colN !== -1;
 
+  if (sdCandidates.length > 1 && colMean !== -1 && colN !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the SD (' + sdCandidates.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Keep one, or rename the right one "sd", and import again.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
   if (!hasBinary && !hasContinuous) {
     alert('Could not auto-detect columns.\n\nBinary: needs "events" + "n" columns.\nContinuous: needs "mean" + "sd" + "n" columns.\n\nFound headers: ' + rawHeaders.join(', '));
     return;
@@ -954,6 +987,7 @@ function parseCSVAndLoad(text, fileName) {
   const type = getEndpointType();
   let loaded = 0;
   const excluded = [];
+  let convertedSE = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const rec = lines[i], cells = rec.fields, at = 'line ' + rec.line;
@@ -991,8 +1025,9 @@ function parseCSVAndLoad(text, fileName) {
       if (!why.length) { addRow({ trial: trial, events: events, n: n }); loaded++; } else skip();
     } else {
       const mean = num('mean', colMean, false);
-      const sd   = num('sd', colSD, false);
+      let sd   = num(sdIsSE ? 'se' : 'sd', colSD, false);
       const n    = num('n', colN, true);
+      if (!why.length && sdIsSE && sd > 0 && n > 0) { sd = sd * Math.sqrt(n); if (isFinite(sd)) convertedSE++; else why.push('se x sqrt(n) is too large to use'); }
       if (!why.length) {
         if (!(n > 0)) why.push('n is not positive');
         else if (!(sd > 0)) why.push('sd is not positive');
@@ -1002,13 +1037,15 @@ function parseCSVAndLoad(text, fileName) {
   }
 
   const status = document.getElementById('liveStatus');
-  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV')
+  const seNote = convertedSE ? ' The "' + rawHeaders[colSD] + '" column was read as a standard error of the mean, and the SD set to SE x sqrt(n) for ' + convertedSE + ' stud' + (convertedSE === 1 ? 'y' : 'ies') + '; if it holds SDs, rename it "sd" and import again.'
+    + (!exactSDname && exactSE !== -1 && sdWordCols.length ? ' SD-like column' + (sdWordCols.length === 1 ? '' : 's') + ' ' + sdWordCols.map(i => '"' + headerCells[i].trim() + '"').join(', ') + ' not used: the exact "' + rawHeaders[colSD] + '" column was read instead.' : '') : '';
+  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV') + seNote
     + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
   if (status) status.textContent = msg;
   // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
   // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
   const notice = document.getElementById('csvImportNotice');
-  if (notice && excluded.length) { notice.textContent = msg + '.'; notice.style.display = ''; }
+  if (notice && (excluded.length || seNote)) { notice.textContent = /\.$/.test(msg) ? msg : msg + '.'; notice.style.display = ''; }
   sync();
 }
 
