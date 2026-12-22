@@ -153,6 +153,7 @@
   function clear(msg) {
     last = null; lastInput = null;
     if (!el('infest-body')) return;
+    g.__almInfluenceWarnings([], 'infest-warn');
     el('infest-body').innerHTML = ''; el('infest-full').textContent = ''; el('infest-r').textContent = '';
     el('infest-csv').disabled = true;
     el('infest-status').textContent = msg || 'Not calculated for the current input.';
@@ -162,6 +163,7 @@
     const src = el('src').value, method = el('infest-method').value;
     try {
       const p = g.__almInfluenceParse(src);
+      g.__almInfluenceWarnings(p.warnings, 'infest-warn');
       if (p.errors.length) throw Error(p.errors.length + ' input line(s) could not be read; fix the input first.');
       const r = fit(p.rows, { method });
       const failed = r.studies.filter((s) => !s.l1o).length;
