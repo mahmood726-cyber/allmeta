@@ -233,6 +233,11 @@ test('a first row without numbers is read as column names, and the page says so'
   await expect(page.locator('#header-note')).toHaveCount(0);
   // the UM.RS panel reads its own box the same way and says so too
   await page.locator('#umrs-panel summary').click();
+  // The panel copies the Studies box into its own box on first opening, in the details 'toggle' event, which runs
+  // after the click returns. fill() selects the box and then inserts the text as two steps; when the copy landed
+  // between them (a busy CI runner) the box held the old rows followed by the new text, the fit was refused
+  // ("Not fitted: Line 3: expected label, ...") and no table appeared. Wait for the copy first.
+  await expect(page.locator('#umrs-src')).toHaveValue(rest);
   await page.locator('#umrs-src').fill('Trial 1, NA, NA, NA, NA\n' + rest);
   await page.locator('#umrs-run').click();
   await expect(page.locator('#umrs-out caption')).toHaveText('UM.RS (k = 3)');

@@ -3,7 +3,7 @@
 [![Pages](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml)
 [![shared-tests](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml)
 [![Playwright](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT with exceptions (see NOTICE)](https://img.shields.io/badge/License-MIT%20with%20exceptions-blue.svg)](#licence)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20516880.svg)](https://doi.org/10.5281/zenodo.20516880)
 
 Open, browser-only tools for evidence synthesis.
@@ -24,7 +24,9 @@ Open http://localhost:8080.
 
 ## What's inside
 
-The hub lists 129 catalog entries — 123 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
+The hub lists 140 catalog entries — 134 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
+
+The hub page shows 130 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
 
 ## Cross-tool study bus — `ma-studies-v1`
 
@@ -67,3 +69,40 @@ Archived on Zenodo — concept DOI [10.5281/zenodo.20516880](https://doi.org/10.
 [10.5281/zenodo.20516881](https://doi.org/10.5281/zenodo.20516881)). See
 [`CITATION.cff`](CITATION.cff) for full metadata — "Cite this repository" also
 works directly from the GitHub project page.
+
+## Licence
+
+allmeta is released under the [MIT License](LICENSE), except for two files and the
+third-party material listed below.
+[`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
+**GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
+JavaScript translation of `preprocess()` and `getIPD()` from the R package
+[IPDfromKM](https://CRAN.R-project.org/package=IPDfromKM) 0.1.10 (Na Liu, J. Jack Lee,
+Yanhong Zhou; GPL-2), and it is the default "Guyot 2012" method of the
+[Kaplan-Meier reconstructor](km-reconstructor/). Its full licence text is
+[`shared/LICENSE-GPL-2.0-km-guyot`](shared/LICENSE-GPL-2.0-km-guyot); the file is served
+unminified, so it is its own complete source. If you reuse or redistribute that file,
+or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
+
+A second file is not MIT either: [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
+[rve-meta](rve-meta/), inlines webR's builds of R's BLAS and LAPACK libraries and is
+**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+upstream notices are in
+[`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
+
+Third-party material in the repository keeps its own licence:
+
+- [`shared/vendor/`](shared/vendor/), [`hub/shared/vendor/`](hub/shared/vendor/) and
+  [`rct-extractor/vendor/`](rct-extractor/vendor/): bundled JavaScript libraries (for example
+  pdf.js and SheetJS are Apache-2.0); `shared/vendor/manifest.json` lists their sources.
+- [`shared/fonts/`](shared/fonts/): web fonts under the SIL Open Font License 1.1
+  (see `shared/fonts/README.md`).
+- [`r-shiny/shinylive/`](r-shiny/shinylive/): the in-browser R runtime (webR, shinylive and the
+  R packages they load), many of them GPL (for example MASS is GPL-2 | GPL-3).
+- [`benchmark/data/`](benchmark/data/) and [`screen/validate/`](screen/validate/): benchmark
+  datasets under their publishers' licences, which differ by dataset (for example the screen/validate corpora are CC-BY 4.0, the Cohen
+  2006 corpora are under a custom research licence, Nagtegaal 2019 is CC0 1.0 and the RoB corpus
+  is CC-BY-NC 4.0). Each dataset's licence is listed in `benchmark/data/ATTRIBUTION.md`,
+  `benchmark/data/rob/SOURCE.md` and `screen/validate/SOURCE-README.md`.
+
+The code written for allmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.

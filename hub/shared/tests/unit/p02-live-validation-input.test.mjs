@@ -153,7 +153,9 @@ test('control P02-R1: captured validation state survives subsequent edits and fi
 
 test('control P02-R1: invalid input, excluded studies and PM/DL still refuse live validation', () => {
   const h = harness();
-  for (const invalid of [csv().replace('0.2,0.2', 'bad,0.2'), csv(cells.slice(0, 3))]) {
+  // A single study is fitted as dosresmeta fits it (B2), so the second invalid input is now a
+  // study with only its reference row.
+  for (const invalid of [csv().replace('0.2,0.2', 'bad,0.2'), csv(cells.slice(0, 1).concat(cells.slice(3)))]) {
     h.fit(csv());
     h.get('f-data').value = invalid;
     assert.throws(() => h.live.currentState(), /Enter data that the dose-response app can fit/);
