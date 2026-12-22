@@ -26,3 +26,15 @@ test('loading in a vm context with a fake document but no timers does not throw 
   const ctx={document:{readyState:'complete',getElementById:()=>null}}; ctx.window=ctx; vm.createContext(ctx);
   assert.doesNotThrow(()=>vm.runInContext(src,ctx));
 });
+
+// B7 use-case run: after "Download R script" on the TSA page the status line read "R script downloaded. Run it with Rscript
+// --vanilla; its last line says MATCH n/n or MISMATCH." and the badge turned red "R check: MISMATCH" with no check run.
+test('download instructions that mention MATCH / MISMATCH are not a verdict',()=>{
+  for (const t of [
+    'R script downloaded. Run it with Rscript --vanilla; its last line says MATCH n/n or MISMATCH.',
+    'Downloaded benefit-risk-check.R - run it with Rscript; it ends with MATCH n/n or MISMATCH.',
+    'Saved x.R - run it with Rscript; it ends with MATCH n/n or MISMATCH.']) {
+    assert.equal(classify(t).state,'none',t); assert.match(classify(t).label,/not run/);
+  }
+  assert.equal(classify('R script downloaded; it ends with MATCH n/n or MISMATCH.\nMISMATCH 3/5 agree').state,'mismatch');
+});
