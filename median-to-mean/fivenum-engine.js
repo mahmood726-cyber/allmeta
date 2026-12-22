@@ -12,7 +12,9 @@
 //    convFivenum() does the same, fivenumRows() instead reports the error on that row and estimates the others.
 //  * The log-normal back-transformed SD is computed in a cancellation-free form (same value; R's literal
 //    difference of two exponentials collapses for a log-scale SD near 0).
-// Not implemented: methods "qe", "bc", "mln" (estmeansd) and "blue" (metaBLUE) -- they throw.
+// Methods "qe", "bc", "mln" (estmeansd) are computed by fivenum-estmeansd.js, with conv.fivenum's rules for them (same
+// method for mean and SD, skewness test off except for qe rows with negative values, non-positive values refused for
+// bc/mln). Not implemented: "blue" (metaBLUE) -- it throws.
 (function (root) {
   "use strict";
   var DBL_EPSILON = 2.220446049250313e-16, DBL_MIN = 2.2250738585072014e-308, DBL_MAX = 1.7976931348623157e308;
@@ -363,7 +365,22 @@
 
   var MEAN_METHODS = ["luo/wan/shi", "luo2016", "wan2014", "hozo2005", "walter2007", "bland2015"];
   var SD_METHODS = ["luo/wan/shi", "shi2020", "wan2014", "hozo2005", "walter2007", "bland2015"];
-  var UNAVAILABLE = { qe: "estmeansd::qe.mean.sd", bc: "estmeansd::bc.mean.sd", mln: "estmeansd::mln.mean.sd", blue: "metaBLUE::BLUE_s" };
+  var UNAVAILABLE = { blue: "metaBLUE::BLUE_s" };
+  var ESTMEANSD = { qe: true, bc: true, mln: true };
+  function estmeansdEngine() {
+    return (typeof module === "object" && module.exports) ? require("./fivenum-estmeansd.js") : root.M2MEstmeansd;
+  }
+  // conv.fivenum with method "qe"/"bc"/"mln": estmeansd::<m>.mean.sd on the untransformed values, inside try():
+  // an estmeansd error leaves mean and SD missing (and, for qe, the distribution).
+  function viaEstmeansd(out, m, s) {
+    var r = estmeansdEngine().estimate(m, { min: s[0], q1: s[1], median: s[2], q3: s[3], max: s[4], n: s[5] });
+    if (r.failed) { out.notes.push("estmeansd " + m + ".mean.sd fails here (" + r.failed + "); conv.fivenum leaves mean and SD missing");
+      if (m === "qe") out.dist = null; return out; }
+    out.mean = r.mean; out.sd = r.sd; out.estmeansd = r;
+    (r.warnings || []).forEach(function (w) { out.notes.push("estmeansd " + m + ": " + w); });
+    if (m === "qe") out.dist = r.dist === "log-normal" ? "lnorm" : r.dist;
+    return out;
+  }
 
   function resolveMethod(method) {
     var m = Array.isArray(method) ? method.slice(0, 2) : [method == null ? "default" : method];
@@ -371,8 +388,11 @@
     m = m.map(function (x) { x = String(x).toLowerCase(); return x === "default" ? "luo/wan/shi" : x; });
     for (var i = 0; i < 2; i++) {
       if (UNAVAILABLE[m[i]]) throw new Error("method '" + m[i] + "' needs " + UNAVAILABLE[m[i]] + "; it is not implemented in this page.");
-      if ((i === 0 ? MEAN_METHODS : SD_METHODS).indexOf(m[i]) < 0) throw new Error("Unknown 'method' specified: " + m[i] + ".");
+      if ((i === 0 ? MEAN_METHODS : SD_METHODS).indexOf(m[i]) < 0 && !ESTMEANSD[m[i]]) throw new Error("Unknown 'method' specified: " + m[i] + ".");
     }
+    // R checks this for the mean method only; an estmeansd SD method with another mean method stops later in R
+    // (object 'tmp' not found), so both directions are refused here with R's message.
+    if ((ESTMEANSD[m[0]] || ESTMEANSD[m[1]]) && m[0] !== m[1]) throw new Error("Must use the same 'method' for estimating means and SDs.");
     return m;
   }
 
@@ -389,6 +409,10 @@
       out.excluded = true; out.notes.push("excluded: n < 5 (conv.fivenum needs n >= 5)");
       return out;
     }
+    if ((method[0] === "bc" || method[0] === "mln") && [mn, q1, md, q3, mx].some(function (x) { return x <= 0; })) {
+      out.error = "Cannot use method with non-positive values"; out.errorWhere = " (found in row "; return out;
+    }
+    var raw = [mn, q1, md, q3, mx, n];
     var vals = [mn, q1, md, q3, mx].filter(function (x) { return x === x; });
     for (var i = 1; i < vals.length; i++) if (vals[i] < vals[i - 1]) { out.error = "Found 'min <= q1 <= median <= q3 <= max' not true"; out.errorWhere = " in row "; return out; }
     var c1 = mn === mn && q1 !== q1 && q3 !== q3 && mx === mx;
@@ -408,6 +432,7 @@
       out.crit = 1 / Math.log(n + 9) + 2.5 / (n + 1);
       out.sig = out.tval >= out.crit;
       if (test && out.sig) return skipped(out);
+      if (ESTMEANSD[method[0]]) return viaEstmeansd(out, method[0], raw);
       if (m1 === "luo/wan/shi" || m1 === "luo2016") { w = 4 / (4 + rpow(n, 0.75)); mean = w * (mn + mx) / 2 + (1 - w) * md; }
       if (m1 === "hozo2005") mean = n !== n ? NaN : n <= 25 ? (mn + 2 * md + mx) / 4 : md;
       if (m1 === "wan2014") mean = (mn + 2 * md + mx) / 4;
@@ -437,6 +462,7 @@
       out.crit = 2.65 / Math.sqrt(n) - 6 / rpow(n, 2);
       out.sig = out.tval >= out.crit;
       if (test && out.sig) return skipped(out);
+      if (ESTMEANSD[method[0]]) return viaEstmeansd(out, method[0], raw);
       if (m1 === "luo/wan/shi" || m1 === "luo2016") { w = 0.7 + 0.39 / n; mean = w * (q1 + q3) / 2 + (1 - w) * md; }
       if (m1 === "wan2014") mean = (q1 + md + q3) / 3;
       if (m2 === "luo/wan/shi" || m2 === "wan2014") {
@@ -455,6 +481,7 @@
       out.crit = 3 / Math.sqrt(n) - 40 / rpow(n, 3);
       out.sig = out.tval >= out.crit;
       if (test && out.sig) return skipped(out);
+      if (ESTMEANSD[method[0]]) return viaEstmeansd(out, method[0], raw);
       if (m1 === "luo/wan/shi" || m1 === "luo2016") {
         var w1 = 2.2 / (2.2 + rpow(n, 0.75)), w2 = 0.7 - 0.72 / rpow(n, 0.55);
         mean = w1 * (mn + mx) / 2 + w2 * (q1 + q3) / 2 + (1 - w1 - w2) * md;
@@ -513,8 +540,16 @@
       st.method = ["luo/wan/shi", "luo/wan/shi"];
       st.warnings.push("Switching to method='luo/wan/shi' (since dist='lnorm' for one or more studies).");
     }
-    var rows = studies.map(function (s) { return oneStudy(s, st.method, st.transf, st.test); });
-    return { rows: rows, method: st.method, transf: st.transf, test: st.test, warnings: st.warnings };
+    var m0 = st.method[0], est = !!ESTMEANSD[m0], testNow = est ? false : st.test;
+    var rows = studies.map(function (s) {
+      // conv.fivenum sets test = FALSE for qe/bc/mln, but turns it on for a qe row with a negative value (when the
+      // caller's test = TRUE); it is switched off again only at the end of a row that is not skipped for skewness.
+      if (m0 === "qe" && st.test && !(num(s.n) < 5) && [s.min, s.q1, s.median, s.q3, s.max].some(function (x) { return num(x) < 0; })) testNow = true;
+      var o = oneStudy(s, st.method, st.transf, est ? testNow : st.test);
+      if (m0 === "qe" && !(o.sig && testNow && !o.error)) testNow = false;
+      return o;
+    });
+    return { rows: rows, method: st.method, transf: st.transf, test: est ? false : st.test, testArg: st.test, warnings: st.warnings };
   }
 
   // Same, but stops on the first study error, as conv.fivenum does (message names the row).
@@ -529,7 +564,7 @@
   var api = { pnorm: pnorm, qnorm: qnorm, integrateInf: integrateInf, expectedRange: expectedRange,
     oneStudy: function (s, opts) { var st = settings(opts); return oneStudy(s, st.method, st.transf, st.test); },
     fivenumRows: fivenumRows, convFivenum: convFivenum, resolveMethod: resolveMethod,
-    MEAN_METHODS: MEAN_METHODS, SD_METHODS: SD_METHODS };
+    MEAN_METHODS: MEAN_METHODS, SD_METHODS: SD_METHODS, ESTMEANSD_METHODS: Object.keys(ESTMEANSD) };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.M2MFivenum = api;
 })(typeof window !== "undefined" ? window : this);

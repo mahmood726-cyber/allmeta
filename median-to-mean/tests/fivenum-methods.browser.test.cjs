@@ -80,6 +80,42 @@ test("panel estimates many studies with per-study skewness flags; original table
   } finally { await browser.close(); }
 });
 
+test("qe / bc / mln in the panel: selects pair up, estimates match the R reference, original table unchanged", async (t) => {
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  const ref = require("./fixtures/estmeansd-ref.json");
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    const before = await page.locator("#results-body").innerText();
+    await page.click("#fm-open");
+    const ids = ["los-days", "crp", "age", "ef-fraction"];
+    const by = Object.fromEntries(ref.studies.map(s => [s.id, s]));
+    const f = x => x === null ? "" : String(x);
+    await page.fill("#fm-input", "study,n,min,q1,median,q3,max\n" + ids.map(id => { const s = by[id]; return [id, s.n, f(s.min), f(s.q1), f(s.median), f(s.q3), f(s.max)].join(","); }).join("\n"));
+    for (const m of ["qe", "bc", "mln"]) {
+      await page.selectOption("#fm-mean", m);
+      assert.equal(await page.inputValue("#fm-sd"), m, "SD method follows the mean method");
+      await page.click("#fm-run");
+      const rows = await page.locator("#fm-body tr").allInnerTexts();
+      ids.forEach((id, i) => {
+        const cells = rows[i].split("\t"), r = by[id][m];
+        assert.equal(cells[4], r.mean.toFixed(3), m + " " + id + " mean");
+        assert.equal(cells[5], r.sd.toFixed(3), m + " " + id + " sd");
+        if (m === "qe") assert.equal(cells[3], r.dist === "log-normal" ? "lnorm" : r.dist, id + " dist");
+      });
+    }
+    await page.selectOption("#fm-sd", "wan2014");
+    assert.equal(await page.inputValue("#fm-mean"), "default", "leaving an estmeansd method resets the other select");
+    assert.equal(await page.locator("#results-body").innerText(), before, "the original estimates are unchanged");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 test("loading new studies without typing withdraws the previous results and downloads", async (t) => {
   // "Use the inputs above" sets the textarea programmatically (no input event); typing and option changes too.
   const { browser, skip } = await launch();
@@ -103,6 +139,35 @@ test("loading new studies without typing withdraws the previous results and down
       await change();
       assert.deepEqual(await state(), withdrawn);
     }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test("round 4 (pc2): QE picks estmeansd's Weibull; a degenerate MLN fit is flagged in the status line and the row", async (t) => {
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    await page.click("#fm-open");
+    await page.fill("#fm-input", "study,n,min,median,max\nskew,100,0.0122,1.22,1190");
+    await page.selectOption("#fm-mean", "qe");
+    await page.click("#fm-run");
+    let cells = (await page.locator("#fm-body tr").first().innerText()).split("\t");
+    assert.deepEqual([cells[3], cells[4], cells[5]], ["weibull", "63.790", "485.761"], "estmeansd 1.0.1 on pc2: Weibull 63.7895 / 485.761");
+    await page.fill("#fm-input", "study,n,q1,median,q3\ndegenerate,20,0.1,0.2,0.4\nordinary,100,3,4,5");
+    await page.selectOption("#fm-mean", "mln");
+    await page.click("#fm-run");
+    const status = await page.locator("#fm-status").innerText();
+    assert.match(status, /Warning: degenerate -- degenerate MLN fit/, status);
+    cells = (await page.locator("#fm-body tr").first().innerText()).split("\t");
+    assert.equal(cells[4], "0.354", "mean: the exact integral at estmeansd's own fit, 0.353994");
+    assert.equal(await page.locator("#fm-body tr").first().locator("td").nth(4).getAttribute("class"), "fm-unreliable");
+    assert.equal(await page.locator("#fm-body tr").nth(1).locator("td").nth(4).getAttribute("class"), null);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
