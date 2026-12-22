@@ -70,7 +70,22 @@
     for (var ii = 0; ii < n; ii++) for (var jj = 0; jj < n; jj++) inv[ii][jj] = M[ii][n + jj];
     return { inv: inv, det: det };
   }
-  function inverse(A) { var r = inverseAndDet(A); if (!r.inv) throw new Error("singular"); return r.inv; }
+  // Inverse of a symmetric positive-definite matrix, scale-free: A is first brought to unit diagonal
+  // (A_ij / sqrt(A_ii A_jj)), so the "pivot < 1e-14 means singular" test in inverseAndDet is made on a matrix whose
+  // entries are of order 1 whatever units the outcomes are in. On the raw matrix that test refused a connected
+  // network whose standard errors were large (SE 1e6 gives entries of X'WX of order 1e-12) and would pass a singular
+  // one whose entries were large. A matrix without a positive diagonal is inverted as it is.
+  function inverse(A) {
+    var n = A.length, d = new Array(n), i, j, ok = true;
+    for (i = 0; i < n; i++) { d[i] = Math.sqrt(A[i][i]); if (!(d[i] > 0) || !isFinite(d[i])) ok = false; }
+    if (!ok) { var r0 = inverseAndDet(A); if (!r0.inv) throw new Error("singular"); return r0.inv; }
+    var B = zeros(n, n);
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) B[i][j] = A[i][j] / (d[i] * d[j]);
+    var r = inverseAndDet(B);
+    if (!r.inv) throw new Error("singular");
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) r.inv[i][j] /= (d[i] * d[j]);
+    return r.inv;
+  }
 
   // ---- Build the per-study multi-outcome × multi-arm Σ ------------------
 
@@ -223,7 +238,8 @@
       for (var a3 = 0; a3 < nBasic; a3++)
         for (var b3 = 0; b3 < nBasic; b3++) trTerm += XtWXinv[a3][b3] * XtW2X[b3][a3];
       var denom = trW - trTerm;
-      taus.push(Math.sqrt(denom > 1e-12 ? Math.max(0, (Q - df) / denom) : 0));
+      // relative, not absolute: "denom > 1e-12" set tau to 0 whenever the variances were large (weights below 1e-12)
+      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));
     }
     return taus;
   }
@@ -240,9 +256,9 @@
   //     ...
   //   ]
   //   treatments: ordered array of treatment labels (first = reference)
-  //   opts.rhoWithin: scalar within-arm-within-study correlation across
-  //                    outcomes (default 0; used when sampling cov is not
-  //                    supplied for the contrast)
+  //   opts.rhoWithin: accepted but NOT used. The sampling covariance between
+  //                    outcomes (and between the rows of a multi-arm trial) is
+  //                    taken as 0; only the sampling variances enter Σ.
   //
   // We construct the design matrix X (n_rows × p) for basic-parameter
   // contrasts and apply the multi-outcome random-effects Σ via the
@@ -439,6 +455,7 @@
     var X = zeros(n, p);
     var y = new Array(n);
     var v = new Array(n);
+    var missingRow = new Array(n).fill(false);
     for (var ri = 0; ri < rows.length; ri++) {
       var r = rows[ri];
       var iA = trtIndex[r.trtA], iB = trtIndex[r.trtB];
@@ -452,7 +469,7 @@
           if (iA > 0) X[row][baseCol + (iA - 1)] = -1;
           if (iB > 0) X[row][baseCol + (iB - 1)] = +1;
         } else {
-          y[row] = 0; v[row] = 1e10;   // huge variance ⇒ row is effectively dropped
+          y[row] = 0; v[row] = 1; missingRow[row] = true;   // not observed: removed from the fit below
         }
       }
     }
@@ -485,6 +502,19 @@
           }
         }
       }
+    }
+
+    // An outcome a row does not report is not an observation: its (row, outcome) entry is removed from y, X and Σ.
+    // It used to stay in the fit as y = 0 with variance 1e10, which only approximates removal and fails outright
+    // when the real variances are themselves large (effects of order 1e6 have variances near 1e10: the placeholder
+    // then counted as data and pulled every estimate towards 0).
+    var keep = [];
+    for (var kq = 0; kq < n; kq++) if (!missingRow[kq]) keep.push(kq);
+    if (keep.length < n) {
+      X = keep.map(function (a) { return X[a]; });
+      y = keep.map(function (a) { return y[a]; });
+      Sigma = keep.map(function (a) { return keep.map(function (b) { return Sigma[a][b]; }); });
+      n = keep.length;
     }
 
     // Solve GLS: β̂ = (X' Σ⁻¹ X)⁻¹ X' Σ⁻¹ y, cov(β̂) = (X' Σ⁻¹ X)⁻¹.

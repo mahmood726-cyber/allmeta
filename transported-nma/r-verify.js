@@ -12,7 +12,7 @@
  *      is metafor 5.2.1); transported SEs inflated as se / sqrt(w_i / mean(w));
  *   3. league vs reference with t_{n-p} intervals and Rucker-Schwarzer P-scores
  *      (normal CDF) written out in base R.
- * Each displayed quantity is printed next to the page's value with |diff|, then MATCH n/n
+ * Each checked quantity is printed next to the page's value with |diff|, then MATCH n/n
  * or MISMATCH. The same script text is what "Verify in R" runs in WebR.
  */
 (function (global) {
@@ -60,6 +60,9 @@
     L.push("page_tau2_src <- " + rnum(r.source.tau2) + "; page_tau2_tgt <- " + rnum(r.transported.tau2));
     L.push("page_ps_src <- " + vec(trts, function (t) { return rnum(r.source.pScore[t]); }));
     L.push("page_ps_tgt <- " + vec(trts, function (t) { return rnum(r.transported.pScore[t]); }));
+    L.push("page_eff_src <- " + vec(trts, function (t) { return rnum(r.source.effects[t].estimate); }));
+    L.push("page_lo_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciLo); }));
+    L.push("page_hi_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciHi); }));
     L.push("page_eff <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].estimate); }));
     L.push("page_lo  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciLo); }));
     L.push("page_hi  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciHi); }));
@@ -165,6 +168,11 @@
     "for (i in seq_along(trts)) chk(paste0(\"source P-score: \", trts[i]), page_ps_src[i], src$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"target P-score: \", trts[i]), page_ps_tgt[i], tgt$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"delta P-score: \", trts[i]), page_ps_tgt[i] - page_ps_src[i], tgt$ps[i] - src$ps[i])",
+    "for (i in seq_along(trts)) chk(paste0(\"source effect vs \", trts[1], \": \", trts[i]), page_eff_src[i], src$beta[i], tol_in(S_EFF))",
+    "for (i in seq_along(trts)[-1]) {",
+    "  chk(paste0(\"  source 95% CI lower: \", trts[i]), page_lo_src[i], src$lo[i], tol_in(S_EFF))",
+    "  chk(paste0(\"  source 95% CI upper: \", trts[i]), page_hi_src[i], src$hi[i], tol_in(S_EFF))",
+    "}",
     "for (i in seq_along(trts)) chk(paste0(\"transported effect vs \", trts[1], \": \", trts[i]), page_eff[i], tgt$beta[i], tol_in(S_EFF))",
     "for (i in seq_along(trts)[-1]) {",
     "  chk(paste0(\"  95% CI lower: \", trts[i]), page_lo[i], tgt$lo[i], tol_in(S_EFF))",
@@ -184,6 +192,17 @@
       return { input: global.__lastTNMAInput, result: global.__lastTNMA };
     }
     var status = $("r-status"), out = $("r-out");
+    // A COMPLETED verdict belongs to the analysis it was computed for: when the page re-runs (an edit, another
+    // reference or direction, the buttons) or refuses the new inputs, clear the verdict and its output. They used to
+    // stay on screen ("MATCH 21/21") beside a league that R had never seen.
+    var shownFor = null;
+    function invalidate() {
+      if (!shownFor || global.__lastTNMA === shownFor) return;
+      shownFor = null; out.textContent = ""; out.hidden = true; global.__lastRVerify = null;
+      status.textContent = "The analysis changed since the last R check, so its verdict was cleared. Press Verify in R again.";
+    }
+    doc.addEventListener("input", invalidate); doc.addEventListener("change", invalidate); doc.addEventListener("click", function (e) {
+      if (e.target && (e.target.id === "btn-run" || e.target.id === "btn-example")) invalidate(); });
     $("btn-rscript").addEventListener("click", function () {
       var s = snapshot();
       if (!s) { status.textContent = "Run the analysis first - the script is generated from the analysed inputs."; return; }
@@ -196,7 +215,7 @@
       var s = snapshot(), btn = $("btn-webr"), my = ++verifyGen, run = global.__lastTNMA;   // run() replaces it on every analysis
       if (!s) { status.textContent = "Run the analysis first."; return; }
       if (!global.AlmWebR || typeof global.AlmWebR.runR !== "function") { status.textContent = "WebR runner (../shared/webr-runner.js) did not load - use Download R script."; return; }
-      btn.disabled = true; out.hidden = true;
+      btn.disabled = true; out.hidden = true; shownFor = null;
       var t0 = Date.now();
       global.AlmWebR.runR({ script: buildScript(s), packages: ["metafor"], onStatus: function (m) { status.textContent = m; } }).then(function (r) {
         btn.disabled = false;
@@ -207,6 +226,10 @@
         var last = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH)/.test(l); }).pop() || "no MATCH/MISMATCH line in R output";
         status.textContent = last + "  (R in WebR: " + r.versions.R + ", webR " + r.versions.webR + ", metafor " + r.versions.metafor + "; " + ((Date.now() - t0) / 1000).toFixed(0) + " s)";
         global.__lastRVerify = { line: last, stdout: r.stdout, versions: r.versions };
+        shownFor = run;
+      }).catch(function (e) {   // a runner that rejects must not leave Verify disabled
+        btn.disabled = false;
+        status.textContent = "WebR could not run the check: " + ((e && e.message) || e) + " - use Download R script.";
       });
     });
   }
