@@ -173,6 +173,7 @@
     var q25 = pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))];
     var scaleR = lowPos[Math.floor(lowPos.length / 2)];
     return { struct: struct, m: m, q: 2, nt: 1, nr: 1, G: G, dG: dG, lo: [0, 1e-9 * scaleR], hi: [Infinity, Infinity], kind: ["tau2", "range"], pairIndex: [], spatial: true, D: Dm, q25: q25, rangeScale: scaleR,
+      onePositiveDistance: lowPos[lowPos.length - 1] - lowPos[0] <= 1e-12 * scaleR,
       corr: function (th, a, b) { return a === b ? 1 : spatialF(struct, Dm[a * m + b], th[1]); } };
   }
 
@@ -549,6 +550,12 @@
 
   function fit(input) {
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
+    // For one study with a single positive distance d, G = tau2*((1-f)*A + f*11'),
+    // where A marks zero-distance pairs and f = f(d/rho). REML removes 11', leaving
+    // only tau2*(1-f) identifiable, while the mean's SE still depends on tau2*f.
+    // Keep logLikAt available for diagnostics, but never report inference from this ridge.
+    if (S.spatial && P.method === "REML" && P.blocks.length === 1 && S.onePositiveDistance)
+      fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = n - p;

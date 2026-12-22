@@ -112,6 +112,12 @@ studies are independent; rows of one study at the same location are fully correl
 common (no moderators). Engine: `struct.js`.
 Spatial fits require at least one positive within-study distance. Fits without one are refused
 because the range has no effect on the likelihood; distances between studies do not identify it.
+Positive distances alone do not establish identifiability. Spatial REML fits with one study
+and only one distinct positive distance (relative tolerance 1e-12) are also refused, including
+two locations with repeated rows or equidistant locations. REML then identifies only
+`tau2 * (1 - f(d / rho))`; the variance and range remain confounded, so the mean's standard
+error, interval and p-value cannot be reported uniquely. This is a structural guard, not a
+general guarantee of identifiability for every spatial design.
 Spatial R exports use safe internal coordinate names and an explicit mapping to original
 headers, including R keywords and names of `data.frame()` arguments.
 The panel rejects repeated resolved coordinate columns (including case aliases) before fitting,
