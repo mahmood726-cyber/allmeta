@@ -1,0 +1,166 @@
+# B10-B12 series validation: results (19 Dec 2026, main 9eda333b)
+
+Protocol: PROTOCOL.md (committed before any run). Raw data: results/*.json. Reproduce from the repository root: `node validation/series-b10-b12/mutate.mjs <page>` (set the environment variable `SUPP=1` for the supplement), `node validation/series-b10-b12/triage.mjs`, `node validation/series-b10-b12/b12-conformance.cjs <repo-root> <out.json>`. B12 resolves Playwright from the runner repository's `hub/shared/tests` package; that package's dependencies and the matching Chromium browser must already be installed. `NODE_PATH` is not required. The output directory must exist.
+
+## 1. Corpus agreement (12 archived R checks)
+No new corpus was generated. The archived checks were re-executed offline on PR #1174 head acaff90c6e124fc958b9deb78df8fc1c5e971d40 on 21 Dec 2026 (Node 24.15.0): 66 tests passed, plus 5 CI-limit supplement tests. These static tables summarize comparisons computed from the source and archived R fixtures, not fresh R package runs. Maxima are rounded to three significant figures. The headline maximum includes every reported category, including package comparisons and displayed residuals; categories use different normalizations and are not interchangeable error units.
+
+| Page | Reference | Cases | Largest difference |
+|---|---|---|---|
+| bucher | metafor (all), netmeta (20) | 200 | 3.77e-12 |
+| nma-global-inconsistency | base R; netmeta decomp.design on 12 | 60 | 4.99e-4 |
+| bayesian-nma | base R WLS/P-score; netmeta + netrank on 14 successful fits of 16 attempts | 96 | 6.63e-7 |
+| nmi | authors' R code (Harari 2023), base R, metafor, netmeta | 96 (+120 netmeta contrast comparisons, not fits) | 4.34e-9 |
+| multi-outcome-nma | written out in base R, metafor rma.mv, netmeta tau2 | 72 | 1.06e-7 |
+| cross-network | base R, metafor (own formulation; no package fits the model) | 240 | 5.35e-12 |
+| transitivity | base R | 120 | 1.34e-14 |
+| living-rob-pool | metafor 4.8 | 13 cases, 227 snapshots (179 pooled) | 1.89e-15 |
+| everything-model | metafor rma.mv + exact optimum | 240 (4,066 values) | 1.36e-14 |
+| cross-design | metafor DL/GENQ; formulas (no package fits the model) | 400 (6,159 values) | 3.30e-12 |
+| living-meta | metafor 4.8, meta 8.3 | 166 + 6 large + 300 effect sizes (13,589 scaled comparisons, plus exact checks) | 1.92e-7 |
+| grade-sof | lm, metafor regtest, EValue | 40 Egger sets + 60 E-value cases | 1.86e-3 (SMD nearest-limit comparison; see below) |
+
+### Comparison categories and normalizations
+
+Each numeric entry is max `abs(page - reference) / D`; the final column specifies the denominator D. `b` denotes the reference value, `s` is the fixture's `scale` for bucher/network pages, and `s = sqrt(max(v))` for everything-model, cross-design and living-meta. `R(f)` means `max(abs(b), f)`; `A` means D = 1 (absolute difference). Category names follow the archived test output; categories pooled by a test remain pooled here. Exact categorical/count/null/display checks do not have a floating-point maximum.
+
+| Page | Category | Maximum | Denominator D / normalization |
+|---|---|---|---|
+| bucher | link | 5.20e-15 | Mean: R(s * 1e-3); SE: R(1e-300) |
+| bucher | mu | 3.06e-14 | R(s * 1e-3) |
+| bucher | se | 4.13e-16 | R(1e-300) |
+| bucher | netmeta | 3.77e-12 | Mean: R(s * 1e-3); SE: R(1e-300) |
+| nma-global-inconsistency | est | 1.06e-14 | R(s * 1e-2) |
+| nma-global-inconsistency | Q | 2.17e-14 | R(1e-6) |
+| nma-global-inconsistency | tau2 | 6.65e-14 | R(s squared * 1e-6) |
+| nma-global-inconsistency | I2 | 4.16e-13 | A (percentage points) |
+| nma-global-inconsistency | dQ | 9.19e-14 | R(1e-6) |
+| nma-global-inconsistency | p | 9.05e-14 | R(1e-300) |
+| nma-global-inconsistency | resid | 4.99e-4 | A (displayed to three decimals, s = 1 cases only) |
+| nma-global-inconsistency | netmeta | 5.68e-14 | Q/dQ: R(1e-6); p: R(1e-300); tau2: R(s squared * 1e-6) |
+| bayesian-nma | est | 7.80e-14 | R(s * 1e-2) |
+| bayesian-nma | se | 7.06e-15 | Reference SE |
+| bayesian-nma | tau2 | 6.48e-14 | max(b, s squared * 1e-6) |
+| bayesian-nma | I2 | 6.11e-15 | A (fraction, after dividing page I2 by 100) |
+| bayesian-nma | sucra | 2.00e-15 | A (probability) |
+| bayesian-nma | netmeta | 6.63e-7 | Estimate: R(s * 1e-2); SE: reference SE; tau2: max(b, s squared * 1e-6) |
+| bayesian-nma | netrank | 9.69e-8 | A (probability) |
+| nmi | blup | 0 | A (design-matrix entries) |
+| nmi | teA | 1.62e-15 | max(abs(b), largest abs(study TE), 1e-300) |
+| nmi | seA | 6.72e-13 | R(1e-300) |
+| nmi | nmaA | 7.61e-10 | Network normalization described below |
+| nmi | nmaA_netmeta | 4.34e-9 | Network normalization (estimates and SEs only) |
+| nmi | teB | 2.17e-14 | max(abs(b), largest abs(study TE), 1e-300) |
+| nmi | seB | 6.12e-16 | R(1e-300) |
+| nmi | covB | 7.46e-15 | Slope: max(abs(b), largest abs(study TE), 1e-300); variance: R(1e-300) |
+| nmi | mf | 3.20e-9 | Prediction: max(abs(b), largest abs(study TE), 1e-300); SE: R(1e-300) |
+| nmi | nmaB | 3.46e-13 | Network normalization described below |
+| nmi | nmaB_netmeta | 4.92e-15 | Network normalization (estimates and SEs only) |
+| multi-outcome-nma | tau2 | 2.01e-13 | max(b, s squared * 1e-6) |
+| multi-outcome-nma | netmeta_tau2 | 1.06e-7 | max(b, s squared * 1e-6) |
+| multi-outcome-nma | rho | 1.33e-13 | s squared * 1e-2 (compares covariance entries, not raw rho) |
+| multi-outcome-nma | beta | 6.57e-14 | R(s * 1e-2) |
+| multi-outcome-nma | se | 4.73e-15 | Reference SE |
+| cross-network | mu_synthesis | 2.42e-15 | R(s * 1e-3) |
+| cross-network | se_synthesis | 6.09e-16 | R(s * 1e-3) |
+| cross-network | mu_anchor | 9.44e-16 | R(s * 1e-3) |
+| cross-network | se_anchor | 5.65e-16 | R(s * 1e-3) |
+| cross-network | delta_ipd | 9.20e-14 | R(s * 1e-3) |
+| cross-network | delta_obs | 1.06e-13 | R(s * 1e-3) |
+| cross-network | tau2_rct | 1.81e-15 | R(s squared * 1e-6) |
+| cross-network | sigma2_ipd | 7.06e-13 | R(s squared * 1e-6) |
+| cross-network | sigma2_obs | 1.24e-14 | R(s squared * 1e-6) |
+| cross-network | pi | 5.35e-12 | R(s * 1e-3), both prediction limits |
+| cross-network | gls | 7.25e-15 | R(s * 1e-3), synthesis estimate and SE |
+| transitivity | means, min/max, range, spread, CV; representativeness diff/stdDiff/relDiff | 1.34e-14 | R(1e-12), single combined maximum |
+| living-rob-pool | mu | 2.78e-16 | R(1), pooled snapshots |
+| living-rob-pool | se | 9.44e-16 | R(1), pooled snapshots |
+| living-rob-pool | tau2 | 1.89e-15 | R(1), pooled snapshots |
+| everything-model | page vs exact ML optimum | 1.36e-14 | tau2: s squared; estimates, SEs, study effects: s; log-likelihood: 1e3 |
+| cross-design | naive pool (mu, SE, tau2, CI, PI) | 3.30e-12 | tau2: s squared; all other fields: s |
+| cross-design | power prior (mu, SE, tau2) | 1.47e-14 | tau2: s squared; mu/SE: s |
+| cross-design | design bias (mu, SE, tau2) | 7.33e-15 | tau2: s squared; mu/SE: s |
+| cross-design | design bias (biasVar) | 3.63e-15 | s squared |
+| cross-design | design bias (deltaObs, deltaSE) | 1.92e-14 | Scale s |
+| living-meta | pooling | 5.05e-9 | Estimate/SE/CI: s; tau2: s squared; I2: A; Q: max(1, b); Q p: max(b, 1e-300) |
+| living-meta | REML/ML/PM vs exact | 1.43e-9 | tau2: s squared; estimate/SE: s; I2: A (percentage points) |
+| living-meta | I2 interval | 1.11e-7 | A (percentage points), DL interval and REML Q-based interval |
+| living-meta | Egger | 7.25e-13 | Intercept/t: R(1); SE: reference SE; p: A |
+| living-meta | Begg | 3.93e-14 | A (tau and p) |
+| living-meta | trim and fill | 3.96e-13 | Scale s (estimate and SE); k0 checked exactly |
+| living-meta | p-curve | 1.92e-7 | Mean pp/binomial p: A; Stouffer Z: R(1); Stouffer p: max(b, 1e-300) |
+| living-meta | large k | 1.69e-10 | Estimate/SE/lower CI/tau2/I2: A; Q: b; Q p: max(b, 1e-300) |
+| living-meta | effect sizes | 9.36e-13 | yi: R(1); vi: reference variance |
+| living-meta | distributions | 7.36e-9 | Normal/t tails: b; chi-square tail: max(b, 1e-300); qnorm/binomial: A |
+| grade-sof | Egger intercept, SE, t | 1.00e-13 | R(1e-300) |
+| grade-sof | Egger vs regtest t | 1.10e-13 | R(1e-300), comparing absolute t values |
+| grade-sof | Egger p vs lm | 1.14e-6 | 1e-9 + 1e-6 * b (fraction of allowed error, not relative p error) |
+| grade-sof | Egger p vs regtest | 1.14e-6 | 1e-9 + 1e-6 * b (fraction of allowed error) |
+| grade-sof | E-value point | 4.38e-16 | R(1e-300) |
+| grade-sof | E-value nearest limit | 0 | R(1e-300) |
+| grade-sof | SMD vs evalues.MD point | 4.38e-16 | R(1e-300) |
+| grade-sof | SMD vs evalues.MD nearest limit | 1.86e-3 | R(1e-300); MD uses rounded 1.78 instead of 0.91 * 1.96 |
+
+Sources: `hub/shared/tests/unit/<page>-r-validation.test.mjs` and the corresponding `.json`. Living-rob-pool and grade-sof do not print maxima; their entries above were recomputed from the same fixture fields and engine calls using the tests' normalization. Nmi network normalization uses `u = largest abs(reference network estimate)` for each model: estimate D = max(abs(b), u, 1e-300), SE D = R(1e-300), and tau2 D = max(b, u squared * 1e-6, 1e-300). The counter named `netmetaFits` actually counts contrast comparisons.
+
+Additional exact checks include trial/df counts, missing-value behavior, trim-and-fill k0, fail-safe N, p-curve counts, and displayed rounded values. Reference diagnostics are separate from page error: everything-model checks rma.mv against the exact optimum (four of 240 package fits stop at the boundary); living-meta checks package tau2 against exact roots and reports REML's maximum 9.4e-12 after scaling by s squared. The CI-limit supplement tests interval identities on 2,083 pairs; it is not an additional R-comparison corpus.
+
+No complete packaged R reference exists for: cinema (counts judgements, no statistic), transitivity (descriptive; the base-R check is our own re-computation), evidenceos (counts; recounted independently), nmi in a package sense (the reference is the authors' own code, not a package), cross-design and cross-network (reference is our own formulation of the stated model in base R/metafor; no package implements these models), multi-outcome-nma (no package fits the whole model). Pages with a packaged model reference include: bucher, nma-global-inconsistency, bayesian-nma (netmeta), living-meta, living-rob-pool, everything-model (metafor).
+The nma-global-inconsistency `resid` maximum comes from the displayed residual rounded to three decimals; the test permits 5.01e-4 absolute error. It must not be omitted when stating a maximum over every category.
+
+## 2. Planted defects (621 mutants, 12 engines/pages)
+One mutant = one change in the computing code (arithmetic sign, relational shift, constant, min/max). The archived check kills a mutant when the test fails.
+
+The committed mutation archives used LF sources (nmi: 435 candidate sites; living-meta: 1,305). The sampler now normalizes line endings before site extraction, so a CRLF checkout uses the same seeded experiment and cannot select constants from trailing comments because of a retained carriage return. Original source bytes are restored after the run. The archives below are retained, not regenerated by this repair.
+
+CLI correction (22 Dec 2026): the former runner could report every mutant killed when its test could not run. It now checks that every selected test file exists and requires a passing unmodified baseline, including the supplement when selected, before generating mutants or writing results. Failure exits nonzero and leaves any existing archive unchanged; such an archive is historical, not evidence of a successful new run. The archived scores below were not regenerated with this baseline gate.
+
+| Page | Mutants | Killed | Survived | of which boundary or constant | message text or drawing | line not run by the check | arithmetic in a computation | Killed with CI-limit supplement |
+|---|---|---|---|---|---|---|---|---|
+| bucher | 58 | 16 | 42 | 22 | 16 | 0 | 4 | |
+| nma-global-inconsistency | 60 | 35 | 25 | 19 | 4 | 2 | 0 | |
+| bayesian-nma | 60 | 40 | 20 | 13 | 2 | 5 | 0 | |
+| nmi | 60 | 27 | 33 | 25 | 0 | 5 | 3 | |
+| multi-outcome-nma | 60 | 39 | 21 | 21 | 0 | 0 | 0 | |
+| cross-network | 60 | 47 | 13 | 9 | 1 | 0 | 3 | 49 of 60 |
+| transitivity | 39 | 20 | 19 | 16 | 2 | 0 | 1 | |
+| living-rob-pool | 60 | 40 | 20 | 15 | 0 | 1 | 4 | 43 of 60 |
+| everything-model | 60 | 23 | 37 | 26 | 0 | 0 | 11 | 25 of 60 |
+| cross-design | 60 | 43 | 17 | 11 | 0 | 0 | 6 | 48 of 60 |
+| living-meta | 25 | 11 | 14 | 13 | 0 | 1 | 0 | |
+| grade-sof (shared integrity panel) | 19 | 3 | 16 | 14 | 1 | 0 | 1 | |
+| Total | 621 | 344 (55%) | 277 | | | | 33 | |
+
+Triage reports two separate experiments, keyed by `original` and `supplement`; its coverage table also labels the experiment, and supplement coverage includes the CI-limit test. The original archives contain 277 survivors across 621 mutants. The four supplemented archives contain 75 survivors across 240 rerun mutants (87 survivors on those same four pages before supplementation). These are repeated experiments and must not be added into a 352-survivor total. Cross-design has 17 original versus 12 supplemented survivors; everything-model has 37 versus 35.
+
+Reading: of the 277 survivors, most are boundary shifts on continuous quantities (`>` to `>=`, usually equivalent), constants (tolerances, iteration caps, display digits), text of error messages and drawing positions. These were classified by fixed rules (triage.mjs), not read one by one, so "equivalent" is probable, not proven. The 33 survivors that change arithmetic inside a computation the check does run were read:
+- 10 were the sign or scale of confidence limits (`mu - z*se`, `mu + z*se`) in cross-design (power-prior and design-bias estimators), cross-network, everything-model and living-rob-pool: the archived checks compared the estimate and SE but not every limit. Fixed by the supplement test `hub/shared/tests/unit/ci-limits-b10-b11.test.mjs` (2,083 limit pairs on the same corpora); all ten now die, and the supplement passes on main.
+- Remaining: starting values or convergence settings that the optimiser polishes afterwards (everything-model `1/vi` weights, tolerance expressions: probably result-equivalent), input validation arithmetic in bucher, a sorting comparator and a convergence sum in nmi, a variance divisor in transitivity, a trial count in bucher. These are real gaps in what the archived checks can see, not shown to be faults in the pages.
+- Low kill rates (bucher 28%, grade-sof 16%) are mostly because the engine file contains parsing, validation and text code that the numerical corpus does not exercise (bucher: 48% of lines run).
+
+## 3. B12 conformance (53 checks, 10 instruments)
+Reference = frozen tables in b12-conformance.cjs (items, response options, anchor rules). Internet was reachable only through search snippets, so primary guidance tables were not re-read; the RoB 2 and QUADAS-2 rule checks use only anchor cases whose outcome is certain (best case Low; unambiguous worst case High), not the full decision trees. Full mapping tables were not reproduced. Not run: robvis and PRISMA2020 as R packages (not available); the traffic-light and flow-diagram pages were compared with their conventions (symbols, colours, boxes).
+
+Review correction (21 Dec 2026): the archived results below used weak checks for QUADAS applicability (prose search), PRISMA 2020 identifiers (counts only), and traffic-light colours (hexadecimal prefixes). Their passing rows did not establish those properties. The runner now checks usable applicability selectors separately in D1-D3, the exact 42 PRISMA identifiers, and computed SVG fills against the frozen local palette. Browser regressions in `hub/shared/tests/unit/b12-conformance.test.mjs` reject missing selectors, incorrect item/sub-item identifiers, incorrect palette values and CSS colour overrides. The archived JSON and combined-fix results below are retained as historical runs; the combined tree of 11 fix PRs was not rerun for this correction. The CI-limit supplement adds test coverage; it does not change production estimators.
+
+Symbol-check correction (21 Dec 2026): the former symbol check read source constants and could pass even when the SVG rendered incorrect glyphs. The runner now compares rendered SVG glyphs in low/some/high probe order with the frozen references. A Chromium regression replaces the glyph expression with `"!"` while leaving the constants unchanged and requires the low-risk symbol check to fail. Archived symbol rows remain historical source-constant checks, not evidence of rendered-symbol conformance.
+
+Completeness correction (22 Dec 2026): the former QUADAS-2 all-Yes check accepted empty or partial domain results, and the RoB 2 response check pooled choices across questions. Archived passing rows therefore do not establish complete domain results or usable choices per question. The runner now requires explicit Low results for D1-D4 and all five usable response choices within each rendered RoB 2 question. Chromium regressions reproduce both false passes and cover missing domains, removed choices, disabled choices/questions and hidden choices. These are validation-harness fixes and added coverage; production appraisal pages and estimators are unchanged. The historical archives and combined-fix table below have not been regenerated.
+
+ROBINS scale correction (22 Dec 2026): the archived judgment-name check searched the whole body and matched High inside Very high. Appending only `<p>Some concerns</p>` to the unchanged ROBINS-E page reproduced a false pass for all four checks while its judgments still rendered Moderate / Serious and its legend retained Critical. The runner now compares exact visible legend labels and eight rendered domain/overall judgments after all-Yes and all-No answer probes. Browser regressions reject prose-only changes, legend-only changes, High replaced by Very high, and missing summary output; a constructed display-only control with corrected labels passes. These checks validate label vocabulary, not the decision rules. The current ROBINS-E scale remains a departure. The archived zero departures with fixes does not establish rendered-scale conformance; that combined tree has not been rerun.
+
+| Instrument | Checks | Historical departures on main | Historical departures with the 11 open fix PRs |
+|---|---|---|---|
+| RoB 2 | 13 | 4 (20 of 22 signalling questions: 2.6, 2.7 absent; D2 anchor; overall anchor) | 0 |
+| QUADAS-2 | 8 | 1 (No in D4 not High) | 0 |
+| ROBINS-I | 4 | 1 (rule not labelled simplified) | 0 |
+| ROBINS-E | 4 | 1 (judgement name "Some concerns" absent) | 0 |
+| GRADE-CERQual | 4 | 1 (concern levels not the published names) | 0 |
+| PRISMA 2020 checklist | 1 | 0 (27 items, 42 entries) | 0 |
+| PRISMA-NMA checklist | 2 | 1 (34 items, published 32) | 0 |
+| Traffic light (robvis) | 4 | 2 (symbols for some concerns and high) | 0 |
+| PRISMA flow (PRISMA2020) | 10 | 0 | 0 |
+| Thematic synthesis | 3 | 0 | 0 |
+| Total | 53 | 11 | 0 |
+
+With fixes = #950 #954 #956 #957 #958 #959 #960 #962 #939 #932 #931 applied together to main (all apply; #959 conflicts only in a test file). grade-sof has no conformance check here (its statistics are covered by the Egger and E-value corpus in the existing check); cerqual, prisma-screen and prisma-checklist behaviour beyond item lists was not checked.
