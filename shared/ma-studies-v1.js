@@ -675,7 +675,30 @@
 
   // ----- Public API -------------------------------------------------------
 
+  // ----- ?fromBus=1 auto-load ------------------------------------------------
+  // "Open in ..." links (Analyse my data, the app-flow catalog) open a page with ?fromBus=1 and expect the shared
+  // studies to be there. Pages only loaded them when "Shared" was pressed. Here: once the page has bound its
+  // handlers, press that page's own load button, if the bus holds studies. No marker, no bus, or no button: nothing.
+  function autoLoadFromBus(win) {
+    try {
+      var d = win && win.document;
+      if (!d || !/[?&]fromBus=1(&|$)/.test(win.location.search || "")) return false;
+      var b = d.getElementById("btn-bus-load");
+      if (!b || !read().length) return false;
+      b.click();
+      return true;
+    } catch (e) { return false; }
+  }
+  // Guarded: page-test harnesses run the page scripts in a bare vm (no setTimeout, stubbed document).
+  if (typeof window !== "undefined" && window.document && window.location && typeof setTimeout === "function") {
+    var kick = function () { setTimeout(function () { autoLoadFromBus(window); }, 0); };
+    try {
+      if (window.document.readyState === "loading") window.document.addEventListener("DOMContentLoaded", kick); else kick();
+    } catch (e) { /* stubbed document: nothing to auto-load */ }
+  }
+
   var api = {
+    autoLoadFromBus: autoLoadFromBus,
     KEY: KEY,
     SCHEMA: SCHEMA,
     Z975: Z975,

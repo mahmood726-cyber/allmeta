@@ -494,7 +494,8 @@
   // ---------------------------------------------------------------- DOM panel
   if (typeof document === "undefined") return;
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function f4(x, sign) { return x == null || !isFinite(x) ? "NA" : (sign || "") + x.toFixed(4); }
+  // As on the main cards: a non-zero value that 4 decimals would show with fewer than two significant digits is followed by its scientific form.
+  function f4(x, sign) { return x == null || !isFinite(x) ? "NA" : (sign || "") + x.toFixed(4) + (x !== 0 && Math.abs(x) < 0.00095 ? " (= " + x.toExponential(2) + ")" : ""); }
   function mount() {
     var host = document.getElementById("tau2ci-mount");
     if (!host || host.dataset.ready) return;
@@ -551,7 +552,7 @@
           '<td><pre class="t2ci-meta" style="margin:0;white-space:pre;text-align:left">' + esc(r.metaLine) + '</pre></td>' +
           '<td>' + esc(note.join("; ")) + '</td></tr>';
       });
-      out.innerHTML = '<div style="overflow-x:auto" role="region" tabindex="0" aria-label="tau squared confidence intervals by method"><table class="t2ci-table"><caption>95% CIs for τ² (k = ' + res.k + '; point τ² = ' + res.tau2.toFixed(4) + ' by ' + esc(est) +
+      out.innerHTML = '<div style="overflow-x:auto" role="region" tabindex="0" aria-label="tau squared confidence intervals by method"><table class="t2ci-table"><caption>95% CIs for τ² (k = ' + res.k + '; point τ² = ' + f4(res.tau2) + ' by ' + esc(est) +
         '). metafor <code>confint()</code> rows: τ², τ, I²(%), H² from the τ² limits. Last column: the heterogeneity lines as <code>print(meta::metagen(...))</code> shows them (its I² and H intervals are Q-based, method.I2 = "Q").</caption>' +
         '<tr><th>Method</th><th>τ² estimator</th><th>τ² 95% CI</th><th>τ CI</th><th>I² (%) CI</th><th>H² CI</th><th>meta print</th><th>Notes</th></tr>' + rows.join("") + '</table></div>' +
         '<details><summary>R call</summary><pre id="t2ci-rcall">' + esc(rScript(studies, res)) + '</pre></details>';
@@ -571,7 +572,7 @@
     // Results belong to the inputs they were computed from: any change clears them.
     host.addEventListener("change", function (e) { if (e.target.matches(".t2ci-method, #t2ci-estimator")) clear(); });
     for (var type of ["input", "change"]) document.addEventListener(type, function (e) {
-      if (e.target && e.target.id && /^f-/.test(e.target.id)) clear();
+      if (e.target && (e.target.id === "f-data" || e.target.id === "f-tau2")) clear(); // analysis inputs only, not the GRADE fields
     }, true);
     var stats = document.getElementById("stats-wrap");
     if (stats && window.MutationObserver) new MutationObserver(function () { clear(); }).observe(stats, { childList: true, subtree: true, characterData: true });

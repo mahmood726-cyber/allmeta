@@ -1,5 +1,21 @@
 (function () {
-  const projects = Array.isArray(window.HTML_APPS_PROJECTS) ? window.HTML_APPS_PROJECTS.slice() : [];
+  // Hub layout (hub/groups.js): list only non-retired, non-unlisted entries and
+  // show them under the 10 groups instead of the free-form catalogue categories.
+  // projects.js is left untouched; entries are copied, so the original
+  // category/subcategory stay available as `topic` for search.
+  const HUB_GROUPS = Array.isArray(window.HUB_GROUPS) ? window.HUB_GROUPS : [];
+  const HUB_GROUP_OF = window.HUB_GROUP_OF || {};
+  const HUB_OFF = new Set([].concat(window.HUB_RETIRED || [], window.HUB_UNLISTED || []));
+  const HUB_LABEL = {};
+  HUB_GROUPS.forEach((g) => { HUB_LABEL[g.id] = g.label; });
+  function hubKey(p) { return String((p && p.folder) || "").replace(/^allmeta\//, ""); }
+  const projects = (Array.isArray(window.HTML_APPS_PROJECTS) ? window.HTML_APPS_PROJECTS : [])
+    .filter((p) => !HUB_OFF.has(hubKey(p)))
+    .map((p) => {
+      const label = HUB_LABEL[HUB_GROUP_OF[hubKey(p)]];
+      if (!label) return p;
+      return Object.assign({}, p, { topic: [p.category, p.subcategory].filter(Boolean).join(" "), category: label, subcategory: undefined });
+    });
 
   // Triage atlas — fail-open. If ./triage.json is missing, malformed, or
   // returns an unknown major version, the hub renders exactly as it did before.
@@ -188,7 +204,9 @@
   }
 
   function getFilters() {
-    const categoryFilters = Array.from(new Set(projects.map((project) => project.category))).sort();
+    const present = new Set(projects.map((project) => project.category));
+    const inOrder = HUB_GROUPS.map((g) => g.label).filter((l) => present.has(l));
+    const categoryFilters = inOrder.concat(Array.from(present).filter((c) => inOrder.indexOf(c) < 0).sort());
     // "Needs polish" only appears once triage.json has loaded with at least one
     // tier 3-5 app. Until then, it's hidden — the hub doesn't surface a filter
     // that filters to zero results.
@@ -385,6 +403,7 @@
       project.summary,
       project.note,
       project.category,
+      project.topic,
       (project.tags || []).join(" "),
       (project.keywords || []).join(" "),
       _extraSearchTokens(project),
