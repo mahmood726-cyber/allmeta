@@ -54,37 +54,45 @@ S3,Placebo,0,-0.061,0.147694
 S3,A,30,0.319,0.290049
 S3,B,30,0.489,0.235996`;
 
+// With #918's joint model (one tau2 for every arm, study offsets and curves profiled out) the DL estimate of this fixture
+// is 0 (Q 5.934 < df 6), so the "positive tau2" case now uses REML. R/numpy references below were recomputed independently
+// for the joint design (study indicators + A/B log(dose + 2.5), weights 1/se^2):
+//   fixed-effect Q 5.934050127878, residual df 12 - 6 = 6, Q p-value 0.43062, H2 = Q/df 0.98901, I2 0;
+//   joint REML tau2 (root of the restricted likelihood of rma(y, v, mods = design, intercept = FALSE)) 0.0095127684.
+// The old expectations (df 9 = sum of per-curve df, H2 0.659, per-treatment DL tau2 0.00238) left the study offsets off the
+// df and are contradicted by R (lm df 6).
 for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
-  test(`${entry}: conditional weighted refit preserves one coherent heterogeneity diagnostic`, async t => {
+  test(`${entry}: random effects keep one coherent heterogeneity diagnostic (fixed-effect Q, df, H2; one joint tau2)`, async t => {
     const page = await open(t, entry);
     await page.locator('.main-nav-tab[data-main-tab="model"]').click();
     await page.locator('#modelSelect').selectOption('log_linear');
     await page.locator('#randomEffectsToggle').check();
-    await page.locator('#tau2Method').selectOption('dl');
+    await page.locator('#tau2Method').selectOption('reml');
     await page.locator('#multiArmToggle').uncheck();
     await page.locator('#baselineToggle').uncheck();
     await page.locator('.main-nav-tab[data-main-tab="data"]').click();
     await parse(page, CSV);
     const s = await page.evaluate(() => ({
       tau: window._nmaState.tau2ByTreatment,
+      global: window._nmaState.globalTau2,
       h2: window._nmaState.globalH2,
-      weightedQ: window._nmaState.lastStats.reduce((sum, row) => sum + row.q, 0)
+      q: window._nmaState.globalQ,
+      df: window._nmaState.residualDf
     }));
-    // Independent R 4.6.0 lm.wfit: study indicators plus A/B log(dose + 2.5),
-    // weights 1/se^2 (initial) and 1/(se^2 + treatment tau2) (conditional refit).
-    // Retain the app's documented sum-of-per-curve df convention (9).
-    near(s.tau.A, 0.002379016950873813, 'positive conditional tau2');
-    near(s.weightedQ, 5.48832339159333, 'R weighted residual sum');
-    near(s.h2, 0.659338903097565, 'R initial fixed-effect H2');
-    // Q, df, Q p-value, Q/df, I2 and H2 must describe the initial fit together.
+    near(s.global, 0.009512768443579196, 'joint REML tau2');
+    for (const t of ['Placebo', 'A', 'B']) near(s.tau[t], s.global, `tau2 of ${t} is the joint value`);
+    near(s.q, 5.934050127878088, 'R fixed-effect weighted residual sum');
+    assert.equal(s.df, 6);
+    near(s.h2, 0.989008354646348, 'R fixed-effect H2 = Q/df');
+    // Q, df, Q p-value, Q/df, I2 and H2 describe the fixed-effect joint fit together.
     await expect(page.locator('#diagQ')).toHaveText('5.934');
-    await expect(page.locator('#diagDf')).toHaveText('9.000');
-    await expect(page.locator('#diagQp')).toHaveText('0.747');
-    await expect(page.locator('#diagH2')).toHaveText('0.659');
-    await expect(page.locator('#diagDispersion')).toHaveText('0.659');
+    await expect(page.locator('#diagDf')).toHaveText('6.000');
+    await expect(page.locator('#diagQp')).toHaveText('0.431');
+    await expect(page.locator('#diagH2')).toHaveText('0.989');
+    await expect(page.locator('#diagDispersion')).toHaveText('0.989');
     await expect(page.locator('#diagI2')).toHaveText('0.0%');
 
-    // A later dataset must not reuse the saved diagnostic from this conditional refit.
+    // A later dataset must not reuse the saved diagnostic from this fit.
     await page.locator('.main-nav-tab[data-main-tab="model"]').click();
     await page.locator('#randomEffectsToggle').uncheck();
     await page.locator('.main-nav-tab[data-main-tab="data"]').click();
@@ -94,8 +102,9 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       row[3] = Number(row[3]) / 2;
       return row.join(',');
     }).join('\n'));
+    // effects halved: Q / 4 = 1.48351, H2 = Q / 6 = 0.24725
     await expect(page.locator('#diagQ')).toHaveText('1.484');
-    await expect(page.locator('#diagH2')).toHaveText('0.165');
-    await expect(page.locator('#diagDispersion')).toHaveText('0.165');
+    await expect(page.locator('#diagH2')).toHaveText('0.247');
+    await expect(page.locator('#diagDispersion')).toHaveText('0.247');
   });
 }

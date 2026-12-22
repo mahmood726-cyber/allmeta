@@ -55,7 +55,7 @@ S3,B,30,0.901,0.142`;
 
 for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.html']) {
   for (const check of ['weights', 'joint coefficients']) {
-    test(`${entry}: zero-to-positive DL heterogeneity refreshes ${check}`, async t => {
+    test(`${entry}: joint DL heterogeneity (zero here) keeps ${check} consistent`, async t => {
       const page = await open(t, entry);
       await page.locator('.main-nav-tab[data-main-tab="model"]').click();
       await page.locator('#modelSelect').selectOption('log_linear');
@@ -71,8 +71,11 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
         data: window._nmaState.data, fits: window._nmaState.fits,
         tau: window._nmaState.tau2ByTreatment, stats: window._nmaState.lastStats
       }));
-      assert.ok(s.tau.A > 0, 'joint solve must expose the previously zero heterogeneity');
-      near(s.tau.A, 0.0010644434431874908, 'DL tau2 at the initial joint solution');
+      // #918's joint model: ONE tau2 for every arm, estimated with the study offsets and both curves profiled out. On this
+      // fixture the joint fixed-effect Q is 5.4438 on 6 residual df, so the DL estimate is 0 (numpy, joint design: study
+      // indicators + log(dose + 2.5) per drug; the REML root is 0 too). The per-treatment DL value 0.00106 that this test
+      // used to require treated the study offsets as known, and is not what R's rma on the joint design gives.
+      for (const t of ['Placebo', 'A', 'B']) near(s.tau[t], 0, `joint DL tau2 of ${t}`);
       if (check === 'weights') {
         for (const r of s.data) {
           near(r.weight, 1 / (1 / r.baseWeight + s.tau[r.treatment]), `${r.study}/${r.treatment} weight`);
@@ -92,10 +95,10 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
           near(rows.reduce((v, r) => v + w(r) * Math.log(r.dose + fit.shift) * residual(r), 0), 0, `${treatment} slope score`);
           near(fit.sse, rows.reduce((v, r) => v + w(r) * residual(r) ** 2, 0), `${treatment} weighted SSE`);
         }
-        // Independent R lm.wfit on study indicators and treatment log-dose columns.
-        near(s.stats.find(r => r.treatment === 'A').target, 0.8378071, 'R weighted target');
+        // Independent lm.wfit (numpy, same normal equations) on study indicators and treatment log-dose columns, weights 1 / se^2.
+        near(s.stats.find(r => r.treatment === 'A').target, 0.8386505420793631, 'R weighted target');
         const row = page.locator('#summaryBody tr').filter({ has: page.locator('td:first-child', { hasText: /^A$/ }) });
-        assert.ok((await row.innerText()).includes('0.838'), 'display must round the corrected target to 0.838');
+        assert.ok((await row.innerText()).includes('0.839'), 'display must round the corrected target to 0.839');
       }
     });
   }
