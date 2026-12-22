@@ -1,0 +1,19 @@
+#alm-mmi { margin:2rem auto; padding:1rem 1.5rem; max-width:1100px; min-width:0; box-sizing:border-box; border:1px solid var(--border, #aaa); border-radius:8px; background:var(--panel, transparent); contain:inline-size; }
+#alm-mmi label { display:inline-block; margin:.4rem .3rem .2rem 0; }
+#alm-mmi textarea { display:block; width:100%; max-width:100%; box-sizing:border-box; min-height:11rem; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; margin:.3rem 0; }
+#alm-mmi select, #alm-mmi input[type=text] { margin-right:1rem; margin-bottom:.4rem; max-width:100%; width:auto; }
+#alm-mmi .mmi-row { margin:.6rem 0; }
+#alm-mmi button { margin:.3rem .5rem .3rem 0; }
+#alm-mmi .mmi-scroll { overflow-x:auto; max-width:100%; contain:inline-size; }
+#alm-mmi table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.8rem 0 .3rem; }
+#alm-mmi caption { text-align:left; font-weight:600; margin-bottom:.3rem; }
+#alm-mmi th, #alm-mmi td { padding:.35rem .5rem; border-bottom:1px solid var(--border, #ccc); text-align:left; }
+#alm-mmi tbody th { font-weight:400; }
+#alm-mmi pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+#alm-mmi .mmi-hint { margin:.2rem 0; font-size:.9rem; }
+#alm-mmi .mmi-bar { display:inline-block; width:8rem; max-width:100%; height:.7rem; border:1px solid currentColor; vertical-align:middle; }
+#alm-mmi .mmi-bar > span { display:block; height:100%; background:currentColor; }
+#alm-mmi .mmi-warn { border-left:4px solid #b05a1c; padding:.3rem .6rem; background:rgba(176,90,28,.1); }
+#mmi-status.mmi-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
+@media (prefers-color-scheme: dark) { #mmi-status.mmi-refused { color:#ff8a80; border-left-color:#ff8a80; } }
+@media (max-width: 600px) { #alm-mmi { padding:.8rem; margin:1rem 0; } #alm-mmi label { display:block; } #alm-mmi select, #alm-mmi input[type=text] { display:block; margin-right:0; } }
