@@ -79,6 +79,40 @@ test('accepts all result fields printed as R character strings', () => {
   assert.equal(p.parse(printed).status, 'Match');
 });
 
+test('accepts escaped line endings in printed R character results', () => {
+  const p = page();
+  const printed = p.output.trim().split('\n').map(line => `[1] "${line}\\n"`).join('\n');
+  const result = p.parse(printed);
+  assert.equal(result.status, 'Match');
+  assert.ok(!result.table.includes('∞'), result.table);
+});
+
+test('checks conflicts after an escaped newline in a printed R character result', () => {
+  const p = page();
+  const printed = '[1] "Results:\\nse=999"\n';
+  assert.equal(p.parse(p.output + printed).status, 'Mismatch');
+  assert.equal(p.parse(printed + p.output).status, 'Mismatch');
+});
+
+test('decodes R whitespace escapes while preserving vector boundaries', () => {
+  const p = page();
+  for (const escape of ['\\t', '\\r', '\\f', '\\v']) {
+    const printed = `[1] ${p.output.trim().split('\n').map(line => `"${line}${escape}"`).join(' ')}\n`;
+    assert.equal(p.parse(printed).status, 'Match', escape);
+    assert.equal(p.parse(printed + `[1] "se=${escape}" "0 warnings"\n`).status, 'Mismatch', escape);
+  }
+});
+
+test('decodes each printed escape once without stripping literal backslashes or quotes', () => {
+  const p = page();
+  for (const value of ['\\\\n', '\\"']) {
+    const printed = `[1] ${p.output.trim().split('\n').map(line => `"${line}${value}"`).join(' ')}\n`;
+    assert.equal(p.parse(printed).status, 'Mismatch', value);
+  }
+  const printed = '[1] "Results: \\"quoted\\"\\nse=999"\n';
+  assert.equal(p.parse(p.output + printed).status, 'Mismatch');
+});
+
 test('accepts identical printed vector results and checks every quoted element', () => {
   const p = page();
   const fields = p.output.trim().split('\n');
@@ -110,6 +144,7 @@ for (const [name, options] of [
   ['output only', 'echo=FALSE'],
   ['default echoed console transcript', 'echo=TRUE'],
   ['untruncated echoed console transcript', 'echo=TRUE, max.deparse.length=10000'],
+  ['printed character results with escaped newlines', 'echo=FALSE'],
 ]) {
   test(`exported R script matches: ${name}`, {skip: !rAvailable && 'Rscript not installed'}, () => {
     const p = page();
@@ -118,7 +153,10 @@ for (const [name, options] of [
     const dir = mkdtempSync(path.join(scratch, 'validator-transcript-'));
     try {
       writeFileSync(path.join(dir, 'validate.R'), p.exportR(), 'utf8');
-      writeFileSync(path.join(dir, 'source.R'), `source("validate.R", ${options})\n`, 'utf8');
+      const source = name.startsWith('printed character')
+        ? 'for (x in capture.output(source("validate.R"))) print(paste0(x, "\\n"))\n'
+        : `source("validate.R", ${options})\n`;
+      writeFileSync(path.join(dir, 'source.R'), source, 'utf8');
       const run = spawnSync(rscript, ['--vanilla', 'source.R'],
         {cwd: dir, encoding: 'utf8', timeout: 60000});
       assert.equal(run.status, 0, run.stderr);
@@ -130,7 +168,7 @@ for (const [name, options] of [
       assert.ok(!result.table.includes('∞'), result.table);
       // Actual print() output must not disappear behind the matching cat() results.
       assert.equal(p.parse('[1] "se=999"\n' + run.stdout).status, 'Mismatch');
-      const missingTau = run.stdout.replace(/^tau\^2=.*\r?\n/m, '');
+      const missingTau = run.stdout.replace(/^(?:\[1\] ")?tau\^2=.*\r?\n/m, '');
       assert.notEqual(missingTau, run.stdout);
       assert.equal(p.parse(missingTau + '\n[1] "tau2=" "0 warnings"\n').status, 'Mismatch');
     } finally {
