@@ -162,7 +162,13 @@
   }
   // prior of tau: density, CDF, quantile; and of u = log tau
   function logDensityU(p, u) { const x = (u - p.tau[0]) / p.tau[1]; return p.family === 'log-normal' ? -0.5 * x * x - 0.9189385332046727 - Math.log(p.tau[1]) : logDt5(x) - Math.log(p.tau[1]); }
-  function density(p, tau, log) { if (!(tau > 0) || tau === Infinity) return log ? -Infinity : 0; const l = logDensityU(p, Math.log(tau)) - Math.log(tau); return log ? l : Math.exp(l); }
+  function density(p, tau, log) {
+    // The log-t density diverges at zero; BMA uses this limit to identify
+    // the boundary mode on the tau^2 scale, even with an interior local peak.
+    if (tau === 0 && p.family === 'log-t5') return Infinity;
+    if (!(tau > 0) || tau === Infinity) return log ? -Infinity : 0;
+    const l = logDensityU(p, Math.log(tau)) - Math.log(tau); return log ? l : Math.exp(l);
+  }
   function cdfU(p, u) { const x = (u - p.tau[0]) / p.tau[1]; return p.family === 'log-normal' ? pnormBoth(x)[0] : pt5(x); }
   function cdf(p, tau) { return tau > 0 ? cdfU(p, Math.log(tau)) : 0; }
   function quantile(p, prob) {
@@ -308,7 +314,7 @@
     return out;
   }
   // The same prior in the form shared/bma-tau.js takes (a function of tau^2 with the density of tau attached)
-  function asBmaPrior(p) { const f = (tau2) => (tau2 > 0 ? density(p, Math.sqrt(tau2)) / (2 * Math.sqrt(tau2)) : 0); f.tauDensity = (tau) => density(p, tau); f.tail = p.family === 'log-normal' ? Infinity : 1; f.logTail = p.family === 'log-normal' ? 0 : 6; f.upper = Infinity; return f; }
+  function asBmaPrior(p) { const f = (tau2) => (tau2 > 0 ? density(p, Math.sqrt(tau2)) / (2 * Math.sqrt(tau2)) : tau2 === 0 ? density(p, 0) : 0); f.tauDensity = (tau) => density(p, tau); f.tail = p.family === 'log-normal' ? Infinity : 1; f.logTail = p.family === 'log-normal' ? 0 : 6; f.upper = Infinity; return f; }
 
   const r17 = (x) => String(Number(x.toPrecision(17)));
   function rCode(rows, p, level) {

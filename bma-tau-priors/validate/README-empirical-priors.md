@@ -157,8 +157,16 @@ control (not a comparison in either table); insufficient quadrature resolution f
 
 ## Not covered
 
-The inverse-gamma versions of the Rhodes priors (appendix); priors for other effect measures; posterior modes; a prior
+The inverse-gamma versions of the Rhodes priors (appendix); priors for other effect measures; posterior modes in the panel; a prior
 on μ other than flat (the page "Bayesian meta-analysis" has informative priors on μ).
+
+The exported `asBmaPrior` adapter preserves the Rhodes density's infinite limit at zero,
+so BMA reports the boundary mode `τ² = 0`, including when an interior local maximum exists.
+The shared BMA integrator still starts at `log(τ) = -30` and omits lower-tail mass.
+For the constructed input of eight zero effects with variances `1e-26`, the general Rhodes adapter
+gives μ SD `5.634446999596241e-14`, versus `3.598116340708658e-14` from independent base-R integration
+(about 56.6% too high). The empirical panel accounts for the lower tail; the adapter does not.
+Correcting this shared-integrator limitation is outside this boundary-mode fix.
 
 ## To re-run
 
