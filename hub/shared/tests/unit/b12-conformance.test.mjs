@@ -71,8 +71,9 @@ async function run(app, mutate = s => s) {
     close: async () => {},
   }) } };
   await runInNewContext(runner, {
-    require: name => name === 'playwright' ? pw : name === 'fs'
-      ? { ...fs, writeFileSync: (_path, json) => { rows = JSON.parse(json); } } : require(name),
+    require: Object.assign(name => name === 'playwright' || name === require.resolve('playwright') ? pw : name === 'fs'
+      ? { ...fs, writeFileSync: (_path, json) => { rows = JSON.parse(json); } } : require(name), { resolve: require.resolve }),
+    __dirname: join(root, 'validation/series-b10-b12'),
     process: { argv: ['node', 'b12-conformance.cjs', scratch.replaceAll('\\', '/'), 'unused.json'] },
     console: { table() {}, log() {} },
   });

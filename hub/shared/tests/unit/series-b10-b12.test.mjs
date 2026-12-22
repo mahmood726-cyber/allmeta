@@ -22,7 +22,7 @@ function sample(id, source) {
       if (path.endsWith('.json')) result = JSON.parse(value);
       else { restored = value; writes.push(value); }
     },
-    mkdirSync() {}, spawnSync: () => ({ status: 0 }), console: { log() {} },
+    mkdirSync() {}, accessSync() {}, spawnSync: () => ({ status: 0 }), console: { log() {} },
   });
   assert.equal(restored, source, 'restore the original bytes, including line endings');
   return { result, writes: writes.slice(0, -1) };
