@@ -263,6 +263,37 @@
         deltaIpd = deltaObs = NaN;   // not estimated, not zero
       }
 
+      // (e) OPTIONAL external bias prior (opts.biasPrior = { obs: {mean, sd}, ipd: {mean, sd} }). Without it the offset
+      //     delta of a stream is estimated from the stream's own residuals about the RCT anchor, so the offset-corrected
+      //     rows sit on the anchor and the stream changes only the uncertainty. With it, a stream's bias is taken from
+      //     outside the data (a meta-epidemiological estimate, an expert elicitation, a sensitivity value):
+      //       y_j = mu + b_s + u_j + e_j,   b_s ~ N(mean_s, sd_s^2) shared by every row of stream s,
+      //       u_j ~ N(0, sigma2_s) (between-study bias variance, estimated as above), e_j ~ N(0, v_j + tau2).
+      //     The generalised least squares estimate has a closed form (Sherman-Morrison on each stream's block):
+      //       B_s = sum 1/D_j, D_j = v_j + tau2 + sigma2_s, S_s = sum (y_j - mean_s)/D_j,
+      //       W = W_RCT + sum B_s/(1 + sd_s^2 B_s),  mu = (W_RCT mu_RCT + sum S_s/(1 + sd_s^2 B_s)) / W,  SE = 1/sqrt(W).
+      //     sd_s = 0 takes the bias as known; sd_s -> infinity gives the stream no weight (the anchor).
+      var priorUsed = null, bp = opts.biasPrior;
+      if (bp && rcts.length >= 1) {
+        var okP = function (p) { return p && isFinite(p.mean) && isFinite(p.sd) && p.sd >= 0; };
+        var specs = [["ipd", ipds, sigma2Ipd], ["obs", obs, sigma2Obs]], WRp = 0, numR = 0;
+        for (var qr = 0; qr < rcts.length; qr++) { var wq = 1 / (rcts[qr].vi + tau2Rct); WRp += wq; numR += wq * rcts[qr].yi; }
+        var Wt = WRp, numT = numR, used = [], left = [];
+        specs.forEach(function (sp) {
+          var nm = sp[0], rr = sp[1], s2 = sp[2], pr = bp[nm];
+          if (!rr.length) return;
+          if (!okP(pr)) { left.push(nm); return; }
+          var B = 0, Sy = 0;
+          rr.forEach(function (r) { var D = r.vi + tau2Rct + s2; B += 1 / D; Sy += (r.yi - pr.mean) / D; });
+          var f = 1 + pr.sd * pr.sd * B;
+          Wt += B / f; numT += Sy / f; used.push(nm);
+        });
+        if (used.length) {
+          muSyn = numT / Wt; seSyn = Math.sqrt(1 / Wt); priorUsed = used;
+          left.forEach(function (nm) { warnings.push(cname + ": " + nm + " rows are not used: a bias prior was given for " + used.join(" and ") + " only; give a bias mean and SD for " + nm + " too, or clear the prior"); });
+        }
+      }
+
       // 95% prediction interval of the RCT anchor (a univariate DL random-effects pool): mu +/- t_{k-1}
       // sqrt(tau2 + SE^2) (Cochrane Handbook v6.5); null for k_rct < 2 or without shared/ma-core.js.
       var core = _core();
@@ -275,6 +306,8 @@
         delta_ipd: deltaIpd, sigma2_ipd: sigma2Ipd, k_ipd: ipds.length,
         delta_obs: deltaObs, sigma2_obs: sigma2Obs, k_obs: obs.length,
         tau2_rct: tau2Rct,
+        bias_prior_streams: priorUsed,
+        bias_prior: priorUsed ? { obs: (opts.biasPrior.obs || null), ipd: (opts.biasPrior.ipd || null) } : null,
       };
     }
 

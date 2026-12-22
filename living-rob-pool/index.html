@@ -47,6 +47,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/ma-core.js"></script>
+  <script src="../shared/sequential-ma.js"></script>
   <script src="../shared/living-rob-pool.js"></script>
   <script src="../shared/citation.js"></script>
 </head>
@@ -76,6 +77,14 @@
         <span>Snapshot dates (comma-separated; or leave blank to auto-generate quarterly)</span>
         <input id="f-snaps" type="text" value="" aria-label="F snaps">
       </label>
+      <label>
+        <span>Target effect δ for the sequential boundaries (smallest effect worth detecting, on the scale of yi; blank = no target)</span>
+        <input id="f-delta" type="number" step="any" min="0" value="" aria-label="Target effect delta">
+      </label>
+      <label>
+        <span>Bias sizes to compare (multipliers of the RoB map; 1 = the map as it stands)</span>
+        <input id="f-scales" type="text" value="0, 0.5, 1, 1.5, 2" aria-label="Bias multipliers">
+      </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute snapshot series</button>
       <div class="note">
         <strong>Time-varying RoB is the key innovation:</strong> the pool at 2024-01-01 will use a study's RoB AS RATED ON 2023-12-31 (or earlier). The pool at 2025-01-01 may use a different RoB for the SAME study because its rating was updated. This makes the pool's drift reflect both NEW studies AND updated judgements on existing ones — the two reasons a living SR's bottom line moves.
@@ -85,6 +94,15 @@
       <h2>Snapshot series</h2>
       <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="Pooled effect over snapshot dates"></svg></div>
+      <h2 style="margin-top:1.2rem">How much does the assumed bias size matter? (latest snapshot)</h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">The down-weights (1 − bias) rest on an assumed size for each bias that the data cannot confirm. The pool is repeated with the whole RoB map multiplied by each factor; factor 0 is the ordinary random-effects pool.</p>
+      <table id="sens"><thead><tr><th>Factor</th><th>k</th><th>μ̂</th><th>95% CI</th><th>CI excludes 0?</th></tr></thead><tbody></tbody></table>
+      <p id="sens-tip" role="status" style="font-size:0.85rem"></p>
+      <h2 style="margin-top:1.2rem">Protection against chance findings (α-spending boundaries)</h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
+      <table id="seq"><thead><tr><th>Date</th><th>Information fraction</th><th>|z|</th><th>Boundary</th><th>Beyond boundary?</th></tr></thead><tbody></tbody></table>
+      <p id="seq-note" role="status" style="font-size:0.82rem"></p>
+      <div class="plot"><svg id="seq-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Cumulative z against the spending boundary"></svg></div>
     </section>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
@@ -179,6 +197,69 @@
         '<text x="22" y="' + ((padT + H - padB) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 22 ' + ((padT + H - padB) / 2) + ')">Pooled effect</text>');
     }
 
+
+    function renderSensitivity(rows, series) {
+      var tb = document.querySelector("#sens tbody"), tip = document.getElementById("sens-tip");
+      tb.innerHTML = ""; tip.textContent = "";
+      var last = null;
+      for (var i = series.length - 1; i >= 0; i--) if (isFinite(series[i].mu)) { last = series[i]; break; }
+      if (!last) return;
+      var raw = (document.getElementById("f-scales").value || "").split(/\s*,\s*/).filter(Boolean).map(Number);
+      var scales = raw.filter(function (x) { return isFinite(x) && x >= 0; });
+      if (!scales.length) scales = [0, 0.5, 1, 1.5, 2];
+      var sens = AlmLivingRoB.biasSensitivity(rows, last.date, { scales: scales });
+      var html = "";
+      sens.table.forEach(function (r) {
+        html += "<tr><td>" + r.scale + (r.scale === 0 ? " (no down-weighting)" : r.scale === 1 ? " (map as set)" : "") + "</td><td>" + r.k + "</td><td>" + fmt(r.mu, 4) + "</td><td>" +
+          (isFinite(r.ci_lo) ? fmt(r.ci_lo, 3) + ", " + fmt(r.ci_hi, 3) : "—") + "</td><td>" + (r.excludes_null === null ? "—" : r.excludes_null ? "yes" : "no") + "</td></tr>";
+      });
+      tb.innerHTML = html;
+      var t = sens.tipping;
+      tip.textContent = t.from === null ? "" :
+        (t.scale === null
+          ? "The 95% CI keeps " + (t.from ? "excluding" : "including") + " 0 for every factor from 1 up to " + t.searched_to + "."
+          : "The 95% CI " + (t.from ? "first includes 0" : "first excludes 0") + " at a factor of " + t.scale.toFixed(3) + " times the RoB map" + (t.jump ? " (a study is dropped there: the bias reaches 1)" : "") + ".");
+      window.__almLastSensitivity = function () { return sens; };
+    }
+
+    function renderSequential(series) {
+      var tb = document.querySelector("#seq tbody"), note = document.getElementById("seq-note"), svg = document.getElementById("seq-plot");
+      tb.innerHTML = ""; note.textContent = ""; svg.innerHTML = "";
+      var d = parseFloat(document.getElementById("f-delta").value);
+      var ov;
+      try { ov = AlmLivingRoB.sequentialOverlay(series, isFinite(d) && d > 0 ? { delta: d } : {}); }
+      catch (e) { note.textContent = "No boundaries: " + e.message; return; }
+      if (!ov.looks.length) { note.textContent = ov.message; return; }
+      var html = "";
+      ov.looks.forEach(function (l) {
+        html += "<tr><td>" + l.date + "</td><td>" + fmt(l.t, 3) + "</td><td>" + fmt(Math.abs(l.z), 3) + "</td><td>" +
+          (l.alpha_exhausted ? "α spent" : fmt(l.boundary, 3)) + "</td><td>" +
+          (l.alpha_exhausted ? "—" : l.crossed ? "yes" : (l.fixed_sample_significant ? "no (significant at 1.96 only: provisional)" : "no")) + "</td></tr>";
+      });
+      tb.innerHTML = html;
+      var msg = [];
+      if (ov.warning) msg.push(ov.warning);
+      if (ov.skipped.length) msg.push("Left out (no added information or no estimate): " + ov.skipped.map(function (s) { return s.date; }).join(", ") + ".");
+      msg.push(ov.approximation);
+      note.textContent = msg.join(" ");
+      // plot |z| and the boundary against information fraction
+      var W = 720, H = 300, pl = 55, pr = 20, pt = 15, pb = 40, tMax = Math.max(1, ov.looks[ov.looks.length - 1].t);
+      var zs = [2]; ov.looks.forEach(function (l) { zs.push(Math.abs(l.z)); if (isFinite(l.boundary)) zs.push(l.boundary); });
+      var zMax = Math.min(8, Math.max.apply(null, zs) * 1.1);
+      function X(t) { return pl + (W - pl - pr) * t / tMax; }
+      function Y(z) { return pt + (H - pt - pb) * (1 - Math.min(z, zMax) / zMax); }
+      var out = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (H - pb) + '" y2="' + (H - pb) + '" stroke="currentColor"/><line x1="' + pl + '" x2="' + pl + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="currentColor"/>';
+      out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(1.959964) + '" y2="' + Y(1.959964) + '" stroke="#9aa0a8" stroke-dasharray="3 3"/><text x="' + (W - pr) + '" y="' + (Y(1.959964) - 3) + '" text-anchor="end" font-size="10" fill="currentColor">1.96</text>';
+      var bpts = ov.looks.filter(function (l) { return isFinite(l.boundary); }).map(function (l) { return X(l.t) + "," + Y(l.boundary); });
+      if (bpts.length) out += '<polyline points="' + bpts.join(" ") + '" fill="none" stroke="#b05a1c" stroke-width="2"/>';
+      out += '<polyline points="' + ov.looks.map(function (l) { return X(l.t) + "," + Y(Math.abs(l.z)); }).join(" ") + '" fill="none" stroke="#2c5e8a" stroke-width="2"/>';
+      ov.looks.forEach(function (l) { out += '<circle cx="' + X(l.t) + '" cy="' + Y(Math.abs(l.z)) + '" r="3" fill="#2c5e8a"/>'; });
+      out += '<text x="' + ((pl + W - pr) / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="currentColor">Information fraction (1 = required information)</text>';
+      out += '<text x="14" y="' + ((pt + H - pb) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 14 ' + ((pt + H - pb) / 2) + ')">|z| (blue) and boundary (orange)</text>';
+      svg.innerHTML = out;
+      window.__almLastSequential = function () { return ov; };
+    }
+
     function run() {
       document.getElementById("plot-host").innerHTML = "";
       var rows;
@@ -226,6 +307,8 @@
       }
       document.querySelector("#series tbody").innerHTML = html;
       drawPlot(series);
+      renderSensitivity(rows, series);
+      renderSequential(series);
       window.__almLastLivingRoB = function () { return { rows: rows, snaps: snaps, series: series }; };
     }
 

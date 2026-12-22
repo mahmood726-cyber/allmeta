@@ -8,6 +8,9 @@
     "start": {
       "question": "What's the shape of your evidence?",
       "options": [
+        { "label": "I have a spreadsheet and do not know which page to use", "recommend": [
+            { "app": "analyse-my-data", "why": "Paste or drop the file: it recognises the kind of data, checks it, recommends and runs the analysis, explains the result, and writes the methods paragraph and R script." }
+        ] },
         { "label": "Pairwise comparisons (one treatment vs control across studies)", "next": "pairwise-outcome" },
         { "label": "Network of ≥3 treatments (mixed direct + indirect)",            "next": "network-outcome" },
         { "label": "Diagnostic test accuracy (sensitivity / specificity per study)", "recommend": [
@@ -18,6 +21,12 @@
         { "label": "Single-arm proportions / rates (no comparator)", "recommend": [
             { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
             { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
+        ] },
+        { "label": "Rare events with zero cells, no continuity correction (exact method)", "recommend": [
+            { "app": "exact-rare-events", "why": "Exact Fisher-based confidence distributions per study combined into a common odds ratio, as R gmeta exact1; zero-event studies need no correction." }
+        ] },
+        { "label": "Prediction interval for the effect in a new study", "recommend": [
+            { "app": "prediction-interval-ma", "why": "Higgins-Thompson-Spiegelhalter, Partlett-Riley and parametric bootstrap prediction intervals side by side, as R pimeta; also profile-likelihood confidence intervals." }
         ] },
         { "label": "Prediction model validated in several studies (c-statistic, O:E)", "recommend": [
             { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }

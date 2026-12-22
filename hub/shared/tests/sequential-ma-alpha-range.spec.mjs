@@ -7,7 +7,9 @@ test('an α outside (0, 1) is refused; a valid α gives the same table as before
   await page.goto('/sequential-ma/index.html');
   await expect(page.locator('#looks tbody tr')).toHaveCount(4);
   const valid = await page.locator('#looks tbody').innerText();
-  expect(valid).toContain('±4.383');                      // O'Brien-Fleming first look at α = 0.05: unchanged
+  // O'Brien-Fleming first look at α = 0.05. #889 sets t = cumulative N / RIS, so the default example's first look
+  // is at t = 0.186 and the boundary is ±4.545 (it was ±4.383 when t was N / last N). Checked by #889's R oracle.
+  expect(valid).toContain('±4.545');
   for (const bad of ['', '-5', '0', '1', '1e9']) {
     await page.locator('#f-alpha').fill(bad);
     await page.locator('#btn-run').click();

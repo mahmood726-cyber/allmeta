@@ -154,6 +154,7 @@
     <p class="note" id="est-note">The same studies refitted with other estimators of the between-study covariance: maximum likelihood (ML), the method of moments (multivariate DerSimonian-Laird, as mvmeta <code>method="mm"</code>) and variance components (mvmeta <code>method="vc"</code>, with its residual adjustment). The REML row is the page's fit above (unchanged). Negative eigenvalues of a moment or VC estimate are set to sqrt(machine epsilon), as mvmeta does. BLUPs are the shrunken study-specific true effects with normal prediction intervals; deviations are BLUP minus the pooled mean. Residuals are from the REML fit.</p>
     <div class="modes"><label for="est-level">Confidence / prediction level (%)</label><input type="number" id="est-level" value="95" min="1" max="99.9" step="any" aria-describedby="est-note"></div>
     <p id="est-status" class="note" role="status" aria-live="polite"></p>
+    <p id="est-floor-note" class="note" role="note" hidden></p>
     <h3>Between-study covariance by estimator</h3>
     <table><caption class="note">&tau;&sup2; per outcome, between-study covariance and correlation</caption><thead><tr><th scope="col">Estimator</th><th scope="col">&tau;&sup2; outcome 1</th><th scope="col">&tau;&sup2; outcome 2</th><th scope="col">Covariance</th><th scope="col">Correlation</th><th scope="col">Note</th></tr></thead><tbody id="est-g-body"></tbody></table>
     <h3>Pooled means by estimator</h3>
@@ -164,6 +165,35 @@
     <h3>Residuals (REML fit)</h3>
     <table><caption class="note">Raw residual y &minus; &mu;, Pearson residual (divided by the marginal SD), standardized residual (divided by the SD of the residual) per outcome, and the per-study statistic X&sup2; = e&prime;Var(e)&minus;&sup1;e (2 df)</caption><thead><tr><th scope="col">Study</th><th scope="col">Outcome 1 raw</th><th scope="col">Outcome 1 Pearson</th><th scope="col">Outcome 1 standardized</th><th scope="col">Outcome 2 raw</th><th scope="col">Outcome 2 Pearson</th><th scope="col">Outcome 2 standardized</th><th scope="col">X&sup2;</th></tr></thead><tbody id="est-res-body"></tbody></table>
     <div class="toolbar"><button type="button" id="est-dl-r">Download R script (this panel)</button><button type="button" id="est-dl-json">Download these results (JSON)</button></div>
+  </section>
+  <section id="alm-mr" class="panel" aria-labelledby="mr-title">
+    <h2 id="mr-title">Multivariate meta-regression (study-level moderators)</h2>
+    <p class="note" id="mr-note">Both outcomes regressed jointly on study-level moderators, with an unstructured between-study covariance of the residual effects: <code>mvmeta(cbind(y1, y2) ~ x1 + x2, S, method = "reml")</code> (also ML and fixed effects). Uses the studies above (same rows, outcomes and within-study covariances); moderators are matched to them by study label. Residual Q is evaluated at the fixed-effect fit with the same moderators, as mvmeta's <code>qtest</code>; Wald tests and <span class="mr-lv">95</span>% intervals are normal (z). The panel does not change any other result on the page.</p>
+    <label class="note" for="mr-data">Moderators: one row per study, <code>label, value[, value ...]</code>; an optional first row <code>label, name[, name ...]</code> names them; # starts a comment</label>
+    <textarea id="mr-data" spellcheck="false" aria-describedby="mr-note"># label, publication year
+label, pubyear
+Trial 1, 1983
+Trial 2, 1982
+Trial 3, 1979
+Trial 4, 1987
+Trial 5, 1988</textarea>
+    <div class="modes">
+      <label for="mr-method">Estimator</label><select id="mr-method"><option value="REML" selected>REML</option><option value="ML">ML</option><option value="FIXED">Fixed effects</option></select>
+      <label for="mr-level">Confidence level (%)</label><input type="number" id="mr-level" value="95" min="1" max="99.9" step="any" aria-describedby="mr-note">
+      <button type="button" id="mr-run" class="primary">Fit meta-regression</button>
+    </div>
+    <div class="toolbar" role="group" aria-label="Meta-regression examples"><button type="button" id="mr-ex-berkey">Example: Berkey 1998 on publication year</button><button type="button" id="mr-ex-hyp">Example: hypertension on isolated systolic hypertension</button></div>
+    <p id="mr-status" class="note" role="status" aria-live="polite"></p>
+    <p id="mr-warn" class="note" role="status" aria-live="polite"></p>
+    <h3>Coefficients</h3>
+    <table><caption class="note">Estimate, SE, Wald z, p and <span class="mr-lv">95</span>% confidence interval per outcome and term</caption><thead><tr><th scope="col">Outcome: term</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">z</th><th scope="col">p</th><th scope="col"><span class="mr-lv">95</span>% CI</th></tr></thead><tbody id="mr-coef-body"></tbody></table>
+    <h3>Residual between-study covariance</h3>
+    <table><caption class="note">Between-study variance (SD) per outcome, correlation and covariance after the moderators</caption><thead><tr><th scope="col">Estimator</th><th scope="col">Outcome 1 &tau;&sup2; (SD)</th><th scope="col">Outcome 2 &tau;&sup2; (SD)</th><th scope="col">Correlation</th><th scope="col">Covariance</th></tr></thead><tbody id="mr-psi-body"></tbody></table>
+    <h3>Tests</h3>
+    <table><caption class="note">Residual heterogeneity (chi-square) and Wald tests of the moderators</caption><thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead><tbody id="mr-tests-body"></tbody></table>
+    <h3>Fit statistics</h3>
+    <table><caption class="note">logLik, AIC and BIC on mvmeta's scale (BIC uses log(n &minus; p) for REML); the second column is the REML logLik on mixmeta/metafor's scale (+ &frac12; log|&Sigma;X&prime;X|)</caption><thead><tr><th scope="col">logLik (mvmeta)</th><th scope="col">logLik (mixmeta / metafor)</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">Parameters</th></tr></thead><tbody id="mr-fit-body"></tbody></table>
+    <div class="toolbar"><button type="button" id="mr-dl-r">Download R script (mvmeta)</button></div>
   </section>
 </main>
 <footer>
@@ -237,7 +267,14 @@
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
       _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
-      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); };
+      // Each panel updates on its own: a failure in one (Codex #810: inference threw) left the next panel's previous
+      // results on show.
+      var done = function (res) {
+        [function () { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); },
+         function () { if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); },
+         function () { if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); }]
+          .forEach(function (u) { try { u(); } catch (e) { if (window.console) console.error(e); } });
+      };
       if (parsed.invalid) { head.textContent = "Refused: " + parsed.invalid; done({ status: "refused", reason: parsed.invalid, k: parsed.rows.length }); return; }
       if (parsed.rows.length < 2 || !window.AlmMultivariate) { head.textContent = "Enter ≥ 2 studies."; done({ status: "refused", reason: "At least two complete studies are required.", k: parsed.rows.length }); return; }
       var res = window.AlmMvPlus ? window.AlmMvPlus.compute(parsed) : null, f;
@@ -256,13 +293,18 @@
       diagnosticNote.hidden = diagnosticNote.textContent === "";
       head.innerHTML = "k = " + f.k + " studies · 2 outcomes · unstructured between-study covariance (REML) · logLik = " + fmt(f.logLik, 3);
       function card(k, v) { return "<div class='stat'><span class='k'>" + esc(k) + "</span><span class='v'>" + v + "</span></div>"; }
+      // Significant digits when fixed decimals would show (nearly) nothing, e.g. data on a 1e-3 scale (plus.js locs).
+      var locs = window.AlmMvPlus ? window.AlmMvPlus.fmt.locs : function (xs, d) { return xs.map(function (x) { return fmt(x, d); }); };
+      var ciText = function (j) { var v = locs([f.mu[j], f.mu[j] - Z * f.muSE[j], f.mu[j] + Z * f.muSE[j]], 3); return v[0] + " [" + v[1] + ", " + v[2] + "]"; };
       stats.innerHTML =
-        card(o1 + " pooled", fmt(f.mu[0]) + " [" + fmt(f.mu[0] - Z * f.muSE[0]) + ", " + fmt(f.mu[0] + Z * f.muSE[0]) + "]") +
-        card(o2 + " pooled", fmt(f.mu[1]) + " [" + fmt(f.mu[1] - Z * f.muSE[1]) + ", " + fmt(f.mu[1] + Z * f.muSE[1]) + "]") +
-        card("Between-study SD " + o1, fmt(Math.sqrt(f.G[0][0]), 4)) +
-        card("Between-study SD " + o2, fmt(Math.sqrt(f.G[1][1]), 4)) +
+        card(o1 + " pooled", ciText(0)) +
+        card(o2 + " pooled", ciText(1)) +
+        card("Between-study SD " + o1, locs([Math.sqrt(f.G[0][0])], 4)[0]) +
+        card("Between-study SD " + o2, locs([Math.sqrt(f.G[1][1])], 4)[0]) +
         card("Between-study ρ", fmt(f.rho, 3));
-      el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2);
+      // A plot failure must not abort the run: the report and exports below still describe THIS fit.
+      try { el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2); }
+      catch (plotError) { el("plot-host").innerHTML = ""; el("plot-host").textContent = "The joint plot could not be drawn: " + plotError.message; }
       var tests = res ? res.tests : [null, null];
       _last = { _schema: "multivariate-ma-results-v2", k: f.k, mu: f.mu, muSE: f.muSE, G: f.G, rho: f.rho, logLik: f.logLik,
         muVcov: f.muVcov, z: tests.map(function (t) { return t ? t.z : null; }), p: tests.map(function (t) { return t ? t.p : null; }),
@@ -273,7 +315,9 @@
     function ticks(lo, hi, n) {
       var span = hi - lo, raw = span / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }) || 10 * mag;
       var out = [], v = Math.ceil(lo / st) * st; for (; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
-      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); return out.map(function (x) { return { v: x, label: x.toFixed(d + (st / mag === 2.5 ? 1 : 0)) }; });
+      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)) + (st / mag === 2.5 ? 1 : 0);
+      // Beyond 20 decimals (and toFixed's 100-digit limit) label in exponent notation.
+      return out.map(function (x) { return { v: x, label: d > 20 ? (x === 0 ? "0" : x.toExponential(2)) : x.toFixed(d) }; });
     }
     function plot(rows, f, o1, o2) {
       var W = 560, H = 380, L = 64, R = 20, T = 40, B = 50, pw = W - L - R, ph = H - T - B;
@@ -340,6 +384,8 @@
 <script src="plus-ui.js"></script>
 <script src="inference-ui.js"></script>
 <script src="estimators-ui.js"></script>
+<script src="metareg.js"></script>
+<script src="metareg-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
