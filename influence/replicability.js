@@ -23,8 +23,8 @@
  *     exactly 0, or NaN); the untruncated test replaces every p below 1e-40 by 1e-39. The page works with logarithms.
  *   - Common-effect model: metarep refits the meta-analysis for every subset (slow beyond about 15 studies); the page
  *     enumerates up to 3 million subsets directly and refuses beyond that instead of running for hours.
- *   rValueR() reproduces what metarep prints (ranks with ties, plain products, the 1e-39 floor), so the page can say
- *   exactly when and by how much R differs.
+ *   rValueR() emulates metarep's statistic (ranks with ties, plain products, the 1e-39 floor). It does not run R or
+ *   check REML refit convergence; metarep can fail without returning this statistic.
  *
  * Pure numerics are exported for Node (module.exports) and the browser (window.AlmReplicability); the DOM panel mounts
  * only in a browser page that has #repl-panel.
@@ -114,7 +114,7 @@
     const sel = u === 1 ? lp : lp.slice(u - 1), logR = logCombine(sel.map((v) => v.logp), t);
     return { r: Math.exp(logR), logR, used: sel.map((v) => v.i).sort((a, b) => a - b), u, side, t, belowThreshold: below };
   }
-  /* What metarep::metarep prints for the same claim: plain p-values and products, rank() with average ties, the 1e-39 floor. */
+  /* Emulated metarep statistic, without its REML refits: plain p-values/products, average ties, the 1e-39 floor. */
   function rValueR(rows, u, side, t) {
     check(rows); t = t === undefined ? 0.05 : t; checkOpts(rows.length, u, t);
     const s = sideIndex(side), n = rows.length, p = rows.map((r) => pnormBoth(r.te / r.se)[s]);
@@ -177,21 +177,22 @@
         if (open && v.r <= alphaSide) um = u; else open = false;
       }
       if (stopped) notes.push('Direction "' + side + '": ' + stopped + ' The table and the bound stop before that u.');
-      curve[side] = arr; umax[side] = { u: um, r: um > 0 ? arr[um - 1].r : arr[0].r, used: um > 0 ? arr[um - 1].used : arr[0].used, complete: !stopped || !open };
+      curve[side] = arr; umax[side] = { u: um, r: um > 0 ? arr[um - 1].r : arr[0].r, logR: um > 0 ? arr[um - 1].logR : arr[0].logR, used: um > 0 ? arr[um - 1].used : arr[0].used, complete: !stopped || !open };
     }
     let r, side, used;
     let logR;
     if (two) { side = claim.less.logR < claim.greater.logR ? 'less' : 'greater'; r = Math.min(1, 2 * claim[side].r); logR = Math.min(0, Math.LN2 + claim[side].logR); used = claim[side].used; }
     else { side = o.alternative; r = claim[side].r; logR = claim[side].logR; used = claim[side].used; }
-    // what R would print for the same claim, when it differs
+    // Emulated statistic only: R execution and its subset refits are not performed here.
     let rR = null;
     if (!o.common) {
+      notes.push('The metarep comparison is a JavaScript emulation of its statistic. R was not run; REML refit convergence is not checked. metarep may fail without returning an r-value.');
       const q = {}; for (const s2 of sides) q[s2] = rValueR(rows, o.u, s2, o.t);
       rR = two ? Math.min(1, 2 * Math.min(q.less, q.greater)) : q[o.alternative];
       const stops = sides.some((s2) => rStops(rows, o.u, s2, o.t));
       if (stops) { rR = null; notes.push('metarep stops with the error "No studies to combine in meta-analysis" for this claim: identical z-values leave no study with a rank of ' + o.u + ' or more, so it prints no r-value. The value shown here follows the definition.'); }
       const differs = rR !== null && !(rR === r || Math.abs(rR - r) <= 1e-9 * Math.max(r, 1e-300));
-      if (differs) notes.push('For these data metarep prints an r-value of ' + (rR !== rR ? 'NaN' : fmtP(rR)) + ' for this claim. ' + (hasTies(rows) ? 'Some studies have identical z-values, and metarep then combines a different number of p-values than the n − u + 1 the definition asks for.' : 'Some p-values are so small that their product underflows (or is replaced by 1e-39) in R.') + ' The value shown here follows the definition.');
+      if (differs) notes.push('For these data the emulated metarep statistic is ' + (rR !== rR ? 'NaN' : fmtP(rR)) + ' for this claim. ' + (hasTies(rows) ? 'Some studies have identical z-values, and metarep then combines a different number of p-values than the n − u + 1 the definition asks for.' : 'Some p-values are so small that their product underflows (or is replaced by 1e-39) in R.') + ' The value shown here follows the definition.');
     }
     if (!o.common && o.t < 1) { const few = sides.filter((s2) => claim[s2].reason); if (few.length === sides.length) notes.push('Fewer than ' + o.u + ' studies have a one-sided p-value at or below t = ' + o.t + ' in ' + (two ? 'either direction' : 'this direction') + ', so the r-value is 1 by the rule of the truncated test.'); }
     return { n, options: o, alphaPerSide: alphaSide, r, logR, side, used, claim, curve, umax, rR, notes,
@@ -211,16 +212,17 @@
     o = Object.assign({ u: 2, t: 0.05, alternative: 'two-sided', confidence: 0.95, common: false }, o || {});
     return ['library(meta); library(metarep)', 'TE <- c(' + rows.map((r) => r17(r.te)).join(', ') + ')', 'seTE <- c(' + rows.map((r) => r17(r.se)).join(', ') + ')',
       'm <- metagen(TE, seTE)', 'res <- metarep(m, u = ' + o.u + (o.common ? ', common.effect = TRUE' : ', t = ' + o.t) + ", alternative = '" + o.alternative + "', report.u.max = TRUE, confidence = " + o.confidence + ')',
-      'res$r.value; res$u_L; res$u_R; res$worst.case.studies', '# metarep 1.2.1 prints another r-value, or stops, when two studies have identical z-values or a one-sided p-value is below 1e-40;', '# it labels the truncated test "Pearson" and the untruncated one "Truncated-Pearson"; with common.effect = TRUE the bound is always stored in u_R'].join('\n');
+      'res$r.value; res$u_L; res$u_R; res$worst.case.studies', '# metarep 1.2.1 prints another r-value, or stops, when two studies have identical z-values or a one-sided p-value is below 1e-40;', '# REML refits can also fail without returning an r-value; the JavaScript emulation does not check their convergence.', '# it labels the truncated test "Pearson" and the untruncated one "Truncated-Pearson"; with common.effect = TRUE the bound is always stored in u_R'].join('\n');
   }
   function csv(res, rows) {
-    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"', L = ['row,direction,u,r_value,studies_combined'];
-    L.push(['claim', res.side, res.options.u, res.r, q(res.used.map((i) => rows[i].label || 'Study ' + (i + 1)).join('; '))].join(','));
-    for (const side of Object.keys(res.umax)) L.push(['lower_bound_' + (side === 'less' ? 'decreased' : 'increased'), side, res.umax[side].u, res.umax[side].r, ''].join(','));
-    for (const side of Object.keys(res.curve)) res.curve[side].forEach((v) => L.push(['curve', side, v.u, v.r, q(v.used.map((i) => rows[i].label || 'Study ' + (i + 1)).join('; '))].join(',')));
-    L.push(['method', q(res.method), '', '', ''].join(',')); L.push(['confidence', res.options.confidence, '', '', ''].join(',')); L.push(['alternative', res.options.alternative, '', '', ''].join(','));
-    if (res.rR !== null) L.push(['r_value_printed_by_metarep', res.side, res.options.u, res.rR !== res.rR ? 'NaN' : res.rR, ''].join(','));
-    res.notes.forEach((nt) => L.push(['note', q(nt), '', '', ''].join(',')));
+    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"', L = ['row,direction,u,r_value,studies_combined,log_r_value'];
+    const probability = (v) => v.r === 0 ? fmtP(v.r, v.logR) : v.r;
+    L.push(['claim', res.side, res.options.u, probability(res), q(res.used.map((i) => rows[i].label || 'Study ' + (i + 1)).join('; ')), res.logR].join(','));
+    for (const side of Object.keys(res.umax)) { const v = res.umax[side]; L.push(['lower_bound_' + (side === 'less' ? 'decreased' : 'increased'), side, v.u, probability(v), '', v.logR].join(',')); }
+    for (const side of Object.keys(res.curve)) res.curve[side].forEach((v) => L.push(['curve', side, v.u, probability(v), q(v.used.map((i) => rows[i].label || 'Study ' + (i + 1)).join('; ')), v.logR].join(',')));
+    L.push(['method', q(res.method), '', '', '', ''].join(',')); L.push(['confidence', res.options.confidence, '', '', '', ''].join(',')); L.push(['alternative', res.options.alternative, '', '', '', ''].join(','));
+    if (res.rR !== null) L.push(['emulated_metarep_r_value', res.side, res.options.u, res.rR !== res.rR ? 'NaN' : res.rR, '', ''].join(','));
+    res.notes.forEach((nt) => L.push(['note', q(nt), '', '', '', ''].join(',')));
     return L.join('\n') + '\n';
   }
   const api = { rValue, rValueR, rStops, rValueCommon, analyse, rCode, csv, MAX_SUBSETS, _logCombine: logCombine, _pnormBoth: pnormBoth, _logPnormBoth: logPnormBoth, _logGammaUpperInt: logGammaUpperInt, _nSubsets: nSubsets, _fmtP: fmtP };
@@ -268,7 +270,7 @@
       const name = (i) => rows[i].label || 'Study ' + (i + 1), n = res.n, pct = Math.round(o.confidence * 100);
       const head = mk('p', { id: 'repl-result' });
       head.setAttribute('data-r', String(res.r)); head.setAttribute('data-side', res.side);
-      head.textContent = 'r-value for "at least ' + o.u + ' of ' + n + ' studies with ' + (o.alternative === 'two-sided' ? 'an effect in the same direction' : o.alternative === 'less' ? 'a decreased effect' : 'an increased effect') + '": ' + fmtP(res.r) +
+      head.textContent = 'r-value for "at least ' + o.u + ' of ' + n + ' studies with ' + (o.alternative === 'two-sided' ? 'an effect in the same direction' : o.alternative === 'less' ? 'a decreased effect' : 'an increased effect') + '": ' + fmtP(res.r, res.logR) +
         (o.alternative === 'two-sided' ? ' (stronger signal: ' + (res.side === 'less' ? 'decreased' : 'increased') + ')' : '') + '. Method: ' + res.method + '. Studies combined (the least favourable ' + res.used.length + '): ' + res.used.map(name).join(', ') + '.';
       const bounds = mk('p', { id: 'repl-bounds' });
       const bt = []; for (const side of Object.keys(res.umax)) { bounds.setAttribute('data-u-' + side, String(res.umax[side].u)); bt.push('at least ' + res.umax[side].u + ' of ' + n + ' studies with ' + (side === 'less' ? 'a decreased' : 'an increased') + ' effect'); }

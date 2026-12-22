@@ -9,8 +9,10 @@ estimate over all subsets of n − u + 1 studies. The panel also gives, with the
 number of studies with a decreased and with an increased effect, and the r-value for every u. It uses the studies of the
 input box, changes nothing in the main table, and offers the R call and a CSV.
 
-Code: `influence/replicability.js` (`AlmReplicability`). Everything is computed in logarithms, with R's `pnorm` algorithm
-and an asymptotic series beyond |z| = 37.
+Code: `influence/replicability.js` (`AlmReplicability`). The definition-based r-values are computed in logarithms, with R's
+`pnorm` algorithm and an asymptotic series beyond |z| = 37. The headline and CSV retain scientific notation for values
+below the floating-point range. The CSV also preserves full-precision natural logarithms in `log_r_value` for the claim,
+curve and lower-bound rows; representable probabilities retain their existing precision.
 
 ## Check against R
 
@@ -27,11 +29,15 @@ same quantities from the definitions in base R, in logarithms; `replicability-re
 | r-value, common effect (sets of up to 8 studies) | 225 | identical to metarep and to all subsets written out |
 | lower bounds, common effect | 45 | page = definition; R's number is right but see point 5 |
 
-A step-by-step port of metarep's own rules (`rValueR`) reproduces every value R prints (7.6e-14), so each difference is
-attributed, not guessed.
+A JavaScript emulation of metarep's statistic (`rValueR`) matches the saved outputs for all 1,269 completed reference
+calls (maximum relative error 7.6e-14). It does not run R or check REML refit convergence, so it cannot establish whether
+metarep returns a value for new input. The panel and CSV disclose this limitation; the comparison row is named
+`emulated_metarep_r_value`, not `r_value_printed_by_metarep`.
 
 Tests: `hub/shared/tests/unit/b1-influence-replicability-r.test.mjs` (17) and
-`hub/shared/tests/influence-replicability.spec.mjs` (5).
+`hub/shared/tests/influence-replicability.spec.mjs` (5). Regression tests in
+`influence/tests/replicability-output.test.mjs` cover the rendered headline, downloaded CSV, logarithms for claims,
+curves and bounds, and the emulation disclosure for the saved `sim9` REML failure.
 
 ## Where the page differs from R, and why
 
@@ -45,7 +51,8 @@ Tests: `hub/shared/tests/unit/b1-influence-replicability-r.test.mjs` (17) and
    this error (30 calls, 12 bound calls). The r-value exists and the page gives it.
 3. **Refit of the worst-case subset.** metarep refits the meta-analysis on the chosen studies only to report it; when
    that REML fit fails ("Fisher scoring algorithm did not converge", 6 calls and 12 bound calls on one simulated set) no
-   r-value is returned, although the r-value does not depend on the fit.
+   r-value is returned, although the r-value does not depend on the fit. The browser's emulated statistic remains
+   available with a warning that R was not run and REML convergence is not checked.
 4. **Very small p-values.** With t = 1 metarep replaces p-values below 1e-40 by 1e-39; with four studies at z = 19 to 22 and one at z = 1
    it prints 5.3e-112 for u = 2 where the value is 4.7e-260 (8 calls). Beyond z = 38.5 the p-values are 0 in R, which
    also makes them tied (point 1): with z = 40, 41, 39.5 and 1.5, R prints 0.067 for u = 3 where the value is below
@@ -77,3 +84,4 @@ The forest-plot annotation of metarep; replicability for two trials (`twotrials`
     METAREP_SRC=/path/to/metarep/R ALMREP_PART=1 Rscript influence/validate/replicability-reference.R > part1.txt   # parts 1 to 3
     node influence/validate/replicability-reference-build.mjs part1.txt part2.txt part3.txt
     node --test hub/shared/tests/unit/b1-influence-replicability-r.test.mjs
+    node --test influence/tests/replicability-output.test.mjs
