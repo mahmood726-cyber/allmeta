@@ -689,9 +689,12 @@
       return true;
     } catch (e) { return false; }
   }
-  if (typeof window !== "undefined" && window.document) {
+  // Guarded: page-test harnesses run the page scripts in a bare vm (no setTimeout, stubbed document).
+  if (typeof window !== "undefined" && window.document && window.location && typeof setTimeout === "function") {
     var kick = function () { setTimeout(function () { autoLoadFromBus(window); }, 0); };
-    if (window.document.readyState === "loading") window.document.addEventListener("DOMContentLoaded", kick); else kick();
+    try {
+      if (window.document.readyState === "loading") window.document.addEventListener("DOMContentLoaded", kick); else kick();
+    } catch (e) { /* stubbed document: nothing to auto-load */ }
   }
 
   var api = {
