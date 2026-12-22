@@ -145,6 +145,11 @@ const printedFormats = [
   ['character matrix', strings => `     [,1]\n[1,] ${strings}\n`, 'print(matrix("se=999"))'],
   ['row-named character matrix', strings => `      value\ncheck ${strings}\n`,
     'print(matrix("se=999", dimnames=list("check", "value")))'],
+  // Matrix row names can begin with console prompt characters; these are still results.
+  ['prompt-like > matrix row', strings => `          value\n>65 years ${strings}\n`,
+    'print(matrix("se=999", dimnames=list(">65 years", "value")))'],
+  ['prompt-like + matrix row', strings => `            value\n+ treatment ${strings}\n`,
+    'print(matrix("se=999", dimnames=list("+ treatment", "value")))'],
 ];
 for (const [name, format, command] of printedFormats) {
   for (const position of ['before', 'after']) {
