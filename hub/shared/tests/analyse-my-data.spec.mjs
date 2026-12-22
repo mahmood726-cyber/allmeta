@@ -88,3 +88,25 @@ test('an extra check from the shared checker names the right pasted row (arms sw
   await expect(page.locator('#out')).toContainText('Row 7');
   expect(errors).toEqual([]);
 });
+
+test('multiverse panel: BCG is analysed many ways, same direction everywhere, with a spec curve and a not-independent warning', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  const panel = page.locator('#out .panel', { hasText: 'How much do the analysis choices matter?' });
+  await expect(panel).toContainText('analysed 182 ways');
+  await expect(panel).toContainText('100% of the analyses point the same way');
+  await expect(panel).toContainText('not independent');
+  await expect(panel.locator('svg[role="img"]')).toBeVisible();
+  expect(await panel.locator('svg line').count()).toBe(183); // 182 analyses + the no-effect line
+  expect(await panel.locator('svg circle').count()).toBe(182);
+  await expect(panel.locator('tbody tr')).toHaveCount(9);
+  expect(errors).toEqual([]);
+});
+
+test('multiverse panel is not shown for fewer than 3 usable studies', async ({ page }) => {
+  await open(page);
+  await page.locator('#data').fill('study,yi,sei\nA,-0.4,0.2\nB,-0.2,0.15');
+  await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('Pooled');
+  await expect(page.locator('#out')).not.toContainText('How much do the analysis choices matter?');
+});
