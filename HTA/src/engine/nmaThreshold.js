@@ -210,14 +210,22 @@
       });
       return { t: t, lo: lo, hi: hi };
     });
+    // Independently solved boundaries can differ by a few rounding bits.
+    // Compare finite shifts at their own scale, preserving infinities and the
+    // strict/inclusive sides of eligibility without stepping past a boundary.
+    function compareBoundary(a, b) {
+      if (a === b || (isFinite(a) && isFinite(b) &&
+          Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)))) return 0;
+      return a < b ? -1 : 1;
+    }
     var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
     ranges.forEach(function (r) {
-      if (r.lo > r.hi) return;
+      if (compareBoundary(r.lo, r.hi) > 0) return;
       if (kstar.indexOf(r.t) >= 0) {
         out.lo = Math.max(out.lo, r.lo); out.hi = Math.min(out.hi, r.hi);
       } else {
         // A treatment eligible only at one point does not join beyond it.
-        if (r.lo === r.hi) return;
+        if (compareBoundary(r.lo, r.hi) === 0) return;
         if (r.hi <= 0) out.lo = Math.max(out.lo, r.hi);
         if (r.lo >= 0) out.hi = Math.min(out.hi, r.lo);
       }
@@ -228,7 +236,8 @@
       out[side] = shift === 0 ? 0 : shift;
       // One-sided membership at the boundary gives the full next recommendation.
       out[side + "NewKstar"] = ranges.filter(function (r) {
-        return side === "lo" ? r.lo < shift && shift <= r.hi : r.lo <= shift && shift < r.hi;
+        var lower = compareBoundary(r.lo, shift), upper = compareBoundary(shift, r.hi);
+        return side === "lo" ? lower < 0 && upper <= 0 : lower <= 0 && upper < 0;
       }).map(function (r) { return codes[r.t - 1]; });
     });
     return out;

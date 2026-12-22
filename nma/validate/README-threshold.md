@@ -113,6 +113,14 @@ These boundary repairs are checked with analytic inputs and the checked-in refer
 claim of fresh nmathresh validation. The generated R code is labelled as a package comparison, with the
 MCID decision limitation stated explicitly; it is not a reproduction of the page's corrected thresholds.
 
+## PR description correction
+
+Fitted network effects and standard errors are checked against saved netmeta output.
+Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
+Generated R reproduces fitted effects, but does not reproduce the corrected MCID decision thresholds;
+repaired rank boundaries can also differ. No fresh nmathresh execution is claimed for these repairs.
+The Senn2013 / DeFronzo1995 comparison above documents both the threshold and replacement-set discrepancy.
+
 ## Not covered
 
 - `recon_vcov()` (rebuilding a likelihood covariance from a Bayesian posterior, needs non-negative least squares) and the
