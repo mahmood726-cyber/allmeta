@@ -116,8 +116,12 @@ Positive distances alone do not establish identifiability. Spatial REML fits wit
 and only one distinct positive distance (relative tolerance 1e-12) are also refused, including
 two locations with repeated rows or equidistant locations. REML then identifies only
 `tau2 * (1 - f(d / rho))`; the variance and range remain confounded, so the mean's standard
-error, interval and p-value cannot be reported uniquely. This is a structural guard, not a
-general guarantee of identifiability for every spatial design.
+error, interval and p-value cannot be reported uniquely. Single-study `SPLIN` REML fits with
+positive tau2 are also refused when the fitted range reaches or exceeds the largest within-study
+distance, even with several distinct distances: only `tau2/rho` is identified there. These guards
+do not guarantee identifiability for every spatial design.
+Engine distance matrices must be symmetric within 1e-10 times the larger of each pair of
+transposed distances, without an absolute tolerance floor for small distance units.
 Spatial R exports use safe internal coordinate names and an explicit mapping to original
 headers, including R keywords and names of `data.frame()` arguments.
 The panel rejects repeated resolved coordinate columns (including case aliases) before fitting,

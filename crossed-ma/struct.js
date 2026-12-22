@@ -173,6 +173,7 @@
     var q25 = pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))];
     var scaleR = lowPos[Math.floor(lowPos.length / 2)];
     return { struct: struct, m: m, q: 2, nt: 1, nr: 1, G: G, dG: dG, lo: [0, 1e-9 * scaleR], hi: [Infinity, Infinity], kind: ["tau2", "range"], pairIndex: [], spatial: true, D: Dm, q25: q25, rangeScale: scaleR,
+      maxDistance: lowPos[lowPos.length - 1],
       onePositiveDistance: lowPos[lowPos.length - 1] - lowPos[0] <= 1e-12 * scaleR,
       corr: function (th, a, b) { return a === b ? 1 : spatialF(struct, Dm[a * m + b], th[1]); } };
   }
@@ -380,7 +381,7 @@
           if (!dm[a0] || dm[a0].length !== dl.length) fail("The distance matrix is not square.");
           for (b0 = 0; b0 < dl.length; b0++) { var dv = dm[a0][b0]; if (typeof dv !== "number" || !isFinite(dv) || dv < 0) fail("Distance matrix: entry (" + (a0 + 1) + ", " + (b0 + 1) + ") is not a number of at least 0."); if (a0 === b0 && dv > 1e-12) fail("Distance matrix: the distance of a location to itself must be 0 (entry (" + (a0 + 1) + ", " + (a0 + 1) + ") is " + dv + ")."); }
         }
-        for (a0 = 0; a0 < dl.length; a0++) for (b0 = 0; b0 < a0; b0++) if (Math.abs(dm[a0][b0] - dm[b0][a0]) > 1e-10 * Math.max(1, dm[a0][b0])) fail("The distance matrix is not symmetric (" + dl[a0] + " and " + dl[b0] + ").");
+        for (a0 = 0; a0 < dl.length; a0++) for (b0 = 0; b0 < a0; b0++) if (Math.abs(dm[a0][b0] - dm[b0][a0]) > 1e-10 * Math.max(dm[a0][b0], dm[b0][a0])) fail("The distance matrix is not symmetric (" + dl[a0] + " and " + dl[b0] + ").");
         levels.forEach(function (l) { if (!(l in dpos)) fail('Distance matrix: the location "' + l + '" of the data is not in the matrix (labels: ' + dl.slice(0, 8).join(", ") + (dl.length > 8 ? ", …" : "") + ")."); });
         for (a0 = 0; a0 < m; a0++) for (b0 = 0; b0 < m; b0++) Dsp[a0 * m + b0] = dm[dpos[levels[a0]]][dpos[levels[b0]]];
       } else {
@@ -558,6 +559,11 @@
       fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
+    // With one study and rho >= max(d), SPLIN gives G = tau2*11' - (tau2/rho)*D.
+    // REML removes 11', so increasing tau2 and rho together preserves the likelihood
+    // while changing the mean's variance. This includes the largest-distance cutoff.
+    if (S.struct === "SPLIN" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 && th[1] >= S.maxDistance)
+      fail("The spatial variance and range are not identifiable under REML: one study's SPLIN range reaches or exceeds the largest within-study distance. Only tau2/rho is identified; the likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = n - p;
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
