@@ -90,7 +90,8 @@
     for (i = 0; i < n; i++) for (k = 0; k < o; k++) if (!finite(P[i][k])) refuse("Principal components need a value for every treatment and outcome.");
     var center = [], scale = [];
     for (k = 0; k < o; k++) { var s = 0; for (i = 0; i < n; i++) s += P[i][k]; var mu = s / n, ss = 0; for (i = 0; i < n; i++) ss += (P[i][k] - mu) * (P[i][k] - mu); center.push(mu); scale.push(Math.sqrt(ss / (n - 1))); }
-    for (k = 0; k < o; k++) if (!(scale[k] > 0)) refuse("Outcome " + (k + 1) + " has the same value for every treatment, so it cannot be scaled to unit variance (prcomp stops here as well).");
+    // Check the original values too: summing a constant decimal column can round its mean away from that value.
+    for (k = 0; k < o; k++) if (P.every(function (r) { return r[k] === P[0][k]; }) || !(scale[k] > 0)) refuse("Outcome " + (k + 1) + " has the same value for every treatment, so it cannot be scaled to unit variance (prcomp stops here as well).");
     var A = P.map(function (r) { return r.map(function (v, c) { return (v - center[c]) / scale[c]; }); }), V = zeros(o, o);
     for (k = 0; k < o; k++) V[k][k] = 1;
     for (var sweep = 0; sweep < 60; sweep++) {
@@ -140,7 +141,7 @@
     return L.join("\n");
   };
   // A cell that starts with = + - @ tab or CR can be run as a formula by a spreadsheet: prefix an apostrophe and quote it (plain numbers such as -1 are left alone).
-  function q(s) { s = String(s); var f = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s); if (f) s = "'" + s; return f || /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function q(s) { s = String(s); var f = /^[=+\-@\t\r]/.test(s) && !NUM.test(s); if (f) s = "'" + s; return f || /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function nameList(r, list) { return list.map(function (x) { return r.treatments[x]; }).join(", "); }
   api.summaryText = function (r) {
     return r.n + " treatments, " + r.o + " outcomes. " + r.comparable + " of " + r.pairs + " pairs of treatments can be ordered. Not beaten on every outcome by any other" + (r.missing.length ? " (treatments with a missing value are not compared)" : "") + ": " + nameList(r, r.top) + "." + (r.missing.length ? " Not comparable (missing value): " + nameList(r, r.missing) + "." : "");
@@ -160,11 +161,11 @@
   // ---- reading the data box ----
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   api.parse = function (text) {
-    var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; });
+    var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
     if (lines.length < 3) refuse("enter a heading line with the outcome names and at least two treatments, one per line.");
     var sep = lines[0].indexOf("\t") >= 0 ? "\t" : lines[0].indexOf(";") >= 0 ? ";" : lines[0].indexOf(",") >= 0 ? "," : null;
     var split = function (l) { return (sep ? l.split(sep) : l.split(/\s+/)).map(function (t) { return t.trim(); }); };
-    if (sep !== "," ) lines.forEach(function (l, i) { if (i > 0 && /\d,\d/.test(l)) refuse('line ' + (i + 1) + ' ("' + l + '") has a comma between digits. Write decimal points.'); });
+    if (sep !== "," ) lines.forEach(function (l, i) { if (i > 0 && split(l).slice(1).some(function (v) { return /\d,\d/.test(v); })) refuse('line ' + (i + 1) + ' ("' + l + '") has a comma between digits. Write decimal points.'); });
     var head = split(lines[0]);
     if (head.length < 3) refuse("the heading line must name the treatment column and at least two outcomes (for example: treatment OS PFS).");
     if (head.slice(1).every(function (t) { return NUM.test(t); })) refuse("the first line must name the outcomes; it holds numbers.");
@@ -230,11 +231,13 @@
       for (a = 0; a < m; a++) for (b = 0; b < m; b++) if (r.coverClass[a][b]) svg.append(sv("line", { x1: cx(a).toFixed(1), y1: (cy(a) + 11).toFixed(1), x2: cx(b).toFixed(1), y2: (cy(b) - 11).toFixed(1), stroke: "currentColor", "stroke-width": "1.2", "data-from": label[a], "data-to": label[b] }));
       for (a = 0; a < m; a++) {
         var w = Math.max(26, label[a].length * fs * 0.62 + 12), g = sv("g", { "data-node": label[a], "data-level": String(r.levelClass[a]) });
-        g.append(sv("rect", { x: (cx(a) - w / 2).toFixed(1), y: (cy(a) - 11).toFixed(1), width: w.toFixed(1), height: "22", rx: "7", fill: "var(--panel, #fff)", stroke: "currentColor", "stroke-width": r.levelClass[a] === 0 ? "2" : "1" }));
+        var missing = r.missing.indexOf(r.classes[a][0]) >= 0;
+        g.append(sv("rect", { x: (cx(a) - w / 2).toFixed(1), y: (cy(a) - 11).toFixed(1), width: w.toFixed(1), height: "22", rx: "7", fill: "var(--panel, #fff)", stroke: "currentColor", "stroke-width": r.top.indexOf(r.classes[a][0]) >= 0 ? "2" : "1", "stroke-dasharray": missing ? "4 3" : "none" }));
+        if (missing) g.append(sv("title", {}, "Missing value: not comparable with any other treatment"));
         g.append(sv("text", { x: cx(a).toFixed(1), y: (cy(a) + fs * 0.35).toFixed(1), "text-anchor": "middle", "font-size": String(fs), fill: "currentColor" }, label[a]));
         svg.append(g);
       }
-      $("np-hasse-cap").textContent = "Hasse diagram: a line joins a treatment to one directly below it, which it equals or beats on every outcome. Treatments in the top row (thick frame) are not beaten on every outcome by any other.";
+      $("np-hasse-cap").textContent = "Hasse diagram: a line joins a treatment to one directly below it, which it equals or beats on every outcome. Complete treatments in the top row have a thick frame and are not beaten on every outcome by any other. Treatments with a missing value have a thin dashed frame and are not comparable.";
     }
     function drawScatter(r) {
       var svg = $("np-scatter"), W = 520, H = 420, Mg = { l: 54, r: 16, t: 14, b: 46 }, pcs = selX.value === "pc", xs, ys, xl, yl, xlab, ylab, i, j;
