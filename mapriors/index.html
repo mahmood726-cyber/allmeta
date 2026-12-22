@@ -920,11 +920,14 @@ function parseCSVAndLoad(text, fileName) {
   // the letters sd/std but are not SDs. A standard error: a word se/sei/sem/stderr/stderror/semean/standarderror, or
   // std|standard followed by err|error. An SD (and not an SE): a word sd/std/stdev/stddev/standarddeviation, or
   // std|standard followed by dev|deviation. A file with both kinds: an exact SD name wins, then an exact SE name, then one word match (see the order below).
-  const hwords = c => c.trim().replace(/^'(.*)'$/, '$1').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const isSDword = x => /^(sd|std|stdev|stddev)s?\d*$/.test(x) || x === 'standarddeviation';   // sd, SDs, sd1 loaded on main
+  // Split acronym boundaries too (NAnalyzed, SDChange), keeping SD aliases such as SDs intact.
+  const hwords = c => c.trim().replace(/^'(.*)'$/, '$1').split(/[^a-zA-Z0-9]+/).filter(Boolean).flatMap(w =>
+    isSDword(w.toLowerCase()) ? [w.toLowerCase()] : w.replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(' '));
   const wordPair = (w, first, second) => w.some((x, i) => first.includes(x) && i + 1 < w.length && second.includes(w[i + 1]));
   const wordsOf = headerCells.map(hwords);
   const SEW = ['se', 'sei', 'sem', 'stderr', 'stderror', 'semean', 'standarderror'];
-  const isSDword = x => /^(sd|std|stdev|stddev)s?\d*$/.test(x) || x === 'standarddeviation';   // sd, SDs, sd1 loaded on main
   // An SE word must END the header (control_std_err, mean_stderr, se); "standard_error_flag" is not a standard error.
   const isSEw = w0 => { let w = w0.slice(); if (w.length > 1 && w[w.length - 1] === 'mean') w.pop(); if (w.length > 1 && w[w.length - 1] === 'of') w.pop();
     return w.length > 0 && (SEW.includes(w[w.length - 1]) || /^se\d+$/.test(w[w.length - 1])
