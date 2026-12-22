@@ -10,11 +10,11 @@ byte-for-byte; later commits on `f1000/p36-mapriors` are fixes found while valid
 CSV column precedence: exact `sd`, `std`, `stdev`, and `standard_deviation` names
 retain that priority regardless of column order, before normalized SD names are tried.
 The additional sample-size aliases `participants`, `subjects`, `randomised`, and
-`randomized` are fallbacks after existing exact and partial matches (including
-`n_analysed`, `NAnalyzed`, `n_total`, and numbered names such as `n1`); they do not bypass an
+`randomized` are fallbacks after exact sample-size aliases and recognized partial matches (including
+`ni`, `nobs`, `n_analysed`, `NAnalyzed`, `n_total`, and numbered names such as `n1`); they do not bypass an
 ambiguous sample-size refusal. With Continuous selected and mean and SD/SE columns
 present, `n_x` and `n_responders` remain sample-size candidates. Multiple matching
-`n` words or numbered `n` words require an explicit sample-size header such as `n`.
+sample-size words (`n`, `ni`, `nobs`, or numbered `n` words) require an explicit sample-size header such as `n`.
 An `sd` header alone does not guarantee an unchanged import: the mean and sample
 size must also be identified unambiguously.
 Header words split at camel-case and uppercase acronym boundaries (`NAnalyzed`,
