@@ -33,6 +33,16 @@ reference and pairwise crossings, rather than against the saved R output (see be
 thresholds are checked by an independent margin-event and rank sweep. MCID = 0 retains the R parity checks,
 subject to the rounding and tie exceptions below.
 
+| Current validation scope | Evidence and limitation |
+|---|---|
+| Fitted network effects and SEs | Compared with saved netmeta output for common and random effects at the supplied tau2. |
+| MCID = 0 thresholds | Saved nmathresh comparisons, subject to zero-influence and rank/tie exceptions below. |
+| Positive MCID decision thresholds | Independent complete-decision sweep; numerical parity with saved nmathresh output is not claimed. |
+| Positive change-margin thresholds | Independent margin-event and rank sweep; numerical parity with saved nmathresh output is not claimed. |
+| Generated R | Package comparison that reproduces fitted effects; it does not reproduce the page's corrected MCID decision thresholds, and repaired rank boundaries can differ. |
+
+Historical comparison (not a validation table for the repaired thresholds):
+
 | Part | Calls | Largest relative difference in the original comparison |
 |---|---|---|
 | The package's own example (thrombolytics, study level, 15 data points), 22 settings | 22 | 2e-14, same treatments named |
@@ -45,7 +55,8 @@ recommendation stands inside and changes to the named treatment beyond (over 100
 
 Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regressions:
 `hub/shared/tests/unit/nma-threshold-review-1144.test.mjs` and
-`hub/shared/tests/unit/nma-threshold-blockers-1144.test.mjs`; browser checks:
+`hub/shared/tests/unit/nma-threshold-blockers-1144.test.mjs`; documented review examples:
+`hub/shared/tests/unit/nma-threshold-claims-1144.test.mjs`; browser checks:
 `hub/shared/tests/nma-threshold.spec.mjs`.
 
 ## Where the page and R differ
@@ -57,8 +68,10 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
    with no new choice.
 2. **Two contrasts reaching their threshold at the same point.** `nma_thresh()` stops with
    `invalid subscript type 'list'` (6 of 22 settings on the constructed set "tied").
-   The page determines the requested rank just beyond each crossing and names that treatment.
+   The page determines the requested rank just beyond each crossing and names only that treatment, not all crossing treatments.
    A simultaneous crossing that leaves the requested rank unchanged is skipped. Persistent ties use treatment-code order.
+   For three separate constructed studies B-A=2, C-A=1, C-B=-1, each SE=1, largest effect,
+   rank 1 and MCID=0, the first study's lower shift is -3, naming A only.
 3. **Two treatments estimated exactly equal, and a result that cannot separate them.** R stops with
    `missing value where TRUE/FALSE needed` (0/0). The page reports no threshold for that result and says so.
 4. **An exact tie that a result can separate (MCID = 0).** The page reports a zero threshold on each side
@@ -86,9 +99,15 @@ Reference tests: `hub/shared/tests/unit/nma-threshold-r.test.mjs`; blocker regre
     the recommendation beyond that shift, so that point is not reported as a change threshold.
 
 For a concrete saved-R difference, Senn2013 with reference `acar`, largest effect, rank 1, tau2=0,
-MCID=0.5 and the decision rule gives a DeFronzo1995 lower shift of -2.387872689 on the page versus
--3.455296728 in `threshold-reference.json`. These values are a local recomputation and a saved package
-result, respectively; they do not establish numerical parity for MCID decisions.
+MCID=0.5 and the decision rule gives the following DeFronzo1995 result:
+
+| Source | Lower shift | Next recommendation |
+|---|---|---|
+| Page | -2.387872689 | plac, sulf |
+| Saved R fixture | -3.455296728 | metf, plac |
+
+The page values are recomputed locally; the package values come from `threshold-reference.json`.
+Both the threshold and the replacement set differ; this is not rounding error or numerical parity for MCID decisions.
 
 These boundary repairs are checked with analytic inputs and the checked-in reference data; they are not a
 claim of fresh nmathresh validation. The generated R code is labelled as a package comparison, with the
