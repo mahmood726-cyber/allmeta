@@ -95,3 +95,53 @@ test('both exact coverage values in the panel are labeled as continuous benchmar
     assert.match(row.children.map(n => n.textContent).join(' '), /continuous.*benchmark/i);
   }
 });
+
+for (const sep of [',', ';', '\t']) {
+  test(`hash-prefixed study labels survive parsing and pooling with separator ${JSON.stringify(sep)}`, () => {
+    const data = ['study,med', '#1,100', 'B,2', '# note', 'C,4'].join('\n').replaceAll(',', sep);
+    const { el, result } = panel(data);
+    assert.equal(result.k, 3);
+    assert.equal(result.est, 4);
+    assert.equal(result.labels[0], '#1');
+    assert.equal(el('pm-status').textContent, 'Calculated for 3 studies.');
+    assert.match(E.csv(result), /study,"#1",100,/);
+  });
+}
+
+for (const [method, data] of [
+  ['mm', 'study,med\nA,10'],
+  ['wm', 'study,med,n\nA,10,20'],
+  ['cd', E.EXAMPLES.quartiles],
+  ['wald', E.EXAMPLES.survival],
+]) {
+  test(`${method} CSV labels nominal confidence as nominal`, () => {
+    const r = E.analyse(E.parse(data).rows, { method });
+    assert.match(E.csv(r), /result,"nominal coverage of the interval",0\.95,/);
+    assert.doesNotMatch(E.csv(r), /result,"coverage of the interval",0\.95,/);
+  });
+}
+
+test('single-study CSV preserves the insufficient-studies warning shown on screen', () => {
+  const { el, result } = panel('study,med\nA,10');
+  assert.equal(result.lb, 10);
+  assert.equal(result.ub, 10);
+  const warning = el('pm-notes').children.find(n => /cannot have the stated coverage/.test(n.textContent)).textContent;
+  assert.match(warning, /With 1 study/);
+  assert.ok(E.csv(result).includes(warning), 'download must carry the displayed coverage warning');
+});
+
+test('overflowing differences of finite medians are refused before pooling', () => {
+  const rows = E.parse('study,med,med.g2,n,n.g2\nA,1e308,-1e308,10,10\nB,1e308,-1e308,10,10').rows;
+  for (const method of ['mm', 'wm']) {
+    assert.throws(() => E.analyse(rows, { method }),
+      e => e.refusal === true && /Row 1 \(A\).*numerical range/.test(e.message));
+  }
+});
+
+test('overflowing median differences cannot be displayed or downloaded', () => {
+  const { el, result } = panel('study,med,med.g2\nA,1e308,-1e308\nB,1e308,-1e308');
+  assert.equal(result, null);
+  assert.match(el('pm-status').textContent, /Not calculated:.*numerical range/);
+  assert.equal(el('pm-out').hidden, true);
+  assert.equal(el('pm-csv').disabled, true);
+});
