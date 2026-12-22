@@ -22,6 +22,43 @@ async function open(page) {
 }
 const fit = async page => { await page.locator('#almst-run').click(); };
 
+test('unconverged HCS profile limits are unavailable and warned about on screen and in CSV', async ({ page }) => {
+  await open(page);
+  // Synthetic adversarial review case 29, also exercised by the Node convergence regression.
+  const yi = [.2849,-.2216,-.0977,-.0264,-.5127,-.3449,-.0961,-.3232,-.3254,-.0807,.0143,-.0487,.767,.0032,-.3255,-.1824,.1224,.9593,-.3874,-.5082,.0137,-.3867,-.2304,.7333,-.8822,.1611,-.1554,.3819,.4623,-.1148,.0841,-.1438];
+  const vi = [.0137,.0539,.0734,.0774,.0529,.0407,.0626,.0437,.0877,.0619,.0712,.0125,.0246,.0847,.0272,.0118,.0814,.0704,.0822,.0675,.0309,.0449,.087,.0719,.0282,.0659,.0252,.0114,.018,.0747,.0517,.0706];
+  await page.locator('#almst-data').fill('trial,outcome,yi,vi\n' + yi.map((y, i) => [Math.floor(i / 4), i % 4, y, vi[i]].join(',')).join('\n'));
+  await page.locator('#almst-fixed').selectOption('intercept');
+  await page.locator('#almst-struct').selectOption('HCS');
+  await fit(page);
+  const row = page.locator('#almst-params tbody tr').last();
+  await expect(row).toContainText('not available');
+  await expect(row).toContainText('limit not reliable');
+  await expect(row).not.toContainText('-0.9659');
+  const download = page.waitForEvent('download');
+  await page.locator('#almst-csv').click();
+  const csv = readFileSync(await (await download).path(), 'utf8');
+  const rho = csv.split(/\r?\n/).find(line => line.startsWith('correlation,rho,'));
+  expect(rho).toContain('limit not reliable');
+  expect(rho.split(',')[6]).toBe('');
+});
+
+test('sparse UN warns when G is indefinite while preserving the converged fit', async ({ page }) => {
+  await open(page);
+  await page.locator('#almst-data').fill('trial,outcome,yi,vi\ns1,a,0,.1\ns1,b,.4,.1\ns2,a,1,.1\ns2,c,.7,.1\ns3,b,-.5,.1\ns4,c,.2,.1');
+  await page.locator('#almst-fixed').selectOption('intercept');
+  await page.locator('#almst-profile').uncheck();
+  await fit(page);
+  const f = await state(page);
+  expect(f.converged).toBe(true);
+  expect(f.rho).toEqual([1, 1, 0]);
+  await expect(page.locator('#almst-indefinite')).toBeVisible();
+  await expect(page.locator('#almst-indefinite')).toContainText('not a possible covariance matrix');
+  await expect(page.locator('#almst-indefinite')).toContainText('UN');
+  await expect(page.locator('#almst-indefinite')).not.toContainText('correlation is below');
+  await expect(page.locator('#almst-G')).toBeVisible();
+});
+
 test('the panel starts unfitted with the Berkey data; fitting UN equals R; the analysis above does not change', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('#almst-status')).toHaveText('Not fitted for the current input.');

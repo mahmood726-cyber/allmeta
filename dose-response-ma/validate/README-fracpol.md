@@ -37,6 +37,33 @@ In total 6,556 dosresmeta calls and 2,471 exact maximisations (one further exact
 
 ## Results
 
+PR #1188 validation correction (Node 24.15.0): the existing
+`hub/shared/tests/unit/dose-response-fracpol-r.test.mjs` suite reports
+**102 passed, 1 failed (103 tests)**, not 103/103 passing. The failure is
+`alcohol_esoph: same path as dosresmeta`, with
+`-1,3/1stage/reml: coef 1.56e-4 SE`. This predates the PR's wording change;
+the estimator and the existing comparison tolerances are unchanged.
+The log-likelihood filter (within 1e-6 of the exact optimum) admits this
+early-stopped fit even though its coefficients fail the 1e-5 SE comparison.
+
+Replace the PR description's validation and accuracy claims with:
+
+> Reference suite: 102 passed, 1 failed (103 tests); the pre-existing
+> `alcohol_esoph` same-path REML failure remains unresolved.
+> For `alcohol_esoph`, powers `[-1,3]`, one-stage REML with default polishing,
+> the observed maximum coefficient difference is 3.18012e-6 SE against the
+> committed exact R reference, using its standard errors. The
+> focused ML/REML tests assert < 1e-5 SE, not 5e-7 SE.
+
+The table below is the historical reference-generation summary, not a current
+all-green validation result. Its one-stage same-path coefficient bound does
+not hold in the reproduced case above; neither does its polished one-stage
+coefficient bound. The focused wording suite now exercises
+`AlmFracPol.fit` with `polish` omitted and with `polish: false`, for both ML and
+REML; it compares the default to the independently computed R optimum and the
+opt-out to the unpolished engine path. Disabling default polishing or ignoring
+the opt-out makes those tests fail.
+
 | Comparison | Fits | Largest difference |
 |---|---|---|
 | Closed-form fits (fixed effect, moments) against dosresmeta: coefficients | 2,434 | 1.5 × 10⁻⁵ SE (two-stage, repeated power; one-stage 10⁻¹²) |
@@ -118,6 +145,7 @@ Rscript fracpol-reference.R                 # or FP_SET=1 ... FP_SET=20 in paral
 FP_EXTRA=1 Rscript fracpol-reference.R
 node fracpol-merge.mjs fracpol-parts fracpol-reference.json
 node --test ../../hub/shared/tests/unit/dose-response-fracpol-r.test.mjs
+node --test ../../hub/shared/tests/unit/dose-response-fracpol-r-wording.test.mjs ../../hub/shared/tests/unit/dose-response-fracpol-r-claims.test.mjs
 ```
 
 References: Royston P, Altman DG. Appl Stat 1994;43:429–67. Bagnardi V, Zambon A, Quatto P, Corrao G. Am J Epidemiol
