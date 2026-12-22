@@ -153,6 +153,7 @@
         <div id="alm-export-mount"></div>
       </div>
 
+      <div id="rcheck-mount"></div>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
     <section id="alm-regtest" class="panel" aria-labelledby="rtv-title" style="grid-column:1/-1;min-width:0">
@@ -1399,5 +1400,14 @@
 <script src="fsn-ui.js"></script>
 <script src="tes.js"></script>
 <script src="tes-ui.js"></script>
+<script src="../shared/webr-runner.js"></script>
+<script src="../shared/page-rcheck.js"></script>
+<script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
+<script>
+  if (window.AlmPageRCheck && window.AlmPubbiasRCheck) AlmPageRCheck.attach({ mount: "#rcheck-mount", filename: "pubbias-tests-r-check.R",
+    getState: function () { var r = window._almLastPubbias ? window._almLastPubbias() : null; return r && r.k >= 5 ? r : null; },
+    buildScript: AlmPubbiasRCheck.buildScript });
+</script>
 </body>
 </html>
