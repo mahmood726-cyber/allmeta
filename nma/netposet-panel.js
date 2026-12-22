@@ -118,7 +118,7 @@
     }
     var norms = []; for (k = 0; k < o; k++) { var nn = 0; for (i = 0; i < n; i++) nn += A[i][k] * A[i][k]; norms.push(Math.sqrt(nn)); }
     var order = norms.map(function (_, a) { return a; }).sort(function (a, b) { return norms[b] - norms[a]; }).slice(0, Math.min(n, o));
-    // sign: the loadings of a component sum to a positive number (larger P-scores, larger score); R's sign is arbitrary
+    // sign: the loadings of a component sum to a nonnegative value; scores do not rank treatment benefit; R's sign is arbitrary
     var sign = order.map(function (a) { var s2 = 0; for (i = 0; i < o; i++) s2 += V[i][a]; return s2 < 0 ? -1 : 1; });
     return { center: center, scale: scale, sdev: order.map(function (a) { return norms[a] / Math.sqrt(n - 1); }),
       rotation: V.map(function (r) { return order.map(function (a, b) { return sign[b] * r[a]; }); }), x: A.map(function (r) { return order.map(function (a, b) { return sign[b] * r[a]; }); }) };
@@ -171,10 +171,10 @@
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   var MISSING = /^(NA|na|NaN|\.|)$/;
   api.parse = function (text) {
-    var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l; });
+    var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim(); });
     if (lines.length < 3) refuse("enter a heading line with the outcome names and at least two treatments, one per line.");
     var sep = lines[0].indexOf("\t") >= 0 ? "\t" : lines[0].indexOf(";") >= 0 ? ";" : lines[0].indexOf(",") >= 0 ? "," : null;
-    var split = function (l) { return (sep ? l.split(sep) : l.split(/\s+/)).map(function (t) { return t.trim(); }); };
+    var split = function (l) { return (sep ? l.split(sep) : l.trim().split(/\s+/)).map(function (t) { return t.trim(); }); };
     if (sep !== "," ) lines.forEach(function (l, i) { if (i > 0 && split(l).slice(1).some(function (v) { return /\d,\d/.test(v); })) refuse('line ' + (i + 1) + ' ("' + l + '") has a comma between digits. Write decimal points.'); });
     var head = split(lines[0]);
     if (head.length < 3) refuse("the heading line must name the treatment column and at least two outcomes (for example: treatment OS PFS).");
@@ -268,7 +268,7 @@
       for (i = 0; i < r.n; i++) if (ok(i)) { shown++;
         svg.append(sv("circle", { cx: sx(xs[i]).toFixed(2), cy: sy(ys[i]).toFixed(2), r: "4", fill: "var(--accent, #2a6f97)", stroke: "currentColor", "stroke-width": "0.6", "data-treatment": r.treatments[i], "data-x": String(xs[i]), "data-y": String(ys[i]) }));
         var right = sx(xs[i]) > W - 90; svg.append(sv("text", { x: (sx(xs[i]) + (right ? -7 : 7)).toFixed(1), y: (sy(ys[i]) - 6).toFixed(1), "text-anchor": right ? "end" : "start", "font-size": "10", fill: "currentColor" }, r.treatments[i])); }
-      $("np-scatter-cap").textContent = (pcs ? "Principal components of the scaled ranking values (as R's biplot: component 2 across, component 1 up; the sign of a component is arbitrary, here larger values go with larger scores)" : "Ranking values of two outcomes") + ". Lines are the direct steps of the partial order over all " + r.o + " outcomes." + (shown < r.n ? " " + (r.n - shown) + " treatment(s) without a value here are not shown." : "");
+      $("np-scatter-cap").textContent = (pcs ? "Principal components of the scaled ranking values (as R's biplot: component 2 across, component 1 up; the sign of a component is arbitrary, here chosen so its loadings sum to a nonnegative value; scores do not rank treatment benefit)" : "Ranking values of two outcomes") + ". Lines are the direct steps of the partial order over all " + r.o + " outcomes." + (shown < r.n ? " " + (r.n - shown) + " treatment(s) without a value here are not shown." : "");
     }
     function fillSelects(r) {
       selX.replaceChildren(); selY.replaceChildren();

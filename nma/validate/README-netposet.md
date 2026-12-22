@@ -48,7 +48,7 @@ The parser rejects a data-shaped first row containing numbers or supported missi
 4. **Percentages** (values up to 100): R says only that values must lie between 0 and 1; the page adds that
    percentages must be divided by 100.
 5. The sign of a principal component is arbitrary in R (it comes from the linear algebra library). The page fixes it
-   so that larger ranking values go with larger scores.
+   so that the component's loadings sum to a nonnegative value; scores do not rank treatment benefit.
 
 Kept as in R: values are compared as stored, so 0.1 + 0.2 is above 0.3; a treatment with a missing value is not
 comparable with any other; the biplot has component 2 across and component 1 up.
