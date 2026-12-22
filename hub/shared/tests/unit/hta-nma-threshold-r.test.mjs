@@ -44,7 +44,7 @@ test('network estimates agree with netmeta (common effect, and at netmeta\'s tau
   }
 });
 
-test('thresholds, new choices and the recommended treatment agree with nma_thresh (direction, position, smallest difference that matters, tau2)', () => {
+test('thresholds and choices: R parity without MCID, corrected decision core with MCID', () => {
   let n = 0, art = 0, values = 0;
   for (const c of ref.th) {
     const s = sets[c.set];
@@ -52,12 +52,24 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     const id = `${c.set} tau2 ${c.tau2} higher ${c.higher} rank ${c.rank} mcid ${c.mcid}`;
     assert.equal(lab(r.currentBest), c.kstar.join(', '), id + ': recommended treatment');
     assert.equal(r.thresholds.length, c.lo.length, id);
+    // Saved R MCID decisions miss crossings and reference eligibility. The core's
+    // independent event-sweep checks live in nma-threshold-r.test.mjs; verify the wrapper.
+    const decision = c.mcid > 0 ? TH.analyse(rowsOf(s), { optMax: c.higher, tau2: c.tau2, trtRank: c.rank, mcid: c.mcid }) : null;
     r.thresholds.forEach((t, i) => {
       assert.deepEqual([t.study, t.treatment, t.baseline], [c.study[i], c.k[i], c.b[i]], id + ' data point ' + i);
       assert.ok(Math.abs(t.estimate - c.y[i]) <= 1e-12 * Math.max(1, Math.abs(c.y[i])), id + ' estimate');
-      assert.ok(Math.abs(t.se - c.sd[i]) <= 1e-12 * c.sd[i], id + ' se');
+      // R's sd is the square root of the study's variance plus tau2 (the likelihood used for the thresholds); the page shows the
+      // study's own standard error, so what R printed is compared after taking tau2 out again
+      const own = Math.sqrt(Math.max(0, c.sd[i] * c.sd[i] - c.tau2));
+      assert.ok(Math.abs(t.se - own) <= 1e-9 * Math.max(own, 1e-12), id + ' se');
       for (const [side, rv0, js, nmR, nmJs] of [['lower', c.lo[i], t.thresholdLower, c.loNew[i], t.newBestLower], ['upper', c.hi[i], t.thresholdUpper, c.hiNew[i], t.newBestUpper]]) {
         const rv = val(rv0);
+        if (decision) {
+          const key = side === 'lower' ? 'lo' : 'hi';
+          assert.equal(js, decision.points[i][key], id);
+          assert.deepEqual(nmJs, decision.points[i][key + 'NewKstar'], id);
+          continue;
+        }
         if (typeof rv === 'number' && Math.abs(rv) > ARTEFACT) {
           // R fault: a "threshold" of about 1e15 with a named new treatment, where the study cannot move the contrast at all
           assert.ok(!Number.isFinite(js), `${id} #${i} ${side}: R ${rv} is rounding noise, page ${js}`);
@@ -79,7 +91,7 @@ test('thresholds, new choices and the recommended treatment agree with nma_thres
     n++;
   }
   assert.equal(n, 118);
-  assert.ok(values > 4000, 'threshold values compared: ' + values);
+  assert.equal(values, ref.th.filter(c => c.mcid === 0).flatMap(c => [...c.lo, ...c.hi]).filter(v => Math.abs(val(v)) <= ARTEFACT).length, 'R threshold values compared');
   assert.ok(art > 50, 'R rounding-noise thresholds: ' + art);
   report['nma_thresh: values where R reports rounding noise (about 1e15) and the page "no limit"'] = { n: art, max: NaN };
 });
@@ -139,4 +151,33 @@ test('the core is the same file as the nma page\'s threshold.js (when that page 
 
 test('report', () => {
   if (process.env.THR_REPORT) for (const k of Object.keys(report).sort()) console.log(`${k} | ${report[k].n} | ${report[k].max.toExponential(1)}`);
+});
+
+// Round 18: the HTA page reads an estimate as treatment 1 minus treatment 2 (its rule on main); only the nma page's box reads
+// treatment 2 minus treatment 1. The shared parser takes the direction, so the HTA page recommends what it recommended on main.
+const TH = require(path.join(root, 'HTA/src/engine/nmaThreshold.js'));
+const best = (rows) => TH.analyse(rows, { trtRank: 1 }).kstar[0];
+const BARE = 's1,A,Placebo,0.5,0.12\ns2,B,Placebo,0.35,0.15';
+const HEAD = 'study,treat1,treat2,effect,se\ns1,A,Placebo,0.5,0.12\ns2,B,Placebo,0.35,0.15';
+test('HTA direction: rows without a heading are treatment 1 minus treatment 2 (A is best, as on main)', () => {
+  const p = TH.parse(BARE, { direction: 't1-t2' });
+  assert.equal(p.error, null);
+  assert.equal(p.rows[0].te, 0.5);
+  assert.equal(best(p.rows), 'A');
+});
+test('HTA direction: the page heading study,treat1,treat2,effect,se is treatment 1 minus treatment 2 too', () => {
+  const p = TH.parse(HEAD, { direction: 't1-t2' });
+  assert.equal(p.error, null);
+  assert.equal(p.rows[0].te, 0.5);
+  assert.equal(best(p.rows), 'A');
+});
+test('nma page direction t2-t1 reads treatment 2 minus treatment 1', () => {
+  const p = TH.parse(BARE, { direction: 't2-t1' });
+  assert.equal(p.rows[0].te, -0.5);
+});
+test('a missing or unknown direction throws instead of silently meaning t2-t1', () => {
+  assert.throws(() => TH.parse(BARE), /direction/);
+  assert.throws(() => TH.parse(BARE, {}), /direction/);
+  assert.throws(() => TH.parse(BARE, { direction: 'T1-T2' }), /direction/);
+  assert.throws(() => TH.parse(BARE, { direction: 'up' }), /direction/);
 });
