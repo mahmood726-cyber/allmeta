@@ -12,7 +12,8 @@ the median of an outcome it gives:
 
 The data box takes a heading line with metamedian's column names (`med.g1`, `n.g1`, `q1.g1`, ...; ".g1" may be left
 out). Use unquoted fields separated by commas, tabs or semicolons, with decimal points. Quoted CSV fields are not
-supported; for study labels containing commas, use tabs or semicolons as the separator. Study labels beginning
+supported; for study labels containing commas (including `Smith 2019,2020`), use tabs or semicolons as the separator.
+Decimal-comma validation applies only to numeric columns. Study labels beginning
 with `#` are preserved in delimited rows. Only `#` lines without commas, tabs or semicolons are comments.
 SD and median variance may be zero; negative values are refused. The median-of-medians methods do not use
 these fields. Confidence-distribution pooling still requires a strictly positive computed variance for each study.
@@ -34,7 +35,7 @@ example data (rows of the package data) into `pool-medians.js`. The run takes ab
 
 Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
 `hub/shared/tests/unit/b8-pool-medians-range.test.mjs` (2 tests),
-`hub/shared/tests/unit/b8-pool-medians-review1141.test.mjs` (38 regression tests), and
+`hub/shared/tests/unit/b8-pool-medians-review1141.test.mjs` (47 regression tests), and
 `hub/shared/tests/quantile-ma-pool-medians.spec.mjs` (6 browser tests).
 
 ## Result
@@ -70,9 +71,9 @@ Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (10 tests),
    violate `q1 <= median <= q3`, and tail probabilities outside (0, 1) or summing to 1 or more, before computing variance.
 
 The committed reference cases agree with R within the tolerances above. Extreme finite inputs can overflow the
-browser's confidence-distribution calculation, the subtraction of two group medians, or the total sample-size
-weight for weighted medians; these are refused
-instead of returning non-finite results.
+browser's confidence-distribution calculation, survival pooling, the subtraction of two group medians, or the total
+sample-size weight for weighted medians. Non-finite survival fit statistics or pooled confidence limits are refused
+before results are displayed or CSV download is enabled, with a message to rescale the input units.
 
 ## Not covered
 

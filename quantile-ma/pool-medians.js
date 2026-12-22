@@ -178,8 +178,9 @@
   api.survival = function (rows, estimand, tauMethod, level) {
     var m = tauMethod || "REML"; if (["REML", "DL", "EE"].indexOf(m) < 0) refuse("The heterogeneity estimator must be REML, DL or EE.");
     var st = api.survivalStudies(rows, estimand), fit = MA().pool(st.yi, st.vi, { method: m === "EE" ? "FE" : m, level: level || 0.95 });
-    var zc = -qnorm((1 - (level || 0.95)) / 2);
-    return { estimand: estimand, method: m, level: level || 0.95, k: fit.k, est: fit.mu, se: fit.se, lb: fit.mu - zc * fit.se, ub: fit.mu + zc * fit.se, tau2: fit.tau2, Q: fit.Q, I2: fit.I2, yi: st.yi, vi: st.vi, sei: st.sei, log: estimand === "ratio_median" };
+    var zc = -qnorm((1 - (level || 0.95)) / 2), lb = fit.mu - zc * fit.se, ub = fit.mu + zc * fit.se;
+    if (![fit.mu, fit.se, lb, ub, fit.tau2, fit.Q, fit.I2].every(finite)) refuse("The survival calculation exceeds the supported numerical range. Rescale the input units and try again.");
+    return { estimand: estimand, method: m, level: level || 0.95, k: fit.k, est: fit.mu, se: fit.se, lb: lb, ub: ub, tau2: fit.tau2, Q: fit.Q, I2: fit.I2, yi: st.yi, vi: st.vi, sei: st.sei, log: estimand === "ratio_median" };
   };
 
   // ---- study values for mm / wm (metamedian(): median, or the mean where no median; difference when two groups) ----
@@ -254,10 +255,10 @@
     var rows = [];
     lines.slice(1).forEach(function (l, i) {
       var where = "line " + (i + 2), t = l.split(sep).map(function (x) { return x.trim(); }), r = {};
-      if (sep !== "," && /\d,\d/.test(l)) refuse(where + ' ("' + l + '") has a comma between digits. Write decimal points.');
       if (t.length !== keys.length) refuse(where + ' ("' + l + '") has ' + t.length + (t.length === 1 ? " entry" : " entries") + ", the heading line has " + keys.length + (sep === "," && t.length > keys.length ? ". If commas are decimal marks, write decimal points" : "") + ".");
       keys.forEach(function (k2, j) {
         if (k2 === "label") { r.label = t[j]; return; }
+        if (sep !== "," && /\d,\d/.test(t[j])) refuse(where + ': "' + t[j] + '" in column ' + head[j] + ' has a comma between digits. Write decimal points.');
         if (t[j] === "" || /^(na|nan|null|\.)$/i.test(t[j])) { r[k2] = null; return; }
         if (!NUM.test(t[j])) refuse(where + ': "' + t[j] + '" in column ' + head[j] + " is not a plain number (write NA for a missing value).");
         var x = Number(t[j]); if (!isFinite(x)) refuse(where + ": the value in column " + head[j] + " is out of range.");
@@ -338,7 +339,7 @@
       var order = r.yi.map(function (y, j) { return j; }); if (!r.vi) order.sort(function (a, b) { return r.yi[a] - r.yi[b]; });
       var lo = Math.min(r.lb, Math.min.apply(null, r.yi)), hi = Math.max(r.ub, Math.max.apply(null, r.yi));
       if (r.vi) for (i = 0; i < k; i++) { lo = Math.min(lo, r.yi[i] - zc * Math.sqrt(r.vi[i])); hi = Math.max(hi, r.yi[i] + zc * Math.sqrt(r.vi[i])); }
-      if (!(hi > lo)) { lo -= 1; hi += 1; } var pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+      if (!(hi > lo)) { var spread = Math.max(1, Math.abs(lo) * 0.04); lo -= spread; hi += spread; } var pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
       var sx = function (x) { return M.l + (x - lo) / (hi - lo) * (W - M.l - M.r); }, sy = function (j) { return M.t + rowH * (j + 0.5); };
       svg.replaceChildren(sv("title", {}, "Study values and the pooled median"));
       svg.append(sv("rect", { x: sx(r.lb).toFixed(2), y: M.t, width: Math.max(0.5, sx(r.ub) - sx(r.lb)).toFixed(2), height: rowH * (k + 2), fill: "currentColor", "fill-opacity": "0.1", "data-band": "interval", "data-from": String(r.lb), "data-to": String(r.ub) }));
