@@ -48,10 +48,13 @@ function solve(A, b) {
   return M.map((r, i) => r[n] / r[i]);
 }
 
-test('RCS: a treatment with >= 3 distinct doses gets a restricted cubic spline fit', async () => {
+test('RCS: a treatment curve fits locally, but a rank-deficient joint network is withheld', async () => {
   const { api } = await run({ model: 'rcs' });
-  assert.ok(api.state.fits.A, 'A (doses 5,10,20,30,40) must be fitted');
-  assert.strictEqual(api.state.fits.A.model, 'rcs');
+  const fit = api.fitModel(api.state.data.filter(r => r.treatment === 'A'), 'rcs');
+  assert.ok(fit, 'A (doses 5,10,20,30,40) has an estimable per-treatment spline');
+  assert.strictEqual(fit.model, 'rcs');
+  // Placebo has no spline, so the joint design has 9 rows and 10 columns (R QR rank 9).
+  assert.ok(!api.state.fits.A, 'do not publish a confounded joint spline');
 });
 
 test('log-linear fixed effect: network fit equals the joint weighted least-squares solution', async () => {
@@ -160,7 +163,9 @@ test('REML of a residual heterogeneity: the score root is found where Fisher sco
 test('restricted cubic spline with free baseline: columns of very different scale are not treated as singular', async () => {
   const csv = CSV.split('\n').map((l, i) => { if (!i) return l; const c = l.split(','); c[2] = String(Number(c[2]) * 100); return c.join(','); }).join('\n');
   const { api } = await run({ model: 'rcs', fb: true }, csv);
-  assert.ok(api.state.fits.A, 'A (5 doses, 4 knots) must be fitted when doses are in large units');
+  const fit = api.fitModel(api.state.data.filter(r => r.treatment === 'A'), 'rcs');
+  assert.ok(fit, 'the per-treatment spline must fit when doses are in large units');
+  assert.ok(!api.state.fits.A, 'free treatment intercepts remain confounded with study offsets');
 });
 
 test('sigmoid Emax: the profile grid start reaches the bounded minimum for a treatment with few doses', async () => {

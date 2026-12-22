@@ -7231,6 +7231,7 @@ S4,DrugC,35,1.02,0.16`;
     globalTau2: NaN,
     globalI2: NaN,
     globalH2: NaN,
+    fixedEffectHeterogeneity: null,
     networkMetrics: { density: NaN, components: NaN, meanDegree: NaN },
     directEstimates: new Map(),
     loopMetrics: { count: NaN, maxAbs: NaN, q: NaN, p: NaN },
@@ -7862,6 +7863,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
       state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
       state.globalTau2 = state.globalI2 = state.globalH2 = NaN;
+      state.fixedEffectHeterogeneity = null;
       state.validation = { summary: {}, warnings: [error.message] };
       renderDataQuality(state.validation);
       clearBootstrap("Input refused; bootstrap cleared.");
@@ -8438,7 +8440,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   // Fixed-effect linear dose-response models: the alternating sweeps converge (slowly) to the joint weighted
   // least-squares solution of effect = study offset + curve(dose); solve it directly with a QR decomposition
-  // (modified Gram-Schmidt with re-orthogonalisation; dependent columns get coefficient 0).
+  // (modified Gram-Schmidt with re-orthogonalisation). Confounded curves are withheld below.
   function jointLinearSolve(baseData, fits, freeBaseline) {
     const rows = baseData.filter(r => fits[r.treatment] && linearDesign(fits[r.treatment], r.dose, freeBaseline));
     if (!rows.length) return null;
@@ -8447,7 +8449,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const width = {}; let p = studies.length; const start = {};
     trts.forEach(t => { start[t] = p; width[t] = linearDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
     const n = rows.length;
-    const sw = rows.map(r => Math.sqrt(Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    const sw = rows.map(r => Math.sqrt(r.weight));
     const cols = [];
     for (let j = 0; j < p; j += 1) cols.push(new Float64Array(n));
     rows.forEach((r, i) => {
@@ -8478,17 +8480,35 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
     const beta = new Array(p).fill(0);
     keep.forEach((j, a) => { beta[j] = coef[a]; });
+    // A dropped nonzero column defines a null direction. Both the dropped coefficient and
+    // retained coefficients in that direction are unidentifiable, regardless of column order.
+    // All-zero columns retain the existing zero-curve convention (e.g. log-linear placebo).
+    const unidentifiable = new Set();
+    cols.forEach((col, j) => {
+      if (keep.includes(j) || !col.some(x => x !== 0)) return;
+      const direction = Q.map(q => q.reduce((s, x, i) => s + x * col[i], 0));
+      for (let a = m - 1; a >= 0; a -= 1) {
+        for (let b = a + 1; b < m; b += 1) direction[a] -= Rm[b][a] * direction[b];
+        direction[a] /= Rm[a][a];
+      }
+      const norm = Math.hypot(...col);
+      const affected = [j, ...keep.filter((k, a) => Math.abs(direction[a]) * Math.hypot(...cols[k]) > 1e-8 * norm)];
+      trts.forEach(t => {
+        if (affected.some(k => k >= start[t] && k < start[t] + width[t])) unidentifiable.add(t);
+      });
+    });
     const offsets = new Map();
     studies.forEach((s, i) => offsets.set(s, beta[i]));
     const out = {};
     trts.forEach(t => {
+      if (unidentifiable.has(t)) return;
       const c = beta.slice(start[t], start[t] + width[t]);
       const f = { ...fits[t] };
       if (f.model === "log_linear") { if (freeBaseline) { f.e0 = c[0]; f.slope = c[1]; } else { f.slope = c[0]; } }
       else f.betas = c;
       out[t] = f;
     });
-    return { offsets, fits: out };
+    return { offsets, fits: out, unidentifiable: Array.from(unidentifiable) };
   }
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
@@ -8506,6 +8526,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let globalTau2 = NaN;
     let globalI2 = NaN;
     let globalH2 = NaN;
+    let fixedEffectHeterogeneity = null;
+    let unidentifiable = [];
 
     for (let iter = 0; iter < iterations; iter += 1) {
       const fitResults = fitAllTreatments(adjusted, modelChoice);
@@ -8549,19 +8571,54 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     // ... and replace it by the exact joint solution for fixed-effect linear models (structure from the sweeps)
     let jointSolved = false;
-    if (!randomEffects && !useCovariate && ["log_linear", "rcs", "fp"].includes(modelChoice)) {
-      const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
+    // "Auto" picks a model per treatment; when every pick is one of the linear models the same joint solution
+    // applies (three sweeps alone are not converged: sample target effects were about 15% above least squares).
+    // Random effects with every tau² equal to 0 leave the weights unchanged, so that fit is the fixed-effect one.
+    const linearModels = ["log_linear", "rcs", "fp"];
+    const fitted = Object.keys(fits).filter(t => fits[t]);
+    const allLinear = linearModels.includes(modelChoice)
+      || (modelChoice === "auto" && fitted.length > 0 && fitted.every(t => linearModels.includes(fits[t].model)));
+    const tauValues = Object.values(tau2ByTreatment || {});
+    const noHeterogeneity = !randomEffects
+      || (tauValues.every(v => v === 0) && (globalTau2 === 0 || !Number.isFinite(globalTau2)) && tauValues.length > 0);
+    if (noHeterogeneity && !useCovariate && allLinear) {
+      let joint = jointLinearSolve(baseData, fits, state.freeBaseline);
       if (joint) {
         jointSolved = true;
+        const tau2Result = computeTau2ByTreatment(baseData, joint.fits, joint.offsets, { tau2Method });
+        tau2ByTreatment = tau2Result.tau2ByTreatment;
+        tau2NotEstimable = tau2Result.tau2NotEstimable;
+        globalTau2 = tau2Result.globalTau2;
+        globalI2 = tau2Result.totalDf > 0 ? tau2Result.i2 : NaN;
+        globalH2 = tau2Result.h2;
+        // The joint solution can expose heterogeneity hidden by the preliminary sweeps.
+        // Refit offsets and coefficients at the reported tau² before scoring candidates.
+        if (randomEffects && Object.values(tau2ByTreatment).some(v => v > 0)) {
+          // Keep Q and df from the same fixed-effect solve as I2/H2, before
+          // replacing its residuals with those of the conditional weighted refit.
+          fixedEffectHeterogeneity = { Q: tau2Result.totalQ, df: tau2Result.totalDf };
+          const weighted = applyStudyOffsets(baseData, joint.offsets, { randomEffects, tau2ByTreatment });
+          const refit = jointLinearSolve(weighted, joint.fits, state.freeBaseline);
+          refit.unidentifiable = Array.from(new Set([...joint.unidentifiable, ...refit.unidentifiable]));
+          joint = refit;
+        }
         const studySet = new Set(baseData.map(r => r.study));
         offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
         missingStudies = studySet.size - offsets.size;
+        unidentifiable = joint.unidentifiable;
+        unidentifiable.forEach(t => { delete fits[t]; delete candidateFits[t]; });
         Object.assign(fits, joint.fits);
-        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
+        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
+          // Keep the selected joint model's structure; fit every alternative to the same final
+          // response before computing AICc weights. Old coefficients/scores used different offsets.
+          candidateFits[t] = modelChoice === "auto"
+            ? ["emax", "hill", "log_linear", "rcs", "fp"]
+              .map(model => model === fits[t].model ? fits[t] : fitModel(pts, model))
+              .filter(fit => fit && Number.isFinite(fit.aicc))
+            : [fits[t]];
         });
       }
     }
@@ -8580,6 +8637,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalTau2,
       globalI2,
       globalH2,
+      fixedEffectHeterogeneity,
+      unidentifiable,
       jointSolved
     };
   }
@@ -10314,8 +10373,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // never Q = 0 on df = 0 with I² = 0% or a state.globalI2 left from an earlier run (agy, #565).
   function diagnosticsHeterogeneity(stats) {
     const valid = (stats || []).filter(item => Number.isFinite(item.q));
-    const totalQ = valid.reduce((sum, item) => sum + item.q, 0);
-    const totalDf = valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
+    const totalQ = state.fixedEffectHeterogeneity?.Q ?? valid.reduce((sum, item) => sum + item.q, 0);
+    const totalDf = state.fixedEffectHeterogeneity?.df ?? valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
     if (!valid.length || !(totalDf > 0)) return { valid, computed: false, Q: NaN, df: NaN, Qp: NaN, I2: NaN };
     const i2 = Number.isFinite(state.globalI2) ? state.globalI2 : (totalQ > totalDf ? (totalQ - totalDf) / totalQ : 0);
     return { valid, computed: true, Q: totalQ, df: totalDf, Qp: chiSquarePValue(totalQ, totalDf), I2: i2 };
@@ -11046,6 +11105,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalTau2 = networkResult.globalTau2;
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
+    state.fixedEffectHeterogeneity = networkResult.fixedEffectHeterogeneity;
+    if (networkResult.unidentifiable.length) {
+      state.validation.warnings.push(`Curve unidentifiable for ${networkResult.unidentifiable.join(", ")}: study offsets and dose terms are linearly dependent; no curve or model average reported.`);
+    }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
       if (missingCov) {

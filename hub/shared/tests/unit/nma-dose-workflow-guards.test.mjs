@@ -202,6 +202,11 @@ test('Run Analysis accepts changed data even when no curves fit before selecting
   assert.ok(await page.evaluate(() => window._nmaState.rawData.some(row => row.treatment === 'NewDrug')));
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('log_linear');
+  // Free treatment intercepts are confounded with the study offsets. Refuse that
+  // absolute curve, then use the identifiable fixed-baseline model to resume.
+  await expect(page.locator('#qualityWarnings')).toContainText('unidentifiable');
+  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await page.locator('#baselineToggle').uncheck();
   await expect(page.locator('#summaryBody')).toContainText('NewDrug');
   await expect(page.locator('.wf-stale')).toHaveCount(4);
   await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(0);

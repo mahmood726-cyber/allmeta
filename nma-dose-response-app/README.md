@@ -116,6 +116,22 @@ For publication-quality analyses, we recommend:
 
 ## Validation status (P61 validation archive `dosenma-reproducible`)
 
+- Auto uses the joint weighted least-squares solution when its selected curves are linear in their
+  coefficients, fitting weights are fixed, and covariate adjustment is off. Heterogeneity summaries are
+  recomputed after that solve. If a random-effects run then has positive tau², study offsets and
+  curve coefficients are jointly refitted using weights from those recomputed tau² estimates;
+  this is a conditional weighted refit, not an iterative joint heterogeneity estimator.
+  After that refit, Global Q, df, Q p-value, Q/df, I² and H² retain the initial fixed-effect
+  joint-solve diagnostics. Per-treatment Q values remain weighted residual sums from the final refit
+  and therefore need not sum to Global Q.
+  For random effects, this joint-solve branch is entered only when all preliminary tau² estimates are zero.
+  Random-effects runs with positive tau² after the three preliminary sweeps bypass this joint-solve branch
+  and retain the existing alternating-fit path. Thus the three-sweep limitation does not apply to the
+  zero-to-positive case described above.
+  Target MA and AUC MA use AICc weights after refitting alternatives to the final study-adjusted response;
+  they are conditional model averages, not a new joint model-selection search. Curves confounded with
+  study offsets are withheld with an unidentifiability warning. The displayed global df remains the sum
+  of per-curve residual df; it does not subtract the fitted study offsets.
 - The former badges "tests 79/79 passing" and "validated R metafor" are withdrawn. The 79 tests in
   `comprehensive_test_results_v2.json` check that functions and page elements exist or run without error; none of them
   compares a page result with an R result.
@@ -126,7 +142,8 @@ For publication-quality analyses, we recommend:
   netmeta; per-treatment residual tau^2 against metafor; the Emax and sigmoid Emax optimisers against R `optim`) is in
   the validation archive `dosenma-reproducible` (to be released). The corrections it led to are in `app.js`, with
   regression tests in `tests/p61_engine.test.cjs` (`node --test tests/p61_engine.test.cjs`).
-- Not checked against R: every Bayesian/MCMC component, bootstrap ranks (SUCRA, P(best)) and intervals, random-effects
+- The synthetic zero-to-positive DL regression's weighted target was checked against R `lm.wfit`.
+- Not checked against R: every Bayesian/MCMC component, bootstrap ranks (SUCRA, P(best)) and intervals, other random-effects
   target values, inconsistency tests, publication-bias, DTA, IPD, survival and the other "advanced" modules. Treat them
   as unvalidated.
 - The "Heterogeneity Estimation" list above applies to the linear dose-response models only (log-linear, restricted
