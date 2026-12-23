@@ -17,6 +17,13 @@ const CUM_EXPORT = ['_schema', 'view', 'k', 'mu_final', 'se_final', 'lo_final', 
 const CUM_SERIES = ['step', 'label', 'year', 'mu', 'se', 'lo', 'hi', 'tau2'];
 const SUB_EXPORT = ['_schema', 'view', 'k', 'groups', 'overall_mu', 'overall_lo', 'overall_hi', 'overall_pi_lo', 'overall_pi_hi', 'overall_tau2', 'Q_bw', 'df_bw', 'I2_bw', 'pQ'];
 const DRAFT_KEY = 'alm-autosave:cumulative-subgroup', SAVE_KEY = 'cumulative-subgroup-v1';
+// The results export carries the parser's row notes as a trailing input_warnings key when the page names a row
+// (75578603); the field check accepts that key only when it equals the page's own notes, and nothing else extra.
+function exportKeysOk(ex, want, warnings) {
+  const notes = Array.isArray(warnings) && warnings.length ? warnings : null;
+  const keys = notes ? want.concat('input_warnings') : want;
+  return !!ex && JSON.stringify(Object.keys(ex)) === JSON.stringify(keys) && (!notes || JSON.stringify(ex.input_warnings) === JSON.stringify(notes));
+}
 function field(x, k) { if (!x || !Object.hasOwn(x, k)) throw Error('Missing field ' + k); return x[k]; }
 
 // ---- the page's own formatting and plotting rules (cumulative-subgroup/index.html) ----
@@ -310,7 +317,7 @@ function compareConfig(c, r, a, check) {
       check('cum_label', p && p.label, rec.label, 'exact'); check('cum_year', p ? p.year : undefined, rec.year, 'exact_or_null');
       comparePool('cum_', p, rec, mok, check);
     });
-    check('export_fields', JSON.stringify(Object.keys(ex)) === JSON.stringify(CUM_EXPORT) && ex._schema === 'cumsub-results-v1' && Array.isArray(ex.series) && ex.series.every(e => JSON.stringify(Object.keys(e)) === JSON.stringify(CUM_SERIES)), true, 'exact');
+    check('export_fields', exportKeysOk(ex, CUM_EXPORT, []) && ex._schema === 'cumsub-results-v1' && Array.isArray(ex.series) && ex.series.every(e => JSON.stringify(Object.keys(e)) === JSON.stringify(CUM_SERIES)), true, 'exact');
     check('export_k', ex.k, c.k, 'exact'); check('export_view', ex.view, 'cumulative', 'exact');
     const last = r.steps[r.steps.length - 1], fp = series[series.length - 1];
     const fref = choose({ tau2: ex.tau2_final }, last, memberString(a.pools[series.length - 1] && a.pools[series.length - 1].members) === last.members.join(','));
@@ -349,7 +356,7 @@ function compareConfig(c, r, a, check) {
   check('Q_bw', sub.Q_bw, bref.Q_bw, 'rel'); check('M_bw', sub.M_bw, bref.M_bw, 'rel');
   check('pQ', nanNull(sub.pQ), bref.pQ, 'abs'); check('I2_bw', finite(sub.I2_bw) ? sub.I2_bw / 100 : sub.I2_bw, bref.I2_bw / 100, 'abs');
   const oref = choose({ tau2: ex.overall_tau2 }, r.overall, om === r.overall.members.join(','));
-  check('export_fields', JSON.stringify(Object.keys(ex)) === JSON.stringify(SUB_EXPORT) && ex._schema === 'cumsub-results-v1', true, 'exact');
+  check('export_fields', exportKeysOk(ex, SUB_EXPORT, []) && ex._schema === 'cumsub-results-v1', true, 'exact');
   check('export_k', ex.k, c.k, 'exact'); check('export_view', ex.view, 'subgroup', 'exact'); check('export_groups', ex.groups, r.groups.length, 'exact');
   check('export_overall_tau2', ex.overall_tau2, r.overall.tau2, 'tau2');
   for (const [q, t] of [['mu', 'mu'], ['lo', 'lo'], ['hi', 'hi'], ['pi_lo', 'piLo'], ['pi_hi', 'piHi']]) check('export_overall_' + q, ex['overall_' + q], oref[t], 'rel');
@@ -469,7 +476,7 @@ function currentState() {
     series.forEach((p, j) => pool('step.' + (j + 1), p, a.pools[j].members.join(',')));
     const rows = series.map((p, j) => a.pools[j].members[j]);
     add('series_rows', series.every((p, j) => p.step === j + 1 && p.label === st[rows[j] - 1].label && p.year === st[rows[j] - 1].year), 'exact');
-    add('export.fields', JSON.stringify(Object.keys(ex)) === JSON.stringify(CUM_EXPORT) && ex._schema === 'cumsub-results-v1' && ex.view === 'cumulative' && ex.series.length === k &&
+    add('export.fields', exportKeysOk(ex, CUM_EXPORT, a.parsed.warnings) && ex._schema === 'cumsub-results-v1' && ex.view === 'cumulative' && ex.series.length === k &&
       ex.series.every((e, j) => JSON.stringify(Object.keys(e)) === JSON.stringify(CUM_SERIES) && e.step === series[j].step && e.label === series[j].label && e.year === series[j].year), 'exact');
     add('export.k', ex.k, 'exact'); add('export.tau2_final', ex.tau2_final, 'tau2');
     for (const q of ['mu', 'se', 'lo', 'hi', 'Q']) add('export.' + q + '_final', ex[q + '_final']);
@@ -481,7 +488,7 @@ function currentState() {
     sub.groups.forEach((g, j) => { pool('group.' + (j + 1), g, a.pools[j].members.join(',')); });
     pool('overall', sub.overall, a.pools[a.pools.length - 1].members.join(','));
     add('df_bw', sub.df_bw, 'exact'); add('Q_bw', sub.Q_bw); add('M_bw', sub.M_bw); add('pQ', nanNull(sub.pQ), 'abs'); add('I2_bw_fraction', sub.I2_bw / 100, 'abs');
-    add('export.fields', JSON.stringify(Object.keys(ex)) === JSON.stringify(SUB_EXPORT) && ex._schema === 'cumsub-results-v1' && ex.view === 'subgroup', 'exact');
+    add('export.fields', exportKeysOk(ex, SUB_EXPORT, a.parsed.warnings) && ex._schema === 'cumsub-results-v1' && ex.view === 'subgroup', 'exact');
     add('export.k', ex.k, 'exact'); add('export.groups', ex.groups, 'exact'); add('export.overall_tau2', ex.overall_tau2, 'tau2');
     for (const q of ['mu', 'lo', 'hi', 'pi_lo', 'pi_hi']) add('export.overall_' + q, ex['overall_' + q]);
     add('export.Q_bw', ex.Q_bw); add('export.df_bw', ex.df_bw, 'exact'); add('export.I2_bw_fraction', ex.I2_bw / 100, 'abs'); add('export.pQ', nanNull(ex.pQ), 'abs');

@@ -14,7 +14,7 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
     * { box-sizing:border-box; } html,body { margin:0; padding:0; }
     body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
+    header { padding:3rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 .25rem; font-size:1.55rem; } header p { margin:0; color:var(--muted); font-size:.95rem; max-width:74ch; }
     main { padding:1.5rem clamp(1rem,3vw,3rem); display:grid; gap:1.5rem; grid-template-columns:minmax(290px,23rem) 1fr; align-items:start; }
     @media (max-width:1000px) { main { grid-template-columns:1fr; } }
@@ -126,13 +126,14 @@
       catch (e) { document.getElementById("r-note").textContent = e.message; return; }
       var a = document.createElement("a"); a.href = "data:text/x-r;charset=utf-8," + encodeURIComponent(code); a.download = "robma-analysis.R";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 and JAGS. The browser does not fit the full publication-bias ensemble.";
+      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 or later (checked with 4.0.0) and JAGS. The browser does not fit the full publication-bias ensemble.";
     });
     run();
   })();
 </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>
