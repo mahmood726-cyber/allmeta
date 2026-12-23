@@ -89,3 +89,34 @@ def test_canonical_is_key_order_independent():
     o = _run("const a=L.canonical({b:1,a:2}); const b=L.canonical({a:2,b:1});"
              "console.log(JSON.stringify({eq:a===b}));")
     assert o["eq"] is True
+
+
+# --- signature stripping -------------------------------------------------
+# verifyHistory(versions, key) only checked a signature on seals that CLAIM to be signed. An attacker without the
+# key could alter version n, re-seal n.. with no key (signed:false) and keep the signed head: the chain verified
+# valid with signed:true / signaturesVerified:true. With a key, a seal that follows a verified signed seal must itself be signed.
+FORGE = (
+    "const s3=await L.sealVersion(s2._seal,{version:3,k:9,estimate:-0.25,tau2:0.03},'KEY');"
+    "const f2=await L.sealVersion(s1._seal,{version:2,k:7,estimate:9.99,tau2:0.03},null);"
+    "const f3=await L.sealVersion(f2._seal,{version:3,k:9,estimate:-0.25,tau2:0.03},null);"
+)
+
+
+def test_unsigned_reseal_after_signed_head_is_rejected_with_key():
+    o = _run(SEED + FORGE + "console.log(JSON.stringify(await L.verifyHistory([s1,f2,f3],'KEY')));")
+    assert o["valid"] is False and o["brokenAt"] == 1 and o["reason"] == "signature missing"
+
+
+def test_partially_signed_chain_is_not_reported_fully_verified():
+    # unsigned head, signed tail: valid links, but the head is not authenticated, so the chain is not "signed"
+    o = _run("const a=await L.sealVersion(null,{version:1,estimate:0.1},null);"
+             "const b=await L.sealVersion(a._seal,{version:2,estimate:0.2},'KEY');"
+             "const v=await L.verifyHistory([a,b],'KEY');"
+             "console.log(JSON.stringify({valid:v.valid,signed:v.signed,ver:v.signaturesVerified}));")
+    assert o["valid"] is True and o["signed"] is False and o["ver"] is False
+
+
+def test_fully_signed_chain_still_verified_after_the_fix():
+    o = _run(SEED + FORGE + "const v=await L.verifyHistory([s1,s2,s3],'KEY');"
+                            "console.log(JSON.stringify({valid:v.valid,signed:v.signed,ver:v.signaturesVerified}));")
+    assert o["valid"] is True and o["signed"] is True and o["ver"] is True
