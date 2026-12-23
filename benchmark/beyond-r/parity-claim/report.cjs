@@ -28,10 +28,11 @@ for (const cfg of led.pages) {
     steps: { allmeta: 1 + (r.setup ? r.setup.actions : 0) + r.checks.length, r: rSteps(pk.length) }, greenButFails: green.map(g => g.label), verdict: r.checks.map(c => c.verdict).join(" || ").slice(0, 300) });
 }
 const is = s => out.filter(x => x.state === s), ran = out.filter(x => x.seconds !== null), K = ran.reduce((a, x) => a + x.comparisons, 0), secs = ran.map(x => x.seconds), notRun = out.filter(x => x.seconds === null);
-const S = { pagesWithCheck: out.length, excluded: led.excluded.length, ran: ran.length, agree: is("agree").length, amber: is("amber").length, disagree: is("disagree").length, notRun: notRun.length, comparisons: K, medianSeconds: med(secs), minSeconds: Math.min(...secs), maxSeconds: Math.max(...secs), greenButFails: out.filter(x => x.greenButFails && x.greenButFails.length).length,
+const S = { pagesWithCheck: out.length, excluded: led.excluded.length, ran: ran.length, agree: is("agree").length, amber: is("amber").length, disagree: is("disagree").length, notRun: notRun.length, comparisons: K, medianSeconds: Math.round(10 * med(secs)) / 10, minSeconds: Math.min(...secs), maxSeconds: Math.max(...secs), greenButFails: out.filter(x => x.greenButFails && x.greenButFails.length).length,
   medianStepsAllmeta: med(ran.map(x => x.steps.allmeta)), medianStepsRFirst: med(ran.map(x => x.steps.r.first)), medianStepsRLater: med(ran.map(x => x.steps.r.later)), medianCpuBusy: med(ran.map(x => x.cpuBusy).filter(x => x !== null)) };
 fs.writeFileSync(path.join(D, "results.json"), JSON.stringify({ summary: S, pages: out, excluded: led.excluded }, null, 1) + "\n");
 const e = x => x === null || x === undefined ? "" : x === 0 ? "0" : Number(x).toPrecision(2).replace(/e([-+])0?/, "e$1"), cell = s => String(s).replace(/\|/g, "\\|").replace(/\s+/g, " ");
+const short = ran.filter(x => x.rowsRead < x.comparisons);
 const L = ["# In-page R check: every page that has one", "",
   `Pages with a live in-page R check, found from the source: **${S.pagesWithCheck}**. The check gave a verdict on **${S.ran}**; **${S.agree} agree** on every quantity they compare, ${S.amber} agree on what they compared but say part was not checked, **${S.disagree} disagree**, ${S.notRun} gave no verdict.`,
   `Comparisons made: **${S.comparisons}**. Median time from click to verdict: **${S.medianSeconds} s** (range ${S.minSeconds} to ${S.maxSeconds} s), with the machine's processors a median ${S.medianCpuBusy}% busy with other work, so these times are an upper bound for an idle computer. Pages showing a green verdict while one of their own rows fails: **${S.greenButFails}**.`, "",
@@ -39,6 +40,7 @@ const L = ["# In-page R check: every page that has one", "",
   "| Page | Verdict | Comparisons | Largest absolute difference | Tolerance | Largest share of tolerance | Seconds | CPU busy % |", "|---|---|---|---|---|---|---|---|",
   ...ran.map(x => `| ${x.page} | ${x.state} | ${x.comparisons} | ${e(x.maxAbsDiff)} | ${x.tolMin === null ? "see script" : x.tolMin === x.tolMax ? e(x.tolMin) : e(x.tolMin) + " to " + e(x.tolMax)} | ${x.maxShareOfTolerance === null ? "" : e(x.maxShareOfTolerance)} | ${x.seconds} | ${x.cpuBusy ?? ""} |`), "",
   "\"See script\" means the check rounds to the displayed digits or states its tolerance in words, so no single number was read.", "",
+  ...(short.length ? ["The largest difference is taken over the numeric rows R printed one by one. These pages also compare words or print a summary per block, which the check counts but we did not re-read: " + short.map(x => `${x.page} (${x.rowsRead} of ${x.comparisons} re-read)`).join(", ") + ".", ""] : []),
   "## No verdict", "", ...(notRun.length ? notRun.map(x => `- **${x.page}** (${x.state}): ${cell(x.verdict) || "no status text appeared"}`) : ["None."]), "",
   "## Agree only in part", "", ...(is("amber").length ? is("amber").map(x => `- **${x.page}**: ${cell(x.verdict)}`) : ["None."]), "",
   "## Pages that call the R runner but were not counted", "", ...led.excluded.map(x => `- \`${x.html}\`: ${x.reason}`), "",
