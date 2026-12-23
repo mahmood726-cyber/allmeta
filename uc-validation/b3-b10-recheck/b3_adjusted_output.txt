@@ -1,0 +1,38 @@
+Warning messages:
+R 4.6.0  metafor 5.2.1  meta 8.5.0  metasens 1.5.3  puniform 0.2.8 
+metadat vs B3 Extended Data: max |yi diff| 0  max |sqrt(vi)-se| 0  k 37 
+
+===== Unadjusted estimators =====
+REML 0.21889 (tau2 0.0223952) | DL 0.21389 (tau2 0.0170364) | ML 0.21711 (tau2 0.0203581) | FE 0.18576
+
+===== limitmeta (metasens), DL and REML =====
+tau DL   adjust beta0   adjusted (limit) estimate 0.0881415 (SE 0.0780152)  unadjusted random-effects 0.2138889
+tau DL   adjust betalim adjusted (limit) estimate 0.0596605 (SE 0.0794943)  unadjusted random-effects 0.2138889
+tau DL   adjust mulim   adjusted (limit) estimate 0.0804705 (SE 0.0373033)  unadjusted random-effects 0.2138889
+tau REML adjust beta0   adjusted (limit) estimate 0.0965773 (SE 0.0806500)  unadjusted random-effects 0.2188898
+tau REML adjust betalim adjusted (limit) estimate 0.0622752 (SE 0.0794943)  unadjusted random-effects 0.2188898
+tau REML adjust mulim   adjusted (limit) estimate 0.0871374 (SE 0.0373033)  unadjusted random-effects 0.2188898
+
+===== Copas (metasens::copas, ngrid 20, REML) =====
+Copas adjusted 0.1801223 (SE 0.0500441)  CI 0.08204 to 0.27821  p-RSB 0.11416  unadjusted RE 0.2188898
+
+===== Trim and fill, REML L0 (metafor) and FE =====
+REML L0: k0 7  filled estimate 0.1744712 (unadjusted REML 0.21889)
+FE L0: k0 7  filled estimate 0.1555996 (unadjusted FE 0.18576)
+
+===== Step selection model, cut 0.025 (metafor selmodel; ML fit) =====
+selmodel mu 0.1944015  tau2 0.0166226  delta 1.0000000 ; unadjusted ML mu 0.2171080
+ selmodel mu 0.1944015  tau2 0.0166226  delta 0.7643952 ; unadjusted ML mu 0.2171080
+
+===== PET / PEESE (weights 1/vi) =====
+PET intercept 0.0050373 (SE 0.0859023) ; PEESE intercept 0.1200808 (SE 0.0519034) ; reference is the fixed-effect-weighted analysis, FE 0.18576
+
+===== p-uniform on the seven significant p-values, z units (page script call) =====
+n significant 7  all positive: TRUE 
+p-uniform (z units) estimate 0.7384  CI -1.4665 to 2.1121
+Scale note: p-uniform here is on the z scale (each p-value turned into a z with unit variance); it is not a log odds ratio and cannot be placed beside the others.
+
+===== Same p-uniform estimate re-expressed? not possible without effect sizes of the 7 -- puniform on yi,vi of the 7 for reference =====
+p-uniform on log OR scale (7 significant studies, method P): 0.1431 CI -0.3071 to 0.4383
+
+DONE

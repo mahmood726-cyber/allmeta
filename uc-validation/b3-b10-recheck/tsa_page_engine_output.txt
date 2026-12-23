@@ -1,0 +1,84 @@
+127.0.0.1 - - [23/Dec/2026 15:58:12] "GET /tsa/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:13] "GET /shared/forced-colors.css HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:14] "GET /hub/app-style.css HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:14] "GET /shared/build-info.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:16] "GET /shared/ma-studies-v1.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:16] "GET /shared/truthcert-ui.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:17] "GET /shared/app-flow.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:17] "GET /shared/canonical-datasets.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:18] "GET /shared/hero-examples.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:19] "GET /shared/citation.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:20] "GET /shared/autosave.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:20] "GET /shared/ma-core.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:20] "GET /shared/sequential-ma.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:21] "GET /shared/webr-runner.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:22] "GET /shared/toast.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:22] "GET /tsa/r-check.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:23] "GET /shared/parity-badge.js HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 15:58:24] "GET /hub/shared/a11y-landmarks.js HTTP/1.1" 200 -
+[B7-DL] k=14 model=DL delta=0.287682072451781
+   page ris = 257.91099799380726
+   page tau2 = 0.11304161783479046
+   page D2 = 0.6322842641955797
+   page info = 72.25482536357505
+   page pct = 28.015410713625318
+   page z = -3.905736913082952
+   page mu = -0.7577282005664205
+   page lo = -1.1379688609667298
+   page hi = -0.3774875401661113
+   page bnd = 3.702965181136406
+   page crossed = True
+   page tlo = -1.4761178939592194
+   page thi = -0.03933850717362164
+[B7-FE] k=14 model=FE delta=0.287682072451781
+   page ris = 94.8379323993452
+   page info = 72.25482536357505
+   page pct = 76.18768517571976
+   page z = -4.341368154493046
+   page mu = -0.5107321397873018
+   page lo = -0.7413084383429076
+   page hi = -0.280155841231696
+   page bnd = 2.2466179835992506
+   page crossed = True
+   page tlo = -0.7750313121255819
+   page thi = -0.24643296744902177
+[RC-DL exact log(0.8)] k=16 model=DL delta=0.22314355131420976
+   page ris = 6525.0238169275135
+   page tau2 = 0.22388305624879867
+   page D2 = 0.9758422272136107
+   page info = 1074.070872555702
+   page pct = 16.46079620076326
+   page z = -3.7061876746627185
+   page mu = -0.7275829137095217
+   page lo = -1.112354660803293
+   page hi = -0.34281116661575023
+   page bnd = 4.830840204271922
+   page crossed = False
+   page tlo = -1.6759528021310879
+   page thi = 0.22078697471204445
+[RC-DL typed 0.2231] k=16 model=DL delta=0.2231
+   page ris = 6527.571563222403
+   page tau2 = 0.22388305624879867
+   page D2 = 0.9758422272136107
+   page info = 1074.070872555702
+   page pct = 16.454371463458546
+   page z = -3.7061876746627185
+   page mu = -0.7275829137095217
+   page lo = -1.112354660803293
+   page hi = -0.34281116661575023
+   page bnd = 4.8317832317918175
+   page crossed = False
+   page tlo = -1.6761379332606645
+   page thi = 0.2209721058416212
+[RC-FE exact log(0.8)] k=16 model=FE delta=0.22314355131420976
+   page ris = 157.63004279511358
+   page info = 1074.070872555702
+   page pct = 681.3871604106406
+   page z = 0.4835480486184869
+   page mu = 0.014754454770181691
+   page lo = -0.04504973644453128
+   page hi = 0.07455864598489466
+   page bnd = 1.9958178547012295
+   page crossed = False
+   page tlo = -0.046143742111890325
+   page thi = 0.07565265165225371
