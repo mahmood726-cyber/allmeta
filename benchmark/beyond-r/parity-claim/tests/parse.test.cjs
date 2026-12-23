@@ -65,3 +65,9 @@ test("a green verdict whose own rows fail is reported", () => {
   assert.equal(recheck("agree", rows).length, 1);
   assert.equal(recheck("agree", [{ label: "a", page: 1, r: 1, diff: 0, tol: 0.1, pass: true }]).length, 0);
 });
+
+test("classify: a verdict on a hidden tab comes with the indentation of the source", () => {
+  assert.equal(classify("\n    \n    58/58 checks PASS\n    Excellent\n"), "agree");
+  assert.equal(classify("\n    57/58 checks PASS\n"), "disagree");
+  assert.equal(classify("    58/58 checks PASS\n   Not compared like with like:the intervals"), "amber");
+});
