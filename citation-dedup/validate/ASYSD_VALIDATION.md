@@ -40,5 +40,5 @@ weakness is Depression recall (.9216 vs .9737). When ASySD is limited to the pag
 Cardiac, so part of ASySD's lead is the extra fields (pages, volume, abstract). The page's extra false pairs on Diabetes (92 vs 0) are page-side.
 Each set was run once; ASySD is deterministic apart from its parallel steps and no repeat run was made.
 
-Run times: ASySD 95 s (Diabetes), 147 s, 323 s, 1571 s (SRSR); Depression see `full/Depression.summary.json`.
+Run times: ASySD 95 s (Diabetes), 147 s, 323 s, 1571 s (SRSR); 2293 s (Depression).
 Re-run: `Rscript asysd-r-validation.R <dir> asysd <Sets> [full|pagefields]`, then `node asysd-compare.cjs <dir> asysd full <Sets>`.
