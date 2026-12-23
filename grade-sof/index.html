@@ -284,8 +284,27 @@
     // control risk and a relative effect. RR: p*RR; OR: OR*p/(1-p+OR*p); HR: 1-(1-p)^HR;
     // RD (per 1,000 if |x|>1... RD is taken as a proportion difference). Returns null when
     // the inputs cannot give a risk.
+    // A comma between digits is a thousands separator ("1,000 per 10,000": one to three digits, then groups of exactly
+    // three) or a decimal comma ("4,5%", "1,5 per 1000", "0,045": 1-2 digits after it, or any number after a leading 0).
+    // Stripping every comma read "4,5%" as 45%, a ten-fold error in the SoF table. Any other shape ("1,234,5") cannot be
+    // told apart, so it gives null (no corresponding risk) rather than a guess.
+    function normaliseRiskCommas(t) {
+      let ambiguous = false;
+      const out = t.replace(/\d+(?:,\d+)+(?:\.\d+)?/g, function (g) {
+        const dot = g.indexOf(".");
+        const parts = (dot < 0 ? g : g.slice(0, dot)).split(",");
+        const frac = dot < 0 ? "" : g.slice(dot);
+        if (/^[1-9]\d{0,2}$/.test(parts[0]) && parts.slice(1).every(function (p) { return /^\d{3}$/.test(p); })) return parts.join("") + frac;
+        if (parts.length === 2 && !frac && (/^0/.test(parts[0]) || parts[1].length <= 2)) return parts[0] + "." + parts[1];
+        ambiguous = true;
+        return g;
+      });
+      return ambiguous ? null : out;
+    }
     function parseAssumedRisk(text) {
-      const t = String(text == null ? "" : text).replace(/,/g, "");
+      const norm = normaliseRiskCommas(String(text == null ? "" : text));
+      if (norm == null) return null;
+      const t = norm.replace(/,/g, "");
       const m = t.match(/(\d+(?:\.\d+)?)/);
       if (!m) return null;
       const v = parseFloat(m[1]);
