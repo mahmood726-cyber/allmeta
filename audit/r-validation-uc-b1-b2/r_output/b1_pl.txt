@@ -1,0 +1,4 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+PL-REML tau2 0.3132433 CI 0.1152661 0.9646953
+PL-ML tau2 0.2800282 CI 0.1050774 0.8339125

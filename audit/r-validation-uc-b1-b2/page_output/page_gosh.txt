@@ -1,0 +1,194 @@
+Skip to main content
+← allmeta
+GOSH plot — all-subset meta-analysis
+
+Graphical display of study heterogeneity (Olkin, Dahabreh, Trikalinos 2012). For every non-empty subset of studies, compute the pooled estimate and I² under a fixed-effect or DL random-effects model. Subsets are dots (streamed exact results: a density grid); patterns are exploratory, not tests of subgroups. For k > 15 every subset is enumerated by streaming when that is fast enough, otherwise subsets are sampled; the result is labelled. The BCG demo uses rounded inputs.
+
+INPUT
+Studies — effect, SE, label (per line) 
+Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+column	type	required	example
+yi	float	yes	0.22
+vi	float		0.0064
+sei	float		0.08
+study	string		S1
+
+Download sample CSV
+
+Try with:
+— pick a dataset —
+BCG vaccine (Berkey 1995, log-RR)
+📑 Cite as
+k ≤ 15 studies: full enumeration (2ᵑ − 1 subsets). k > 15: random-sampling preview (Olkin & Dahabreh 2012 recommendation); exact enumeration is available below.
+Pooling model 
+Fixed effect
+Random effects (DerSimonian-Laird)
+Load from bus
+Save to bus
+Verify in R
+TruthCert receipt
+🔑 Key
+X axis (pooled effect)
+min
+max
+ log
+Y axis (I², 0–100%)
+min
+max
+ log
+Undo
+Clear all
+SUMMARY
+SUBSETS COMPUTED
+8,191
+MEDIAN ESTIMATE
+-0.430
+MEDIAN I²
+87.7%
+GOSH SCATTER
+
+all 2^13-1 subsets (exact): 8,191
+0%
+25%
+50%
+75%
+100%
+-1.83
+-0.59
+0.65
+Pooled effect
+I²
+Download plots:
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+GOSH scatter
+Select allSelect none
+Format
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload GOSH scatter
+
+Export results:
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Interpretation: Multiple modes can suggest sensitivity to study inclusion; they do not establish distinct populations. A thick horizontal band, where most subsets give a similar estimate, does not by itself establish homogeneous evidence. Streaks along the I² axis can point to one or two influential studies and motivate further influence diagnostics.
+Continue with →
+Forest plot
+Heterogeneity
+Influence diagnostics
+FULL SUBSET SUMMARY AND PER-SUBSET DOWNLOADS
+
+Mean, minimum, quartiles (type 7) and maximum of every subset quantity, as print() of a metafor::gosh() result, plus the per-subset results and study-membership tables.
+
+Refresh summary from current inputs
+
+Refresh to summarise the current inputs.
+
+Download per-subset results (CSV) Download study membership (CSV)
+
+EXACT ALL-SUBSETS ENUMERATION (K > 15)
+
+Applies when more than 15 studies are entered.
+
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Scope and R reproduction · Reproducible repository ·
+
+Replay scope: 876760 checks / 178 model configurations. All k <= 12, first two 16 <= k <= 100 in corpus order, and all k > 100; FE and DL. Includes exact membership and coverage; subset mu, I2, Q, k, computed DL tau2, sampled SE; all exported numerical summaries; exact summary headings/labels/values; sampling control visibility; exact model option labels/selection and requested draw-control value; plotted count and every default SVG coordinate; exact ordered axis/tick labels; empty error/status messages (plot, sampling, axis) and exact default axis-control labels/values during replay; every other visible text node and aria-label/title of the page template (incl. benchmark selector) outside the validation panel, exactly; draft banner absent or exact. Full paper archive: 12,813,556 checks; this button replays the declared subset.
+
+STUDY INCLUSION AND INFLUENCE
+
+Descriptive summaries of overlapping subsets; no p-values. Differences are with minus without.
+
+Refresh extras from current inputs
+
+Refresh to analyse the current inputs.
+
+Highlight study
+Highlight plot heterogeneity
+
+Per-study inclusion summaries; select a study to highlight its subsets
+VALIDATE THE EXTRAS IN R
+VALIDATION CHECKS
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate the extras in RRe-run extras validation
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Extras scope and reproduction · Reproducible repository ·
+
+MARGINAL HISTOGRAMS (AS METAFOR PLOT.GOSH.RMA XHIST / YHIST)
+
+Histograms of the estimate and I² over the same subset fits as the summary above, binned exactly as R hist() (right-closed intervals, lowest value included, probability density). Subsets overlap, so bars are not independent observations. Drawn as separate panels; the scatter above is unchanged.
+
+ Estimate histogram (xhist)
+ I² histogram (yhist)
+
+Estimate breaks 
+I² breaks 
+
+As breaks in R: blank or Sturges = R’s default pretty breaks; one number = suggested number of cells; two or more comma-separated numbers = the breakpoints (sorted, as R does). At most 10,000 bins.
+
+Histogram share hh 
+share of the figure given to the histograms, as hh: one value, or two (estimate height, I² width); metafor default 0.3.
+
+Refresh marginal histograms
+
+Refresh to plot the current inputs.
+
+Bin edges, counts and densities
+
+Download reproducible histogram JSON Download R script (reproduces and checks these bins)
+
+Olkin I, Dahabreh IJ, Trikalinos TA. GOSH — a graphical display of study heterogeneity. Res Synth Methods 2012;3(3):214–23. Subgroup structure interpretation aligns with Cochrane Handbook v6.5 §10.10.2 on detecting influential studies; I² interpretation per §10.10.2 (low <30%, moderate 30–60%, substantial 50–90%, considerable 75–100%). For k > 15 the sampled preview draws 5,000 subsets by default, choosing sizes uniformly from 2 to k, with replacement, using a fixed seed; Auto may replace the preview with streamed exact enumeration, subject to workload limits; Random sampling only retains the preview. This differs from metafor::gosh(), which enumerates all non-empty subsets when 2^k - 1 is at most 1,000,000 (k up to 19), and otherwise draws 1,000,000 subsets by default with binomial size probabilities. Full enumeration here includes single-study subsets.
+Large GOSH analysis and summaries (up to 1,000,000 fits)
+Optional kernel density lines
+Optional study-split histograms and densities
+Optional axis labels
+ALL SUBSETS WITH ANOTHER Τ² ESTIMATOR (EXACT, K ≤ 15)
+
+Optional. The scatter, cards and summary above use fixed effect or DerSimonian-Laird and do not change. This panel refits every non-empty subset with the estimator you choose, as metafor::gosh(rma(yi, sei = sei, method = ...)): REML is metafor’s default. It enumerates all 2k − 1 subsets for 3 to 15 studies; it does not sample. Iterative estimators stop at threshold = 1e-10 (never below a step’s rounding noise), maxiter = 1000. The R call below scales threshold by max(1, range(yi)², max(sei)²), so that rma() does not stop on large-unit subsets the page fits (on unit-scale data it is 1e-10); tol stays 1e-10. With that looser threshold R can fit a subset the page records as NA after maxiter (tight-control R stops there too), so the count of failed subsets and the summary can differ; and with “Record NA” unchecked, the page’s own fits of failed subsets are not in R’s output. metafor’s defaults (threshold 1e-5, PM root tolerance about 1e-4) stop earlier, so default-control R output can differ in about the 5th decimal.
+
+τ² estimator 
+Restricted maximum likelihood (REML, metafor default)
+Maximum likelihood (ML)
+Paule-Mandel (PM)
+Empirical Bayes (EB)
+Hedges (HE)
+Sidik-Jonkman (SJ)
+Hunter-Schmidt (HS)
+Hunter-Schmidt, small-sample (HSk)
+ Record NA where the page predicts metafor’s rma() stops (as gosh(); on large-scale data R can also stop on subsets the page fits)
+Fit all subsets with this estimator
+
+Not calculated.
+
+Download per-subset results (CSV) Download study membership (CSV)
+
+Optional metafor-distribution sampling

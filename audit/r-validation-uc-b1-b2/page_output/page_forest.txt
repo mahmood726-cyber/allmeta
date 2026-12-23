@@ -1,0 +1,160 @@
+← allmeta
+Paper Studio →
+Forest Plot Viewer
+
+Paste study-level effect sizes (already on the analysis scale — e.g. logOR, logRR, MD, SMD). Fixed-effect and Paule-Mandel random-effects pooling, live SVG render, SVG / PNG / JSON export.
+
+What to do on this page — pool the effects and check the model
+
+Combine the per-study effects into one pooled estimate and inspect the heterogeneity.
+
+Your checked data arrives from Extraction via the shared workspace (or paste / load it here).
+Choose fixed-effect or random-effects pooling.
+Read the pooled estimate, its 95% CI, and heterogeneity (I², τ²); export the figure if needed.
+Click Paper Studio → (top right) to write it up.
+THE TOOL DOES
+Computes the pooling maths and renders the forest plot (results are reproducible / verifiable).
+YOU MUST CHECK
+That pooling is appropriate — similar-enough studies, enough of them — and choose the model.
+STUDIES
+Data
+CSV-style: label, estimate, SE per line
+Try with:
+— pick a dataset —
+BCG vaccine (Berkey 1995, log-RR)
+📑 Cite as
+One recognised header, blank lines, and lines starting with # are ignored. All other rows must be valid: malformed rows block the analysis instead of silently changing the study set.
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+column	type	required	example
+study	string	yes	Smith 2024
+yi	float	yes	0.21
+vi	float	yes	0.04
+
+Download sample CSV
+
+Display
+Axis scale
+Linear (MD, SMD, logged already)
+Exponentiate axis labels (OR, RR, HR from log)
+Effect measure
+Not specified
+Odds ratio (data are log OR)
+Risk ratio (data are log RR)
+Hazard ratio (data are log HR)
+Mean difference
+Standardised mean difference
+Risk difference
+Null value (on input scale)
+Plot title
+Effect label (axis)
+Effect axis
+min
+max
+ log
+
+Both models are shown: fixed-effect inverse variance with a normal CI, and Paule–Mandel random effects with modified Hartung–Knapp (variance floor 1), matching metafor test="adhoc". I² uses τ² and the typical sampling variance; the historical Q-based I² is also retained in JSON. Prediction intervals are approximations and can be unstable with few studies. Numerical table entries remain on the input scale; exponentiation changes axis labels only.
+
+K
+13
+FE POOLED
+-0.43 [-0.51, -0.35]
+RE (HKSJ)
+-0.71 [-1.11, -0.32]
+95% PI
+[-2.01, 0.58]
+I²
+92.3% [81.9, 97.7]
+Τ²
+0.3181 [0.1197, 1.1115]
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Download SVG
+Download PNG
+Download JSON
+Import JSON
+Load example
+↓ Shared
+↑ Shared
+→ GRADE
+Verify in R
+TruthCert receipt
+🔑 Key
+R live
+💾 Export report
+Validate (R)
+Undo
+Clear all
+PREVIEW
+Example meta-analysis (logOR)
+Study
+Est [95% CI]
+Aronson 1948
+-0.89 [-2.01, 0.23]
+Ferguson & Simes 1949
+-1.59 [-2.45, -0.72]
+Rosenthal et al 1960
+-1.35 [-2.61, -0.08]
+Hart & Sutherland 1977
+-1.44 [-1.72, -1.16]
+Frimodt-Moller et al 1973
+-0.22 [-0.66, 0.23]
+Stein & Aronson 1953
+-0.79 [-0.95, -0.62]
+Vandiviere et al 1973
+-1.62 [-2.55, -0.70]
+TPT Madras 1980
+0.01 [-0.11, 0.14]
+Coetzee & Berjak 1968
+-0.47 [-0.94, -0.00]
+Rosenthal et al 1961
+-1.37 [-1.90, -0.84]
+Comstock et al 1974
+-0.34 [-0.56, -0.12]
+Comstock & Webster 1969
+0.45 [-0.98, 1.88]
+Comstock et al 1976
+-0.02 [-0.54, 0.51]
+FE (IV)
+-0.43 [-0.51, -0.35]
+RE (HKSJ)
+-0.71 [-1.11, -0.32]
+95% PI
+[-2.01, 0.58]
+-3.00
+-2.00
+-1.00
+0.00
+1.00
+2.00
+Effect (log scale)
+Q = 152.23 | I² = 92.3% | τ² = 0.3181 | k = 13
+Continue with →
+Funnel plot
+Influence diagnostics
+Heterogeneity
+BMA across τ² priors
+Cross-design synthesis
+Verify in R (WebR)
+HENMI–COPAS CONFIDENCE INTERVAL
+
+Optional, as metafor 4.8 hc(rma(yi, sei = sei, method = "DL")) (Henmi & Copas, Stat Med 2010). It keeps the fixed-effect estimate (which weights small studies less than random effects does, so small-study effects move it less) and gives it an interval that allows for heterogeneity: a standard error with the DerSimonian–Laird τ² and a half-width from the distribution of the estimate given Q. The interval is solved with R’s own numerical integration and root finding at hc()’s defaults, so the numbers are those R prints. hc() gives no p-value. The forest plot and pooled rows above are unchanged. Input scale, 95%.
+
+Calculate Henmi–Copas CI Download CSV
+
+Not calculated.
+
+LEAVE-ONE-OUT SENSITIVITY · CMA-STYLE
+
+Click a study to drop it and watch the pooled estimate update live; the forest shows the random-effects pool recomputed with each single study omitted (metafor's leave1out). Drops here are a what-if sensitivity view — they do not change your data, exports, or the bus.
+
+Compute leave-one-out
+Pooling options: any tau squared estimator, Hartung-Knapp variants and prediction intervals (as R meta)
+Drapery plot: p-value functions, every confidence level at once (as R meta drapery)
+
+Pooling: fixed-effect (inverse-variance) and random-effects (Paule-Mandel τ² + Hartung-Knapp-Sidik-Jonkman SE correction with floor q* ≥ 1, per Cochrane Handbook §10.10.4). The dashed band is the 95% prediction interval (μ ± tk−1 × √(SEHKSJ2 + τ2) per Cochrane Handbook v6.5, matches metafor::predict; undefined for k<2). Computed client-side; no data leaves the browser.

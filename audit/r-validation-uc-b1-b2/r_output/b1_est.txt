@@ -1,0 +1,10 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+HSk tau2 0.24917 se.tau2 0.15071 I2 90.41 H2 10.431 est -0.70748 ci -1.02920 -0.38575
+PMM tau2 0.34341 se.tau2 0.18478 I2 92.86 H2 13.997 est -0.71708 ci -1.08280 -0.35137
+DLIT tau2 0.31807 se.tau2 0.17366 I2 92.33 H2 13.038 est -0.71497 ci -1.06951 -0.36043
+SJIT tau2 0.31807 se.tau2 0.17366 I2 92.33 H2 13.038 est -0.71497 ci -1.06951 -0.36043
+GENQ(1/SE) tau2 0.31550 se.tau2 0.17837 I2 92.27 H2 12.941 est -0.58829 ci -0.99478 -0.18181
+GENQM(1/SE) tau2 0.35004 se.tau2 0.19594 I2 92.98 H2 14.249 est -0.58829 ci -1.01511 -0.16147
+DLIT default control tau2 0.3180684 
+SJIT default control tau2 0.3180709 

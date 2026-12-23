@@ -1,0 +1,86 @@
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'fragility' was built under R version 4.6.2 
+== MH (rma.mh) OR
+[1] "zval" "I2"   "QE"   "QEp"  "TA"   "TAp" 
+MH OR 0.6228740 [0.5747703 0.6750036] z -11.5444 QE 163.94258 I2 92.6804 CMH NULL TA 171.756673
+== meta::metabin MH, DL, classic
+common OR 0.6228740 [0.5747703 0.6750036]; random te -0.7475281 [-1.1251458 -0.3699103] tau2 0.3682281 Q 163.94258 I2 92.6804 ; PI -2.1347118 0.6396557 -> exp 0.1183 1.8958
+== gosh via metafor::gosh FE
+n 8191 median_est -0.43028516 median_I2 87.706891 min -1.620898 max 0.445913 ; I2 q1 78.6712 q3 93.4674 max 98.8653 ; Q median 46.4122 ; mean est -0.5149 q1 -0.7427 q3 -0.2994
+n NA I2: 0  n I2==0: 127 
+== PM tight tolerance
+thr 1e-05 PM mu -0.7149682 ci -1.0695105 -0.3604258 tau2 0.3180688
+thr 1e-08 PM mu -0.7149682 ci -1.0695103 -0.3604260 tau2 0.3180685
+thr 1e-12 PM mu -0.7149682 ci -1.0695103 -0.3604260 tau2 0.3180685
+== cumulative PM by year
+              est         lb          ub       tau2
+[13,] -0.71496815 -1.0695103 -0.36042597 0.31806845
+== subgroup tight PM
+                     b         lb           ub           v
+alternate  -0.54079296 -1.0927220  0.011136058 0.079299469
+random     -0.95781967 -1.4581550 -0.457484306 0.065166774
+systematic -0.42264247 -1.1375725  0.292287576 0.133054914
+Qbw 1.9172890 p 0.3834123
+== heterogeneity page: tau2 CIs and estimators (REML/PM etc.)
+DL tau2 0.30876
+REML tau2 0.31324
+PM tau2 0.31809
+HS tau2 0.22836
+HSk tau2 0.24917
+SJ tau2 0.34552
+ML tau2 0.28003
+EB tau2 0.31807
+
+         estimate      ci.lb      ci.ub 
+tau^2   0.3132433  0.1196953  1.1114863 
+tau     0.5596815  0.3459701  1.0542705 
+I^2(%) 92.2213861 81.9177227 97.6780896 
+H^2    12.8557608  5.5302769 43.0679841 
+
+[1] -1.1091017678 -0.3208390434
+PM PI(knha t) -2.0055 0.5755
+tau2 I2 CI via Q-profile (meta): [1] 0.1196953128 1.1114862622
+I2 model-based:
+[1] 0.9211734685 0.8831637947 0.9468176663
+model-based I2 (metafor) [1] 92.33090029
+== forest-plot: FE and RE HKSJ PM + PI
+FE -0.4303 [-0.5097 -0.3509]
+== proportion-ma PLO PM
+Warning message:
+Extra argument ('test') disregarded. 
+mu -4.889634433 se 0.341550540 tau2 1.424747585 Q 1552.6655203 I2 98.8635 H2 87.9916 pooled p 0.0074679822 ci 0.0038376074 0.0144827595 ; PI(z) 0.0006597468 0.0789809282 ; PI(knha t_k-1) 0.0005028562 0.1011450916
+Q-based I2 =  99.22713554 
+== fragility (frag.ma DL, OR)
+Original meta-analysis contains
+  13 studies;
+  1,510 total events and 166,283 total sample sizes in group 0;
+  1,065 total events and 191,064 total sample sizes in group 1
+Significance level = 0.05
+The effect size is OR (on a logarithmic scale)
+The null value of is 0
+The estimated overall effect size is
+  -0.747 with CI (-1.124, -0.371) and p-value 0.000
+Fragility index (FI) = 45 and fragility quotient (FQ) = 0.0%
+  for significance altered to non-significance
+List of 17
+ $ data       :'data.frame':	13 obs. of  6 variables:
+ $ measure    : chr "OR"
+ $ alpha      : num 0.05
+ $ null       : num 0
+ $ est.ori    : num -0.747
+ $ ci.ori     : Named num [1:2] -1.124 -0.371
+  ..- attr(*, "names")= chr [1:2] "LB" "UB"
+ $ pval.ori   : num 0.000101
+ $ mod.dir    : chr "both"
+ $ FI         : int 45
+ $ FQ         : num 0.000126
+ $ dir        : chr "significance altered to non-significance"
+ $ sid.iter   : int [1:45] 1 1 12 1 3 3 3 1 12 3 ...
+ $ g0.mod.iter: num [1:45] 0 0 0 0 0 0 0 0 0 0 ...
+ $ g1.mod.iter: num [1:45] 1 1 1 1 1 1 1 1 1 1 ...
+ $ est.iter   : num [1:45] -0.735 -0.724 -0.715 -0.705 -0.693 ...
+ $ ci.iter    : num [1:45, 1:2] -1.11 -1.1 -1.09 -1.08 -1.07 ...
+  ..- attr(*, "dimnames")=List of 2
+ $ data.mod   :'data.frame':	13 obs. of  6 variables:
+ - attr(*, "class")= chr "frag.ma"

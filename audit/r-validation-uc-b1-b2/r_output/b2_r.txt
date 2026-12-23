@@ -1,0 +1,78 @@
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'robumeta' was built under R version 4.6.2 
+R R version 4.6.0 (2026-04-24 ucrt) metafor 5.2.1 robumeta 2.1 clubSandwich 0.7.0 
+rows 100 studies 17 names study esid id yi vi pubstatus year deltype 
+
+== rma.mv REML three-level
+mu 0.4267993671 se 0.1184291935 ci 0.19468241 0.65891632 s2 0.18787022 0.11199209 logLik -73.63270544 QE 809.46113
+I2 levels: 58.3057154 34.75685896  total  93.06257436 
+PI(z) -0.6713 1.5249 ; PI(t16) via test=t: -0.7609 1.6145
+Alternative hypothesis: two-sided 
+   Coef. Estimate    SE Null value t-stat d.f. (Satt)   p-val (Satt) Sig.
+ intrcpt    0.427 0.119          0    3.6        15.4 0.002534269791   **
+   Coef. Estimate    SE d.f. Lower 95% CI Upper 95% CI
+ intrcpt    0.427 0.119 15.4        0.175        0.679
+
+== profile CIs
+
+          estimate  ci.lb  ci.ub 
+sigma^2.1   0.1879 0.0844 0.4673 
+sigma.1     0.4334 0.2905 0.6836 
+
+          estimate  ci.lb  ci.ub 
+sigma^2.2   0.1120 0.0671 0.1810 
+sigma.2     0.3347 0.2590 0.4255 
+
+LRT between 62.8024 p 2.29e-15 ; LRT within 81.8658 p 1.46e-19 ; AIC 153.265 BIC 161.051
+
+== independent-effects moment estimator (page 'for comparison'): rma DL / HKSJ on all 100 as independent
+DL mu 0.5251 se 0.0470 ci 0.4330 0.6172 tau2 0.1604
+HE mu 0.5679 se 0.0717 ci 0.4274 0.7084 tau2 0.4444
+REML mu 0.5630 se 0.0674 ci 0.4309 0.6951 tau2 0.3859
+Warning message:
+One or more SMD values are unusually large (i.e., abs(yi) > 2).
+Maybe SEs were used in place of SDs to compute them? 
+DL knha ci 0.3925 0.6577 ; (modified-HKSJ floor) adhoc 0.3925 0.6577
+
+== robumeta CORR rho 0.8, small=TRUE
+RVE: Correlated Effects Model with Small-Sample Corrections 
+
+Model: yi ~ 1 
+
+Number of studies = 17 
+Number of outcomes = 100 (min = 1 , mean = 5.88 , median = 5 , max = 22 )
+Rho = 0.8 
+I.sq = 77.61866827 
+Tau.sq = 0.0862680407 
+
+               Estimate StdErr t-value  dfs P(|t|>) 95% CI.L 95% CI.U Sig
+1 X.Intercept.    0.359 0.0892    4.02 14.4  0.0012    0.168    0.549 ***
+---
+Signif. codes: < .01 *** < .05 ** < .10 *
+---
+Note: If df < 4, do not trust the resultsb 0.3586191138 se 0.0891927327 t 4.02072123 df 14.37165827 lb 0.1677828070 ub 0.5494554206 p 0.0012032153 tau.sq 0.08626804
+Alternative hypothesis: two-sided 
+        Coef. Estimate     SE Null value t-stat d.f. (Satt)   p-val (Satt) Sig.
+ X.Intercept.    0.359 0.0892          0   4.02        14.4 0.001203215296   **
+
+== rho sensitivity
+rho 0.0 b 0.35826 se 0.08903 df 14.357 tau2 0.08546
+rho 0.2 b 0.35835 se 0.08907 df 14.361 tau2 0.08566
+rho 0.4 b 0.35844 se 0.08911 df 14.365 tau2 0.08586
+rho 0.6 b 0.35853 se 0.08915 df 14.368 tau2 0.08606
+rho 0.8 b 0.35862 se 0.08919 df 14.372 tau2 0.08627
+rho 1.0 b 0.35871 se 0.08923 df 14.375 tau2 0.08647
+
+== hazard: SE read as vi
+b 0.3538 se 0.0837 df 13.429 tau2 0.0496 ci 0.1735 0.5340
+
+== HIER on assink for extra
+HIER b 0.531542 se 0.218341 df 8.676
+
+== robumeta hierdat HIER intercept
+        labels               b.r               SE                t
+1 X.Intercept. 0.249825975818708 0.05944078798225 4.20293849222373
+               dfs               prob               CI.L              CI.U sig
+1 4.26718269889665 0.0119146538734518 0.0887883553721426 0.410863596265274  **
+[1] 0.0683554686904101 0.1560801889362091

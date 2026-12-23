@@ -1,0 +1,2 @@
+PI by hand (model SE, t_{k-1}) 0.0005028566 0.1011450311
+I2 metafor 98.8635 ; Q-based 100*(Q-df)/Q 99.2271

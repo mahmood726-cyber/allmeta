@@ -1,0 +1,266 @@
+← allmeta
+Influence Diagnostics
+
+Per-study influence on a random-effects meta-analysis: Cook's distance, hat values, studentized deleted residuals, DFFITS, covariance-ratio, and leave-one-out pooled estimates.
+
+INPUT
+Data
+Studies — effect, SE, label(optional)
+Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+COLUMN	TYPE	REQUIRED	EXAMPLE
+study	string	yes	Smith 2024
+yi	float	yes	0.21
+vi	float	yes	0.04
+
+Download sample CSV
+
+Try with:
+— pick a dataset —
+BCG vaccine (Berkey 1995, log-RR)
+📑 Cite as
+Paste one study per line as effect, SE[, label] (comma-separated, . as the decimal point; SE > 0; at least 3 studies), or upload a CSV above. Lines that do not fit are refused with their line numbers.
+Leave-one-out forest x
+min
+max
+ log
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Load from bus
+Save to bus
+Open in WebR Validator
+TruthCert receipt
+🔑 Key
+Undo
+Clear all
+RANDOM-EFFECTS MODEL (REML)
+Pooled estimate and heterogeneity for all studies. Tick "Exclude" on study rows below to re-pool without them.
+QUANTITY	ALL STUDIES
+STUDIES (K)	13
+POOLED ESTIMATE	-0.7145
+STANDARD ERROR	0.1798
+95% CI LOWER	-1.0669
+95% CI UPPER	-0.3622
+95% PI LOWER (T, K−1 DF)	-1.9953
+95% PI UPPER (T, K−1 DF)	0.5663
+Z	-3.974
+P (TWO-SIDED)	<0.0001
+Τ² (REML)	0.3132
+I² (%)	92.2
+H²	12.856
+Q	152.233
+DF	12
+P(Q) HETEROGENEITY	<0.0001
+
+None of the 13 studies meets metafor's influence rule. Tick "Exclude" on any row to see how the pooled estimate changes without it.
+
+Exclude all flagged
+Clear exclusions
+Re-run diagnostics on retained studies
+Download R script (.R)
+Per-study table (CSV)
+PER-STUDY DIAGNOSTICS
+Show leave-one-out heterogeneity and DFBETAS columns
+Rows marked "Yes" in the Influential column meet metafor's rule (|DFFITS| > 3/√(k−1), Cook's D > median χ²(1), hat > 3/k, or |DFBETAS| > 1). Leave-one-out (LOO) columns refit the model without that study.
+EXCLUDE	STUDY	EFFECT	WEIGHT %	ZI	HAT	COOK'S D	DFFITS	COV-RATIO	LOO POOLED (SE)	INFLUENTIAL
+	Aronson 1948	-0.889	5.06	-0.22	0.051	0.002	-0.041	1.116	-0.707 (0.190)	No
+	Ferguson & Simes 1949	-1.585	6.36	-1.29	0.064	0.113	-0.344	1.010	-0.654 (0.181)	No
+	Rosenthal et al 1960	-1.348	4.44	-0.75	0.044	0.026	-0.160	1.067	-0.686 (0.186)	No
+	Hart & Sutherland 1977	-1.442	9.70	-1.45	0.097	0.229	-0.520	0.965	-0.628 (0.177)	No
+	Frimodt-Moller et al 1973	-0.218	8.87	0.85	0.089	0.076	0.271	1.138	-0.764 (0.192)	No
+	Stein & Aronson 1953	-0.786	10.10	-0.12	0.101	0.000	-0.019	1.241	-0.711 (0.200)	No
+	Vandiviere et al 1973	-1.621	6.03	-1.30	0.060	0.109	-0.336	1.008	-0.655 (0.180)	No
+	TPT Madras 1980	0.012	10.19	1.45	0.102	0.199	0.477	1.001	-0.795 (0.180)	No
+	Coetzee & Berjak 1968	-0.469	8.74	0.41	0.087	0.022	0.142	1.197	-0.741 (0.197)	No
+	Rosenthal et al 1961	-1.371	8.37	-1.13	0.084	0.117	-0.349	1.051	-0.653 (0.184)	No
+	Comstock et al 1974	-0.339	9.93	0.67	0.099	0.058	0.232	1.186	-0.758 (0.196)	No
+	Comstock & Webster 1969	0.446	3.82	1.29	0.038	0.063	0.253	1.026	-0.760 (0.182)	No
+	Comstock et al 1976	-0.017	8.40	1.19	0.084	0.123	0.355	1.065	-0.778 (0.186)	No
+	All 13 studies pooled		100.00						-0.715 (0.180)	
+LEAVE-ONE-OUT FOREST
+-1.26
+0.11
+full-sample mean
+Drop Aronson 1948
+Drop Ferguson & Simes 1949
+Drop Rosenthal et al 1960
+Drop Hart & Sutherland 1977
+Drop Frimodt-Moller et al 1973
+Drop Stein & Aronson 1953
+Drop Vandiviere et al 1973
+Drop TPT Madras 1980
+Drop Coetzee & Berjak 1968
+Drop Rosenthal et al 1961
+Drop Comstock et al 1974
+Drop Comstock & Webster 1969
+Drop Comstock et al 1976
+COOK'S D × HAT
+Aronson 1948
+Ferguson & Simes 1949
+Rosenthal et al 1960
+Hart & Sutherland 1977
+Frimodt-Moller et al 1973
+Stein & Aronson 1953
+Vandiviere et al 1973
+TPT Madras 1980
+Coetzee & Berjak 1968
+Rosenthal et al 1961
+Comstock et al 1974
+Comstock & Webster 1969
+Comstock et al 1976
+0
+0.154
+0.308
+0
+0.6
+1.2
+Hat value
+Cook's D
+BAUJAT PLOT
+
+Horizontal: each study's squared Pearson residual from the REML model; vertical: its influence on the pooled estimate. Studies to the upper-right drive both. Matches metafor::baujat.
+
+0
+0.832
+1.66
+0
+0.119
+0.238
+Aronson 1948
+Ferguson & Simes 1949
+Rosenthal et al 1960
+Hart & Sutherland 1977
+Frimodt-Moller et al 1973
+Stein & Aronson 1953
+Vandiviere et al 1973
+TPT Madras 1980
+Coetzee & Berjak 1968
+Rosenthal et al 1961
+Comstock et al 1974
+Comstock & Webster 1969
+Comstock et al 1976
+Squared Pearson residual (REML)
+Influence on pooled estimate
+RADIAL (GALBRAITH) PLOT
+
+Precision (1/SE) vs standardised effect (effect/SE). The slope of the through-origin line is the fixed-effect estimate; points outside the ±2 band are outliers. Matches metafor::radial.
+
+0
+8.58
+17.2
+-2
+0
+2
+Precision (1/SE)
+Standardised effect (effect/SE)
+Fixed-effect radial diagnostics for all studies: residual = (effect - fixed-effect estimate) / SE. Outliers have absolute residual > 2 (unrounded); displayed residuals are rounded to 3 decimal places. Random-effects influence flags use a separate diagnostic.
+STUDY	STANDARDISED RESIDUAL (FE)	RADIAL OUTLIER STATUS
+ARONSON 1948	-0.804	Not an outlier
+FERGUSON & SIMES 1949	-2.619	Outlier
+ROSENTHAL ET AL 1960	-1.424	Not an outlier
+HART & SUTHERLAND 1977	-7.149	Outlier
+FRIMODT-MOLLER ET AL 1973	0.940	Not an outlier
+STEIN & ARONSON 1953	-4.282	Outlier
+VANDIVIERE ET AL 1973	-2.521	Outlier
+TPT MADRAS 1980	7.026	Outlier
+COETZEE & BERJAK 1968	-0.165	Not an outlier
+ROSENTHAL ET AL 1961	-3.482	Outlier
+COMSTOCK ET AL 1974	0.816	Not an outlier
+COMSTOCK & WEBSTER 1969	1.201	Not an outlier
+COMSTOCK ET AL 1976	1.545	Not an outlier
+RADIAL AND BAUJAT PLOTS FOR ANY MODEL
+
+Optional. The two plots above stay as they are (Baujat for REML, radial for the fixed-effect model with a ±2 band). This panel draws metafor::radial() and baujat() for the model you choose: x = 1/√(v + τ²), z = y/√(v + τ²), a line through the origin with the model estimate as slope, the band ±z for your level, the effect-size arc with metafor's tick values and the confidence-interval arc. The fixed-effect choice at 95% gives the same points as the radial plot above (band ±1.96 instead of ±2).
+
+Model
+Fixed (equal) effect, FE
+Random effects, REML
+Random effects, DerSimonian–Laird, DL
+Random effects, Paule–Mandel, PM
+Random effects, maximum likelihood, ML
+Random effects, Hedges, HE
+Random effects, Sidik–Jonkman, SJ
+Random effects, empirical Bayes, EB
+Random effects, Hunter–Schmidt, HS
+Level (%)
+ Draw radial and Baujat plots for this model Download coordinates CSV
+
+Not calculated for the current input.
+
+R code that reproduces this panel
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+Leave-one-out forest
+Influence plot
+Baujat plot
+Radial plot
+Select allSelect none
+Format
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload Leave-one-out forestDownload Influence plotDownload Baujat plotDownload Radial plot
+
+Index plots and Baujat options
+INFLUENCE UNDER ANY Τ² ESTIMATOR
+
+Optional. Everything above is for the REML model. This panel gives metafor::influence() and leave1out() for the estimator you choose, refitting the model without each study in turn with that estimator (z test, 95% CI). The REML choice gives the same numbers as the table above. Studies marked * meet metafor's rule: |DFFITS| > 3√(1/(k−1)), Cook's D above the median of χ²(1), hat > 3/k, or |DFBETAS| > 1.
+
+τ² estimator
+Equal (fixed) effect, EE
+DerSimonian–Laird, DL
+Hedges, HE
+Hunter–Schmidt, HS
+Sidik–Jonkman, SJ
+Maximum likelihood, ML
+REML (as the table above)
+Empirical Bayes, EB
+Paule–Mandel, PM
+ Calculate influence for this estimator Download influence CSV
+
+Not calculated for the current input.
+
+STUDY	RSTUDENT	DFFITS	COOK.D	COV.R	TAU2.DEL	QE.DEL	HAT	WEIGHT %	DFBETAS	INF	LEAVE-ONE-OUT ESTIMATE	SE	95% CI	Τ²	I² %
+R code that reproduces this panel
+Continue with →
+Forest plot
+Funnel plot
+GOSH plot
+Copas selection
+
+Standard influence diagnostics for weighted linear meta-analysis. Influential (marked "Yes" and tinted): |DFFITS| > 3/√(k−1), Cook's D > median χ²(1), hat > 3/k, or |DFBETAS| > 1. Matches metafor::influence(); applied to a REML random-effects intercept-only model. Heterogeneity quantified by τ² and I².
+
+English
+Español
+العربية
+中文
+Influence analysis — Leave-one-out diagnostic for outlier studies.
+Restricted maximum likelihood — Default τ² estimator in metafor; less biased than DerSimonian-Laird for small k.
+Heterogeneity — Between-study variation in effect estimates. Quantify with τ², I², PI.
+Between-study variance (τ²) — Magnitude of heterogeneity on the same scale as the effect estimate.
+I-squared — Proportion of total variance attributable to between-study heterogeneity. Not a magnitude — report τ² alongside.
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+R re-execution instructions · Reproducible repository ·

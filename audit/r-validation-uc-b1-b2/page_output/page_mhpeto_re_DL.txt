@@ -1,0 +1,268 @@
+Skip to main content
+← allmeta
+MH / Peto pooling
+
+For rare events, inverse-variance pooling on log-OR is biased. Mantel-Haenszel (fixed-effect) and Peto one-step odds ratio avoid continuity correction and perform well when event rates are low (< 1%).
+
+INPUT
+Effect measure 
+Odds ratio
+Risk ratio
+Risk difference
+Load example: Yusuf 1985 β-blockers (21 trials)
+Studies — study, e1, n1, e2, n2
+One row per study: label, events and total in group 1, events and total in group 2. Whole numbers only; comma, tab or semicolon separated; a header row is ignored. Rows that cannot be used are listed, never dropped silently.
+ Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+COLUMN	TYPE	REQUIRED	EXAMPLE
+study	string		Smith 2024
+e1	int	yes	3
+n1	int	yes	500
+e2	int	yes	8
+n2	int	yes	500
+
+Download sample CSV
+
+X axis
+min
+max
+ log
+Undo
+Clear all
+POOLED ESTIMATES
+
+13 tables entered and pooled; 0 with a zero cell, 0 with no events (or no non-events) in both groups.
+
+Fixed-effect pooled estimates (metafor rma.mh / rma.peto conventions)
+METHOD	ESTIMATE	95% CI	Z	P
+MH OR	0.623	[0.575, 0.675]	-11.54	0.000
+Peto OR	0.622	[0.575, 0.674]	-11.67	0.000
+
+DL fragility index = 45 event modifications to lose significance (FQ = 0.0001). (separate DerSimonian-Laird random-effects model on 0.5-corrected study effects, not the MH/Peto estimate above.)
+
+HETEROGENEITY AND ASSOCIATION TESTS
+Cochran's Q, I² and H² for each pooled method, as printed by metafor rma.mh(…, add = c(0.5, 0), to = c("only0", "none"), drop00 = c(FALSE, FALSE), correct = FALSE) and rma.peto(…, add = 0, to = "none", drop00 = TRUE)
+METHOD	Q (DF)	P	I²	H²
+MH OR	163.94 (12)	<0.001	92.7%	13.66
+Peto OR	167.73 (12)	<0.001	92.8%	13.98
+Association and homogeneity tests for the odds ratio (raw counts, no continuity correction)
+TEST	Χ²	DF	P
+Cochran-Mantel-Haenszel (association)	136.16	1	<0.001
+Tarone (homogeneity of OR)	171.76	12	<0.001
+Breslow-Day (homogeneity of OR)	171.77	12	<0.001
+
+Q uses the per-study estimates with 0.5 added to every cell of a table that has a zero, keeping tables with no events (or events in every participant) in both groups: rma.mh(…, add = c(0.5, 0), to = c("only0", "none"), drop00 = c(FALSE, FALSE), correct = FALSE). These are not metafor's defaults: rma.mh with its defaults (drop00 = TRUE, correct = TRUE) gives the same pooled estimate but leaves those tables out of Q, so Q, I² and H² differ when such a table is present, and it continuity-corrects the Cochran-Mantel-Haenszel test. The Peto Q leaves out tables with no events in either group, or events in every participant. The Cochran-Mantel-Haenszel test is uncorrected (correct = FALSE). Tarone's test and the Breslow-Day test use the tables in which the fitted count is defined.
+
+Zero cells: the pooled Mantel-Haenszel and Peto estimates use the counts as entered, with no continuity correction (the convention of metafor rma.mh / rma.peto, which this page follows). Tables with no events in both groups add nothing to the MH estimate and are left out of the Peto estimate. Per-study odds ratios add 0.5 to every cell of a table that contains a zero. R users note: meta::metabin adds 0.5 to zero-cell studies inside its MH estimate by default (MH.exact = FALSE), so its pooled result can differ; for the odds ratio, set MH.exact = TRUE to match.
+
+RARE-EVENT CONVENTIONS (SENSITIVITY)
+The same tables pooled under the defaults of meta::metabin and escalc (the inverse-variance row is metafor rma(method = "EE")); the first row is this page's main result
+CONVENTION	ESTIMATE	95% CI	P
+MH OR, no continuity correction (metafor rma.mh; this page)	0.623	[0.575, 0.675]	<0.001
+MH OR, meta::metabin default (0.5 added to zero-cell studies; double-zero studies left out)	0.623	[0.575, 0.675]	<0.001
+Peto OR (metafor rma.peto)	0.622	[0.575, 0.674]	<0.001
+Inverse-variance fixed effect, 0.5 added to tables with a zero (metafor rma, method "EE")	0.647	[0.595, 0.702]	<0.001
+
+The conventions agree on direction and significance, and their estimates are within 10% of each other.
+
+LEAVE-ONE-OUT
+Run leave-one-out
+Download leave-one-out table (CSV)
+Show only flagged omissions
+
+Re-pools the current tables with each one omitted in turn (as metafor leave1out on rma.mh and rma.peto): estimate, 95% CI, p and I² for each method. An omission is flagged when it moves that method's p-value across 0.05. Needs at least 3 tables.
+
+Each row omits one table (numbered in input order); estimates on the display scale
+PER-STUDY
+Per-study odds ratios with 95% CIs (0.5 added to every cell of a table with a zero)
+STUDY	E1/N1	E2/N2	OR (0.5 IF ZERO CELL)	95% CI
+Aronson 1948	4/123	11/139	0.391	[0.121, 1.262]
+Ferguson & Simes 1949	6/306	29/303	0.189	[0.077, 0.462]
+Rosenthal et al 1960	3/231	11/220	0.250	[0.069, 0.908]
+Hart & Sutherland 1977	62/13598	248/12867	0.233	[0.176, 0.308]
+Frimodt-Moller et al 1973	33/5069	47/5808	0.803	[0.514, 1.256]
+Stein & Aronson 1953	180/1541	372/1451	0.384	[0.316, 0.466]
+Vandiviere et al 1973	8/2545	10/629	0.195	[0.077, 0.497]
+TPT Madras 1980	505/88391	499/88391	1.012	[0.894, 1.146]
+Coetzee & Berjak 1968	29/7499	45/7277	0.624	[0.391, 0.996]
+Rosenthal et al 1961	17/1716	65/1665	0.246	[0.144, 0.422]
+Comstock et al 1974	186/50634	141/27338	0.711	[0.571, 0.886]
+Comstock & Webster 1969	5/2498	3/2341	1.563	[0.373, 6.548]
+Comstock et al 1976	27/16913	29/17854	0.983	[0.582, 1.661]
+FOREST
+0.1
+0.5
+1
+2
+10
+Odds ratio (log scale); dashed line: no difference
+Aronson 1948
+Ferguson & Simes 1949
+Rosenthal et al 1960
+Hart & Sutherland 1977
+Frimodt-Moller et al 1973
+Stein & Aronson 1953
+Vandiviere et al 1973
+TPT Madras 1980
+Coetzee & Berjak 1968
+Rosenthal et al 1961
+Comstock et al 1974
+Comstock & Webster 1969
+Comstock et al 1976
+MH OR
+Peto OR
+L'ABBÉ PLOT
+
+Control vs treatment event rate per study (point size increases with study size). The diagonal is no effect; the curve holds an inverse-variance fixed-effect estimate constant (RR for the RR selection, OR otherwise, including the RD selection). It is separate from the MH/Peto estimates above.
+
+0
+0
+0.25
+0.25
+0.5
+0.5
+0.75
+0.75
+1
+1
+Control event rate
+Treatment event rate
+Download plots:
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+Forest plot
+L'Abbé plot
+Select allSelect none
+Format
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload Forest plotDownload L'Abbé plot
+
+Export results:
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Reproduce in R:
+Export self-checking R script
+A .R file with your data, the metafor rma.mh / rma.peto calls for the current settings, and this page's numbers; running it in R prints a PASS/FAIL comparison.
+Cross-tool:
+Send to bus
+Open study effects in WebR (inverse-variance, not MH/Peto)
+TruthCert receipt
+🔑 Key
+RANDOM-EFFECTS MODEL (META::METABIN)
+
+Optional, and separate from the common-effect results above, which are unchanged. This gives the random-effects lines of meta::metabin(..., method = "MH") with meta 8.3's defaults: each table's estimate gets 0.5 added to every cell only if the table has a zero cell; tables with no events in either group are left out for OR and RR (and, for OR, tables with events in every participant of both groups); every table is kept for RD. The tables are then pooled by inverse variance with the τ² estimator you choose (REML is meta's default; DL centres Q on meta's Mantel-Haenszel estimate, as meta's default Q.Cochrane = TRUE does). I² and H come from Q. The prediction interval uses t with k−1 df and the classic standard error (method.predict = "V"). The Hartung-Knapp interval uses t with k−1 df and no ad hoc correction.
+
+Random-effects summary measure 
+Odds ratio (OR)
+Risk ratio (RR)
+Risk difference (RD)
+τ² estimator 
+REML (meta default)
+DerSimonian-Laird
+Paule-Mandel
+Maximum likelihood
+Hedges
+Sidik-Jonkman
+Hunter-Schmidt
+Empirical Bayes
+Confidence interval 
+Classic (z)
+Hartung-Knapp (t, k−1 df)
+Fit random-effects model
+Download random-effects results (CSV)
+
+Random-effects model for 13 tables: OR, τ² DL, classic z interval.
+
+Random-effects model; OR and RR are shown on the ratio scale
+QUANTITY	VALUE	DETAIL
+Random-effects estimate (OR)	0.4735	log scale -0.7475
+95% CI (z)	0.3246 to 0.6908	
+z	-3.880	SE 0.1927
+p-value	0.0001	
+τ² (DL)	0.3682	DL with Q around the MH estimate (Q.Cochrane = TRUE)
+τ	0.6068	
+I²	92.7%	
+H	3.696	
+Q (df)	163.9 (12)	p 8.25e-29
+95% prediction interval	0.1183 to 1.896	t(12), SE from the classic model
+
+All 13 tables used.
+
+Reproduce in R:
+
+library(meta)  # meta 8.3-0
+dat <- data.frame(study = c("Aronson 1948", "Ferguson & Simes 1949", "Rosenthal et al 1960", "Hart & Sutherland 1977", "Frimodt-Moller et al 1973", "Stein & Aronson 1953", "Vandiviere et al 1973", "TPT Madras 1980", "Coetzee & Berjak 1968", "Rosenthal et al 1961", "Comstock et al 1974", "Comstock & Webster 1969", "Comstock et al 1976"),
+  e1 = c(4, 6, 3, 62, 33, 180, 8, 505, 29, 17, 186, 5, 27), n1 = c(123, 306, 231, 13598, 5069, 1541, 2545, 88391, 7499, 1716, 50634, 2498, 16913),
+  e2 = c(11, 29, 11, 248, 47, 372, 10, 499, 45, 65, 141, 3, 29), n2 = c(139, 303, 220, 12867, 5808, 1451, 629, 88391, 7277, 1665, 27338, 2341, 17854))
+m <- metabin(e1, n1, e2, n2, studlab = study, data = dat, sm = "OR", method = "MH",
+  method.tau = "DL", method.random.ci = "classic", prediction = TRUE)
+summary(m)  # random-effects lines; also m$TE.random, m$lower.random, m$upper.random, m$pval.random,
+            # m$tau2, m$I2, m$H, m$Q, m$lower.predict, m$upper.predict (OR/RR on the log scale)
+
+EVENTS WITH PERSON-TIME: RATE RATIO AND RATE DIFFERENCE (META::METAINC)
+
+For studies that report events and person-time at risk (person-years) in two groups instead of 2×2 tables. Separate from everything above: it has its own data box and changes nothing else on the page. Gives what meta::metainc (meta 8.3) gives: the Mantel-Haenszel incidence rate ratio and rate difference (Greenland and Robins), the Cochran and inverse variance methods, Q, I², τ² and the random-effects model, plus the Mantel-Haenszel test of equal rates as metafor::rma.mh reports it. Checked against R on 40 data sets (see README).
+
+Person-time data, one line per study: label, events 1, person-time 1, events 2, person-time 2 
+Summary measure 
+Incidence rate ratio (IRR)
+Incidence rate difference (IRD)
+Square-root rate difference (IRSD)
+Common-effect method 
+Mantel-Haenszel (meta default)
+Cochran
+Inverse variance
+τ² estimator 
+REML (meta default)
+DerSimonian-Laird
+Paule-Mandel
+Maximum likelihood
+Hedges
+Sidik-Jonkman
+Hunter-Schmidt
+Empirical Bayes
+Random-effects interval 
+Classic (z)
+Hartung-Knapp (t, k−1 df)
+Show rate differences per 
+1 unit of person-time
+100
+1,000
+10,000
+100,000
+Leave out studies with no events in either group
+Pool rates
+Load example (lung cancer and smoking)
+Download rate results (CSV)
+
+Not calculated.
+
+VALIDATION CHECKS
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+Full R re-execution (one-command instructions) · Open Codespaces · Reproducible repository ·
+
+MH for OR: Σ(a·d/n) / Σ(b·c/n), with Robins-Breslow-Greenland variance. Peto OR: exp(Σ(O−E) / ΣV). Cochrane Handbook 10.4.4 recommends MH or Peto for rare events over DerSimonian-Laird; Peto requires roughly balanced arms.

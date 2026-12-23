@@ -1,0 +1,243 @@
+← allmeta
+Heterogeneity Explorer
+
+Paste study-level effect sizes. Reports Q, I² with its 95% CI, τ² by eight estimators (PM, REML, ML, EB, SJ, HE, HS, DL) with its 95% CI, the pooled estimate with z and HKSJ intervals, the 95% prediction interval, a Baujat plot and leave-one-out influence. DerSimonian-Laird needs at least 10 studies.
+
+STUDIES
+Data
+CSV: label, estimate, SE
+For ratio measures, enter natural-log effects: log(RR), log(OR) or log(HR), with the SE of that log effect. Pooled estimates and intervals remain on the analysis scale.
+Run analysis
+Analysis updated
+Upload CSV: 
+or paste below:
+Parse pasted text
+Expected CSV format
+column	type	required	example
+study	string	yes	Smith 2024
+yi	float	yes	0.21
+vi	float	yes	0.04
+
+Download sample CSV
+
+Try with:
+— pick a dataset —
+BCG vaccine (Berkey 1995, log-RR)
+📑 Cite as
+Blank/comment lines and one recognised estimate/SE header are ignored. Every study row must be valid; malformed rows block pooling. Uploaded CSV requires exact study,yi,vi headers.
+Options
+τ² estimator for CI / PI
+Paule-Mandel (default, any k)
+REML (any k)
+Maximum likelihood (ML)
+Empirical Bayes (≡ PM)
+Sidik-Jonkman (SJ)
+Hedges (HE)
+Hunter-Schmidt (HS)
+DerSimonian-Laird (k ≥ 10 only)
+Baujat X
+min
+max
+ log
+Baujat Y
+min
+max
+ log
+
+The normal CI uses test="z"; the modified Hartung–Knapp CI uses a variance floor of 1 (test="adhoc"). The prediction interval uses the unadjusted model SE and tk−1 (test="t"). These are distinct approximations. Q-based I² and model-based I² are labelled separately; Q-profile intervals refer to model-based I².
+
+k
+13
+Q (df=12)
+152.23 p<0.001
+I² (Q-based)
+92.1%
+I² (model-based)
+92.3% [81.9, 97.7] (Q-profile)
+τ² 95% CI (Q-profile)
+[0.1197, 1.1115]
+τ² (PM)
+0.3181
+τ² (REML)
+0.3132
+τ² (DL)
+0.3088
+τ² used
+0.3181 (PM)
+RE pooled (z)
+-0.715 [-1.070, -0.360]
+RE pooled (modified HK + t)
+-0.715 [-1.109, -0.321]
+95% PI (model SE + t)
+[-2.005, 0.575]
+Methods+Results (.md)
+.txt
+JSON
+CSV
+Data (.md)
+Download plots
+
+Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.
+
+Baujat plot
+Select allSelect none
+Format
+PNG
+SVG
+TIFF
+PDF
+Resolution
+300 dpi
+600 dpi
+Physical width
+85 mm
+170 mm
+Download selectedDownload Baujat plot
+
+Download JSON
+Import JSON
+Load example
+↓ Shared
+↑ Shared
+Verify in R
+TruthCert receipt
+🔑 Key
+Validate (R)
+Undo
+Clear all
+Outcome name (for GRADE)
+Effect scale (GRADE export)
+linear (MD / SMD / log)
+ratio — exponentiate (OR / RR / HR)
+→ GRADE
+BAUJAT PLOT
+Baujat plot — heterogeneity vs influence
+0.00
+0.50
+1.00
+1.50
+0.00
+0.05
+0.10
+0.15
+0.20
+Squared Pearson residual (contribution to Q at the fitted τ²)
+Influence on the overall result
+Aronson 1948
+Rosenthal et al 1960
+Hart & Sutherland 1977
+Frimodt-Moller et al 1973
+Comstock et al 1974
+8 of 13 points not labelled (labels would overlap)
+
+8 of 13 points are not labelled because their labels would overlap; hover over a point for its label, or see the leave-one-out table for every study.
+
+LEAVE-ONE-OUT
+Omitted	k	μ	95% CI (z)	I² (Q-based)	τ²
+Aronson 1948	12	-0.709	[-1.090, -0.327]	92.7%	0.3558
+Ferguson & Simes 1949	12	-0.654	[-1.010, -0.299]	92.4%	0.2957
+Rosenthal et al 1960	12	-0.686	[-1.057, -0.316]	92.7%	0.3347
+Hart & Sutherland 1977	12	-0.633	[-0.991, -0.274]	88.6%	0.2874
+Frimodt-Moller et al 1973	12	-0.764	[-1.140, -0.388]	92.7%	0.3285
+Stein & Aronson 1953	12	-0.711	[-1.102, -0.319]	91.4%	0.3571
+Vandiviere et al 1973	12	-0.655	[-1.010, -0.301]	92.5%	0.2945
+TPT Madras 1980	12	-0.795	[-1.153, -0.437]	83.8%	0.2841
+Coetzee & Berjak 1968	12	-0.741	[-1.127, -0.355]	92.8%	0.3506
+Rosenthal et al 1961	12	-0.654	[-1.021, -0.288]	92.1%	0.3099
+Comstock et al 1974	12	-0.758	[-1.141, -0.375]	92.7%	0.3390
+Comstock & Webster 1969	12	-0.758	[-1.108, -0.407]	92.7%	0.2948
+Comstock et al 1976	12	-0.778	[-1.141, -0.414]	92.7%	0.3038
+τ² confidence intervals: four methods (QP, BJ, J, PL)
+
+Adds the Biggerstaff-Jackson, Jackson and profile-likelihood intervals that R offers beside the page's Q-profile CI (unchanged above). Uses the studies of the last analysis run.
+
+Methods
+QP
+BJ
+J
+PL-REML
+PL-ML
+τ² point estimator (meta method.tau; sets QP/BJ/J point and search range)
+REML
+ML
+PM
+EB
+DL
+HE
+SJ
+HS
+Compute τ² CIs Download CSV
+τ² CIs computed for 13 studies.
+95% CIs for τ² (k = 13; point τ² = 0.3132 by REML). metafor confint() rows: τ², τ, I²(%), H² from the τ² limits. Last column: the heterogeneity lines as print(meta::metagen(...)) shows them (its I² and H intervals are Q-based, method.I2 = "Q").
+Method	τ² estimator	τ² 95% CI	τ CI	I² (%) CI	H² CI	meta print	Notes
+QP	REML	[0.1197, 1.1115]	[0.3460, 1.0543]	[81.92, 97.68]	[5.5311, 43.0677]	
+ tau^2 = 0.3132 [0.1197; 1.1115]; tau = 0.5597 [0.3460; 1.0543]
+ I^2 = 92.1% [88.3%; 94.7%]; H = 3.56 [2.93; 4.34]
+	
+BJ	REML	[0.1011, 1.6361]	[0.3179, 1.2791]	[79.27, 98.41]	[4.8246, 62.9233]	
+ tau^2 = 0.3132 [0.1011; 1.6361]; tau = 0.5597 [0.3179; 1.2791]
+ I^2 = 92.1% [88.3%; 94.7%]; H = 3.56 [2.93; 4.34]
+	
+J	REML	[0.1220, 1.1400]	[0.3494, 1.0677]	[82.20, 97.73]	[5.6192, 44.1456]	
+ tau^2 = 0.3132 [0.1220; 1.1400]; tau = 0.5597 [0.3494; 1.0677]
+ I^2 = 92.1% [88.3%; 94.7%]; H = 3.56 [2.93; 4.34]
+	
+PL-REML	REML	[0.1153, 0.9647]	[0.3395, 0.9822]	[81.35, 97.33]	[5.3626, 37.5122]	
+not available in meta (metagen has no PL interval for this model)
+	
+PL-ML	ML	[0.1051, 0.8339]	[0.3242, 0.9132]	[79.91, 96.93]	[4.9770, 32.5623]	
+not available in meta (metagen has no PL interval for this model)
+	
+R call
+More τ² estimators: HSk, PMM, DLIT, SJIT, GENQ, GENQM
+
+Six further estimators of metafor's rma(), beside the eight above (which are unchanged). Uses the studies of the last analysis run. The pooled estimate in each row uses that row's τ², with a z interval.
+
+Weights for GENQ and GENQM
+1/SE (Jackson 2013)
+equal weights (GENQ is then HE)
+1/variance (GENQ is then DL)
+Compute more τ² estimators Download CSV
+Six more τ² estimators computed for 13 studies.
+τ² by six further estimators (k = 13). SE(τ²), I² and H² as metafor reports them; pooled estimate with 95% z interval.
+Estimator	τ²	SE(τ²)	τ	I² (%)	H²	Pooled estimate	95% CI	PM solution (limit if convergent)	Notes
+HSk	0.24917	0.15071	0.49917	90.41	10.431	-0.70748	-1.0292 to -0.38575		
+PMM	0.34339	0.18478	0.58599	92.86	13.997	-0.71708	-1.0828 to -0.35137		
+DLIT	0.31807	0.17366	0.56398	92.33	13.038	-0.71497	-1.0695 to -0.36043	0.31807 (R stops after 4 iterations)	
+SJIT	0.31807	0.17366	0.56398	92.33	13.038	-0.71497	-1.0695 to -0.36043	0.31807 (R stops after 8 iterations)	
+GENQ (1/SE)	0.3155	0.17837	0.56169	92.27	12.941	-0.58829	-0.99478 to -0.18181		Pooled estimate weighted by the same weights, as rma(weights = ...) does.
+GENQM (1/SE)	0.35004	0.19594	0.59164	92.98	14.249	-0.58829	-1.0151 to -0.16147		Pooled estimate weighted by the same weights, as rma(weights = ...) does.
+
+DLIT and SJIT: the τ² column is what rma() prints (it stops once τ² changes by less than 0.00001). The Paule-Mandel solution is shown beside it as the limit if the iteration converges. DLIT can cycle; iterations that exceed rma()'s limit are reported as Not computed, without a PM fallback. PMM and GENQM use a tighter numerical tolerance; by default rma() stops its search at an absolute tolerance of 0.00012, so its printed τ² can differ in the fourth decimal (pass control = list(tol = 1e-12) for comparison). For example, on the sim14 data (120 equal-weight studies) metafor's default tolerance gives GENQM τ² 0.0180244 and this page 0.018037, so a plain-R comparison differs slightly.
+
+R call
+Continue with →
+Forest plot
+Cumulative + subgroup
+GOSH plot
+Meta-regression
+BMA across τ² priors
+Verify in R (WebR)
+
+τ² estimators per DerSimonian & Laird (1986), Paule & Mandel (1982), REML (Viechtbauer 2005). HKSJ correction applied to RE pooled CI. I² via Q-statistic with 95% Q-profile CI (Viechtbauer 2007; matches metafor::confint); 95% PI uses tk-1 (Cochrane Handbook v6.5). Baujat after Baujat et al. (2002).
+
+English
+Español
+العربية
+中文
+Validation checks
+
+Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data.
+
+Validate this analysis in RReplay published corpus (stored references)
+
+Ready. Corpus replay uses stored references; no reference software is executed.
+
+R re-execution instructions / runs (GitHub Actions) · Open Codespaces · Reproducible repository ·
+
+Between-study variance (τ²) — Magnitude of heterogeneity on the same scale as the effect estimate.
+DerSimonian-Laird — Method-of-moments τ² estimator; classic but biased for small k. Avoid for k<10.
+Restricted maximum likelihood — Default τ² estimator in metafor; less biased than DerSimonian-Laird for small k.
+Hartung-Knapp-Sidik-Jonkman variance adjustment — A small-sample variance correction for random-effects meta-analysis; gives wider, better-calibrated CIs when k is small.
+I-squared — Proportion of total variance attributable to between-study heterogeneity. Not a magnitude — report τ² alongside.
+Prediction interval — Plausible range for the true effect in a new study. Wider than the CI of the pooled estimate.

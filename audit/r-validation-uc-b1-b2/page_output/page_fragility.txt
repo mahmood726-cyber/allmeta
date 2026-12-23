@@ -1,0 +1,80 @@
+← allmeta
+Fragility index — meta-analysis
+
+How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches metafor DL; the greedy search follows fragility::frag.ma (its FI and FQ were reproduced on the validated inputs; the modification path can differ after floating-point near-ties). It gives a count of greedy changes, not a guaranteed minimum.
+
+2×2 STUDIES
+One study per line: treatEvents, treatTotal, ctrlEvents, ctrlTotal
+Optional 5th field = study label. Lines starting with # are ignored.
+Effect measure
+Odds ratio (OR)
+Risk ratio (RR)
+Risk difference (RD)
+Compute fragility index
+Download result JSON
+Load example
+RESULT
+STUDIES / TOTAL PARTICIPANTS	13 / 357347
+POOLED OR (DL)	0.474 (95% CI 0.325–0.690)
+95% PREDICTION INTERVAL (T, K−1 DF)	0.119–1.889
+FRAGILITY INDEX	45
+FRAGILITY QUOTIENT (FI ÷ N)	0.00013
+DIRECTION	significance altered to non-significance
+MODIFICATIONS APPLIED
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 12 · Comstock & Webster 1969 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 12 · Comstock & Webster 1969 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 12 · Comstock & Webster 1969 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 12 · Comstock & Webster 1969 · treatment arm · +1 event
+Row 1 · Aronson 1948 · treatment arm · +1 event
+Row 3 · Rosenthal et al 1960 · treatment arm · +1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 3 · Rosenthal et al 1960 · control arm · −1 event
+Row 12 · Comstock & Webster 1969 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 7 · Vandiviere et al 1973 · control arm · −1 event
+Row 1 · Aronson 1948 · control arm · −1 event
+R check: not run in this session
+CHECK IN R
+
+Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Desktop R compares FI for both significant and non-significant results.
+
+Download R script
+WebR: pooled check only
+Read with care: the fragility index is a transparency metric, not a significance test. For a statistically significant pooled result it counts the changes that remove significance; for a non-significant one, the changes that create it, in whichever direction needs fewer (as frag.ma reports). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.
+Greedy procedure matching fragility::frag.ma(method="DL"): each step applies the single ±1 event change (across any study, either arm) that pushes the watched DerSimonian-Laird 95% CI bound furthest toward the null (or the earliest that reaches the null), stopping when significance flips. FI = number of changes; FQ = FI ÷ total sample size. A non-significant pooled result is searched in both directions (changes that push the pooled effect below the null, and changes that push it above), each step keeping the change that moves the watched bound furthest past the null; FI is the smaller count (mod.dir = "both"). Zero-cell handling follows frag.ma's defaults for metafor (add ½ to studies with a zero cell; double-zero studies are kept, drop00 = FALSE); at least two studies are required; the DL pool delegates to the audited shared/ma-core.js. Reference: Atal I, Porcher R, Boutron I, Ravaud P. The statistical significance of meta-analyses is frequently fragile. J Clin Epidemiol. 2019;111:32-40. doi:10.1016/j.jclinepi.2019.03.012. Verified vs the fragility R package in fragility/tests/test_frag_ma_parity.py and hub/shared/tests/unit/fragility-r-validation.test.mjs (228 analyses run through frag.ma itself, significant and non-significant). There are two path exceptions: tiny 2 with OR and RD (two identical rows 1,2,1,2). FI and FQ agree, but floating-point near-ties change the study order; full path equality is not claimed for these cases. Each search is limited to 100,000 changes; reaching that computation limit leaves FI and FQ undetermined, not proven impossible.
+Optional fragility sensitivity analysis
+Optional interval and data handling sensitivity
+Optional modification trajectory and heterogeneity

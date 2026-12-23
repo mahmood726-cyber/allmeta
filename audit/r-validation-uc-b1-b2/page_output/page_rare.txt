@@ -1,0 +1,51 @@
+← allmeta
+Rare-events GLMM
+
+Odds-ratio meta-analysis of rare events with the binomial-normal GLMMs of metafor's rma.glmm (UM.FS, CM.EL and CM.AL fitted in your browser by maximum likelihood; UM.RS as an R script here and fitted in the optional UM.RS panel at the end of the page). As in metafor, studies with no events, or only events, in both arms are removed; this page names them. The fits are iterative and were compared with metafor 5.2.1 on a test corpus, where they agreed in most but not all configurations within the pre-registered tolerances: use Check in R below to verify a result.
+
+STUDIES
+One row per study: label, events_T, n_T, events_C, n_C. The GLMMs use the counts as they are (no continuity correction); a study with a zero cell in one arm is kept, a study with no events (or only events) in both arms is removed and named. 
+Try with:
+— pick a dataset —
+Eltrombopag (Stijnen 2010, rare-events)
+📑 Cite as
+Model 
+UM.FS — unconditional, fixed study effects (metafor default)
+CM.EL — conditional, exact likelihood
+CM.AL — conditional, approximate likelihood
+UM.RS — unconditional, random study effects (R-only — generates a metafor script)
+Each option is the rma.glmm(measure="OR", model=...) model of the same name with metafor's defaults: 7-point adaptive quadrature (UM.FS, CM.AL) and the integrated noncentral hypergeometric likelihood (CM.EL, which reports the fixed-effect fit when τ² < 10⁻⁴). Data whose odds ratio has no finite estimate (complete separation) are refused, naming the studies. UM.RS generates an R script.
+Fit GLMM
+When to consider: meta-analyses where some studies have 0 events in one or both arms. Inverse-variance pooling with a +0.5 correction can bias the odds ratio toward 1 when events are rare; a GLMM models the binomial counts instead, but likelihood fitting does not guarantee unbiased estimates, convergence or suitability for every dataset, and agreement with metafor is numerical, not exact. Reference: Stijnen T, Hamza TH, Ozdemir P 2010 (Stat Med 29:3046-3067).
+GLMM FIT
+OR (GLMM)
+0.475
+95% CI
+0.337, 0.670
+95% PI (OR; T, K−1 DF)
+0.137, 1.646
+LOG-OR Θ̂
+-0.7450
+Τ²
+0.2949
+K STUDIES
+13
+0-EVENT STUDIES
+0
+REMOVED (BOTH ARMS 0 OR ALL EVENTS)
+0
+COMPARISON: GLMM VS INVERSE-VARIANCE WITH +0.5
+Method	OR	95% CI	τ²
+GLMM UM.FS	0.475	0.337, 0.670	0.2949
+IV pool + 0.5 CC	0.474	0.325, 0.690	0.3663
+R check: not run in this session
+CHECK IN R
+Download R script
+Verify in R (WebR)
+Engine: shared/rare-events-glmm.js, written to reproduce metafor::rma.glmm (metafor 5.2-1, lme4 2.0-6 conventions); use Check in R to compare a displayed result with metafor.
+Optional input and inference tools
+Optional study corrections
+Optional forest, funnel, L’Abbe and radial plots
+Optional rank-correlation asymmetry test
+Optional iteration and convergence diagnostics
+UM.RS: random study effects, fitted in the browser
