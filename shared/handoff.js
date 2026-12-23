@@ -53,7 +53,8 @@
     nma: function (t, d) { return networkContrasts(t, d); },
     "nma-inconsistency": function (t, d) {
       var r = networkContrasts(t, d); if (!r.ok) return r;
-      return ok(r.text.split("\n").map(function (l) { var p = l.split(", "); return p.slice(1).join(", "); }), r.note + " Study names are not used on this page.");
+      // the study name goes last: the page needs it to fit a multi-arm study as one study and not as independent two-arm trials
+      return ok(r.text.split("\n").map(function (l) { var p = l.split(", "); return p.slice(1).concat(p[0]).join(", "); }), r.note);
     },
     "dose-response-ma": function (t, d) {
       var m = d.mapping, se = m.se, lr = null;
