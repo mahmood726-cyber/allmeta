@@ -7,6 +7,30 @@ const known = JSON.parse(readFileSync(new URL('../../../crossed-ma/validate/cros
 const spatial = JSON.parse(readFileSync(new URL('../../../crossed-ma/validate/spatial-reference.json', import.meta.url), 'utf8'));
 const near = (a, b, tol) => expect(Math.abs(a - b)).toBeLessThan(tol * Math.max(1, Math.abs(b)));
 
+test('duplicate coordinate headers fail closed and leave downloads disabled', async ({ page }) => {
+  await open(page);
+  await page.locator('#almst-struct').selectOption('SPEXP');
+  await page.locator('#almst-outer').fill('region');
+  await page.locator('#almst-coords').fill('y');
+  await page.locator('#almst-data').fill('region,y,y,yi,vi\na,0,0,0,.05\na,1,2,.2,.05\na,2,1,1,.05\nb,0,0,2,.05\nb,1,2,1.5,.05\nb,2,1,1,.05');
+  await page.locator('#almst-run').click();
+  await expect(page.locator('#almst-issues')).toContainText('duplicate header');
+  await expect(page.locator('#almst-status')).not.toHaveText('Fitted for the current input.');
+  await expect(page.locator('#almst-csv')).toBeDisabled();
+  await expect(page.locator('#almst-r')).toBeDisabled();
+});
+
+test('unused matrix level cannot hide asymmetry or enable downloads', async ({ page }) => {
+  await open(page);
+  await page.locator('#f-data').fill('group,yi,vi\na,0,.1\nb,.2,.1\nc,1,.1');
+  await page.locator('#f-terms').fill('group');
+  await page.locator('#f-profile').selectOption('no');
+  await page.locator('#f-known').fill('group\n,a,b,c,unused\na,1,.8,.1,0\nb,.1,1,.2,0\nc,.1,.2,1,0\nunused,0,0,0,1e10');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#result')).toContainText('not symmetric');
+  for (const id of ['#btn-csv', '#btn-r', '#btn-json']) await expect(page.locator(id)).toBeDisabled();
+});
+
 async function open(page) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
