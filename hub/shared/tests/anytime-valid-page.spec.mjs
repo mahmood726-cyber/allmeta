@@ -62,3 +62,11 @@ test('no sideways scroll on a phone', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('the page names the R package that already does the common-effect version and does not claim R cannot', async ({ page }) => {
+  await open(page);
+  const t = await page.locator('#anytime-panel').innerText();
+  expect(t).toContain('safestats');
+  expect(t).toContain('extension');
+  expect(t).not.toMatch(/no R package/i);
+});
