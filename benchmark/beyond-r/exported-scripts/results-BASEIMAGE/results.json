@@ -1,15 +1,16 @@
 {
  "summary": {
-  "status": "COMPLETE",
+  "status": "PARTIAL",
+  "scriptsNotTested": 12,
   "appsExpected": 56,
   "appsOpened": 56,
   "scriptsCollected": 64,
   "scriptsRun": 64,
   "ranWithoutError": 60,
-  "reproduced": 30,
+  "reproduced": 36,
   "partlyReproduced": 0,
   "disagrees": 0,
-  "ranNoComparison": 30,
+  "ranNoComparison": 24,
   "ranNoOutput": 0,
   "failed": 4,
   "timedOut": 0
@@ -244,7 +245,7 @@
    "sha256": "d0d310e1a9720ca4ed9f46b21bc02cf1029ca41beabe86e31800e6a41418b6c9",
    "seconds": 2,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -266,7 +267,7 @@
    "sha256": "0397a05d199b006de43d07675d2e3808eb0a9002a502328b397cce5e615be091",
    "seconds": 1.6,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -321,7 +322,7 @@
    "sha256": "b9f12d5444682d7bb2ad555586e79fb48ffc0a6b8322adfcf5bdb3542b414fa4",
    "seconds": 1.3,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -409,7 +410,7 @@
    "sha256": "75610a4d0ae22b815932f651235355e4317c60d507c85b72109d7b098fe2cb1e",
    "seconds": 0.4,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -420,7 +421,7 @@
    "sha256": "61f0ee96641c653140f327a5ac7475ca7dec1b8cb7c3e6e1e55c181e748761f5",
    "seconds": 12.6,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -431,7 +432,7 @@
    "sha256": "da3e62934f7181b3d45fb5b1b8ba1eacdfbc673a48ad63240d69248b1fcfb1ba",
    "seconds": 108.8,
    "code": 0,
-   "outcome": "ran-no-comparison",
+   "outcome": "reproduced",
    "rows": 0
   },
   {
@@ -725,5 +726,19 @@
   }
  ],
  "notRun": [],
- "appsNotOpened": []
+ "appsNotOpened": [],
+ "notTested": [
+  "IPD-Meta-Pro/analysis.R",
+  "IPD-Meta-Pro/ipd_meta_analysis.R",
+  "correlation-ma/correlation-ma-dependent.R",
+  "correlation-ma/correlation-ma-moderator.R",
+  "dosehtml/dose_response_v18_analysis.R",
+  "dta-sroc/dta-several-cutoffs.R",
+  "gosh/gosh-marginals.R",
+  "gsdesign/gsdesign-dataset-plot.R",
+  "mapriors/map_prior_quick_approximation.R",
+  "rare-events-glmm/rare-events-UM-RS.R",
+  "robma/robma-analysis.R",
+  "vibration-of-effects/vibration-of-effects-check.R"
+ ]
 }

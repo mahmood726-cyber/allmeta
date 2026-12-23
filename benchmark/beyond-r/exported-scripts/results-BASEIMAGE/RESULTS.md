@@ -1,6 +1,6 @@
 # Exported R scripts, run unmodified in desktop R
 
-**COMPLETE.** Scripts run: 64 of 64 collected, from 56 of 56 apps. Ran without an error: 60. Reproduced every number the script compares with the page: 30. Reproduced what it compared but left part unchecked: 0. Disagreed with the page: 0. Ran but prints no comparison: 30. Failed: 4. Timed out: 0.
+**PARTIAL.** Scripts run: 64 of 64 collected, from 56 of 56 apps. Ran without an error: 60. Reproduced every number the script compares with the page: 36. Reproduced what it compared but left part unchecked: 0. Disagreed with the page: 0. Ran but prints no comparison: 24. Failed: 4. Timed out: 0.
 
 | App | Script | Outcome | Seconds | Cause |
 |---|---|---|---|---|
@@ -24,14 +24,14 @@
 | exact-rare-events | exact-rare-events-gmeta.R | failed | 0.3 | missing package: gmeta |
 | fragility | fragility-r-check.R | reproduced | 5.1 |  |
 | gsdesign | gsdesign-check.R | reproduced | 1.5 |  |
-| influence | influence-analysis.R | ran-no-comparison | 2 |  |
+| influence | influence-analysis.R | reproduced | 2 |  |
 | influence | influence-parity.R | ran-no-comparison | 1.9 |  |
-| influence | influence-residuals.R | ran-no-comparison | 1.6 |  |
+| influence | influence-residuals.R | reproduced | 1.6 |  |
 | inspect-sr | inspect-sr-r-check.R | reproduced | 1.3 |  |
 | km-reconstructor | km-reconstructor-check.R | reproduced | 2.3 |  |
 | mapriors | map_prior_rbest.R | ran-no-comparison | 8.6 |  |
 | median-to-mean | median-to-mean-check.R | reproduced | 2.8 |  |
-| median-to-mean | median-to-mean-conv-fivenum-check.R | ran-no-comparison | 1.3 |  |
+| median-to-mean | median-to-mean-conv-fivenum-check.R | reproduced | 1.3 |  |
 | meta-regression | metareg-validate.R | ran-no-comparison | 1.3 |  |
 | missing-outcome-ma | missing-outcome-metasens.R | ran-no-comparison | 4.5 |  |
 | multiplicative-ma | multiplicative-ma-check.R | reproduced | 1.3 |  |
@@ -39,9 +39,9 @@
 | multivariate-ma | multivariate-ma-inference.R | ran-no-comparison | 1.6 |  |
 | multivariate-ma | multivariate-ma-analysis.R | ran-no-comparison | 2.3 |  |
 | multivariate-ma | multivariate-ma-estimators.R | ran-no-comparison | 1.6 |  |
-| multivariate-ma | multivariate-ma-metaregression.R | ran-no-comparison | 0.4 |  |
-| nma-inconsistency | nma-inconsistency-FE.R | ran-no-comparison | 12.6 |  |
-| nma-inconsistency | nma-inconsistency-FE-loo.R | ran-no-comparison | 108.8 |  |
+| multivariate-ma | multivariate-ma-metaregression.R | reproduced | 0.4 |  |
+| nma-inconsistency | nma-inconsistency-FE.R | reproduced | 12.6 |  |
+| nma-inconsistency | nma-inconsistency-FE-loo.R | reproduced | 108.8 |  |
 | nma-inconsistency | netimpact-netpairwise.R | ran-no-comparison | 76.5 |  |
 | nma-meta-reg | nma-meta-reg-check.R | reproduced | 7 |  |
 | nma-pro-v2 | nma-benchmark-1798061627424.R | failed | 3.2 | Error: Argument 'sm' must be "MD", "SMD", or "ROM". |
@@ -68,3 +68,5 @@
 | tsa | tsa-r-check.R | reproduced | 1.5 |  |
 | umbrella-overlap | umbrella-cca-check.R | reproduced | 0.4 |  |
 | webr-validator | validate.R | ran-no-comparison | 1.6 |  |
+
+Offered by a page but not tested, because the runner did not reach the download (12): IPD-Meta-Pro/analysis.R, IPD-Meta-Pro/ipd_meta_analysis.R, correlation-ma/correlation-ma-dependent.R, correlation-ma/correlation-ma-moderator.R, dosehtml/dose_response_v18_analysis.R, dta-sroc/dta-several-cutoffs.R, gosh/gosh-marginals.R, gsdesign/gsdesign-dataset-plot.R, mapriors/map_prior_quick_approximation.R, rare-events-glmm/rare-events-UM-RS.R, robma/robma-analysis.R, vibration-of-effects/vibration-of-effects-check.R

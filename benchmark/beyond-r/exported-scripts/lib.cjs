@@ -18,9 +18,15 @@ function derive(root) {
   return [...out.values()].sort((a, b) => (a.app + a.file < b.app + b.file ? -1 : 1));
 }
 const looksLikeRScript = t => !/^\s*</.test(t) && /<-|library\(|cat\(|print\(/.test(t);
+// Verdict lines that only some scripts print: influence, nma-inconsistency, median-to-mean, multivariate-ma.
+function ownVerdict(out) {
+  const m = /^(?:ALL|allmeta check:) (\d+)\/(\d+) (?:app values reproduced|quantities match)\s*$/m.exec(out);
+  if (m) return m[1] === m[2] && +m[2] > 0 ? "agree" : "disagree";
+  return /^(?:MATCH: \d+ studies agree with |CHECK: MATCH - )/m.test(out) ? "agree" : null;
+}
 function judge({ code, stdout, stderr, timedOut }) {
   if (timedOut) return { outcome: "timed-out", cause: "no result within the time limit" };
-  const state = classify(stdout);
+  const state = ownVerdict(stdout) || classify(stdout);
   if (state === "disagree") return { outcome: "disagrees" };
   if (code !== 0) {
     const pkg = /there is no package called .(\w[\w.]*)/.exec(stderr + stdout) || /[Pp]ackages? .?([\w.]+).? (?:is )?(?:required|not installed|needed)/.exec(stderr + stdout);

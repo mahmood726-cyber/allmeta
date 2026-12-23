@@ -1,6 +1,15 @@
 # Exported R scripts in desktop R
 
-> **Not finished: the full run has not been done, so there is no result here yet.** `scripts.json` does not exist yet, so one of the unit tests (the script ledger) fails until step 3 below.
+## Result (BASEIMAGE machine, R 4.6.0, one built-in example per page)
+
+The pages offer 76 scripts. 64 were downloaded and run unmodified; the runner did not reach the other 12, so they are untested (reasons in `not-collected.json`).
+
+- 60 of 64 ran without an error.
+- 36 compare themselves with the page, and all 36 reproduced every number they compare. None disagreed.
+- 24 ran but print no comparison, so they say nothing about agreement.
+- 4 failed. Three are the exports of nma-pro-v2, a fault of the page: with odds ratios selected, it wrote means instead of event counts for a network that has both. The fourth (exact-rare-events) needs gmeta, which was not available for this R version.
+
+Table: `results-BASEIMAGE/RESULTS.md`. The first count had 30 instead of 36, because the parser did not know the verdict line of six scripts. The outcomes were read again from the stored output; R was not run again.
 
 **Question.** Many apps offer a "Download R script" button. If a user downloads the file and runs it, unmodified, in a normal R installation, does it run, and does it give the page's numbers?
 
@@ -38,7 +47,7 @@ Without Edge, leave `PW_CHANNEL` unset and run `node "$PW_PACKAGE/cli.js" instal
 
 **Resume:** run `node start.cjs` again. Finished apps (in `collected/index.json`) and finished scripts (in `raw/`) are skipped. To redo one app, remove its entry from the index or its files from `raw/`.
 
-**Time:** the full run is not measured. The smoke run took 4 min 35 s on a very busy 4-core machine; the R script itself took 9 s. A script that takes longer than 900 s is stopped and recorded as timed out; change that with `node start.cjs --timeout <seconds>`. Some scripts fit Bayesian models and can be slow.
+**Time:** the 64 scripts took 382 s in R; collecting them from the pages was not timed. The smoke run took 4 min 35 s on a very busy 4-core machine; the R script itself took 9 s. A script that takes longer than 900 s is stopped and recorded as timed out; change that with `node start.cjs --timeout <seconds>`. Some scripts fit Bayesian models and can be slow.
 
 **Parallel jobs:** one. Do not start two copies: they share the same files.
 
@@ -54,7 +63,7 @@ Without Edge, leave `PW_CHANNEL` unset and run `node "$PW_PACKAGE/cli.js" instal
 
 The script's own verdict decides, not the exit code.
 
-- *Reproduced*: its last verdict is `MATCH n/n`.
+- *Reproduced*: its last verdict is `MATCH n/n`, or the equivalent line of influence, nma-inconsistency, median-to-mean or multivariate-ma.
 - *Partly reproduced*: `MATCH`, but it says some quantities were not checked.
 - *Disagrees*: `MISMATCH`.
 - *Ran, no comparison*: it finished but never compares itself with the page, so it says nothing about agreement.

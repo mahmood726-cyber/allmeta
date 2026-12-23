@@ -16,6 +16,17 @@ test("an exit code of zero is not a reproduction: the script's own last verdict 
   assert.equal(judge({ code: 1, stdout: "", stderr: "Error in library(foo) : there is no package called 'foo'" }).cause, "missing package: foo");
   assert.equal(judge({ code: null, stdout: "", stderr: "", timedOut: true }).outcome, "timed-out");
 });
+test("scripts with their own verdict line are read too", () => {
+  const o = stdout => judge({ code: 0, stdout, stderr: "" }).outcome;
+  assert.equal(o("ALL 202/202 app values reproduced\r\n"), "reproduced");
+  assert.equal(o("allmeta check: 631/631 quantities match\n"), "reproduced");
+  assert.equal(o("MATCH: 3 studies agree with metafor 5.2.1 conv.fivenum\n"), "reproduced");
+  assert.equal(o("CHECK: MATCH - mvmeta reproduces the page's log-likelihood\n"), "reproduced");
+  assert.equal(o("allmeta check: 630/631 quantities match\n"), "disagrees");
+  assert.equal(o("CHECK: MISMATCH - mvmeta reached a higher log-likelihood\n"), "disagrees");
+  assert.equal(o("CHECK: NOT CHECKED - mvmeta did not return\n"), "ran-no-comparison");
+  assert.equal(o("allmeta check: 0/0 quantities match\n"), "disagrees");
+});
 test("a verdict in the script's help line is not a result", () => {
   assert.equal(judge({ code: 0, stdout: "The last line is MATCH n/n or MISMATCH.\n", stderr: "" }).outcome, "ran-no-comparison");
 });
