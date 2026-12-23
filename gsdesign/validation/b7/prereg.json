@@ -1,4 +1,5 @@
 {
+  "_amendment": "Before any comparison result had been seen, the futility grid was cut from 2 specs to 1 (rpact beta-spending fits take 0.5-7 s each, making the re-run test impractically long): expected_design_count 512 -> 384.",
   "_comment": "PRE-DECLARED before the comparison was first run (see git history: this file is committed before run-page.cjs / compare.R). Changing a tolerance or the grid after seeing results must be a visible commit with a reason.",
   "engine": "shared/gsdesign.js, driven through boundaries() exactly as gsdesign/index.html run() builds its options",
   "comparators": ["gsDesign::gsDesign", "rpact::getDesignGroupSequential + getDesignCharacteristics"],
@@ -13,8 +14,7 @@
     {"id": "hsd1", "spend": "hsd", "param": 1}
   ],
   "futility_spending": [
-    {"id": "fobf", "spend": "obf", "param": null},
-    {"id": "fhsd-2", "spend": "hsd", "param": -2}
+    {"id": "fobf", "spend": "obf", "param": null}
   ],
   "timings": [
     [0.5, 1], [0.4, 1],
@@ -28,7 +28,7 @@
     {"id": "T3", "description": "one-sided, binding beta-spending futility (test.type 3)", "alpha_one_sided": 0.025, "powers": [0.9]},
     {"id": "T4", "description": "one-sided, non-binding beta-spending futility (test.type 4)", "alpha_one_sided": 0.025, "powers": [0.9]}
   ],
-  "expected_design_count": 512,
+  "expected_design_count": 384,
   "quantities_checked_per_design": "upper (efficacy) z bound at each look; lower (futility) z bound at each look for T3/T4; inflation factor (maximum information / fixed-design information)",
   "tolerances": {
     "bound_abs": 5e-5,
