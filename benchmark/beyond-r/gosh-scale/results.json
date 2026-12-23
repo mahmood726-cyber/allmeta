@@ -1,0 +1,455 @@
+{
+  "when": "2026-12-23T08:59:37.439Z",
+  "env": {
+    "node": "v22.23.5",
+    "cores": 4,
+    "note": "shared container; native Rscript not installed, R side is WebR (R compiled to WebAssembly), slower than native R",
+    "metafor": "metafor 4.8.0"
+  },
+  "page": [
+    {
+      "model": "FE",
+      "k": 15,
+      "requested": null,
+      "subsets": 32767,
+      "sampled": false,
+      "median_ms": 458,
+      "min_ms": 376,
+      "max_ms": 581,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 1000,
+      "subsets": 1000,
+      "sampled": true,
+      "median_ms": 11,
+      "min_ms": 10,
+      "max_ms": 15,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 10000,
+      "subsets": 10000,
+      "sampled": true,
+      "median_ms": 135,
+      "min_ms": 113,
+      "max_ms": 154,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 100000,
+      "subsets": 100000,
+      "sampled": true,
+      "median_ms": 1305,
+      "min_ms": 1239,
+      "max_ms": 2172,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 1000,
+      "subsets": 1000,
+      "sampled": true,
+      "median_ms": 15,
+      "min_ms": 14,
+      "max_ms": 16,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 10000,
+      "subsets": 10000,
+      "sampled": true,
+      "median_ms": 105,
+      "min_ms": 100,
+      "max_ms": 116,
+      "reps": 5
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 100000,
+      "subsets": 100000,
+      "sampled": true,
+      "median_ms": 1496,
+      "min_ms": 1228,
+      "max_ms": 1634,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 15,
+      "requested": null,
+      "subsets": 32767,
+      "sampled": false,
+      "median_ms": 373,
+      "min_ms": 368,
+      "max_ms": 434,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 1000,
+      "subsets": 1000,
+      "sampled": true,
+      "median_ms": 13,
+      "min_ms": 10,
+      "max_ms": 18,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 10000,
+      "subsets": 10000,
+      "sampled": true,
+      "median_ms": 113,
+      "min_ms": 106,
+      "max_ms": 141,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 100000,
+      "subsets": 100000,
+      "sampled": true,
+      "median_ms": 1514,
+      "min_ms": 1164,
+      "max_ms": 1629,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 1000,
+      "subsets": 1000,
+      "sampled": true,
+      "median_ms": 16,
+      "min_ms": 10,
+      "max_ms": 44,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 10000,
+      "subsets": 10000,
+      "sampled": true,
+      "median_ms": 108,
+      "min_ms": 103,
+      "max_ms": 123,
+      "reps": 5
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 100000,
+      "subsets": 100000,
+      "sampled": true,
+      "median_ms": 1271,
+      "min_ms": 1099,
+      "max_ms": 1790,
+      "reps": 5
+    }
+  ],
+  "pageExact": [
+    {
+      "model": "FE",
+      "k": 20,
+      "subsets": 1048575,
+      "wall_ms": 3055
+    },
+    {
+      "model": "FE",
+      "k": 22,
+      "subsets": 4194303,
+      "wall_ms": 2699
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "subsets": 1048575,
+      "wall_ms": 2577
+    },
+    {
+      "model": "DL",
+      "k": 22,
+      "subsets": 4194303,
+      "wall_ms": 3265
+    }
+  ],
+  "engine": [
+    {
+      "model": "FE",
+      "k": 20,
+      "subsets": 1048575,
+      "wall_ms": 116,
+      "main_ms": 66,
+      "quantile_ms": 48
+    },
+    {
+      "model": "FE",
+      "k": 22,
+      "subsets": 4194303,
+      "wall_ms": 375,
+      "main_ms": 233,
+      "quantile_ms": 141
+    },
+    {
+      "model": "FE",
+      "k": 24,
+      "subsets": 16777215,
+      "wall_ms": 1412,
+      "main_ms": 796,
+      "quantile_ms": 616
+    },
+    {
+      "model": "FE",
+      "k": 26,
+      "subsets": 67108863,
+      "wall_ms": 4671,
+      "main_ms": 2832,
+      "quantile_ms": 1837
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "subsets": 1048575,
+      "wall_ms": 299,
+      "main_ms": 173,
+      "quantile_ms": 126
+    },
+    {
+      "model": "DL",
+      "k": 22,
+      "subsets": 4194303,
+      "wall_ms": 1375,
+      "main_ms": 788,
+      "quantile_ms": 586
+    },
+    {
+      "model": "DL",
+      "k": 24,
+      "subsets": 16777215,
+      "wall_ms": 7628,
+      "main_ms": 3989,
+      "quantile_ms": 3638
+    }
+  ],
+  "r": [
+    {
+      "model": "FE",
+      "k": 15,
+      "requested": 32767,
+      "subsets": 32767,
+      "gosh_elapsed_s": 3.747,
+      "wall_s": 6.926
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 1000,
+      "subsets": 1000,
+      "gosh_elapsed_s": 0.375,
+      "wall_s": 0.597
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 10000,
+      "subsets": 10000,
+      "gosh_elapsed_s": 1.63,
+      "wall_s": 1.75
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "requested": 100000,
+      "subsets": 100000,
+      "gosh_elapsed_s": 16.948,
+      "wall_s": 17.079
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 1000,
+      "subsets": 1000,
+      "gosh_elapsed_s": 0.141,
+      "wall_s": 0.4
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 10000,
+      "subsets": 10000,
+      "gosh_elapsed_s": 1.906,
+      "wall_s": 2.03
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "requested": 100000,
+      "subsets": 100000,
+      "gosh_elapsed_s": 16.018,
+      "wall_s": 16.159
+    },
+    {
+      "model": "DL",
+      "k": 15,
+      "requested": 32767,
+      "subsets": 32767,
+      "gosh_elapsed_s": 3.525,
+      "wall_s": 3.764
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 1000,
+      "subsets": 1000,
+      "gosh_elapsed_s": 0.156,
+      "wall_s": 0.363
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 10000,
+      "subsets": 10000,
+      "gosh_elapsed_s": 1.26,
+      "wall_s": 1.362
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "requested": 100000,
+      "subsets": 100000,
+      "gosh_elapsed_s": 17.851,
+      "wall_s": 17.978
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 1000,
+      "subsets": 1000,
+      "gosh_elapsed_s": 0.152,
+      "wall_s": 0.448
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 10000,
+      "subsets": 10000,
+      "gosh_elapsed_s": 1.537,
+      "wall_s": 1.723
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "requested": 100000,
+      "subsets": 100000,
+      "gosh_elapsed_s": 19.448,
+      "wall_s": 19.587
+    }
+  ],
+  "parity": [
+    {
+      "model": "FE",
+      "k": 15,
+      "subsets": 1928,
+      "max_abs_diff_mu": 4.44089e-16,
+      "max_abs_diff_I2_percent": 4.9738e-14,
+      "max_abs_diff_tau2": 0,
+      "pass_1e8": true
+    },
+    {
+      "model": "FE",
+      "k": 20,
+      "subsets": 2000,
+      "max_abs_diff_mu": 4.44089e-16,
+      "max_abs_diff_I2_percent": 1.42997e-13,
+      "max_abs_diff_tau2": 0,
+      "pass_1e8": true
+    },
+    {
+      "model": "FE",
+      "k": 30,
+      "subsets": 2000,
+      "max_abs_diff_mu": 4.44089e-16,
+      "max_abs_diff_I2_percent": 7.4607e-14,
+      "max_abs_diff_tau2": 0,
+      "pass_1e8": true
+    },
+    {
+      "model": "DL",
+      "k": 15,
+      "subsets": 1928,
+      "max_abs_diff_mu": 5.55112e-16,
+      "max_abs_diff_I2_percent": 4.9738e-14,
+      "max_abs_diff_tau2": 3.33067e-16,
+      "pass_1e8": true
+    },
+    {
+      "model": "DL",
+      "k": 20,
+      "subsets": 2000,
+      "max_abs_diff_mu": 4.44089e-16,
+      "max_abs_diff_I2_percent": 1.42997e-13,
+      "max_abs_diff_tau2": 1.77636e-15,
+      "pass_1e8": true
+    },
+    {
+      "model": "DL",
+      "k": 30,
+      "subsets": 2000,
+      "max_abs_diff_mu": 4.44089e-16,
+      "max_abs_diff_I2_percent": 7.10543e-14,
+      "max_abs_diff_tau2": 1.16573e-15,
+      "pass_1e8": true
+    }
+  ],
+  "enumCheck": {
+    "FE": {
+      "r": {
+        "n": 32767,
+        "mean": 0.3381854989477616,
+        "min": -0.329716,
+        "max": 1.545343,
+        "i2": 79.984990746931
+      },
+      "engine": {
+        "n": 32767,
+        "mean": 0.33818549894776156,
+        "min": -0.329716,
+        "max": 1.545343,
+        "i2": 79.98499074693095
+      },
+      "max_abs_diff": 5.684341886080802e-14
+    },
+    "DL": {
+      "r": {
+        "n": 32767,
+        "mean": 0.3150208603254716,
+        "min": -0.329716,
+        "max": 1.545343,
+        "i2": 79.984990746931
+      },
+      "engine": {
+        "n": 32767,
+        "mean": 0.3150208603254716,
+        "min": -0.329716,
+        "max": 1.545343,
+        "i2": 79.98499074693095
+      },
+      "max_abs_diff": 5.684341886080802e-14
+    }
+  }
+}
