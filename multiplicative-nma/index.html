@@ -275,6 +275,7 @@
       if (res.prefer === "multiplicative") msg = "<strong>Multiplicative preferred</strong> (ΔAIC = " + d.toFixed(2) + " ≥ 2 in its favour).";
       else if (res.prefer === "additive") msg = "<strong>Additive random-effects preferred</strong> (ΔAIC = " + (-d).toFixed(2) + " ≥ 2 in its favour; τ² = " + res.additive.tau2.toFixed(4) + ").";
       else msg = "<strong>Comparable</strong> (|ΔAIC| = " + Math.abs(d).toFixed(2) + " < 2): report both. τ² = " + res.additive.tau2.toFixed(4) + ".";
+      if (res.prefer === "multiplicative" && res.multiplicative.phiML < 1 && (res.additive.tau2ML ?? res.additive.tau2) === 0) msg += " This lead comes only from φ below 1: the trials agree more closely than their standard errors predict, and the additive model cannot follow because τ² cannot be negative. It is not evidence of multiplicative heterogeneity.";
       verdict.innerHTML = msg +
         " &nbsp;AIC<sub>mult</sub> = " + res.multiplicative.aic.toFixed(2) +
         ", AIC<sub>add</sub> = " + res.additive.aic.toFixed(2) +

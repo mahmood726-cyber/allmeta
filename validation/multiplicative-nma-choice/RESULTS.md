@@ -37,6 +37,10 @@ Each cell: coverage % / mean width / RMSE.
 | 20 | multiplicative 3 | 92.6 / 0.82 / 0.231 | 95.1 / 0.97 / 0.240 | 96.0 / 0.99 / 0.240 | 95.0 / 0.78 / 0.194 | 94.8 / 0.81 / 0.206 | 94.9 / 0.80 / 0.203 | 77% → 65% |
 | 20 | additive 0.05 + small-study | 80.1 / 0.62 / 0.232 | 83.1 / 0.67 / 0.233 | 87.4 / 0.73 / 0.233 | 80.0 / 0.59 / 0.222 | 82.7 / 0.65 / 0.231 | 82.7 / 0.65 / 0.230 | 24% → 9% |
 
+## Reading the verdict when phi is below 1
+
+phi may fall below 1 and tau2 may not fall below 0. When the trials agree more closely than their standard errors predict, only the multiplicative model can follow, so AIC can favour it although there is no heterogeneity: without heterogeneity the rule still chose it in 50%, 33% and 23% of networks with 6, 10 and 20 trials. The page now says so in its verdict. The verdict is therefore not evidence that the multiplicative model is the better one in general.
+
 ## What it does not beat
 
 - **netmeta with `method.random.ci = "t-dist"` (REML):** its coverage is higher in all 12 scenarios, lowest 93.6%. The AIC choice is 2 to 16% narrower and has a lower RMSE in 7 of 12, all of them with a multiplicative or weak heterogeneity.
