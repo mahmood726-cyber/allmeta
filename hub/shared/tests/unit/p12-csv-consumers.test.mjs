@@ -19,6 +19,8 @@ const studies = [
 ];
 const busRows = rows => rows.map(r => ({ label: r.study, est: r.yi, se: r.sei,
   moderator: null, group: null, year: null, measure: null }));
+// Labels written to the bus have raw newlines flattened to one space: bus consumers join one study per line.
+const savedRows = rows => busRows(rows).map(r => ({ ...r, label: r.label.replace(/[\r\n]+/g, ' ') }));
 const pageRows = rows => rows.map(r => ({ label: r.study, te: r.yi, se: r.sei }));
 const csv = rows => 'yi,sei,study\r\n' + rows.map(r =>
   `${r.yi},${r.sei},"${r.study.replace(/"/g, '""')}"`).join('\r\n');
@@ -87,10 +89,10 @@ for (const [name, label] of cases) {
   test(`P12 consumers Save ${name}: preserves exact bus records`, () => {
     const h = load(); h.import(rows);
     h.nodes['btn-bus-save'].click();
-    assert.deepEqual(h.saved(), busRows(rows));
+    assert.deepEqual(h.saved(), savedRows(rows));
     const stored = JSON.parse(h.window.localStorage.getItem('ma-studies-v1'));
     assert.equal(stored._schema, 'ma-studies-v1');
-    assert.deepEqual(stored.studies, busRows(rows));
+    assert.deepEqual(stored.studies, savedRows(rows));
     assert.match(h.messages.at(-1)?.message || '', /Saved 4 studies/);
   });
   test(`P12 consumers Load ${name}: preserves exact page records`, () => {
