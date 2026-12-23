@@ -111,7 +111,9 @@ function fpBasis(t, powers) {
         }
         // For repeated powers in second-order FP, multiply by log(t)
         if (i > 0 && Math.abs(powers[i] - powers[i - 1]) < EPSILON) {
-            val = Math.pow(safeT, p) * Math.log(safeT);
+            // repeated power: the second term is the first times log(t); for p = 0 that is log(t)²
+            // (it used to be t^0 · log(t) = log(t) again, a duplicate column, so the fit returned zeros)
+            val = val * Math.log(safeT);
         }
         result.push(val);
     }
