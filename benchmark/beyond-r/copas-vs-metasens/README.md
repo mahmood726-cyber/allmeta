@@ -5,7 +5,7 @@ Question asked: on the 21 data sets in `copas-fix-21-cases-with-R.json`, where d
 **Short answer: the page is only better at stage 5 (the four-parameter fit), where it already had a second start (#1191). At stage 4 (the three-parameter fit) it is a faithful copy of metasens and shares its 17 short stops. Adding extra starts at stage 4 fixes 16 of the 17 but changes no headline adjusted estimate or p-value on the 21 cases, so I did not change the page.**
 
 ## Method
-- `page-run.cjs`: runs `shared/copas-core.js` (the engine of the page) on each case with the HTA page's settings (metafor REML start, ngrid 20, sign_rsb 0.1, level 0.95). Output: `page-results.json` (171 points on the orthogonal lines; k=3 cases have 1 point, see table).
+- `page-run.cjs`: runs `shared/copas-core.js` (the engine of the page) on each case with the HTA page's settings (metafor REML start, ngrid 20, sign_rsb 0.1, level 0.95). Output: `page-results.json` (171 points on the orthogonal lines; sim06, sim08 and sim10 have only 1 point each).
 - `oracle-body.R` / `gen-r.cjs` / `webr-run.cjs`: in the repo's own WebR bundle (R 4.5.1, metasens 1.5-3, meta 8.3-0, metafor 4.8-0) run `metasens::copas(metagen(y, se))` for every case, recording errors, warnings and convergence codes, then at every gamma point of the line run an independent oracle: 15 (three-parameter) or 36 (four-parameter) L-BFGS-B starts spread over rho, tau and beta, each polished with Nelder-Mead, using metasens's own objective (`metasens:::copas.loglik.without.beta` / `.with.beta`). A fit is "short" when its negative log-likelihood is more than 1e-6 above the oracle minimum.
 - `oracle-raw.tsv` is the raw output; `results.json` the per-case summary.
 
