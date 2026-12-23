@@ -35,13 +35,18 @@ test('plant P04-R7: DL refuses overflowing tau2 even when Q is finite', () => {
   assert.throws(() => NM.generalisedDL(asm.X, asm.y, asm.V, fe, asm.blocks), /numerical range/i);
   rangeRefusal(NM.fit(rows, { model: 're' }));
 });
-test('plant P04-R7: failed finite random fit cannot fall back to the common fit', () => {
+test('control P04-R7: a random fit with large finite tau2 is the random fit, never the common fit', () => {
+  // Effects +-1e8 with SE 1 are effects +-1 with SE 1e-8 in another unit. They used to be refused ("random-effects
+  // GLS could not be solved") only because the matrix inversion tested pivots against an absolute 1e-13.
+  // Closed form, two studies with w = 1: Q = 2e16, df = 1, C = 1, tau2 = 2e16 - 1, d = 0, seTE = sqrt((1 + tau2) / 2) = 1e8.
   const rows = rowsOf([1e8, -1e8]);
-  const fe = NM.fit(rows, { model: 'fe' });
+  const fe = NM.fit(rows, { model: 'fe' }), re = NM.fit(rows, { model: 're' }), a = NM.analyse(rows);
   assert.equal(fe.ok, true, fe.error);
-  assert.ok(Number.isFinite(fe.Q));
-  rangeRefusal(NM.fit(rows, { model: 're' }));
-  rangeRefusal(NM.analyse(rows));
+  assert.equal(re.ok, true, re.error);
+  assert.equal(a.ok, true, a.error);
+  assert.ok(Math.abs(re.tau2 - (2e16 - 1)) <= 1e-12 * 2e16);
+  assert.ok(Math.abs(a.random.seTE[1][0] - 1e8) <= 1e-12 * 1e8, `random seTE ${a.random.seTE[1][0]}`);
+  assert.ok(Math.abs(a.common.seTE[1][0] - Math.SQRT1_2) <= 1e-12, 'common seTE stays sqrt(1/2)');
 });
 test('plant P04-R7: league differences cannot overflow after a finite GLS fit', () => {
   const rows = [
@@ -130,7 +135,6 @@ function page() {
 }
 for (const [kind, bad, warning] of [
   ['plant P04-R7: overflow', 'S1,A,B,1e200,1\nS2,A,B,-1e200,1', /numerical range/i],
-  ['plant P04-R7: failed random fit', 'S1,A,B,1e8,1\nS2,A,B,-1e8,1', /numerical range/i],
   ['control: malformed input', 'S1,A,B,oops,1', /finite number/i]
 ]) {
   test(`${kind} clears successful UI results and blocks every export`, () => {
