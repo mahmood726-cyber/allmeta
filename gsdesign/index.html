@@ -55,6 +55,7 @@
   </style>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/gsdesign.js"></script>
+  <script src="../shared/gsd-sample-size.js"></script>
   <script src="workflow.js"></script>
 </head>
 <body>
@@ -127,6 +128,8 @@
       <p class="foot" id="note"></p>
       <p class="foot" id="design-warning" aria-live="polite"></p>
     </section>
+
+    <section class="panel full" id="ss-mount" aria-label="Sample size"></section>
 
     <section class="panel full" id="rcheck-panel" aria-label="Check in R">
       <h2>Check in R</h2>
@@ -451,6 +454,7 @@
           $("summary").textContent = "Inputs changed: press Compute boundaries.";
         }
         clearSim(); clearR();
+        if (window.AlmGSDSampleSizePanel) window.AlmGSDSampleSizePanel.withdraw();   // sample-size.js
       }
       FIELDS.forEach(function (id) {
         var f = DESIGN_FIELDS.indexOf(id) >= 0 ? designEdited : clearSim;
@@ -473,6 +477,7 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="sample-size.js"></script>
   <script src="dataset-plot.js"></script>
 </body>
 </html>
