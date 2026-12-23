@@ -152,7 +152,8 @@
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
     // 5b how much do the analysis choices matter (multiverse view, descriptive)
-    if (an && window.AlmMultiverse && fx.studies.length >= 3 && fx.studies.length <= 60) out.appendChild(multiversePanel(fx));
+    // Not for single-group proportions: they have no "no effect" value (0 on the logit scale is a proportion of 50%).
+    if (an && window.AlmMultiverse && det.type !== "proportion" && fx.studies.length >= 3 && fx.studies.length <= 60) out.appendChild(multiversePanel(fx));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);

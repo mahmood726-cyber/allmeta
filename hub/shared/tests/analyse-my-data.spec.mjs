@@ -110,3 +110,15 @@ test('multiverse panel is not shown for fewer than 3 usable studies', async ({ p
   await expect(page.locator('#out')).toContainText('Pooled');
   await expect(page.locator('#out')).not.toContainText('How much do the analysis choices matter?');
 });
+
+// A single-group proportion has no "no effect" value: on the logit scale 0 is a proportion of 50%, so "points the
+// same way", "excludes no effect" and the Janus warning would all be statements about 50%. The panel is not shown.
+test('multiverse panel is not shown for single-group proportions (no null value to compare with)', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#data').fill('study,events,total\nA,30,100\nB,70,100\nC,28,100\nD,72,100\nE,50,100');
+  await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('Pooled proportion');
+  await expect(page.locator('#out')).not.toContainText('How much do the analysis choices matter?');
+  await expect(page.locator('#out')).not.toContainText('Janus');
+  expect(errors).toEqual([]);
+});
