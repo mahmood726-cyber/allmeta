@@ -5,11 +5,13 @@ import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = path => readFileSync(new URL('../../../../' + path, import.meta.url), 'utf8');
 const dir = 'validation/series-b10-b12/';
-const script = name => read(dir + name).replace(/^import .*;\r?\n/gm, '');
+const script = name => read(dir + name).replace(/^import .*;\r?\n/gm, '')
+  .replaceAll('import.meta.url', JSON.stringify(new URL('../../../../' + dir + name, import.meta.url).href));
 
 // Execute the real CLI with in-memory IO: no mutants, coverage files or archives
 // are written, and no child test process is launched by the mutation/triage probes.
@@ -23,7 +25,7 @@ function sample(id, source) {
       if (path.endsWith('.json')) result = JSON.parse(value);
       else { restored = value; writes.push(value); }
     },
-    mkdirSync() {}, accessSync() {}, createHash, spawnSync: () => ({ status: 0 }), console: { log() {} },
+    mkdirSync() {}, accessSync() {}, createHash, createRequire, URL, spawnSync: () => ({ status: 0 }), console: { log() {} },
   });
   assert.equal(restored, source, 'restore the original bytes, including line endings');
   return { result, writes: writes.slice(0, -1) };

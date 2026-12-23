@@ -35,7 +35,6 @@ for (const scenario of ['missing archived test', 'failing archived test', 'missi
     const cwd = scratch(t);
     const source = scenario === 'missing archived test'
       ? fs.readFileSync(join(root, 'shared/nmi.js')) : Buffer.from('module.exports = 2;\r\n');
-    write(cwd, `${dir}/mutate.mjs`, fs.readFileSync(join(root, dir, 'mutate.mjs')));
     write(cwd, 'shared/nmi.js', source);
     const supp = scenario.includes('supplement');
     if (scenario !== 'missing archived test') {
@@ -43,7 +42,7 @@ for (const scenario of ['missing archived test', 'failing archived test', 'missi
         ? "throw new Error('baseline failure');\n" : "import test from 'node:test'; test('baseline', () => {});\n");
     }
     if (scenario === 'failing supplement') write(cwd, `${unit}/ci-limits-b10-b11.test.mjs`, "throw new Error('supplement failure');\n");
-    const r = run([`${dir}/mutate.mjs`, 'nmi'], cwd, supp ? { SUPP: '1' } : {});
+    const r = run([join(root, dir, 'mutate.mjs'), 'nmi'], cwd, supp ? { SUPP: '1' } : {});
     assert.notEqual(r.status, 0, `must reject invalid baseline: ${r.stdout}${r.stderr}`);
     assert.match(r.stderr, /baseline/i);
     assert.doesNotMatch(r.stdout, /killed \d+/);
@@ -55,14 +54,13 @@ for (const scenario of ['missing archived test', 'failing archived test', 'missi
 test('mutation CLI accepts a passing baseline, kills a defect and restores original bytes', t => {
   const cwd = scratch(t);
   const source = 'module.exports = 2;\r\n';
-  write(cwd, `${dir}/mutate.mjs`, fs.readFileSync(join(root, dir, 'mutate.mjs')));
   write(cwd, 'shared/nmi.js', source);
   write(cwd, `${unit}/nmi-r-validation.test.mjs`, `import test from 'node:test';
 import assert from 'node:assert/strict';
 import answer from '../../../../shared/nmi.js';
 test('answer', () => assert.equal(answer, 2));
 `);
-  const r = run([`${dir}/mutate.mjs`, 'nmi'], cwd);
+  const r = run([join(root, dir, 'mutate.mjs'), 'nmi'], cwd);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const result = JSON.parse(fs.readFileSync(join(cwd, dir, 'results/mutation-nmi.json')));
   assert.equal(result.killed, 1);
