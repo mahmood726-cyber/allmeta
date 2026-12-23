@@ -98,8 +98,9 @@
     L.push('');
     // Name the code that produced the numbers: the result's own stamp if it has one, else the page's build stamp.
     // An all-zero SHA is the unstamped copy in git (a local checkout), not a deployed commit, so it is not shown.
-    const stamp = info && { version: info.version, sha: /^0+$/.test(String(info.sha || '0')) ? '' : info.sha };
-    const by = obj?.producedBy || stamp;
+    // The same applies to a result's own producedBy stamp, which is copied from the page build.
+    const real = x => x && { version: x.version, sha: /^0+$/.test(String(x.sha || '0')) ? '' : x.sha };
+    const by = real(obj?.producedBy) || real(info);
     if (by && (by.version || by.sha)) {
       L.push([by.version && 'Release: ' + by.version, by.sha && 'Source commit: ' + by.sha]
         .filter(Boolean).join('; ') + '.');
