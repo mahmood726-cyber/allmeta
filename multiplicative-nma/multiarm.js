@@ -115,21 +115,23 @@
     return (lo + hi) / 2;
   }
 
-  // smallest value of h(t) over t >= 0: doubling grid, then golden section between the neighbours of the best grid point
+  // { t, value } at the smallest value of h(t) over t >= 0: doubling grid, then golden section between the neighbours of the best grid point
   function minimum(h, top) {
     const g = [0];
     for (let t = 2 ** -30; t < 2 * top; t *= 2) g.push(t);
     const v = g.map(h);
     let i = 0;
     v.forEach((x, j) => { if (x < v[i]) i = j; });
-    let lo = g[Math.max(0, i - 1)], hi = g[Math.min(g.length - 1, i + 1)], best = v[i];
+    let lo = g[Math.max(0, i - 1)], hi = g[Math.min(g.length - 1, i + 1)], best = { t: g[i], value: v[i] };
+    const keep = (t, x) => { if (x < best.value) best = { t, value: x }; };
     const r = (Math.sqrt(5) - 1) / 2;
     let a = hi - r * (hi - lo), b = lo + r * (hi - lo), ha = h(a), hb = h(b);
     for (let k = 0; k < 100 && hi - lo > 1e-9 * hi; k++) {
-      best = Math.min(best, ha, hb);
+      keep(a, ha); keep(b, hb);
       if (ha < hb) { hi = b; b = a; hb = ha; a = hi - r * (hi - lo); ha = h(a); } else { lo = a; a = b; ha = hb; b = lo + r * (hi - lo); hb = h(b); }
     }
-    return Math.min(best, ha, hb);
+    keep(a, ha); keep(b, hb);
+    return best;
   }
 
   function fit(rows, options) {
@@ -148,14 +150,15 @@
     const m2 = (g) => g.logdet + g.Q, dev = (f, t) => m2(gls(S, pos, p, f, t));
     const re = est ? gls(S, pos, p, 1, tau2) : null;
     const phiML = fe.Q / n, cst = n * Math.log(2 * Math.PI) + 2 * n * Math.log(u) + 2 * (p + 1);
-    const aicAdditive = est ? minimum((t) => dev(1, t), 1024 * Math.max(1, tau2PM)) + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
+    const ml = est ? minimum((t) => dev(1, t), 1024 * Math.max(1, tau2PM)) : null;
+    const aicAdditive = est ? ml.value + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
     const effects = {};
     others.forEach((t, i) => {
       const seCommon = Math.sqrt(fe.cov[i][i]) * u;
       effects[t] = { estimate: fe.beta[i] * u, seCommon, se: seCommon * Math.sqrt(phi === null ? 1 : phi),
         random: re ? { estimate: re.beta[i] * u, se: Math.sqrt(re.cov[i][i]) * u } : null };
     });
-    return { reference, treatments: all, effects, Q: fe.Q, df, n, p, phi, phiRaw, phiML, tau2: est ? tau2 * u * u : null, tau2PM: est ? tau2PM * u * u : null,
+    return { reference, treatments: all, effects, Q: fe.Q, df, n, p, phi, phiRaw, phiML, tau2: est ? tau2 * u * u : null, tau2PM: est ? tau2PM * u * u : null, tau2ML: est ? ml.t * u * u : null,
       dAIC: est ? dev(phi, 0) - m2(re) : null,
       // the page's own convention: additive minus multiplicative, both at maximum likelihood (phi not limited to >= 1)
       aicAdditive, aicMultiplicative, dAICpage: aicMultiplicative === null ? null : aicAdditive - aicMultiplicative, studies: B.length, multiarm: B.filter((s) => s.arms.length > 2).map((s) => s.study) };
@@ -176,7 +179,7 @@
       const d = f.dAICpage;
       return { ok: true, model: 'multiplicative', treatments, reference: f.reference, effects, Q: f.Q, df: f.df, phi,
         I2: f.df > 0 && f.Q > 0 ? Math.max(0, (f.Q - f.df) / f.Q) : 0, n: f.n, p: f.p, level: lev, tCrit: t,
-        additive: { tau2: f.tau2PM, aic: f.aicAdditive }, multiplicative: { phi, phiML: f.phiML, aic: f.aicMultiplicative }, aicDiff: d,
+        additive: { tau2: f.tau2PM, tau2ML: f.tau2ML, aic: f.aicAdditive }, multiplicative: { phi, phiML: f.phiML, aic: f.aicMultiplicative }, aicDiff: d,
         prefer: f.df === 0 ? 'not-estimable' : d === null ? 'degenerate' : d >= 2 ? 'multiplicative' : d <= -2 ? 'additive' : 'comparable' };
     } catch (e) { return { ok: false, error: e.message }; }
   }

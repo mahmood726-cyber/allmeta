@@ -87,9 +87,12 @@ test("two-arm networks: same result as the page's two-arm engine", () => {
     const det = bb * cc - bc * bc, eb = (cc * yb - bc * yc) / det, ec = (bb * yc - bc * yb) / det;
     return d.reduce((s, r) => s + Math.log(2 * Math.PI * r.v) + (r.y - eb * r.b - ec * r.c) ** 2 / r.v, 2 * 3);
   };
-  let best = Infinity;
-  for (let t = 0; t <= 2; t += 1e-5) best = Math.min(best, aic(t));
+  let best = Infinity, at = null;
+  for (let t = 0; t <= 2; t += 1e-5) { const x = aic(t); if (x < best) { best = x; at = t; } }
   near(b.additive.aic, best, 1e-6, 'additive AIC at the maximum-likelihood tau2');
+  near(b.additive.tau2ML, at, 2e-5, 'maximum-likelihood tau2, in the units of the data');
+  const calm = M.pageFit(NET.map((r) => ({ ...r, yi: { AB: 0.4, BC: 0.5, AC: 0.9 }[r.trtA + r.trtB] })), ['A', 'B', 'C']);
+  assert.equal(calm.additive.tau2ML, 0, 'exactly 0 without heterogeneity');
   assert.ok(aic(b.additive.tau2) - best > 0.1, 'the Paule-Mandel tau2 is not the maximum-likelihood one here');
   // the two-arm engine may still evaluate its additive AIC at the Paule-Mandel tau2; nothing else is accepted
   if (Math.abs(a.additive.aic - aic(a.additive.tau2)) > 1e-8) {
