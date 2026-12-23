@@ -16,8 +16,11 @@
  * (μ, τ², δ₂…) by Nelder-Mead; SE from the inverse numerical Hessian; LRT vs the
  * unadjusted ML (δ all = 1).
  *
- * Experimental, not validated against metafor across the corpus.
- * The numerical optimiser and Hessian remain approximate.
+ * Checked against metafor::selmodel(type = "stepfun", steps = 0.025): the 12-study reference in
+ * hub/shared/tests/selmodel-parity.spec.mjs, and all 169 limit-ma corpus data sets against the pubbias-tests
+ * selection-model panel, itself validated against metafor 4.8-0 (hub/shared/tests/unit/b3-selmodel-panel.test.mjs):
+ * mu within 3e-4, delta2 identical, LRT p within 7e-6. SE and tau2 can differ near tau2 = 0 (SE by more than 1e-3 in
+ * 12 sets, tau2 in 2); the numerical optimiser and Hessian remain approximate.
  *
  * Reference: Vevea JL, Hedges LV (1995), Psychometrika 60:419-435.
  */

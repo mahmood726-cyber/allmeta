@@ -158,6 +158,6 @@ test.describe(`${APP} usability`, () => {
     await expect(page.locator('#format')).toHaveValue('te-se');
     await expect(page.locator('header')).toContainText('Trim-and-fill uses L0 and REML');
     await expect(page.locator('header')).toContainText('t test with k-2 degrees of freedom');
-    await expect(page.locator('#body')).toContainText('not validated against metafor'); // selection model labelled experimental
+    await expect(page.locator('#body')).toContainText('agrees with metafor selmodel for'); // selection model labelled experimental
   });
 });
