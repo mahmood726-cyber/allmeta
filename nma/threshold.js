@@ -43,8 +43,11 @@
   function sign(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
 
   // Use the same roundoff policy for initial MCID eligibility and its shift constraints.
+  // Allow for accumulated fitting error as well as the final subtraction. Otherwise
+  // an exact MCID can round below eligibility and a zero slope excludes it forever.
+  function mcidTolerance(scale) { return 64 * Number.EPSILON * scale; }
   function mcidResidual(value, scale) {
-    return Math.abs(value) <= 32 * Number.EPSILON * scale ? 0 : value;
+    return Math.abs(value) <= mcidTolerance(scale) ? 0 : value;
   }
 
   // Initial and boundary ranks must agree on ties caused by arithmetic roundoff.
@@ -133,7 +136,7 @@
       // Match the initial rank's roundoff policy when choosing the change-margin
       // direction. At a tie the lower treatment code ranks first, also for minimisation.
       var scale = Math.abs(dSub[dab[i].a - 1]) + Math.abs(dSub[dab[i].b - 1]);
-      var changeSign = sign(mcidResidual(contr[i], scale)) || (optMax ? -1 : 1);
+      var changeSign = (Math.abs(contr[i]) <= 32 * Number.EPSILON * scale ? 0 : sign(contr[i])) || (optMax ? -1 : 1);
       var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - changeSign * mcid) : (-contr[i] + sign(contr[i]) * mcid);
       for (j = 0; j < N; j++) U[i][j] = (1 / DH[i][j]) * f;
     }
@@ -226,7 +229,7 @@
         value = mcidResidual(value, scale);
         // Carry the residual's arithmetic tolerance through the division. A small
         // slope amplifies cancellation error even when the resulting shift is modest.
-        var bound = -value / slope, error = 32 * Number.EPSILON * scale / Math.abs(slope);
+        var bound = -value / slope, error = mcidTolerance(scale) / Math.abs(slope);
         if (slope > 0 && bound > lo) { lo = bound; loError = error; }
         else if (slope < 0 && bound < hi) { hi = bound; hiError = error; }
         else if (slope === 0 && value < 0) { lo = Infinity; hi = -Infinity; }

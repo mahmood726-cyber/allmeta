@@ -118,7 +118,7 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 The original PR description incorrectly states that the numerical engine is untouched.
 Replace that claim with the following wording; this repository correction does not edit the GitHub PR description.
 
-> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries, coincident MCID entry and exit, and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns and rejects double-quoted fields before calculation. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
+> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries, zero-slope reference eligibility, coincident MCID entry and exit, and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns and rejects double-quoted fields before calculation. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
 
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
@@ -145,6 +145,18 @@ in a shallow constraint does not leave an exiting treatment in the next recommen
 For the constructed studies B-A=0.2 (SE=0.5), C-B=0.5 (SE=0.2), reference A, largest effect,
 tau2=0 and decision-rule MCID=0.2, the C-B lower shift is -0.3, then B and C; it is sensitive.
 B remains eligible against A when its fitted effect rounds to just below 0.2.
+
+The MCID residual tolerance is 64 times machine epsilon times the constraint scale, shared by
+initial eligibility, shift constraints and their propagated boundary errors. This accommodates
+accumulated fitting roundoff when an exactly eligible treatment has zero influence from a study.
+In the seven-comparison constructed regression in
+`hub/shared/tests/unit/nma-threshold-mcid-eligibility-1237.test.mjs`, reference D, largest effect,
+rank 1, tau2=0 and decision-rule MCID=0.25 give A=1/4 exactly, while fitting returns
+0.24999999999999645. For a shift x of s0, exact rational weighted least squares gives
+B=160189/181684+(20061/45421)x and A has slope zero. Thus A joins B at
+x=-69347/80244 (-0.864201685), replacing the erroneous -1.430237775 followed by no treatment.
+The tests also check refits around this boundary, both effect directions, rescaled inputs,
+and genuine reference-MCID gaps of 1e-10 that must remain distinct.
 
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
