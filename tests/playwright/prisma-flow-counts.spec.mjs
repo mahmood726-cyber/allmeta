@@ -151,3 +151,25 @@ test('prisma-flow: removed > identified and not retrieved > sought are flagged e
   expect(await banner(page)).toContain('Reports not retrieved (150) exceeds reports sought (100)');
   expect(errors).toEqual([]);
 });
+
+test('prisma-flow: a search log replaces a Databases / Registers value that an import could not hold', async ({ page }) => {
+  const dialogs = [];
+  const errors = await open(page, dialogs);
+  await page.setInputFiles('#file-import', { name: 'state.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ _schema: 'prisma-flow-v1', db: 'abc', reg: 'many' })) });
+  await page.waitForTimeout(300);
+  let b = await banner(page);
+  expect(b).toContain('Databases (n): "abc"');
+  expect(b).toContain('Registers (n): "many"');
+  expect(await hasSvg(page)).toBe(false);
+
+  // The search log writes both fields; the page must stop naming the text it no longer holds.
+  await page.fill('#f-search-log', 'MEDLINE, 100\nClinicalTrials.gov, 7, register');
+  expect(await page.inputValue('#f-db')).toBe('100');
+  expect(await page.inputValue('#f-reg')).toBe('7');
+  b = await banner(page);
+  expect(b, 'no count warning for a field the search log has filled').not.toContain('is not a non-negative whole number');
+  expect(await hasSvg(page), 'diagram is drawn from the search-log totals').toBe(true);
+  expect(await diagramText(page)).toContain('Databases (n = 100)');
+  expect(errors).toEqual([]);
+});

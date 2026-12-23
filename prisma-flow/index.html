@@ -750,8 +750,9 @@
       });
       const dbEl = document.getElementById("f-db");
       const regEl = document.getElementById("f-reg");
-      if (dbEl) dbEl.value = searchLogWarnings.length ? "" : String(dbSum);
-      if (regEl) regEl.value = searchLogWarnings.length ? "" : String(regSum);
+      // The search log now owns both fields, so text an earlier import could not put in them is no longer theirs.
+      if (dbEl) { dbEl.value = searchLogWarnings.length ? "" : String(dbSum); delete dbEl.dataset.rejected; }
+      if (regEl) { regEl.value = searchLogWarnings.length ? "" : String(regSum); delete regEl.dataset.rejected; }
     }
 
     function attachInputs() {
