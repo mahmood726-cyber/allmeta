@@ -1,0 +1,95 @@
+{
+ "seed": 20261223,
+ "repsPerCell": 500,
+ "assumedDisagreement": 0.15,
+ "redraws": 390,
+ "results": {
+  "asAssumed": {
+   "overall": {
+    "n": 5906,
+    "differs": 0.1029,
+    "mcse": 0.004
+   },
+   "calledRobustByUsualReading": {
+    "n": 4499,
+    "differs": 0.0647,
+    "mcse": 0.0037
+   },
+   "ofThoseOneRatingFromChange": {
+    "n": 1362,
+    "differs": 0.1791,
+    "mcse": 0.0104
+   },
+   "ofThoseMoreThanOne": {
+    "n": 3137,
+    "differs": 0.015,
+    "mcse": 0.0022
+   },
+   "auc": {
+    "usualReading": 0.658,
+    "fragilityIsOne": 0.764,
+    "probability": 0.849,
+    "distanceBaseline": 0.792
+   },
+   "meanPredicted": 0.1042
+  },
+  "twiceAsOften": {
+   "overall": {
+    "n": 5791,
+    "differs": 0.1692,
+    "mcse": 0.0049
+   },
+   "calledRobustByUsualReading": {
+    "n": 4424,
+    "differs": 0.1083,
+    "mcse": 0.0047
+   },
+   "ofThoseOneRatingFromChange": {
+    "n": 1333,
+    "differs": 0.2626,
+    "mcse": 0.0121
+   },
+   "ofThoseMoreThanOne": {
+    "n": 3091,
+    "differs": 0.0417,
+    "mcse": 0.0036
+   },
+   "auc": {
+    "usualReading": 0.666,
+    "fragilityIsOne": 0.734,
+    "probability": 0.828,
+    "distanceBaseline": 0.765
+   },
+   "meanPredicted": 0.1034
+  },
+  "someStudiesAmbiguous": {
+   "overall": {
+    "n": 5912,
+    "differs": 0.0995,
+    "mcse": 0.0039
+   },
+   "calledRobustByUsualReading": {
+    "n": 4516,
+    "differs": 0.0624,
+    "mcse": 0.0036
+   },
+   "ofThoseOneRatingFromChange": {
+    "n": 1365,
+    "differs": 0.1722,
+    "mcse": 0.0102
+   },
+   "ofThoseMoreThanOne": {
+    "n": 3151,
+    "differs": 0.0149,
+    "mcse": 0.0022
+   },
+   "auc": {
+    "usualReading": 0.658,
+    "fragilityIsOne": 0.759,
+    "probability": 0.846,
+    "distanceBaseline": 0.787
+   },
+   "meanPredicted": 0.1035
+  }
+ }
+}

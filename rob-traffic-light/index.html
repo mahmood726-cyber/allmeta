@@ -33,7 +33,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 28rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -138,6 +138,7 @@
       <h2>Preview</h2>
       <div id="svg-host"></div>
     </section>
+    <section class="panel" id="frag-panel" aria-label="Rating fragility"></section>
   </main>
 
   <p class="footer-note">Colour palette matches the robvis convention (Cochrane RoB 2). Generated client-side; no data leaves the browser.</p>
@@ -526,6 +527,9 @@
     render();
   })();
   </script>
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/rob-fragility.js"></script>
+  <script src="fragility-panel.js"></script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
