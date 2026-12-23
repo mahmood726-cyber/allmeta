@@ -1,0 +1,22 @@
+Warning message:
+package 'estmeansd' was built under R version 4.6.2 
+          group         tool   N failures coverage_of_successes
+1           all    page_band 560      560                   NaN
+2           all estmeansd_bc 560        0                 0.800
+3           all estmeansd_qe 560        0                 0.866
+4     in_family    page_band 400      400                   NaN
+5     in_family estmeansd_bc 400        0                 0.863
+6     in_family estmeansd_qe 400        0                 0.927
+7 out_of_family    page_band 160      160                   NaN
+8 out_of_family estmeansd_bc 160        0                 0.644
+9 out_of_family estmeansd_qe 160        0                 0.713
+  coverage_failures_as_miss median_width_over_true_sd median_ms
+1                     0.000                        NA        NA
+2                     0.800                     0.807       800
+3                     0.866                     1.027      3395
+4                     0.000                        NA        NA
+5                     0.863                     0.926       790
+6                     0.927                     1.143      3470
+7                     0.000                        NA        NA
+8                     0.644                     0.666       810
+9                     0.713                     0.818      3175

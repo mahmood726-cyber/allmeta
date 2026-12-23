@@ -1,0 +1,10 @@
+"group","tool","N","failures","coverage_of_successes","coverage_failures_as_miss","median_width_over_true_sd","median_ms"
+"all","page_band",560,11,0.893,0.875,1.294,2841.8
+"all","estmeansd_bc",560,0,0.8,0.8,0.807,800
+"all","estmeansd_qe",560,0,0.866,0.866,1.027,3395
+"in_family","page_band",400,3,0.947,0.94,1.397,2274.2
+"in_family","estmeansd_bc",400,0,0.863,0.863,0.926,790
+"in_family","estmeansd_qe",400,0,0.927,0.927,1.143,3470
+"out_of_family","page_band",160,8,0.75,0.713,0.978,4647.6
+"out_of_family","estmeansd_bc",160,0,0.644,0.644,0.666,810
+"out_of_family","estmeansd_qe",160,0,0.713,0.713,0.818,3175

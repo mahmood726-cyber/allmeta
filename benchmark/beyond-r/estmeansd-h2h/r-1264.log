@@ -1,0 +1,15 @@
+Warning message:
+package 'estmeansd' was built under R version 4.6.2 
+[[1]]
+[1] "estmeansd" "stats"     "graphics"  "grDevices" "utils"     "datasets" 
+[7] "methods"   "base"     
+
+[[2]]
+[1] "estmeansd" "stats"     "graphics"  "grDevices" "utils"     "datasets" 
+[7] "methods"   "base"     
+
+[[3]]
+[1] "estmeansd" "stats"     "graphics"  "grDevices" "utils"     "datasets" 
+[7] "methods"   "base"     
+
+wall s: 2815.31 rows 720 
