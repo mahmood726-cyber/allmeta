@@ -24,5 +24,5 @@ test('B9 pooling panel: accessible labels and 390px-safe layout',()=>{
  const p=page();
  assert.match(p.html,/<label[^>]*for="f-effects"[^>]*id="effects-help"/);assert.match(p.html,/<textarea id="f-effects" aria-describedby="effects-help"/);
  assert.match(p.html,/<label[^>]*for="f-est"[^>]*id="est-help"/);assert.match(p.html,/<textarea id="f-est" aria-describedby="est-help"/);
- assert.match(p.html,/\.scroll\{overflow:auto;max-width:100%\}/);assert.match(p.html,/id="pool-out" role="status" aria-live="polite"/);
+ assert.match(p.html,/\.layout>\*\{min-width:0\}/);assert.match(p.html,/\.scroll\{overflow:auto;max-width:100%\}/);assert.match(p.html,/id="pool-out" role="status" aria-live="polite"/);
 });
