@@ -1,0 +1,19 @@
+{
+ "run": "page_new",
+ "chosen_from": "validation/screen/tuning_log.jsonl (12 tuning sets only)",
+ "config": "c_u5_lsa05_title2",
+ "settings": {
+  "C": 0.024,
+  "ratio": 9.242,
+  "maxDf": 1,
+  "titleWeight": 2,
+  "lsa": 0.5,
+  "lsaC": 0.024,
+  "lsaRatio": 9.242,
+  "elas": "u5"
+ },
+ "J": 0.6237,
+ "configs_compared": 14,
+ "frozen": "2026-12-23T21:22+00:00",
+ "page_sha256_lf": "2c30eea2430e74eaeed316bca2f6a67b76ec7193d7e3c33199c0152a85e5ed17"
+}

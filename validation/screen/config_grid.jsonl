@@ -9,3 +9,6 @@
 {"name": "c_u5", "cfg": {"tol": 0.01, "refit": 0.005, "C": 0.024, "ratio": 9.242, "maxDf": 1.0}, "priors": 4}
 {"name": "c_u5_lsa05", "cfg": {"tol": 0.01, "refit": 0.005, "C": 0.024, "ratio": 9.242, "maxDf": 1.0, "lsa": 0.5, "lsaC": 0.024, "lsaRatio": 9.242}, "priors": 4}
 {"name": "c_u5_title2", "cfg": {"tol": 0.01, "refit": 0.005, "C": 0.024, "ratio": 9.242, "maxDf": 1.0, "titleWeight": 2}, "priors": 4}
+{"name": "c_lsa05_title2", "cfg": {"tol": 0.01, "refit": 0.005, "lsa": 0.5, "titleWeight": 2}, "priors": 4}
+{"name": "c_lsa1", "cfg": {"tol": 0.01, "refit": 0.005, "lsa": 1}, "priors": 4}
+{"name": "c_u5_lsa05_title2", "cfg": {"tol": 0.01, "refit": 0.005, "C": 0.024, "ratio": 9.242, "maxDf": 1.0, "lsaC": 0.024, "lsaRatio": 9.242, "lsa": 0.5, "titleWeight": 2}, "priors": 4}
