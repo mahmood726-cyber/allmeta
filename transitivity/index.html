@@ -41,17 +41,20 @@
     .verdict.ok{background:var(--ok-soft)} .verdict.flag{background:var(--err-soft)}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
+    .layout>*{min-width:0} .hint code{overflow-wrap:anywhere} .panel{overflow-wrap:anywhere}
+    .tw{overflow-x:auto;max-width:100%} .tw table{min-width:30rem}
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/transitivity-v1.js"></script>
+  <script src="../shared/transitivity-test.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
 
   <header>
     <h1>Transitivity &amp; representativeness <span style="font-size:.8rem;color:var(--muted);font-weight:400">· NMA assumption screening</span></h1>
-    <p>Two generalisability checks that network meta-analyses usually leave to prose. <strong>Transitivity</strong> screens whether effect modifiers are distributed similarly across the network's comparisons (the core NMA validity assumption — if a modifier differs across comparisons they aren't exchangeable). <strong>Representativeness</strong> compares the trial population to a target population per modifier, making external validity explicit. A screen for the reviewer to judge, not a hypothesis test.</p>
+    <p>Two generalisability checks that network meta-analyses usually leave to prose. <strong>Transitivity</strong> screens whether effect modifiers are distributed similarly across the network's comparisons (the core NMA validity assumption — if a modifier differs across comparisons they aren't exchangeable). <strong>Representativeness</strong> compares the trial population to a target population per modifier, making external validity explicit. The CV screen is for the reviewer to judge, not a hypothesis test; a separate permutation check below adds a formal test per modifier.</p>
   </header>
 
   <div class="toolbar">
@@ -79,6 +82,13 @@
         <div id="transit-out" role="status" aria-live="polite"><p class="hint">Enter covariates by node, then <strong>Run screening</strong> — or <strong>Load example</strong>.</p></div>
       </section>
       <section class="panel">
+        <h2>Formal check — permutation test across comparisons</h2>
+        <p class="hint" style="margin:0 0 .4rem">Per modifier: do the study-level values differ across the comparisons (the <em>node</em> column; put the comparison, e.g. <code>A vs B</code>, there)? Seeded permutation test (exact when few enough assignments), Holm-adjusted across modifiers. Add an optional <code>n</code> column for n-weighted means.</p>
+        <div class="tw"><div id="perm-out" role="status" aria-live="polite"><p class="hint">Runs with the screen.</p></div></div>
+        <h3 style="margin:.8rem 0 .2rem;font-size:.85rem">Pairwise imbalance (largest standardised difference per pair of comparisons)</h3>
+        <div class="tw"><div id="pair-out" role="status" aria-live="polite"></div></div>
+      </section>
+      <section class="panel">
         <h2>Representativeness map</h2>
         <div id="rep-out" role="status" aria-live="polite"></div>
       </section>
@@ -93,7 +103,7 @@
       </section>
       <section class="panel">
         <h2>How to read this</h2>
-        <div class="assum"><strong>This screens; it does not decide.</strong> Transitivity uses the relative spread (coefficient of variation) of each modifier's node means — a flag means "inspect this", not "transitivity is violated"; CV is scale-relative, so judge clinical importance (a small CV can still be a clinically large gap, e.g. HbA1c). Unmeasured modifiers may still differ. Representativeness uses the standardised difference vs the target; a flag means the evidence may not transport without adjustment (see the <a href="../transportability/">Transportability</a> app).</div>
+        <div class="assum"><strong>This screens; it does not decide.</strong> The permutation test uses study-level aggregates, has little power with few studies (the table shows when a modifier cannot reach p &lt; 0.05), and a non-significant result is not evidence that transitivity holds; to our knowledge (unverified) netmeta and gemtc do not package such a test. Transitivity uses the relative spread (coefficient of variation) of each modifier's node means — a flag means "inspect this", not "transitivity is violated"; CV is scale-relative, so judge clinical importance (a small CV can still be a clinically large gap, e.g. HbA1c). Unmeasured modifiers may still differ. Representativeness uses the standardised difference vs the target; a flag means the evidence may not transport without adjustment (see the <a href="../transportability/">Transportability</a> app).</div>
       </section>
     </section>
   </main>
@@ -113,15 +123,18 @@
       var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; });
       if (lines.length < 2) return { trials: [], modifiers: [] };
       var head = lines[0].split(",").map(function (s) { return s.trim(); });
+      var nIdx = -1;
+      head.forEach(function (h, i) { if (i >= 2 && /^(n|sample size|n total)$/i.test(h)) nIdx = i; });
       var modCols = head.slice(2);
-      var modifiers = modCols.map(function (n, i) { return { id: "m" + i, name: n }; });
+      var modifiers = modCols.map(function (n, i) { return { id: "m" + i, name: n }; }).filter(function (m, i) { return i + 2 !== nIdx; });
       var trials = [];
       lines.slice(1).forEach(function (ln) {
         var c = ln.split(",").map(function (s) { return s.trim(); });
         if (c.length < 3) return;
         var mods = {};
-        modCols.forEach(function (mc, i) { var v = num(c[2 + i]); if (v != null) mods["m" + i] = v; });
-        trials.push({ trial: c[0], node: c[1], mods: mods });
+        modCols.forEach(function (mc, i) { if (i + 2 === nIdx) return; var v = num(c[2 + i]); if (v != null) mods["m" + i] = v; });
+        var tn = nIdx >= 0 ? num(c[nIdx]) : null;
+        trials.push({ trial: c[0], node: c[1], n: tn != null && tn > 0 ? tn : undefined, mods: mods });
       });
       return { trials: trials, modifiers: modifiers };
     }
@@ -220,7 +233,20 @@
         tHost.innerHTML = '<div class="verdict ' + (tr.flags ? "flag" : "ok") + '">' + esc(tr.verdict) + "</div>"
           + "<table><tr><th>Modifier</th>" + nodes.map(function (n) { return "<th>" + esc(n) + "</th>"; }).join("") + "<th>spread</th><th></th></tr>" + rows + "</table>";
         window.__lastTransit = tr;
-      } else { tHost.innerHTML = '<p class="hint">Provide a header row + ≥2 trials.</p>'; }
+        var pt = window.AlmTransitivityTest.assessTransitivityTest({ trials: tin.trials, modifiers: tin.modifiers, seed: 1, nPerm: 4999, maxExact: 50000 });
+        window.__lastPerm = pt;
+        var fp = function (p) { return p == null ? "—" : p < 0.001 ? "<0.001" : p.toFixed(3); };
+        $("perm-out").innerHTML = '<div class="verdict ' + (pt.nFlag ? "flag" : "ok") + '">' + esc(pt.verdict) + "</div>"
+          + '<table><caption class="hint" style="text-align:left">Permutation test per modifier (seed 1)</caption><tr><th scope="col">Modifier</th><th scope="col">p</th><th scope="col">Holm p</th><th scope="col">Method</th><th scope="col">Max |SMD|</th><th scope="col"></th></tr>'
+          + pt.modifiers.map(function (m) {
+            return "<tr><td>" + esc(m.name) + "</td><td>" + fp(m.p) + "</td><td>" + fp(m.pHolm) + "</td><td>" + (m.method ? m.method + " (" + m.nPerm + ")" + (m.weighted ? ", n-weighted" : "") : "—") + "</td><td>" + (m.maxAbsSmd != null ? m.maxAbsSmd.toFixed(2) : "—")
+              + '</td><td><span class="badge ' + (m.status === "na" ? "na" : m.flag ? "flag" : "ok") + '">' + (m.status === "na" ? "na" : m.flag ? "flag" : "ok") + "</span>" + (m.underpowered ? ' <span class="hint">min p ' + m.minP.toFixed(3) + "</span>" : "") + "</td></tr>";
+          }).join("") + "</table>";
+        $("pair-out").innerHTML = pt.pairs.length ? '<table><caption class="hint" style="text-align:left">Flag when |SMD| &gt; ' + pt.smdFlag + ' (descriptive; ignores sampling error — see interval)</caption><tr><th scope="col">Comparisons</th><th scope="col">Modifier</th><th scope="col">SMD (95% interval)</th><th scope="col"></th></tr>'
+          + pt.pairs.map(function (q) {
+            return "<tr><td>" + esc(q.pair[0]) + " vs " + esc(q.pair[1]) + "</td><td>" + esc(q.modifier) + "</td><td>" + q.smd.toFixed(2) + " (" + q.smdLo.toFixed(2) + ", " + q.smdHi.toFixed(2) + ')</td><td><span class="badge ' + (q.flag ? "flag" : "ok") + '">' + (q.flag ? "flag" : "ok") + "</span></td></tr>";
+          }).join("") + "</table>" : '<p class="hint">No comparable pairs.</p>';
+      } else { tHost.innerHTML = '<p class="hint">Provide a header row + ≥2 trials.</p>'; $("perm-out").innerHTML = '<p class="hint">Runs with the screen.</p>'; $("pair-out").innerHTML = ""; window.__lastPerm = null; }
 
       var rin = parseRep($("f-rep").value);
       var rHost = $("rep-out");
