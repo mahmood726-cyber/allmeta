@@ -1,0 +1,27 @@
+page BC+SE vs estmeansd bc         only-first   4 only-second  17  exact McNemar p=0.0072  (cov 0.910 vs 0.928)
+page BC+SE vs estmeansd qe         only-first   4 only-second  24  exact McNemar p=0.00018  (cov 0.910 vs 0.938)
+page Luo+SE vs estmeansd bc        only-first   3 only-second 126  exact McNemar p=1.05e-33  (cov 0.757 vs 0.928)
+
+per-summary-type coverage (S1 min/med/max, S2 Q1/med/Q3, S3 five-number):
+            S1    S2    S3
+page_bc  0.942 0.858 0.929
+page_luo 0.887 0.529 0.854
+est_bc   0.958 0.892 0.933
+est_qe   0.992 0.867 0.954
+
+per-sample-size coverage:
+            15    50   200
+page_bc  0.887 0.917 0.925
+page_luo 0.863 0.829 0.579
+est_bc   0.912 0.938 0.933
+est_qe   0.925 0.942 0.946
+
+per-distribution coverage:
+         exponential gamma k=2 lognormal s=0.5 lognormal s=1
+page_bc        0.911     0.917           0.906         0.906
+page_luo       0.767     0.789           0.761         0.711
+est_bc         0.950     0.944           0.906         0.911
+est_qe         0.961     0.939           0.928         0.922
+
+SE ratio (page BC SE / estmeansd bc SE), median: 0.958  (page Luo SE / estmeansd bc SE): 0.849 
+median |bias|/true mean: page_luo 0.122  page_bc 0.093  est_bc 0.094  est_qe 0.105 
