@@ -53,9 +53,17 @@ def test_unequal_weights_give_bayes_factors_not_posterior_odds():
     assert abs(o["logBfEffect"] - math.log((post["H1FE"] + post["H1RE"]) / (post["H0FE"] + post["H0RE"]))) > 0.1
 
 
+# R reference for the built-in example at relative tolerance 1e-12: the functions of robma/tests/A11-oracle.R
+# (integrate() in u = log tau, rel.tol 1e-12), one(Y, S) -> exp(logBfEffect), exp(logBfHetero). (The default-tolerance
+# R integrate() of robma-parity.spec.mjs, 6.738859 / 2.698955, is accurate to only ~4e-7.)
+R_BF_EFFECT, R_BF_HETERO = 6.73885633291556, 2.69895320685472
+
+
 def test_defaults_unchanged():
-    # Exact doubles from the engine BEFORE this change (lane lim8 HEAD 440e47d4) for the built-in example;
-    # the page shows them as 6.74 and 2.70 (R integrate(): 6.738859, 2.698955 -- robma-parity.spec.mjs).
+    # The defaults are the explicit muSD = tauSD = 1 and equal weights, bit for bit; the values were pinned to the exact
+    # doubles of lane lim8 (440e47d4), which a change of quadrature (A11, tau integrals in log tau) moves by ~3e-14, so
+    # they are now checked against the R oracle at 1e-12 instead (the page shows 6.74 and 2.70).
     a, b = run({}), run({"muSD": 1, "tauSD": 1, "priors": [0.25, 0.25, 0.25, 0.25]})
     assert a == b
-    assert a["bfEffect"] == 6.738856332915744 and a["bfHetero"] == 2.69895320685472, a
+    assert abs(a["bfEffect"] - R_BF_EFFECT) <= 1e-12 * R_BF_EFFECT, a
+    assert abs(a["bfHetero"] - R_BF_HETERO) <= 1e-12 * R_BF_HETERO, a
