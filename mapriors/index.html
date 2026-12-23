@@ -37,7 +37,7 @@ header {
 header h1 { font-size:1.3rem; color: var(--text-heading); }
 header h1 .brand { color: var(--accent); font-weight:800; }
 header h1 .sub { font-weight:400; font-size:0.82rem; color: var(--text-muted); margin-left:8px; }
-.hdr-btns { display:flex; gap:10px; }
+.hdr-btns { display:flex; gap:10px; flex-wrap:wrap; }
 button {
   font-family: var(--font); font-size:0.82rem; padding:7px 14px;
   border:1px solid var(--border); border-radius: var(--radius);
@@ -169,6 +169,7 @@ table.dt input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-
 }
 .example-dropdown-content button:last-child { border-bottom:none; }
 .example-dropdown-content button:hover { background: var(--accent-light); color: var(--accent); }
+@media(max-width:700px) { .example-dropdown { position:static; } .example-dropdown-content { left:8px; right:8px; min-width:0; max-width:calc(100vw - 16px); } }
 /* Phase 3: Commensurate prior indicator */
 .comm-formula {
   font-family: var(--mono); font-size:0.88rem; background: var(--bg-input);
