@@ -1,0 +1,1658 @@
+[
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9279,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 721,
+  "survRM2CoverageWhenNoEvent": 0.710124826629681,
+  "coverage": {
+   "survRM2": 0.9558142041168229,
+   "cloglog": 0.9258540791033516,
+   "asin": 0.9097963142580019
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.044185795883177066,
+   "cloglog": 0.07414592089664834,
+   "asin": 0.09020368574199807
+  },
+  "medianWidthRatio": 1.2643170562566775
+ },
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 8766,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1234,
+  "survRM2CoverageWhenNoEvent": 0.7658022690437601,
+  "coverage": {
+   "survRM2": 0.9650924024640657,
+   "cloglog": 0.9387405886379192,
+   "asin": 0.9264202600958248
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.03490759753593429,
+   "cloglog": 0.06125941136208077,
+   "asin": 0.07357973990417523
+  },
+  "medianWidthRatio": 1.2922759557543972
+ },
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 8393,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1607,
+  "survRM2CoverageWhenNoEvent": 0.7398879900435594,
+  "coverage": {
+   "survRM2": 0.9479328011438103,
+   "cloglog": 0.926605504587156,
+   "asin": 0.9049207673060884
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.04801620397950673,
+   "cloglog": 0.09543667341832479,
+   "asin": 0.10997259621112832
+  },
+  "medianWidthRatio": 1.327199926907022
+ },
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 7659,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 2341,
+  "survRM2CoverageWhenNoEvent": 0.7317385732592909,
+  "coverage": {
+   "survRM2": 0.960960960960961,
+   "cloglog": 0.9422901162031597,
+   "asin": 0.9173521347434391
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.036427732079905996,
+   "cloglog": 0.07572790181485833,
+   "asin": 0.08656482569526047
+  },
+  "medianWidthRatio": 1.3569734521331696
+ },
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 8523,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1477,
+  "survRM2CoverageWhenNoEvent": 0.7650643195666892,
+  "coverage": {
+   "survRM2": 0.9643318080488091,
+   "cloglog": 0.9327701513551566,
+   "asin": 0.9154053736947084
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.03590285110876452,
+   "cloglog": 0.0675818373812038,
+   "asin": 0.08130939809926083
+  },
+  "medianWidthRatio": 1.3175713874788624
+ },
+ {
+  "n": 15,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 7957,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 2043,
+  "survRM2CoverageWhenNoEvent": 0.7723935389133627,
+  "coverage": {
+   "survRM2": 0.9690838255623979,
+   "cloglog": 0.9474676385572451,
+   "asin": 0.9291190147040341
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.02840266432072389,
+   "cloglog": 0.051401281890159606,
+   "asin": 0.0637174814628629
+  },
+  "medianWidthRatio": 1.3468661748101882
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9284,
+   "cloglog": 0.9463,
+   "asin": 0.9311
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0716,
+   "cloglog": 0.0537,
+   "asin": 0.0689
+  },
+  "medianWidthRatio": 1.036426660188408
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9964,
+  "lastTimeBeforeTau": 25,
+  "noEvent": 11,
+  "survRM2CoverageWhenNoEvent": 0.09090909090909091,
+  "coverage": {
+   "survRM2": 0.9299478121236451,
+   "cloglog": 0.9568446407065435,
+   "asin": 0.9326575672420715
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.07005218787635488,
+   "cloglog": 0.043155359293456444,
+   "asin": 0.06734243275792855
+  },
+  "medianWidthRatio": 1.0406184597804204
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 9976,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 24,
+  "survRM2CoverageWhenNoEvent": 0.3333333333333333,
+  "coverage": {
+   "survRM2": 0.934943865276664,
+   "cloglog": 0.9512830793905372,
+   "asin": 0.9337409783480353
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.16098636728147553,
+   "cloglog": 0.11377305533279872,
+   "asin": 0.1595829991980754
+  },
+  "medianWidthRatio": 1.0700411173265891
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 9926,
+  "lastTimeBeforeTau": 15,
+  "noEvent": 59,
+  "survRM2CoverageWhenNoEvent": 0.5254237288135594,
+  "coverage": {
+   "survRM2": 0.9322990126939351,
+   "cloglog": 0.9555712270803949,
+   "asin": 0.9331049768285311
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.14870038283296394,
+   "cloglog": 0.09772315131976628,
+   "asin": 0.14436832560951038
+  },
+  "medianWidthRatio": 1.0792264114458903
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 9980,
+  "lastTimeBeforeTau": 1,
+  "noEvent": 19,
+  "survRM2CoverageWhenNoEvent": 0.2631578947368421,
+  "coverage": {
+   "survRM2": 0.9348697394789579,
+   "cloglog": 0.9595190380761524,
+   "asin": 0.9359719438877756
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08937875751503006,
+   "cloglog": 0.05350701402805611,
+   "asin": 0.08396793587174349
+  },
+  "medianWidthRatio": 1.055824584514004
+ },
+ {
+  "n": 15,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 9946,
+  "lastTimeBeforeTau": 21,
+  "noEvent": 33,
+  "survRM2CoverageWhenNoEvent": 0.3333333333333333,
+  "coverage": {
+   "survRM2": 0.9322340639453046,
+   "cloglog": 0.9585763120852604,
+   "asin": 0.934747637241102
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08485823446611704,
+   "cloglog": 0.04755680675648502,
+   "asin": 0.0776191433742208
+  },
+  "medianWidthRatio": 1.0611953643092138
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9251,
+  "lastTimeBeforeTau": 749,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9394660036752783,
+   "cloglog": 0.9514647065182142,
+   "asin": 0.9440060533996325
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.06053399632472165,
+   "cloglog": 0.04853529348178575,
+   "asin": 0.05599394660036753
+  },
+  "medianWidthRatio": 0.9781074671901705
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 8004,
+  "lastTimeBeforeTau": 1996,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9516491754122939,
+   "cloglog": 0.9657671164417791,
+   "asin": 0.9571464267866067
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.04835082458770615,
+   "cloglog": 0.03423288355822089,
+   "asin": 0.0428535732133933
+  },
+  "medianWidthRatio": 0.9767363912753536
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 9638,
+  "lastTimeBeforeTau": 362,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9310022826312513,
+   "cloglog": 0.9455281178667774,
+   "asin": 0.93743515252127
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.21633118904336998,
+   "cloglog": 0.17503631458808883,
+   "asin": 0.20377671716123677
+  },
+  "medianWidthRatio": 0.9899832803501281
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 8866,
+  "lastTimeBeforeTau": 1134,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9403338596886984,
+   "cloglog": 0.95928265283104,
+   "asin": 0.9471012858109632
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.194676291450485,
+   "cloglog": 0.1511391833972479,
+   "asin": 0.18159260094743965
+  },
+  "medianWidthRatio": 0.9897979851091385
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 9616,
+  "lastTimeBeforeTau": 384,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9364600665557404,
+   "cloglog": 0.9525790349417638,
+   "asin": 0.9434276206322796
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08163477537437604,
+   "cloglog": 0.05948419301164726,
+   "asin": 0.0733153078202995
+  },
+  "medianWidthRatio": 0.9797467076253262
+ },
+ {
+  "n": 15,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 8817,
+  "lastTimeBeforeTau": 1183,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9348984915504139,
+   "cloglog": 0.9553135987297267,
+   "asin": 0.9426108653737099
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.07905183168878303,
+   "cloglog": 0.05273902687989112,
+   "asin": 0.0700918679823069
+  },
+  "medianWidthRatio": 0.9783484786874002
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9933,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 67,
+  "survRM2CoverageWhenNoEvent": 0.29850746268656714,
+  "coverage": {
+   "survRM2": 0.9430182220879896,
+   "cloglog": 0.9447296889157354,
+   "asin": 0.9212725259236887
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.05698177791201047,
+   "cloglog": 0.05527031108426457,
+   "asin": 0.07872747407631128
+  },
+  "medianWidthRatio": 1.1820492459480676
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9807,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 193,
+  "survRM2CoverageWhenNoEvent": 0.5077720207253886,
+  "coverage": {
+   "survRM2": 0.9474864892423779,
+   "cloglog": 0.9540124400938106,
+   "asin": 0.9282145406342408
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0525135107576221,
+   "cloglog": 0.045987559906189454,
+   "asin": 0.07178545936575915
+  },
+  "medianWidthRatio": 1.2033707119577677
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 9618,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 382,
+  "survRM2CoverageWhenNoEvent": 0.7094240837696335,
+  "coverage": {
+   "survRM2": 0.9430234976086505,
+   "cloglog": 0.9411520066541901,
+   "asin": 0.9195258889582034
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08411312123102516,
+   "cloglog": 0.09347057600332709,
+   "asin": 0.12757330006238304
+  },
+  "medianWidthRatio": 1.2355032018722167
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 9267,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 733,
+  "survRM2CoverageWhenNoEvent": 0.7148703956343793,
+  "coverage": {
+   "survRM2": 0.9492823999136721,
+   "cloglog": 0.9514405956620265,
+   "asin": 0.9258659760440272
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.07596849034207402,
+   "cloglog": 0.07650803927916262,
+   "asin": 0.11179453976475666
+  },
+  "medianWidthRatio": 1.260521296865113
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 9657,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 343,
+  "survRM2CoverageWhenNoEvent": 0.5597667638483965,
+  "coverage": {
+   "survRM2": 0.9506057781919851,
+   "cloglog": 0.9490525007766387,
+   "asin": 0.9262710986848918
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.057264160712436576,
+   "cloglog": 0.05260432846639743,
+   "asin": 0.08066687377032204
+  },
+  "medianWidthRatio": 1.226148412789791
+ },
+ {
+  "n": 25,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 9445,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 555,
+  "survRM2CoverageWhenNoEvent": 0.6036036036036037,
+  "coverage": {
+   "survRM2": 0.9548967707781895,
+   "cloglog": 0.9568025410269985,
+   "asin": 0.9294865007940709
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.053679195341450506,
+   "cloglog": 0.04563260984647962,
+   "asin": 0.07485442032821599
+  },
+  "medianWidthRatio": 1.2468728373493827
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9423,
+   "cloglog": 0.955,
+   "asin": 0.9445
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0577,
+   "cloglog": 0.045,
+   "asin": 0.0555
+  },
+  "medianWidthRatio": 1.0232083872082847
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9999,
+  "lastTimeBeforeTau": 1,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9380938093809381,
+   "cloglog": 0.954995499549955,
+   "asin": 0.9411941194119412
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.061906190619061906,
+   "cloglog": 0.045004500450045004,
+   "asin": 0.05880588058805881
+  },
+  "medianWidthRatio": 1.0257642559769413
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 9999,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1,
+  "survRM2CoverageWhenNoEvent": 0,
+  "coverage": {
+   "survRM2": 0.9402940294029403,
+   "cloglog": 0.9540954095409541,
+   "asin": 0.9404940494049405
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.20642064206420643,
+   "cloglog": 0.16661666166616662,
+   "asin": 0.20282028202820282
+  },
+  "medianWidthRatio": 1.0453392338609946
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 9997,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 3,
+  "survRM2CoverageWhenNoEvent": 0.6666666666666666,
+  "coverage": {
+   "survRM2": 0.9390817245173552,
+   "cloglog": 0.9564869460838251,
+   "asin": 0.9382814844453335
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.19205761728518556,
+   "cloglog": 0.1469440832249675,
+   "asin": 0.1871561468440532
+  },
+  "medianWidthRatio": 1.0513995193885097
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9372,
+   "cloglog": 0.9539,
+   "asin": 0.94
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0927,
+   "cloglog": 0.0674,
+   "asin": 0.0865
+  },
+  "medianWidthRatio": 1.0360532275527656
+ },
+ {
+  "n": 25,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 9999,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1,
+  "survRM2CoverageWhenNoEvent": 0,
+  "coverage": {
+   "survRM2": 0.9366936693669367,
+   "cloglog": 0.9564956495649565,
+   "asin": 0.93999399939994
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.09050905090509051,
+   "cloglog": 0.0611061106110611,
+   "asin": 0.08440844084408441
+  },
+  "medianWidthRatio": 1.039557334809546
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9936,
+  "lastTimeBeforeTau": 64,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9385064412238325,
+   "cloglog": 0.9471618357487923,
+   "asin": 0.9413244766505636
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.061493558776167474,
+   "cloglog": 0.05283816425120773,
+   "asin": 0.05867552334943639
+  },
+  "medianWidthRatio": 0.9865100509250108
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9549,
+  "lastTimeBeforeTau": 451,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.942088176772437,
+   "cloglog": 0.9509896324222432,
+   "asin": 0.9452298670017802
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.057911823227563095,
+   "cloglog": 0.049010367577756835,
+   "asin": 0.05477013299821971
+  },
+  "medianWidthRatio": 0.9854101472548569
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 9974,
+  "lastTimeBeforeTau": 26,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9378383797874473,
+   "cloglog": 0.948666532985763,
+   "asin": 0.9414477641868859
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.3264487667936635,
+   "cloglog": 0.2932624824543814,
+   "asin": 0.3135151393623421
+  },
+  "medianWidthRatio": 0.9940061955313539
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 9782,
+  "lastTimeBeforeTau": 218,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9416274790431405,
+   "cloglog": 0.9535882232672255,
+   "asin": 0.9454099366182784
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.2974851768554488,
+   "cloglog": 0.25894500102228585,
+   "asin": 0.2852177468820282
+  },
+  "medianWidthRatio": 0.9935291655606767
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 9964,
+  "lastTimeBeforeTau": 36,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9399839421918909,
+   "cloglog": 0.9485146527498997,
+   "asin": 0.9425933360096347
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.09825371336812525,
+   "cloglog": 0.0813930148534725,
+   "asin": 0.0925331192292252
+  },
+  "medianWidthRatio": 0.9877595704980509
+ },
+ {
+  "n": 25,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 9753,
+  "lastTimeBeforeTau": 247,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.940531118630165,
+   "cloglog": 0.9517071670255306,
+   "asin": 0.9447349533476879
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08602481287808879,
+   "cloglog": 0.06972213677842715,
+   "asin": 0.08038552240336307
+  },
+  "medianWidthRatio": 0.98666278472034
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.945,
+   "cloglog": 0.9519,
+   "asin": 0.9382
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.055,
+   "cloglog": 0.0481,
+   "asin": 0.0618
+  },
+  "medianWidthRatio": 1.0973782482328607
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9999,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1,
+  "survRM2CoverageWhenNoEvent": 0,
+  "coverage": {
+   "survRM2": 0.9436943694369437,
+   "cloglog": 0.9587958795879588,
+   "asin": 0.9381938193819382
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.056305630563056305,
+   "cloglog": 0.041204120412041204,
+   "asin": 0.061806180618061805
+  },
+  "medianWidthRatio": 1.1074838394562039
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 9993,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 7,
+  "survRM2CoverageWhenNoEvent": 0.7142857142857143,
+  "coverage": {
+   "survRM2": 0.9432602821975383,
+   "cloglog": 0.9551686180326229,
+   "asin": 0.9350545381767237
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1475032522765936,
+   "cloglog": 0.12008405884118883,
+   "asin": 0.16141298909236465
+  },
+  "medianWidthRatio": 1.1292131750863055
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 9964,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 36,
+  "survRM2CoverageWhenNoEvent": 0.5555555555555556,
+  "coverage": {
+   "survRM2": 0.9474106784423926,
+   "cloglog": 0.9618627057406663,
+   "asin": 0.938277800080289
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.14010437575270976,
+   "cloglog": 0.10658370132476917,
+   "asin": 0.1567643516659976
+  },
+  "medianWidthRatio": 1.1441807162479334
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 9990,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 10,
+  "survRM2CoverageWhenNoEvent": 0.5,
+  "coverage": {
+   "survRM2": 0.9437437437437437,
+   "cloglog": 0.955955955955956,
+   "asin": 0.9343343343343343
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.08498498498498498,
+   "cloglog": 0.05875875875875876,
+   "asin": 0.0892892892892893
+  },
+  "medianWidthRatio": 1.1224550926792218
+ },
+ {
+  "n": 50,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 9972,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 28,
+  "survRM2CoverageWhenNoEvent": 0.17857142857142858,
+  "coverage": {
+   "survRM2": 0.9459486562374649,
+   "cloglog": 0.9619935820296831,
+   "asin": 0.9372242278379462
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0748094665062174,
+   "cloglog": 0.04843561973525872,
+   "asin": 0.08062575210589651
+  },
+  "medianWidthRatio": 1.1333728732038881
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9479,
+   "cloglog": 0.9533,
+   "asin": 0.949
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0521,
+   "cloglog": 0.0467,
+   "asin": 0.051
+  },
+  "medianWidthRatio": 1.0121355749890604
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9472,
+   "cloglog": 0.9546,
+   "asin": 0.9483
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0528,
+   "cloglog": 0.0454,
+   "asin": 0.0517
+  },
+  "medianWidthRatio": 1.013424507048627
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.943,
+   "cloglog": 0.9516,
+   "asin": 0.944
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.3321,
+   "cloglog": 0.306,
+   "asin": 0.3277
+  },
+  "medianWidthRatio": 1.0238154215247144
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9439,
+   "cloglog": 0.9518,
+   "asin": 0.9459
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.3101,
+   "cloglog": 0.2796,
+   "asin": 0.3058
+  },
+  "medianWidthRatio": 1.02621220390269
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9463,
+   "cloglog": 0.9546,
+   "asin": 0.9485
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1162,
+   "cloglog": 0.0984,
+   "asin": 0.1115
+  },
+  "medianWidthRatio": 1.0188401198734685
+ },
+ {
+  "n": 50,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9461,
+   "cloglog": 0.9561,
+   "asin": 0.9476
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1076,
+   "cloglog": 0.087,
+   "asin": 0.1035
+  },
+  "medianWidthRatio": 1.020243628645486
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9431,
+   "cloglog": 0.9485,
+   "asin": 0.9452
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0569,
+   "cloglog": 0.0515,
+   "asin": 0.0548
+  },
+  "medianWidthRatio": 0.9931089456416464
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 9987,
+  "lastTimeBeforeTau": 13,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9489336136978072,
+   "cloglog": 0.9534394713127066,
+   "asin": 0.9509362170822069
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.05106638630219285,
+   "cloglog": 0.04656052868729348,
+   "asin": 0.04906378291779313
+  },
+  "medianWidthRatio": 0.9924657148973011
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9454,
+   "cloglog": 0.9506,
+   "asin": 0.9474
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.527,
+   "cloglog": 0.5087,
+   "asin": 0.5209
+  },
+  "medianWidthRatio": 0.9970717450558407
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 9995,
+  "lastTimeBeforeTau": 5,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.945272636318159,
+   "cloglog": 0.9512756378189094,
+   "asin": 0.9469734867433717
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.5074537268634317,
+   "cloglog": 0.4864432216108054,
+   "asin": 0.5000500250125063
+  },
+  "medianWidthRatio": 0.9968363216180742
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9431,
+   "cloglog": 0.9474,
+   "asin": 0.9443
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1327,
+   "cloglog": 0.1202,
+   "asin": 0.1291
+  },
+  "medianWidthRatio": 0.9938260297803903
+ },
+ {
+  "n": 50,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 9998,
+  "lastTimeBeforeTau": 2,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9450890178035607,
+   "cloglog": 0.9525905181036207,
+   "asin": 0.9481896379275855
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1283256651330266,
+   "cloglog": 0.11452290458091618,
+   "asin": 0.123124624924985
+  },
+  "medianWidthRatio": 0.9932558903604489
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9472,
+   "cloglog": 0.9534,
+   "asin": 0.9447
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0528,
+   "cloglog": 0.0466,
+   "asin": 0.0553
+  },
+  "medianWidthRatio": 1.0498109633810426
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9481,
+   "cloglog": 0.9549,
+   "asin": 0.9445
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0519,
+   "cloglog": 0.0451,
+   "asin": 0.0555
+  },
+  "medianWidthRatio": 1.0544848394877693
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.946,
+   "cloglog": 0.9513,
+   "asin": 0.9429
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.2541,
+   "cloglog": 0.2326,
+   "asin": 0.2615
+  },
+  "medianWidthRatio": 1.0668020287486777
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.03966311382741561,
+  "reps": 10000,
+  "used": 9999,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 1,
+  "survRM2CoverageWhenNoEvent": 0,
+  "coverage": {
+   "survRM2": 0.9470947094709471,
+   "cloglog": 0.9563956395639563,
+   "asin": 0.9440944094409441
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.23392339233923393,
+   "cloglog": 0.20652065206520653,
+   "asin": 0.24142414241424143
+  },
+  "medianWidthRatio": 1.0734440310649693
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9437,
+   "cloglog": 0.9514,
+   "asin": 0.9415
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.101,
+   "cloglog": 0.0837,
+   "asin": 0.1028
+  },
+  "medianWidthRatio": 1.062088989182576
+ },
+ {
+  "n": 100,
+  "events": 0.2,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.020714446899705807,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9503,
+   "cloglog": 0.9571,
+   "asin": 0.947
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0926,
+   "cloglog": 0.0715,
+   "asin": 0.0936
+  },
+  "medianWidthRatio": 1.0672637964533198
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9441,
+   "cloglog": 0.9468,
+   "asin": 0.9447
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0559,
+   "cloglog": 0.0532,
+   "asin": 0.0553
+  },
+  "medianWidthRatio": 1.006232682830655
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9503,
+   "cloglog": 0.9539,
+   "asin": 0.9511
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0497,
+   "cloglog": 0.0461,
+   "asin": 0.0489
+  },
+  "medianWidthRatio": 1.0068435172496233
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9479,
+   "cloglog": 0.9511,
+   "asin": 0.948
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.5579,
+   "cloglog": 0.542,
+   "asin": 0.5545
+  },
+  "medianWidthRatio": 1.0120360512988307
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.09677128163228121,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9473,
+   "cloglog": 0.951,
+   "asin": 0.9477
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.5263,
+   "cloglog": 0.5082,
+   "asin": 0.5238
+  },
+  "medianWidthRatio": 1.0132997932846055
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.946,
+   "cloglog": 0.9481,
+   "asin": 0.9459
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1642,
+   "cloglog": 0.15,
+   "asin": 0.1602
+  },
+  "medianWidthRatio": 1.0094984756966177
+ },
+ {
+  "n": 100,
+  "events": 0.5,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.04689487866474451,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9473,
+   "cloglog": 0.9519,
+   "asin": 0.9486
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.1554,
+   "cloglog": 0.1411,
+   "asin": 0.1517
+  },
+  "medianWidthRatio": 1.0102257288556729
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9475,
+   "cloglog": 0.95,
+   "asin": 0.9486
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0525,
+   "cloglog": 0.05,
+   "asin": 0.0514
+  },
+  "medianWidthRatio": 0.9965301376082598
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "null",
+  "censored": 0.3,
+  "diff": 0,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9429,
+   "cloglog": 0.9454,
+   "asin": 0.9436
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.0571,
+   "cloglog": 0.0546,
+   "asin": 0.0564
+  },
+  "medianWidthRatio": 0.9962058116789146
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9481,
+   "cloglog": 0.9503,
+   "asin": 0.9485
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.8217,
+   "cloglog": 0.8149,
+   "asin": 0.8192
+  },
+  "medianWidthRatio": 0.998577632588321
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "ph",
+  "censored": 0.3,
+  "diff": 0.1442213781396044,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9496,
+   "cloglog": 0.9519,
+   "asin": 0.9508
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.7803,
+   "cloglog": 0.7709,
+   "asin": 0.7778
+  },
+  "medianWidthRatio": 0.9984257000628671
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9447,
+   "cloglog": 0.9473,
+   "asin": 0.9453
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.2107,
+   "cloglog": 0.1998,
+   "asin": 0.2067
+  },
+  "medianWidthRatio": 0.9969152589112386
+ },
+ {
+  "n": 100,
+  "events": 0.8,
+  "effect": "delayed",
+  "censored": 0.3,
+  "diff": 0.05932311816453523,
+  "reps": 10000,
+  "used": 10000,
+  "lastTimeBeforeTau": 0,
+  "noEvent": 0,
+  "survRM2CoverageWhenNoEvent": null,
+  "coverage": {
+   "survRM2": 0.9449,
+   "cloglog": 0.948,
+   "asin": 0.9463
+  },
+  "rejectNoDifference": {
+   "survRM2": 0.2035,
+   "cloglog": 0.1948,
+   "asin": 0.201
+  },
+  "medianWidthRatio": 0.9966592384631656
+ }
+]
