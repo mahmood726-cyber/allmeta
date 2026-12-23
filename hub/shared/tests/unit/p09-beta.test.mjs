@@ -74,3 +74,15 @@ test('control: beta CDF and quantile endpoints remain exact', () => {
   assert.equal(app.qbeta(0, 5, 96), 0);
   assert.equal(app.qbeta(1, 5, 96), 1);
 });
+
+// Codex second opinion on ddd54c5b: the bisection stopped at an absolute width, 8.7 times the limit of 0/2^53-1.
+test('tiny Clopper-Pearson limits are accurate relative to their own size (native R qbeta)', () => {
+  const n = 9007199254740991;
+  const rel = (a, b) => assert.ok(Math.abs(a - b) <= 1e-9 * b, `${a} versus ${b}`);
+  rel(app.clopperPearson(0, n)[1], 4.0954789050239682e-16);
+  rel(app.clopperPearson(0, 1e9)[1], 3.6888794473100178e-09);
+  rel(app.clopperPearson(0, 1e6)[1], 3.6888726502064855e-06);
+  rel(app.clopperPearson(2, n)[0], 2.6890631781735827e-17);
+  rel(app.clopperPearson(2, n)[1], 8.0210145944325539e-16);
+  rel(1 - app.clopperPearson(1e6, 1e6)[0], 3.6888726502064855e-06);
+});
