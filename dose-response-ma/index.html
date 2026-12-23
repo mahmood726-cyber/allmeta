@@ -61,11 +61,12 @@
 <main id="main">
   <section class="panel" aria-labelledby="h-input">
     <h2 id="h-input">Studies</h2>
-    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>, separated by commas, by tabs (rows pasted from a spreadsheet) or by semicolons (decimal commas allowed). Each study's reference level has blank SE (its logRR is 0). With independent covariance, cases and n may be left blank. A single study is fitted on its own (one-stage fixed effect, as in dosresmeta). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</label>
-    <textarea id="f-data" spellcheck="false"></textarea>
+    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>, separated by commas, by tabs (rows pasted from a spreadsheet) or by semicolons (decimal commas allowed).</label>
+    <textarea id="f-data" spellcheck="false" aria-describedby="data-note"></textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
+      <p class="note" id="data-note">Each study's reference level has blank SE (its logRR is 0). With independent covariance, cases and n may be left blank. A single study is fitted on its own (one-stage fixed effect, as in dosresmeta). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</p>
 
     <h2>Model</h2>
     <label for="f-shape">Curve</label>
