@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   pytest:
     runs-on: ubuntu-24.04
@@ -33,15 +37,49 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install pytest numpy scipy jsonschema pyyaml
+      - run: python -m pip install pytest numpy scipy jsonschema pyyaml -r hub/shared/tests/requirements-plot-content.txt
       # tests/test_revman_reader.py skips unless linkedom sits here.
       - run: npm install --no-save --no-package-lock --prefix tests/playwright linkedom@0.18.5
       # One process: the root pytest.ini uses --import-mode=importlib.
       - name: Repo-root pytest suite (tests/)
         run: python -m pytest tests -q -p no:cacheprovider
       # One pytest process per <app>/tests folder: basenames collide across apps.
+      # Skipped tests are counted and printed. Limits (raise only with a reason in the commit):
+      #   --max-all-skipped 1: historical allowance for sequential-ma/tests; its new engine checks now run here.
+      #   --max-skipped 251: the per-app total measured on this job, 15 Dec 2026 (no R, no node playwright-core
+      #   here); browser files run in pytest-browsers below. Was 225 on 9 Dec; main reached 247 with R-only tests
+      #   merged since, and #852 adds 4 R-only Pairwiseai cases (R export PI vs the page, z and knha x 2 builds).
+      #   257 (18 Dec): main measured 249; #1003 adds 6 R-only transported-nma R-export checks (2 scales x 3 fields).
+      #   260 (19 Dec): main measured 255; #890 adds 3 tsa random-effects page-vs-R checks (node playwright-core + R).
+      #   261 (21 Dec, #1173): 258 existing skips + 3 browser-dependent skips from the information-fraction suite.
+      #   Recount at e87918e31: 105 folders, 2218 passed, 261 skipped, 0 failed (Windows, R/Chrome discovery disabled).
+      #   The new suite has 5 engine checks using saved R fixtures and no live-R test. Ubuntu CI was not rerun.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
+
+  # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
+  # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself
+  # cannot be imported fails the job.
+  pytest-browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest numpy scipy jsonschema pyyaml playwright==1.65.3
+      - run: python -m playwright install --with-deps chromium webkit
+      # Limits measured on this job, 9 Dec 2026. 4 folders run no test here: benefit-risk, km-reconstructor,
+      # nma-survival-nph and surrogate-validation look for Chrome only at its Windows install path, and the
+      # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
+      - name: Playwright-for-Python test files
+        run: >-
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 71
+          --fail-on-skip-reason "could not import 'playwright"
 
   node:
     runs-on: ubuntu-24.04
@@ -87,7 +125,7 @@ jobs:
           skip=" hub/shared/tests/hero-sweep.test.cjs hub/shared/tests/nma-inconsistency-plus.node.cjs hub/shared/tests/validate-correlation-ma-plus.node.cjs IPD-Meta-Pro/dev/tests/p60_webr_reference_scenarios.test.cjs IPD-Meta-Pro/dev/tests/webr_js_snapshot_same_run.test.cjs IPD-Meta-Pro/dev/tests/webr_rscript_page_check.test.cjs IPD-Meta-Pro/dev/tests/webr_validation_report_pairing.test.cjs IPD-Meta-Pro/dev/tests/webr_panel_reachable_ui.test.cjs IPD-Meta-Pro/dev/tests/webr_stale_analysis_warning_ui.test.cjs IPD-Meta-Pro/dev/tests/clustered_ipd_keyboard_ui.test.cjs IPD-Meta-Pro/dev/tests/webr_rscript_no_install.test.cjs "
           files=()
           for f in hub/shared/tests/*.test.cjs hub/shared/tests/*.test.mjs hub/shared/tests/*.node.cjs \
-                   gosh/tests/*.test.cjs limit-ma/tests/*.test.cjs p-curve/tests/*.test.cjs \
+                   gosh/tests/*.test.cjs influence/tests/*.test.cjs influence/tests/*.unit.test.mjs limit-ma/tests/*.test.cjs p-curve/tests/*.test.cjs \
                    IPD-Meta-Pro/dev/tests/*.test.cjs meta-regression/validate/*.test.mjs \
                    copas/tests/copas-core-lbfgsb.test.mjs shared/tests/*.test.mjs shared/tests/*.spec.mjs \
                    multivariate-ma/tests/*.cjs multivariate-ma/validate/run-plus-node.cjs; do
