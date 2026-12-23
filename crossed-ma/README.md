@@ -6,7 +6,7 @@ optional numeric moderators. This is `metafor::rma.mv(yi, vi, random = list(~ 1 
 
 - Engine: `shared/crossed-ma.js` (`AlmCrossedMa`): REML or ML, Newton and Fisher-scoring steps on
   the exact matrix-form gradient, active set for variances on the zero boundary, profile-likelihood
-  intervals for every variance component.
+  intervals for variance components when endpoint validation succeeds.
 - Input: a table with a header; `yi` and `vi` (or `sei`), any grouping and moderator columns.
   Random effects are named as `district/school, year` (nested terms with `/`, crossed terms
   separated by commas, `a:b` for a combination).
@@ -101,6 +101,10 @@ solutions, releasing boundary constraints before checking convergence. Profile n
 use the same search. This is a finite search, not a guarantee of the global maximum; exported
 R can reach a different local optimum, so compare convergence and log-likelihoods.
 Multiple starts add computation, especially for profile intervals.
+Profile root tolerances and initial brackets respect the supplied matrix's scale.
+Both endpoints are validated with the full nuisance search, including after a retry.
+If validation still fails, the analysis reports an error instead of publishing the interval;
+disable profile intervals to inspect point estimates separately.
 
 Checked against R: `validate/crossed-ma-known-reference.R` (26 metafor 4.8-0 fits on 5 data sets
 with 7 matrices, REML and ML, moderators, t tests, a matrix with diagonal 2 and extra labels, two
@@ -116,6 +120,11 @@ their true effects are correlated by tau2 * f(d / rho): exponential, Gaussian, l
 rational-quadratic or spherical. Parameters are tau2 and the range rho > 0. Rows of different
 studies are independent; rows of one study at the same location are fully correlated. The mean is
 common (no moderators). Engine: `struct.js`.
+Kernel and distance combinations are not guaranteed to produce a positive-semidefinite
+random-effects covariance. The engine checks the fitted spatial G on the supplied locations
+using its correlation scale, allowing singular boundaries within numerical tolerance.
+An indefinite G is flagged in the fit, the panel warning and the status message. Optimizer
+convergence and agreement with metafor do not establish that G is a valid covariance matrix.
 Spatial fits require at least one positive within-study distance. Fits without one are refused
 because the range has no effect on the likelihood; distances between studies do not identify it.
 Positive distances alone do not establish identifiability. Spatial REML fits with one study

@@ -172,6 +172,7 @@
     if (f.params.some(function (pm) { return /boundary/.test(pm.note); })) h += '<p class="hint">An estimate on a boundary is where the likelihood is highest inside the allowed range (variance at least 0, correlation between -1 and 1). R approaches such a value without reaching it.</p>';
     if (f.indefiniteG) h += '<p class="msg warn" id="almst-indefinite">' + (f.struct === "UN"
       ? "The UN matrix below is not a possible covariance matrix of true effects (it is not positive semidefinite). As in R's metafor, missing-pair correlations are replaced by 0 after constructing the Cholesky covariance. This replacement can make the reported matrix indefinite; fully observed submatrices retain their constraints. Read it as a sign that this structure does not suit the data."
+      : /^SP/.test(f.struct) ? "The fitted spatial matrix is not positive semidefinite and is not a valid covariance matrix of true effects. This kernel and distance combination can produce an invalid covariance even when the marginal covariance is positive definite and the optimiser converges. Do not interpret this fit as a valid random-effects model; choose a suitable kernel or distance."
       : "With this correlation (" + K.fixed(f.rho[0], 3) + ") and " + f.m + " levels the matrix below is not a possible covariance matrix of true effects (the correlation is below −1/(levels − 1)). R's metafor allows such estimates for the structures CS and HCS, and the page follows it so that the numbers agree; read it as a sign that this structure does not suit the data.") + "</p>";
     if (inp.input.coords && f.m > 12) h += '<p class="hint" id="almst-bigG">The covariance matrix of the ' + f.m + " locations is not listed: it is τ² times the correlation function of the distance (range ρ above).</p>";
     else h += K.table("Covariance matrix of the true effects (variances on the diagonal, covariances below it, correlations above it)", [""].concat(f.levels), f.levels.map(function (lv, i) {
@@ -261,7 +262,7 @@
     render(inp, f, cis, comp);
     window.__almStruct = last;
     $("almst-csv").disabled = false; $("almst-r").disabled = false;
-    setStatus("ok", "Fitted for the current input.");
+    setStatus(f.indefiniteG ? "warn" : "ok", f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : "Fitted for the current input.");
     return true;
   }
 

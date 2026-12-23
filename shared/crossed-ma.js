@@ -377,9 +377,12 @@
     for (var i = 0; i < 200; i++) {
       var m = 0.5 * (a + b), sx = a - fa * (b - a) / (fb - fa);
       var x = (sx > Math.min(a, b) + 0.05 * Math.abs(b - a) && sx < Math.max(a, b) - 0.05 * Math.abs(b - a)) ? sx : m, fx = f(x);
+      if (!isFinite(fx)) return NaN;
       if (fx === 0) return x;
       if ((fx < 0) === (fa < 0)) { a = x; fa = fx; } else { b = x; fb = fx; }
-      if (Math.abs(b - a) <= 1e-11 * (1e-3 + Math.abs(a) + Math.abs(b))) break;
+      // A supplied matrix can put variance roots far below 1e-14. An absolute
+      // tolerance floor would change the interval when only matrix units change.
+      if (Math.abs(b - a) <= 1e-11 * Math.max(Math.abs(a), Math.abs(b))) break;
     }
     return 0.5 * (a + b);
   }
@@ -557,20 +560,23 @@
           var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
           var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
           if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
-          var up = Math.max(s[idx] * 2, typ * 0.5, 1e-4), fu = drop(up), tries = 0;
+          var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0, 1e-4 * scales[idx] / s0), fu = drop(up), tries = 0;
           while (fu < 0 && tries < 60) { up *= 2; fu = drop(up); tries++; }
           hi = fu < 0 ? Infinity : root(drop, Math.max(s[idx], 0), up, -cut, fu);
           return { lo: lo, hi: hi };
         }
         function holdsUp(iv) {
-          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; return llmax - maximise(st, fx).fit.ll - cut; };
+          var chk = function (val) { var fx = []; fx[idx] = val; var st = s.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx); return r.converged ? llmax - r.fit.ll - cut : NaN; };
           var tol = 1e-7 * Math.max(1, cut);
-          if (iv.lo > 0 ? Math.abs(chk(iv.lo)) > tol : chk(0) > tol) return false;
-          if (isFinite(iv.hi) && Math.abs(chk(iv.hi)) > tol) return false;
+          if (!isFinite(iv.lo) || isNaN(iv.hi)) return false;
+          var lowerDrop = chk(iv.lo), upperDrop = isFinite(iv.hi) ? chk(iv.hi) : 0;
+          if (!isFinite(lowerDrop) || (iv.lo > 0 ? Math.abs(lowerDrop) > tol : lowerDrop > tol)) return false;
+          if (!isFinite(upperDrop) || Math.abs(upperDrop) > tol) return false;
           return true;
         }
         var iv = interval(true);
         if (!holdsUp(iv)) iv = interval(false);
+        if (!holdsUp(iv)) fail('Profile-likelihood interval for "' + t.name + '" failed validation after retry; no reliable interval can be reported. Disable profile intervals to inspect the point estimates.');
         t.lower = iv.lo; t.upper = iv.hi; t.lowerAtBoundary = iv.lo === 0;
       });
     }

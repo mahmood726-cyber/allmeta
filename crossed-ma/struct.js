@@ -620,13 +620,13 @@
       var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
       out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
     }
-    if (S.struct === "UN") {
+    if (S.struct === "UN" || S.spatial) {
       // On positive-variance levels G and R have the same definiteness. Check R so the
       // diagnostic is independent of effect units. Treat numerical zero-variance boundaries
       // relative to the sampling-variance scale, since Cholesky fits approach zero continuously.
       // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
       var active = [];
-      for (a = 0; a < m; a++) if (d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
+      for (a = 0; a < m; a++) if (S.spatial ? d.tau2[0] > 0 : d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
       var na = active.length, checkR = new Float64Array(na * na);
       for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
       out.indefiniteG = isNaN(chol(checkR, na));
