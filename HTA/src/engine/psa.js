@@ -490,7 +490,9 @@ class PSAEngine {
     /**
      * Standard normal CDF (cumulative distribution function)
      */
-    normalCDF(x) {
+normalCDF(x) {
+        // Full double precision where the shared tail library is loaded (the page loads it first)
+        if (typeof AlmTail !== 'undefined' && AlmTail.pnormUpper) return AlmTail.pnormUpper(-x);
         const a1 = 0.254829592;
         const a2 = -0.284496736;
         const a3 = 1.421413741;
@@ -510,25 +512,33 @@ class PSAEngine {
     /**
      * Beta inverse CDF (approximation using Newton-Raphson)
      */
-    betaInverseCDF(p, alpha, beta) {
+betaInverseCDF(p, alpha, beta) {
         if (p <= 0) return 0;
         if (p >= 1) return 1;
+        const logB = this.logGamma(alpha) + this.logGamma(beta) - this.logGamma(alpha + beta);
+        return this._solveQuantile(
+            x => this.betaCDF(x, alpha, beta),
+            x => Math.exp((alpha - 1) * Math.log(x) + (beta - 1) * Math.log1p(-x) - logB),
+            p, 0, 1, alpha / (alpha + beta));
+    }
 
-        // Initial guess
-        let x = alpha / (alpha + beta);
-
-        // Newton-Raphson iteration
-        for (let i = 0; i < 50; i++) {
-            const fx = this.betaCDF(x, alpha, beta) - p;
-            if (Math.abs(fx) < 1e-10) break;
-
-            const fpx = this.betaPDF(x, alpha, beta);
-            if (fpx < 1e-15) break;
-
-            x = x - fx / fpx;
-            x = Math.max(1e-10, Math.min(1 - 1e-10, x));
+    /**
+     * Root of cdf(x) = p on [lo, hi] by Newton steps kept inside a shrinking bracket (bisection when a
+     * step leaves it; geometric bisection when the bracket spans orders of magnitude). Plain Newton
+     * with clamping ran away for skewed shapes (e.g. Beta(1.5, 400) returned 0.9999999999).
+     */
+    _solveQuantile(cdf, pdf, p, lo, hi, x0) {
+        let x = (x0 > lo && x0 < hi) ? x0 : (lo + hi) / 2;
+        for (let i = 0; i < 2000; i++) {
+            const f = cdf(x) - p;
+            if (f === 0) return x;
+            if (f < 0) lo = x; else hi = x;
+            const d = pdf(x);
+            let xn = (d > 0 && Number.isFinite(d)) ? x - f / d : NaN;
+            if (!(xn > lo && xn < hi)) xn = (lo > 0 && hi / lo > 4) ? Math.sqrt(lo * hi) : (lo + hi) / 2;
+            if (Math.abs(xn - x) <= 1e-15 * Math.abs(xn) || hi - lo <= 1e-16 * hi || xn === lo || xn === hi) return xn;
+            x = xn;
         }
-
         return x;
     }
 
@@ -650,36 +660,53 @@ class PSAEngine {
     /**
      * Gamma inverse CDF (approximation)
      */
-    gammaInverseCDF(p, shape, scale) {
+gammaInverseCDF(p, shape, scale) {
         if (p <= 0) return 0;
         if (p >= 1) return Infinity;
 
-        // Initial guess using Wilson-Hilferty approximation
+        // Solve on the unit scale (rate 1), then multiply by the scale. (The previous version mixed the
+        // two scales and returned e.g. 64.8 for the 0.003% point of Gamma(mean 1000, SE 100): R gives 648.9.)
         const u = this.normalInverseCDF(p);
-        let x = shape * Math.pow(1 + u / Math.sqrt(9 * shape) - 1 / (9 * shape), 3);
-        if (x < 0) x = 0.01;
-
-        // Newton-Raphson refinement
-        for (let i = 0; i < 50; i++) {
-            const fx = this.gammaCDF(x / scale, shape) - p;
-            if (Math.abs(fx) < 1e-10) break;
-
-            const fpx = this.gammaPDF(x / scale, shape) / scale;
-            if (fpx < 1e-15) break;
-
-            x = x - fx / fpx;
-            x = Math.max(1e-10, x);
-        }
-
-        return x;
+        let x0 = shape * Math.pow(1 + u / Math.sqrt(9 * shape) - 1 / (9 * shape), 3);   // Wilson-Hilferty
+        if (!(x0 > 0)) x0 = Math.min(shape, 0.01);
+        let hi = Math.max(2 * x0, shape + 10 * Math.sqrt(shape) + 10);
+        for (let w = 0; w < 200 && this.gammaCDF(hi, shape) < p; w++) hi *= 2;
+        const lg = this.logGamma(shape);
+        return scale * this._solveQuantile(
+            x => this.gammaCDF(x, shape),
+            x => Math.exp((shape - 1) * Math.log(x) - x - lg),
+            p, 0, hi, x0);
     }
 
     /**
      * Gamma CDF (incomplete gamma function)
      */
-    gammaCDF(x, shape) {
+gammaCDF(x, shape) {
         if (x <= 0) return 0;
-        return this.incompleteGamma(shape, x) / Math.exp(this.logGamma(shape));
+        // Regularised lower incomplete gamma P(shape, x), built on the log scale so that large shapes do
+        // not overflow Gamma(shape) (shape 2500 gave NaN).
+        const lead = Math.exp(-x + shape * Math.log(x) - this.logGamma(shape));
+        if (x < shape + 1) {
+            let sum = 1 / shape, term = sum;
+            for (let n = 1; n < 100000; n++) {
+                term *= x / (shape + n);
+                sum += term;
+                if (Math.abs(term) < Math.abs(sum) * 1e-16) break;
+            }
+            return Math.min(1, sum * lead);
+        }
+        let b = x + 1 - shape, c = 1 / 1e-300, d = 1 / b, h = d;
+        for (let i = 1; i <= 100000; i++) {
+            const an = -i * (i - shape);
+            b += 2;
+            d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+            c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+            d = 1 / d;
+            const del = d * c;
+            h *= del;
+            if (Math.abs(del - 1) < 1e-16) break;
+        }
+        return Math.max(0, 1 - lead * h);
     }
 
     /**
@@ -920,7 +947,12 @@ class PSAEngine {
             sd_incremental_costs: this.sd(incCosts),
             sd_incremental_qalys: this.sd(incQalys),
 
-            mean_icer: validIcers.length > 0 ? this.mean(validIcers) : null,
+            // The probabilistic ICER is mean(dC) / mean(dE) (BCEA, dampack); the mean of per-draw ICERs mixes
+            // quadrants and explodes as dE nears 0. No ICER when the mean incremental QALY is 0.
+            mean_icer: (() => {
+                const mq = this.mean(incQalys), r = this.mean(incCosts) / mq;
+                return mq !== 0 && Number.isFinite(r) ? r : null;
+            })(),
             median_icer: sortedIcers ? this.percentileFromSorted(sortedIcers, 0.5) : null,
             sd_icer: validIcers.length > 0 ? this.sd(validIcers) : null,
 
@@ -1014,7 +1046,12 @@ class PSAEngine {
         if (arr.length === 0) return 0;
         const sum = new KahanSum();
         for (const v of arr) sum.add(v);
-        return sum.total() / arr.length;
+        const total = sum.total();
+        if (Number.isFinite(total)) return total / arr.length;
+        // The sum overflowed; the mean of finite values is still finite.
+        const part = new KahanSum();
+        for (const v of arr) part.add(v / arr.length);
+        return part.total();
     }
 
     sd(arr) {
