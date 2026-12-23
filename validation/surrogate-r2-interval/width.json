@@ -1,0 +1,46 @@
+[
+ {
+  "k": 8,
+  "r2": 0.3,
+  "ev": 350,
+  "reps": 100,
+  "medianWidth": {
+   "calibrated": 0.9025,
+   "profile": 1,
+   "surrogate": 0.8856405014979807
+  }
+ },
+ {
+  "k": 8,
+  "r2": 0.9,
+  "ev": 350,
+  "reps": 100,
+  "medianWidth": {
+   "calibrated": 0.84,
+   "profile": 0.84,
+   "surrogate": 0.7076022650159567
+  }
+ },
+ {
+  "k": 20,
+  "r2": 0.3,
+  "ev": 350,
+  "reps": 100,
+  "medianWidth": {
+   "calibrated": 0.6400000000000001,
+   "profile": 0.6525,
+   "surrogate": 0.6079966967286643
+  }
+ },
+ {
+  "k": 20,
+  "r2": 0.9,
+  "ev": 350,
+  "reps": 100,
+  "medianWidth": {
+   "calibrated": 0.4375,
+   "profile": 0.4375,
+   "surrogate": 0.47543848780318787
+  }
+ }
+]
