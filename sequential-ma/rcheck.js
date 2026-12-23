@@ -27,7 +27,7 @@
   function vec(a) { return "c(" + a.map(num).join(", ") + ")"; }
   function str(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
 
-  // state: { rows: parsed input rows (kind "tz" or "ysn"), alpha, family, futility, result: computeBoundary(...) }
+  // state: { rows: parsed input rows (kind "tz" or "ysn"), ris (RIS for "ysn" rows), alpha, family, futility, result: computeBoundary(...) }
   function buildRScript(state) {
     var rows = state.rows, r = state.result, L = [];
     var tz = rows[0].kind === "tz";
@@ -48,11 +48,12 @@
       L.push("t_in <- " + vec(rows.map(function (x) { return x.t; })));
       L.push("z_in <- " + vec(rows.map(function (x) { return x.z; })));
     } else {
-      L.push("# Looks given as cumulative pooled effect, SE and N: t = N / max(N), Z = effect / SE");
+      L.push("# Looks given as cumulative pooled effect, SE and N: t = N / RIS (required information size), Z = effect / SE");
       L.push("y_cum <- " + vec(rows.map(function (x) { return x.y_cum; })));
       L.push("se_cum <- " + vec(rows.map(function (x) { return x.se_cum; })));
       L.push("n_cum <- " + vec(rows.map(function (x) { return x.n_cum; })));
-      L.push("t_in <- n_cum / max(n_cum); z_in <- y_cum / se_cum");
+      L.push("ris <- " + num(state.ris));
+      L.push("t_in <- n_cum / ris; z_in <- y_cum / se_cum");
     }
     L.push("");
     L.push("## What the page displayed (full precision)");
@@ -81,7 +82,7 @@
     "# the density of Z_k on its continuation region is carried from look to look on a uniform grid with Simpson",
     "# weights (step <= 0.02 in the z scale, finer when looks are close). Written in base R for this check.",
     "zgrid <- function(lo, hi, mu, step) {",
-    "  a <- max(lo, mu - 9); b <- min(hi, mu + 9)",
+    "  a <- max(lo, mu - 14); b <- min(hi, mu + 14)   # +/-14 SD: the mass cut off (< 1e-43) must be far below the smallest alpha increment (~1e-17 at early OBF looks)",
     "  if (!(b > a)) return(list(z = numeric(0), w = numeric(0)))",
     "  n <- 2 * ceiling((b - a) / step / 2); if (n > 6000) stop(\"two looks are too close in information for this R check\")",
     "  z <- seq(a, b, length.out = n + 1); h <- (b - a) / n",
