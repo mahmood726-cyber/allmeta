@@ -17,7 +17,7 @@ weighted mean has under the random-effects model. This is `metafor::rma(yi, vi, 
 | Interval z, t, Knapp-Hartung, Knapp-Hartung floored | `test = "z"`, `"t"`, `"knha"`, `"adhoc"` |
 | Prediction interval | `predict()` |
 | Weight of each study | `weights()` |
-| Sandwich SE row | `robust(res, cluster = study)` |
+| Sandwich SE row | `robust(res, cluster = seq_len(nrow(dat)))` (one cluster per row) |
 
 ## The check
 

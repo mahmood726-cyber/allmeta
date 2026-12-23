@@ -328,7 +328,7 @@
     if (scheme === "iv" && method === "DL" && test === "z") L.push("# inverse variance heterogeneity (IVhet) model: inverse-variance weights, DerSimonian-Laird tau2");
     L.push("res <- rma(" + args + ")");
     L.push("res");
-    if (rows.length >= 2) L.push("robust(res, cluster = study, adjust = TRUE)   # sandwich row of the page (one cluster per study, t with k - 1 df)");
+    if (rows.length >= 2) L.push("robust(res, cluster = seq_len(nrow(dat)), adjust = TRUE)   # sandwich row of the page (one cluster per row, t with k - 1 df)");
     L.push("predict(res)");
     L.push("weights(res)");
     return L.join("\n");
