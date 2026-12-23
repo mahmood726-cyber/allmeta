@@ -78,7 +78,7 @@
   window.AlmGoshP31=api;
   const el=id=>document.getElementById(id), mount=el('alm-parity-p31');
   mount.className='panel';
-  mount.innerHTML='<details><summary>Large GOSH analysis and summaries (up to 1,000,000 fits)</summary><p>Separate FE/DL analysis of current inputs (2â€“100 studies). Uniform nonempty subsets, with replacement; requests covering all subsets enumerate exactly. Mulberry32 is reproducible here but uses a different random stream from R. Density cells retain every fit; quartiles use R type 7. Existing plots and exports are unchanged.</p><label>Requested fits <input id="p31-draws" type="number" min="2" max="1000000" value="1000000"></label> <label>Seed <input id="p31-seed" type="number" value="42"></label> <button id="p31-run" type="button">Run large analysis</button> <button id="p31-cancel" type="button" disabled>Cancel</button><pre id="p31-status" role="status" aria-live="polite">Not run.</pre><pre id="p31-summary"></pre><canvas id="p31-density" width="512" height="320" hidden role="img" aria-label="Subset density: estimate horizontally, I squared vertically"></canvas><p id="p31-range"></p></details>';
+  mount.innerHTML='<details><summary>Large GOSH analysis and summaries (up to 1,000,000 fits)</summary><p>Separate FE/DL analysis of current inputs (2–100 studies). Uniform nonempty subsets, with replacement; requests covering all subsets enumerate exactly. Mulberry32 is reproducible here but uses a different random stream from R. Density cells retain every fit; quartiles use R type 7. Existing plots and exports are unchanged.</p><label>Requested fits <input id="p31-draws" type="number" min="2" max="1000000" value="1000000"></label> <label>Seed <input id="p31-seed" type="number" value="42"></label> <button id="p31-run" type="button">Run large analysis</button> <button id="p31-cancel" type="button" disabled>Cancel</button><pre id="p31-status" role="status" aria-live="polite">Not run.</pre><pre id="p31-summary"></pre><canvas id="p31-density" width="512" height="320" hidden role="img" aria-label="Subset density: estimate horizontally, I squared vertically"></canvas><p id="p31-range"></p></details>';
   let generation=0;
   function clear() { el('p31-summary').textContent=''; el('p31-density').hidden=true; el('p31-range').textContent=''; }
   function invalidate() { generation++; clear(); el('p31-status').textContent='Inputs changed. Run large analysis again.'; }
@@ -108,7 +108,7 @@
         ctx.fillRect((i%64)*8,(63-Math.floor(i/64))*5,8,5);
       }
       canvas.hidden=false;
-      el('p31-range').textContent='Horizontal: estimate '+d.min+' to '+d.max+'. Vertical: IÂ² 0% (bottom) to 100% (top). Darker cells contain more fits (log colour scale). '+out.count+' fits in a 64 Ã— 64 grid.';
+      el('p31-range').textContent='Horizontal: estimate '+d.min+' to '+d.max+'. Vertical: I² 0% (bottom) to 100% (top). Darker cells contain more fits (log colour scale). '+out.count+' fits in a 64 × 64 grid.';
     } catch(e) { if(token===generation) el('p31-status').textContent=e.message; }
     finally {el('p31-run').disabled=false;el('p31-cancel').disabled=true;}
   });

@@ -1,0 +1,913 @@
+{
+ "summary": {
+  "maxEvals": 300000,
+  "datasets": 165,
+  "significant": 112,
+  "proven": 77,
+  "unproven": 35,
+  "greedyAboveExact": 23,
+  "pctGreedyAboveExact": 29.9,
+  "meanGreedy": 6.65,
+  "meanExact": 5.64,
+  "medianOverstatement": 3,
+  "maxOverstatement": 12
+ },
+ "rows": [
+  {
+   "id": "fixture base OR",
+   "k": 5,
+   "greedy": 17,
+   "exact": null,
+   "searchedUpTo": 10,
+   "evals": 300000
+  },
+  {
+   "id": "fixture base RR",
+   "k": 5,
+   "greedy": 16,
+   "exact": null,
+   "searchedUpTo": 10,
+   "evals": 300000
+  },
+  {
+   "id": "fixture base RD",
+   "k": 5,
+   "greedy": 21,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 92158
+  },
+  {
+   "id": "fixture heterogeneous OR",
+   "k": 5,
+   "greedy": 7,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 8007
+  },
+  {
+   "id": "fixture heterogeneous RR",
+   "k": 5,
+   "greedy": 7,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 7924
+  },
+  {
+   "id": "fixture heterogeneous RD",
+   "k": 5,
+   "greedy": 9,
+   "exact": 8,
+   "searchedUpTo": 7,
+   "evals": 40635
+  },
+  {
+   "id": "fixture zero OR",
+   "k": 5,
+   "greedy": 13,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 176532
+  },
+  {
+   "id": "fixture zero RR",
+   "k": 5,
+   "greedy": 13,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 92168
+  },
+  {
+   "id": "fixture zero RD",
+   "k": 5,
+   "greedy": 13,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 92158
+  },
+  {
+   "id": "fixture reverse OR",
+   "k": 5,
+   "greedy": 17,
+   "exact": null,
+   "searchedUpTo": 10,
+   "evals": 300000
+  },
+  {
+   "id": "fixture reverse RR",
+   "k": 5,
+   "greedy": 16,
+   "exact": null,
+   "searchedUpTo": 10,
+   "evals": 300000
+  },
+  {
+   "id": "fixture reverse RD",
+   "k": 5,
+   "greedy": 21,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 92278
+  },
+  {
+   "id": "sim 0",
+   "k": 6,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 12
+  },
+  {
+   "id": "sim 2",
+   "k": 6,
+   "greedy": 10,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 293474
+  },
+  {
+   "id": "sim 3",
+   "k": 7,
+   "greedy": 9,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 6",
+   "k": 3,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 7",
+   "k": 7,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 8",
+   "k": 6,
+   "greedy": 7,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 18563
+  },
+  {
+   "id": "sim 10",
+   "k": 3,
+   "greedy": 3,
+   "exact": 3,
+   "searchedUpTo": 2,
+   "evals": 27
+  },
+  {
+   "id": "sim 11",
+   "k": 8,
+   "greedy": 40,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 12",
+   "k": 5,
+   "greedy": 9,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 43757
+  },
+  {
+   "id": "sim 14",
+   "k": 8,
+   "greedy": 15,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 15",
+   "k": 5,
+   "greedy": 14,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 165308
+  },
+  {
+   "id": "sim 16",
+   "k": 7,
+   "greedy": 9,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 17",
+   "k": 7,
+   "greedy": 22,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 18",
+   "k": 8,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 20195
+  },
+  {
+   "id": "sim 19",
+   "k": 5,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 24",
+   "k": 3,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 461
+  },
+  {
+   "id": "sim 26",
+   "k": 8,
+   "greedy": 10,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 29",
+   "k": 4,
+   "greedy": 3,
+   "exact": 3,
+   "searchedUpTo": 2,
+   "evals": 44
+  },
+  {
+   "id": "sim 30",
+   "k": 8,
+   "greedy": 15,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 32",
+   "k": 8,
+   "greedy": 17,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 35",
+   "k": 6,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 12
+  },
+  {
+   "id": "sim 36",
+   "k": 3,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 83
+  },
+  {
+   "id": "sim 37",
+   "k": 4,
+   "greedy": 3,
+   "exact": 3,
+   "searchedUpTo": 2,
+   "evals": 44
+  },
+  {
+   "id": "sim 38",
+   "k": 7,
+   "greedy": 28,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 39",
+   "k": 7,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 40",
+   "k": 6,
+   "greedy": 7,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 5936
+  },
+  {
+   "id": "sim 41",
+   "k": 7,
+   "greedy": 8,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 109398
+  },
+  {
+   "id": "sim 42",
+   "k": 5,
+   "greedy": 10,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 92377
+  },
+  {
+   "id": "sim 43",
+   "k": 6,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 45",
+   "k": 8,
+   "greedy": 10,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 167637
+  },
+  {
+   "id": "sim 47",
+   "k": 5,
+   "greedy": 13,
+   "exact": null,
+   "searchedUpTo": 10,
+   "evals": 300000
+  },
+  {
+   "id": "sim 48",
+   "k": 7,
+   "greedy": 7,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 38759
+  },
+  {
+   "id": "sim 49",
+   "k": 5,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 3002
+  },
+  {
+   "id": "sim 50",
+   "k": 8,
+   "greedy": 26,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 51",
+   "k": 8,
+   "greedy": 7,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 74612
+  },
+  {
+   "id": "sim 52",
+   "k": 4,
+   "greedy": 8,
+   "exact": 8,
+   "searchedUpTo": 7,
+   "evals": 6434
+  },
+  {
+   "id": "sim 56",
+   "k": 3,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 461
+  },
+  {
+   "id": "sim 57",
+   "k": 6,
+   "greedy": 10,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 293916
+  },
+  {
+   "id": "sim 59",
+   "k": 5,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 60",
+   "k": 3,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 6
+  },
+  {
+   "id": "sim 62",
+   "k": 7,
+   "greedy": 18,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 63",
+   "k": 6,
+   "greedy": 19,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 65",
+   "k": 4,
+   "greedy": 18,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 24295
+  },
+  {
+   "id": "sim 67",
+   "k": 5,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 68",
+   "k": 6,
+   "greedy": 11,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 69",
+   "k": 6,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 12
+  },
+  {
+   "id": "sim 71",
+   "k": 7,
+   "greedy": 19,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 73",
+   "k": 6,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 6187
+  },
+  {
+   "id": "sim 74",
+   "k": 6,
+   "greedy": 20,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 76",
+   "k": 7,
+   "greedy": 9,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 79",
+   "k": 4,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 164
+  },
+  {
+   "id": "sim 81",
+   "k": 4,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 494
+  },
+  {
+   "id": "sim 82",
+   "k": 5,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 285
+  },
+  {
+   "id": "sim 83",
+   "k": 6,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 454
+  },
+  {
+   "id": "sim 84",
+   "k": 4,
+   "greedy": 3,
+   "exact": 3,
+   "searchedUpTo": 2,
+   "evals": 44
+  },
+  {
+   "id": "sim 86",
+   "k": 6,
+   "greedy": 10,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 46992
+  },
+  {
+   "id": "sim 88",
+   "k": 3,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 83
+  },
+  {
+   "id": "sim 89",
+   "k": 7,
+   "greedy": 15,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 90",
+   "k": 7,
+   "greedy": 7,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 9627
+  },
+  {
+   "id": "sim 91",
+   "k": 7,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 679
+  },
+  {
+   "id": "sim 92",
+   "k": 6,
+   "greedy": 10,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 43948
+  },
+  {
+   "id": "sim 93",
+   "k": 6,
+   "greedy": 9,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 125969
+  },
+  {
+   "id": "sim 94",
+   "k": 6,
+   "greedy": 11,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 96",
+   "k": 4,
+   "greedy": 13,
+   "exact": 13,
+   "searchedUpTo": 12,
+   "evals": 125969
+  },
+  {
+   "id": "sim 98",
+   "k": 8,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 4844
+  },
+  {
+   "id": "sim 100",
+   "k": 4,
+   "greedy": 7,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 3002
+  },
+  {
+   "id": "sim 102",
+   "k": 8,
+   "greedy": 16,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 103",
+   "k": 7,
+   "greedy": 9,
+   "exact": 8,
+   "searchedUpTo": 7,
+   "evals": 244188
+  },
+  {
+   "id": "sim 105",
+   "k": 8,
+   "greedy": 19,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 106",
+   "k": 7,
+   "greedy": 11,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 107",
+   "k": 7,
+   "greedy": 9,
+   "exact": 7,
+   "searchedUpTo": 6,
+   "evals": 65888
+  },
+  {
+   "id": "sim 109",
+   "k": 6,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 111",
+   "k": 7,
+   "greedy": 48,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 114",
+   "k": 6,
+   "greedy": 11,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 117",
+   "k": 5,
+   "greedy": 10,
+   "exact": 9,
+   "searchedUpTo": 8,
+   "evals": 43758
+  },
+  {
+   "id": "sim 118",
+   "k": 6,
+   "greedy": 13,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  },
+  {
+   "id": "sim 120",
+   "k": 5,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 1000
+  },
+  {
+   "id": "sim 121",
+   "k": 6,
+   "greedy": 4,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 454
+  },
+  {
+   "id": "sim 123",
+   "k": 5,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 3002
+  },
+  {
+   "id": "sim 124",
+   "k": 6,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 12
+  },
+  {
+   "id": "sim 125",
+   "k": 6,
+   "greedy": 8,
+   "exact": 8,
+   "searchedUpTo": 7,
+   "evals": 50387
+  },
+  {
+   "id": "sim 126",
+   "k": 8,
+   "greedy": 13,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 127",
+   "k": 4,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 494
+  },
+  {
+   "id": "sim 128",
+   "k": 8,
+   "greedy": 10,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 130",
+   "k": 8,
+   "greedy": 26,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 131",
+   "k": 8,
+   "greedy": 9,
+   "exact": 8,
+   "searchedUpTo": 7,
+   "evals": 245173
+  },
+  {
+   "id": "sim 132",
+   "k": 7,
+   "greedy": 9,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 133",
+   "k": 7,
+   "greedy": 2,
+   "exact": 2,
+   "searchedUpTo": 1,
+   "evals": 14
+  },
+  {
+   "id": "sim 136",
+   "k": 4,
+   "greedy": 16,
+   "exact": 13,
+   "searchedUpTo": 12,
+   "evals": 175903
+  },
+  {
+   "id": "sim 137",
+   "k": 7,
+   "greedy": 17,
+   "exact": null,
+   "searchedUpTo": 7,
+   "evals": 300000
+  },
+  {
+   "id": "sim 138",
+   "k": 4,
+   "greedy": 1,
+   "exact": 1,
+   "searchedUpTo": 0,
+   "evals": 0
+  },
+  {
+   "id": "sim 139",
+   "k": 4,
+   "greedy": 6,
+   "exact": 4,
+   "searchedUpTo": 3,
+   "evals": 240
+  },
+  {
+   "id": "sim 140",
+   "k": 5,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 1000
+  },
+  {
+   "id": "sim 141",
+   "k": 7,
+   "greedy": 6,
+   "exact": 6,
+   "searchedUpTo": 5,
+   "evals": 11507
+  },
+  {
+   "id": "sim 142",
+   "k": 5,
+   "greedy": 6,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 2997
+  },
+  {
+   "id": "sim 145",
+   "k": 3,
+   "greedy": 3,
+   "exact": 3,
+   "searchedUpTo": 2,
+   "evals": 27
+  },
+  {
+   "id": "sim 146",
+   "k": 3,
+   "greedy": 10,
+   "exact": 10,
+   "searchedUpTo": 9,
+   "evals": 5004
+  },
+  {
+   "id": "sim 147",
+   "k": 4,
+   "greedy": 5,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 494
+  },
+  {
+   "id": "sim 148",
+   "k": 8,
+   "greedy": 8,
+   "exact": 5,
+   "searchedUpTo": 4,
+   "evals": 4845
+  },
+  {
+   "id": "sim 149",
+   "k": 6,
+   "greedy": 28,
+   "exact": null,
+   "searchedUpTo": 9,
+   "evals": 300000
+  }
+ ]
+}
