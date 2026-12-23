@@ -68,3 +68,14 @@ test('real networks: netmeta common-effect fit and Q, DL tau2, and lm() on the w
     }
   }
 });
+
+test("two-arm networks: same result as the page's two-arm engine", () => {
+  const core = require('../../../../shared/multiplicative-nma.js'), rows = NET.filter((r) => r.study !== 's1').concat(row('s6', 'B', 'C', 0.5, 0.2));
+  const a = core.fit(rows, ['A', 'B', 'C']), b = M.pageFit(rows, ['A', 'B', 'C']);
+  assert.ok(a.ok && b.ok, a.error || b.error);
+  for (const t of ['B', 'C']) for (const k of ['estimate', 'seFE', 'se']) near(b.effects[t][k], a.effects[t][k], 1e-10, t + ' ' + k);
+  for (const k of ['Q', 'df', 'phi', 'I2', 'n', 'p', 'aicDiff']) near(b[k], a[k], 1e-8, k);
+  near(b.additive.tau2, a.additive.tau2, 1e-10, 'tau2');
+  near(b.additive.aic, a.additive.aic, 1e-8, 'additive AIC'); near(b.multiplicative.aic, a.multiplicative.aic, 1e-8, 'multiplicative AIC');
+  assert.equal(b.prefer, a.prefer);
+});

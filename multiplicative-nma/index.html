@@ -54,6 +54,7 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/multiplicative-nma.js"></script>
+  <script src="multiarm.js"></script>
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
@@ -66,10 +67,10 @@
   </header>
   <main>
     <section class="panel">
-      <h2>Contrasts (two-arm trials)</h2>
+      <h2>Contrasts</h2>
       <label><span class="lbl">One contrast per line: <code>trtA, trtB, effect, SE</code> (effect = trtB vs trtA, analysis scale e.g. logOR)</span>
         <textarea id="data" spellcheck="false" aria-label="Network contrasts, one per line: trtA, trtB, effect, SE"></textarea>
-        <span class="hint">Optional 5th field = study label: everything after the SE, so it may contain commas (Smith 2010, dose 1 and Smith 2010, dose 2 are two studies: give every contrast of one trial the same label; a label on more than one contrast marks a multi-arm study, which is refused). Decimal point, not comma: a line that could also be read with a decimal or thousands comma (0,4, 0,1 or 0.5, 1,200) is left out; quote the numbers to be explicit. Fields may be quoted (a doubled "" is a literal quote; quoted numbers are read); a line with an unbalanced quote is left out. Lines starting with # are ignored. The network must be connected; ≥ (treatments − 1) contrasts.</span>
+        <span class="hint">Optional 5th field = study label: everything after the SE, so it may contain commas (Smith 2010, dose 1 and Smith 2010, dose 2 are two studies: give every contrast of one trial the same label; a label on more than one contrast marks a multi-arm study: enter all its pairs, three for three arms, six for four). Decimal point, not comma: a line that could also be read with a decimal or thousands comma (0,4, 0,1 or 0.5, 1,200) is left out; quote the numbers to be explicit. Fields may be quoted (a doubled "" is a literal quote; quoted numbers are read); a line with an unbalanced quote is left out. Lines starting with # are ignored. The network must be connected; ≥ (treatments − 1) contrasts.</span>
       </label>
       <div style="display:flex;gap:0.6rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap">
         <button type="button" id="btn-run" class="primary">Fit network</button>
@@ -81,7 +82,7 @@
           <select id="scale"><option value="linear">as entered</option><option value="exp">exponentiate</option></select>
         </label>
       </div>
-      <div class="note"><strong>Scope:</strong> contrast-based core for networks of <strong>two-arm</strong> trials (independent contrasts). Multi-arm trials induce shared-arm correlation this engine does not model — feed each multi-arm trial as a single chosen contrast, or use a full multi-arm engine. With two-arm contrasts the common-effect fit and Q match <code>netmeta</code> exactly.</div>
+      <div class="note"><strong>Scope:</strong> two-arm and multi-arm trials. The contrasts of a multi-arm trial share an arm; their covariance is worked out from the standard errors of all its pairs and scaled by φ like the variances (Xu, <em>Biom J</em> 2026, doi:10.1002/bimj.70202). The common-effect fit and Q match <code>netmeta</code>. Contrasts without a study label are taken as separate two-arm trials.</div>
     </section>
     <section class="panel">
       <h2>Relative effects vs reference</h2>
@@ -93,6 +94,7 @@
       <p class="hint" id="leftout" aria-live="polite" style="margin:0.4rem 0 0"></p>
       <div id="forest" style="margin-top:0.8rem"></div>
       <div class="verdict" id="verdict"></div>
+      <p id="multiarm-r" hidden style="margin:0.6rem 0 0"><button type="button" class="ghost" id="btn-multiarm-r">Download R code (netmeta)</button></p>
     </section>
   </main>
   <footer>
@@ -158,10 +160,9 @@
         if (decimalCommaReading(F) || !a || !b || a === b || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
         [a, b].forEach(function (tt) { if (!seen[tt]) { seen[tt] = 1; order.push(tt); } });
         if (st) { if (!perStudy[st]) { perStudy[st] = 0; studies.push(st); } perStudy[st]++; }
-        rows.push({ trtA: a, trtB: b, yi: y, sei: se });
+        rows.push({ trtA: a, trtB: b, yi: y, sei: se, study: st || "(line " + (i + 1) + ")" });
       });
-      // A study label on more than one contrast = a multi-arm trial: its contrasts share an arm and are correlated,
-      // which this engine does not model (see the scope note), so the network is refused rather than mis-fitted.
+      // A study label on more than one contrast = a multi-arm trial: multiarm.js fits it with the covariance of its contrasts.
       var multi = studies.filter(function (s) { return perStudy[s] > 1; })
         .map(function (s) { return s + " (" + perStudy[s] + " contrasts)"; });
       return { rows: rows, treatments: order, errs: errs, multi: multi };
@@ -222,28 +223,27 @@
       document.getElementById("leftout").textContent = p.errs.length && p.rows.length
         ? "Left out (not trtA, trtB, effect, SE[, label]): " + p.errs.join(", ") + "; " + p.rows.length + " rows fitted." : "";
       if (window.AlmRCheck) window.AlmRCheck.set(null);
+      window.AlmMultiplicativeMultiarm.offerR(null);
       syncReferenceOptions(p.treatments);
       if (p.treatments.length < 2 || p.rows.length < 1) {
         out.innerHTML = "<tr><td colspan='4'>Enter a connected network of ≥2 treatments" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
-        stats.textContent = ""; verdict.textContent = ""; forest.innerHTML = ""; return;
-      }
-      if (p.multi.length) {
-        out.innerHTML = "<tr><td colspan='4'>Not fitted: multi-arm study " + esc(p.multi.join(", ")) + ". This engine treats contrasts as independent and cannot model a multi-arm trial; enter one chosen contrast per study or use a multi-arm NMA engine.</td></tr>";
         stats.textContent = ""; verdict.textContent = ""; forest.innerHTML = ""; return;
       }
       // Put the chosen reference first.
       var ref = document.getElementById("reference").value || p.treatments[0];
       var treatments = [ref].concat(p.treatments.filter(function (t) { return t !== ref; }));
 
-      var res = window.AlmMultiplicativeNMA.fit(p.rows, treatments);
+      var res = p.multi.length ? window.AlmMultiplicativeMultiarm.pageFit(p.rows, treatments) : window.AlmMultiplicativeNMA.fit(p.rows, treatments);
       if (!res.ok) {
         out.innerHTML = "<tr><td colspan='4'>Could not fit: " + esc(res.error) + "</td></tr>";
+        if (p.multi.length) out.innerHTML = "<tr><td colspan='4'>Not fitted: multi-arm study " + esc(p.multi.join(", ")) + ". " + esc(res.error) + "</td></tr>";
         stats.textContent = ""; verdict.textContent = ""; forest.innerHTML = ""; return;
       }
       var ratio = document.getElementById("scale").value === "exp";
       var tx = function (v) { return ratio ? Math.exp(v) : v; };
       var f = function (v) { return (v == null || !isFinite(v)) ? "—" : tx(v).toFixed(3); };
-      if (window.AlmRCheck) window.AlmRCheck.set({ rows: p.rows.slice(), treatments: treatments.slice(), exp: ratio, page: res });
+      window.AlmMultiplicativeMultiarm.offerR(p.multi.length ? { rows: p.rows.slice(), page: res } : null);
+      if (window.AlmRCheck && !p.multi.length) window.AlmRCheck.set({ rows: p.rows.slice(), treatments: treatments.slice(), exp: ratio, page: res });
 
       var html = "", forestRows = [];
       treatments.forEach(function (t) {
@@ -261,7 +261,8 @@
         "<span>Q = <b>" + res.Q.toFixed(3) + "</b> on <b>" + res.df + "</b> df</span>" +
         "<span>φ = <b>" + res.phi.toFixed(3) + "</b></span>" +
         "<span>I² = <b>" + (res.I2 * 100).toFixed(0) + "%</b></span>" +
-        "<span>contrasts n = <b>" + res.n + "</b>, basic params p = <b>" + res.p + "</b></span>";
+        (p.multi.length ? "<span>multi-arm studies: <b>" + esc(p.multi.join(", ")) + "</b></span>" : "") +
+        "<span>" + (p.multi.length ? "independent contrasts" : "contrasts") + " n = <b>" + res.n + "</b>, basic params p = <b>" + res.p + "</b></span>";
 
       forest.innerHTML = forestSVG(forestRows, tx, ratio);
 
