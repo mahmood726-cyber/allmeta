@@ -147,9 +147,16 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   const palette = Object.values(REF.robvisColours).map(hex => 'rgb(' + hex.slice(1).match(/../g).map(v => parseInt(v, 16)).join(', ') + ')');
   add('Traffic light (robvis)', 'colours green / yellow / red', palette.join(' / '), colours.join(' / '), colours.length === palette.length && palette.every((colour, i) => colours[i] === colour));
   await pg.close();
-  // ---- flow diagram boxes (PRISMA2020 template)
-  pg = await open('prisma-flow'); t = await text(pg); const ft = t.toLowerCase();
-  for (const bx of REF.flowBoxes) add('PRISMA flow (PRISMA2020)', `box or field "${bx}"`, 'present', ft.includes(bx.toLowerCase()) ? 'present' : 'absent', ft.includes(bx.toLowerCase()));
+  // ---- visible flow diagram labels (PRISMA2020 template), excluding form prose
+  pg = await open('prisma-flow');
+  const flowLabels = await pg.evaluate(() => [...document.querySelectorAll('#svg-host svg text')]
+    .filter(el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+      el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0)
+    .map(el => el.textContent.trim().toLowerCase()));
+  for (const bx of REF.flowBoxes) {
+    const present = flowLabels.some(label => label === bx.toLowerCase() || label.startsWith(bx.toLowerCase() + ':') || label.startsWith(bx.toLowerCase() + ' ('));
+    add('PRISMA flow (PRISMA2020)', `visible SVG label "${bx}"`, 'present', present ? 'present' : 'absent', present);
+  }
   await pg.close();
   // ---- thematic synthesis
   pg = await open('thematic-synthesis'); t = (await text(pg)).toLowerCase();

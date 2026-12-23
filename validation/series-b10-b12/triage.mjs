@@ -3,20 +3,40 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const dir = 'validation/series-b10-b12/results/';
 const experiment = f => f.startsWith('mutation-supp-') ? 'supplement' : 'original';
+// Only a complete TAP coverage table can establish reachability. Diagnostics
+// mentioning a filename and malformed/ambiguous rows leave coverage unknown.
+const uncovered = (stdout, base) => {
+  const report = stdout.match(/^# start of coverage report\r?\n([\s\S]*?)^# end of coverage report\s*$/m);
+  if (!report) return null;
+  const rows = report[1].split('\n').map(line => line.replace(/^#\s*/, '').split('|').map(s => s.trim()))
+    .filter(cells => cells[0] === base);
+  if (rows.length !== 1) return null;
+  const cells = rows[0];
+  if (cells.length !== 5 || !cells.slice(1, 4).every(s => /^\d+(?:\.\d+)?$/.test(s) && Number(s) <= 100)) return null;
+  const ranges = [];
+  for (const token of cells[4].split(/\s+/).filter(Boolean)) {
+    if (!/^[1-9]\d*(?:-[1-9]\d*)?$/.test(token)) return null;
+    const [a, b = a] = token.split('-').map(Number);
+    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || b < a) return null;
+    ranges.push([a, b]);
+  }
+  return ranges;
+};
 const out = [];
 for (const f of readdirSync(dir).filter(f => f.startsWith('mutation-') && f.endsWith('.json'))) {
   const r = JSON.parse(readFileSync(dir + f, 'utf8'));
   const run = experiment(f);
-  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', `hub/shared/tests/unit/${r.id}-r-validation.test.mjs`, ...(run === 'supplement' ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])], { encoding: 'utf8' }).stdout;
+  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', '--test-reporter=tap', `hub/shared/tests/unit/${r.id}-r-validation.test.mjs`, ...(run === 'supplement' ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])], { encoding: 'utf8', timeout: 120000 });
+  if (cov.error || cov.status !== 0 || cov.signal) {
+    throw new Error(`Coverage execution failed for ${f}; archive not updated.\n${cov.error?.message || ''}\n${cov.stdout || ''}${cov.stderr || ''}`);
+  }
   const base = r.file.split('/').pop();
-  const row = cov.split('\n').find(l => l.includes(' ' + base + ' ') || l.includes(base));
-  let unc = null;
-  if (row) { const cells = row.split('|'); const u = (cells[4] || '').trim(); unc = new Set(); for (const t of u.split(/\s+/).filter(Boolean)) { const [a, b] = t.split('-').map(Number); for (let i = a; i <= (b || a); i++) unc.add(i); } }
-  for (const m of r.mutants) m.reached = unc ? !unc.has(m.line) : null;
+  const unc = uncovered(cov.stdout, base);
+  for (const m of r.mutants) m.reached = unc ? !unc.some(([a, b]) => m.line >= a && m.line <= b) : null;
   const s = r.mutants.filter(m => m.status === 'survived');
   r.survivedReached = s.filter(m => m.reached === true).length;
   r.survivedUnreached = s.filter(m => m.reached === false).length;
-  r.coverageKnown = !!row;
+  r.coverageKnown = unc !== null;
   writeFileSync(dir + f, JSON.stringify(r, null, 1));
   out.push([run, r.id, r.mutants.length, r.killed, r.survived, r.survivedReached, r.survivedUnreached, r.coverageKnown]);
 }
