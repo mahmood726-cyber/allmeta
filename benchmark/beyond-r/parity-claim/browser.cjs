@@ -59,11 +59,19 @@ const statusText = (p, cfg, i) => p.evaluate(([cfg, i]) => {
   return cfg.status.map(q => document.querySelector(q)).filter(Boolean).map(e => e.innerText || e.textContent || "").join("\n");
 }, [cfg, i]);
 async function pressCheck(p, cfg, i, timeout) {
+  // A verdict left over from an earlier run (some pages check reference data by themselves) must not be read as the answer to this press:
+  // it counts only after the page has written to its status element again.
+  if (cfg.status) await p.evaluate(q => {
+    window.__wrote = false; if (window.__obs) window.__obs.disconnect();
+    window.__obs = new MutationObserver(ms => { if (ms.some(m => q.some(s => { const e = document.querySelector(s); return e && (e === m.target || e.contains(m.target)); }))) window.__wrote = true; });
+    window.__obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  }, cfg.status);
   const l = checks(p, cfg).nth(i), before = cpu(), t0 = Date.now();
   if (await l.isVisible()) { try { await l.click({ timeout: 10000 }); } catch (e) { await l.evaluate(x => x.click()); } } else await l.evaluate(e => e.click());   // covered or on a hidden tab: press through the DOM
   let text = "", state = "no-verdict";
   while (Date.now() - t0 < timeout) {
-    await p.waitForTimeout(250); text = await statusText(p, cfg, i); state = classify(text);
+    await p.waitForTimeout(250); if (cfg.status && !await p.evaluate(() => window.__wrote)) continue;
+    text = await statusText(p, cfg, i); state = classify(text);
     if (state !== "no-verdict") break;
   }
   return { state: state === "no-verdict" ? "timeout" : state, seconds: Math.round((Date.now() - t0) / 100) / 10, cpuBusy: busy(before, cpu()), verdict: text.trim().replace(/\s+/g, " ").slice(0, 400) };
