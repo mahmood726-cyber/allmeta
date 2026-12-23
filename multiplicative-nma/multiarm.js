@@ -106,6 +106,16 @@
     return t;
   }
 
+  // tau2 >= 0 that minimises dev, the additive model's -2 log L: AIC compares both models at their maximum likelihood,
+  // as shared/multiplicative-nma.js does. Grid of doublings (the profile can have several minima), then golden section.
+  function mlTau2(dev, start) {
+    let best = 0, low = dev(0);
+    for (let g = 2 ** -30; g <= 1024 * Math.max(1, start); g *= 2) { const d = dev(g); if (d < low) { low = d; best = g; } }
+    if (best === 0) return dev(start) < low ? start : 0;
+    let a = Math.log(best / 2), b = Math.log(best * 2); const r = (Math.sqrt(5) - 1) / 2;
+    for (let i = 0; i < 60; i++) { const x = b - r * (b - a), y = a + r * (b - a); if (dev(Math.exp(x)) < dev(Math.exp(y))) b = y; else a = x; }
+    const t = Math.exp((a + b) / 2); return dev(t) < low ? t : best;
+  }
   // Paule-Mandel tau2: Q(tau2) = df
   function pauleMandel(q, df, start) {
     if (!(df > 0) || q(0) <= df) return 0;
@@ -131,7 +141,7 @@
     const m2 = (g) => g.logdet + g.Q, dev = (f, t) => m2(gls(S, pos, p, f, t));
     const re = est ? gls(S, pos, p, 1, tau2) : null;
     const phiML = fe.Q / n, cst = n * Math.log(2 * Math.PI) + 2 * n * Math.log(u) + 2 * (p + 1);
-    const aicAdditive = est ? dev(1, tau2PM) + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
+    const aicAdditive = est ? dev(1, mlTau2((t) => dev(1, t), tau2PM)) + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
     const effects = {};
     others.forEach((t, i) => {
       const seCommon = Math.sqrt(fe.cov[i][i]) * u;
@@ -140,13 +150,13 @@
     });
     return { reference, treatments: all, effects, Q: fe.Q, df, n, p, phi, phiRaw, phiML, tau2: est ? tau2 * u * u : null, tau2PM: est ? tau2PM * u * u : null,
       dAIC: est ? dev(phi, 0) - m2(re) : null,
-      // the page's own convention: additive (Paule-Mandel) minus multiplicative (maximum-likelihood phi, not limited to >= 1)
+      // the page's own convention: additive minus multiplicative, both at maximum likelihood (phi not limited to >= 1)
       aicAdditive, aicMultiplicative, dAICpage: aicMultiplicative === null ? null : aicAdditive - aicMultiplicative, studies: B.length, multiarm: B.filter((s) => s.arms.length > 2).map((s) => s.study) };
   }
 
   // ---- page side ----
   // the result in the shape and with the conventions of shared/multiplicative-nma.js: phi = Q/df without the limit at 1, t
-  // intervals on df, Paule-Mandel tau2, maximum-likelihood phi in the AIC
+  // intervals on df, Paule-Mandel tau2, both models at maximum likelihood in the AIC
   function pageFit(rows, treatments, level) {
     try {
       const f = fit(rows, { reference: treatments[0] }), z = 1.959963984540054, phi = f.df > 0 ? f.phiRaw : 1, lev = level || 0.95;

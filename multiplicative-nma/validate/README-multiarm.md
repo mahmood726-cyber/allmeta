@@ -6,7 +6,7 @@ but applies the model to networks of two-arm studies only. Module: `../multiarm.
 - Estimates are the common-effect ones. Standard errors are the common-effect ones times sqrt(phi).
 - `fit()` follows the paper: phi = max(1, Q / df), and Delta AIC = AIC(multiplicative) - AIC(additive, DerSimonian-Laird tau2)
   at those estimates. The page keeps its own convention for all networks: phi = Q / df without the limit at 1, t intervals,
-  Paule-Mandel tau2, maximum-likelihood phi in the AIC. Both are returned.
+  Paule-Mandel tau2, and both models at their maximum likelihood in the AIC. Both are returned.
 - A multi-arm study must give all its contrasts. Its arm variances follow from the standard errors of all pairs. Contrasts or
   standard errors that do not fit together are refused; small rounding differences are averaged out.
 
