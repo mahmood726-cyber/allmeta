@@ -23,6 +23,9 @@ test("a check that compared nothing gave no verdict, whatever it calls itself", 
   assert.equal(classify("NOT CHECKED: package IPDfromKM is not installed here"), "not-run");
   assert.equal(classify("PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above)"), "amber");
 });
+test("a bare verdict word is read whatever case the page styles it in", () => {
+  assert.equal(classify("MATCH"), "agree"); assert.equal(classify("MISMATCH"), "disagree"); assert.equal(classify("INCOMPLETE: R output lacks tau2"), "amber");
+});
 test("R printed before page, without equals signs", () => {
   const r = fromStdout("OR CI upper                R 0.9488    page 0.9487    |diff| 1.0e-4  ok")[0];
   assert.deepEqual([r.label, r.page, r.r, r.diff, r.pass], ["OR CI upper", 0.9487, 0.9488, 1e-4, true]);

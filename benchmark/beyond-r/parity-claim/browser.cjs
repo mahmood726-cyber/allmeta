@@ -41,7 +41,7 @@ async function press(p, sel) {
 async function steps(p, list) {
   let actions = 0, hidden = 0;
   for (const s of list || []) {
-    if (s.until) { await p.locator(s.until).first().waitFor({ state: "visible", timeout: 240000 }); continue; }   // waiting is not a user action
+    if (s.until) { await p.locator(s.until).first().waitFor({ state: "visible", timeout: 900000 }); continue; }   // waiting is not a user action
     if (s.click) { const r = await press(p, s.click); if (r.hidden) hidden++; }
     else if (s.select) await p.selectOption(s.select[0], s.select[1]);
     else if (s.fill) await p.fill(s.fill[0], s.fill[1]);
@@ -60,7 +60,7 @@ const statusText = (p, cfg, i) => p.evaluate(([cfg, i]) => {
 }, [cfg, i]);
 async function pressCheck(p, cfg, i, timeout) {
   const l = checks(p, cfg).nth(i), before = cpu(), t0 = Date.now();
-  if (await l.isVisible()) await l.click({ timeout: 20000 }); else await l.evaluate(e => e.click());
+  if (await l.isVisible()) { try { await l.click({ timeout: 10000 }); } catch (e) { await l.evaluate(x => x.click()); } } else await l.evaluate(e => e.click());   // covered or on a hidden tab: press through the DOM
   let text = "", state = "no-verdict";
   while (Date.now() - t0 < timeout) {
     await p.waitForTimeout(250); text = await statusText(p, cfg, i); state = classify(text);

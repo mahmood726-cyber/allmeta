@@ -9,8 +9,8 @@ function classify(text) {
   if ((m = /(\d+)\/(\d+) live R quantities passed/.exec(t))) return m[1] === m[2] && +m[2] > 0 && !/FAIL/.test(t) ? "agree" : "disagree";
   if (/\bMISMATCH\b|✗ Divergence|DISCREPANCIES|^Mismatch$/m.test(t)) return "disagree";
   if ((m = /\bMATCH (\d+)\/(\d+)/.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|PARTIAL|partial/.test(t) ? "amber" : "agree";
-  if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^Match$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return "agree";
-  if (/Comparison incomplete or mismatched|^Incomplete: /m.test(t)) return "amber";
+  if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^M(?:atch|ATCH)$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return "agree";
+  if (/Comparison incomplete or mismatched|^Incomplete: /im.test(t)) return "amber";
   if ((m = /^(\d+)\/(\d+) (?:checks )?(PASS|MATCH)/m.exec(t))) return m[1] === m[2] ? "agree" : "disagree";
   if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "not-run";                  // no MATCH line above: nothing was compared
   if (/cannot run in this browser|was not run|could not run|did not (run|complete)|WebR failed|WebR error|Validation refused|Nothing to check|Load error|^Error|^Failed$|Unavailable|No data available|^R stopped|no MATCH|discarded|Run the analysis first/im.test(t)) return "not-run";
