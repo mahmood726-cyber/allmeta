@@ -53,3 +53,21 @@ Real fixtures: the repo holds only 7 published 2x2 trials (`shared/canonical-dat
 - The Carlisle-style test assumes independent baseline variables. Correlated covariates inflate false alarms (up to 9.8% at k = 20, alpha .01). Few variables means little power. Rounding limits it further: p is taken at the midpoint of what the rounded means allow.
 - Effect-versus-means flags any unadjusted estimate that differs from the arm means by more than rounding; tick "covariate-adjusted" for ANCOVA or mixed-model effects. A sign flip needs a clear effect (|d| at least about 0.3) to be caught reliably.
 - Every output is a cue for INSPECT-SR checks 4.3, 4.7, 4.8 and 4.9. The reviewer answers; nothing is auto-filled, and the re-pooling (exclude flagged trials) still follows the reviewer's judgements.
+
+## pc2 R comparison (2026-12-23): GRIM / GRIMMER against R scrutiny 1.0.0
+Environment: R 4.6.0, scrutiny 1.0.0 (`grim()`, `grimmer()`, `data_type = "integer"`, `rounding = "up_or_down"`, sample SD). This replaces the earlier "not compared" statement above. Scripts: `scrutiny-dump.cjs` (same generators and seeds as `benchmark.cjs`, writes the cells with the page verdicts) and `scrutiny-compare.R` (runs scrutiny on the same cells and tabulates disagreements). Reproduce: `node validation/b9-trust-checks/scrutiny-dump.cjs cells.csv` then `Rscript validation/b9-trust-checks/scrutiny-compare.R cells.csv`. `benchmark.cjs` was re-run and gave numbers identical to `results.json`; `tests/b9_trust_checks.test.cjs` 15/15 pass.
+
+| Cell set | Cells | scrutiny: inconsistent | page: inconsistent | Disagreements |
+|---|---|---|---|---|
+| GRIM exhaustive grid, means 0-10 at 1 and 2 dp, n 1-80 (no scale bounds) | 88,160 | 47,290 | 47,290 | **0** |
+| GRIM multi-item (4 items), 2 dp, n 1-30, means 1-7 | 18,030 | 6,720 | 6,720 | **0** |
+| GRIM planted mean typos (seed 202, the benchmark's 500) | 500 | 140 | 140 | **0** |
+| Clean arms (seed 101, both arms of 2000 trials) | 4,000 | 0 | 0 | 0 |
+| GRIMMER: planted SD typos (seed 303, the benchmark's 500) | 500 | 45 | 45 | **0** |
+| GRIMMER: small-n exhaustive (scale 0-10, n 3-6, mean 1 dp, SD 2 dp, SD shifted -3..+3 units) | 3,000 | 2,593 | 2,593 | **0** |
+| GRIMMER: random integer data, n 5-60, SD shifted -3..+3 units (no ground truth) | 6,000 | 795 | 795 | **0** |
+
+- GRIM verdicts are identical on all 106,690 GRIM cells (pass criterion met). The page's scale-bound option rejected nothing extra on these sets (bounds were wide enough); scrutiny has no bound argument, so bounded behaviour is not covered by this comparison.
+- GRIMMER: **no differences** on 13,500 (mean, SD, n) cells. On the small-n brute-force truth set, scrutiny and the page both reject 2,593 of 2,593 impossible pairs and 0 of 407 possible pairs.
+- Limits of this comparison: all cells are 1-2 dp integer-scale data with n up to 400 (GRIM) or 60 (GRIMMER random set). Scrutiny's GRIMMER implements three tests; agreement here means the page's necessary conditions are as strong as scrutiny's on these sets, not that either is complete. SD check against the bounded scale (SD_ABOVE_BOUND), SE-as-SD, sign flip and Carlisle baseline test have no scrutiny equivalent and were not compared.
+- Verdict: **claim HOLDS** (identical GRIM verdicts; zero GRIMMER differences found).
