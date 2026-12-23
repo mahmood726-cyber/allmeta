@@ -26,7 +26,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(340px, 30rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { min-width: 0; overflow-x: auto; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -85,6 +86,7 @@
         <span>Bias sizes to compare (multipliers of the RoB map; 1 = the map as it stands)</span>
         <input id="f-scales" type="text" value="0, 0.5, 1, 1.5, 2" aria-label="Bias multipliers">
       </label>
+      <p id="rob-issues" role="status" aria-live="polite" style="color:var(--warn);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute snapshot series</button>
       <div class="note">
         <strong>Time-varying RoB is the key innovation:</strong> the pool at 2024-01-01 will use a study's RoB AS RATED ON 2023-12-31 (or earlier). The pool at 2025-01-01 may use a different RoB for the SAME study because its rating was updated. This makes the pool's drift reflect both NEW studies AND updated judgements on existing ones — the two reasons a living SR's bottom line moves.
@@ -205,8 +207,11 @@
       for (var i = series.length - 1; i >= 0; i--) if (isFinite(series[i].mu)) { last = series[i]; break; }
       if (!last) return;
       var raw = (document.getElementById("f-scales").value || "").split(/\s*,\s*/).filter(Boolean).map(Number);
+      var rawText = (document.getElementById("f-scales").value || "").split(/\s*,\s*/).filter(Boolean);
       var scales = raw.filter(function (x) { return isFinite(x) && x >= 0; });
-      if (!scales.length) scales = [0, 0.5, 1, 1.5, 2];
+      var dropped = rawText.filter(function (t) { var x = Number(t); return !(isFinite(x) && x >= 0); });
+      var usedDefault = !scales.length;
+      if (usedDefault) scales = [0, 0.5, 1, 1.5, 2];
       var sens = AlmLivingRoB.biasSensitivity(rows, last.date, { scales: scales });
       var html = "";
       sens.table.forEach(function (r) {
@@ -215,10 +220,11 @@
       });
       tb.innerHTML = html;
       var t = sens.tipping;
-      tip.textContent = t.from === null ? "" :
+      var dropNote = dropped.length ? "Not used (a bias size is a number of 0 or more): " + dropped.join(", ") + (usedDefault ? "; the default sizes 0, 0.5, 1, 1.5, 2 are shown instead." : ".") + " " : "";
+      tip.textContent = dropNote + (t.from === null ? "" :
         (t.scale === null
           ? "The 95% CI keeps " + (t.from ? "excluding" : "including") + " 0 for every factor from 1 up to " + t.searched_to + "."
-          : "The 95% CI " + (t.from ? "first includes 0" : "first excludes 0") + " at a factor of " + t.scale.toFixed(3) + " times the RoB map" + (t.jump ? " (a study is dropped there: the bias reaches 1)" : "") + ".");
+          : "The 95% CI " + (t.from ? "first includes 0" : "first excludes 0") + " at a factor of " + t.scale.toFixed(3) + " times the RoB map" + (t.jump ? " (a study is dropped there: the bias reaches 1)" : "") + "."));
       window.__almLastSensitivity = function () { return sens; };
     }
 
@@ -260,8 +266,33 @@
       window.__almLastSequential = function () { return ov; };
     }
 
-    function run() {
+    // A refusal must not leave an earlier run's bias-size and α-spending results under it.
+    function clearResults() {
       document.getElementById("plot-host").innerHTML = "";
+      document.querySelector("#sens tbody").innerHTML = "";
+      document.getElementById("sens-tip").textContent = "";
+      document.querySelector("#seq tbody").innerHTML = "";
+      document.getElementById("seq-note").textContent = "";
+      document.getElementById("seq-plot").innerHTML = "";
+      document.getElementById("rob-issues").textContent = "";
+      window.__almLastSensitivity = function () { return null; };
+      window.__almLastSequential = function () { return null; };
+    }
+
+    // RoB ratings the bias map does not know count as no bias; say which, never leave it silent.
+    function unknownRobNote(rows) {
+      var map = AlmLivingRoB.DEFAULT_BIAS_MAP, unk = [];
+      rows.forEach(function (r) {
+        r.rob_history.forEach(function (h) {
+          var k = String(h.rob).toLowerCase().trim();
+          if (!Object.prototype.hasOwnProperty.call(map, k) && unk.indexOf(h.rob) < 0) unk.push(h.rob);
+        });
+      });
+      return unk.length ? "RoB rating" + (unk.length > 1 ? "s" : "") + " not in the bias map, counted as no bias: " + unk.join(", ") + ". Known ratings: " + Object.keys(map).join(", ") + "." : "";
+    }
+
+    function run() {
+      clearResults();
       var rows;
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
       var snaps;
@@ -306,6 +337,7 @@
           "<td>" + (i === 0 ? "—" : fmt(s.drift_vs_prev, 4)) + (s.warning ? '<br><span style="color:var(--warn);font-size:0.8em">' + s.warning + '</span>' : "") + "</td></tr>";
       }
       document.querySelector("#series tbody").innerHTML = html;
+      document.getElementById("rob-issues").textContent = unknownRobNote(rows);
       drawPlot(series);
       renderSensitivity(rows, series);
       renderSequential(series);
