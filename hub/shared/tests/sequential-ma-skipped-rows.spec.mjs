@@ -18,3 +18,23 @@ test('a row with SE = 0 is reported when the other rows are analysed', async ({ 
   await run(page, '-0.5, 0.2, 100\n-0.4, 0, 200');
   await expect(page.locator('#skipped-rows')).toContainText('Line 2');
 });
+
+// Decimal commas next to a whole number (the usual total N) or split by semicolons: these were analysed as y = 0, se = 5.
+for (const [name, text] of [
+  ['y, se with decimal commas and a whole N', '-0,5 0,2 100\n-0,4 0,15 200'],
+  ['semicolon-separated', '0,5;0,12;100'],
+  ['t whole, z with a decimal comma', '1 2,5'],
+  ['trailing text in a number', '0.5, 1.2abc'],
+]) test(`${name}: reported and not analysed`, async ({ page }) => {
+  await run(page, text);
+  await expect(page.locator('#skipped-rows')).toContainText('Line 1: ');
+  await expect(page.locator('#overall')).toContainText('No looks to analyse');
+  await expect(page.locator('#looks tbody tr')).toHaveCount(0);
+});
+
+test('valid rows, exponents and signs are still read', async ({ page }) => {
+  await run(page, '# comment\n5e-1, +1.5\n1, -.5');
+  await expect(page.locator('#skipped-rows')).toBeEmpty();
+  await expect(page.locator('#looks tbody tr')).toHaveCount(2);
+  await expect(page.locator('#looks tbody tr').first()).toContainText('1.500');
+});
