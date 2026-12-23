@@ -69,3 +69,12 @@ Reading (columns: failure rate among stops, mean % of records saved):
    * **Same stop point in 20/20 cases** (820, 1970, 980, 950, 2910, 500, 1650, 2590, 990, 990, 430, 450, 1750, 1930, 960, 2890, 960, 450, 1940, 1970); max |p_R - p_page| = 1.1e-13. Case 6 stops at n = N (no early stop) in both.
    * Because the R code follows the same written formulation, this checks the implementation (log-factorial hypergeometric CDF, look schedule, edge guards), not whether the formulation matches the published method.
 3. Not run: the real buscarR package (GitHub-only; I did not run downloaded GitHub code, because the go-ahead reached me only as a relayed message, not from the user directly), and the ASReview datasets (not available offline; nothing was fabricated).
+
+## pc2 comparison with the real buscarR (23 Dec 2026)
+
+Code: `buscar.R` from github.com/mcallaghan/buscarR (main, downloaded as a tarball and sourced unchanged; read first, no network or system calls). Script: `pc2_buscar_check.R` (a shim around `phyper()` records the whole p vector that `calculate_h0()` computes, because the function returns only its minimum). Same 20 seeded cases as `pc2_stop_check.R`, evaluated at the page's stop point.
+
+- Mapping: the page's p for window w is element w of buscarR's vector (same urn: `k_h0` = floor(r/T) - rB + 1 equals the page's Kurn; red balls = M - Kurn; `phyper(rW, Kurn, M - Kurn, w)`).
+- Result: 19 of 20 cases compared, max |p page - p buscarR(window w)| = 5.6e-17. The 20th case stops at n = N, where buscarR refuses (it needs unseen records), so it is not comparable.
+- Difference in rule, not in arithmetic: buscarR's `calculate_h0` returns the minimum p over every trailing window 1..n. At the page's stop points that minimum is far smaller (0.0e0 to 3.7e-2; it would have stopped in 19 of 19), and it picks the window after seeing the data. The page fixes the window in advance, so it stops later but keeps the looks pre-planned; its false-stop rate (RESULTS above) is measured for that fixed-window rule, not for buscarR's minimum.
+- Verdict: the p-value of the page equals buscarR's at the same window. The claim "same as buscarR" holds only for a fixed window; it does not hold for buscarR's default minimum over windows. ASReview datasets were not available offline, so the real-data failure rate is still not measured.
