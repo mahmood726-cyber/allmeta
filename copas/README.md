@@ -25,3 +25,7 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Residual-bias p values: why the page can differ from `metasens::copas` (diagnosed 23 Dec 2026)
+
+For the beta-free stage-5 fit metasens makes one L-BFGS-B start (from the random-effects estimate) and can stop at a point with a lower log-likelihood. The page also starts from the stage-4 maximum and keeps the better fit, so its p value for residual selection bias can be smaller. Example, `dat.hackshaw1998`, REML, ngrid 20, orthogonal-line row with publication probability 0.9296: page 0.05607, metasens 0.06414; the other 55 numbers of the seven rows agree. `copas({ rsb_single_start: true })` runs metasens' single start only and reproduces its p values at every row (`copas/tests/copas-rsb-second-start.test.mjs`). The default is unchanged.

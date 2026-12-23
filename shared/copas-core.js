@@ -3032,7 +3032,7 @@
       // selection-bias p-value can be smaller; the selected adjusted estimate can change or be withheld.
       // Start 2 sits at junk1 (stage 4's fit at this point), which stays inside the bounds.
       var f3b = null;
-      {
+      if (!opts.rsb_single_start) {   // opts.rsb_single_start: metasens' single start only (reproduces its per-point pval.rsb exactly)
         var j1 = par1[i];
         try {
           f3b = optimLBFGSB(fnb, null, [j1[0], j1[1], j1[2], 0],
