@@ -122,6 +122,6 @@ def test_decision_support_statement_and_held_out_numbers():
     assert "Decision support only: a person must review every rating" in h
     res = json.loads((ROOT.parent / "validation" / "rob" / "results.json").read_text(encoding="utf-8"))
     mean = next(v for k, v in res.items() if k.startswith("nc_held"))["domains"]["MEAN"]
-    for m in ("page v2 (shipped)", "RobotReviewer (as run)"):
+    for m in ("page (shipped cue rules)", "RobotReviewer (as run)"):
         for x in mean[m]["f1"]:
             assert f"{x:.1f}" in h, (m, x)

@@ -1,4 +1,4 @@
-"""Post-hoc checks on the one candidate that met the pre-registered rule (attrition). NOT pre-registered; can only block shipping.
+"""Post-hoc checks on the one candidate that met the pre-registered rule (attrition). NOT pre-registered; could only block shipping. The candidate was NOT shipped.
 1 effect on the RoB 2 ratings the page displays (ROBoto2 D2, D3); 2 what the score tracks; 3 behaviour on short pasted text."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +17,7 @@ for d in ("D2", "D3"):
     out[d] = {k: dict(f1=ci(f[k]), acc3=ci(a[k]["acc3"]), kappa3=ci(a[k]["kappa3"])) for k in P} | {"model minus rules": dict(f1=ci(f["attrition model"] - f["rules"]), kappa3=ci(a["attrition model"]["kappa3"] - a["rules"]["kappa3"]))}
 for s in ("nc_held", "ctest"):  # is the macro-F1 gain also a gain in chance-corrected agreement?
     R = [r for r in L.load(s) if r["dom"] == "attrition"]; w = weights([r["paper"] for r in R]); y = np.array([r["label"] == "low" for r in R])
-    q = [binary(y, np.array([r[k] == "low" for r in R]), w) for k in ("v2", "page")]; out[f"{s} attrition v2 minus v1"] = {k: ci(q[0][k] - q[1][k]) for k in ("f1", "kappa", "acc", "sens", "spec")}
+    q = [binary(y, p, w) for p in (m.score(R) >= g["thr"], np.array([r["page"] == "low" for r in R]))]; out[f"{s} attrition model minus shipped rules"] = {k: ci(q[0][k] - q[1][k]) for k in ("f1", "kappa", "acc", "sens", "spec")}
 T = [r for s in ("nc_held", "ctest") for r in L.load(s) if r["dom"] == "attrition"]; z = m.score(T); n = np.array([len(r["ev"]) for r in T]); y = np.array([r["label"] == "low" for r in T])
 from scipy.stats import spearmanr
 out["score vs number of evidence sentences (Spearman)"] = float(spearmanr(z, n)[0]); out["no evidence sentence"] = dict(n=int((n == 0).sum()), called_low=int((z[n == 0] >= g["thr"]).sum()))

@@ -4,8 +4,7 @@
 // over the RoBBR labelled corpus and reports per-domain accuracy / sensitivity /
 // specificity / Cohen's kappa / Macro-F1, then compares to RobotReviewer's
 // published Table-8 numbers. No training on the test set — rules come from the
-// Cochrane Handbook, except incomplete outcome data, which since rob-core-v2 uses a
-// small model fitted on development papers only (validation/rob/RESULTS.md). Every reported number is [m] (measured here).
+// Cochrane Handbook. Every reported number is [m] (measured here).
 //
 // Run:
 //   node benchmark/run_rob_benchmark.mjs              # RR subset (head-to-head) + full test if present
@@ -145,7 +144,7 @@ function pad(s, n) { s = String(s); return s + " ".repeat(Math.max(0, n - s.leng
 const RR = JSON.parse(readFileSync(join(DATA, "robotreviewer-baseline.json"), "utf8")).models;
 
 console.log("\n================ allmeta /rob/ — Risk-of-Bias benchmark ================");
-console.log("Engine: shared/rob-core.js (" + RobCore.VERSION + ") — deterministic; Handbook cue rules, plus a fitted text model for attrition; no training on test.\n");
+console.log("Engine: shared/rob-core.js (" + RobCore.VERSION + ") — deterministic, Cochrane-Handbook rules, no training on test.\n");
 
 const h2h = runHeadToHead();
 const out = { engine: RobCore.VERSION, generated_by: "benchmark/run_rob_benchmark.mjs" };

@@ -95,7 +95,7 @@
    ]
   }
  },
- "nc_held attrition v2 minus v1": {
+ "nc_held attrition model minus shipped rules": {
   "f1": [
    11.184785892320278,
    3.3784438687479703,
@@ -122,7 +122,7 @@
    -13.844827586206897
   ]
  },
- "ctest attrition v2 minus v1": {
+ "ctest attrition model minus shipped rules": {
   "f1": [
    10.926403637392845,
    -0.14219091835806533,

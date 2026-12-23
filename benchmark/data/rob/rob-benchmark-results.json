@@ -1,5 +1,5 @@
 {
-  "engine": "rob-core-v2",
+  "engine": "rob-core-v1",
   "generated_by": "benchmark/run_rob_benchmark.mjs",
   "head_to_head": {
     "perDomain": {
@@ -117,17 +117,17 @@
       },
       "attrition": {
         "n": 137,
-        "tp": 73,
-        "fp": 22,
-        "tn": 17,
-        "fn": 25,
-        "accuracy": 65.7,
-        "sensitivity_low": 74.5,
-        "specificity_low": 43.6,
-        "macroF1": 58.8,
-        "kappa": 0.177,
-        "acc3way": 60.6,
-        "kappa3way": 0.142
+        "tp": 52,
+        "fp": 21,
+        "tn": 18,
+        "fn": 46,
+        "accuracy": 51.1,
+        "sensitivity_low": 53.1,
+        "specificity_low": 46.2,
+        "macroF1": 47.9,
+        "kappa": -0.007,
+        "acc3way": 46,
+        "kappa3way": 0.02
       },
       "reporting": {
         "n": 119,
@@ -144,7 +144,7 @@
         "kappa3way": 0.066
       }
     },
-    "avgMacroF1": 62.7,
+    "avgMacroF1": 60.9,
     "recordsUsed": 793,
     "recordsTotal": 906
   }

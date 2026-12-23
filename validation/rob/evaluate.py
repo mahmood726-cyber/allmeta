@@ -36,32 +36,32 @@ def run(title, R, methods, doms, scale3=("low", "unclear", "high")):
         md.append(f"| {d} | " + " | ".join(row) + " |")
     res[title] = out
 J = lambda s: json.load(open(f"{W}/data/{s}.page.json", encoding="utf-8"))
+PAGE, CAND = "page (shipped cue rules)", "NOT SHIPPED: rules + attrition model"
 page = lambda r: r["page"] == "low"; p3 = lambda r: r["page"]
-v2 = lambda r: r["v2"] == "low"; v23 = lambda r: r["v2"]
-def base(pred=rr, old=False):
-    return ({} if old else {"page v2 (shipped)": (v2, v23)}) | {"page v1 (cue rules)": (page, p3), "RobotReviewer (as run)": (lambda r: pred[r["text"]][r["dom"]]["low"], None), "always low": (lambda r: True, lambda r: "low")}
+# non-shipped candidate: the text model replaces the rules for attrition only; "high" still needs a high cue
+c3 = lambda r: p3(r) if r["dom"] != "attrition" else "low" if learn[r["id"]] else "high" if r["page"] == "high" else "unclear"
+cand = lambda r: c3(r) == "low"
+def base(pred=rr):
+    return {PAGE: (page, p3), "RobotReviewer (as run)": (lambda r: pred[r["text"]][r["dom"]]["low"], None), "always low": (lambda r: True, lambda r: "low")}
 if __name__ == "__main__":
-    LM = {"learned candidate": (lambda r: learn[r["id"]], None)} if learn else {}
+    LM = {CAND: (cand, c3), "NOT SHIPPED: all candidate models": (lambda r: learn[r["id"]], None)} if learn else {}
     run("nc_held: RoBBR Non-Cochrane, held-out half (primary)", J("nc_held"), base() | LM, DOMS)
     run("ctest: RoBBR Cochrane test (secondary)", J("ctest"), base() | LM, DOMS)
     run("rr99: RobotReviewer subset", J("rr99"), base() | ({"RobotReviewer (rule splitter)": base(rrr)["RobotReviewer (as run)"]} if rrr else {}), DOMS[:4])
-    run("nc_all: RoBBR Non-Cochrane, both halves (unchanged page rules only)", J("nc_held") + J("nc_dev"), base(old=True), DOMS)
+    run("nc_all: RoBBR Non-Cochrane, both halves", J("nc_held") + J("nc_dev"), base(), DOMS)
     M = {"D1": ("sequence", "allocation"), "D2": ("performance",), "D3": ("attrition",), "D4": ("detection",), "D5": ("reporting",)}
-    run("rb2: ROBoto2 manual RoB 2 (external)", J("rb2"), {"page v2 (shipped)": (v2, v23), "page v1 (cue rules)": (page, p3), "RobotReviewer (RoB 1 domains mapped)": (lambda r: all(rr[r["text"]][d]["low"] for d in M[r["dom"]]), None), "always low": (lambda r: True, lambda r: "low")}, list(M), ("low", "some", "high"))
-    if learn:
-        for s in ("nc_held", "ctest"):
-            A = [r for r in J(s) if r["dom"] == "attrition"]; print(s, "attrition: python fit vs shipped JS disagree on", sum(learn[r["id"]] != v2(r) for r in A), "of", len(A), "| v2 differs from v1 outside attrition:", sum(r["v2"] != r["page"] for r in J(s) if r["dom"] != "attrition"))
-    if learn:  # shipping rule from PREREGISTRATION.md
+    run("rb2: ROBoto2 manual RoB 2 (external)", J("rb2"), {PAGE: (page, p3), "RobotReviewer (RoB 1 domains mapped)": (lambda r: all(rr[r["text"]][d]["low"] for d in M[r["dom"]]), None), "always low": (lambda r: True, lambda r: "low")}, list(M), ("low", "some", "high"))
+    if learn:  # rule from PREREGISTRATION.md; meeting it was necessary, not sufficient: nothing was shipped (see RESULTS.md)
         G = json.load(open(f"{HERE}/learn_dev.json")); nom = [d for d in DOMS if G[d]["nominated"]]; lev = 1 - .05 / max(1, len(nom)); ship = {}
         for d in nom:
             t = {}
             for s in ("nc_held", "ctest"):
                 R = [r for r in J(s) if r["dom"] == d]; w = weights([r["paper"] for r in R]); y = np.array([r["label"] == "low" for r in R])
                 t[s] = ci(binary(y, np.array([learn[r["id"]] for r in R]), w)["f1"] - binary(y, np.array([page(r) for r in R]), w)["f1"], lev)
-            ship[d] = dict(level=lev, nc_held=t["nc_held"], ctest=t["ctest"], ship=bool(t["nc_held"][1] > 0 and t["ctest"][0] >= 0)); print("SHIP?", d, ship[d])
-        res["shipping_decision"] = ship
+            ship[d] = dict(level=lev, nc_held=t["nc_held"], ctest=t["ctest"], met_rule=bool(t["nc_held"][1] > 0 and t["ctest"][0] >= 0)); print("met pre-registered rule?", d, ship[d])
+        res["preregistered_rule"] = ship | {"shipped": []}
     if llm:
         R = [r for r in J("nc_held") if r["id"] in llm]
-        run("llm120: local LLM subsample of nc_held", R, {"page v2 (shipped)": (v2, v23), "page v1 (cue rules)": (page, p3), "local LLM (optional mode)": (lambda r: llm[r["id"]] == "low", lambda r: llm[r["id"]]), "RobotReviewer (as run)": base()["RobotReviewer (as run)"]}, DOMS)
+        run("llm120: local LLM subsample of nc_held", R, {PAGE: (page, p3), "local LLM (optional mode)": (lambda r: llm[r["id"]] == "low", lambda r: llm[r["id"]]), "RobotReviewer (as run)": base()["RobotReviewer (as run)"]}, DOMS)
     json.dump(res, open(f"{HERE}/results.json", "w"), indent=1); open(f"{HERE}/results_tables.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
     print("\n".join(l for l in md if "MEAN" in l or "###" in l))
