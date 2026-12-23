@@ -560,11 +560,17 @@
       r.onload = function () {
         try {
           const p = JSON.parse(r.result);
-          // A file that is valid JSON but holds none of this page's fields (null, a list, another tool's file) must not
-          // change anything: writeSavedState() would otherwise switch the model to fixed effect and say nothing.
-          const known = p && typeof p === "object" && !Array.isArray(p) && Object.keys(fields).some(function (k) { return Object.prototype.hasOwnProperty.call(p, k); });
-          if (!known) { Toast.show("This file is not a saved TSA state (tsa-state.json): no study data or settings found. Nothing was changed.", "warn"); return; }
-          writeSavedState(p); render();
+          // A file that is valid JSON but holds none of this page's fields as text or a number (null, a list, another
+          // tool's file, {"data":null}) must not change anything: writeSavedState() would otherwise blank the box or
+          // switch the model to fixed effect and say nothing.
+          const clean = {};
+          if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(fields).forEach(function (k) {
+            if (Object.prototype.hasOwnProperty.call(p, k) && (typeof p[k] === "string" || typeof p[k] === "number")) clean[k] = p[k];
+          });
+          if (!Object.keys(clean).length) { Toast.show("This file is not a saved TSA state (tsa-state.json): no study data or settings found. Nothing was changed.", "warn"); return; }
+          // "No model means fixed effect" is for old saved analyses, which always carry their study data.
+          if ("data" in clean) writeSavedState(clean); else writeState(clean);
+          render();
         }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
