@@ -60,7 +60,7 @@
 
   <header>
     <h1>Benefit-risk MCDA <span style="font-size:.8rem;color:var(--muted);font-weight:400">· rank treatments under uncertainty</span></h1>
-    <p>Explore multiple benefits and harms using fixed-weight MCDA. Each criterion is mapped to a 0–1 partial value, weighted, and summed; then <strong>SMAA</strong> propagates each treatment's effect uncertainty (mean ± SE) by Monte&nbsp;Carlo to give <strong>rank-acceptability</strong> (P&nbsp;best), and <strong>EVPI</strong> quantifies the value of resolving the remaining decision uncertainty within the entered value model. Weights stay fixed; measurement uncertainty is sampled independently. Calculations run locally.</p>
+    <p>Explore multiple benefits and harms using MCDA with your weights, plus a weight sensitivity analysis. Each criterion is mapped to a 0–1 partial value, weighted, and summed; then <strong>SMAA</strong> propagates each treatment's effect uncertainty (mean ± SE) by Monte&nbsp;Carlo to give <strong>rank-acceptability</strong> (P&nbsp;best), and <strong>EVPI</strong> quantifies the value of resolving the remaining decision uncertainty within the entered value model. Weights stay fixed; measurement uncertainty is sampled independently. Calculations run locally.</p>
   </header>
 
   <div class="toolbar">
@@ -95,13 +95,18 @@
         <h2>Rank-acceptability — P(best) per treatment (SMAA)</h2>
         <div id="smaa-bars"></div>
       </section>
+      <section class="panel" id="ws-panel">
+        <h2>Weight sensitivity</h2>
+        <p class="hint">One criterion's weight is moved from 0 to 1 with the others keeping their ratios; the table gives the exact weights at which the leader at the mean performance changes. Below it, P(best) when nothing is known about the weights (weights drawn uniformly, with the performance uncertainty).</p>
+        <div id="ws-out"></div>
+      </section>
       <section class="panel">
         <h2>Deterministic value (at the mean performance)</h2>
         <div id="det-bars"></div>
       </section>
       <section class="panel">
         <h2>Caveats (read before deciding)</h2>
-        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over the observed range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it is not a population or monetary EVPI. Vary the weights and re-run before acting.</div>
+        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over each criterion's range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it is not a population or monetary EVPI. Vary the weights and re-run before acting.</div>
       </section>
       <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
@@ -113,7 +118,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
+  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range. Where you enter no worst and best endpoints, the range runs from the lowest lower 95% limit to the highest upper 95% limit of the entered values (mean ± 1.96 SE; the highest and lowest mean if no SE is entered), so the scores depend on the SEs; simulated draws are cut at 0 or 1 only where you enter worst and best endpoints; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -129,7 +134,7 @@
     function invalidate() {
       Object.assign(window, window.AlmBRPresentation.emptyAnalysis());
       $("summary").textContent = "Inputs changed. Run analysis to update results.";
-      $("smaa-bars").innerHTML = ""; $("det-bars").innerHTML = "";
+      $("smaa-bars").innerHTML = ""; $("det-bars").innerHTML = ""; if ($("ws-out")) $("ws-out").innerHTML = "";
       $("r-out").hidden = true; $("r-out").textContent = ""; $("r-status").textContent = "";
     }
     function run() {
@@ -165,7 +170,7 @@
       var close = second && (top.pBest - second.pBest) < 0.15;
       $("summary").innerHTML =
         '<div class="out"><div class="hint">Most likely best (SMAA)</div><div class="big">' + esc(leaders.map(function (x) { return x.name; }).join(" = ")) + ' <span class="badge ok">P(best) ' + (top.pBest * 100).toFixed(0) + "%</span></div>"
-        + '<div class="hint">EVPI = <strong>' + r.evpi.toFixed(4) + "</strong> (value scale, 0–1) · " + r.iterations.toLocaleString() + " iterations · seed " + r.seed + "</div></div>"
+        + '<div class="hint">EVPI = <strong>' + r.evpi.toFixed(4) + "</strong> (value scale) · " + r.iterations.toLocaleString() + " iterations · seed " + r.seed + "</div></div>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.evpiText(r.evpi)) + "</p>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.weightWarning(criteria)) + "</p>"
         + (parseWarnings.length ? '<p class="hint" style="color:var(--warn)">Ignored (criterion not declared): ' + esc(parseWarnings.join("; ")) + ".</p>" : "");
@@ -173,6 +178,20 @@
       $("smaa-bars").innerHTML = r.smaa.map(function (s) {
         return bar(s.name, s.pBest, (s.pBest * 100).toFixed(0) + "%", "ok");
       }).join("");
+      try {
+        var ws = window.AlmBenefitRisk.weightSensitivity({ criteria: criteria, treatments: treatments, iterations: Math.min(iters, 20000), seed: seed });
+        window.__lastBRWeights = ws;
+        $("ws-out").innerHTML = ws.ok
+          ? '<table style="width:100%;font-size:.85rem"><thead><tr><th style="text-align:left">Criterion (base weight)</th><th style="text-align:left">Leader as its weight rises from 0 to 1</th></tr></thead><tbody>'
+            + ws.sweeps.map(function (sw) {
+              return "<tr><td>" + esc(sw.id) + " (" + sw.baseWeight.toFixed(2) + ")</td><td>" + (sw.intervals.length
+                ? sw.intervals.map(function (iv) { return esc(iv.leader) + " [" + iv.from.toFixed(3) + ", " + iv.to.toFixed(3) + "]"; }).join(" → ")
+                : esc(sw.note || "")) + "</td></tr>"; }).join("")
+            + "</tbody></table>"
+            + '<div class="hint" style="margin-top:.5rem">P(best), unknown weights (' + ws.iterations.toLocaleString() + " draws):</div>"
+            + ws.randomWeights.slice().sort(function (a, b) { return b.pBest - a.pBest; }).map(function (x) { return bar(x.name, x.pBest, (x.pBest * 100).toFixed(0) + "%", "ok"); }).join("")
+          : "";
+      } catch (e) { $("ws-out").textContent = ""; }
       var maxV = Math.max.apply(null, r.deterministic.map(function (d) { return d.value; })) || 1;
       $("det-bars").innerHTML = r.deterministic.map(function (d) {
         return bar(d.name + " (#" + d.rank + ")", d.value / maxV, d.value.toFixed(3));
