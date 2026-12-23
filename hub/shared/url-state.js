@@ -23,7 +23,7 @@
     return rest;
   };
 
-  init.write = function (state) {
+  init.write = function (state, opts) {
     if (suspended) return false;
     var wrapped = Object.assign({ v: _version }, state);
     var blob = btoa(unescape(encodeURIComponent(JSON.stringify(wrapped))));
@@ -31,7 +31,8 @@
       console.warn('[alm.urlState] state too long for URL (' + blob.length + ' B > ' + MAX_BYTES + ' B); use Save Project file instead');
       // Drop the older, smaller state: leaving it in the address bar would make a copied link open
       // a different dataset from the one on screen.
-      if (window.location.hash && window.history && window.history.replaceState) {
+      // Opt-in (opts.dropStaleOnOversize): pages with their own Back/Forward handling rely on the old entry.
+      if (opts && opts.dropStaleOnOversize && window.location.hash && window.history && window.history.replaceState) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       return false;
