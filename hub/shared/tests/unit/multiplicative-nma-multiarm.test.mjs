@@ -1,0 +1,70 @@
+// Multiplicative-heterogeneity NMA with multi-arm studies (Xu, Biom J 2026, doi:10.1002/bimj.70202: y ~ N(Xd, phi V) with the
+// full within-study covariance in V; the paper's own analyses are limited to two-arm studies).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const M = require('../../../../multiplicative-nma/multiarm.js');
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
+const row = (study, a, b, y, se) => ({ study, trtA: a, trtB: b, yi: y, sei: se });
+
+// three arms with means m and arm variances v: all contrasts of one study
+const study = (id, arms) => arms.flatMap(([a, ma, va], i) => arms.slice(i + 1).map(([b, mb, vb]) => row(id, a, b, mb - ma, Math.sqrt(va + vb))));
+const NET = [...study('s1', [['A', 0, 0.02], ['B', 0.4, 0.03], ['C', 0.9, 0.025]]), ...study('s2', [['A', 0, 0.01], ['B', -0.1, 0.02]]),
+  ...study('s3', [['B', 0, 0.015], ['C', 0.2, 0.02]]), ...study('s4', [['A', 0, 0.03], ['C', 0.3, 0.02]]), ...study('s5', [['A', 0, 0.02], ['B', 0.7, 0.05]])];
+
+test('one three-arm study: the estimates are its own contrasts and nothing is left for heterogeneity', () => {
+  const f = M.fit(study('s', [['A', 0, 0.02], ['B', 0.4, 0.03], ['C', 0.9, 0.025]]), { reference: 'A' });
+  near(f.effects.B.estimate, 0.4, 1e-12, 'B'); near(f.effects.C.estimate, 0.9, 1e-12, 'C');
+  near(f.effects.C.seCommon, Math.sqrt(0.045), 1e-12, 'SE C');
+  assert.equal(f.df, 0); assert.equal(f.phi, null);
+});
+
+test('counting the three contrasts of a three-arm study as independent is not the same analysis', () => {
+  const right = M.fit(NET, { reference: 'A' }), split = M.fit(NET.map((r, i) => ({ ...r, study: 'x' + i })), { reference: 'A' });
+  assert.equal(right.df, 4); assert.equal(split.df, 5);
+  assert.ok(split.effects.B.seCommon < right.effects.B.seCommon - 1e-3);
+});
+
+test('neither the reference, the row order, the direction nor the units change the fit', () => {
+  const f = M.fit(NET, { reference: 'A' });
+  const flip = [...NET].reverse().map((r, i) => (i % 2 ? r : row(r.study, r.trtB, r.trtA, -r.yi, r.sei)));
+  const g = M.fit(flip, { reference: 'C' }), h = M.fit(NET.map((r) => ({ ...r, yi: 1000 * r.yi, sei: 1000 * r.sei })), { reference: 'A' });
+  for (const k of ['Q', 'phi', 'tau2', 'dAIC']) near(g[k], f[k], 1e-9, k);
+  near(g.effects.A.estimate, -f.effects.C.estimate, 1e-10, 'C vs A');
+  for (const k of ['Q', 'phi', 'dAIC']) near(h[k], f[k], 1e-7, k + ' in other units');
+});
+
+test('point estimates are the common-effect ones, standard errors are multiplied by sqrt(phi), phi is never below 1', () => {
+  const f = M.fit(NET, { reference: 'A' });
+  assert.ok(f.phi > 1); near(f.phi, f.Q / f.df, 1e-12, 'phi');
+  for (const t of ['B', 'C']) near(f.effects[t].se, f.effects[t].seCommon * Math.sqrt(f.phi), 1e-12, t);
+  const calm = M.fit(NET.map((r) => ({ ...r, yi: { AB: 0.4, BC: 0.5, AC: 0.9 }[r.trtA + r.trtB] })), { reference: 'A' });
+  assert.equal(calm.phi, 1); assert.equal(calm.tau2, 0); near(calm.dAIC, 0, 1e-12, 'both are the common-effect model');
+});
+
+test('refuses what it cannot use, with the reason', () => {
+  assert.throws(() => M.fit(NET.slice(1), { reference: 'A' }), /s1.*every pair/);
+  assert.throws(() => M.fit(NET.map((r, i) => (i ? r : { ...r, yi: 0.7 })), { reference: 'A' }), /s1.*do not add up/);
+  assert.throws(() => M.fit(NET.map((r, i) => (i ? r : { ...r, sei: 0.9 })), { reference: 'A' }), /s1.*standard errors/);
+  assert.throws(() => M.fit([row('a', 'A', 'B', 1, 1), row('b', 'C', 'D', 1, 1)], { reference: 'A' }), /not connected/);
+});
+
+const file = new URL('../../../../multiplicative-nma/validate/multiarm-reference.json', import.meta.url);
+test('real networks: netmeta common-effect fit and Q, DL tau2, and lm() on the whitened data', () => {
+  assert.ok(existsSync(file), 'reference not generated');
+  const ref = JSON.parse(readFileSync(file, 'utf8'));
+  assert.ok(ref.cases.length >= 10);
+  for (const c of ref.cases) {
+    const f = M.fit(c.rows.map(([s, a, b, y, e]) => row(s, a, b, y, e)), { reference: c.reference });
+    near(f.Q, c.Q, 1e-7 * Math.max(1, c.Q), c.id + ' Q'); assert.equal(f.df, c.df, c.id + ' df');
+    near(f.tau2, c.tau2, 1e-7 * Math.max(1, c.tau2), c.id + ' tau2');
+    if (c.dAIC !== null) near(f.dAIC, c.dAIC, 1e-6, c.id + ' dAIC');
+    for (const [t, est, se, lmSe] of c.effects) {
+      near(f.effects[t].estimate, est, 1e-7 * Math.max(1, Math.abs(est)), `${c.id} ${t}`);
+      near(f.effects[t].seCommon, se, 1e-7 * Math.max(1, se), `${c.id} ${t} SE`);
+      near(f.effects[t].seCommon * Math.sqrt(f.Q / f.df), lmSe, 1e-7 * Math.max(1, lmSe), `${c.id} ${t} lm SE`);
+    }
+  }
+});
