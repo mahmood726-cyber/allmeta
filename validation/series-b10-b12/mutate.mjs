@@ -1,6 +1,7 @@
 // Planted-defect test. usage: node mutate.mjs <target-id> ; see PROTOCOL.md section 3.
 import { readFileSync, writeFileSync, mkdirSync, accessSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 const SEED = 20261219;
 const T = {
   'bucher': ['bucher/contrast-engine.js', 60],
@@ -51,7 +52,8 @@ lines.forEach((l, i) => {
 });
 for (let i = sites.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sites[i], sites[j]] = [sites[j], sites[i]]; }
 const pick = sites.slice(0, N);
-const res = { id, file, candidateSites: sites.length, mutants: [] };
+const sourceSha256 = createHash('sha256').update(lines.join('\n')).digest('hex');
+const res = { id, file, sourceSha256, candidateSites: sites.length, mutants: [] };
 try {
   for (const s of pick) {
     const ls = lines.slice(); const L = ls[s.line];

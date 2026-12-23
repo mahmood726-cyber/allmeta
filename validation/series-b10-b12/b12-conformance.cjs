@@ -137,13 +137,21 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   await pg.locator('#f-domains').fill('Low, Some concerns, High');
   await pg.locator('#f-data').fill('Palette probe, low, some, high');
   await pg.locator('#f-view').selectOption('tl');
-  const symbols = await pg.evaluate(() => [...document.querySelectorAll('#svg-host circle')].map(c => {
-    const label = c.nextElementSibling;
-    return label?.matches('text') ? label.textContent.trim() : null;
-  }));
+  const marks = await pg.evaluate(() => {
+    const visible = el => el && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+      el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
+    return [...document.querySelectorAll('#svg-host circle')].map(c => {
+      const label = c.nextElementSibling;
+      return {
+        symbol: visible(c) && label?.matches('text') && visible(label) ? label.textContent.trim() : null,
+        colour: visible(c) ? getComputedStyle(c).fill : null,
+      };
+    });
+  });
+  const symbols = marks.map(m => m.symbol);
   const norm = s => (s === '×' || s === 'x' || s === 'X') ? 'x' : (s === '\u2212' || s === '\u2013') ? '-' : s;
   for (const [i, k] of ['low', 'some', 'high'].entries()) add('Traffic light (robvis)', `symbol for ${k} (robvis: ${REF.robvis[k]})`, REF.robvis[k], symbols[i] ?? 'not found', symbols.length === 3 && norm(symbols[i]) === REF.robvis[k]);
-  const colours = await pg.evaluate(() => [...document.querySelectorAll('#svg-host circle')].map(c => getComputedStyle(c).fill));
+  const colours = marks.map(m => m.colour);
   const palette = Object.values(REF.robvisColours).map(hex => 'rgb(' + hex.slice(1).match(/../g).map(v => parseInt(v, 16)).join(', ') + ')');
   add('Traffic light (robvis)', 'colours green / yellow / red', palette.join(' / '), colours.join(' / '), colours.length === palette.length && palette.every((colour, i) => colours[i] === colour));
   await pg.close();

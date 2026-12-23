@@ -1,6 +1,7 @@
 // Classify surviving mutants: reached by the archived test (node coverage) or not.
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, accessSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 const dir = 'validation/series-b10-b12/results/';
 const experiment = f => f.startsWith('mutation-supp-') ? 'supplement' : 'original';
 // Only a complete TAP coverage table can establish reachability. Diagnostics
@@ -26,12 +27,20 @@ const out = [];
 for (const f of readdirSync(dir).filter(f => f.startsWith('mutation-') && f.endsWith('.json'))) {
   const r = JSON.parse(readFileSync(dir + f, 'utf8'));
   const run = experiment(f);
-  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', '--test-reporter=tap', `hub/shared/tests/unit/${r.id}-r-validation.test.mjs`, ...(run === 'supplement' ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])], { encoding: 'utf8', timeout: 120000 });
+  const tests = [`hub/shared/tests/unit/${r.id}-r-validation.test.mjs`, ...(run === 'supplement' ? ['hub/shared/tests/unit/ci-limits-b10-b11.test.mjs'] : [])];
+  try { for (const test of tests) accessSync(test); }
+  catch (error) { throw new Error(`Selected test unavailable for ${f}; archive not updated. ${error.message}`); }
+  // Archived coordinates are meaningful only for the complete sampled source.
+  // Legacy archives have no fingerprint: do not infer identity from line snippets.
+  const sourceHash = () => createHash('sha256').update(readFileSync(r.file, 'utf8').replace(/\r\n?/g, '\n')).digest('hex');
+  const sourceMatches = typeof r.sourceSha256 === 'string' && r.sourceSha256 === sourceHash();
+  const cov = spawnSync('node', ['--test', '--experimental-test-coverage', '--test-reporter=tap', ...tests], { encoding: 'utf8', timeout: 120000 });
   if (cov.error || cov.status !== 0 || cov.signal) {
     throw new Error(`Coverage execution failed for ${f}; archive not updated.\n${cov.error?.message || ''}\n${cov.stdout || ''}${cov.stderr || ''}`);
   }
   const base = r.file.split('/').pop();
-  const unc = uncovered(cov.stdout, base);
+  r.sourceMatches = sourceMatches && r.sourceSha256 === sourceHash();
+  const unc = r.sourceMatches ? uncovered(cov.stdout, base) : null;
   for (const m of r.mutants) m.reached = unc ? !unc.some(([a, b]) => m.line >= a && m.line <= b) : null;
   const s = r.mutants.filter(m => m.status === 'survived');
   r.survivedReached = s.filter(m => m.reached === true).length;
