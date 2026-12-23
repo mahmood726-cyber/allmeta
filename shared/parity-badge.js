@@ -12,6 +12,7 @@
     if (!t.trim()) return { state: "none", label: "R check: not run in this session" };
     if (/\bWebR failed|WebR error|did not load|Nothing to check/i.test(t) && !/\bMATCH\b|\bMISMATCH\b/.test(t))
       return { state: "error", label: "R check: could not run" };
+    if (/R check out of date/i.test(t)) return { state: "none", label: "R check: out of date, re-run Check in R" };
     if (/R result discarded/i.test(t)) return { state: "none", label: "R check: analysis changed, run again" };
     // last verdict line wins (R output prints one at the end)
     var lines = t.split(/\r?\n/), verdict = "";
