@@ -118,7 +118,7 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 The original PR description incorrectly states that the numerical engine is untouched.
 Replace that claim with the following wording; this repository correction does not edit the GitHub PR description.
 
-> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
+> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries, coincident MCID entry and exit, and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns and rejects double-quoted fields before calculation. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
 
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
@@ -140,6 +140,8 @@ tau2=0 and MCID=0, B is selected, the B-A lower shift is -1, then A, and the upp
 The study is not flagged sensitive: its threshold is outside its study 95% interval.
 
 MCID eligibility uses the same scale-relative roundoff tolerance initially and in the shift constraints.
+Boundary comparisons carry that tolerance through division by the constraint slope, so cancellation
+in a shallow constraint does not leave an exiting treatment in the next recommendation.
 For the constructed studies B-A=0.2 (SE=0.5), C-B=0.5 (SE=0.2), reference A, largest effect,
 tau2=0 and decision-rule MCID=0.2, the C-B lower shift is -0.3, then B and C; it is sensitive.
 B remains eligible against A when its fitted effect rounds to just below 0.2.
@@ -167,7 +169,10 @@ ports from GPL packages.
 
 The text box (nma page and HTA page, one shared parser) takes a heading line `study` (or `studlab`), `treat1`, `treat2`,
 `TE`, `seTE` in any order, then one row per study comparison. TE is always treat1 minus treat2 (netmeta `pairwise()`
-convention). Separator: comma, semicolon or tab. Only case, spaces, dots and underscores are ignored in headings;
+convention). Separator: comma, semicolon or tab. Double-quoted fields are not supported: a field starting
+with a double quote causes the entire import to be refused with its line number, before calculation.
+Use unquoted fields without embedded separators or line breaks; internal quotes in unquoted names
+remain literal characters. Only case, spaces, dots and underscores are ignored in headings;
 other punctuation (for example `TE%` or `-TE`) is refused. Blank lines are ignored; `#` has no comment meaning,
 so a study named `#2` is retained and a malformed `#`-prefixed row is explicitly rejected.
 There is no header guessing, no alias list, no headless input and no

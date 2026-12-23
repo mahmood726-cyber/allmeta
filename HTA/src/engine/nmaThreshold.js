@@ -221,38 +221,47 @@
     var direction = optMax ? 1 : -1, slopes = zeros(d.length, d.length);
     cs.forEach(function (c, i) { slopes[c.a - 1][c.b - 1] = dh[i]; slopes[c.b - 1][c.a - 1] = -dh[i]; });
     var ranges = sub.map(function (t) {
-      var lo = -Infinity, hi = Infinity;
+      var lo = -Infinity, hi = Infinity, loError = 0, hiError = 0;
       function constrain(value, slope, scale) { // value + slope * shift >= 0
         value = mcidResidual(value, scale);
-        if (slope > 0) lo = Math.max(lo, -value / slope);
-        else if (slope < 0) hi = Math.min(hi, -value / slope);
-        else if (value < 0) { lo = Infinity; hi = -Infinity; }
+        // Carry the residual's arithmetic tolerance through the division. A small
+        // slope amplifies cancellation error even when the resulting shift is modest.
+        var bound = -value / slope, error = 32 * Number.EPSILON * scale / Math.abs(slope);
+        if (slope > 0 && bound > lo) { lo = bound; loError = error; }
+        else if (slope < 0 && bound < hi) { hi = bound; hiError = error; }
+        else if (slope === 0 && value < 0) { lo = Infinity; hi = -Infinity; }
       }
       constrain(direction * d[t - 1] - mcid, direction * slopes[0][t - 1], Math.abs(d[t - 1]) + mcid);
       sub.forEach(function (q) {
         constrain(mcid - direction * (d[q - 1] - d[t - 1]), -direction * slopes[t - 1][q - 1],
           mcid + Math.abs(d[q - 1]) + Math.abs(d[t - 1]));
       });
-      return { t: t, lo: lo, hi: hi };
+      return { t: t, lo: lo, hi: hi, loError: loError, hiError: hiError };
     });
     // Independently solved boundaries can differ by a few rounding bits.
-    // Compare finite shifts at their own scale, preserving infinities and the
-    // strict/inclusive sides of eligibility without stepping past a boundary.
-    function compareBoundary(a, b) {
+    // Compare at the originating constraints' scale as well as the shifts' scale,
+    // preserving infinities and strict/inclusive sides without a finite perturbation.
+    function compareBoundary(a, b, aError, bError) {
       if (a === b || (isFinite(a) && isFinite(b) &&
-          Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)))) return 0;
+          Math.abs(a - b) <= aError + bError + 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)))) return 0;
       return a < b ? -1 : 1;
     }
     var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
+    var boundaryErrors = { lo: 0, hi: 0 };
+    function selectBoundary(side, value, error) {
+      if (side === "lo" ? value > out.lo : value < out.hi) {
+        out[side] = value; boundaryErrors[side] = error;
+      }
+    }
     ranges.forEach(function (r) {
-      if (compareBoundary(r.lo, r.hi) > 0) return;
+      if (compareBoundary(r.lo, r.hi, r.loError, r.hiError) > 0) return;
       if (kstar.indexOf(r.t) >= 0) {
-        out.lo = Math.max(out.lo, r.lo); out.hi = Math.min(out.hi, r.hi);
+        selectBoundary("lo", r.lo, r.loError); selectBoundary("hi", r.hi, r.hiError);
       } else {
         // A treatment eligible only at one point does not join beyond it.
-        if (compareBoundary(r.lo, r.hi) === 0) return;
-        if (r.hi <= 0) out.lo = Math.max(out.lo, r.hi);
-        if (r.lo >= 0) out.hi = Math.min(out.hi, r.lo);
+        if (compareBoundary(r.lo, r.hi, r.loError, r.hiError) === 0) return;
+        if (r.hi <= 0) selectBoundary("lo", r.hi, r.hiError);
+        if (r.lo >= 0) selectBoundary("hi", r.lo, r.loError);
       }
     });
     ["lo", "hi"].forEach(function (side) {
@@ -261,7 +270,8 @@
       out[side] = shift === 0 ? 0 : shift;
       // One-sided membership at the boundary gives the full next recommendation.
       out[side + "NewKstar"] = ranges.filter(function (r) {
-        var lower = compareBoundary(r.lo, shift), upper = compareBoundary(shift, r.hi);
+        var lower = compareBoundary(r.lo, shift, r.loError, boundaryErrors[side]);
+        var upper = compareBoundary(shift, r.hi, boundaryErrors[side], r.hiError);
         return side === "lo" ? lower < 0 && upper <= 0 : lower <= 0 && upper < 0;
       }).map(function (r) { return codes[r.t - 1]; });
     });
@@ -378,8 +388,11 @@
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
       if (!t) continue;
+      if (!cols) sep = raw.indexOf("\t") >= 0 ? "\t" : raw.indexOf(";") >= 0 ? ";" : ",";
+      // This delimiter-only format cannot decode CSV quoting. Refuse fields that
+      // start with a quote; preserve literal internal quotes in unquoted names.
+      if (raw.split(sep).some(function (field) { return /^\s*"/.test(field); })) return fail("Quoted fields are not supported (line " + (li + 1) + "). Use unquoted fields without embedded separators or line breaks.");
       if (!cols) {
-        sep = raw.indexOf("\t") >= 0 ? "\t" : raw.indexOf(";") >= 0 ? ";" : ",";
         // Split before trimming fields: leading/trailing tabs are empty columns.
         var keys = raw.split(sep).map(function (h) { return h.trim().toLowerCase().replace(/[ ._]/g, ""); }), seen = {};
         cols = [];
