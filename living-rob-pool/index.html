@@ -78,8 +78,8 @@
         <input id="f-snaps" type="text" value="" aria-label="F snaps">
       </label>
       <label>
-        <span>α-spending convention for the sequential boundaries (total two-sided α is the default; per-side is what gsDesign, rpact and RTSA use, and gives larger early boundaries)</span>
-        <select id="f-spend" aria-label="Alpha-spending convention"><option value="total">Total two-sided α (Lan-DeMets 1983, default)</option><option value="per-side">Per-side α/2 (gsDesign, rpact, RTSA)</option></select>
+        <span>α-spending convention for the sequential boundaries (per-side α/2 is the default and what gsDesign, rpact and RTSA use; total two-sided α is the Lan-DeMets 1983 form and gives lower early boundaries)</span>
+        <select id="f-spend" aria-label="Alpha-spending convention"><option value="per-side">Per-side α/2 (gsDesign, rpact, RTSA; default)</option><option value="total">Total two-sided α (Lan-DeMets 1983)</option></select>
       </label>
       <label>
         <span>Target effect δ for the sequential boundaries (smallest effect worth detecting, on the scale of yi; blank = no target)</span>
@@ -244,7 +244,7 @@
       var msg = [];
       if (ov.warning) msg.push(ov.warning);
       if (ov.skipped.length) msg.push("Left out (no added information or no estimate): " + ov.skipped.map(function (s) { return s.date; }).join(", ") + ".");
-      msg.push("Spending convention: " + (ov.spending_convention === "per-side" ? "per-side (the spending function of α/2 on each side, as gsDesign, rpact and RTSA)." : "total two-sided α (Lan-DeMets 1983); gsDesign, rpact and RTSA use the per-side convention, whose boundaries are larger at early looks (choose it above to compare)."));
+      msg.push("Spending convention: " + (ov.spending_convention === "per-side" ? "per-side (the spending function of α/2 on each side, as gsDesign, rpact and RTSA)." : "total two-sided α (Lan-DeMets 1983); this gives lower boundaries than gsDesign, rpact and RTSA at early looks."));
       msg.push(ov.approximation);
       note.textContent = msg.join(" ");
       // plot |z| and the boundary against information fraction

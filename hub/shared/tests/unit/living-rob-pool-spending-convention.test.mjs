@@ -1,7 +1,6 @@
 // living-rob-pool: the alpha-spending boundary table against gsDesign 4.0.0 (R, Lan-DeMets O'Brien-Fleming, one-sided 0.025,
 // the same information fractions: gsDesign(k=6, test.type=1, alpha=0.025, sfu=sfLDOF, timing=fr)$upper$bound).
-// The page's default spends the TOTAL two-sided alpha (Lan-DeMets 1983); gsDesign / rpact / RTSA spend alpha/2 on each side.
-// The convention is selectable on the page; this test pins both sets of numbers.
+// The page's default is per-side (as gsDesign / rpact / RTSA); the total two-sided convention (Lan-DeMets 1983) is selectable.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,19 +14,19 @@ const REQ = 1000;
 const series = FR.map((t, i) => { const I = t * REQ; return { date: '2022-0' + (i + 1) + '-01', mu: 0.5 / Math.sqrt(I), se: 1 / Math.sqrt(I) }; });
 const bounds = o => M.sequentialOverlay(series, Object.assign({ requiredInfo: REQ }, o)).looks.map(l => l.boundary);
 
-test('per-side convention reproduces gsDesign sfLDOF boundaries (3 dp)', () => {
-  const b = bounds({ spendingConvention: 'per-side' });
+test('default (per-side) reproduces gsDesign sfLDOF boundaries (3 dp)', () => {
+  const b = bounds({});
   b.forEach((x, i) => assert.ok(Math.abs(x - GSDESIGN[i]) < 6e-4, `look ${i + 1}: ${x} vs ${GSDESIGN[i]}`));
 });
-test('default (total two-sided) boundaries unchanged and labelled', () => {
-  const r = M.sequentialOverlay(series, { requiredInfo: REQ });
+test('total two-sided convention still selectable, unchanged numbers, labelled', () => {
+  const r = M.sequentialOverlay(series, { requiredInfo: REQ, spendingConvention: 'total' });
   r.looks.forEach((l, i) => assert.ok(Math.abs(l.boundary - TOTAL[i]) < 3e-3, `look ${i + 1}`));
   assert.equal(r.spending_convention, 'total');
-  assert.equal(M.sequentialOverlay(series, { requiredInfo: REQ, spendingConvention: 'per-side' }).spending_convention, 'per-side');
+  assert.equal(M.sequentialOverlay(series, { requiredInfo: REQ }).spending_convention, 'per-side');
 });
 test('the page offers the convention and passes it to the engine', () => {
   const html = readFileSync(new URL('../../../../living-rob-pool/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="f-spend"/);
   assert.match(html, /spendingConvention: document\.getElementById\("f-spend"\)\.value/);
-  assert.match(html, /Per-side α\/2 \(gsDesign, rpact, RTSA\)/);
+  assert.match(html, /Per-side α\/2 \(gsDesign, rpact, RTSA; default\)/);
 });
