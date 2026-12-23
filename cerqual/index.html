@@ -78,6 +78,7 @@
   <main>
     <section class="panel">
       <h2>Review findings</h2>
+      <div class="tbl-scroll" style="overflow-x:auto" tabindex="0" role="region" aria-label="Review findings table">
       <table id="tbl">
         <thead>
           <tr>
@@ -92,6 +93,7 @@
         </thead>
         <tbody id="body"></tbody>
       </table>
+      </div>
       <div style="display:flex; gap:0.5rem; margin-top:0.7rem">
         <button type="button" id="btn-add" class="primary">+ Add finding</button>
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
@@ -181,6 +183,7 @@
       const i = e.target.dataset.i, k = e.target.dataset.k;
       if (i === undefined || k !== "finding") return;
       ROWS[i][k] = e.target.value;
+      drawHeat();  // the heat-map row label follows the edit
     });
     document.getElementById("body").addEventListener("click", e => {
       if (e.target.dataset.del !== undefined) { ROWS.splice(Number(e.target.dataset.del), 1); render(); }

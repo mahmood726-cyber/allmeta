@@ -37,9 +37,10 @@
     header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 0.25rem; font-size:1.5rem; letter-spacing:-0.01em; }
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:72ch; }
-    .layout { display:grid; grid-template-columns:minmax(340px,30rem) 1fr;
+    .layout { display:grid; grid-template-columns:minmax(340px,30rem) minmax(0,1fr);
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1100px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr); } }
+    .layout > * { min-width:0; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
