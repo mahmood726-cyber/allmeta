@@ -1,3 +1,9 @@
+## Directory of this script (Rscript --file=, or source()d); fixtures are read/written here, not at a fixed checkout path.
+.fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  f <- if (length(a)) sub("^--file=", "", a[1]) else tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+  if (is.null(f)) getwd() else dirname(normalizePath(f, winslash = "/"))
+})
 ## inco-re-oracle.R — random-effects reference for nma-inconsistency (V12).
 ## The app's RE option fits contrast NMA with shared τ² (method DL or PM) and
 ## inflated weights w_i = 1/(SE² + τ²). The parity target is therefore
@@ -7,7 +13,7 @@
 ## exercises the DL/PM estimators — inco-tiny is under-dispersed (τ²=0).
 ## 2-arm contrasts only.
 suppressPackageStartupMessages({library(netmeta); library(jsonlite)})
-d <- read.csv("C:/Projects/allmeta/nma-inconsistency/tests/fixtures/inco-het.csv")
+d <- read.csv(file.path(.fixture_dir, "inco-het.csv"))
 
 one <- function(tau.method) {
   nm <- netmeta(TE = d$TE, seTE = d$seTE, treat1 = d$treat1, treat2 = d$treat2,
@@ -36,6 +42,6 @@ one <- function(tau.method) {
 ## its defining moment condition Q(τ²)=df inside the JS spec (no R counterpart).
 oracle <- list(DL = one("DL"))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 10),
-  "C:/Projects/allmeta/nma-inconsistency/tests/fixtures/inco-re-oracle.json")
+  file.path(.fixture_dir, "inco-re-oracle.json"))
 cat("wrote inco-re-oracle.json\n")
 cat("DL tau2 =", oracle$DL$tau2, "\n")
