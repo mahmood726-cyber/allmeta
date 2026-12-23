@@ -18,7 +18,7 @@ Engine: `shared/prior-sensitivity.js` (no MCMC: the effect is integrated out exa
 | data | half-Cauchy | half-normal | uniform |
 |---|---|---|---|
 | 6 heterogeneous studies | excludes 0; flips to "includes 0" at scale 0.674 | flips at 0.769 | flips at 1.06 |
-| 2 studies | includes 0; (stays included above) 0.0562 | 0.154 | 0.256 |
-| 5 weak studies | includes 0; below 0.268 excludes | 0.314 | 0.443 |
+| 2 studies | includes 0 at 0.5; excludes 0 only below scale 0.0562 | below 0.154 | below 0.256 |
+| 5 weak studies | includes 0 at 0.5; excludes 0 only below scale 0.268 | below 0.314 | below 0.443 |
 | BCG 13 trials, demo 5 studies | no tipping in the range scanned | none | none |
 With few studies, whether the interval excludes 0 depends on the prior scale; with 13 BCG trials it does not. R users must re-run a script per prior value to see this; the page shows it with a slider.
