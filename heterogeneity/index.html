@@ -199,6 +199,7 @@
       <!-- tau2-more-panel.js: six further tau^2 estimators of metafor (HSk, PMM, DLIT, SJIT, GENQ, GENQM) -->
       <div id="tau2more-mount"></div>
 
+      <div id="rcheck-mount"></div>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -1269,6 +1270,15 @@
 })();
 </script>
 <div id="alm-validate"></div>
+<script src="../shared/webr-runner.js"></script>
+<script src="../shared/page-rcheck.js"></script>
+<script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
+<script>
+  if (window.AlmPageRCheck && window.AlmHetRCheck) AlmPageRCheck.attach({ mount: "#rcheck-mount", filename: "heterogeneity-r-check.R",
+    getState: function () { var r = window.__almResults ? window.__almResults() : null; return r && r.k >= 3 && typeof r.mu === "number" ? r : null; },
+    buildScript: AlmHetRCheck.buildScript });
+</script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 </body>
