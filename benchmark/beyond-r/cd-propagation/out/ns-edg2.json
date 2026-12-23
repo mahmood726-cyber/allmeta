@@ -1,0 +1,127 @@
+{
+ "args": {
+  "DESIGN": "ns",
+  "NSIM": 300,
+  "B": 1500,
+  "NODES": 80,
+  "EDG": 1
+ },
+ "rows": [
+  {
+   "design": "ns",
+   "k": 5,
+   "tau2": 0.02,
+   "nSim": 300,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.9,
+     "meanWidth": 1.284,
+     "missLow": 0.0433,
+     "missHigh": 0.0567,
+     "infinite": 0,
+     "n": 300
+    },
+    "hk": {
+     "coverage": 0.8067,
+     "meanWidth": 1.0361,
+     "missLow": 0.09,
+     "missHigh": 0.1033,
+     "infinite": 0,
+     "n": 300
+    },
+    "z": {
+     "coverage": 0.7967,
+     "meanWidth": 0.7908,
+     "missLow": 0.0967,
+     "missHigh": 0.1067,
+     "infinite": 0,
+     "n": 300
+    },
+    "nnf": {
+     "coverage": 0.9367,
+     "meanWidth": 1.6238,
+     "missLow": 0.03,
+     "missHigh": 0.0333,
+     "infinite": 0,
+     "n": 300
+    },
+    "cdprop": {
+     "coverage": 0.9567,
+     "meanWidth": 1.6642,
+     "missLow": 0.02,
+     "missHigh": 0.0233,
+     "infinite": 0,
+     "n": 300
+    },
+    "edg": {
+     "coverage": 0.9633,
+     "meanWidth": 1.8425,
+     "missLow": 0.02,
+     "missHigh": 0.0167,
+     "infinite": 0,
+     "n": 300
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 5,
+   "tau2": 0.2,
+   "nSim": 300,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.8733,
+     "meanWidth": 2.8961,
+     "missLow": 0.0667,
+     "missHigh": 0.06,
+     "infinite": 0,
+     "n": 300
+    },
+    "hk": {
+     "coverage": 0.8267,
+     "meanWidth": 2.5066,
+     "missLow": 0.1,
+     "missHigh": 0.0733,
+     "infinite": 0,
+     "n": 300
+    },
+    "z": {
+     "coverage": 0.7767,
+     "meanWidth": 1.7836,
+     "missLow": 0.12,
+     "missHigh": 0.1033,
+     "infinite": 0,
+     "n": 300
+    },
+    "nnf": {
+     "coverage": 0.9233,
+     "meanWidth": 3.2896,
+     "missLow": 0.0567,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 300
+    },
+    "cdprop": {
+     "coverage": 0.9333,
+     "meanWidth": 3.3766,
+     "missLow": 0.05,
+     "missHigh": 0.0167,
+     "infinite": 0,
+     "n": 300
+    },
+    "edg": {
+     "coverage": 0.9233,
+     "meanWidth": 3.0792,
+     "missLow": 0.0467,
+     "missHigh": 0.03,
+     "infinite": 0,
+     "n": 300
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "args": {
+  "DESIGN": "equal",
+  "NSIM": 300,
+  "B": 1500,
+  "NODES": 80,
+  "EDG": 1
+ },
+ "rows": [
+  {
+   "design": "equal",
+   "k": 5,
+   "I2": 0.6,
+   "tau2": 0.06,
+   "nSim": 300,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.94,
+     "meanWidth": 1.7329,
+     "missLow": 0.0433,
+     "missHigh": 0.0167,
+     "infinite": 0,
+     "n": 300
+    },
+    "hk": {
+     "coverage": 0.8967,
+     "meanWidth": 1.4907,
+     "missLow": 0.0633,
+     "missHigh": 0.04,
+     "infinite": 0,
+     "n": 300
+    },
+    "z": {
+     "coverage": 0.87,
+     "meanWidth": 1.0672,
+     "missLow": 0.0667,
+     "missHigh": 0.0633,
+     "infinite": 0,
+     "n": 300
+    },
+    "nnf": {
+     "coverage": 0.9367,
+     "meanWidth": 1.7146,
+     "missLow": 0.0433,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 300
+    },
+    "cdprop": {
+     "coverage": 0.95,
+     "meanWidth": 1.7266,
+     "missLow": 0.04,
+     "missHigh": 0.01,
+     "infinite": 0,
+     "n": 300
+    },
+    "edg": {
+     "coverage": 0.94,
+     "meanWidth": 1.6928,
+     "missLow": 0.0433,
+     "missHigh": 0.0167,
+     "infinite": 0,
+     "n": 300
+    }
+   }
+  }
+ ]
+}

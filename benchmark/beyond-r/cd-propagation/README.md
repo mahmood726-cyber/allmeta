@@ -1,0 +1,18 @@
+# Few-study prediction intervals: Noma-Schwarzer confidence-distribution propagation (beyond-R candidate)
+
+**Verdict: modest gain over NNF, no gain over the Edgington interval already in #1277. Engine and benchmark only; no page change.**
+
+Method: Noma and Schwarzer, arXiv:2608.26527 (Aug 2026 preprint, read in full): draw tau^2 from the confidence distribution that inverts the exact distribution of Q, then mu | tau^2 ~ N(muhat(tau^2), 1/sum w), then theta_new ~ N(mu, tau^2); limits are empirical quantiles. `shared/cd-propagation.js` implements it from the paper's text, taking the tau^2 draws from `AlmPima.rtau2CD` (the port of pimeta's sampler, so NNF and this method share the same tau^2 draws). The authors' R package `cdmeta` was not read or run. It also returns intervals for mu, tau^2 and I^2 from the same draws. Unit test `hub/shared/tests/unit/cd-propagation.test.mjs` (4 tests; new module, so it fails without it) includes a check of the Monte Carlo quantiles against the paper's analytic mixture G(x).
+
+## Simulation (`sim.cjs`, seeded; tables in `results.md`, raw in `results.json`, `out/`)
+Design of the paper (Sect. 4): mu = 0.5, sigma_i^2 = 0.25*chi2_1 truncated to [0.009, 0.6] (the paper's chi-square df is unreadable in the PDF text; 1 follows Brockwell and Gordon), k = 3,4,5,6,7,8,10, tau^2 = 0.02, 0.1, 0.2, 600 data sets per cell, B = 1500 draws, 80 interpolation nodes for the tau^2 table (the paper used 5000 sets, B = 5000). Target: a new true effect. Comparators: meta default HTS t(k-2) on REML; metafor `predict(knha=TRUE)` t(k-1); metafor default z; NNF (`pima` boot); in 7 extra cells with 300 sets, the Edgington PCD-full interval of #1277.
+
+- Against NNF on the same data sets: coverage higher in 19 of 21 cells (mean +0.7 points, range -0.7 to +1.8), mean width +0.9% (range -4.3% to +2.6%). Same direction as the paper claims, but the size is about the Monte Carlo error of one cell (0.9 points); only the pooled sign is informative.
+- Coverage over the 21 cells: cdprop 0.925-0.972, NNF 0.918-0.963, HKSJ t(k-1) 0.80-0.90, HTS t(k-2) 0.84-1.00 (k=3: t with 1 df, width 7-12 against 3.3-5.6), z-Wald 0.72-0.85. In this design every plug-in interval undercovers badly; both confidence-distribution intervals are the only near-nominal ones. 14 of 21 cdprop cells and 15 of 21 NNF cells are within 0.015 of 0.95. Both overcover at tau^2 = 0.02 and k <= 5 (0.96-0.97).
+- Against Edgington PCD-full (k=3,5,10 at tau^2 = 0.1; k=5 at 0.02 and 0.2; 300 sets): coverage within 1 point either way (0.957/0.953, 0.947/0.950, 0.940/0.943 cdprop/Edgington; at tau^2 0.02 k=5 0.957/0.963 with width 1.66/1.84; at 0.2 0.933/0.923 with 3.38/3.08). No consistent winner, so no reason to prefer it over the interval already on #1277.
+- Other design (#1277 "equal", k=5, I2 = 0.6, 300 sets): cdprop 0.950/1.73, NNF 0.937/1.71, Edgington 0.940/1.69, HKSJ 0.897/1.49, HTS 0.940/1.73.
+
+## Not done / limits
+- Normal true effects, known within-study variances; k <= 10; 600 (not 5000) sets per cell; Monte Carlo B = 1500.
+- No R comparison of this method: `cdmeta` was not run (no R in the container). `r-equivalents.R` lists the R calls for the comparators (meta `method.predict` HTS/V/HK/HK-PR/NNF, metafor) and is unrun.
+- Conformal prediction intervals for meta-analysis: no meta-analysis conformal paper was found by title search (arXiv, OpenAlex). Split or jackknife+ conformal at 95% needs at least 19 exchangeable units for a finite upper limit (ceil((1-alpha)(k+1)) <= k), so it gives an infinite interval for every k <= 10 here, and it targets a new observed effect, not the new true effect. Not implemented.
