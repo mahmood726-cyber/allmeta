@@ -2983,6 +2983,23 @@
       var g = [g0s[i], g1s[i]], f1 = null;
       try { f1 = profileMLE(TE, seTE, g, start, rhoBound); }
       catch (e1) { tryFailures.slope++; }
+      // OPT-IN (opts.better_optimum_stage4, default false = exactly metasens). metasens makes this single start from
+      // (TE.random, rho0, tau), and L-BFGS-B can stop short of the optimum from it: on 8 of the 21 benchmark data sets
+      // it did at 17 of 171 points of the line (benchmark/beyond-r/copas-vs-metasens/, base-R multi-start oracle).
+      // With the option on, the better of that fit and fits from the previous point's solution, the mirrored rho start
+      // and a half-sized start is kept; a tie within 1e-10 keeps metasens's fit. Output then deliberately differs
+      // from metasens at those points, so it is never the default.
+      if (opts.better_optimum_stage4) {
+        var alts = [];
+        if (i > 0 && par1[i - 1]) alts.push(par1[i - 1].slice());
+        alts.push([TErandom, -rho0, tau]);
+        alts.push([TErandom, rho0 * 0.5, tau * 0.5 + 0.01]);
+        for (var ai = 0; ai < alts.length; ai++) {
+          var fa = null;
+          try { fa = profileMLE(TE, seTE, g, alts[ai], rhoBound); } catch (ea) { fa = null; }
+          if (fa && isFinite(fa.value) && (!f1 || fa.value < f1.value - 1e-10)) f1 = fa;
+        }
+      }
       if (f1) junk1 = f1;
       if (!junk1)
         return { refused: "optim-error", stage: "orthogonal-line", k: k, dropped: dropped };
