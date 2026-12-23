@@ -1,0 +1,198 @@
+✔ sample13: FP selection is the one the R fixtures were computed at (57447.0313ms)
+✖ sample13: FP curves (f(0)=0) agree with independent R to 1e-9 (22193.7512ms)
+✖ sample13: Emax reaches the R optimum under the page's ED50 bounds (28558.646ms)
+✖ sim1: FP selection is the one the R fixtures were computed at (27459.986ms)
+✖ sim1: FP curves (f(0)=0) agree with independent R to 1e-9 (22085.3275ms)
+✖ sim1: Emax reaches the R optimum under the page's ED50 bounds (22758.0159ms)
+✖ sim2: FP selection is the one the R fixtures were computed at (25042.3008ms)
+✖ sim2: FP curves (f(0)=0) agree with independent R to 1e-9 (22910.3757ms)
+✖ sim2: Emax reaches the R optimum under the page's ED50 bounds (19953.2076ms)
+✖ sample13: FP agrees with MBNMAdose dfpoly (f(0)=0) within Monte-Carlo error (22182.1434ms)
+✖ sim2: the remaining Emax gap to UNBOUNDED R is the ED50 bound (DrugB sits at 5 x its highest dose) (22768.5267ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 1
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 304003.1259
+
+✖ failing tests:
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:23:3
+✖ sample13: FP curves (f(0)=0) agree with independent R to 1e-9 (22193.7512ms)
+  AssertionError [ERR_ASSERTION]: max |page - R| = 0.04804500136570672
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:26:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:29:3
+✖ sample13: Emax reaches the R optimum under the page's ED50 bounds (28558.646ms)
+  AssertionError [ERR_ASSERTION]: page SSE 1.5542307257752648 vs R bounded optimum 0.07496839617327
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:31:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:19:3
+✖ sim1: FP selection is the one the R fixtures were computed at (27459.986ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      DrugA: [
+        0.5
+      ],
+      DrugB: [
+  ...
+      DrugC: [
+  -     2,
+        3,
+  +     3
+      ]
+    }
+  
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:21:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { DrugC: [ 3, 3 ], DrugA: [ 0.5 ], DrugB: [ 0.5 ] },
+    expected: { DrugC: [ 2, 3 ], DrugA: [ 0.5 ], DrugB: [ 0.5 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:23:3
+✖ sim1: FP curves (f(0)=0) agree with independent R to 1e-9 (22085.3275ms)
+  AssertionError [ERR_ASSERTION]: max |page - R| = 0.06605298899111232
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:26:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:29:3
+✖ sim1: Emax reaches the R optimum under the page's ED50 bounds (22758.0159ms)
+  AssertionError [ERR_ASSERTION]: page SSE 31.192579970490097 vs R bounded optimum 29.6376864563
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:31:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:19:3
+✖ sim2: FP selection is the one the R fixtures were computed at (25042.3008ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      DrugA: [
+  +     -2,
+  +     0
+  -     0.5
+      ],
+      DrugB: [
+        1
+      ],
+      DrugC: [
+  +     0
+  -     0.5
+      ],
+      DrugD: [
+        2,
+        3
+      ]
+  
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:21:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { DrugB: [ 1 ], DrugC: [ 0 ], DrugA: [ -2, 0 ], DrugD: [ 2, 3 ] },
+    expected: { DrugB: [ 1 ], DrugC: [ 0.5 ], DrugA: [ 0.5 ], DrugD: [ 2, 3 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:23:3
+✖ sim2: FP curves (f(0)=0) agree with independent R to 1e-9 (22910.3757ms)
+  AssertionError [ERR_ASSERTION]: max |page - R| = 0.17472487718200505
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:26:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:29:3
+✖ sim2: Emax reaches the R optimum under the page's ED50 bounds (19953.2076ms)
+  AssertionError [ERR_ASSERTION]: page SSE 32.44125136346294 vs R bounded optimum 30.9148837549518
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:31:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:37:1
+✖ sample13: FP agrees with MBNMAdose dfpoly (f(0)=0) within Monte-Carlo error (22182.1434ms)
+  AssertionError [ERR_ASSERTION]: DrugA@5: page 0.3407599865020807 MBNMAdose 0.293598524730494 (mcse 0.000916979844595168)
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:41:12)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:43:1
+✖ sim2: the remaining Emax gap to UNBOUNDED R is the ED50 bound (DrugB sits at 5 x its highest dose) (22768.5267ms)
+  AssertionError [ERR_ASSERTION]: page DrugB ED50 at the bound
+      at TestContext.<anonymous> (F:\claude-temp\scrmain\nma-dose-response-app\tests\mbnmadose-agreement.test.cjs:46:10)
+      at async Test.run (node:internal/test_runner/test:1208:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+done
