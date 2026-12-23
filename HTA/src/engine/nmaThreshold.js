@@ -42,6 +42,13 @@
   function contrasts(K) { var out = []; for (var a = 1; a < K; a++) for (var b = a + 1; b <= K; b++) out.push({ a: a, b: b }); return out; }
   function sign(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
 
+  // Initial and boundary ranks must agree on ties caused by arithmetic roundoff.
+  // A boundary uses its one-sided slope; an initial or persistent tie uses code order.
+  function rankCompare(c, scale, tie, p, q, optMax) {
+    if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = tie;
+    return c !== 0 ? (optMax ? -c : c) : p - q;
+  }
+
   /* ---------- nma_thresh ---------- */
   function nmaThresh(args) {
     var meanDk = args.meanDk, lhood = args.lhood, post = args.post;
@@ -134,7 +141,10 @@
         if (optMax ? (dv >= mcid && best - dv <= mcid) : (dv <= -mcid && best - dv >= -mcid)) kstar.push(i);
       }
     } else {
-      var ord = subInternal.slice().sort(function (p, q) { var c = optMax ? dSub[q - 1] - dSub[p - 1] : dSub[p - 1] - dSub[q - 1]; return c !== 0 ? c : p - q; });
+      var ord = subInternal.slice().sort(function (p, q) {
+        var a = dSub[p - 1], b = dSub[q - 1];
+        return rankCompare(a - b, Math.abs(a) + Math.abs(b), 0, p, q, optMax);
+      });
       kstar = [ord[trtRank - 1]];
     }
     var isK = function (t) { return kstar.indexOf(t) >= 0; };
@@ -180,8 +190,7 @@
         var order = sub.slice().sort(function (p, q) {
           var a = p - 1, b = q - 1, slope = slopes[a][b], c = (d[a] - d[b]) + shift * slope;
           var scale = Math.abs(d[a]) + Math.abs(d[b]) + Math.abs(shift * h[a]) + Math.abs(shift * h[b]);
-          if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = direction * slope;
-          return c !== 0 ? (optMax ? -c : c) : p - q;
+          return rankCompare(c, scale, direction * slope, p, q, optMax);
         });
         var next = order[rank - 1];
         if (next !== kstar) {

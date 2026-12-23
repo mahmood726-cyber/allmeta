@@ -115,16 +115,27 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 
 ## PR description correction
 
-Replace any PR-description claim that the numerical engine is untouched with the following wording.
+The original PR description incorrectly states that the numerical engine is untouched.
+Replace that claim with the following wording; this repository correction does not edit the GitHub PR description.
 
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
 study confidence intervals use each study's own standard error and exclude tau2.
 For the constructed input B-A=0, SE=0.2, MCID=0.2 with the change rule and largest-effect selection,
 the base engine's infinite upper threshold becomes 0.2, then B.
-Rank comparisons use the same zero-snapped contrast influences as threshold calculations, so persistent ties
-retain treatment-code order. For the constructed studies B-A=1 (SE=0.1), C-B=0 (SE=0.1), D-B=-0.5 (SE=0.3),
-largest effect, rank 1, tau2=0 and MCID=0, the B-A lower shift is -1, then A, outside its study 95% interval.
+The base result was reproduced from `HTA/src/engine/nmaThreshold.js` at local PR base
+`275da0a30b9f04ba31ee7cdc9cb539e0f36e3636`; the regression test recomputes the PR result in both engines.
+
+| Engine for that constructed input (rank 1, tau2=0) | Upper shift | Next recommendation |
+|---|---|---|
+| Base | +Infinity | none |
+| This PR | 0.2 | B |
+
+Initial and boundary rank comparisons share a roundoff tolerance; boundary comparisons also use the same
+zero-snapped contrast influences as threshold calculations. Persistent ties retain treatment-code order.
+For the constructed studies B-A=1 (SE=0.1), C-B=0 (SE=0.2), D-B=-0.5 (SE=0.2), largest effect, rank 1,
+tau2=0 and MCID=0, B is selected, the B-A lower shift is -1, then A, and the upper shift is unlimited.
+The study is not flagged sensitive: its threshold is outside its study 95% interval.
 
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
