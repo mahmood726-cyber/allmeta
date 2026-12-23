@@ -1,0 +1,32 @@
+{
+ "machine": "laptop",
+ "half": "test",
+ "step": "candidate",
+ "node": "v24.16.0",
+ "python": "3.13.13",
+ "coverage": {
+  "page_new": {
+   "finished": [
+    "Meijboom_2021",
+    "Nelson_2002",
+    "Oud_2018",
+    "Sep_2021",
+    "Smid_2020"
+   ],
+   "expected": [
+    "Meijboom_2021",
+    "Nelson_2002",
+    "Oud_2018",
+    "Sep_2021",
+    "Smid_2020"
+   ]
+  }
+ },
+ "pip": {
+  "asreview": "2.2",
+  "scikit-learn": "1.8.0",
+  "numpy": "2.4.4",
+  "scipy": "1.17.1",
+  "pandas": "2.3.3"
+ }
+}
