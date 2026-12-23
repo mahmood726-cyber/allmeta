@@ -340,6 +340,11 @@
     function validate(s) {
       const warnings = [];
       const idTotal = s.db + s.reg;
+      // A stage cannot remove more records than entered it (checked even when the
+      // later stages are blank/0, which otherwise gate the reconciliation checks off).
+      if (s.removed > idTotal) {
+        warnings.push("Records removed before screening (" + s.removed + ") exceeds records identified (" + idTotal + ").");
+      }
       const expectedScreened = Math.max(0, idTotal - s.removed);
       if (s.screened && idTotal && s.screened !== expectedScreened) {
         warnings.push("Records screened (" + s.screened + ") should equal identified (" + idTotal + ") minus removed (" + s.removed + ") = " + expectedScreened + ".");
@@ -350,6 +355,9 @@
       const expectedSought = Math.max(0, s.screened - s.excludedScreen);
       if (s.sought && s.screened && s.sought !== expectedSought) {
         warnings.push("Reports sought (" + s.sought + ") should equal screened (" + s.screened + ") minus excluded (" + s.excludedScreen + ") = " + expectedSought + ".");
+      }
+      if (s.notRetrieved > s.sought) {
+        warnings.push("Reports not retrieved (" + s.notRetrieved + ") exceeds reports sought (" + s.sought + ").");
       }
       const expectedAssessed = Math.max(0, s.sought - s.notRetrieved);
       if (s.assessed && s.sought && s.assessed !== expectedAssessed) {
