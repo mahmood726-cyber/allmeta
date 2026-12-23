@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path"), B = require("../parity-claim/browser.cjs"), { derive, looksLikeRScript } = require("./lib.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg("base", "http://localhost:8219").replace(/\/$/, ""), ONLY = arg("only", "").split(",").filter(Boolean);
-const OUT = path.join(__dirname, "collected"), IDX = path.join(OUT, "index.json"); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(process.env.OUT_DIR || __dirname, "collected"), IDX = path.join(OUT, "index.json"); fs.mkdirSync(OUT, { recursive: true });
 const cfgs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, "..", "parity-claim", "pages.json"), "utf8")).pages.map(p => [p.html.split("/")[0], p]));
 const HTML = { "IPD-Meta-Pro": "IPD-Meta-Pro/ipd-meta-pro.html", "nma-pro-v2": "nma-pro-v2/nma-pro-v8.0.html", dosehtml: "dosehtml/dose-response-pro.html" };
 const EXPORT = /\bR\b[^a-z]*(script|code|analysis|check)|\.R\b|(download|export|copy)[^.]*\bR\b/i, IDS = /rscript|r-script|download-r|export-r|dl-r$|btn-r$|copy-r$|plus-r|rcheck-dl|umrs|csx-r/i;

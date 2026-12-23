@@ -4,7 +4,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), crypto = r
 const { judge } = require("./lib.cjs"), { fromStdout } = require("../parity-claim/parse.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const RS = arg("rscript", process.env.RSCRIPT || "Rscript"), ONLY = arg("only", "").split(",").filter(Boolean), TMO = +arg("timeout", 900) * 1000;
-const OUT = path.join(__dirname, "collected"), RAW = path.join(__dirname, "raw"); fs.mkdirSync(RAW, { recursive: true });
+const TOP = process.env.OUT_DIR || __dirname, OUT = path.join(TOP, "collected"), RAW = path.join(TOP, "raw"); fs.mkdirSync(RAW, { recursive: true });
 const idx = JSON.parse(fs.readFileSync(path.join(OUT, "index.json"), "utf8"));
 for (const [app, a] of Object.entries(idx)) for (const f of a.files) {
   const to = path.join(RAW, app + "__" + f.file + ".json"); if (ONLY.length ? !ONLY.includes(app) : fs.existsSync(to)) continue;
