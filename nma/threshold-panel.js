@@ -54,7 +54,7 @@
         '<details><summary>Treatment effects of the network</summary><div id="thr-est" tabindex="0" role="region" aria-label="Treatment effects" style="overflow-x:auto"></div></details>' +
         '<details><summary>R package comparison (thresholds may differ)</summary><p>Fitted effects are reproduced. MCID decision thresholds and repaired rank boundaries can differ from nmathresh; see the limitations in the code below.</p><pre id="thr-rcode" tabindex="0" style="overflow-x:auto;white-space:pre"></pre></details>' +
       "</div>" +
-      '<p class="hint">Checked against nmathresh and netmeta in R: see <code>validate/README-threshold.md</code>.</p>';
+      '<p class="hint">Network estimates and thresholds with the smallest difference at 0 are checked against nmathresh and netmeta in R (other rules are not): see <code>validate/README-threshold.md</code>.</p>';
     // After <main>, not inside it: the page's own results panel is sticky in <main> and slides over a full-width row
     // placed below it (it covered the rare-events panel's buttons in the phone-width test). Outside the grid the
     // panel is an ordinary block with the same side margins.

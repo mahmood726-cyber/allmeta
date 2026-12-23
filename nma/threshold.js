@@ -330,8 +330,8 @@
           if (!(sArm[A[i]] > 0)) fail("Study " + key + ": the standard errors of its comparisons do not fit a multi-arm study (arm " + A[i] + " would have a variance of 0 or below).");
           for (j = i + 1; j < mA; j++) {
             var v2 = vv[A[i] + "\u0001" + A[j]];
-            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 1e-6 * v2) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another.");
-            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > 1e-6 * Math.max(1, Math.abs(g), Math.sqrt(v2))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another."); }
+            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 1e-6 * v2) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another (to 6 significant figures). Rounded values often cause this: paste the unrounded values.");
+            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > 1e-6 * Math.max(1, Math.abs(g), Math.sqrt(v2))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (to 6 significant figures). Rounded effects often cause this: paste the unrounded values."); }
           }
         }
         s0 = sArm[base];
@@ -397,7 +397,7 @@
 
   /* ---------- parsing ---------- */
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-  function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
+  function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) && isFinite(Number(s)) ? Number(s) : NaN; }
   // INPUT CONTRACT (one format, no guessing). Text with a heading line naming exactly the five columns
   // study, treat1, treat2, TE, seTE (any order; case, spaces, dots and underscores ignored; netmeta pairwise() names).
   // Separator: comma, semicolon or tab, taken from the heading. TE is ALWAYS treat1 minus treat2 (netmeta's convention).
