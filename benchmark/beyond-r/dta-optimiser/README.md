@@ -9,7 +9,7 @@ Oracle = base-R multi-start (34 starts) Nelder-Mead + BFGS on the REML profile l
 Result (see RESULTS.md, results.json):
 - R errors 0, R non-convergence flags 0.
 - R stops short of the optimum in 10 of 200 simulated datasets, 0 of 6 real ones. Largest gap 0.028 REML log-lik units.
-  Effect on pooled logit sensitivity / FPR at most 0.002 / 0.004.
+  Effect on pooled logit sensitivity / FPR at most 0.042 / 0.007 (sim1196: logit sensitivity 2.142 at R's stopping point, 2.184 at the optimum).
 - The page engine is a port of mada/mvmeta and matches R in all 206 (|diff| < 1e-6), so it stops short in the same 10.
   **No claim that the page beats R is supported by this benchmark.** The finding is a reproducible small R weakness that the page inherits by design.
 - Not changed: the engine, to keep exact mada parity. A polishing option would be a separate decision.
