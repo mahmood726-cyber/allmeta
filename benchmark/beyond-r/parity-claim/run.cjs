@@ -2,7 +2,7 @@
  * One page at a time. Saves after every page to raw/<page>.json (not committed), so a stopped run continues where it was;
  * then `node report.cjs` writes results.json and RESULTS.md. */
 const fs = require("fs"), path = require("path"), B = require("./browser.cjs");
-const { fromStdout, fromTable, recheck } = require("./parse.cjs");
+const { fromStdout, fromTable, fromGrid, recheck } = require("./parse.cjs");
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg("base", "http://localhost:8219").replace(/\/$/, ""), ONLY = arg("only", "").split(",").filter(Boolean), TMO = +arg("timeout", 300) * 1000, FRESH = process.argv.includes("--fresh");
 const DRY = process.argv.includes("--scripts-only");          // capture each page's R script without starting R
@@ -28,6 +28,10 @@ const id = html => html.replace(/\/index\.html$/, "").replace(/[/\\]/g, "__");
           const r = await B.pressCheck(p, cfg, i, TMO);
           const calls = await p.evaluate(k => window.__rcalls.slice(k), from);
           r.rows = cfg.kind === "validate" ? fromTable(await B.domRows(p, cfg, i)) : calls.flatMap(c => fromStdout(c.stdout));
+          if (cfg.kind === "compare-table") {
+            r.grids = await p.evaluate(q => [...new Set(q.map(s => document.querySelector(s)).filter(Boolean).flatMap(e => [...e.querySelectorAll("table")]))].map(t => { const c = [...t.rows].map(tr => [...tr.cells].map(x => x.textContent)); return { head: c[0] || [], rows: c.slice(1) }; }), [...cfg.status, "#compare-host", "#webrResults", ...(cfg.tables || [])]);
+            r.rows = r.rows.concat(r.grids.flatMap(fromGrid));
+          }
           if (cfg.kind === "compare-table") r.text = await p.evaluate(q => q.map(s => document.querySelector(s)).filter(Boolean).map(e => e.innerText).join("\n").slice(0, 8000), [...cfg.status, "#compare-host", "#webrResults"]);
           r.greenButFails = recheck(r.state, r.rows); r.calls = calls; rec.checks.push(r);
         }

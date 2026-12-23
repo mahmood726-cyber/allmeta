@@ -2,6 +2,7 @@
 const HELP = /\bn\/n\b|MATCH\s+or\s+MISMATCH|or MISMATCH\./;
 // agree | amber (agrees on what it compared, but part was not checked) | disagree | not-run | no-verdict
 function classify(text) {
+  if (/cannot run in this browser/i.test(String(text || ""))) return "not-run";
   const lines = String(text || "").split(/\r?\n/).filter(l => !HELP.test(l)), t = lines.join("\n");
   if (!t.trim()) return "no-verdict";
   let m;
@@ -10,7 +11,7 @@ function classify(text) {
   if ((m = /\bMATCH (\d+)\/(\d+)/.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|PARTIAL|partial/.test(t) ? "amber" : "agree";
   if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^Match$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return "agree";
   if (/Comparison incomplete or mismatched|^Incomplete: /m.test(t)) return "amber";
-  if ((m = /^(\d+)\/(\d+) (PASS|MATCH)/m.exec(t))) return m[1] === m[2] ? "agree" : "disagree";
+  if ((m = /^(\d+)\/(\d+) (?:checks )?(PASS|MATCH)/m.exec(t))) return m[1] === m[2] ? "agree" : "disagree";
   if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "amber";
   if (/cannot run in this browser|was not run|could not run|did not (run|complete)|WebR failed|WebR error|Validation refused|Nothing to check|Load error|^Error|^Failed$|Unavailable|No data available|^R stopped|no MATCH|discarded|Run the analysis first/im.test(t)) return "not-run";
   return "no-verdict";
@@ -42,6 +43,14 @@ function fromStdout(out) {
 }
 // rows of the shared validation widget: Quantity, App, Live R, Difference, Tolerance, PASS/FAIL
 const fromTable = cells => cells.filter(c => c.length === 6).map(c => mk(c[0], c[1], c[2], c[3], c[4], c[5].startsWith("PASS")));
+// any other results table: columns are found by name (page/JS/app, R, difference, tolerance); a table without both a page and an R column is not a comparison
+function fromGrid({ head, rows }) {
+  const h = head.map(x => x.trim().toLowerCase()), at = re => h.findIndex(x => re.test(x));
+  const pg = at(/^(js|app|page|in-page|allmeta|nma pro|this app)\b/), r = at(/^(r|webr|live r|metafor|netmeta)\b/), d = at(/diff|Δ|delta/), t = at(/^tol/);
+  if (pg < 0 || r < 0) return [];
+  const clean = x => x === undefined ? undefined : x.trim().replace(/[−–]/g, "-").replace(/[,%]/g, "");
+  return rows.filter(c => c.length === head.length).map(c => { const m = mk(c[0], clean(c[pg]), clean(c[r]), clean(c[d]), clean(c[t]), !/✗|FAIL|MISMATCH|DIFF\b|\bNO\b/.test(c.slice(1).join(" "))); if (m.diff !== null) m.diff = Math.abs(m.diff); return m; });
+}
 // rows of a green verdict that do not hold up when the difference is compared with the stated tolerance again
 const recheck = (state, rows) => state !== "agree" && state !== "amber" ? [] : rows.filter(r => !r.pass || (r.diff !== null && r.tol !== null && r.diff > r.tol));
-module.exports = { classify, fromStdout, fromTable, recheck };
+module.exports = { classify, fromStdout, fromTable, fromGrid, recheck };

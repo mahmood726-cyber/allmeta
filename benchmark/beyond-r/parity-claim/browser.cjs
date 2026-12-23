@@ -41,6 +41,7 @@ async function press(p, sel) {
 async function steps(p, list) {
   let actions = 0, hidden = 0;
   for (const s of list || []) {
+    if (s.until) { await p.locator(s.until).first().waitFor({ state: "visible", timeout: 240000 }); continue; }   // waiting is not a user action
     if (s.click) { const r = await press(p, s.click); if (r.hidden) hidden++; }
     else if (s.select) await p.selectOption(s.select[0], s.select[1]);
     else if (s.fill) await p.fill(s.fill[0], s.fill[1]);

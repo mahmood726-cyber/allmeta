@@ -1,5 +1,5 @@
 const test = require("node:test"), assert = require("node:assert");
-const { fromStdout, classify, recheck } = require("../parse.cjs");
+const { fromStdout, fromGrid, classify, recheck } = require("../parse.cjs");
 
 test("verdict comes from the status line; help text and other words do not count", () => {
   assert.equal(classify("R says: MATCH 7/7"), "agree");
@@ -14,6 +14,15 @@ test("verdict comes from the status line; help text and other words do not count
   assert.equal(classify("R was not run: package x is not available"), "not-run");
   assert.equal(classify("Running R..."), "no-verdict");
   assert.equal(classify(""), "no-verdict");
+});
+test("a check that says it cannot run is not run, even when the same line explains the verdicts", () => {
+  assert.equal(classify("Verify in R cannot run in this browser: package X is missing. Its last line is MATCH n/n or MISMATCH."), "not-run");
+});
+test("a results table is read by its column names", () => {
+  const t = fromGrid({ head: ["Metric", "JS", "R", "|Diff|", "Tolerance", "Status"], rows: [["mu", "0.5000", "0.5001", "1.0e-4", "1e-3", "✓ PASS"], ["tau2", "0.2", "0.1", "0.1", "1e-3", "✗ FAIL"]] });
+  assert.deepEqual(t.map(r => [r.label, r.page, r.r, r.diff, r.tol, r.pass]), [["mu", 0.5, 0.5001, 1e-4, 1e-3, true], ["tau2", 0.2, 0.1, 0.1, 1e-3, false]]);
+  assert.deepEqual(fromGrid({ head: ["Study", "Effect"], rows: [["A", "1"]] }), []);
+  assert.equal(classify("41/41 checks PASS"), "agree"); assert.equal(classify("40/41 checks PASS"), "disagree");
 });
 test("rows are read from each script layout used by the pages", () => {
   const a = fromStdout("x page=1.5 R=1.5000001 |diff|=1.0e-07 ok");

@@ -148,10 +148,15 @@
    ],
    "steps": [
     {
-     "click": "#btn-demo"
+     "click": "#btn-demo",
+     "wait": 1500
     },
     {
-     "click": "#btn-run"
+     "click": "#btn-run",
+     "wait": 1500
+    },
+    {
+     "until": "#btn-verify-r"
     }
    ]
   },
@@ -231,7 +236,8 @@
      "click": "button[onclick=\"loadExampleData('survival')\"]"
     },
     {
-     "click": "button[onclick*=\"runAnalysis\"]"
+     "click": "button[onclick=\"runAnalysis()\"]",
+     "wait": 8000
     },
     {
      "click": "#helpMenuVerifyInR"
@@ -258,6 +264,11 @@
    "status": [
     "#webrBadge",
     "#webrResults"
+   ],
+   "steps": [
+    {
+     "until": "#webrCard"
+    }
    ]
   },
   {
