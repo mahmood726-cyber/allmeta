@@ -128,15 +128,18 @@
         if (DH[i][j] !== 0 && Math.abs(DH[i][j]) <= 1e-10 * parts + 1e-13 * hmax) { DH[i][j] = 0; snapped++; }
       }
     }
+    var dSub = [0].concat(meanDk);
     for (i = 0; i < nC; i++) {
-      // At a tie the lower treatment code ranks first, so retain the margin
-      // in the direction that reverses that ordering (also for minimisation).
-      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - (sign(contr[i]) || (optMax ? -1 : 1)) * mcid) : (-contr[i] + sign(contr[i]) * mcid);
+      // Match the initial rank's roundoff policy when choosing the change-margin
+      // direction. At a tie the lower treatment code ranks first, also for minimisation.
+      var scale = Math.abs(dSub[dab[i].a - 1]) + Math.abs(dSub[dab[i].b - 1]);
+      var changeSign = sign(mcidResidual(contr[i], scale)) || (optMax ? -1 : 1);
+      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - changeSign * mcid) : (-contr[i] + sign(contr[i]) * mcid);
       for (j = 0; j < N; j++) U[i][j] = (1 / DH[i][j]) * f;
     }
 
     // the treatment(s) whose position is examined
-    var dSub = [0].concat(meanDk), inSub = function (t) { return subInternal.indexOf(t) >= 0; };
+    var inSub = function (t) { return subInternal.indexOf(t) >= 0; };
     var decision = mcid > 0 && mcidType === "decision", kstar = [];
     if (decision) {
       var best = optMax ? -Infinity : Infinity;

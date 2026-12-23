@@ -118,7 +118,7 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 The original PR description incorrectly states that the numerical engine is untouched.
 Replace that claim with the following wording; this repository correction does not edit the GitHub PR description.
 
-> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
+> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
 
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
