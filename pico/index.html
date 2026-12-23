@@ -152,13 +152,14 @@
       // stays one term and the generated query keeps balanced brackets.
       const splitTerms = s => {
         const out = []; let depth = 0, cur = "";
-        const sep = /^\s*(?:\bor\b|;|\/|,)\s*/i;
+        const sep = /\s*(?:\bor\b|;|\/|,)\s*/iy; // sticky, on the whole string: \b must see the previous letter ("inhibitor")
         for (let i = 0; i < s.length;) {
           const ch = s[i];
           if (ch === "(") depth++;
           else if (ch === ")" && depth > 0) depth--;
           if (depth === 0) {
-            const m = sep.exec(s.slice(i));
+            sep.lastIndex = i;
+            const m = sep.exec(s);
             if (m && m[0].trim()) {
               out.push(cur); cur = ""; i += m[0].length; continue;
             }
