@@ -71,6 +71,13 @@
     #tbl td select { width: auto; max-width: 8.6rem; }
     #tbl td.final { min-width: 9rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    .auto-grid { display:flex; flex-wrap:wrap; gap:0.75rem 1rem; align-items:flex-end; margin:0.6rem 0; }
+    .auto-grid label { display:flex; flex-direction:column; font-size:0.78rem; color:var(--muted); gap:0.2rem; }
+    .auto-grid input[type="number"], .auto-grid select { width:7.5rem; padding:0.3rem 0.45rem; border:1px solid var(--border); background:var(--input-bg); color:var(--ink); border-radius:5px; font:inherit; font-size:0.85rem; }
+    #auto-src { width:100%; max-width:100%; min-height:7rem; padding:0.4rem 0.5rem; border:1px solid var(--border); background:var(--input-bg); color:var(--ink); border-radius:5px; font:0.8rem ui-monospace, Menlo, Consolas, monospace; }
+    #auto-panel button:focus-visible, #auto-panel textarea:focus-visible, #auto-panel input:focus-visible, #auto-panel select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    #auto-panel p { overflow-wrap:anywhere; }
+    .auto-tag { font-size:0.68rem; color:var(--accent); font-weight:600; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
@@ -81,6 +88,23 @@
     <p>Rate each pairwise comparison in a network meta-analysis across six CINeMA domains (Nikolakopoulou et al., PLOS Med 2020): within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence. The page shows a <strong>suggested</strong> summary from the paper's optional rule (start at High; drop 1 level per domain with some concerns or suspected reporting bias, 2 per domain with major concerns). The final rating is the reviewer's judgement: where concerns are related, the paper advises against downgrading more than once, so you can set the final rating, with a stated reason.</p>
   </header>
   <main>
+    <section class="panel" id="auto-panel" aria-labelledby="auto-h">
+      <h2 id="auto-h">Optional: compute the statistical domains from my network data</h2>
+      <p class="note">Fills imprecision, heterogeneity and incoherence per comparison from your own contrasts, using this repository's NMA / node-splitting code in your browser (nothing is uploaded). The rules are implemented <strong>as the author understands them</strong> from Nikolakopoulou 2020 and Papakonstantinou 2020 and have <strong>not been checked against the CINeMA manual or web app</strong>; check the exact thresholds there. Every computed cell stays editable and carries its reasoning.</p>
+      <label for="auto-src" class="note">Network contrasts, one per line: <code>treatment A, treatment B, effect (A minus B), SE, study ID</code> (log scale for ratio measures; study ID required to group multi-arm studies)</label>
+      <textarea id="auto-src" rows="6" spellcheck="false" aria-describedby="auto-status"></textarea>
+      <div class="auto-grid">
+        <label>Equivalence range, lower<input type="number" id="auto-lo" step="any" value="0.8"></label>
+        <label>Equivalence range, upper<input type="number" id="auto-hi" step="any" value="1.25"></label>
+        <label>τ² estimator<select id="auto-tau"><option value="REML">REML</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="FE">None (fixed effect)</option></select></label>
+        <label style="flex-direction:row;align-items:center;gap:0.4rem"><input type="checkbox" id="auto-ratio" checked> Effects are log ratios; the range is a ratio</label>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+        <button type="button" id="btn-auto" class="primary">Compute and fill the three domains</button>
+        <button type="button" id="btn-auto-demo" class="secondary">Load example network</button>
+      </div>
+      <p id="auto-status" class="note" role="status" aria-live="polite"></p>
+    </section>
     <section class="panel">
       <h2>Comparisons</h2>
       <div style="overflow-x:auto">
@@ -102,7 +126,7 @@
         <tbody id="body"></tbody>
       </table>
       </div>
-      <div style="display:flex; gap:0.5rem; margin-top:0.7rem">
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.7rem">
         <button type="button" id="btn-add" class="primary">+ Add comparison</button>
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
         <button type="button" id="btn-csv" class="secondary">Export CSV</button>
@@ -117,6 +141,8 @@
   <footer>
     Suggested summary: Nikolakopoulou et al. 2020 (PLOS Med 17:e1003082) say reviewers "may then choose" to summarise judgements across the six domains with the four GRADE levels, for example by starting at High and dropping 1 level for each domain with Some concerns and 2 levels for each domain with Major concerns. That optional rule is what the Suggested column shows (floor Very low). Reporting bias has the paper's two descriptions, Undetected and Suspected; the paper gives no numeric mapping for them, so on this page Suspected reporting bias counts as one level (as Some concerns), in line with GRADE's single-level downgrade when publication bias is suspected. Related concerns: the paper asks reviewers to avoid downgrading more than once for related concerns (its example: some concerns for imprecision and heterogeneity and major concerns for incoherence; the tally gives Very low, yet 2 levels are sufficient, i.e. Low). The summary is the reviewer's judgement, so set the Final rating where that applies; an override needs a reason, which is shown in the table and the CSV export. "Unclear" is not a CINeMA level: a comparison with any unresolved domain is shown as Not fully assessed and gets no rating. Domain judgements are entered by you here. In the official CINeMA web app (cinema.ispm.unibe.ch) the reviewer's study-level input on within-study bias and indirectness is combined with the network data and user-defined rules to assign each domain's level, and its Report tab lets users not downgrade, or downgrade by 1 or 2 levels each relative treatment effect; the paper cautions against relying naively on the software's programmed rules.
   </footer>
+  <script src="../shared/cinema-nma-engine.js"></script>
+  <script src="../shared/cinema-auto.js"></script>
   <script>
     const DOMAINS = ["within", "reporting", "indirect", "imprecision", "hetero", "incoherence"];
     const DOMAIN_LABELS = {
@@ -251,7 +277,7 @@
           const f = finalRating(r), s = suggestedRating(r);
           return {
             comparison: r.comparison,
-            domains: Object.fromEntries(DOMAINS.map(d => [d, { label: DOMAIN_LABELS[d], level: r[d], levelsDropped: domainDowngrade(d, r[d]), rationale: rationaleOf(r, d) }])),
+            domains: Object.fromEntries(DOMAINS.map(d => [d, { label: DOMAIN_LABELS[d], level: r[d], computed: !!(r.auto && r.auto[d]), levelsDropped: domainDowngrade(d, r[d]), rationale: rationaleOf(r, d) }])),
             suggested: { rating: s.label, complete: s.complete, unresolved: s.unresolved },
             final: { rating: f.label, setBy: f.source, overrideReason: f.reason },
             domainsWithConcernsAndNoRationale: missingRationale(r),
@@ -284,6 +310,7 @@
               ${levelOf(d, r[d]) ? "" : `<option value="${esc(r[d])}" selected>Invalid: ${esc(r[d])}</option>`}
               ${levelsFor(d).map(l => `<option value="${l[0]}"${levelOf(d, r[d]) === l ? " selected" : ""}>${l[1]}</option>`).join("")}
             </select>
+            ${r.auto && r.auto[d] ? '<span class="auto-tag">computed</span>' : ""}
             <input type="text" data-idx="${idx}" data-rationale="${d}" value="${esc(rationaleOf(r, d))}" placeholder="${(domainDowngrade(d, r[d]) || 0) > 0 ? "Why (required)" : "Why (optional)"}" aria-label="Rationale for ${DOMAIN_LABELS[d]}, comparison ${idx + 1}">
           </td>`).join("")}
           <td class="sugg"><span class="chip ${sg.cls}">${sg.label}</span>${sg.complete ? "" : `<div class="note">Unresolved: ${esc(sg.unresolved.join(", "))}</div>`}</td>
@@ -306,6 +333,7 @@
       const key = e.target.dataset.key;
       if (idx === undefined || !key) return;
       ROWS[idx][key] = e.target.value;
+      if (ROWS[idx].auto) delete ROWS[idx].auto[key];   // a reviewer edit takes the cell back from the computed value
       renderTable();
     });
     document.getElementById("body").addEventListener("input", e => {
@@ -402,6 +430,47 @@
       svg.innerHTML = __svgParts.join("");
 
     }
+
+    // ---- Optional: compute imprecision / heterogeneity / incoherence from network data (shared/cinema-auto.js) ----
+    const AUTO_EXAMPLE = "A,B,0.30,0.12,s1\nA,B,0.25,0.15,s2\nA,C,0.55,0.14,s3\nA,D,0.90,0.13,s4\nA,D,0.70,0.16,s5\nB,C,0.20,0.15,s6\nB,D,0.00,0.12,s7\nC,D,0.35,0.18,s8\nC,D,0.15,0.17,s9";
+    const AUTO_DOMAIN = { imprecision: "imprecision", heterogeneity: "hetero", incoherence: "incoherence" };
+    const AUTO_LEVEL = { none: "none", some: "some", major: "major" };
+    function autoStatus(msg) { document.getElementById("auto-status").textContent = msg; }
+    function runAuto() {
+      const rows = AlmCinemaNmaEngine.parse(document.getElementById("auto-src").value);
+      let lo = Number(document.getElementById("auto-lo").value), hi = Number(document.getElementById("auto-hi").value);
+      if (!Number.isFinite(lo) || !Number.isFinite(hi) || document.getElementById("auto-lo").value === "" || document.getElementById("auto-hi").value === "") return autoStatus("Enter both limits of the range of equivalence.");
+      if (document.getElementById("auto-ratio").checked) {
+        if (lo <= 0 || hi <= 0) return autoStatus("A ratio range must be positive (for example 0.8 and 1.25).");
+        lo = Math.log(lo); hi = Math.log(hi);
+      }
+      if (lo > hi) return autoStatus("The lower limit must not exceed the upper limit.");
+      let res;
+      try { res = AlmCinemaAuto.compute(AlmCinemaNmaEngine, rows, { range: { lo, hi }, tauMethod: document.getElementById("auto-tau").value }); }
+      catch (e) { return autoStatus("Could not compute: " + (e && e.message ? e.message : "the network fit is singular or numerically invalid.")); }
+      let added = 0;
+      for (const c of res.comparisons) {
+        let row = ROWS.find(r => String(r.comparison).trim().toLowerCase() === c.key.toLowerCase());
+        if (!row) {
+          row = { comparison: c.key, within: "unclear", reporting: "unclear", indirect: "unclear", imprecision: "unclear", hetero: "unclear", incoherence: "unclear" };
+          ROWS.push(row); added++;
+        }
+        row.auto = row.auto || {}; row.rationale = row.rationale || {};
+        for (const [k, d] of Object.entries(AUTO_DOMAIN)) {
+          row[d] = c[k].rating ? AUTO_LEVEL[c[k].rating] : "unclear";
+          row.rationale[d] = c[k].reason; row.auto[d] = true;
+        }
+      }
+      renderTable();
+      autoStatus("Computed " + res.comparisons.length + " comparisons (" + res.nStudies + " studies, τ² = " + res.tau2.toFixed(4) + ", " + res.tauMethod + "); " + added + " added. Within-study bias, reporting bias and indirectness are left unresolved for you. Unverified against the CINeMA manual: " + AlmCinemaAuto.UNVERIFIED.length + " points listed in the README.");
+    }
+    document.getElementById("btn-auto").addEventListener("click", runAuto);
+    document.getElementById("btn-auto-demo").addEventListener("click", () => {
+      document.getElementById("auto-src").value = AUTO_EXAMPLE;
+      document.getElementById("auto-ratio").checked = false;
+      document.getElementById("auto-lo").value = "-0.2"; document.getElementById("auto-hi").value = "0.2";
+      autoStatus("Example loaded (illustrative contrasts, range −0.2 to 0.2 on the effect scale). Press Compute.");
+    });
 
     renderTable();
   </script>
