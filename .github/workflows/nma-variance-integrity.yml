@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   nma-variance-integrity:
     runs-on: ubuntu-24.04
@@ -29,6 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install Pillow PyMuPDF
       - name: Existing multi-arm/bus numerical regressions
         run: node --test shared/tests/nma-multiarm-v1.spec.mjs
       - run: npm ci

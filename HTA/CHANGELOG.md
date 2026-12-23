@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- PSA `summary.mean_icer` (results JSON, `schemas/results.schema.json`) now means mean(dC)/mean(dE), the probabilistic ICER of BCEA and dampack; it was the mean of the per-draw ICERs. It is null when mean(dE) is 0.
+- The PSA cards and text report formerly titled "95% CI Lower/Upper" (`ci_lower_icer`, `ci_upper_icer`) are the 2.5th/97.5th percentiles of the per-draw ICERs and are now labelled so; they are not a confidence interval for the ICER.
+
 ## v1.1.0 (2026-03-17) — World-Class HTA Platform
 ### New Engines (8)
 - **Country Profiles**: 22 countries with WTP, discount rates, severity adjustment, currency conversion

@@ -262,9 +262,10 @@ const HTASchemas = {
                     summary: {
                         type: "object",
                         properties: {
-                            mean_icer: { type: "number" },
-                            median_icer: { type: "number" },
-                            sd_icer: { type: "number" },
+                            // null when undefined (mean dE = 0, or no finite per-draw ICER), as in results.schema.json
+                            mean_icer: { type: ["number", "null"] },
+                            median_icer: { type: ["number", "null"] },
+                            sd_icer: { type: ["number", "null"] },
                             ci_lower: { type: "number" },
                             ci_upper: { type: "number" },
                             prob_ce_20k: { type: "number" },
