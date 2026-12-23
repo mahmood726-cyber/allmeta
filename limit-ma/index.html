@@ -818,7 +818,7 @@
         var values = [fe.mean, fe.seMean, re.mean, re.seMean, d.tau2, lim.limit, lim.seLimit,
           lim.slope, lim.alpha_r, lim.beta_r].concat(lim.te_limit);
         if (!values.every(Number.isFinite)) return [];
-        return rows.map(function (r) { return { label: r.label, est: r.te, se: r.se }; });
+        return rows.map(function (r) { return { label: String(r.label).replace(/[\r\n]+/g, ' '), est: r.te, se: r.se }; });
       } catch (_) { return []; }
     };
 
@@ -864,7 +864,7 @@
         var rows;
         try {
           rows = parse(document.getElementById('src').value).map(function (r) {
-            return { label: r.label, est: r.te, se: r.se };
+            return { label: String(r.label).replace(/[\r\n]+/g, ' '), est: r.te, se: r.se };
           });
         } catch (error) {
           notifyBus(error.message, 'error');
