@@ -30,7 +30,7 @@ test('network arms arrive as contrasts on the network page and on the inconsiste
   await expect(r.target.locator('#handoff-note')).toContainText('log odds ratios');
   expect(r.errors).toEqual([]); await r.target.close();
   r = await openFrom(page, context, 'network', 'NMA inconsistency');
-  expect((await box(r.target, 'src')).split('\n')[0]).toMatch(/^Placebo, Drug A, -0\.58314/);
+  expect((await box(r.target, 'src')).split('\n')[0]).toMatch(/^Placebo, Drug A, -0\.58314\d*, [\d.]+, S1$/);   // study ID last: the page needs it for multi-arm studies
   expect(r.errors).toEqual([]); await r.target.close();
 });
 

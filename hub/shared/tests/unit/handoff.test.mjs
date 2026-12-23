@@ -21,7 +21,16 @@ test('network arms become pairwise log odds ratios equal to netmeta::pairwise to
   const pb=S3.find(x=>x[1]==='Drug B'&&x[2]==='Placebo'); assert.ok(Math.abs(+pb[3]-e.y)<1e-9&&Math.abs(+pb[4]-e.se)<1e-9,pb.join());
   assert.match(r.note,/multi-arm/);
 });
-test('nma-inconsistency gets the same contrasts without study names',()=>{ const r=conv(NET,'nma-inconsistency'); assert.ok(r.ok); assert.equal(r.text.split('\n')[0].split(', ').length,4); });
+// The inconsistency page reads "t1, t2, effect, SE, study" and needs the study ID to treat a multi-arm study as one study:
+// without it the three contrasts of S3 are counted as three independent two-arm studies.
+test('nma-inconsistency gets the same contrasts with the study ID last, so a multi-arm study stays one study',()=>{
+  const r=conv(NET,'nma-inconsistency'), n=conv(NET,'nma'); assert.ok(r.ok);
+  const rows=r.text.split('\n').map(l=>l.split(', ')), ref=n.text.split('\n').map(l=>l.split(', '));
+  assert.equal(rows.length,ref.length);
+  rows.forEach((x,i)=>{ assert.equal(x.length,5); assert.deepEqual(x,[ref[i][1],ref[i][2],ref[i][3],ref[i][4],ref[i][0]]); });
+  assert.equal(rows.filter(x=>x[4]==='S3').length,3);
+  assert.doesNotMatch(r.note,/not used/);
+});
 test('network refusals: one-arm studies only, repeated treatment in a study, wrong layout',()=>{
   assert.equal(conv('study,treatment,events,total\nS1,A,1,10\nS2,B,2,10','nma').ok,false);
   const dup=conv('study,treatment,events,total\nS1,A,1,10\nS1,A,2,10\nS2,A,2,10\nS2,B,3,10','nma'); assert.ok(dup.ok); assert.equal(dup.rows,1); assert.match(dup.note,/unusable/);
