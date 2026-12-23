@@ -12,7 +12,7 @@ function classify(text) {
   if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^Match$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return "agree";
   if (/Comparison incomplete or mismatched|^Incomplete: /m.test(t)) return "amber";
   if ((m = /^(\d+)\/(\d+) (?:checks )?(PASS|MATCH)/m.exec(t))) return m[1] === m[2] ? "agree" : "disagree";
-  if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "amber";
+  if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "not-run";                  // no MATCH line above: nothing was compared
   if (/cannot run in this browser|was not run|could not run|did not (run|complete)|WebR failed|WebR error|Validation refused|Nothing to check|Load error|^Error|^Failed$|Unavailable|No data available|^R stopped|no MATCH|discarded|Run the analysis first/im.test(t)) return "not-run";
   return "no-verdict";
 }
@@ -20,7 +20,7 @@ const NUM = "(-?(?:\\d+\\.?\\d*(?:[eE][-+]?\\d+)?|Inf)|NA|NaN)";
 const num = s => s === undefined || s === null ? null : /^(NA|NaN|null)$/.test(s) ? null : /^-?Inf(inity)?$/.test(s) ? (s[0] === "-" ? -Infinity : Infinity) : Number.isNaN(Number(s)) ? null : Number(s);
 const mk = (label, page, r, diff, tol, pass) => ({ label: label.trim(), page: num(page), r: num(r), diff: num(diff), tol: num(tol), pass });
 const REST = "(?:.*?\\|?diff[a-z]*\\|?\\s*=?\\s*" + NUM + ")?(?:.*?tol[a-z]*\\s*=?\\s*" + NUM + ")?";
-const LINE = new RegExp("^(.*?)\\s*page\\s*=?\\s*" + NUM + "\\s+R\\s*=?\\s*" + NUM + REST), SWAP = new RegExp("^(.*?)\\s+R\\s*=\\s*" + NUM + "\\s+page\\s*=\\s*" + NUM + REST);
+const LINE = new RegExp("^(.*?)\\s*page\\s*=?\\s*" + NUM + "\\s+R\\s*=?\\s*" + NUM + REST), SWAP = new RegExp("^(.*?)\\s+R\\s*=?\\s*" + NUM + "\\s+page\\s*=?\\s*" + NUM + REST);
 function fromStdout(out) {
   const rows = []; let head = null;
   for (const l of String(out || "").split(/\r?\n/)) {
@@ -53,4 +53,15 @@ function fromGrid({ head, rows }) {
 }
 // rows of a green verdict that do not hold up when the difference is compared with the stated tolerance again
 const recheck = (state, rows) => state !== "agree" && state !== "amber" ? [] : rows.filter(r => !r.pass || (r.diff !== null && r.tol !== null && r.diff > r.tol));
-module.exports = { classify, fromStdout, fromTable, fromGrid, recheck };
+// the tolerance a row was judged by: printed in the row, else given in the script line for that quantity, else the script's stated default
+function toleranceOf(row, script) {
+  if (Number.isFinite(row.tol)) return row.tol;
+  const N = "(\\d+(?:\\.\\d+)?(?:[eE]-?\\d+)?)";
+  const line = script.split("\n").find(l => l.includes('("' + row.label + '"'));
+  let m = line && new RegExp(",\\s*(?:tol\\s*=\\s*)?" + N + "\\s*\\)\\s*(?:#.*)?$").exec(line);
+  if (m && Number(m[1]) < 0.1) return Number(m[1]);
+  if (line === undefined && !row.label) return null;
+  m = new RegExp("\\bTOL\\s*<-\\s*" + N).exec(script) || new RegExp("function\\([^)]*\\btol\\s*=\\s*" + N).exec(script) || new RegExp("^\\s*tol\\s*<-\\s*" + N, "m").exec(script);
+  return m ? Number(m[1]) : null;
+}
+module.exports = { toleranceOf, classify, fromStdout, fromTable, fromGrid, recheck };

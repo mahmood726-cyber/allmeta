@@ -18,6 +18,15 @@ test("verdict comes from the status line; help text and other words do not count
 test("a check that says it cannot run is not run, even when the same line explains the verdicts", () => {
   assert.equal(classify("Verify in R cannot run in this browser: package X is missing. Its last line is MATCH n/n or MISMATCH."), "not-run");
 });
+test("a check that compared nothing gave no verdict, whatever it calls itself", () => {
+  assert.equal(classify("R finished: NOT CHECKED 0/24 (package gsDesign not available)"), "not-run");
+  assert.equal(classify("NOT CHECKED: package IPDfromKM is not installed here"), "not-run");
+  assert.equal(classify("PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above)"), "amber");
+});
+test("R printed before page, without equals signs", () => {
+  const r = fromStdout("OR CI upper                R 0.9488    page 0.9487    |diff| 1.0e-4  ok")[0];
+  assert.deepEqual([r.label, r.page, r.r, r.diff, r.pass], ["OR CI upper", 0.9487, 0.9488, 1e-4, true]);
+});
 test("a results table is read by its column names", () => {
   const t = fromGrid({ head: ["Metric", "JS", "R", "|Diff|", "Tolerance", "Status"], rows: [["mu", "0.5000", "0.5001", "1.0e-4", "1e-3", "✓ PASS"], ["tau2", "0.2", "0.1", "0.1", "1e-3", "✗ FAIL"]] });
   assert.deepEqual(t.map(r => [r.label, r.page, r.r, r.diff, r.tol, r.pass]), [["mu", 0.5, 0.5001, 1e-4, 1e-3, true], ["tau2", 0.2, 0.1, 0.1, 1e-3, false]]);
