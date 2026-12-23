@@ -78,7 +78,7 @@
    "status": "survived",
    "text": "return Object.assign(base, { status: \"na\", verdict: \"applies to ratio / SMD measures\" });",
    "reached": true,
-   "kind": "arithmetic in a computation run by the check (needs reading)"
+   "kind": "text of a message (string literal)"
   },
   {
    "line": 76,

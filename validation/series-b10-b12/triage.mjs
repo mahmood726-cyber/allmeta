@@ -54,6 +54,15 @@ console.table(out.map(([experiment, id, n, k, s, a, b, c]) => ({ experiment, id,
 // second pass: label survivors by kind (rules fixed here, see PROTOCOL.md section 3)
 const kind = m => {
   const t = m.text;
+  // Legacy archives can contain operators selected inside message literals.
+  // A reached source line does not turn those text edits into computations.
+  const operator = m.change.match(/^([+*/-]) -> /)?.[1];
+  if (operator) {
+    const literals = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g;
+    const needle = ` ${operator} `;
+    if ([...t.matchAll(literals)].some(([s]) => s.includes(needle)) &&
+        !t.replace(literals, s => '\0'.repeat(s.length)).includes(needle)) return 'text of a message (string literal)';
+  }
   if (/^(<|<=|>|>=) -> /.test(m.change)) return 'boundary (relational shift; equivalent on continuous data)';
   if (m.change.startsWith('const')) return 'constant (tolerance, cap, index or display)';
   if (/RangeError|Error\(|warnings?\.push|'[^']*'\s*\+|\+\s*'|"[^"]*"\s*\+|\+\s*"|flags/.test(t) && /^[+] -> /.test(m.change)) return 'text of a message (string concatenation)';

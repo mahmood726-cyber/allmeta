@@ -38,10 +38,11 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   // offer usable choices. The page intentionally uses transparent, labeled radios.
   const rv = await pg.evaluate(() => [...document.querySelectorAll('fieldset.q')].map(q => {
     const id = q.querySelector('legend strong')?.textContent.trim();
-    const visible = el => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    const visible = (el, checkOpacity = true) => el && el.getClientRects().length > 0 &&
+      el.checkVisibility({ checkOpacity, checkVisibilityCSS: true });
     return { id, options: [...q.querySelectorAll('input[type=radio]')].filter(i =>
-      i.name === `D${id?.split('.')[0]}-${id}` && !i.matches(':disabled') && visible(i) &&
-      [...i.labels].some(visible)).map(i => i.value) };
+      i.name === `D${id?.split('.')[0]}-${id}` && !i.matches(':disabled') && visible(i, false) &&
+      [...i.labels].some(label => visible(label))).map(i => i.value) };
   }));
   add('RoB 2', 'response options Y PY PN N NI', 'each question: ' + REF.rob2Resp.join(' '), rv,
     rv.length > 0 && rv.every(q => REF.rob2Ids.includes(q.id) && REF.rob2Resp.every(x => q.options.includes(x))));
@@ -77,7 +78,7 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
   }
   const appl = await pg.evaluate(() => [...document.querySelectorAll('select[data-judge="app"]')].map(s => ({
     domain: s.dataset.domain,
-    usable: !s.matches(':disabled') && s.getClientRects().length > 0 && getComputedStyle(s).visibility === 'visible',
+    usable: !s.matches(':disabled') && s.getClientRects().length > 0 && s.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
     options: [...s.options].filter(o => !o.disabled && o.value).map(o => o.value),
   })));
   add('QUADAS-2', 'applicability concerns offered for domains 1-3', 'D1 D2 D3: usable Low / High / Unclear selectors', appl,
@@ -96,7 +97,7 @@ const add = (instrument, check, expected, found, pass) => R.push({ instrument, c
     // probes check label vocabulary only, not the instrument's decision rules.
     const rendered = await pg.evaluate(() => {
       const labels = selector => [...document.querySelectorAll(selector)]
-        .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')
+        .filter(el => el.getClientRects().length > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
         .map(el => el.textContent.trim());
       const probes = ['Y', 'N'].map(answer => {
         document.querySelectorAll('input[type=radio]').forEach(i => i.checked = i.value === answer);

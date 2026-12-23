@@ -43,9 +43,15 @@ const ops = [
   [/Math\.min\(/, 'Math.max('], [/Math\.max\(/, 'Math.min('],
 ];
 const sites = [];
+// Mask literals and comments across lines before looking for operators/constants.
+// Preserve offsets; non-whitespace masking cannot create an operator match that
+// was not in the source. Templates (including interpolations) stay out of scope.
+const codeLines = lines.map((l, i) => inScript[i] ? l : '').join('\n')
+  .replace(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    token => token.replace(/[^\n]/g, '\0')).split('\n');
 lines.forEach((l, i) => {
   if (!inScript[i] || skip.test(l) || /['"].*[+*<>-].*['"]/.test(l) && !/[=(,]\s*[\w.]+\s*[+*<>-]/.test(l)) return;
-  const code = l.replace(/\/\/.*$/, '');
+  const code = codeLines[i];
   for (const [re, rep] of ops) { const m = re.exec(code); if (m) sites.push({ line: i, idx: m.index, len: m[0].length, rep, desc: m[0].trim() + ' -> ' + rep.trim() }); }
   const nre = /(?<![\w.$'"\[])(\d+(\.\d+)?)(?![\w.'"\]e])/g; let m;
   while ((m = nre.exec(code))) { const v = +m[1]; if (/^\s*(case|\[)/.test(code.slice(0, m.index))) continue; sites.push({ line: i, idx: m.index, len: m[0].length, rep: Number.isInteger(v) ? String(v + 1) : String(+(v * 1.1).toPrecision(6)), desc: `const ${m[0]} -> ${Number.isInteger(v) ? v + 1 : +(v * 1.1).toPrecision(6)}` }); }
