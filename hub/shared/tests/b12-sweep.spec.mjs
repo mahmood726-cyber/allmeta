@@ -80,3 +80,10 @@ for (const p of ['rob2', 'robins-i', 'robins-e', 'quadas-2']) {
     expect(live, 'shown judgement must already equal the evaluated one').toBe(await snap());
   });
 }
+
+for (const p of ['rob2', 'robins-i', 'robins-e']) {
+  test(`${p}: the overall judgement states the unanswered-domain rule`, async ({ page }) => {
+    await page.goto(url(p));
+    await expect(page.locator('#overall-note')).toContainText(/unanswered.*differs from the published guidance by design/i);
+  });
+}
