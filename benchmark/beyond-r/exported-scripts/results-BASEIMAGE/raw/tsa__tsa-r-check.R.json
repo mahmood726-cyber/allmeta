@@ -1,0 +1,110 @@
+{
+ "app": "tsa",
+ "file": "tsa-r-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "34a9b0ce3d368b28270f0811215ddc07c89165d327f0bb18339b4f0376b0c102",
+ "seconds": 1.5,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "RIS",
+   "page": 196.22199,
+   "r": 196.22199,
+   "diff": 0,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "current information",
+   "page": 554.99758,
+   "r": 554.99758,
+   "diff": 1.14e-13,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "information (% of RIS)",
+   "page": 282.84168,
+   "r": 282.84168,
+   "diff": 0,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "cumulative Z",
+   "page": -5.0102022,
+   "r": -5.0102022,
+   "diff": 0,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "label": "pooled mu (FE)",
+   "page": -0.2126717,
+   "r": -0.2126717,
+   "diff": 0,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower",
+   "page": -0.29586772,
+   "r": -0.29586772,
+   "diff": 5.55e-17,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper",
+   "page": -0.12947568,
+   "r": -0.12947568,
+   "diff": 2.78e-17,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "OF boundary (now)",
+   "page": 2.027223,
+   "r": 2.027223,
+   "diff": 1.08e-9,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "label": "crossed (1 = yes)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "TSA-adjusted CI lower",
+   "page": -0.29872272,
+   "r": -0.29872272,
+   "diff": 4.57e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "TSA-adjusted CI upper",
+   "page": -0.12662069,
+   "r": -0.12662069,
+   "diff": 4.57e-11,
+   "tol": 0.0005,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 | mvtnorm 1.4.2 \r\n\r\nFixed-Effects Model (k = 5)\r\n\r\nI^2 (total heterogeneity / total variability):   0.00%\r\nH^2 (total variability / sampling variability):  0.13\r\n\r\nTest for Heterogeneity:\r\nQ(df = 4) = 0.5310, p-val = 0.9704\r\n\r\nModel Results:\r\n\r\nestimate      se     zval    pval    ci.lb    ci.ub      \r\n -0.2127  0.0424  -5.0102  <.0001  -0.2959  -0.1295  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\npmvnorm cross-check of the recursion (looks with <= 4 dimensions and alpha >= 1e-8): max relative error 7.6e-08\r\n        study  cum_info         t boundary\r\n Trial A 2015  20.66116 0.1052948 6.040107\r\n Trial B 2017  51.52535 0.2625871 3.824825\r\n Trial C 2019 120.96980 0.6164946 2.497791\r\n Trial D 2021 277.21980 1.4127866 2.027223\r\n Trial E 2023 554.99758 2.8284168      Inf\r\n\r\n---- R vs page ----\r\nk                          R =         5      page =         5      |diff| =    0       tol = 0.5      ok\r\nRIS                        R = 196.22199      page = 196.22199      |diff| =    0       tol = 0.05     ok\r\ncurrent information        R = 554.99758      page = 554.99758      |diff| = 1.14e-13   tol = 0.05     ok\r\ninformation (% of RIS)     R = 282.84168      page = 282.84168      |diff| =    0       tol = 0.05     ok\r\ncumulative Z               R = -5.0102022     page = -5.0102022     |diff| =    0       tol = 0.005    ok\r\npooled mu (FE)             R = -0.2126717     page = -0.2126717     |diff| =    0       tol = 5e-04    ok\r\n95% CI lower               R = -0.29586772    page = -0.29586772    |diff| = 5.55e-17   tol = 5e-04    ok\r\n95% CI upper               R = -0.12947568    page = -0.12947568    |diff| = 2.78e-17   tol = 5e-04    ok\r\nOF boundary (now)          R =  2.027223      page =  2.027223      |diff| = 1.08e-09   tol = 0.005    ok\r\ncrossed (1 = yes)          R =         1      page =         1      |diff| =    0       tol = 0.5      ok\r\nTSA-adjusted CI lower      R = -0.29872272    page = -0.29872272    |diff| = 4.57e-11   tol = 5e-04    ok\r\nTSA-adjusted CI upper      R = -0.12662069    page = -0.12662069    |diff| = 4.57e-11   tol = 5e-04    ok\r\nMATCH 12/12\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n4: package 'mvtnorm' was built under R version 4.6.1 \r\n"
+}

@@ -1,0 +1,142 @@
+{
+ "app": "bayesian-mcmc",
+ "file": "bayesian-mcmc-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "2e5cb7d742956647195912228688a5bd354cadd0264ca3c3e8a3bbc22daa0b23",
+ "seconds": 10.9,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "mu mean",
+   "page": 0.24638792783,
+   "r": 0.24638792783,
+   "diff": 7.49e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "mu SD",
+   "page": 0.0403879190922,
+   "r": 0.0403879190922,
+   "diff": 3.47e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "mu 95% CrI lower",
+   "page": 0.170844267643,
+   "r": 0.170844267643,
+   "diff": 5e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "mu 95% CrI upper",
+   "page": 0.330699443739,
+   "r": 0.330699443739,
+   "diff": 5.55e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau mean",
+   "page": 0.0525955544791,
+   "r": 0.0525955544791,
+   "diff": 3.47e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau SD",
+   "page": 0.0446387484828,
+   "r": 0.0446387484828,
+   "diff": 1.8e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau 95% CrI lower",
+   "page": 0.00141620137669,
+   "r": 0.00141620137669,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau 95% CrI upper",
+   "page": 0.164225176282,
+   "r": 0.164225176282,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "predictive mean",
+   "page": 0.245385062609,
+   "r": 0.245385062609,
+   "diff": 1.19e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "predictive SD",
+   "page": 0.080269828102,
+   "r": 0.080269828102,
+   "diff": 1.53e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "predictive 95% CrI lower",
+   "page": 0.088054999585,
+   "r": 0.088054999585,
+   "diff": 3.05e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "predictive 95% CrI upper",
+   "page": 0.423386093746,
+   "r": 0.423386093746,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "R-hat mu",
+   "page": 1.00110393835,
+   "r": 1.00110393835,
+   "diff": 2.22e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "R-hat tau",
+   "page": 1.00377919627,
+   "r": 1.00377919627,
+   "diff": 2.22e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "ESS mu",
+   "page": 616.342821274,
+   "r": 616.342821274,
+   "diff": 1.36e-12,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "ESS tau",
+   "page": 237.659010129,
+   "r": 237.659010129,
+   "diff": 2.02e-12,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "bayesian-mcmc R check: 9 studies; 2 chain(s) x 10000 iterations after 2000 burn-in; seed 2764997113 \r\nmu mean                              R = 0.24638792783      page = 0.24638792783      |diff| = 7.49e-16  ok\r\nmu SD                                R = 0.0403879190922    page = 0.0403879190922    |diff| = 3.47e-17  ok\r\nmu 95% CrI lower                     R = 0.170844267643     page = 0.170844267643     |diff| = 5.00e-16  ok\r\nmu 95% CrI upper                     R = 0.330699443739     page = 0.330699443739     |diff| = 5.55e-17  ok\r\ntau mean                             R = 0.0525955544791    page = 0.0525955544791    |diff| = 3.47e-17  ok\r\ntau SD                               R = 0.0446387484828    page = 0.0446387484828    |diff| = 1.80e-16  ok\r\ntau 95% CrI lower                    R = 0.00141620137669   page = 0.00141620137669   |diff| = 0.00e+00  ok\r\ntau 95% CrI upper                    R = 0.164225176282     page = 0.164225176282     |diff| = 0.00e+00  ok\r\npredictive mean                      R = 0.245385062609     page = 0.245385062609     |diff| = 1.19e-15  ok\r\npredictive SD                        R = 0.080269828102     page = 0.080269828102     |diff| = 1.53e-16  ok\r\npredictive 95% CrI lower             R = 0.088054999585     page = 0.088054999585     |diff| = 3.05e-16  ok\r\npredictive 95% CrI upper             R = 0.423386093746     page = 0.423386093746     |diff| = 0.00e+00  ok\r\nR-hat mu                             R = 1.00110393835      page = 1.00110393835      |diff| = 2.22e-16  ok\r\nR-hat tau                            R = 1.00377919627      page = 1.00377919627      |diff| = 2.22e-16  ok\r\nESS mu                               R = 616.342821274      page = 616.342821274      |diff| = 1.36e-12  ok\r\nESS tau                              R = 237.659010129      page = 237.659010129      |diff| = 2.02e-12  ok\r\n(sampling in R took 2.7 s)\r\nbayesmeta mu: exact posterior mean 0.247778, page 0.246388, difference -0.85 Monte-Carlo SEs (descriptive)\r\nbayesmeta tau: exact posterior mean 0.057877, page 0.052596, difference -1.82 Monte-Carlo SEs (descriptive)\r\nbayesmeta 3.5 \r\nR: R version 4.6.0 (2026-04-24 ucrt) \r\nMATCH 16/16\r\n",
+ "stderr": ""
+}

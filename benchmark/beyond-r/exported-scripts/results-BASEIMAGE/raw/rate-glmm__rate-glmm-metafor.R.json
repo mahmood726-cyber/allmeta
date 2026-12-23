@@ -1,0 +1,13 @@
+{
+ "app": "rate-glmm",
+ "file": "rate-glmm-metafor.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "98ed04af392484b9a2fb240c9d2479fb5c182e2a59fb5f4fb70891f6733d3585",
+ "seconds": 3.3,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\nRandom-Effects Model (k = 6; tau^2 estimator: ML)\r\nModel Type: Unconditional Model with Fixed Study Effects\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0\r\ntau (square root of estimated tau^2 value):      0\r\nI^2 (total heterogeneity / total variability):   0.00%\r\nH^2 (total variability / sampling variability):  1.00\r\n\r\nTests for Heterogeneity:\r\nWld(df = 5) = 2.9625, p-val = 0.7058\r\nLRT(df = 5) = 2.9660, p-val = 0.7052\r\n\r\nModel Results:\r\n\r\nestimate      se     zval    pval    ci.lb    ci.ub      \r\n -1.0327  0.1626  -6.3517  <.0001  -1.3514  -0.7140  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n   pred  ci.lb  ci.ub  pi.lb  pi.ub \r\n 0.3560 0.2589 0.4897 0.2589 0.4897 \r\n\r\nNumber of studies: k = 6\r\nNumber of events: e = 186\r\n\r\n                        IRR           95% CI     z  p-value\r\nCommon effect model  0.3560 [0.2589; 0.4897] -6.35 < 0.0001\r\nRandom effects model 0.3560 [0.2589; 0.4897] -6.35 < 0.0001\r\n\r\nQuantifying heterogeneity (with 95% CIs):\r\n tau^2 = 0; tau = 0; I^2 = 0.0% [0.0%; 74.6%]; H = 1.00 [1.00; 1.99]\r\n\r\nTest of heterogeneity:\r\n         Q d.f. p-value\r\n Wald 2.96    5  0.7058\r\n LRT  2.97    5  0.7052\r\n\r\nDetails of meta-analysis methods:\r\n- Poisson regression model (fixed study effects)\r\n- Maximum-likelihood estimator for tau^2\r\n- Calculation of I^2 based on Q\r\n",
+ "stderr": "Loading required package: Matrix\r\nLoading required package: metadat\r\nLoading required package: numDeriv\r\n\r\nLoading the 'metafor' package (version 5.2-1). For an\r\nintroduction to the package please type: help(metafor)\r\n\r\nWarning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\nLoading required package: metabook\r\nLoading 'meta' package (version 8.5-0).\r\nType 'help(meta)' for a brief overview.\r\nWarning messages:\r\n1: package 'meta' was built under R version 4.6.1 \r\n2: package 'metabook' was built under R version 4.6.1 \r\n"
+}

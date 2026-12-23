@@ -1,0 +1,70 @@
+{
+ "app": "inspect-sr",
+ "file": "inspect-sr-r-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "454bc2cea5d549cdbe686214bd0b9c0f9155b361d7a2649c172b922eb6ede986",
+ "seconds": 1.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "pooled (PM)",
+   "page": -0.31803823,
+   "r": -0.31803823,
+   "diff": 0,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower",
+   "page": -0.50453708,
+   "r": -0.50453708,
+   "diff": 1.5e-10,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper",
+   "page": -0.13153938,
+   "r": -0.13153938,
+   "diff": 1.5e-10,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "I^2 (%)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "k",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "k",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n\r\n---- R vs page ----\r\nAll trials (as published): Trial A, Trial 2, Trial 3\r\n  k                                R =         3      page =         3      |diff| =    0       tol = 0.5      ok\r\n  PM tau^2 = 0\r\n  pooled (PM)                      R = -0.31803823    page = -0.31803823    |diff| =    0       tol = 5e-04    ok\r\n  95% CI lower                     R = -0.50453708    page = -0.50453708    |diff| = 1.5e-10    tol = 5e-04    ok\r\n  95% CI upper                     R = -0.13153938    page = -0.13153938    |diff| = 1.5e-10    tol = 5e-04    ok\r\n  I^2 (%)                          R =         0      page =         0      |diff| =    0       tol = 0.5      ok\r\nExclude serious concerns: (no trial with an effect)\r\n  k                                R =         0      page =         0      |diff| =    0       tol = 0.5      ok\r\n  page shows no estimate for an empty set; nothing else to compare\r\nNo-concern trials only: (no trial with an effect)\r\n  k                                R =         0      page =         0      |diff| =    0       tol = 0.5      ok\r\n  page shows no estimate for an empty set; nothing else to compare\r\nMATCH 7/7\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

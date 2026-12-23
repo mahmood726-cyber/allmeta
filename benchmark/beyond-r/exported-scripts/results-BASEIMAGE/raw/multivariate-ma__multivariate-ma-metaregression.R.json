@@ -1,0 +1,13 @@
+{
+ "app": "multivariate-ma",
+ "file": "multivariate-ma-metaregression.R",
+ "via": "download",
+ "button": "Download R script (mvmeta)",
+ "sha256": "75610a4d0ae22b815932f651235355e4317c60d507c85b72109d7b098fe2cb1e",
+ "seconds": 0.4,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "Call:  mvmeta(formula = cbind(y1, y2) ~ x1, S = dat[, c(\"v1\", \"c12\", \r\n    \"v2\")], data = dat, method = \"reml\", control = list(reltol = 1e-14, \r\n    maxiter = 10000, initPsi = matrix(c(0.0204466221851627, 0.0162257727526145, \r\n        0.0162257727526145, 0.0408571104431093), 2)))\r\n\r\nMultivariate random-effects meta-regression\r\nDimension: 2\r\nEstimation method: REML\r\n\r\nFixed-effects coefficients\r\ny1 : \r\n             Estimate  Std. Error        z  Pr(>|z|)  95%ci.lb  95%ci.ub   \r\n(Intercept)   -9.2816     43.3419  -0.2141    0.8304  -94.2302   75.6670   \r\nx1             0.0049      0.0219   0.2225    0.8239   -0.0380    0.0477   \r\ny2 : \r\n             Estimate  Std. Error        z  Pr(>|z|)  95%ci.lb  95%ci.ub   \r\n(Intercept)   22.5415     59.4308   0.3793    0.7045  -93.9408  139.0237   \r\nx1            -0.0115      0.0300  -0.3850    0.7002   -0.0703    0.0472   \r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1 \r\n\r\nBetween-study random-effects (co)variance components\r\nStructure: General positive-definite\r\n    Std. Dev    Corr\r\ny1    0.1430      y1\r\ny2    0.2021  0.5614\r\n\r\nMultivariate Cochran Q-test for residual heterogeneity:\r\nQ = 125.7557 (df = 6), p-value = 0.0000\r\nI-square statistic = 95.2%\r\n\r\n5 studies, 10 observations, 4 fixed and 3 random-effects parameters\r\n logLik      AIC      BIC  \r\n-3.5400  21.0799  19.6222  \r\n\r\nMultivariate Cochran Q-test for residual heterogeneity\r\n\r\nOverall test: \r\nQ = 125.756 (df = 6), p-value = 0.000\r\n\r\nTests on single outcome parameters: \r\n          Q  df  p-value     \r\ny1   13.955   3    0.003   **\r\ny2  108.449   3    0.000  ***\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1 \r\n\r\n           y1         y2\r\ny1 0.02044662 0.01622577\r\ny2 0.01622577 0.04085711\r\n'log Lik.' -3.539954 (df=7)\r\n\r\nlogLik: mvmeta -3.53995447, page -3.53995447 (difference 2.95e-10, tolerance 4e-06)\r\nlargest coefficient difference: 3.13e-08 standard errors (tolerance 2e-03)\r\nCHECK: MATCH - mvmeta reproduces the page's log-likelihood and coefficients within tolerance.\r\n",
+ "stderr": "This is mvmeta 1.0.3. For an overview type: help('mvmeta-package').\r\nWarning message:\r\npackage 'mvmeta' was built under R version 4.6.1 \r\n"
+}

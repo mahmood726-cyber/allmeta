@@ -1,0 +1,529 @@
+{
+ "scripts": [
+  {
+   "app": "HTA",
+   "file": "hta-basecase-check.R",
+   "html": "HTA/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "analyse-my-data",
+   "file": "analyse-my-data.R",
+   "html": "analyse-my-data/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "bayesian-ma",
+   "file": "bayesian-ma-check.R",
+   "html": "bayesian-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "bayesian-mcmc",
+   "file": "bayesian-mcmc-check.R",
+   "html": "bayesian-mcmc/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "benefit-risk",
+   "file": "benefit-risk-check.R",
+   "html": "benefit-risk/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "bma-tau-priors",
+   "file": "bma-tau-priors-check.R",
+   "html": "bma-tau-priors/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "component-nma",
+   "file": "cnma-interactions.R",
+   "html": "component-nma/index.html",
+   "button": "Download R code",
+   "via": "download"
+  },
+  {
+   "app": "copas",
+   "file": "copas-fit.R",
+   "html": "copas/index.html",
+   "button": "Download an R reference analysis",
+   "via": "download"
+  },
+  {
+   "app": "correlation-ma",
+   "file": "correlation-ma-REML-z.R",
+   "html": "correlation-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "correlation-ma",
+   "file": "correlation-ma-hunter-schmidt.R",
+   "html": "correlation-ma/index.html",
+   "button": "Download R script (psychmeta)",
+   "via": "download"
+  },
+  {
+   "app": "crossed-ma",
+   "file": "crossed-ma-metafor.R",
+   "html": "crossed-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "crossed-ma",
+   "file": "crossed-ma-structure.R",
+   "html": "crossed-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "cumulative-subgroup",
+   "file": "cumsub-validate.R",
+   "html": "cumulative-subgroup/index.html",
+   "button": "Export R script",
+   "via": "download"
+  },
+  {
+   "app": "dose-response-ma",
+   "file": "fractional-polynomials.R",
+   "html": "dose-response-ma/index.html",
+   "button": "Download R code",
+   "via": "download"
+  },
+  {
+   "app": "dta-glmm",
+   "file": "dta-glmm-lme4.R",
+   "html": "dta-glmm/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "effect-size-converter",
+   "file": "effect-size-converter-check.R",
+   "html": "effect-size-converter/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "evalue",
+   "file": "evalue-check.R",
+   "html": "evalue/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "exact-rare-events",
+   "file": "exact-rare-events-gmeta.R",
+   "html": "exact-rare-events/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "fragility",
+   "file": "fragility-r-check.R",
+   "html": "fragility/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "gsdesign",
+   "file": "gsdesign-check.R",
+   "html": "gsdesign/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "influence",
+   "file": "influence-analysis.R",
+   "html": "influence/index.html",
+   "button": "Download R script (.R)",
+   "via": "download"
+  },
+  {
+   "app": "influence",
+   "file": "influence-parity.R",
+   "html": "influence/index.html",
+   "button": "R script for these plots (.R)",
+   "via": "download"
+  },
+  {
+   "app": "influence",
+   "file": "influence-residuals.R",
+   "html": "influence/index.html",
+   "button": "R script that checks them (.R)",
+   "via": "download"
+  },
+  {
+   "app": "inspect-sr",
+   "file": "inspect-sr-r-check.R",
+   "html": "inspect-sr/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "km-reconstructor",
+   "file": "km-reconstructor-check.R",
+   "html": "km-reconstructor/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "mapriors",
+   "file": "map_prior_rbest.R",
+   "html": "mapriors/index.html",
+   "button": "Export R Code",
+   "via": "download"
+  },
+  {
+   "app": "median-to-mean",
+   "file": "median-to-mean-check.R",
+   "html": "median-to-mean/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "median-to-mean",
+   "file": "median-to-mean-conv-fivenum-check.R",
+   "html": "median-to-mean/index.html",
+   "button": "Download R check script (metafor)",
+   "via": "download"
+  },
+  {
+   "app": "meta-regression",
+   "file": "metareg-validate.R",
+   "html": "meta-regression/index.html",
+   "button": "Export R script",
+   "via": "download"
+  },
+  {
+   "app": "missing-outcome-ma",
+   "file": "missing-outcome-metasens.R",
+   "html": "missing-outcome-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "multiplicative-ma",
+   "file": "multiplicative-ma-check.R",
+   "html": "multiplicative-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "multiplicative-nma",
+   "file": "multiplicative-nma-check.R",
+   "html": "multiplicative-nma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "multivariate-ma",
+   "file": "multivariate-ma-inference.R",
+   "html": "multivariate-ma/index.html",
+   "button": "Download R script (this panel)",
+   "via": "download"
+  },
+  {
+   "app": "multivariate-ma",
+   "file": "multivariate-ma-analysis.R",
+   "html": "multivariate-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "multivariate-ma",
+   "file": "multivariate-ma-estimators.R",
+   "html": "multivariate-ma/index.html",
+   "button": "Download R script (this panel)",
+   "via": "download"
+  },
+  {
+   "app": "multivariate-ma",
+   "file": "multivariate-ma-metaregression.R",
+   "html": "multivariate-ma/index.html",
+   "button": "Download R script (mvmeta)",
+   "via": "download"
+  },
+  {
+   "app": "nma-inconsistency",
+   "file": "nma-inconsistency-FE.R",
+   "html": "nma-inconsistency/index.html",
+   "button": "Download R script (self-verifying)",
+   "via": "download"
+  },
+  {
+   "app": "nma-inconsistency",
+   "file": "nma-inconsistency-FE-loo.R",
+   "html": "nma-inconsistency/index.html",
+   "button": "R script with leave-one-out refits",
+   "via": "download"
+  },
+  {
+   "app": "nma-inconsistency",
+   "file": "netimpact-netpairwise.R",
+   "html": "nma-inconsistency/index.html",
+   "button": "Download R code",
+   "via": "download"
+  },
+  {
+   "app": "nma-meta-reg",
+   "file": "nma-meta-reg-check.R",
+   "html": "nma-meta-reg/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "nma-pro-v2",
+   "file": "nma-benchmark-1798061627424.R",
+   "html": "nma-pro-v2/nma-pro-v8.0.html",
+   "button": "Export R Benchmark Script",
+   "via": "download"
+  },
+  {
+   "app": "nma-pro-v2",
+   "file": "nma-golden-parity-1798061627722.R",
+   "html": "nma-pro-v2/nma-pro-v8.0.html",
+   "button": "Export Golden R Script",
+   "via": "download"
+  },
+  {
+   "app": "nma-pro-v2",
+   "file": "nma-analysis.R",
+   "html": "nma-pro-v2/nma-pro-v8.0.html",
+   "button": "Export R Code",
+   "via": "download"
+  },
+  {
+   "app": "nma-survival-nph",
+   "file": "nma-survival-nph-check.R",
+   "html": "nma-survival-nph/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "p-curve",
+   "file": "pcurve-check.R",
+   "html": "p-curve/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "poth",
+   "file": "poth-results.R",
+   "html": "poth/index.html",
+   "button": "Download package R script",
+   "via": "download"
+  },
+  {
+   "app": "poth",
+   "file": "poth-check.R",
+   "html": "poth/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "powerma",
+   "file": "powerma-check.R",
+   "html": "powerma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "prediction-interval-ma",
+   "file": "prediction-intervals-pimeta.R",
+   "html": "prediction-interval-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "prediction-model-ma",
+   "file": "prediction-model-metamisc.R",
+   "html": "prediction-model-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "rare-events-glmm",
+   "file": "rare-events-glmm-r-check.R",
+   "html": "rare-events-glmm/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "rate-glmm",
+   "file": "rate-glmm-metafor.R",
+   "html": "rate-glmm/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "reverse-bayes",
+   "file": "reverse-bayes-check.R",
+   "html": "reverse-bayes/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "rmst-ma",
+   "file": "rmst-ma-r-check.R",
+   "html": "rmst-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "robma",
+   "file": "robma-check.R",
+   "html": "robma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "rve-meta",
+   "file": "rve-meta.R",
+   "html": "rve-meta/index.html",
+   "button": "R script (.R)",
+   "via": "download"
+  },
+  {
+   "app": "sequential-ma",
+   "file": "sequential-ma-check.R",
+   "html": "sequential-ma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "spec-collapse",
+   "file": "spec-collapse-check.R",
+   "html": "spec-collapse/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "surrogate-validation",
+   "file": "surrogate-validation-check.R",
+   "html": "surrogate-validation/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "transportability",
+   "file": "transportability-check.R",
+   "html": "transportability/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "transported-nma",
+   "file": "transported-nma-check.R",
+   "html": "transported-nma/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "tsa",
+   "file": "tsa-r-check.R",
+   "html": "tsa/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "umbrella-overlap",
+   "file": "umbrella-cca-check.R",
+   "html": "umbrella-overlap/index.html",
+   "button": "Download R script",
+   "via": "download"
+  },
+  {
+   "app": "webr-validator",
+   "file": "validate.R",
+   "html": "webr-validator/index.html",
+   "button": "Export R script",
+   "via": "download"
+  }
+ ],
+ "notCollected": [
+  {
+   "app": "IPD-Meta-Pro",
+   "file": "analysis.R",
+   "reason": ""
+  },
+  {
+   "app": "IPD-Meta-Pro",
+   "file": "ipd_meta_analysis.R",
+   "reason": ""
+  },
+  {
+   "app": "correlation-ma",
+   "file": "correlation-ma-dependent.R",
+   "reason": ""
+  },
+  {
+   "app": "correlation-ma",
+   "file": "correlation-ma-moderator.R",
+   "reason": ""
+  },
+  {
+   "app": "dosehtml",
+   "file": "dose_response_v18_analysis.R",
+   "reason": ""
+  },
+  {
+   "app": "dta-sroc",
+   "file": "dta-several-cutoffs.R",
+   "reason": ""
+  },
+  {
+   "app": "fragility",
+   "file": "allmeta-r-check.R",
+   "reason": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file."
+  },
+  {
+   "app": "gosh",
+   "file": "gosh-marginals.R",
+   "reason": ""
+  },
+  {
+   "app": "gsdesign",
+   "file": "gsdesign-dataset-plot.R",
+   "reason": ""
+  },
+  {
+   "app": "mapriors",
+   "file": "map_prior_quick_approximation.R",
+   "reason": ""
+  },
+  {
+   "app": "rare-events-glmm",
+   "file": "allmeta-r-check.R",
+   "reason": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file."
+  },
+  {
+   "app": "rare-events-glmm",
+   "file": "rare-events-UM-RS.R",
+   "reason": ""
+  },
+  {
+   "app": "rmst-ma",
+   "file": "allmeta-r-check.R",
+   "reason": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file."
+  },
+  {
+   "app": "robma",
+   "file": "robma-analysis.R",
+   "reason": ""
+  },
+  {
+   "app": "vibration-of-effects",
+   "file": "vibration-of-effects-check.R",
+   "reason": ""
+  }
+ ]
+}

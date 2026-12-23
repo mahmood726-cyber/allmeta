@@ -1,0 +1,14 @@
+{
+ "app": "nma-pro-v2",
+ "file": "nma-analysis.R",
+ "via": "download",
+ "button": "Export R Code",
+ "sha256": "7bfbec302d479d58187564511004dc818e2cbb4a7f6cfd566cae640b27bb485a",
+ "seconds": 3.2,
+ "code": 1,
+ "outcome": "failed",
+ "cause": "Error: Argument 'sm' must be \"MD\", \"SMD\", or \"ROM\".",
+ "rows": [],
+ "stdout": "",
+ "stderr": "Loading required package: meta\r\nLoading required package: metabook\r\nLoading 'meta' package (version 8.5-0).\r\nType 'help(meta)' for a brief overview.\r\nLoading 'netmeta' package (version 3.7-0).\r\nType 'help(\"netmeta-package\")' for a brief overview.\r\nWarning messages:\r\n1: package 'netmeta' was built under R version 4.6.1 \r\n2: package 'meta' was built under R version 4.6.1 \r\n3: package 'metabook' was built under R version 4.6.1 \r\nError: Argument 'sm' must be \"MD\", \"SMD\", or \"ROM\".\r\nExecution halted\r\n"
+}

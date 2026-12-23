@@ -1,0 +1,14 @@
+{
+ "app": "nma-pro-v2",
+ "file": "nma-benchmark-1798061627424.R",
+ "via": "download",
+ "button": "Export R Benchmark Script",
+ "sha256": "eec1362040f596ecb3d8fbca04ce2dfcabc272a199cfc1c906c9e04297109b94",
+ "seconds": 3.2,
+ "code": 1,
+ "outcome": "failed",
+ "cause": "Error: Argument 'sm' must be \"MD\", \"SMD\", or \"ROM\".",
+ "rows": [],
+ "stdout": "",
+ "stderr": "Loading required package: netmeta\r\nLoading required package: meta\r\nLoading required package: metabook\r\nLoading 'meta' package (version 8.5-0).\r\nType 'help(meta)' for a brief overview.\r\nLoading 'netmeta' package (version 3.7-0).\r\nType 'help(\"netmeta-package\")' for a brief overview.\r\nWarning messages:\r\n1: package 'netmeta' was built under R version 4.6.1 \r\n2: package 'meta' was built under R version 4.6.1 \r\n3: package 'metabook' was built under R version 4.6.1 \r\nLoading required package: jsonlite\r\nWarning message:\r\npackage 'jsonlite' was built under R version 4.6.1 \r\nError: Argument 'sm' must be \"MD\", \"SMD\", or \"ROM\".\r\nExecution halted\r\n"
+}

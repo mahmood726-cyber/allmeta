@@ -1,0 +1,110 @@
+{
+ "app": "reverse-bayes",
+ "file": "reverse-bayes-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "8fdcc3e11dd49a7f4eefe548a2d07e13d55e80355e187bab8e2f3adddd49b432",
+ "seconds": 0.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "z",
+   "page": 2.78204482479,
+   "r": 2.78204482479,
+   "diff": 4.44e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_obs",
+   "page": 0.00540175787888,
+   "r": 0.00540175787888,
+   "diff": 1.73e-18,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "significant",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau_s",
+   "page": 0.1677052807,
+   "r": 0.1677052807,
+   "diff": 8.33e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau_s_pct",
+   "page": 35.6816990901,
+   "r": 35.6816990901,
+   "diff": 2.13e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "prior95_lo",
+   "page": 0.719861598187,
+   "r": 0.719861598187,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "prior95_hi",
+   "page": 1.38915591902,
+   "r": 1.38915591902,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "z_limit",
+   "page": 2.7718076487,
+   "r": 2.7718076487,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_limit",
+   "page": 0.00557459668078,
+   "r": 0.00557459668078,
+   "diff": 5.2e-18,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_sceptical",
+   "page": 0.0491598398326,
+   "r": 0.0491598398326,
+   "diff": 3.47e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "credible",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "p_sceptical_RS",
+   "page": 0.0491598398326,
+   "r": 0.0491598398326,
+   "diff": 3.47e-17,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "quantity                        page                    R     |diff|  \r\nz                      2.78204482479        2.78204482479   4.44e-16  ok\r\np_obs               0.00540175787888     0.00540175787888   1.73e-18  ok\r\nsignificant                        1                    1          0  ok\r\ntau_s                   0.1677052807         0.1677052807   8.33e-17  ok\r\ntau_s_pct              35.6816990901        35.6816990901   2.13e-14  ok\r\nprior95_lo            0.719861598187       0.719861598187          0  ok\r\nprior95_hi             1.38915591902        1.38915591902          0  ok\r\nz_limit                 2.7718076487         2.7718076487          0  ok\r\np_limit             0.00557459668078     0.00557459668078    5.2e-18  ok\r\np_sceptical          0.0491598398326      0.0491598398326   3.47e-17  ok\r\ncredible                           1                    1          0  ok\r\np_sceptical_RS       0.0491598398326      0.0491598398326   3.47e-17  ok\r\nR version 4.6.0 (2026-04-24 ucrt); ReplicationSuccess 1.3.3\r\nMATCH 12/12\r\n",
+ "stderr": ""
+}

@@ -1,0 +1,5 @@
+{
+ "fragility/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file.",
+ "rare-events-glmm/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file.",
+ "rmst-ma/allmeta-r-check.R": "Default file name in the shared check code; the page always passes its own name, so no button downloads this file."
+}

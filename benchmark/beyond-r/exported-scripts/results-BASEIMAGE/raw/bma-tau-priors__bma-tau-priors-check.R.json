@@ -1,0 +1,254 @@
+{
+ "app": "bma-tau-priors",
+ "file": "bma-tau-priors-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "fd5cf1284a2eb5454c3d9f621863024f566edc6ec81addfc7677f0c28be79758",
+ "seconds": 22.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "k (studies)",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "models",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(0.5) weight",
+   "page": 0.347871629513,
+   "r": 0.347871629513,
+   "diff": 3.5e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(0.5) mu",
+   "page": -0.362011137174,
+   "r": -0.362011137174,
+   "diff": 2.05e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(0.5) SE",
+   "page": 0.0977080305983,
+   "r": 0.0977080305983,
+   "diff": 1.72e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(0.5) tau^2 mode",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(1.0) weight",
+   "page": 0.182216067254,
+   "r": 0.182216067254,
+   "diff": 2.72e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(1.0) mu",
+   "page": -0.361839520948,
+   "r": -0.361839520948,
+   "diff": 1.5e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(1.0) SE",
+   "page": 0.105981072695,
+   "r": 0.105981072695,
+   "diff": 1.76e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfNormal(1.0) tau^2 mode",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(0.5) weight",
+   "page": 0.268105015748,
+   "r": 0.268105015749,
+   "diff": 7.66e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(0.5) mu",
+   "page": -0.362111324334,
+   "r": -0.362111324334,
+   "diff": 2.05e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(0.5) SE",
+   "page": 0.096687422412,
+   "r": 0.096687422412,
+   "diff": 1.39e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(0.5) tau^2 mode",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(1.0) weight",
+   "page": 0.143370946782,
+   "r": 0.143370946782,
+   "diff": 1.05e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(1.0) mu",
+   "page": -0.361888336598,
+   "r": -0.361888336598,
+   "diff": 1.78e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(1.0) SE",
+   "page": 0.104538020126,
+   "r": 0.104538020126,
+   "diff": 1.66e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "halfCauchy(1.0) tau^2 mode",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "invGamma(0.1, 0.1) weight",
+   "page": 0.0118457617046,
+   "r": 0.0118457617046,
+   "diff": 6.19e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "invGamma(0.1, 0.1) mu",
+   "page": -0.357948833503,
+   "r": -0.357948833503,
+   "diff": 5.55e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "invGamma(0.1, 0.1) SE",
+   "page": 0.181865942434,
+   "r": 0.181865942434,
+   "diff": 9.99e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "invGamma(0.1, 0.1) tau^2 mode",
+   "page": 0.0475464629826,
+   "r": 0.0475464633063,
+   "diff": 3.24e-10,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "uniform(5) weight",
+   "page": 0.0465905789982,
+   "r": 0.0465905789982,
+   "diff": 1.18e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "uniform(5) mu",
+   "page": -0.361760473057,
+   "r": -0.361760473057,
+   "diff": 1.94e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "uniform(5) SE",
+   "page": 0.115384552253,
+   "r": 0.115384552253,
+   "diff": 1.98e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "uniform(5) tau^2 mode",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "BMA mu",
+   "page": -0.361929320918,
+   "r": -0.361929320918,
+   "diff": 1.89e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "BMA SE (post)",
+   "page": 0.102240773509,
+   "r": 0.102240773509,
+   "diff": 1.67e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CrI low (2.5% quantile)",
+   "page": -0.557515761596,
+   "r": -0.557515761596,
+   "diff": 3.38e-14,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CrI hi (97.5% quantile)",
+   "page": -0.161218040849,
+   "r": -0.161218040849,
+   "diff": 3.62e-14,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "bma-tau-priors R check: 5 studies; 6 tau priors\r\nk (studies)                          R = 5                  page = 5                  |diff| = 0.00e+00  ok\r\nmodels                               R = 6                  page = 6                  |diff| = 0.00e+00  ok\r\nhalfNormal(0.5) weight               R = 0.347871629513     page = 0.347871629513     |diff| = 3.50e-15  ok\r\nhalfNormal(0.5) mu                   R = -0.362011137174    page = -0.362011137174    |diff| = 2.05e-15  ok\r\nhalfNormal(0.5) SE                   R = 0.0977080305983    page = 0.0977080305983    |diff| = 1.72e-14  ok\r\nhalfNormal(0.5) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\nhalfNormal(1.0) weight               R = 0.182216067254     page = 0.182216067254     |diff| = 2.72e-15  ok\r\nhalfNormal(1.0) mu                   R = -0.361839520948    page = -0.361839520948    |diff| = 1.50e-15  ok\r\nhalfNormal(1.0) SE                   R = 0.105981072695     page = 0.105981072695     |diff| = 1.76e-14  ok\r\nhalfNormal(1.0) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\nhalfCauchy(0.5) weight               R = 0.268105015749     page = 0.268105015748     |diff| = 7.66e-15  ok\r\nhalfCauchy(0.5) mu                   R = -0.362111324334    page = -0.362111324334    |diff| = 2.05e-15  ok\r\nhalfCauchy(0.5) SE                   R = 0.096687422412     page = 0.096687422412     |diff| = 1.39e-14  ok\r\nhalfCauchy(0.5) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\nhalfCauchy(1.0) weight               R = 0.143370946782     page = 0.143370946782     |diff| = 1.05e-15  ok\r\nhalfCauchy(1.0) mu                   R = -0.361888336598    page = -0.361888336598    |diff| = 1.78e-15  ok\r\nhalfCauchy(1.0) SE                   R = 0.104538020126     page = 0.104538020126     |diff| = 1.66e-14  ok\r\nhalfCauchy(1.0) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\ninvGamma(0.1, 0.1) weight            R = 0.0118457617046    page = 0.0118457617046    |diff| = 6.19e-15  ok\r\ninvGamma(0.1, 0.1) mu                R = -0.357948833503    page = -0.357948833503    |diff| = 5.55e-17  ok\r\ninvGamma(0.1, 0.1) SE                R = 0.181865942434     page = 0.181865942434     |diff| = 9.99e-16  ok\r\ninvGamma(0.1, 0.1) tau^2 mode        R = 0.0475464633063    page = 0.0475464629826    |diff| = 3.24e-10  ok\r\nuniform(5) weight                    R = 0.0465905789982    page = 0.0465905789982    |diff| = 1.18e-15  ok\r\nuniform(5) mu                        R = -0.361760473057    page = -0.361760473057    |diff| = 1.94e-15  ok\r\nuniform(5) SE                        R = 0.115384552253     page = 0.115384552253     |diff| = 1.98e-14  ok\r\nuniform(5) tau^2 mode                R = 0                  page = 0                  |diff| = 0.00e+00  ok\r\nBMA mu                               R = -0.361929320918    page = -0.361929320918    |diff| = 1.89e-15  ok\r\nBMA SE (post)                        R = 0.102240773509     page = 0.102240773509     |diff| = 1.67e-14  ok\r\n95% CrI low (2.5% quantile)          R = -0.557515761596    page = -0.557515761596    |diff| = 3.38e-14  ok\r\n95% CrI hi (97.5% quantile)          R = -0.161218040849    page = -0.161218040849    |diff| = 3.62e-14  ok\r\nbayesmeta halfNormal(0.5)      mean mu -0.36201114 (base R -0.36201114, |diff| 1.1e-16; descriptive)\r\nbayesmeta halfNormal(1.0)      mean mu -0.36183952 (base R -0.36183952, |diff| 1.7e-16; descriptive)\r\nbayesmeta halfCauchy(0.5)      mean mu -0.36211132 (base R -0.36211132, |diff| 5.6e-17; descriptive)\r\nbayesmeta halfCauchy(1.0)      mean mu -0.36188834 (base R -0.36188834, |diff| 5.6e-17; descriptive)\r\nbayesmeta invGamma(0.1, 0.1)   mean mu -0.35794883 (base R -0.35794883, |diff| 2.8e-16; descriptive)\r\nbayesmeta uniform(5)           mean mu -0.36176047 (base R -0.36176047, |diff| 1.1e-16; descriptive)\r\nbayesmeta 3.5 \r\nR: R version 4.6.0 (2026-04-24 ucrt) \r\nMATCH 30/30\r\n",
+ "stderr": ""
+}

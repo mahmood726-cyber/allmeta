@@ -1,0 +1,13 @@
+{
+ "app": "influence",
+ "file": "influence-residuals.R",
+ "via": "download",
+ "button": "R script that checks them (.R)",
+ "sha256": "0397a05d199b006de43d07675d2e3808eb0a9002a502328b397cce5e615be091",
+ "seconds": 1.6,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "metafor 5.2.1, R version 4.6.0 (2026-04-24 ucrt); largest normalised difference 1.22e-15\r\nALL 310/310 app values reproduced\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

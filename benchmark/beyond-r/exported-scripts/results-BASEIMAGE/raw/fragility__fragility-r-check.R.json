@@ -1,0 +1,78 @@
+{
+ "app": "fragility",
+ "file": "fragility-r-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "aabd06b83912f8ac12a0abb348653384718d008de476c815e82d06f23bce2516",
+ "seconds": 5.1,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "pooled OR (DL)",
+   "page": 0.39511706,
+   "r": 0.39511706,
+   "diff": 1.11e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower",
+   "page": 0.25795654,
+   "r": 0.25795654,
+   "diff": 1.11e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper",
+   "page": 0.60520849,
+   "r": 0.60520849,
+   "diff": 1.11e-16,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "significant at 5% (1 = yes)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "fragility index",
+   "page": 17,
+   "r": 17,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "fragility quotient",
+   "page": 0.017653167,
+   "r": 0.017653167,
+   "diff": 0,
+   "tol": 0.000005,
+   "pass": true
+  },
+  {
+   "label": "direction (1 = same text)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "label": "modification path (1 = identical)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": 0.5,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n\r\nRandom-Effects Model (k = 5; tau^2 estimator: DL)\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0 (SE = 0.1723)\r\ntau (square root of estimated tau^2 value):      0\r\nI^2 (total heterogeneity / total variability):   0.00%\r\nH^2 (total variability / sampling variability):  1.00\r\n\r\nTest for Heterogeneity:\r\nQ(df = 4) = 0.3715, p-val = 0.9847\r\n\r\nModel Results:\r\n\r\nestimate      se     zval    pval    ci.lb    ci.ub      \r\n -0.9286  0.2176  -4.2683  <.0001  -1.3550  -0.5022  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n---- R vs page ----\r\npooled OR (DL)           R = 0.39511706     page = 0.39511706     |diff| = 1.11e-16   tol = 5e-04    ok\r\n95% CI lower             R = 0.25795654     page = 0.25795654     |diff| = 1.11e-16   tol = 5e-04    ok\r\n95% CI upper             R = 0.60520849     page = 0.60520849     |diff| = 1.11e-16   tol = 5e-04    ok\r\nsignificant at 5% (1 = yes) R =         1      page =         1      |diff| =    0       tol = 0.5      ok\r\nfragility 2.0 \r\nOriginal meta-analysis contains\r\n  5 studies;\r\n  78 total events and 483 total sample sizes in group 0;\r\n  34 total events and 480 total sample sizes in group 1\r\nSignificance level = 0.05\r\nThe effect size is OR (on a logarithmic scale)\r\nThe null value of is 0\r\nThe estimated overall effect size is\r\n  -0.929 with CI (-1.355, -0.502) and p-value 0.000\r\nFragility index (FI) = 17 and fragility quotient (FQ) = 1.8%\r\n  for significance altered to non-significance\r\nfragility index          R =        17      page =        17      |diff| =    0       tol = 0.5      ok\r\nfragility quotient       R = 0.017653167    page = 0.017653167    |diff| =    0       tol = 5e-06    ok\r\ndirection (1 = same text) R =         1      page =         1      |diff| =    0       tol = 0.5      ok\r\nmodification path (1 = identical) R =         1      page =         1      |diff| =    0       tol = 0.5      ok\r\nMATCH 8/8\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

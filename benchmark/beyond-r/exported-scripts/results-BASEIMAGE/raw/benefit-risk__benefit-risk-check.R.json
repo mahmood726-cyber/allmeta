@@ -1,0 +1,118 @@
+{
+ "app": "benefit-risk",
+ "file": "benefit-risk-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "e6217c200f93600448e2315d10dfe2409680de14620a4f6216c9c92941bc82be",
+ "seconds": 0.7,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "deterministic value: Tirzepatide",
+   "page": 0.657492154024,
+   "r": 0.657492154024,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "deterministic value: Semaglutide",
+   "page": 0.553468413924,
+   "r": 0.553468413924,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "deterministic value: Liraglutide",
+   "page": 0.326564491367,
+   "r": 0.326564491367,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "deterministic rank: Tirzepatide",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "deterministic rank: Semaglutide",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "deterministic rank: Liraglutide",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "SMAA P(best): Tirzepatide",
+   "page": 0.8778,
+   "r": 0.8778,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "SMAA P(best): Semaglutide",
+   "page": 0.1222,
+   "r": 0.1222,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "SMAA P(best): Liraglutide",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "EVPI (value scale)",
+   "page": 0.00536469187376,
+   "r": 0.00536469187376,
+   "diff": 1.4e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "smaa::smaa.ra P(rank 1): Tirzepatide",
+   "page": 0.8778,
+   "r": 0.8778,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "smaa::smaa.ra P(rank 1): Semaglutide",
+   "page": 0.1222,
+   "r": 0.1222,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "smaa::smaa.ra P(rank 1): Liraglutide",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "Benefit-risk MCDA check - 3 treatments, 2 criteria, 10000 iterations, seed 12345 \r\nR version 4.6.0 (2026-04-24 ucrt) \r\n\r\ndeterministic value: Tirzepatide             page=0.657492154024     R=0.657492154024     |diff|=0.0e+00 ok\r\ndeterministic value: Semaglutide             page=0.553468413924     R=0.553468413924     |diff|=0.0e+00 ok\r\ndeterministic value: Liraglutide             page=0.326564491367     R=0.326564491367     |diff|=0.0e+00 ok\r\ndeterministic rank: Tirzepatide              page=1                  R=1                  |diff|=0.0e+00 ok\r\ndeterministic rank: Semaglutide              page=2                  R=2                  |diff|=0.0e+00 ok\r\ndeterministic rank: Liraglutide              page=3                  R=3                  |diff|=0.0e+00 ok\r\nSMAA P(best): Tirzepatide                    page=0.8778             R=0.8778             |diff|=0.0e+00 ok\r\nSMAA P(best): Semaglutide                    page=0.1222             R=0.1222             |diff|=0.0e+00 ok\r\nSMAA P(best): Liraglutide                    page=0                  R=0                  |diff|=0.0e+00 ok\r\nEVPI (value scale)                           page=0.00536469187376   R=0.00536469187376   |diff|=1.4e-15 ok\r\nsmaa::smaa.ra P(rank 1): Tirzepatide         page=0.8778             R=0.8778             |diff|=0.0e+00 ok\r\nsmaa::smaa.ra P(rank 1): Semaglutide         page=0.1222             R=0.1222             |diff|=0.0e+00 ok\r\nsmaa::smaa.ra P(rank 1): Liraglutide         page=0                  R=0                  |diff|=0.0e+00 ok\r\nMATCH 13/13\r\n",
+ "stderr": ""
+}

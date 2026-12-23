@@ -1,0 +1,70 @@
+{
+ "app": "spec-collapse",
+ "file": "spec-collapse-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "879ce0b1adc7463528f5de2b8598f77b41a6ff893868c3c8ee987e1ccfd1e142",
+ "seconds": 2.7,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "naive concordance: % of specs significant",
+   "page": 8.333333333,
+   "r": 8.333333333,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "naive IV-RE pool: theta",
+   "page": -0.1207727414,
+   "r": -0.1207727414,
+   "diff": 1.4e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "naive IV-RE pool: CI lower",
+   "page": -0.1449681253,
+   "r": -0.1449681253,
+   "diff": 2e-11,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "naive IV-RE pool: CI upper",
+   "page": -0.0965773574,
+   "r": -0.09657735742,
+   "diff": 2e-11,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "weighted-likelihood: theta",
+   "page": -0.1224118433,
+   "r": -0.1224118433,
+   "diff": 5.6e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "weighted-likelihood: CI lower",
+   "page": -0.3052622954,
+   "r": -0.3052622954,
+   "diff": 2.2e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "weighted-likelihood: CI upper",
+   "page": 0.05474213002,
+   "r": 0.05474213002,
+   "diff": 2.6e-15,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nR version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\nSpec-collapse check - 8 studies, 36 specifications, weights: uniform \r\nR version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n\r\ntau2  CI    outlier         TF    k    est (R)     lo (R)     hi (R)  max|diff| vs page\r\nDL    z     none            no    8  -0.155156  -0.303777  -0.006536  1.2e-10\r\nDL    z     none            yes  11  -0.100624  -0.236197   0.034949  1.1e-10\r\nDL    z     drop-resid      no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nDL    z     drop-resid      yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nDL    z     drop-imprecise  no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nDL    z     drop-imprecise  yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nDL    HKSJ  none            no    8  -0.155156  -0.334462   0.024149  2.2e-15\r\nDL    HKSJ  none            yes  11  -0.100624  -0.254747   0.053499  2.0e-15\r\nDL    HKSJ  drop-resid      no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nDL    HKSJ  drop-resid      yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\nDL    HKSJ  drop-imprecise  no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nDL    HKSJ  drop-imprecise  yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\nPM    z     none            no    8  -0.155156  -0.303777  -0.006536  1.2e-10\r\nPM    z     none            yes  11  -0.100624  -0.236197   0.034949  1.1e-10\r\nPM    z     drop-resid      no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nPM    z     drop-resid      yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nPM    z     drop-imprecise  no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nPM    z     drop-imprecise  yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nPM    HKSJ  none            no    8  -0.155156  -0.334462   0.024149  2.2e-15\r\nPM    HKSJ  none            yes  11  -0.100624  -0.254747   0.053499  2.0e-15\r\nPM    HKSJ  drop-resid      no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nPM    HKSJ  drop-resid      yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\nPM    HKSJ  drop-imprecise  no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nPM    HKSJ  drop-imprecise  yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\nREML  z     none            no    8  -0.155156  -0.303777  -0.006536  1.2e-10\r\nREML  z     none            yes  11  -0.100624  -0.236197   0.034949  1.1e-10\r\nREML  z     drop-resid      no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nREML  z     drop-resid      yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nREML  z     drop-imprecise  no    7  -0.138721  -0.291428   0.013986  1.2e-10\r\nREML  z     drop-imprecise  yes   9  -0.100624  -0.242578   0.041329  1.1e-10\r\nREML  HKSJ  none            no    8  -0.155156  -0.334462   0.024149  2.2e-15\r\nREML  HKSJ  none            yes  11  -0.100624  -0.254747   0.053499  2.0e-15\r\nREML  HKSJ  drop-resid      no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nREML  HKSJ  drop-resid      yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\nREML  HKSJ  drop-imprecise  no    7  -0.138721  -0.329367   0.051926  2.6e-15\r\nREML  HKSJ  drop-imprecise  yes   9  -0.100624  -0.267640   0.066391  2.1e-15\r\n\r\nnaive concordance: % of specs significant            page=8.333333333      R=8.333333333      |diff|=0.0e+00 ok\r\nnaive IV-RE pool: theta                              page=-0.1207727414    R=-0.1207727414    |diff|=1.4e-17 ok\r\nnaive IV-RE pool: CI lower                           page=-0.1449681253    R=-0.1449681253    |diff|=2.0e-11 ok\r\nnaive IV-RE pool: CI upper                           page=-0.0965773574    R=-0.09657735742   |diff|=2.0e-11 ok\r\nweighted-likelihood: theta                           page=-0.1224118433    R=-0.1224118433    |diff|=5.6e-17 ok\r\nweighted-likelihood: CI lower                        page=-0.3052622954    R=-0.3052622954    |diff|=2.2e-15 ok\r\nweighted-likelihood: CI upper                        page=0.05474213002    R=0.05474213002    |diff|=2.6e-15 ok\r\nverdict: naive concordance                           page=fragile          R=fragile          ok\r\nverdict: naive IV-RE pool                            page=robust           R=robust           ok\r\nverdict: weighted-likelihood                         page=fragile          R=fragile          ok\r\nMATCH 190/190\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

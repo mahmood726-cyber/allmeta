@@ -1,0 +1,70 @@
+{
+ "app": "HTA",
+ "file": "hta-basecase-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "23960e00b632a0cd4807db4813d41f22a2716d5f353de3168cb62afd8ce76f5b",
+ "seconds": 0.7,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "drug_a: total costs",
+   "page": 55413.38742,
+   "r": 55413.38742,
+   "diff": 7.28e-12,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "drug_a: total QALYs",
+   "page": 6.316358489,
+   "r": 6.316358489,
+   "diff": 8.88e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "soc: total costs",
+   "page": 39547.12966,
+   "r": 39547.12966,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "soc: total QALYs",
+   "page": 5.208450825,
+   "r": 5.208450825,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shown: Total QALYs (Intervention)",
+   "page": 6.316,
+   "r": 6.316,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shown: Total QALYs (Comparator)",
+   "page": 5.208,
+   "r": 5.208,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "ICER (full precision)",
+   "page": 14320.92067,
+   "r": 14320.92067,
+   "diff": 1.82e-11,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\ndrug_a: total costs                      page=55413.38742        R=55413.38742        |diff|=7.28e-12  OK\r\ndrug_a: total QALYs                      page=6.316358489        R=6.316358489        |diff|=8.88e-16  OK\r\ndrug_a: trace (41 x 3) max               page=page trace         R=R trace            |diff|=5.55e-17  OK\r\nsoc: total costs                         page=39547.12966        R=39547.12966        |diff|=0         OK\r\nsoc: total QALYs                         page=5.208450825        R=5.208450825        |diff|=0         OK\r\nsoc: trace (41 x 3) max                  page=page trace         R=R trace            |diff|=0         OK\r\nshown: Total Costs (Intervention)        page=GBP 55,413         R=55413              |diff|=-         OK\r\nshown: Total Costs (Comparator)          page=GBP 39,547         R=39547              |diff|=-         OK\r\nshown: Total QALYs (Intervention)        page=6.316              R=6.316              |diff|=-         OK\r\nshown: Total QALYs (Comparator)          page=5.208              R=5.208              |diff|=-         OK\r\nICER: strategy vs comparator             page=drug_a vs soc      R=drug_a vs soc      |diff|=-         OK\r\nICER: dominance                          page=none               R=none               |diff|=-         OK\r\nICER (full precision)                    page=14320.92067        R=14320.92067        |diff|=1.82e-11  OK\r\nshown: ICER                              page=GBP 14,321         R=14321              |diff|=-         OK\r\nheemod is not installed here: the heemod trace check did not run (install heemod 1.1.0 to run it).\r\nMATCH 14/14\r\n",
+ "stderr": ""
+}
