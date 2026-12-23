@@ -25,6 +25,12 @@ Every component effect is rebuilt from its evidence paths and compared with netm
 - **Authors' own R function** (`cnma_contrib`, https://github.com/Qinbo-Y/Contrib_for_CNMA, R 4.6.0, netmeta 3.9-0). On the
   worked example it gives the same 15 paths for components A, B and C. The flows differ from the page by at most 4.9e-5,
   which is the rounding of its output to 4 decimals. Only its numbers are stored (`contributions-authors-reference.json`).
+- **Same function, Baker2009** (R 4.6.0, netmeta 3.6.1). With equally short paths taken in row order the page gives the same
+  flows, except for the weight (at most 0.0006) on paths of 5 comparisons, which the function does not search. The function
+  lists a comparison entered in both directions as two edges, so one path appears twice; the two are added here.
+- **Ties matter.** The page's default takes, of equally short paths, the one that carries most flow first, so that the result
+  does not depend on the order of the rows. On Baker2009 this moves up to 2.4 percentage points of a comparison's share
+  (fluticasone) and 9.5 points of a path's flow, compared with row order. Both splits rebuild the same estimate.
 - **Reduction to standard NMA.** netmeta's `netcontrib(method = "shortestpath")` handles networks without combined
   treatments. On Senn2013 and Woods2010 (12 comparisons with the reference, 153 entries) the default rule gives the same
   contributions to 2.7e-14. Taking equally short paths in data order instead changes 2 of the 12 rows, by up to 2.1e-4:
@@ -35,8 +41,8 @@ Every component effect is rebuilt from its evidence paths and compared with netm
 
 ## Limits
 
-- The authors' own R function was run on their worked example only, not on their heart-failure or adverse-event data. It
-  looks for paths of at most 4 comparisons, so it does not check the longer paths that the page finds.
+- The authors' own R function was run on two networks, not on their heart-failure or adverse-event data. It looks for paths
+  of at most 4 comparisons, so it does not check the longer paths that the page finds.
 - Paths are proven shortest only up to 5 comparisons. On Linde2016, 122 of 378 paths are longer or could not be searched
   fully; they are valid paths and are marked on the page.
 - Contributions describe where the weight comes from. They are not a measure of bias or certainty.

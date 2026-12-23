@@ -136,3 +136,23 @@ test("authors' own R function, worked example: same paths and flows for all thre
     near(all.find((x) => x.component === comp).edges.find((e) => canon(e.key) === canon(k)).contribution, v, 1e-4, `${comp} ${k}`);
   }
 });
+
+// Baker2009: their function lists a comparison entered in both directions as two edges, so one path appears twice (summed
+// here); it takes equally short paths in row order; and it searches paths of at most 4 comparisons.
+test("authors' own R function, Baker2009: same flows with ties in row order, except the weight on longer paths", () => {
+  const x = ref.data.Baker2009, set = (keys) => keys.map((k) => canon(k.split(':').map((t) => t.split('+').sort().join('+')).join(':'))).sort().join(' & ');
+  const all = K.contributions(fit(x.rows, { inactive: x.inactive }), { model: 'common', ties: 'input' });
+  for (const [comp, o] of Object.entries(own.baker2009)) {
+    const c = all.find((q) => q.component === comp), theirs = {}, page = {}, edges = {};
+    for (const [k, v] of o.paths) { const i = set(k.split(' + ')); theirs[i] = (theirs[i] || 0) + v; }
+    for (const p of c.paths) page[set(p.comparisons)] = p;
+    const long = sum(c.paths.filter((p) => p.length > 4).map((p) => p.flow));
+    assert.ok(long < 7e-4, `${comp}: ${long} on paths of more than 4 comparisons`);
+    for (const i of new Set([...Object.keys(theirs), ...Object.keys(page)])) {
+      if (page[i] && page[i].length > 4) continue;
+      near(page[i] ? page[i].flow : 0, theirs[i] || 0, long + 2e-4, `${comp} ${i}`);
+    }
+    for (const [k, v] of Object.entries(o.edges)) { const i = set([k]); edges[i] = (edges[i] || 0) + v; }
+    for (const e of c.edges) near(e.contribution, edges[set([e.key])] || 0, long + 2e-4, `${comp} ${e.key}`);
+  }
+});
