@@ -25,6 +25,15 @@ def test_no_unrerun_corpus_figure_on_page_or_hub():
         assert "55%" not in text
 
 
+def test_no_check_count_without_a_source_in_the_repo():
+    """"31,262 of 31,262 checks" is the total of the P64 archive's own recapture (body of PR #508).
+    That archive is not in this repository and the page has changed since, so the count cannot be
+    checked here and is not quoted."""
+    for text in (_page(), _hub_entry()):
+        assert "31,262" not in text
+        assert "180 simulated datasets" not in text
+
+
 def test_wl_not_described_as_calibrated():
     for text in (_page(), _hub_entry()):
         assert "coverage-calibrated" not in text
