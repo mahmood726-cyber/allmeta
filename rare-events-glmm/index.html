@@ -116,13 +116,13 @@ Trial 8, 1, 210, 3, 215</textarea>
     // blocks the fit. A first data line of column names (no digits in the count fields) is
     // skipped as a header.
     function parse(text) {
-      var rows = [], errors = [], seenData = false;
+      var rows = [], errors = [], seenData = false, header = null;
       var lines = text.split(/\r\n|\r|\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seenData = true; continue; }
+        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seenData = true; header = { line: i + 1, text: line }; continue; }
         seenData = true;
         if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
         var c = parts.slice(1);
@@ -133,7 +133,7 @@ Trial 8, 1, 210, 3, 215</textarea>
         if (nT <= 0 || nC <= 0 || eT > nT || eC > nC) { errors.push(where + ": each arm needs a total above 0 and no more events than its total"); continue; }
         rows.push({ label: parts[0], events_T: eT, n_T: nT, events_C: eC, n_C: nC });
       }
-      return { rows: rows, errors: errors };
+      return { rows: rows, errors: errors, header: header };
     }
 
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
@@ -185,7 +185,18 @@ Trial 8, 1, 210, 3, 215</textarea>
       document.getElementById("summary").innerHTML =
         '<div class="card" style="grid-column:1/-1">Inputs changed: press <strong>Fit GLMM</strong> to analyse them.</div>';
     }
+    // A first line with no digit in its count columns is read as column names. The page says which line that was,
+    // so a first study typed as "Trial 1, NA, NA, NA, NA" is not dropped without a word (the same row anywhere
+    // else is refused by line). Appended after whatever run() rendered, at the end of the summary.
     function run() {
+      var header = runFit();
+      if (!header) return;
+      var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+      document.getElementById("summary").insertAdjacentHTML("beforeend",
+        '<div class="card" id="header-note" style="grid-column:1/-1">Line ' + header.line + ' (“' + esc(header.text) +
+        '”) has no number in its count columns: it was read as a row of column names and is not a study.</div>');
+    }
+    function runFit() {
       _rstate = null;
       window.__almLastRareEventsGLMM = null;
       resetR();
@@ -196,16 +207,16 @@ Trial 8, 1, 210, 3, 215</textarea>
         document.getElementById("summary").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--bad)">Not fitted: correct these rows first (nothing was skipped or rounded).<br>' +
           parsed.errors.map(escE).join("<br>") + '</div>';
-        return;
+        return parsed.header;
       }
       if (rows.length < 2) {
         document.getElementById("summary").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--bad)">Need ≥ 2 studies.</div>';
-        return;
+        return parsed.header;
       }
       var modelEl = document.getElementById("f-model");
       var model = modelEl ? modelEl.value : "UM.FS";
-      if (model === "UM.RS") { renderUMRS(rows); _rstate = { model: model, rows: rows, page: null }; return; }
+      if (model === "UM.RS") { renderUMRS(rows); _rstate = { model: model, rows: rows, page: null }; return parsed.header; }
       var glmm = AlmRareEventsGLMM.fitModel(model, rows);
       var escH = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
       if (!glmm.ok || ![glmm.theta, glmm.se_theta, glmm.tau2, glmm.OR, glmm.OR_lo, glmm.OR_hi].every(Number.isFinite)) {
@@ -216,7 +227,7 @@ Trial 8, 1, 210, 3, 215</textarea>
         // The counts are valid: keep them so the R script can show what metafor does with
         // them (no page values, so it compares nothing and says NOT A CHECK).
         _rstate = { model: model, rows: rows, page: null, refused: String(glmm.error || "non-finite browser fit") };
-        return;
+        return parsed.header;
       }
       var iv = ivPoolWithCC(rows);
       // 95% prediction interval of the GLMM log OR, shown by default: theta +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane
@@ -242,6 +253,7 @@ Trial 8, 1, 210, 3, 215</textarea>
       _rstate = { model: model, rows: rows, page: { OR: glmm.OR, OR_lo: glmm.OR_lo, OR_hi: glmm.OR_hi, theta: glmm.theta, tau2: glmm.tau2, k: glmm.k,
         zero: glmm.n_zero_cell_studies,
         iv: { OR: iv.OR, OR_lo: iv.OR_lo, OR_hi: iv.OR_hi, tau2: iv.tau2 } } };
+      return parsed.header;
     }
 
     // UM.RS (random study intercepts) is fit by metafor via glmer's Laplace
@@ -309,6 +321,7 @@ Trial 8, 1, 210, 3, 215</textarea>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
 <script>
   if (window.AlmRareGlmmRCheck) AlmRareGlmmRCheck.attach({ mount: "#rcheck-mount", filename: "rare-events-glmm-r-check.R", packages: ["metafor", "lme4"], getState: function () { return window.__almRareRState(); } });
 </script>

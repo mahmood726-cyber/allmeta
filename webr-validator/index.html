@@ -249,18 +249,31 @@
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
+        // A whole finite number only: parseFloat read "-0.22x" as -0.22 and "0.1.5" as 0.1.
+        const num = t => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+        const est = num(parts[parts.length-2]);
+        const se = num(parts[parts.length-1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
+          // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
+          // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
+          // then pooled k - 1 studies without a word.
+          // A header names its columns (yi, sei; log OR, SE(log OR); effect, standard error ...). Anything else that is
+          // not a number is a study row with a mistake in it, and is named in a warning.
+          const NAME = "(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimates?|effect(?:[ _.]*size)?|theta|g|d|b|beta|coef(?:ficient)?";
+          const isEffect = t => new RegExp("^(?:" + NAME + ")$", "i").test(t);
+          const isSE = t => new RegExp("^(?:sei?|s\\.e\\.?|sete|std\\.?[ _.]*err(?:or)?\\.?|standard[ _.]*error)(?:[ _.]*(?:of[ _.]*)?\\(?(?:" + NAME + ")\\)?)?$", "i").test(t);
+          if (!sawData && isEffect(parts[parts.length-2]) && isSE(parts[parts.length-1])) { sawData = true; continue; }
+          sawData = true;
+          warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
+        sawData = true;
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
@@ -345,20 +358,26 @@
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
+      // NUM also reads R's NA / NaN / Inf / -Inf (as NaN / +-Infinity): an R value that is not a number is a
+      // result to compare (it fails against a finite browser value), not an absent line to skip.
+      const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.]|,\\d)";   // not the 0 of a decimal comma (0,9)
       const patterns = {
-        estimate: /estimate\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        se: /\bse\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_lb: /ci\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_ub: /ci\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        tau2: /tau\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        I2: /I\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        estimate: new RegExp("(?<![\\w.])estimate\\s*=\\s*" + NUM),
+        se: new RegExp("(?<![\\w.])se\\s*=\\s*" + NUM),   // not robust.se
+        ci_lb: new RegExp("(?<![\\w.])ci\\.lb\\s*=\\s*" + NUM),
+        ci_ub: new RegExp("(?<![\\w.])ci\\.ub\\s*=\\s*" + NUM),
+        tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
+        I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
+        QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM),   // not residual.QE
+        // The optional prediction interval keeps main's reading: an NA there is "missing in R output", not n/a.
         pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
         pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
       };
       for (const [k, rx] of Object.entries(patterns)) {
-        const m = text.match(rx);
-        out[k] = m ? parseFloat(m[1]) : null;
+        const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
+          .map(v => v === "NA" || v === "NaN" ? NaN : v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : parseFloat(v));
+        // Given twice with different values, a quantity is not known: NaN, which is never part of a Match.
+        out[k] = !vals.length ? null : vals.every(v => Object.is(v, vals[0])) ? vals[0] : NaN;
       }
       return out;
     }
@@ -369,6 +388,8 @@
       const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"];
       const rows = [];
       let allMatch = true;
+      const missing = [];
+      const CORE = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       for (const k of KEYS) {
         const b = browser[k], rv = r[k];
         let status, cls;
@@ -377,9 +398,12 @@
         // still certified a match (Codex second opinion on #852). Missing, unavailable and compared are distinct.
         const bNum = typeof b === "number" && Number.isFinite(b), rNum = typeof rv === "number" && Number.isFinite(rv);
         if (rv == null && b == null) { status = "—"; cls = ""; }
-        else if (rv == null) { status = bNum ? "missing in R output" : "—"; cls = bNum ? "mismatch" : ""; if (bNum) allMatch = false; }
+        // The seven core quantities must all be read from R's output: a missing one is never part of a Match.
+        // The prediction interval is optional (FE has none), so it is only flagged when the page computed one.
+        else if (rv == null) { const core = CORE.indexOf(k) >= 0; status = core ? "— not in the R output" : (bNum ? "missing in R output" : "—"); cls = core || bNum ? "mismatch" : ""; if (core || bNum) { allMatch = false; missing.push(k); } }
         else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
         else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
+
         else {
           const diff = Math.abs(b - rv);
           const rel = Math.abs(b) > 1e-6 ? diff/Math.abs(b) : diff;
@@ -388,7 +412,7 @@
         }
         rows.push({ k, b, r: rv, status, cls });
       }
-      return { rows, allMatch };
+      return { rows, allMatch, missing };
     }
 
     function fmt(x) { if (x == null) return "—"; if (!isFinite(x)) return "∞"; const ax = Math.abs(x); if (ax !== 0 && (ax < 1e-3 || ax >= 1e6)) return x.toExponential(4); return x.toFixed(6); }
@@ -417,6 +441,8 @@
       rows.push("</div>");
       compareHost.innerHTML = rows.join("");
       if (c.allMatch) setStatus("ready", "Match");
+      else if (c.missing.length && c.rows.every(x => x.cls !== "mismatch" || c.missing.includes(x.k)))
+        setStatus("error", "Incomplete: R output lacks " + c.missing.join(", "));
       else setStatus("error", "Mismatch");
     }
 
