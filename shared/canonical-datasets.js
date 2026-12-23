@@ -137,6 +137,7 @@
     description: "5 looks at 20/40/60/80/100% information; cumulative log-OR + SE",
     citation: "Synthetic illustrative example (matches the trajectory used in Wetterslev et al. 2008 Fig. 2)",
     measure: "log-OR",
+    ris: 1000,          // required information size (patients): the 5 looks are at t = N / RIS = 0.2 ... 1.0
     looks_ysn: [
       { y_cum: -0.40, se_cum: 0.20, n_cum: 200 },
       { y_cum: -0.35, se_cum: 0.14, n_cum: 400 },
@@ -146,12 +147,12 @@
     ],
   };
 
-  // Subgroup-shrinkage example: hypothetical 4-subgroup x 5-trial data
-  // matching the PATH 2018 demonstration style.
+  // Subgroup-shrinkage example: hypothetical data, 13 rows from 5 trials across 4 subgroups
+  // (not every trial reports every subgroup), in the style of the PATH Statement (2020).
   var SUBGROUP_DEMO = {
     name: "Subgroup HTE (PATH-style)",
-    description: "5 trials × 4 subgroups (age × biomarker); the rare biomarker+ × old subgroup heavily shrunk",
-    citation: "Synthetic example illustrating Kent et al. 2018 PATH Statement (Ann Intern Med 172:35-45)",
+    description: "13 rows: 5 trials, 4 subgroups (age × biomarker), not every trial reports every subgroup; the rare old/bm+ subgroup (1 trial) is heavily shrunk",
+    citation: "Synthetic example illustrating Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45)",
     measure: "log-OR",
     rows: [
       { study: "S1", subgroup: "young/bm-",  yi: -0.30, vi: 0.020 },
@@ -170,11 +171,43 @@
     ],
   };
 
+  // PPV23 (23-valent pneumococcal polysaccharide vaccine) against invasive pneumococcal disease in older adults:
+  // 3 clinical trials (2 randomised; Honkanen 1999 allocated by odd or even year of birth, which the review calls
+  // pseudo-randomised), 5 cohort studies and 3 case-control studies. A real mixed-design evidence base for the
+  // cross-design page. yi = log relative effect (risk ratio or odds ratio as published per study), se = its standard
+  // error, vi = se^2 (8 significant figures). Values as in the R package jarbes (data set ppvipd, CRAN 2.5.0; Verde),
+  // which took them from Falkenhorst et al. 2017. Cohort and case-control studies are tagged "obs".
+  // Checked 17 Dec 2026 against the review (PMC5218810) and the primary reports: each trial pool and design pool
+  // equals the review's (trials VE 73%, 10 to 92; cohorts 58%, 38 to 72; case-control 59%, 35 to 74), and the eight
+  // observational rows equal the adjusted ratios in the primary abstracts to two decimals. The review's fourth trial
+  // (Alfageme 2006) is not in jarbes::ppvipd and adds nothing to the review's trial pool. Hechter 2012 reports an
+  // upper limit of 1.91; the se here (from the point estimate and the lower limit 0.06) implies 2.04.
+  var PPV23_IPD = {
+    name: "PPV23 vaccine and invasive pneumococcal disease (Falkenhorst 2017)",
+    description: "3 clinical trials (2 randomised, 1 allocated by year of birth), 5 cohort and 3 case-control studies; log relative effect of vaccination on invasive pneumococcal disease",
+    citation: "Falkenhorst et al. 2017 (PLoS ONE 12(1):e0169368, doi:10.1371/journal.pone.0169368); study-level values from R package jarbes 2.5.0, data set ppvipd (Verde and Curcio 2017, technical report)",
+    measure: "RR",
+    effect_se: [
+      { label: "Honkanen 1999 (trial by birth year)", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: "rct" },
+      { label: "Maruyama 2010 (RCT)", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: "rct" },
+      { label: "Ortqvist 1998 (RCT)", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: "rct" },
+      { label: "Hechter 2012 (cohort)", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: "obs" },
+      { label: "Jackson 2003 (cohort)", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: "obs" },
+      { label: "Ochoa-Gondar 2014 (cohort)", yi: -0.9676, se: 0.7584, vi: 0.57517056, design: "obs" },
+      { label: "Tsai 2015 (cohort)", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: "obs" },
+      { label: "Vila-Corcoles 2006 (cohort)", yi: -0.5108, se: 0.5161, vi: 0.26635921, design: "obs" },
+      { label: "Dominguez 2005 (case-control)", yi: -1.1882, se: 0.2687, vi: 0.07219969, design: "obs" },
+      { label: "Leventer-Roberts 2015 (case-control)", yi: -0.5463, se: 0.1712, vi: 0.02930944, design: "obs" },
+      { label: "Vila-Corcoles 2009 (case-control)", yi: -1.085, se: 0.3416, vi: 0.11669056, design: "obs" },
+    ],
+  };
+
   // ----- Index --------------------------------------------------------------
 
   var DATASETS = {
     eltrombopag:        STIJNEN_ELTROMBOPAG,
     bcg:                BCG_VACCINE,
+    ppv23_ipd:          PPV23_IPD,
     smoking:            HASSELBLAD_SMOKING,
     thrombolytics:      THROMBOLYTICS,
     sequential_demo:    SEQUENTIAL_DEMO,

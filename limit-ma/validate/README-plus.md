@@ -20,6 +20,12 @@ and 55,525-check contract are unchanged.
   reproduces the ML parent's Fisher-scoring stopping rule and BFGS start,
   includes the fixed first selection weight in optimizer dimensionality, and
   removes near-boundary tau-squared from the uncertainty Hessian as R does.
+  The SE comes from the exact (analytic) Hessian, inverted only when it is
+  positive definite (metafor: `chol2inv(chol(H))`; otherwise no SE and the fit is
+  refused as `selection-fit-undefined`). metafor differentiates numerically
+  (numDeriv, d = 0.1, r = 6); `validate/3psm-hessian-exact.R` differentiates
+  symbolically with `deriv3` and shows the page within 1e-10 of the exact SE and
+  metafor within 9.4e-7 (dat.spooner2002).
   Empty p-value intervals refuse the fit before optimization.
   The page's "3PSM selection direction" control chooses `alternative`:
   "greater" (default; selection for significantly positive effects, the call

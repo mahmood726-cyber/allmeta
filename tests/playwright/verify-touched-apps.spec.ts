@@ -34,13 +34,15 @@ const VENDORED: VendoredCheck[] = [
       "shared/vendor/xlsx-0.18.5.full.min.js",
     ],
   },
+  // IPD-Meta-Pro: the old /Submission/ copy (which loaded these two from
+  // shared/vendor/) gave known wrong results and is now only a redirect to
+  // the maintained app (see "old copies redirect" test below). The
+  // maintained app carries XLSX and jsPDF inline, so there are no vendor
+  // files to fetch, but both globals must still be defined.
   {
-    path: "/IPD-Meta-Pro/Submission/ipd-meta-pro.html",
+    path: "/IPD-Meta-Pro/ipd-meta-pro.html",
     globals: ["XLSX", "jspdf"],
-    vendorFiles: [
-      "shared/vendor/xlsx-0.18.5.full.min.js",
-      "shared/vendor/jspdf-2.5.1.umd.min.js",
-    ],
+    vendorFiles: [],
   },
   {
     path: "/HTA/index.html",
@@ -216,6 +218,36 @@ for (const v of VENDORED) {
     }
   });
 }
+
+// ---- Retired copies: must redirect, never run the old code ---------------
+
+const RETIRED_REDIRECTS: { from: string; to: string }[] = [
+  { from: "/IPD-Meta-Pro/Submission/ipd-meta-pro.html", to: "/IPD-Meta-Pro/ipd-meta-pro.html" },
+  { from: "/IPD-Meta-Pro/e156-submission/assets/ipd-meta-pro.html", to: "/IPD-Meta-Pro/ipd-meta-pro.html" },
+];
+
+for (const r of RETIRED_REDIRECTS) {
+  test(`retired copy redirects: ${r.from}`, async ({ page }) => {
+    await page.goto(r.from, { waitUntil: "load" });
+    await page.waitForURL((u) => u.pathname === r.to, { timeout: 15_000 });
+    expect(new URL(page.url()).pathname).toBe(r.to);
+  });
+}
+
+// The e156 submission page's "Open Interactive App" button must open the
+// maintained app (it pointed at the old copy in assets/).
+test("e156 submission page opens the maintained IPD app", async ({ page }) => {
+  await page.goto("/IPD-Meta-Pro/e156-submission/index.html", { waitUntil: "load" });
+  const btn = page.locator("#app-btn");
+  await expect(btn).toHaveCount(1);
+  const href = await btn.evaluate((a) => (a as HTMLAnchorElement).href);
+  expect(new URL(href).pathname).toBe("/IPD-Meta-Pro/ipd-meta-pro.html");
+  if (await btn.isVisible()) {
+    await btn.evaluate((a) => (a as HTMLAnchorElement).removeAttribute("target"));
+    await btn.click();
+    await page.waitForURL((u) => u.pathname === "/IPD-Meta-Pro/ipd-meta-pro.html", { timeout: 15_000 });
+  }
+});
 
 // ---- Bus apps: MaStudies must load ----------------------------------------
 
