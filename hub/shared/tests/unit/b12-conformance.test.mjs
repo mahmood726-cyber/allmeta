@@ -203,6 +203,22 @@ test('traffic light: reject rendered colour overrides even with unchanged palett
   assert.equal(result.check('colours').pass, false);
 });
 
+for (const css of ['#svg-host { display: none !important; }', '#svg-host { opacity: 0; }',
+  '#svg-host svg { visibility: hidden; }', '#svg-host circle { display: none; }']) {
+  test(`traffic light: reject invisible chart marks (${css})`, async () => {
+    const result = await run('rob-traffic-light', s => s.replace('</style>', `${css}\n</style>`));
+    assert.equal(result.observed.glyphs.length, 3, 'glyphs still exist in the DOM');
+    assert.equal(result.check('lowSymbol').pass, false);
+    assert.equal(result.check('colours').pass, false);
+  });
+}
+
+test('traffic light: reject invisible glyphs while retaining visible palette evidence', async () => {
+  const result = await run('rob-traffic-light', s => s.replace('</style>', '#svg-host circle + text { opacity: 0; }\n</style>'));
+  assert.equal(result.check('lowSymbol').pass, false);
+  assert.equal(result.check('colours').pass, true);
+});
+
 // Mutate the real hook after initialization, retaining non-Low answers so the
 // other anchor checks cannot mask a vacuous pass for the all-Yes case.
 for (const missing of [null, 'D1', 'D2', 'D3', 'D4']) {

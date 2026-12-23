@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const read = path => readFileSync(new URL('../../../../' + path, import.meta.url), 'utf8');
@@ -22,7 +23,7 @@ function sample(id, source) {
       if (path.endsWith('.json')) result = JSON.parse(value);
       else { restored = value; writes.push(value); }
     },
-    mkdirSync() {}, accessSync() {}, spawnSync: () => ({ status: 0 }), console: { log() {} },
+    mkdirSync() {}, accessSync() {}, createHash, spawnSync: () => ({ status: 0 }), console: { log() {} },
   });
   assert.equal(restored, source, 'restore the original bytes, including line endings');
   return { result, writes: writes.slice(0, -1) };
@@ -51,6 +52,7 @@ test('triage separates original and supplemented runs in both summaries and cove
   let table, summary;
   const coverageCalls = [];
   runInNewContext(script('triage.mjs'), {
+    accessSync() {}, createHash,
     readFileSync: path => archive.get(path), readdirSync: () => files,
     writeFileSync: (path, value) => archive.set(path, value),
     spawnSync: (cmd, args) => { coverageCalls.push([...args]); return { status: 0, stdout: '' }; },

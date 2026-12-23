@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const dir = 'validation/series-b10-b12';
@@ -43,9 +44,11 @@ test('planted failure', () => assert.equal(answer, 3));
 }
 
 function probe(stdout) {
-  let saved = archived;
+  const source = fs.readFileSync(join(root, 'bucher/contrast-engine.js'), 'utf8');
+  let saved = JSON.stringify({ ...JSON.parse(archived), sourceSha256: createHash('sha256').update(source.replace(/\r\n?/g, '\n')).digest('hex') });
   runInNewContext(script.replace(/^import .*;\r?\n/gm, ''), {
-    readFileSync: () => saved, readdirSync: () => ['mutation-bucher.json'],
+    readFileSync: path => path === 'bucher/contrast-engine.js' ? source : saved, readdirSync: () => ['mutation-bucher.json'],
+    accessSync() {}, createHash,
     writeFileSync: (_path, value) => { saved = value; },
     spawnSync: () => ({ status: 0, stdout }),
     console: { table() {}, log() {} },

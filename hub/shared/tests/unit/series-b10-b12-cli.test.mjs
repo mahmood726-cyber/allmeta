@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const dir = 'validation/series-b10-b12';
@@ -67,6 +68,7 @@ test('answer', () => assert.equal(answer, 2));
   assert.equal(result.killed, 1);
   assert.equal(result.survived, 0);
   assert.equal(result.syntax, 0);
+  assert.equal(result.sourceSha256, createHash('sha256').update(source.replace(/\r\n?/g, '\n')).digest('hex'));
   assert.equal(fs.readFileSync(join(cwd, 'shared/nmi.js'), 'utf8'), source);
 });
 
