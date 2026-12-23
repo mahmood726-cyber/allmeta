@@ -1,0 +1,4 @@
+NET k=29 n=4 seratio=0.1449
+NETIMPACT_SECONDS 136.2
+RESULT Stowe2010 common values=174 wrong1e-6=0 maxdiff=7.216e-15
+RESULT Stowe2010 random values=174 wrong1e-6=0 maxdiff=1.887e-15
