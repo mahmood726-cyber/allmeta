@@ -79,6 +79,15 @@ test('citation-dedup: a semicolon file whose fields contain commas is refused to
   expect(errors).toEqual([]);
 });
 
+test('citation-dedup: records with neither a title nor a DOI are refused whatever the delimiter', async ({ page }) => {
+  const errors = await open(page);
+  const r = await run(page, 'R1,,Smith J,2020\nR2,,Doe A,2019\n');
+  console.log('  no_title_no_doi: ' + JSON.stringify(r));
+  expect(r.errorToast).toMatch(/None of the 2 records has a title or a DOI/);
+  expect(r).toMatchObject({ inn: '0', clust: '0', recs: 0 });
+  expect(errors).toEqual([]);
+});
+
 test('citation-dedup: files that have a title or a DOI somewhere are not refused', async ({ page }) => {
   const errors = await open(page);
   // titles-only mode untouched
