@@ -88,3 +88,20 @@ test('an extra check from the shared checker names the right pasted row (arms sw
   await expect(page.locator('#out')).toContainText('Row 7');
   expect(errors).toEqual([]);
 });
+
+test('moderator panel: latitude regression matches metafor, switching to a group column gives a subgroup test, none when no extra column', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  await expect(page.locator('#mod-col')).toHaveCount(0);
+  await page.locator('#example').selectOption('binary-bcg-latitude');
+  await page.locator('#mbin').selectOption('RR'); // the metafor reference below is for the risk ratio
+  await expect(page.locator('#mod-out')).toContainText('Slope per unit of latitude: -0.029');
+  await expect(page.locator('#mod-out')).toContainText('R-squared 75.6%');
+  await expect(page.locator('#mod-out')).toContainText('p = 0.005');
+  const t = (await page.locator('#data').inputValue()).split('\n').map((l, i) => i === 0 ? l + ',zone' : l ? l + ',' + (Number(l.split(',').pop()) < 30 ? 'low' : 'high') : l).join('\n');
+  await page.locator('#data').fill(t); await page.locator('#go').click();
+  await expect(page.locator('#mod-col option')).toHaveCount(2);
+  await page.locator('#mod-col').selectOption({ label: 'zone (groups: subgroup analysis)' });
+  await expect(page.locator('#mod-out')).toContainText('Q = 3.52 on 1 df, p = 0.060');
+  expect(errors).toEqual([]);
+});

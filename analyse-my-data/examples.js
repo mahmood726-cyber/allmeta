@@ -6,6 +6,8 @@
   var E = {
     "binary-bcg": { title: "Binary outcome, two groups (BCG vaccine trials, 13 studies)", text:
 "study,events_treatment,n_treatment,events_control,n_control\nAronson 1948,4,123,11,139\nFerguson & Simes 1949,6,306,29,303\nRosenthal 1960,3,231,11,220\nHart & Sutherland 1977,62,13598,248,12867\nFrimodt-Moller 1973,33,5069,47,5808\nStein & Aronson 1953,180,1541,372,1451\nVandiviere 1973,8,2545,10,629\nMadras 1980,505,88391,499,88391\nCoetzee & Berjak 1968,29,7499,45,7277\nRosenthal 1961,17,1716,65,1665\nComstock 1974,186,50634,141,27338\nComstock & Webster 1969,5,2498,3,2341\nComstock 1976,27,16913,29,17854\n" },
+    "binary-bcg-latitude": { title: "BCG vaccine trials with absolute latitude (a moderator; 13 studies)", text:
+"study,events_treatment,n_treatment,events_control,n_control,latitude\nAronson 1948,4,123,11,139,44\nFerguson & Simes 1949,6,306,29,303,55\nRosenthal 1960,3,231,11,220,42\nHart & Sutherland 1977,62,13598,248,12867,52\nFrimodt-Moller 1973,33,5069,47,5808,13\nStein & Aronson 1953,180,1541,372,1451,44\nVandiviere 1973,8,2545,10,629,19\nMadras 1980,505,88391,499,88391,13\nCoetzee & Berjak 1968,29,7499,45,7277,27\nRosenthal 1961,17,1716,65,1665,42\nComstock 1974,186,50634,141,27338,18\nComstock & Webster 1969,5,2498,3,2341,33\nComstock 1976,27,16913,29,17854,33\n" },
     "continuous": { title: "Continuous outcome, two groups (artificial)", text:
 "study,mean_treatment,sd_treatment,n_treatment,mean_control,sd_control,n_control\nTrial A,12.1,4.2,40,14.6,4.5,42\nTrial B,10.8,3.9,65,12.2,4.1,63\nTrial C,13.4,5.1,28,14.0,5.0,30\nTrial D,9.9,3.5,120,12.1,3.8,118\nTrial E,11.5,4.8,52,13.0,4.6,50\n" },
     "effect-se": { title: "Effect size with standard error (artificial, log odds ratios)", text:

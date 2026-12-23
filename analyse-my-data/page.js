@@ -63,6 +63,34 @@
     box.hidden = false;
   }
 
+  function addModerators(table, det, fx, an, out) {
+    var M = window.AlmModerators, cols = M.extraColumns(table, det);
+    if (!cols.length || fx.studies.length < 4) return;
+    var p = panel("Does something explain the differences between studies?"), row = el("div", "row"), lab = el("label", "hint", "Compare by column: "), sel = el("select"), body = el("div");
+    lab.setAttribute("for", "mod-col"); sel.id = "mod-col"; body.id = "mod-out"; body.setAttribute("aria-live", "polite");
+    cols.forEach(function (c) { var o = el("option", null, c.name + (c.kind === "numeric" ? " (number: regression)" : " (groups: subgroup analysis)")); o.value = String(c.index); sel.appendChild(o); });
+    row.appendChild(lab); row.appendChild(sel); p.appendChild(row); p.appendChild(body); out.appendChild(p);
+    function show() {
+      body.textContent = ""; var c = cols.filter(function (q) { return String(q.index) === sel.value; })[0], cell = function (s) { return table.rows[s.row - 1][c.index]; };
+      if (c.kind === "numeric") {
+        var r = M.metaReg(fx, function (s) { return M._num(cell(s)); });
+        if (!r.ok) { body.appendChild(msg("warn", r.error)); return; }
+        body.appendChild(el("p", "big", "Slope per unit of " + c.name + ": " + fmt(r.slope) + " (95% CI " + fmt(r.ciLo) + " to " + fmt(r.ciHi) + "), p = " + (r.p < 0.001 ? "<0.001" : r.p.toFixed(3))));
+        body.appendChild(el("p", "hint", "Effect is on the " + (fx.scale === "log" ? "log" : fx.scale === "identity" ? "original" : fx.scale) + " scale. " + r.k + " studies. Between-study variance falls from " + fmt(r.tau2None) + " to " + fmt(r.tau2) + " (R-squared " + fmt(r.R2) + "%); residual heterogeneity Q = " + fmt(r.QE) + " on " + r.df + " df."));
+        body.appendChild(msg("info", r.note));
+      } else {
+        var g = M.subgroups(fx, cell);
+        if (!g.ok) { body.appendChild(msg("warn", g.error)); return; }
+        body.appendChild(el("p", "big", "Test for difference between groups: Q = " + fmt(g.Qb) + " on " + g.df + " df, p = " + (g.p < 0.001 ? "<0.001" : g.p.toFixed(3))));
+        var tw = el("div", "tablewrap"), tb = el("table"), hr = el("tr"); ["Group", "Studies", "Pooled " + A.shortName(fx), "95% CI", "I-squared %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); tb.appendChild(hr);
+        g.groups.forEach(function (q) { var tr = el("tr"); [q.name, String(q.k), fmt(q.shown.est), fmt(q.shown.lo) + " to " + fmt(q.shown.hi), fmt(q.I2)].forEach(function (t) { tr.appendChild(el("td", null, t)); }); tb.appendChild(tr); });
+        tw.appendChild(tb); body.appendChild(tw);
+        if (g.single.length) body.appendChild(msg("warn", "Left out because they have one study: " + g.single.join(", ") + "."));
+        body.appendChild(msg("info", g.note));
+      }
+    }
+    sel.addEventListener("change", show); show();
+  }
   function run() {
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
@@ -119,6 +147,8 @@
     out.appendChild(p4);
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
+    // moderators (only when the table has a usable extra column)
+    if (window.AlmModerators) addModerators(table, det, fx, an, out);
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
