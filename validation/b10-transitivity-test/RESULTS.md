@@ -73,3 +73,33 @@ Columns: "trans raw p" = permutation p < .05 for x; "trans Holm" = Holm-adjusted
 
 ## 5. Paper wording (suggested)
 "We added a permutation test of whether each study-level effect modifier differs across the network's direct comparisons (exact enumeration when feasible, otherwise seeded Monte Carlo; Holm adjustment across modifiers), with pairwise standardised differences. In simulation (triangle and four-treatment networks, 1000 replications per cell) the test held its nominal level (rejection 0.03-0.06 for k >= 12) but had modest power (0.23-0.58 for a 1-SD imbalance in a triangle with k = 12-30, and 0.10-0.24 with six comparisons), and was not more powerful than node-splitting or the design-by-treatment test for detecting bias from effect modification. It addresses a different question (observed covariate imbalance rather than observed inconsistency), and the two flagged different networks. The 0.25 standardised-difference flag is descriptive and over-flags with few studies. To our knowledge, unverified, netmeta and gemtc do not package a test of this kind. R was not used in validation; correctness was checked against brute-force enumeration."
+
+## pc2 R comparison (2026-12-23): permutation p-values against R coin and independent enumeration
+Environment: R 4.6.0, coin 1.4.6, netmeta 3.6.1. This supersedes the "R was not run" statement above for the permutation p-values (not for the simulation study, which is unchanged). Scripts: `r-compare-dump.cjs` (seeded cases, page p-values: exact where enumerable, plus a forced Monte-Carlo run with B = 1e6) and `r-compare.R` (R side). Reproduce: `node r-compare-dump.cjs cases.json` (about 3 min) then `Rscript r-compare.R cases.json`.
+
+Cases: 10 unweighted one-way layouts (2 to 5 groups, N = 4 to 40, shifts planted in some), 3 n-weighted layouts (all studies with n), 1 layout with heavy ties; 14 in all. R references: (a) `coin::independence_test(x ~ group, distribution = approximate(nresample = 2e5), teststat = "quadratic")` (unweighted cases only; coin has no weighted-mean statistic), (b) an independent R enumeration of all distinct label assignments (only where at most 1.5e6 assignments), (c) an independent R Monte-Carlo of the page's own statistic (2e5 shuffles, (1+ge)/(B+1)), which also covers the weighted cases.
+
+| case | N | assignments | page p | page method | R exact | coin approx (2e5) | R MC (2e5) |
+|---|---|---|---|---|---|---|---|
+| u1 | 4 | 6 | 0.333333 | exact | 0.333333 | 0.333615 | 0.334223 |
+| u2 | 7 | 35 | 0.028571 | exact | 0.028571 | 0.027995 | 0.027775 |
+| u3 | 8 | 560 | 0.228571 | exact | 0.228571 | 0.229560 | 0.228084 |
+| u4 | 12 | 34,650 | 0.547186 | exact | 0.547186 | 0.546845 | 0.547322 |
+| u5 | 12 | 27,720 | 0.041126 | exact | 0.041126 | 0.040360 | 0.040965 |
+| u6 | 20 | 1.2e10 | 0.035747 | MC 1e6 | n/a | 0.035325 | 0.035840 |
+| u7 | 18 | 1.7e7 | 0.553520 | exact | n/a | 0.554125 | 0.552922 |
+| u8 | 24 | 8.4e9 | 0.934433 | MC 1e6 | n/a | 0.934540 | 0.933460 |
+| u9 | 40 | 4.7e21 | 0.130898 | MC 1e6 | n/a | 0.131000 | 0.131949 |
+| u10 | 40 | 1.3e24 | 0.372809 | MC 1e6 | n/a | 0.373265 | 0.372788 |
+| w1 (weighted) | 10 | 4,200 | 0.075714 | exact | 0.075714 | n/a | 0.075805 |
+| w2 (weighted) | 8 | 70 | 0.171429 | exact | 0.171429 | n/a | 0.170264 |
+| w3 (weighted) | 18 | 1.5e7 | 0.226796 | exact | n/a | n/a | 0.227989 |
+| ties | 16 | 2.0e6 | 0.132672 | exact | n/a | 0.133245 | 0.132569 |
+
+- Exact against exact: 7 cases, **identical** (maximum absolute difference 0, to the printed 6 decimals and in the stored doubles), including both small weighted cases.
+- Against coin's Monte-Carlo p (11 unweighted cases): maximum absolute difference 0.00099, at most 1.6 Monte-Carlo standard errors. Page Monte-Carlo (B = 1e6) against the independent R Monte-Carlo or exact value, 4 cases: maximum |z| = 1.6. Weighted cases w1/w2 match the independent R enumeration exactly; w3 (exact, 1.5e7 assignments) is within Monte-Carlo error of the R shuffle value (0.226796 vs 0.227989; MC SE about 0.0009, z about 1.3).
+- The page's default Monte-Carlo (nPerm = 9999) gave 0.0374 / 0.5486 / 0.9342 / 0.1293 / 0.3752 / 0.2295 / 0.1283 for u6, u7, u8, u9, u10, w3, ties against the reference values above; the largest gap is 0.0049 (u7), within the roughly 0.005 Monte-Carlo SE of B = 9999.
+- Verdict: **claim HOLDS** (page p within Monte-Carlo error of coin and identical to enumeration). The statistic is a between-group sum of squares, which is a monotone function of the one-way quadratic form coin uses, so equal permutation p-values are expected, not a coincidence.
+
+Packaged transitivity tests (what was and was not checked): `netmeta` 3.6.1 is installed; its exported functions (checked with `getNamespaceExports`) include `netsplit`, `decomp.design`, `netheat`, `netmetareg` (network meta-regression), `netimpact`, `netmeasures`, `netconnection`, but **no function that tests covariate balance or transitivity across comparisons**. `gemtc`, `crossnma`, `multinma`, `BUGSnet`, `rnmamod`, `lmPerm` are **not installed** here and were not installed, so the claim "to our knowledge, no packaged transitivity test exists in gemtc" remains unverified; for netmeta it is supported by the export list (not by the documentation).
+- Limits: 14 cases, not the simulation study; R enumeration was capped at 1.5e6 assignments (larger exact page values are checked only against Monte-Carlo references); the page's `assessTransitivityTest` wrapper (Holm across modifiers, SMD table) was not compared against R, only `permutationTest`. Node tests: `tests/b10_transitivity_test.test.cjs` and `tests/b10_transitivity_page.smoke.cjs` 12 pass, 0 fail, 1 skipped; `python -m pytest transitivity/tests` 14 passed.
