@@ -37,7 +37,7 @@ Without Edge, leave `PW_CHANNEL` unset and run `node "$PW_PACKAGE/cli.js" instal
 
 **Resume:** run `node start.cjs` again. Pages with a file in `raw/` are skipped; the page that was interrupted starts over. To redo a page, delete its file. The random choices use a fixed seed per page, so a repeat plants the same errors.
 
-**Time:** the full run is not measured. It covers 52 pages with up to 30 code changes each, and each change needs a fresh page load. For a shorter run use `node start.cjs --want 3 --tries 15`, and use the same settings for every page.
+**Time:** the full run is not measured. The smoke run took 2 min 38 s on a very busy 4-core machine. It covers 52 pages with up to 30 code changes each, and each change needs a fresh page load. For a shorter run use `node start.cjs --want 3 --tries 15`, and use the same settings for every page.
 
 **Parallel jobs:** one. Do not start two copies: they share the same files. R is started once and kept in one hidden page.
 
