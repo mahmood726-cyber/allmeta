@@ -9,7 +9,7 @@ brute-force oracle (all k^n sequences), not by an R comparison. Everything below
 | | |
 |---|---|
 | (a) gate | range of magnitude `log10(max/min) >= 3` and `n >= 100`; otherwise a stated warning. First- and second-digit tests are marked "not interpretable" when the range fails. |
-| (b) p-values | exact multinomial enumeration when `C(n+k-1,k-1) <= 3e6` (n <= 20 at k = 9), seeded Monte Carlo `(1+#{sim>=obs})/(B+1)` up to n = 300, asymptotic chi-square above that. Statistic: Pearson chi-square (MAD also supported). |
+| (b) p-values | exact multinomial enumeration when `C(n+k-1,k-1) <= 3e6` (n <= 19 at k = 9: C(27,8) = 2,220,075 tables; n = 20 gives 3,108,105 and falls to Monte Carlo; corrected after the pc2 comparison), seeded Monte Carlo `(1+#{sim>=obs})/(B+1)` up to n = 300, asymptotic chi-square above that. Statistic: Pearson chi-square (MAD also supported). |
 | (c) screens | first digit (Benford), second digit (Benford, `P2(d)=sum_k log10(1+1/(10k+d))`), last digit (uniform). Holm adjustment across the interpretable tests. Decimals lose trailing zeros on parsing, so for non-integer data the last-digit test is on the last non-zero digit (uniform 1-9). |
 | (d) calibration | at the user's n: the share pi of leading digits replaced by uniform ones that the chi-square test detects with 80% power (alpha divided by the family size on the page). |
 
@@ -117,3 +117,28 @@ Rates of flagging, genuine non-fabricated data. "ungated page rule" = `MAD >= 0.
 
 ## Suggested paper wording
 "We screened leading-digit, second-digit and terminal-digit distributions using exact multinomial or seeded Monte-Carlo goodness-of-fit p-values (Pearson chi-square), with Holm adjustment across tests. A Benford-based test was interpreted only when the values spanned at least three orders of magnitude, and n >= 100 was required for confident interpretation. In simulation (seeded, 20 000 replicates), the asymptotic chi-square was close to nominal size from n = 30 (0.052) and slightly liberal below (0.053-0.057 at n = 8-20), whereas the fixed Nigrini MAD >= 0.015 rule flagged 92% of Benford-conforming samples at n = 100. At n = 100 the screen reliably detects (80% power) a first-digit distribution in which about 61% of leading digits are replaced by uniform ones; it detected rounding to multiples of 5 only through the terminal-digit and second-digit tests. Results are indicators for further review, not evidence of misconduct."
+
+## pc2 R comparison (2026-12-23): BenfordTests, benford.analysis and base R
+Environment: R 4.6.0, BenfordTests 1.2.0, benford.analysis 0.1.5. This supersedes the "R was not run" statement at the top. Scripts: `r-compare-dump.cjs` (90 seeded datasets, 5 generators x 9 sample sizes x 2 replicates, n = 8 to 1000; writes the page's digit counts and p-values; also runs the 20,000-replicate n = 300 check; about 19 min) and `r-compare.R` (R side). Reproduce: `node r-compare-dump.cjs cases.json`, then `Rscript r-compare.R cases.json`.
+
+| Comparison | Cases | Result |
+|---|---|---|
+| First-digit counts, page vs R (`BenfordTests::signifd`) | 90 | identical in 90/90 |
+| First-digit asymptotic chi-square p, page vs `BenfordTests::chisq.benftest(digits = 1)`, `benford.analysis::benford()$stats$chisq` and `chisq.test` | 90 | max absolute difference 6.3e-14 (every case far inside 1e-6) |
+| Second-digit counts (independent R digit extraction) and p vs `chisq.test` with `benford.analysis::p.this.digit.at.n` probabilities | 90 | counts identical 90/90, max p difference 1.1e-13 |
+| Last-digit counts and uniform chi-square p vs `chisq.test` | 90 | counts identical 90/90, max p difference 1.3e-13 |
+| First- and second-digit probability vectors vs `benford.analysis` | 9 + 10 values | max difference 5.6e-17 and 2.8e-17 |
+| Exact multinomial p (first digit), page vs independent R enumeration of all tables | 30 (n = 8, 12, 15) | max absolute difference 8.0e-15; enumerated probability mass equals 1 to 3e-15 |
+| Monte-Carlo p (page B = 2e5, fixed seed) vs `chisq.test(simulate.p.value = TRUE, B = 2e5)` | 90 (3 tests x n of 30, 100, 300) | max absolute difference 0.0042; max abs z 2.65; 0 cases beyond 3 SE; mean z -0.19 |
+
+BenfordTests and benford.analysis implement only the first digit (and the first two digits jointly, which is not the page's second-digit test), so the second-digit and last-digit p-values were checked against base `chisq.test` on independently extracted digits with `benford.analysis`'s second-digit probabilities. Pass criterion (p-values equal to 1e-6 for exact and asymptotic cases): **met**.
+
+### Disagreements and faults found
+1. **Documentation fault, fixed here.** The earlier text said exact enumeration applies for n <= 20 at k = 9. The enumeration cap is `C(n+k-1, k-1) <= 3e6`: n = 19 gives 2,220,075 tables (exact), n = 20 gives 3,108,105 so the page uses Monte Carlo at n = 20 (checked with `numCompositions`). Line corrected above. The "exact size of the nominal 5% test" table in section 1 (which includes n = 20) is the simulation script's own full enumeration, not the page path, and is unaffected.
+2. **Design difference (not a bug, noted).** A value with a single significant digit that is not an integer of at least 10 (for example 5 or 0.5) has no second digit on the page and is excluded; `benford.analysis::extract.digits(..., number.of.digits = 2)` treats 5 and 0.5 as "50" and counts a second digit 0. Integers such as 50 or 7000 are counted as second digit 0 by both. The 90 comparison cases did not hit this, so the counts agreed.
+3. No numerical disagreement of any kind was found in the p-value computations.
+
+### The unexplained n = 300 cell (0.084): chance, not a defect
+Re-run with 20,000 replicates (same generator `round(10^(1+4U))`, n = 300, through `screen()`): first-digit asymptotic rejection **0.0511** (1022/20000; binomial SE 0.0015), second-digit 0.0530, last-digit 0.0505. Control draws directly from exact Benford first-digit probabilities: 0.0495. Page Monte-Carlo first-digit p, B = 199, 3000 replicates: 0.0493. An independent R replicate (R RNG, 20,000 replicates, same generator): 0.0513; via `BenfordTests::chisq.benftest` (1000 replicates): 0.047. The 0.084 in the earlier table was 21/250 (R = 250); under a true rate of 0.051 that is a 2.4-SE excursion (SE 0.0139 at R = 250) that can arise among the roughly 36 cells of that table, so the earlier suspicion is resolved as sampling noise. A small real contribution cannot be fully excluded but is bounded: the generator's analytic first-digit distribution differs from Benford by at most 0.0024 (P(1) = 0.2986 vs 0.3010, from integer rounding of 2-digit values), which gives a noncentrality of 0.0090 at n = 300 and a true rejection probability of 0.0503 for the nominal 5% test (0.0495 by R simulation), consistent with the observed 0.0511.
+
+Tests: `node --test tests/b9_benford_extra.test.cjs` 17/17 pass. Verdict: **claim HOLDS** (the first/second/last-digit p-values equal R to 1e-13; one wording fault corrected).
