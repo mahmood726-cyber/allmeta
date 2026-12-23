@@ -34,10 +34,11 @@
   }
   function summarise(specs, opts) {
     opts = opts || {};
-    var nul = opts.nullValue || 0, main = specs.filter(function (s) { return s.left === null && s.estimator === 'REML' && s.ci === 'hksj'; })[0] || specs[0];
-    var dir = function (s) { return s.est > nul ? 1 : s.est < nul ? -1 : 0; };
-    var sig = function (s) { return s.lo > nul || s.hi < nul; };
-    var sigPos = specs.filter(function (s) { return s.lo > nul; }).length, sigNeg = specs.filter(function (s) { return s.hi < nul; }).length;
+    // nullValue: null = the scale has no "no effect" value (single-arm proportions): direction and significance are not defined
+    var noNull = opts.nullValue === null, nul = opts.nullValue || 0, main = specs.filter(function (s) { return s.left === null && s.estimator === 'REML' && s.ci === 'hksj'; })[0] || specs[0];
+    var dir = function (s) { return noNull ? 0 : s.est > nul ? 1 : s.est < nul ? -1 : 0; };
+    var sig = function (s) { return !noNull && (s.lo > nul || s.hi < nul); };
+    var sigPos = specs.filter(function (s) { return !noNull && s.lo > nul; }).length, sigNeg = specs.filter(function (s) { return !noNull && s.hi < nul; }).length;
     var ests = specs.map(function (s) { return s.est; });
     function range(list) { var e = list.map(function (s) { return s.est; }); return { min: Math.min.apply(null, e), max: Math.max.apply(null, e), n: list.length }; }
     var factors = {
@@ -46,8 +47,8 @@
     };
     var intervalOnlyChanges = specs.filter(function (s) { return s.left === null; });
     return { n: specs.length, main: main, min: Math.min.apply(null, ests), max: Math.max.apply(null, ests),
-      sameDirectionShare: specs.filter(function (s) { return dir(s) === dir(main); }).length / specs.length,
-      significantShare: specs.filter(sig).length / specs.length, significantInMain: sig(main),
+      hasNull: !noNull, sameDirectionShare: noNull ? null : specs.filter(function (s) { return dir(s) === dir(main); }).length / specs.length,
+      significantShare: noNull ? null : specs.filter(sig).length / specs.length, significantInMain: sig(main),
       significantPositive: sigPos, significantNegative: sigNeg, janus: sigPos > 0 && sigNeg > 0,
       mainSignificanceFlipsIn: specs.filter(function (s) { return sig(s) !== sig(main); }).length,
       choicesOnly: range(intervalOnlyChanges), withLeaveOneOut: range(specs), factors: factors };
@@ -55,7 +56,7 @@
 
   // ---------- fuller specification curve: inclusion rules x bias adjustment (descriptive, never pooled) ----------
   // studies may carry n (sample size) and rob ('high' | 'low' | other text). Adds, on top of enumerate():
-  //   inclusion: all | low risk of bias only (needs a rob column with a high) | n >= minN | leave-one-out outliers removed (|z| > 3.5)
+  //   inclusion: all | high risk of bias removed (needs a rob column with a high, serious or critical; "some concerns" and blanks stay in) | n >= minN | leave-one-out outliers removed (|z| > 3.5)
   //   bias adjustment: none | trim-and-fill (FE, DL, PM, REML) | PET | PEESE (common-effect regression on se / variance, z intervals,
   //   the metafor rma(yi, vi, mods = ~ sei, method = "FE") fits). No selection model: it is not cheaply available here.
   // Every inclusion subset needs at least 3 studies; subsets identical to "all" are not repeated.
@@ -76,7 +77,8 @@
     var y = studies.map(function (s) { return s.yi; }), v = studies.map(function (s) { return s.vi; }), x = v.map(function (a) { return kind === 'PET' ? Math.sqrt(a) : a; });
     var s0 = 0, s1 = 0, s2 = 0, b0 = 0, b1 = 0, i;
     for (i = 0; i < y.length; i++) { var w = 1 / v[i]; s0 += w; s1 += w * x[i]; s2 += w * x[i] * x[i]; b0 += w * y[i]; b1 += w * x[i] * y[i]; }
-    var det = s0 * s2 - s1 * s1; if (!(Math.abs(det) > 1e-300)) return null;
+    // equal standard errors: x is constant, the intercept is not estimable (metafor drops the predictor); relative test, because rounding leaves det near 1e-14, not 0
+    var det = s0 * s2 - s1 * s1; if (!(det > 1e-10 * s0 * s2)) return null;
     var a = (s2 * b0 - s1 * b1) / det, se = Math.sqrt(s2 / det);
     return { est: a, lo: a - 1.959963984540054 * se, hi: a + 1.959963984540054 * se };
   }
@@ -91,7 +93,8 @@
       if (use.length < 3) { skipped.push({ inclusion: name, k: use.length, why: 'fewer than 3 studies would remain' }); return; }
       subsets.push({ name: name, use: use });
     }
-    if (hasRob && studies.some(function (s) { return /^high/i.test(String(s.rob).trim()); })) addSubset('low risk of bias only', studies.filter(function (s) { return !/^high/i.test(String(s.rob).trim()); }));
+    var highRob = function (s) { return /^(high|serious|critical)/i.test(String(s.rob).trim()); };
+    if (hasRob && studies.some(highRob)) addSubset('high risk of bias removed', studies.filter(function (s) { return !highRob(s); }));
     if (opts.minN > 0 && studies.some(function (s) { return isFinite(s.n); })) addSubset('n at least ' + opts.minN, studies.filter(function (s) { return !(s.n < opts.minN); }));
     var fl = outlierFlags(studies, 3.5); if (fl.some(Boolean)) addSubset('outliers removed (leave-one-out |z| > 3.5)', studies.filter(function (_, i) { return !fl[i]; }));
     subsets.forEach(function (sub) {
@@ -116,7 +119,7 @@
   function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }
   // descriptive summary: per factor, the lowest/highest estimate at each level and how far the level medians are apart ("moves it by")
   function summariseFull(full, opts) {
-    var specs = full.specs, nul = (opts && opts.nullValue) || 0, S = summarise(specs, opts);
+    var specs = full.specs, noNull = !!opts && opts.nullValue === null, nul = (opts && opts.nullValue) || 0, S = summarise(specs, opts);
     function level(name, filt) { var l = specs.filter(filt); if (!l.length) return null; var e = l.map(function (s) { return s.est; }); return { level: name, n: l.length, min: Math.min.apply(null, e), max: Math.max.apply(null, e), median: median(e) }; }
     var factors = [];
     function factor(name, levels) { levels = levels.filter(Boolean); if (levels.length < 2) return; var m = levels.map(function (l) { return l.median; }); factors.push({ name: name, levels: levels, moves: Math.max.apply(null, m) - Math.min.apply(null, m) }); }
@@ -125,8 +128,8 @@
     factor('Tau-squared estimator (no adjustment, all studies)', ['FE'].concat(ESTIMATORS).map(function (e) { return level(NAMES[e], function (s) { return s.adjust === 'none' && s.inclusion === 'all' && s.left === null && s.estimator === e; }); }));
     factor('Interval (no adjustment, all studies)', ['wald', 'hksj'].map(function (c) { return level(c === 'wald' ? 'Wald' : 'Hartung-Knapp', function (s) { return s.adjust === 'none' && s.inclusion === 'all' && s.left === null && s.model === 'random' && s.ci === c; }); }));
     factors.sort(function (a, b) { return b.moves - a.moves; });
-    var sig = function (s) { return s.lo > nul || s.hi < nul; };
-    return { n: specs.length, main: S.main, min: S.min, max: S.max, significantCount: specs.filter(sig).length, significantShare: S.significantShare, sameDirectionShare: S.sameDirectionShare,
+    var sig = function (s) { return !noNull && (s.lo > nul || s.hi < nul); };
+    return { hasNull: !noNull, n: specs.length, main: S.main, min: S.min, max: S.max, significantCount: specs.filter(sig).length, significantShare: S.significantShare, sameDirectionShare: S.sameDirectionShare,
       janus: S.janus, mainSignificanceFlipsIn: S.mainSignificanceFlipsIn, factors: factors, skipped: full.skipped, outliers: full.outliers, inclusions: full.inclusions };
   }
   // binary outcomes: the effect measure cannot be put on one axis (log OR, log RR and RD are different scales), so each measure gets its own

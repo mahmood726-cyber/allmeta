@@ -122,7 +122,7 @@ test('multiverse panel: a risk-of-bias column and an n column add inclusion rule
   await page.locator('#data').fill(rows.join('\n'));
   await page.locator('#go').click();
   const panel = page.locator('#out .panel', { hasText: 'How much do the analysis choices matter?' });
-  await expect(panel.locator('tbody tr td', { hasText: 'low risk of bias only' })).toHaveCount(1);
+  await expect(panel.locator('tbody tr td', { hasText: 'high risk of bias removed' })).toHaveCount(1);
   await expect(panel.locator('tbody tr td', { hasText: /^n at least/ })).toHaveCount(1);
   await expect(panel).not.toContainText('no risk-of-bias column was found');
   await panel.locator('#mvmin').fill('500'); await panel.locator('#mvmin').dispatchEvent('change');
@@ -136,4 +136,14 @@ test('multiverse panel is not shown for fewer than 3 usable studies', async ({ p
   await page.locator('#go').click();
   await expect(page.locator('#out')).toContainText('Pooled');
   await expect(page.locator('#out')).not.toContainText('How much do the analysis choices matter?');
+});
+
+test('multiverse panel: single-group proportions get no direction, significance or no-effect claim', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#data').fill('study,events,total\nA,3,100\nB,4,90\nC,8,110\nD,95,120\nE,100,110');
+  await page.locator('#go').click();
+  const panel = page.locator('#out .panel', { hasText: 'How much do the analysis choices matter?' });
+  await expect(panel).toContainText("no 'no effect' value");
+  for (const t of ['Janus', 'point the same way', 'excludes no effect', 'Dashed line']) await expect(panel).not.toContainText(t);
+  expect(errors).toEqual([]);
 });

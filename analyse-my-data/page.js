@@ -83,16 +83,17 @@
     var ns0 = fx.studies.filter(function (s) { return isFinite(s.n); }).map(function (s) { return s.n; }).sort(function (a, c) { return a - c; });
     if (cov.n && ns0.length) minN = ns0[Math.floor(ns0.length / 4)];
     var keep = window.__mvMin; if (isFinite(keep) && keep > 0 && cov.n) minN = keep;
-    try { full = MV.enumerateFull(fx.studies, { minN: minN || 0 }); S = MV.summariseFull(full, { nullValue: 0 }); } catch (e) { p.appendChild(msg("warn", "Could not run the choice comparison: " + e.message)); return p; }
+    try { full = MV.enumerateFull(fx.studies, { minN: minN || 0 }); S = MV.summariseFull(full, { nullValue: fx.scale === "logit" ? null : 0 }); } catch (e) { p.appendChild(msg("warn", "Could not run the choice comparison: " + e.message)); return p; }
     var specs = full.specs, sc = fx.scale, b = function (x) { return MV.back(x, sc); }, f = function (x) { return (Math.round(b(x) * 1000) / 1000).toFixed(3); }, pc = function (x) { return Math.round(100 * x) + "%"; }, r3 = function (x) { return Math.round(x * 1000) / 1000; };
-    p.appendChild(el("p", null, "The same " + fx.studies.length + " studies analysed " + S.n + " ways: common-effect or random-effects with six tau-squared estimators, Wald or Hartung-Knapp intervals, each study left out in turn, small-study bias adjustments (trim-and-fill, PET, PEESE) and different rules for which studies to keep. The estimate ranged from " + f(S.min) + " to " + f(S.max) + "; the main analysis is " + f(S.main.est) + ". " +
-      pc(S.sameDirectionShare) + " of the analyses point the same way as the main one. " + S.significantCount + " of " + S.n + " (" + pc(S.significantShare) + ") have an interval that excludes no effect."));
-    if (S.janus) p.appendChild(msg("warn", "Some analyses are clearly beneficial and others clearly harmful (a 'Janus effect'). The conclusion depends on analysis choices."));
+    p.appendChild(el("p", null, "The same " + fx.studies.length + " studies analysed " + S.n + " ways: common-effect or random-effects with six tau-squared estimators, Wald or Hartung-Knapp intervals, each study left out in turn, small-study bias adjustments (trim-and-fill, PET, PEESE) and different rules for which studies to keep. The estimate ranged from " + f(S.min) + " to " + f(S.max) + "; the main analysis is " + f(S.main.est) + ". " + (!S.hasNull ? "A single-group proportion has no 'no effect' value, so direction and significance are not compared." :
+      pc(S.sameDirectionShare) + " of the analyses point the same way as the main one. " + S.significantCount + " of " + S.n + " (" + pc(S.significantShare) + ") have an interval that excludes no effect.")));
+    if (!S.hasNull) { /* no null value: nothing to say about significance */ }
+    else if (S.janus) p.appendChild(msg("warn", "Some analyses are clearly beneficial and others clearly harmful (a 'Janus effect'). The conclusion depends on analysis choices."));
     else if (S.mainSignificanceFlipsIn > 0) p.appendChild(msg("warn", S.mainSignificanceFlipsIn + " of " + S.n + " analyses reach a different statistical conclusion from the main analysis. Check which choice does it before you rely on the main result."));
     else p.appendChild(msg("ok", "Every analysis reaches the same statistical conclusion as the main one."));
     if (S.factors.length) { var top = S.factors[0]; p.appendChild(el("p", null, "The choice that moves the estimate most is: " + top.name + ". The typical estimate differs by " + r3(top.moves) + (sc === "log" ? " on the log scale" : "") + " between its options.")); }
     var notes = [];
-    if (!cov.rob) notes.push("no risk-of-bias column was found (add one called 'rob' or 'risk of bias', with 'high' for high-risk studies, to add a low-risk-only analysis)");
+    if (!cov.rob) notes.push("no risk-of-bias column was found (add one called 'rob' or 'risk of bias', with 'high', 'serious' or 'critical' for high-risk studies, to add an analysis without them)");
     if (!cov.n) notes.push("no sample sizes were found (add an 'n' column to add a minimum-size rule)");
     if (full.outliers && full.outliers.length) notes.push("studies removed as outliers in one analysis: " + full.outliers.join(", "));
     full.skipped.forEach(function (k) { notes.push("rule '" + k.inclusion + "' skipped: " + k.why); });
@@ -104,17 +105,17 @@
     }
     var sorted = specs.slice().sort(function (a, c) { return a.est - c.est; }), W = 640, H = 220, L = 46, R = 10, T = 10, B = 28, ns = "http://www.w3.org/2000/svg";
     var lo = Math.min.apply(null, sorted.map(function (s) { return s.lo; })), hi = Math.max.apply(null, sorted.map(function (s) { return s.hi; }));
-    lo = Math.min(lo, 0); hi = Math.max(hi, 0);
+    if (S.hasNull) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     var X = function (i) { return L + (W - L - R) * (sorted.length === 1 ? 0.5 : i / (sorted.length - 1)); }, Y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1)); };
     var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Specification curve: the pooled estimate and interval under each of " + S.n + " analyses, sorted by estimate");
     function sv(tag, attrs, text) { var e = document.createElementNS(ns, tag); Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; }
-    sv("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "currentColor", "stroke-dasharray": "4 3", opacity: ".55" });
-    sv("text", { x: L - 4, y: Y(0) + 4, "text-anchor": "end", "font-size": "11" }, sc === "log" ? "1" : "0");
+    if (S.hasNull) sv("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "currentColor", "stroke-dasharray": "4 3", opacity: ".55" });
+    if (S.hasNull) sv("text", { x: L - 4, y: Y(0) + 4, "text-anchor": "end", "font-size": "11" }, sc === "log" ? "1" : "0");
     sorted.forEach(function (s, i) { var main = s === S.main, c = main ? "#c2410c" : "#4a6fa5"; sv("line", { x1: X(i), x2: X(i), y1: Y(s.lo), y2: Y(s.hi), stroke: c, "stroke-width": main ? 2.2 : 1, opacity: main ? 1 : .45 }); sv("circle", { cx: X(i), cy: Y(s.est), r: main ? 3.6 : 1.8, fill: c }); });
     if (Math.abs(hi) > 1e-9) sv("text", { x: L - 4, y: T + 10, "text-anchor": "end", "font-size": "10" }, f(hi)); if (Math.abs(lo) > 1e-9) sv("text", { x: L - 4, y: H - B, "text-anchor": "end", "font-size": "10" }, f(lo));
     p.appendChild(svg);
-    p.appendChild(el("p", "hint", "Each vertical line is one analysis (its confidence interval) and the dot is its estimate, sorted from lowest to highest. Orange: the main analysis. Dashed line: no effect. " + (sc === "log" ? "Axis on the log scale, labelled as ratios." : "")));
+    p.appendChild(el("p", "hint", "Each vertical line is one analysis (its confidence interval) and the dot is its estimate, sorted from lowest to highest. Orange: the main analysis. " + (S.hasNull ? "Dashed line: no effect. " : "") + (sc === "log" ? "Axis on the log scale, labelled as ratios." : "")));
     var tb = el("table"), th = el("thead"), tr = el("tr"); ["Choice (largest effect first)", "Option", "Analyses", "Lowest estimate", "Median", "Highest estimate"].forEach(function (h) { tr.appendChild(el("th", null, h)); }); th.appendChild(tr); tb.appendChild(th);
     var tbody = el("tbody");
     S.factors.forEach(function (fa) { fa.levels.forEach(function (lv, i) { var r = el("tr"); r.appendChild(el("td", null, i === 0 ? fa.name + " (moves it " + r3(fa.moves) + ")" : "")); r.appendChild(el("td", null, lv.level)); r.appendChild(el("td", null, String(lv.n))); r.appendChild(el("td", null, f(lv.min))); r.appendChild(el("td", null, f(lv.median))); r.appendChild(el("td", null, f(lv.max))); tbody.appendChild(r); }); });
