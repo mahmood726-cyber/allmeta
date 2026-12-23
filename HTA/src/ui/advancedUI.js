@@ -2921,12 +2921,12 @@ class AdvancedFeaturesUI {
         try {
             result = engine.phillippoThreshold(parsed.rows, options);
         } catch (e) {
-            refuse(e.userMessage || `Threshold analysis failed: ${e.message}`);
+            refuse(String(e.userMessage || '').replace("Can't use mcid decision rule and trt.rank at the same time.", 'With a smallest difference above 0, only the best treatment (rank 1) can be examined.') || `Threshold analysis failed: ${e.message}`);
             return;
         }
         this.setThresholdHead(['Study: comparison', 'Estimate (95% CI)', 'Can fall to (new choice)', 'Can rise to (new choice)', 'Smaller threshold in SEs', 'Within the 95% CI?']);
         const side = (limit, names) => Number.isFinite(limit)
-            ? `${this.formatNum(limit)} (${this.escapeHTML((names || []).join(' + '))})`
+            ? `${this.formatNum(limit)} (${(names || []).length ? this.escapeHTML(names.join(' + ')) : 'none'})`
             : 'no limit';
         tbody.innerHTML = result.thresholds.map(row => `
             <tr${row.sensitive ? ' style="background: #fef2f2;"' : ''}>

@@ -326,12 +326,13 @@
         for (i = 0; i < mA; i++) for (j = i + 1; j < mA; j++) { var v = vv[A[i] + "\u0001" + A[j]]; tot += v; rowSum[A[i]] += v; rowSum[A[j]] += v; }
         var sArm = Object.create(null);
         A.forEach(function (a) { sArm[a] = (rowSum[a] - tot / (mA - 1)) / (mA - 2); });
+        var vmin = Infinity; Object.keys(vv).forEach(function (k0) { if (vv[k0] < vmin) vmin = vv[k0]; });
         for (i = 0; i < mA; i++) {
           if (!(sArm[A[i]] > 0)) fail("Study " + key + ": the standard errors of its comparisons do not fit a multi-arm study (arm " + A[i] + " would have a variance of 0 or below).");
           for (j = i + 1; j < mA; j++) {
             var v2 = vv[A[i] + "\u0001" + A[j]];
-            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 1e-6 * v2) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another.");
-            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > 1e-6 * Math.max(1, Math.abs(g), Math.sqrt(v2))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another."); }
+            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 0.05 * vmin) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another (they may differ by at most 5% of the smallest variance in the study). Rounded values often cause this: paste the unrounded values.");
+            for (var k3 = j + 1; k3 < mA; k3++) { var d = te[A[k3] + "\u0001" + A[i]] - te[A[j] + "\u0001" + A[i]], g = te[A[k3] + "\u0001" + A[j]]; if (Math.abs(d - g) > Math.max(1e-9 * Math.max(1, Math.abs(g)), 0.05 * Math.sqrt(vmin))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (they may differ by at most 5% of the smallest standard error in the study). Rounded effects often cause this: paste the unrounded values."); }
           }
         }
         s0 = sArm[base];
@@ -371,6 +372,7 @@
     }
     if (opts.mcid > 0 && (opts.mcidType || "decision") === "decision" && !stable)
       fail("MCID decision analysis is unavailable: the network fit did not stabilize numerically. No decision thresholds were calculated.");
+    if (!meanDk.every(function (m) { return isFinite(m); }) || !post.every(function (r) { return [].concat(r).every(function (m) { return isFinite(m); }); })) fail("The network fit overflowed (an effect or standard error is too large to use). No thresholds were calculated.");
     return { treatments: trts, K: K, N: N, points: points, lhood: L, X: X, post: post, meanDk: meanDk, tau2: tau2 };
   }
 
@@ -397,7 +399,7 @@
 
   /* ---------- parsing ---------- */
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-  function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
+  function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) && isFinite(Number(s)) ? Number(s) : NaN; }
   // INPUT CONTRACT (one format, no guessing). Text with a heading line naming exactly the five columns
   // study, treat1, treat2, TE, seTE (any order; case, spaces, dots and underscores ignored; netmeta pairwise() names).
   // Separator: comma, semicolon or tab, taken from the heading. TE is ALWAYS treat1 minus treat2 (netmeta's convention).
@@ -450,8 +452,8 @@
     var f = res.fit, L = [], flat = function (M) { var o = []; M.forEach(function (r) { r.forEach(function (x) { o.push(x); }); }); return o; };
     L.push("# R package comparison: reproduces the fitted effects, but thresholds may differ.");
     L.push("# The page repairs rank crossings, ties and zero influences; see validate/README-threshold.md.");
-    if (res.mcid > 0 && res.mcidType === "decision") {
-      var limitation = "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds.";
+    if (res.mcid > 0 && (res.mcidType === "decision" || res.trtRank > 1)) {
+      var limitation = res.mcidType === "decision" ? "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds." : "MCID change rule at a rank above 1: nma_thresh() thresholds and labels can differ from the page.";
       L.push("# LIMITATION: " + limitation);
       L.push("warning(" + JSON.stringify(limitation) + ")");
     }
