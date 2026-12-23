@@ -113,7 +113,7 @@
         <label>
           <span class="lbl">CSV: <code>label, <abbr data-gloss="TP">TP</abbr>, <abbr data-gloss="FP">FP</abbr>, <abbr data-gloss="FN">FN</abbr>, <abbr data-gloss="TN">TN</abbr></code></span>
           <textarea id="f-data" spellcheck="false" aria-label="Study data: label, TP, FP, FN, TN per line"></textarea>
-          <span class="hint"><abbr data-gloss="TP">TP</abbr> = true positives, <abbr data-gloss="FP">FP</abbr> = false positives, <abbr data-gloss="FN">FN</abbr> = false negatives, <abbr data-gloss="TN">TN</abbr> = true negatives. Continuity correction (+0.5 to all cells) applied only if any cell is zero (advanced-stats.md).</span>
+          <span class="hint"><abbr data-gloss="TP">TP</abbr> = true positives, <abbr data-gloss="FP">FP</abbr> = false positives, <abbr data-gloss="FN">FN</abbr> = false negatives, <abbr data-gloss="TN">TN</abbr> = true negatives. If any study has a zero cell, the model adds 0.5 to every cell of every study (4 or more studies).</span>
         </label>
       </fieldset>
 
@@ -196,19 +196,21 @@
       var state = readState();
       var parsed = parseStudies(state.data);
       var fm = fitModel(parsed.studies), p = fm.p;
+      var ccAll = fm.mlUsed && parsed.studies.some(function (s) { return s.corrected; });
       var rows = parsed.studies.map(function (s) {
+        var m = modelCells(s, ccAll);
         return {
           study:     s.label,
           TP:        s.tp,
           FP:        s.fp,
           FN:        s.fn,
           TN:        s.tn,
-          Se:        +s.se.toFixed(6),
-          Sp:        +s.sp.toFixed(6),
-          FPR:       +s.fpr.toFixed(6),
-          logitSe:   +s.logitSe.toFixed(6),
-          logitFPR:  +s.logitFPR.toFixed(6),
-          corrected: s.corrected ? 1 : 0,
+          Se:        +m.se.toFixed(6),
+          Sp:        +m.sp.toFixed(6),
+          FPR:       +m.fpr.toFixed(6),
+          logitSe:   +m.logitSe.toFixed(6),
+          logitFPR:  +m.logitFPR.toFixed(6),
+          corrected: m.corrected ? 1 : 0,
           Se_lo: s.seCI[0], Se_hi: s.seCI[1], Sp_lo: s.spCI[0], Sp_hi: s.spCI[1],
         };
       });
@@ -291,6 +293,20 @@
         });
       }
       return { studies: studies, warnings: warnings };
+    }
+
+    // The logits the fitted model used. The bivariate fit adds 0.5 to every cell of every study
+    // once any study has a zero cell (mada's default); the per-margin fallback corrects only
+    // the study with the zero.
+    function modelCells(s, allStudies) {
+      var c = allStudies ? 0.5 : (s.corrected ? 0.5 : 0);
+      var tp = s.tp + c, fp = s.fp + c, fn = s.fn + c, tn = s.tn + c;
+      return { corrected: c > 0, se: tp / (tp + fn), sp: tn / (tn + fp), fpr: fp / (fp + tn), logitSe: Math.log(tp / fn), logitFPR: Math.log(fp / tn) };
+    }
+    function zeroCellNote(allStudies) {
+      return allStudies
+        ? " * zero cell. Because of it, 0.5 is added to every cell of every study for the logits and the model."
+        : " * zero cell: 0.5 is added to every cell of that study for the logits and the model.";
     }
 
     // Bivariate DL approximation: univariate DL on each margin + empirical correlation
@@ -414,7 +430,7 @@
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
-    function drawSROC(studies, p, fit, title) {
+    function drawSROC(studies, p, fit, title, ccAll) {
       var W=600, H=500, padL=60, padR=20, padT=30, padB=55;
       var plotW = W-padL-padR, plotH = H-padT-padB;
       var parts = [];
@@ -450,7 +466,8 @@
       var totalNs = studies.map(function (s) { return s.tp + s.fp + s.fn + s.tn; });
       var maxN = Math.max.apply(null, totalNs);
       for (var si = 0; si < studies.length; si++) {
-        var s = studies[si];
+        var s = modelCells(studies[si], ccAll); // the same correction as the table and the model
+        s.label = studies[si].label;
         var r = 3 + (totalNs[si]/maxN) * 7;
         parts.push('<circle cx="' + X(s.fpr) + '" cy="' + Y(s.se) + '" r="' + r + '" fill="#2c5e8a" fill-opacity="0.8"><title>' + escXml(s.label) + ': Se=' + fmtPct(s.se) + ', Sp=' + fmtPct(s.sp) + '</title></circle>');
       }
@@ -545,15 +562,17 @@
       // Per-study table
       var tbl = ['<table><thead><tr><th>Study</th><th>Se (95% CI)</th><th>Sp (95% CI)</th><th>logit(Se)</th><th>logit(FPR)</th></tr></thead><tbody>'];
       var anyCorrected = false;
+      var ccAll = fm.mlUsed && studies.some(function (s) { return s.corrected; });
       function pctCI(v, ci) { return fmtPct(v) + ' (' + (Number.isFinite(ci[0]) ? (100*ci[0]).toFixed(1) + '–' + (100*ci[1]).toFixed(1) : '—') + ')'; }
       for (var i = 0; i < studies.length; i++) {
         var s = studies[i];
+        var m = modelCells(s, ccAll);
         if (s.corrected) anyCorrected = true;
-        tbl.push('<tr><td>' + escXml(s.label) + (s.corrected ? '*' : '') + '</td><td>' + pctCI(s.seObs, s.seCI) + '</td><td>' + pctCI(s.spObs, s.spCI) + '</td><td>' + fmt(s.logitSe) + '</td><td>' + fmt(s.logitFPR) + '</td></tr>');
+        tbl.push('<tr><td>' + escXml(s.label) + (s.corrected ? '*' : '') + '</td><td>' + pctCI(s.seObs, s.seCI) + '</td><td>' + pctCI(s.spObs, s.spCI) + '</td><td>' + fmt(m.logitSe) + '</td><td>' + fmt(m.logitFPR) + '</td></tr>');
       }
       tbl.push('</tbody></table>');
       tbl.push('<p style="color:var(--muted);font-size:0.78rem;margin:0.3rem 0 0">Se, Sp and their exact Clopper-Pearson 95% CIs (= R <code>binom.test</code>) use the observed counts.' +
-        (anyCorrected ? ' * zero cell: the logits (and the model) use the 0.5 continuity correction.' : '') + '</p>');
+        (anyCorrected ? zeroCellNote(ccAll) : '') + '</p>');
       perStudyWrap.innerHTML = tbl.join("");
 
       // Summary estimates
@@ -614,7 +633,7 @@
         '</div>';
 
       // SROC plot
-      srocHost.innerHTML = drawSROC(studies, p, fit, state.title);
+      srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
 
       // Persist to localStorage
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
