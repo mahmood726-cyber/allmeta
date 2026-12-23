@@ -78,6 +78,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="../shared/rve-wald.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -324,6 +326,7 @@
         <span class="help" id="rho-sens-help">Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's <code>sensitivity()</code> grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.</span>
       </div>
       <div id="rho-sens" role="region" aria-live="polite" aria-label="Working-correlation sensitivity" hidden></div>
+      <section id="wald-panel" aria-labelledby="h-wald" hidden></section>
       <div id="alm-export-mount" role="group" aria-label="Export results">
         <button type="button" class="secondary" data-action="report-md" title="Methods, results table, warnings and input data (Markdown)">Report (.md)</button>
         <button type="button" class="secondary" data-action="csv" title="One row per coefficient">Coefficients (.csv)</button>
@@ -368,6 +371,7 @@
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
+      if (window.AlmRVEWald) AlmRVEWald.clearPanel($("wald-panel"));
       setExportsEnabled(false);
     }
 
@@ -480,6 +484,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRVEWald) AlmRVEWald.renderPanel($("wald-panel"), { rows: fitRows, fit: fit, coefNames: coefNames, isStale: function () { return !$("stale-note").hidden; } });
     }
 
     function runSensitivity() {
