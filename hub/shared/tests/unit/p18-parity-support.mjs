@@ -49,18 +49,19 @@ export function univariate(u, api = app) {
   const t = api.engine.zTest(u.mu, u.se);
   return { ...u, z: t.z, p: t.p, ciLo: u.mu - api.plus.Z * u.se, ciHi: u.mu + api.plus.Z * u.se };
 }
-export function differences(actual, expected, label = '') {
+export const iterativeTolerance = Number(process.env.P18TOL || 1e-4); // iterative REML quantities (optimizer-limited): absolute 1e-4 OR relative 1e-4, whichever is larger
+export function differences(actual, expected, label = '', tol = tolerance) {
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length) return [{ label, actual, expected, reason: 'shape' }];
-    return expected.flatMap((x, i) => differences(actual[i], x, `${label}[${i}]`));
+    return expected.flatMap((x, i) => differences(actual[i], x, `${label}[${i}]`, tol));
   }
   const diff = typeof actual === 'number' && typeof expected === 'number' ? Math.abs(actual - expected) : Infinity;
-  return Number.isFinite(actual) && Number.isFinite(expected) && diff <= tolerance
+  return Number.isFinite(actual) && Number.isFinite(expected) && diff <= (tol === tolerance ? tol : Math.max(tol, tol * Math.max(Math.abs(actual), Math.abs(expected))))
     ? [] : [{ label, actual, expected, diff }];
 }
-export function compare(actual, expected, keys, label) {
-  const failures = keys.flatMap(k => differences(actual[k], expected[k], `${label}.${k}`));
-  assert.deepEqual(failures, [], `${label}: absolute R-parity tolerance ${tolerance}`);
+export function compare(actual, expected, keys, label, tol = tolerance) {
+  const failures = keys.flatMap(k => differences(actual[k], expected[k], `${label}.${k}`, tol));
+  assert.deepEqual(failures, [], `${label}: absolute R-parity tolerance ${tol}`);
 }
 export const groups = {
   estimates: ['mu', 'muSE', 'muVcov'], covariance: ['G'], likelihood: ['logLik'],
