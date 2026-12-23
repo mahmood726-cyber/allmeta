@@ -22,8 +22,14 @@
     return null;   // a point estimate with no interval can't yield an SE
   }
   function logFromCounts(t) {
-    var a = t.tE, n1 = t.tN, c = t.cE, n0 = t.cN;
-    if (![a, n1, c, n0].every(function (x) { return isFinite(x) && x >= 0; })) return null;
+    // isFinite(null) and isFinite("") are true, so a missing count was read as 0 events (an invented
+    // zero cell); strings also broke the 0.5 correction by concatenating. Accept numbers and numeric strings only.
+    var cell = function (x) {
+      if (typeof x === "string" && x.trim() !== "") x = Number(x);
+      return (typeof x === "number" && isFinite(x) && x >= 0) ? x : NaN;
+    };
+    var a = cell(t.tE), n1 = cell(t.tN), c = cell(t.cE), n0 = cell(t.cN);
+    if (![a, n1, c, n0].every(function (x) { return x === x; })) return null;
     var b = n1 - a, d = n0 - c;
     if (b < 0 || d < 0) return null;
     // 0.5 continuity correction ONLY when a cell is zero (advanced-stats rule).
