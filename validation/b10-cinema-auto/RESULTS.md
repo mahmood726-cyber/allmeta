@@ -31,3 +31,34 @@ The rules were verified against the primary papers (Nikolakopoulou 2020 PLoS Med
 
 ## Suggested paper wording
 "We implemented the CINeMA rules for imprecision, heterogeneity and incoherence as published (Nikolakopoulou 2020; Papakonstantinou 2020, Tables 4-5) on top of an NMA engine validated against netmeta (network estimates, τ² and node-split p-values to 1e-9), and checked them against the worked examples in those papers. Conventions the papers leave open (prediction-interval degrees of freedom and τ² estimator, ties) are stated; we did not compare the output with the CINeMA web application."
+## pc2 R comparison (2026-12-23) - netmeta 3.6.1, R 4.6.0
+
+Scripts: `pc2_export.cjs` (networks to CSV), `pc2_netmeta.R` (netmeta numbers), `pc2_rate.cjs`, `pc2_cross.cjs`, `pc2_ties.cjs` (comparisons). Inputs are the four fixture networks of `make-tables.cjs` (Baker2009 two-arm subset, Linde2015 two-arm subset, Senn2013, the 4-treatment fixture): **102 comparisons**. Only Senn2013 has a multi-arm study (1 study). Real published networks / the repo's fixture; ranges are the illustrative ones in `domain-tables.md`.
+
+**What was run.** `netmeta(..., common = FALSE, random = TRUE, method.tau = REML | DL | ML)` and `tau.preset = 0` (FE) (netmeta 3.6.1 does **not** accept `PM` - "must be DL, ML, or REML" - so the page's PM option has no netmeta counterpart); `netsplit()` (direct / indirect random-effects estimates, p); `decomp.design(net, tau.preset = net$tau)$Q.inc.random.preset` for the global test (the plain `Q.inc.random` re-estimates tau within designs and is not what the page computes); prediction intervals from netmeta's own `prediction = TRUE`.
+
+**Numbers (page vs netmeta, max absolute difference over comparisons).**
+- DL and FE, all four networks: tau2, estimates, SEs, CIs, PIs, SIDE p, global p agree to <= 3e-13.
+- REML, ML on the three two-arm networks: estimates <= 6.2e-9, SEs <= 1.9e-8, SIDE p <= 9.1e-8, global p identical to 6 digits (REML: Baker 0.103238, Linde 0.081794, fixture 0.215228). tau2 equal to 6 decimals.
+- **REML and ML on Senn2013 (one multi-arm study) do NOT agree**: tau2 0.099917 (page) vs 0.101117 (netmeta) REML, 0.056386 vs 0.056804 ML; estimates differ by up to 8.8e-4 (REML) / 5.6e-4 (ML), SEs up to 2.5e-3, SIDE p up to 3.2e-3, global p 0.8799 vs 0.8829 (REML). This is the multi-arm REML caveat already listed in "Honest limits", now quantified; DL on the same network agrees to 4e-14.
+
+**Prediction-interval degrees of freedom (UNVERIFIED #1).** netmeta's PI is `est +/- qt(0.975, df.Q) * sqrt(se^2 + tau2)` (verified: `prediction = TRUE` output equals that formula to 0 on all four networks; the studies-2 version differs by 2.9e-3 to 2.2e-2). `df.Q` is the network Q degrees of freedom (comparisons minus treatments + 1 and so on), not studies - 2: Baker 24 vs page 27, Linde 42 vs 48, Senn 18 vs 24, fixture 6 vs 7. netmeta also gives no PI when df.Q < 2 and still draws a t-based PI (wider than the CI) when tau2 = 0, where the page sets PI = CI. **The page's default (df = studies - 2) does not match netmeta; df = df.Q does.** Effect on the rating: heterogeneity rated by the page default vs by netmeta's native PI agrees on 99 of 102 comparisons; the 3 disagreements are all page "No" vs netmeta-native "Some": Baker Fluticasone vs Placebo, Baker Placebo vs Salmeterol, Senn rosi vs sulf. Imprecision and incoherence do not use the PI. (Whether the CINeMA web app uses df.Q is unknown; I could not run it.) I did not change the default: it is a stated convention, not a coding error, and the choice belongs to the author after seeing the web app. Suggest at least making `piDf = df.Q` selectable on the page, or switching the default.
+
+**tau2 estimator (UNVERIFIED #1).** netmeta's default `method.tau` is REML (`gs("method.tau")`), same as the page default; page REML = netmeta REML on two-arm networks (above), not on multi-arm ones.
+
+**Ties (UNVERIFIED #2/#3).** netmeta has no CINeMA rule, so the tie convention cannot be settled with it. In the 6,120 interval ends checked (CI and PI, all networks, estimators and df choices) none lies within 1e-9 of 0, lo or hi (smallest gap 3.8e-5), and no estimate is exactly 0, so the conventions are never exercised on these data: they stay unverified, not wrong.
+
+**Agreement per domain** (page rating vs the page's own rating rules applied to netmeta's numbers, same estimator and same PI df on both sides; n = 102):
+
+| estimator, PI df | imprecision | heterogeneity | incoherence |
+|---|---|---|---|
+| REML, studies-2 / df.Q / z | 102 / 102 | 102 / 102 | 102 / 102 |
+| DL, FE (any df) | 102 / 102 | 102 / 102 | 102 / 102 |
+| ML, df = df.Q or z | 102 / 102 | 102 / 102 | 102 / 102 |
+| ML, studies-2 | 102 / 102 | **101 / 102** | 102 / 102 |
+
+The one disagreement (ML, studies-2): Senn plac vs sulf, heterogeneity page "Some" vs netmeta-based "Major", caused by the multi-arm ML tau2 gap above. Page default vs netmeta-native choices (REML; df.Q; t-based PI even at tau2 = 0): imprecision 102/102, incoherence 102/102, heterogeneity 99/102 (list above). Caveat: this isolates numerical differences (estimates, CIs, PIs, p-values), because the rating rules are the page's own applied to R inputs; no independent implementation of the CINeMA rules exists (no CRAN package for CINeMA was found in the CRAN metadata), so the rules themselves are still checked only against the papers.
+
+**Not run:** the CINeMA web app (cinema.ispm.unibe.ch) cannot be driven from this environment, so there is no concordance figure with it and I make no guess at its output. Not run either: PM (netmeta lacks it), multi-arm REML beyond the one Senn study, networks with a disconnected component.
+
+**Verdict: claim WEAKENS (partly holds).** Holds: NMA estimates, CIs, SIDE and global p-values, DL/FE everything, and the incoherence and imprecision ratings (102/102 with the REML default). Weakens: the PI df default disagrees with netmeta (3/102 heterogeneity ratings), and REML/ML tau2 and downstream numbers disagree with netmeta on multi-arm networks. Nothing failed outright. Existing `tests/b10_cinema_auto.test.cjs` unchanged and passing.
