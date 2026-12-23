@@ -29,18 +29,21 @@ def load(work, name):
 
 
 def simulate(X, y, prior, meta):
+    """Same as ActiveLearningCycle.fit + rank, but scores the full matrix instead of slicing out the pool each step."""
     cyc = ActiveLearningCycle.from_meta(meta, skip_feature_extraction=True)
-    n, order = len(y), list(prior)
-    pool = np.ones(n, bool)
-    pool[order] = False
+    order = list(prior)
+    done = np.zeros(len(y), bool)
+    done[order] = True
     left = int(y.sum() - y[order].sum())
+    proba = hasattr(cyc.classifier, "predict_proba")
     while left:
         lab = np.array(order)
         cyc.fit(X[lab], y[lab])
-        rest = np.flatnonzero(pool)
-        j = int(rest[cyc.rank(X[rest])[0]])
+        s = cyc.classifier.predict_proba(X)[:, 1] if proba else cyc.classifier.decision_function(X)
+        rest = np.flatnonzero(~done)
+        j = int(rest[cyc.querier.query(s[rest])[0]])  # ASReview's own querier: its argsort decides ties
         order.append(j)
-        pool[j] = False
+        done[j] = True
         left -= int(y[j])
     return order
 
@@ -48,8 +51,10 @@ def simulate(X, y, prior, meta):
 def job(a):
     work, model, name, check, nprior = a
     out = os.path.join(work, "runs", model, name + ".json")
-    if os.path.exists(out) and not check:
-        return name, 0.0, "exists"
+    old = [json.load(open(f))["orders"] for f in (out, out + ".part") if os.path.exists(f)]
+    orders = max(old, key=len, default=[])  # resume; a file made with fewer prior sets is extended, not accepted
+    if len(orders) >= nprior and not check:
+        return name, 0.0, f"already has {len(orders)} prior sets"
     t = time.time()
     df, y = load(work, name)
     meta = get_ai_config(model)["value"]
@@ -65,15 +70,21 @@ def job(a):
 
         sim = Simulate(X, pd.Series(y), [ActiveLearningCycle.from_meta(meta, skip_feature_extraction=True)],
                        skip_transform=True, print_progress=False)
+        np.random.seed(0)  # LinearSVC has no fixed random_state in ASReview, so unseeded runs can differ from themselves
         sim.label(priors[0])
         sim.review()
         theirs = [int(i) for i in sim._results["record_id"]]
+        np.random.seed(0)
         ours = simulate(X, y, priors[0], meta)
         return name, time.time() - t, f"parity with asreview.Simulate: {theirs == ours} ({len(ours)} records)"
-    orders = [simulate(X, y, p, meta) for p in priors]
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    json.dump({"model": model, "dataset": name, "N": len(y), "orders": orders}, open(out, "w"))
-    return name, time.time() - t, f"mean labelled {np.mean([len(o) for o in orders]):.0f}"
+    part = out + ".part"
+    for k in range(len(orders), len(priors)):  # checkpoint after every prior set, so a stopped run resumes
+        np.random.seed(k)
+        orders.append(simulate(X, y, priors[k], meta))
+        json.dump({"model": model, "dataset": name, "N": len(y), "orders": orders}, open(part, "w"))
+    os.replace(part, out)
+    return name, time.time() - t, f"{len(orders)} prior sets"
 
 
 if __name__ == "__main__":
