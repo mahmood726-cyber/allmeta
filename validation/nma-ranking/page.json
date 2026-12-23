@@ -1,0 +1,1776 @@
+[
+ {
+  "name": "Senn2013",
+  "smaller": true,
+  "rows": [
+   {
+    "study": "DeFronzo1995",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -1.9,
+    "se": 0.1414
+   },
+   {
+    "study": "Lewin2007",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -0.82,
+    "se": 0.0992
+   },
+   {
+    "study": "Willms1999",
+    "t1": "acar",
+    "t2": "metf",
+    "est": -0.2,
+    "se": 0.3579
+   },
+   {
+    "study": "Davidson2007",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.34,
+    "se": 0.1435
+   },
+   {
+    "study": "Wolffenbuttel1999",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.1,
+    "se": 0.1141
+   },
+   {
+    "study": "Kipnes2001",
+    "t1": "plac",
+    "t2": "piog",
+    "est": -1.3,
+    "se": 0.1268
+   },
+   {
+    "study": "Kerenyi2004",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -0.77,
+    "se": 0.1078
+   },
+   {
+    "study": "Hanefeld2004",
+    "t1": "metf",
+    "t2": "piog",
+    "est": 0.16,
+    "se": 0.0849
+   },
+   {
+    "study": "Derosa2004",
+    "t1": "rosi",
+    "t2": "piog",
+    "est": 0.1,
+    "se": 0.1831
+   },
+   {
+    "study": "Baksi2004",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.3,
+    "se": 0.1014
+   },
+   {
+    "study": "Rosenstock2008",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.09,
+    "se": 0.2263
+   },
+   {
+    "study": "Zhu2003",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.5,
+    "se": 0.1624
+   },
+   {
+    "study": "Yang2003",
+    "t1": "metf",
+    "t2": "rosi",
+    "est": -0.14,
+    "se": 0.2239
+   },
+   {
+    "study": "Vongthavaravat2002",
+    "t1": "sulf",
+    "t2": "rosi",
+    "est": -1.2,
+    "se": 0.1436
+   },
+   {
+    "study": "Oyama2008",
+    "t1": "sulf",
+    "t2": "acar",
+    "est": -0.4,
+    "se": 0.1549
+   },
+   {
+    "study": "Costa1997",
+    "t1": "plac",
+    "t2": "acar",
+    "est": -0.8,
+    "se": 0.1432
+   },
+   {
+    "study": "Hermansen2007",
+    "t1": "plac",
+    "t2": "sita",
+    "est": -0.57,
+    "se": 0.1291
+   },
+   {
+    "study": "Garber2008",
+    "t1": "plac",
+    "t2": "vild",
+    "est": -0.7,
+    "se": 0.1273
+   },
+   {
+    "study": "Alex1998",
+    "t1": "sulf",
+    "t2": "metf",
+    "est": -0.37,
+    "se": 0.1184
+   },
+   {
+    "study": "Johnston1994",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -0.74,
+    "se": 0.1839
+   },
+   {
+    "study": "Johnston1998a",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -1.41,
+    "se": 0.2235
+   },
+   {
+    "study": "Kim2007",
+    "t1": "metf",
+    "t2": "rosi",
+    "est": 0,
+    "se": 0.2339
+   },
+   {
+    "study": "Johnston1998b",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -0.68,
+    "se": 0.2828
+   },
+   {
+    "study": "Gonzalez-Ortiz2004",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -0.4,
+    "se": 0.4356
+   },
+   {
+    "study": "Stucci1996",
+    "t1": "plac",
+    "t2": "benf",
+    "est": -0.23,
+    "se": 0.3467
+   },
+   {
+    "study": "Moulin2006",
+    "t1": "plac",
+    "t2": "benf",
+    "est": -1.01,
+    "se": 0.1366
+   },
+   {
+    "study": "Willms1999",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -1.2,
+    "se": 0.3758
+   },
+   {
+    "study": "Willms1999",
+    "t1": "plac",
+    "t2": "acar",
+    "est": -1,
+    "se": 0.4669
+   }
+  ],
+  "treatments": [
+   "acar",
+   "benf",
+   "metf",
+   "migl",
+   "piog",
+   "plac",
+   "rosi",
+   "sita",
+   "sulf",
+   "vild"
+  ],
+  "netmeta": [
+   0.03175,
+   0.03044,
+   0.13294,
+   0.08414,
+   0.22815,
+   0,
+   0.41936,
+   0.02295,
+   0.00005,
+   0.05022
+  ],
+  "netmetaSucra": [
+   0.5201288888888889,
+   0.4359477777777777,
+   0.7814677777777779,
+   0.6135644444444445,
+   0.7742188888888888,
+   0.014084444444444446,
+   0.8937077777777778,
+   0.3326577777777778,
+   0.21032555555555554,
+   0.42389666666666664
+  ],
+  "NMA": [
+   0.03073,
+   0.02884,
+   0.13576,
+   0.08178,
+   0.22869,
+   0,
+   0.42844,
+   0.01926,
+   0.00005,
+   0.04645
+  ],
+  "averaged": [
+   0.03082,
+   0.03055,
+   0.13147,
+   0.08138,
+   0.22198,
+   0,
+   0.43135,
+   0.0234,
+   0.00016,
+   0.04889
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"DeFronzo1995\", \"Lewin2007\", \"Willms1999\", \"Davidson2007\", \"Wolffenbuttel1999\", \"Kipnes2001\", \"Kerenyi2004\", \"Hanefeld2004\", \"Derosa2004\", \"Baksi2004\", \"Rosenstock2008\", \"Zhu2003\", \"Yang2003\", \"Vongthavaravat2002\", \"Oyama2008\", \"Costa1997\", \"Hermansen2007\", \"Garber2008\", \"Alex1998\", \"Johnston1994\", \"Johnston1998a\", \"Kim2007\", \"Johnston1998b\", \"Gonzalez-Ortiz2004\", \"Stucci1996\", \"Moulin2006\", \"Willms1999\", \"Willms1999\"),\n  t1 = c(\"plac\", \"plac\", \"acar\", \"plac\", \"plac\", \"plac\", \"plac\", \"metf\", \"rosi\", \"plac\", \"plac\", \"plac\", \"metf\", \"sulf\", \"sulf\", \"plac\", \"plac\", \"plac\", \"sulf\", \"plac\", \"plac\", \"metf\", \"plac\", \"plac\", \"plac\", \"plac\", \"plac\", \"plac\"),\n  t2 = c(\"metf\", \"metf\", \"metf\", \"rosi\", \"rosi\", \"piog\", \"rosi\", \"piog\", \"piog\", \"rosi\", \"rosi\", \"rosi\", \"rosi\", \"rosi\", \"acar\", \"acar\", \"sita\", \"vild\", \"metf\", \"migl\", \"migl\", \"rosi\", \"migl\", \"metf\", \"benf\", \"benf\", \"metf\", \"acar\"),\n  est = c(-1.9, -0.82, -0.2, -1.34, -1.1, -1.3, -0.77, 0.16, 0.1, -1.3, -1.09, -1.5, -0.14, -1.2, -0.4, -0.8, -0.57, -0.7, -0.37, -0.74, -1.41, 0, -0.68, -0.4, -0.23, -1.01, -1.2, -1),   # t2 versus t1\n  se = c(0.1414, 0.0992, 0.3579, 0.1435, 0.1141, 0.1268, 0.1078, 0.0849, 0.1831, 0.1014, 0.2263, 0.1624, 0.2239, 0.1436, 0.1549, 0.1432, 0.1291, 0.1273, 0.1184, 0.1839, 0.2235, 0.2339, 0.2828, 0.4356, 0.3467, 0.1366, 0.3758, 0.4669))\ntrt <- c(\"acar\", \"benf\", \"metf\", \"migl\", \"piog\", \"plac\", \"rosi\", \"sita\", \"sulf\", \"vild\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(x, 1, rank))   # rank 1 = best: a smaller effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.03082, 0.03055, 0.13147, 0.08138, 0.22198, 0, 0.43135, 0.0234, 0.00016, 0.04889), sucra = c(0.5188266666666667, 0.44125444444444445, 0.7828433333333334, 0.6131744444444445, 0.7745055555555556, 0.01518777777777778, 0.8945188888888889, 0.32997333333333334, 0.20845999999999998, 0.4212555555555555))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"desirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "Senn2013",
+  "smaller": false,
+  "rows": [
+   {
+    "study": "DeFronzo1995",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -1.9,
+    "se": 0.1414
+   },
+   {
+    "study": "Lewin2007",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -0.82,
+    "se": 0.0992
+   },
+   {
+    "study": "Willms1999",
+    "t1": "acar",
+    "t2": "metf",
+    "est": -0.2,
+    "se": 0.3579
+   },
+   {
+    "study": "Davidson2007",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.34,
+    "se": 0.1435
+   },
+   {
+    "study": "Wolffenbuttel1999",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.1,
+    "se": 0.1141
+   },
+   {
+    "study": "Kipnes2001",
+    "t1": "plac",
+    "t2": "piog",
+    "est": -1.3,
+    "se": 0.1268
+   },
+   {
+    "study": "Kerenyi2004",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -0.77,
+    "se": 0.1078
+   },
+   {
+    "study": "Hanefeld2004",
+    "t1": "metf",
+    "t2": "piog",
+    "est": 0.16,
+    "se": 0.0849
+   },
+   {
+    "study": "Derosa2004",
+    "t1": "rosi",
+    "t2": "piog",
+    "est": 0.1,
+    "se": 0.1831
+   },
+   {
+    "study": "Baksi2004",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.3,
+    "se": 0.1014
+   },
+   {
+    "study": "Rosenstock2008",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.09,
+    "se": 0.2263
+   },
+   {
+    "study": "Zhu2003",
+    "t1": "plac",
+    "t2": "rosi",
+    "est": -1.5,
+    "se": 0.1624
+   },
+   {
+    "study": "Yang2003",
+    "t1": "metf",
+    "t2": "rosi",
+    "est": -0.14,
+    "se": 0.2239
+   },
+   {
+    "study": "Vongthavaravat2002",
+    "t1": "sulf",
+    "t2": "rosi",
+    "est": -1.2,
+    "se": 0.1436
+   },
+   {
+    "study": "Oyama2008",
+    "t1": "sulf",
+    "t2": "acar",
+    "est": -0.4,
+    "se": 0.1549
+   },
+   {
+    "study": "Costa1997",
+    "t1": "plac",
+    "t2": "acar",
+    "est": -0.8,
+    "se": 0.1432
+   },
+   {
+    "study": "Hermansen2007",
+    "t1": "plac",
+    "t2": "sita",
+    "est": -0.57,
+    "se": 0.1291
+   },
+   {
+    "study": "Garber2008",
+    "t1": "plac",
+    "t2": "vild",
+    "est": -0.7,
+    "se": 0.1273
+   },
+   {
+    "study": "Alex1998",
+    "t1": "sulf",
+    "t2": "metf",
+    "est": -0.37,
+    "se": 0.1184
+   },
+   {
+    "study": "Johnston1994",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -0.74,
+    "se": 0.1839
+   },
+   {
+    "study": "Johnston1998a",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -1.41,
+    "se": 0.2235
+   },
+   {
+    "study": "Kim2007",
+    "t1": "metf",
+    "t2": "rosi",
+    "est": 0,
+    "se": 0.2339
+   },
+   {
+    "study": "Johnston1998b",
+    "t1": "plac",
+    "t2": "migl",
+    "est": -0.68,
+    "se": 0.2828
+   },
+   {
+    "study": "Gonzalez-Ortiz2004",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -0.4,
+    "se": 0.4356
+   },
+   {
+    "study": "Stucci1996",
+    "t1": "plac",
+    "t2": "benf",
+    "est": -0.23,
+    "se": 0.3467
+   },
+   {
+    "study": "Moulin2006",
+    "t1": "plac",
+    "t2": "benf",
+    "est": -1.01,
+    "se": 0.1366
+   },
+   {
+    "study": "Willms1999",
+    "t1": "plac",
+    "t2": "metf",
+    "est": -1.2,
+    "se": 0.3758
+   },
+   {
+    "study": "Willms1999",
+    "t1": "plac",
+    "t2": "acar",
+    "est": -1,
+    "se": 0.4669
+   }
+  ],
+  "treatments": [
+   "acar",
+   "benf",
+   "metf",
+   "migl",
+   "piog",
+   "plac",
+   "rosi",
+   "sita",
+   "sulf",
+   "vild"
+  ],
+  "netmeta": [
+   0.00025,
+   0.00535,
+   0,
+   0.00002,
+   0,
+   0.87869,
+   0,
+   0.05249,
+   0.04013,
+   0.02307
+  ],
+  "netmetaSucra": [
+   0.4798711111111111,
+   0.5640522222222223,
+   0.21853222222222224,
+   0.3864355555555556,
+   0.22578111111111113,
+   0.9859155555555554,
+   0.10629222222222223,
+   0.6673422222222222,
+   0.7896744444444445,
+   0.5761033333333332
+  ],
+  "NMA": [
+   0.00019,
+   0.00374,
+   0,
+   0.00001,
+   0,
+   0.8945,
+   0,
+   0.0457,
+   0.03676,
+   0.0191
+  ],
+  "averaged": [
+   0.00073,
+   0.00766,
+   0,
+   0.0001,
+   0.00002,
+   0.87367,
+   0,
+   0.05154,
+   0.0408,
+   0.02548
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"DeFronzo1995\", \"Lewin2007\", \"Willms1999\", \"Davidson2007\", \"Wolffenbuttel1999\", \"Kipnes2001\", \"Kerenyi2004\", \"Hanefeld2004\", \"Derosa2004\", \"Baksi2004\", \"Rosenstock2008\", \"Zhu2003\", \"Yang2003\", \"Vongthavaravat2002\", \"Oyama2008\", \"Costa1997\", \"Hermansen2007\", \"Garber2008\", \"Alex1998\", \"Johnston1994\", \"Johnston1998a\", \"Kim2007\", \"Johnston1998b\", \"Gonzalez-Ortiz2004\", \"Stucci1996\", \"Moulin2006\", \"Willms1999\", \"Willms1999\"),\n  t1 = c(\"plac\", \"plac\", \"acar\", \"plac\", \"plac\", \"plac\", \"plac\", \"metf\", \"rosi\", \"plac\", \"plac\", \"plac\", \"metf\", \"sulf\", \"sulf\", \"plac\", \"plac\", \"plac\", \"sulf\", \"plac\", \"plac\", \"metf\", \"plac\", \"plac\", \"plac\", \"plac\", \"plac\", \"plac\"),\n  t2 = c(\"metf\", \"metf\", \"metf\", \"rosi\", \"rosi\", \"piog\", \"rosi\", \"piog\", \"piog\", \"rosi\", \"rosi\", \"rosi\", \"rosi\", \"rosi\", \"acar\", \"acar\", \"sita\", \"vild\", \"metf\", \"migl\", \"migl\", \"rosi\", \"migl\", \"metf\", \"benf\", \"benf\", \"metf\", \"acar\"),\n  est = c(-1.9, -0.82, -0.2, -1.34, -1.1, -1.3, -0.77, 0.16, 0.1, -1.3, -1.09, -1.5, -0.14, -1.2, -0.4, -0.8, -0.57, -0.7, -0.37, -0.74, -1.41, 0, -0.68, -0.4, -0.23, -1.01, -1.2, -1),   # t2 versus t1\n  se = c(0.1414, 0.0992, 0.3579, 0.1435, 0.1141, 0.1268, 0.1078, 0.0849, 0.1831, 0.1014, 0.2263, 0.1624, 0.2239, 0.1436, 0.1549, 0.1432, 0.1291, 0.1273, 0.1184, 0.1839, 0.2235, 0.2339, 0.2828, 0.4356, 0.3467, 0.1366, 0.3758, 0.4669))\ntrt <- c(\"acar\", \"benf\", \"metf\", \"migl\", \"piog\", \"plac\", \"rosi\", \"sita\", \"sulf\", \"vild\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(-x, 1, rank))   # rank 1 = best: a larger effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.00073, 0.00766, 0, 0.0001, 0.00002, 0.87367, 0, 0.05154, 0.0408, 0.02548), sucra = c(0.48117333333333323, 0.5587455555555555, 0.21715666666666666, 0.38682555555555553, 0.22549444444444447, 0.9848122222222221, 0.10548111111111111, 0.6700266666666667, 0.79154, 0.5787444444444444))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"undesirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "6 trials, 2-arm",
+  "smaller": true,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.5878478485508607,
+    "se": 0.5324741422532515
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.7290151857656941,
+    "se": 0.48957219588749074
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.6479916336946576,
+    "se": 0.48678185055258183
+   },
+   {
+    "study": "s4",
+    "t1": "A",
+    "t2": "D",
+    "est": -1.3485076140538026,
+    "se": 0.41533989091625867
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": 1.396036636701138,
+    "se": 0.5829887513498406
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.0908589740759922,
+    "se": 0.3807939166096297
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.16252,
+   0.23615,
+   0.26012,
+   0.34121
+  ],
+  "netmetaSucra": [
+   0.39335000000000003,
+   0.49274666666666667,
+   0.5148633333333333,
+   0.5990399999999999
+  ],
+  "NMA": [
+   0.16735,
+   0.23669,
+   0.2576,
+   0.33836
+  ],
+  "averaged": [
+   0.17311,
+   0.23614,
+   0.26092,
+   0.32983
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s2\", \"s3\", \"s4\", \"s5\", \"s6\"),\n  t1 = c(\"A\", \"B\", \"C\", \"A\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"D\", \"D\", \"C\", \"D\"),\n  est = c(-0.5878478485508607, -0.7290151857656941, 0.6479916336946576, -1.3485076140538026, 1.396036636701138, 0.0908589740759922),   # t2 versus t1\n  se = c(0.5324741422532515, 0.48957219588749074, 0.48678185055258183, 0.41533989091625867, 0.5829887513498406, 0.3807939166096297))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(x, 1, rank))   # rank 1 = best: a smaller effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.17311, 0.23614, 0.26092, 0.32983), sucra = c(0.40423000000000003, 0.4939, 0.5151466666666668, 0.5867233333333334))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"desirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "6 trials, 2-arm",
+  "smaller": false,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.5878478485508607,
+    "se": 0.5324741422532515
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.7290151857656941,
+    "se": 0.48957219588749074
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.6479916336946576,
+    "se": 0.48678185055258183
+   },
+   {
+    "study": "s4",
+    "t1": "A",
+    "t2": "D",
+    "est": -1.3485076140538026,
+    "se": 0.41533989091625867
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": 1.396036636701138,
+    "se": 0.5829887513498406
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.0908589740759922,
+    "se": 0.3807939166096297
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.35716,
+   0.24895,
+   0.23203,
+   0.16186
+  ],
+  "netmetaSucra": [
+   0.60665,
+   0.5072533333333334,
+   0.4851366666666667,
+   0.40096
+  ],
+  "NMA": [
+   0.35036,
+   0.24867,
+   0.23813,
+   0.16284
+  ],
+  "averaged": [
+   0.34776,
+   0.2475,
+   0.23206,
+   0.17268
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s2\", \"s3\", \"s4\", \"s5\", \"s6\"),\n  t1 = c(\"A\", \"B\", \"C\", \"A\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"D\", \"D\", \"C\", \"D\"),\n  est = c(-0.5878478485508607, -0.7290151857656941, 0.6479916336946576, -1.3485076140538026, 1.396036636701138, 0.0908589740759922),   # t2 versus t1\n  se = c(0.5324741422532515, 0.48957219588749074, 0.48678185055258183, 0.41533989091625867, 0.5829887513498406, 0.3807939166096297))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(-x, 1, rank))   # rank 1 = best: a larger effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.34776, 0.2475, 0.23206, 0.17268), sucra = c(0.59577, 0.5061, 0.4848533333333333, 0.4132766666666667))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"undesirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "6 trials, some 3-arm",
+  "smaller": true,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.2068463729519311,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.10342503477742998,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.10342133817450111,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.45295906001227326,
+    "se": 0.3916350018465046
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.2859975626211536,
+    "se": 0.310743762092629
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.45100507769336007,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": -1.7729081010052086,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": -1.3219030233118485,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": -2.1940629521827226,
+    "se": 0.5541437333517426
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.1934622913317391,
+    "se": 0.20379775015713938
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.00602,
+   0.0405,
+   0.0653,
+   0.88818
+  ],
+  "netmetaSucra": [
+   0.04938,
+   0.46074999999999994,
+   0.5367966666666667,
+   0.9530733333333333
+  ],
+  "NMA": [
+   0.00922,
+   0.05077,
+   0.0809,
+   0.85911
+  ],
+  "averaged": [
+   0.02422,
+   0.0692,
+   0.09808,
+   0.8085
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\"),\n  est = c(-0.2068463729519311, -0.10342503477742998, 0.10342133817450111, 0.45295906001227326, -0.2859975626211536, -0.45100507769336007, -1.7729081010052086, -1.3219030233118485, -2.1940629521827226, -0.1934622913317391),   # t2 versus t1\n  se = c(0.2563539434933537, 0.2563539434933537, 0.2563539434933537, 0.3916350018465046, 0.310743762092629, 0.4118755484964546, 0.4118755484964546, 0.4118755484964546, 0.5541437333517426, 0.20379775015713938))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(x, 1, rank))   # rank 1 = best: a smaller effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.02422, 0.0692, 0.09808, 0.8085), sucra = c(0.08997, 0.46553666666666665, 0.53703, 0.9074633333333333))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"desirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "6 trials, some 3-arm",
+  "smaller": false,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.2068463729519311,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.10342503477742998,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.10342133817450111,
+    "se": 0.2563539434933537
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.45295906001227326,
+    "se": 0.3916350018465046
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.2859975626211536,
+    "se": 0.310743762092629
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.45100507769336007,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": -1.7729081010052086,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": -1.3219030233118485,
+    "se": 0.4118755484964546
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": -2.1940629521827226,
+    "se": 0.5541437333517426
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.1934622913317391,
+    "se": 0.20379775015713938
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.8905,
+   0.07601,
+   0.03031,
+   0.00318
+  ],
+  "netmetaSucra": [
+   0.9506199999999998,
+   0.53925,
+   0.46320333333333336,
+   0.046926666666666665
+  ],
+  "NMA": [
+   0.86824,
+   0.088,
+   0.0385,
+   0.00526
+  ],
+  "averaged": [
+   0.82582,
+   0.10629,
+   0.05047,
+   0.01742
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\"),\n  est = c(-0.2068463729519311, -0.10342503477742998, 0.10342133817450111, 0.45295906001227326, -0.2859975626211536, -0.45100507769336007, -1.7729081010052086, -1.3219030233118485, -2.1940629521827226, -0.1934622913317391),   # t2 versus t1\n  se = c(0.2563539434933537, 0.2563539434933537, 0.2563539434933537, 0.3916350018465046, 0.310743762092629, 0.4118755484964546, 0.4118755484964546, 0.4118755484964546, 0.5541437333517426, 0.20379775015713938))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(-x, 1, rank))   # rank 1 = best: a larger effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.82582, 0.10629, 0.05047, 0.01742), sucra = c(0.91003, 0.5344633333333334, 0.46297000000000005, 0.09253666666666667))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"undesirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "10 trials, some 3-arm",
+  "smaller": true,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.37402100065365695,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.2042018434759235,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.5782228441295805,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.19940587736046822,
+    "se": 0.3166466398171401
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.41653094236660254,
+    "se": 0.45759567551271885
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.1577805637230698,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.8401730738532628,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.3176074898698069,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": -1.0134033487237204,
+    "se": 0.5273565940573172
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.7101746783661382,
+    "se": 0.22574306303494138
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "C",
+    "est": -1.063379385940722,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "D",
+    "est": -1.0354146866193044,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s7",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.02796469932141754,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s8",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.2208124045018136,
+    "se": 0.4642597324025116
+   },
+   {
+    "study": "s9",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.4971682597106293,
+    "se": 0.4627299512138957
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "B",
+    "est": 0.3555396356055486,
+    "se": 0.5141947971078827
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.1305607483686787,
+    "se": 0.5141947971078827
+   },
+   {
+    "study": "s10",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.22497888723686985,
+    "se": 0.5141947971078827
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.02776,
+   0.06901,
+   0.5853,
+   0.31793
+  ],
+  "netmetaSucra": [
+   0.15474666666666667,
+   0.36669,
+   0.8299233333333333,
+   0.64864
+  ],
+  "NMA": [
+   0.02279,
+   0.06624,
+   0.59781,
+   0.31316
+  ],
+  "averaged": [
+   0.02934,
+   0.06878,
+   0.59657,
+   0.30531
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\", \"s7\", \"s7\", \"s7\", \"s8\", \"s9\", \"s10\", \"s10\", \"s10\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\", \"A\", \"A\", \"C\", \"B\", \"C\", \"A\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\"),\n  est = c(-0.37402100065365695, 0.2042018434759235, 0.5782228441295805, -0.19940587736046822, 0.41653094236660254, -1.1577805637230698, -0.8401730738532628, 0.3176074898698069, -1.0134033487237204, 0.7101746783661382, -1.063379385940722, -1.0354146866193044, 0.02796469932141754, -1.2208124045018136, -0.4971682597106293, 0.3555396356055486, 0.1305607483686787, -0.22497888723686985),   # t2 versus t1\n  se = c(0.32410103984996136, 0.32410103984996136, 0.32410103984996136, 0.3166466398171401, 0.45759567551271885, 0.2989325827149133, 0.2989325827149133, 0.2989325827149133, 0.5273565940573172, 0.22574306303494138, 0.25746709841703047, 0.25746709841703047, 0.25746709841703047, 0.4642597324025116, 0.4627299512138957, 0.5141947971078827, 0.5141947971078827, 0.5141947971078827))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(x, 1, rank))   # rank 1 = best: a smaller effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.02934, 0.06878, 0.59657, 0.30531), sucra = c(0.14802333333333334, 0.3728933333333333, 0.8330566666666668, 0.6460266666666666))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"desirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "10 trials, some 3-arm",
+  "smaller": false,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.37402100065365695,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.2042018434759235,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.5782228441295805,
+    "se": 0.32410103984996136
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.19940587736046822,
+    "se": 0.3166466398171401
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.41653094236660254,
+    "se": 0.45759567551271885
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.1577805637230698,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.8401730738532628,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.3176074898698069,
+    "se": 0.2989325827149133
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": -1.0134033487237204,
+    "se": 0.5273565940573172
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.7101746783661382,
+    "se": 0.22574306303494138
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "C",
+    "est": -1.063379385940722,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "D",
+    "est": -1.0354146866193044,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s7",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.02796469932141754,
+    "se": 0.25746709841703047
+   },
+   {
+    "study": "s8",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.2208124045018136,
+    "se": 0.4642597324025116
+   },
+   {
+    "study": "s9",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.4971682597106293,
+    "se": 0.4627299512138957
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "B",
+    "est": 0.3555396356055486,
+    "se": 0.5141947971078827
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.1305607483686787,
+    "se": 0.5141947971078827
+   },
+   {
+    "study": "s10",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.22497888723686985,
+    "se": 0.5141947971078827
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.67286,
+   0.24237,
+   0.00818,
+   0.07659
+  ],
+  "netmetaSucra": [
+   0.8452533333333333,
+   0.6333099999999999,
+   0.17007666666666665,
+   0.35135999999999995
+  ],
+  "NMA": [
+   0.69365,
+   0.2312,
+   0.00703,
+   0.06812
+  ],
+  "averaged": [
+   0.69131,
+   0.22458,
+   0.00986,
+   0.07425
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\", \"s7\", \"s7\", \"s7\", \"s8\", \"s9\", \"s10\", \"s10\", \"s10\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\", \"A\", \"A\", \"C\", \"B\", \"C\", \"A\", \"A\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\"),\n  est = c(-0.37402100065365695, 0.2042018434759235, 0.5782228441295805, -0.19940587736046822, 0.41653094236660254, -1.1577805637230698, -0.8401730738532628, 0.3176074898698069, -1.0134033487237204, 0.7101746783661382, -1.063379385940722, -1.0354146866193044, 0.02796469932141754, -1.2208124045018136, -0.4971682597106293, 0.3555396356055486, 0.1305607483686787, -0.22497888723686985),   # t2 versus t1\n  se = c(0.32410103984996136, 0.32410103984996136, 0.32410103984996136, 0.3166466398171401, 0.45759567551271885, 0.2989325827149133, 0.2989325827149133, 0.2989325827149133, 0.5273565940573172, 0.22574306303494138, 0.25746709841703047, 0.25746709841703047, 0.25746709841703047, 0.4642597324025116, 0.4627299512138957, 0.5141947971078827, 0.5141947971078827, 0.5141947971078827))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(-x, 1, rank))   # rank 1 = best: a larger effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.69131, 0.22458, 0.00986, 0.07425), sucra = c(0.8519766666666667, 0.6271066666666667, 0.16694333333333333, 0.3539733333333333))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"undesirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "20 trials, some 3-arm",
+  "smaller": true,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.4832930878208117,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.06620761770094177,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.4170854701198699,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.1273871436868383,
+    "se": 0.3484152094886084
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.495944016291074,
+    "se": 0.2702042798857686
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8327658131973102,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.03549361099702619,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.8682594241943364,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.061096255381316245,
+    "se": 0.5390278034170234
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.5803543500418188,
+    "se": 0.5789761745937716
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.9021853098504722,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "D",
+    "est": -0.4517421175230245,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s7",
+    "t1": "C",
+    "t2": "D",
+    "est": -1.3539274273734967,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s8",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.951060909153697,
+    "se": 0.5181501224149222
+   },
+   {
+    "study": "s9",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.25625153654725585,
+    "se": 0.39188472554686393
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "B",
+    "est": 1.6495436378573352,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.3110457918497293,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s10",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.3384978460076058,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s11",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.5052877233598634,
+    "se": 0.22061715157372222
+   },
+   {
+    "study": "s12",
+    "t1": "B",
+    "t2": "D",
+    "est": -2.538442884700929,
+    "se": 0.4981744523691608
+   },
+   {
+    "study": "s13",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8544182945243814,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s13",
+    "t1": "B",
+    "t2": "D",
+    "est": -1.1238555921573217,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s13",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.26943729763294033,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s14",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.24454456865575058,
+    "se": 0.4112061707896736
+   },
+   {
+    "study": "s15",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.36282809601770705,
+    "se": 0.4569430730908118
+   },
+   {
+    "study": "s16",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.13506147311766775,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s16",
+    "t1": "A",
+    "t2": "D",
+    "est": -0.02216757442881291,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s16",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.11289389868885485,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s17",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.06035837322615922,
+    "se": 0.5793896035232868
+   },
+   {
+    "study": "s18",
+    "t1": "B",
+    "t2": "D",
+    "est": 1.0581934023707311,
+    "se": 0.4798633239277874
+   },
+   {
+    "study": "s19",
+    "t1": "A",
+    "t2": "B",
+    "est": 0.41121460212092464,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s19",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.39502354844506526,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s19",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8062381505659899,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s20",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.7265956899569255,
+    "se": 0.5380542902544889
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.16277,
+   0.00382,
+   0.06311,
+   0.7703
+  ],
+  "netmetaSucra": [
+   0.5274333333333333,
+   0.07647333333333332,
+   0.4954666666666667,
+   0.9006266666666667
+  ],
+  "NMA": [
+   0.16986,
+   0.00418,
+   0.06668,
+   0.75928
+  ],
+  "averaged": [
+   0.17558,
+   0.00608,
+   0.07188,
+   0.74646
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\", \"s7\", \"s7\", \"s7\", \"s8\", \"s9\", \"s10\", \"s10\", \"s10\", \"s11\", \"s12\", \"s13\", \"s13\", \"s13\", \"s14\", \"s15\", \"s16\", \"s16\", \"s16\", \"s17\", \"s18\", \"s19\", \"s19\", \"s19\", \"s20\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\", \"A\", \"A\", \"C\", \"B\", \"C\", \"A\", \"A\", \"B\", \"A\", \"B\", \"B\", \"B\", \"C\", \"B\", \"C\", \"A\", \"A\", \"C\", \"A\", \"B\", \"A\", \"A\", \"B\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\", \"C\"),\n  est = c(-0.4832930878208117, -0.06620761770094177, 0.4170854701198699, 0.1273871436868383, -0.495944016291074, -0.8327658131973102, 0.03549361099702619, 0.8682594241943364, 0.061096255381316245, -0.5803543500418188, 0.9021853098504722, -0.4517421175230245, -1.3539274273734967, -0.951060909153697, -0.25625153654725585, 1.6495436378573352, 0.3110457918497293, -1.3384978460076058, -0.5052877233598634, -2.538442884700929, -0.8544182945243814, -1.1238555921573217, -0.26943729763294033, 0.24454456865575058, -0.36282809601770705, -0.13506147311766775, -0.02216757442881291, 0.11289389868885485, 0.06035837322615922, 1.0581934023707311, 0.41121460212092464, -0.39502354844506526, -0.8062381505659899, 0.7265956899569255),   # t2 versus t1\n  se = c(0.46268622709293655, 0.46268622709293655, 0.46268622709293655, 0.3484152094886084, 0.2702042798857686, 0.5167856321261644, 0.5167856321261644, 0.5167856321261644, 0.5390278034170234, 0.5789761745937716, 0.45187634517136727, 0.45187634517136727, 0.45187634517136727, 0.5181501224149222, 0.39188472554686393, 0.5550992497844445, 0.5550992497844445, 0.5550992497844445, 0.22061715157372222, 0.4981744523691608, 0.5057314416719089, 0.5057314416719089, 0.5057314416719089, 0.4112061707896736, 0.4569430730908118, 0.3387248196199816, 0.3387248196199816, 0.3387248196199816, 0.5793896035232868, 0.4798633239277874, 0.5656291654972486, 0.5656291654972486, 0.5656291654972486, 0.5380542902544889))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(x, 1, rank))   # rank 1 = best: a smaller effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.17558, 0.00608, 0.07188, 0.74646), sucra = c(0.5286500000000001, 0.08776, 0.49698, 0.8866100000000001))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"desirable\"), nsim = 1e5)\n"
+ },
+ {
+  "name": "20 trials, some 3-arm",
+  "smaller": false,
+  "rows": [
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "B",
+    "est": -0.4832930878208117,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s1",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.06620761770094177,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s1",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.4170854701198699,
+    "se": 0.46268622709293655
+   },
+   {
+    "study": "s2",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.1273871436868383,
+    "se": 0.3484152094886084
+   },
+   {
+    "study": "s3",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.495944016291074,
+    "se": 0.2702042798857686
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8327658131973102,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s4",
+    "t1": "B",
+    "t2": "D",
+    "est": 0.03549361099702619,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s4",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.8682594241943364,
+    "se": 0.5167856321261644
+   },
+   {
+    "study": "s5",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.061096255381316245,
+    "se": 0.5390278034170234
+   },
+   {
+    "study": "s6",
+    "t1": "B",
+    "t2": "D",
+    "est": -0.5803543500418188,
+    "se": 0.5789761745937716
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.9021853098504722,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s7",
+    "t1": "A",
+    "t2": "D",
+    "est": -0.4517421175230245,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s7",
+    "t1": "C",
+    "t2": "D",
+    "est": -1.3539274273734967,
+    "se": 0.45187634517136727
+   },
+   {
+    "study": "s8",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.951060909153697,
+    "se": 0.5181501224149222
+   },
+   {
+    "study": "s9",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.25625153654725585,
+    "se": 0.39188472554686393
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "B",
+    "est": 1.6495436378573352,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s10",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.3110457918497293,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s10",
+    "t1": "B",
+    "t2": "C",
+    "est": -1.3384978460076058,
+    "se": 0.5550992497844445
+   },
+   {
+    "study": "s11",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.5052877233598634,
+    "se": 0.22061715157372222
+   },
+   {
+    "study": "s12",
+    "t1": "B",
+    "t2": "D",
+    "est": -2.538442884700929,
+    "se": 0.4981744523691608
+   },
+   {
+    "study": "s13",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8544182945243814,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s13",
+    "t1": "B",
+    "t2": "D",
+    "est": -1.1238555921573217,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s13",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.26943729763294033,
+    "se": 0.5057314416719089
+   },
+   {
+    "study": "s14",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.24454456865575058,
+    "se": 0.4112061707896736
+   },
+   {
+    "study": "s15",
+    "t1": "C",
+    "t2": "D",
+    "est": -0.36282809601770705,
+    "se": 0.4569430730908118
+   },
+   {
+    "study": "s16",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.13506147311766775,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s16",
+    "t1": "A",
+    "t2": "D",
+    "est": -0.02216757442881291,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s16",
+    "t1": "C",
+    "t2": "D",
+    "est": 0.11289389868885485,
+    "se": 0.3387248196199816
+   },
+   {
+    "study": "s17",
+    "t1": "A",
+    "t2": "C",
+    "est": 0.06035837322615922,
+    "se": 0.5793896035232868
+   },
+   {
+    "study": "s18",
+    "t1": "B",
+    "t2": "D",
+    "est": 1.0581934023707311,
+    "se": 0.4798633239277874
+   },
+   {
+    "study": "s19",
+    "t1": "A",
+    "t2": "B",
+    "est": 0.41121460212092464,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s19",
+    "t1": "A",
+    "t2": "C",
+    "est": -0.39502354844506526,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s19",
+    "t1": "B",
+    "t2": "C",
+    "est": -0.8062381505659899,
+    "se": 0.5656291654972486
+   },
+   {
+    "study": "s20",
+    "t1": "B",
+    "t2": "C",
+    "est": 0.7265956899569255,
+    "se": 0.5380542902544889
+   }
+  ],
+  "treatments": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "netmeta": [
+   0.11773,
+   0.81891,
+   0.05791,
+   0.00545
+  ],
+  "netmetaSucra": [
+   0.47256666666666663,
+   0.9235266666666666,
+   0.5045333333333334,
+   0.09937333333333333
+  ],
+  "NMA": [
+   0.12306,
+   0.80865,
+   0.06233,
+   0.00596
+  ],
+  "averaged": [
+   0.12679,
+   0.79737,
+   0.06633,
+   0.00951
+  ],
+  "script": "# Ranking probabilities averaged over the distribution of tau^2 given by the generalised Q statistic. Base R only.\nd <- data.frame(study = c(\"s1\", \"s1\", \"s1\", \"s2\", \"s3\", \"s4\", \"s4\", \"s4\", \"s5\", \"s6\", \"s7\", \"s7\", \"s7\", \"s8\", \"s9\", \"s10\", \"s10\", \"s10\", \"s11\", \"s12\", \"s13\", \"s13\", \"s13\", \"s14\", \"s15\", \"s16\", \"s16\", \"s16\", \"s17\", \"s18\", \"s19\", \"s19\", \"s19\", \"s20\"),\n  t1 = c(\"A\", \"A\", \"B\", \"B\", \"C\", \"B\", \"B\", \"C\", \"A\", \"B\", \"A\", \"A\", \"C\", \"B\", \"C\", \"A\", \"A\", \"B\", \"A\", \"B\", \"B\", \"B\", \"C\", \"B\", \"C\", \"A\", \"A\", \"C\", \"A\", \"B\", \"A\", \"A\", \"B\", \"B\"),\n  t2 = c(\"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"C\", \"D\", \"D\", \"C\", \"D\", \"B\", \"C\", \"C\", \"C\"),\n  est = c(-0.4832930878208117, -0.06620761770094177, 0.4170854701198699, 0.1273871436868383, -0.495944016291074, -0.8327658131973102, 0.03549361099702619, 0.8682594241943364, 0.061096255381316245, -0.5803543500418188, 0.9021853098504722, -0.4517421175230245, -1.3539274273734967, -0.951060909153697, -0.25625153654725585, 1.6495436378573352, 0.3110457918497293, -1.3384978460076058, -0.5052877233598634, -2.538442884700929, -0.8544182945243814, -1.1238555921573217, -0.26943729763294033, 0.24454456865575058, -0.36282809601770705, -0.13506147311766775, -0.02216757442881291, 0.11289389868885485, 0.06035837322615922, 1.0581934023707311, 0.41121460212092464, -0.39502354844506526, -0.8062381505659899, 0.7265956899569255),   # t2 versus t1\n  se = c(0.46268622709293655, 0.46268622709293655, 0.46268622709293655, 0.3484152094886084, 0.2702042798857686, 0.5167856321261644, 0.5167856321261644, 0.5167856321261644, 0.5390278034170234, 0.5789761745937716, 0.45187634517136727, 0.45187634517136727, 0.45187634517136727, 0.5181501224149222, 0.39188472554686393, 0.5550992497844445, 0.5550992497844445, 0.5550992497844445, 0.22061715157372222, 0.4981744523691608, 0.5057314416719089, 0.5057314416719089, 0.5057314416719089, 0.4112061707896736, 0.4569430730908118, 0.3387248196199816, 0.3387248196199816, 0.3387248196199816, 0.5793896035232868, 0.4798633239277874, 0.5656291654972486, 0.5656291654972486, 0.5656291654972486, 0.5380542902544889))\ntrt <- c(\"A\", \"B\", \"C\", \"D\")   # the first one is the reference\nK <- length(trt) - 1; blocks <- lapply(split(d, factor(d$study, unique(d$study))), function(s) {\n  a <- unique(c(s$t1, s$t2)); m <- length(a); b <- a[1]; e <- v <- matrix(0, m, m, dimnames = list(a, a))\n  for (i in seq_len(nrow(s))) { e[s$t1[i], s$t2[i]] <- s$est[i]; e[s$t2[i], s$t1[i]] <- -s$est[i]; v[s$t1[i], s$t2[i]] <- v[s$t2[i], s$t1[i]] <- s$se[i]^2 }\n  o <- a[-1]; S <- outer(o, o, Vectorize(function(p, q) (v[b, p] + v[b, q] - v[p, q]) / 2))\n  X <- t(sapply(o, function(p) (trt[-1] == p) - (trt[-1] == b))); if (K == 1) X <- matrix(X, ncol = 1)\n  list(y = e[b, o], S = matrix(S, m - 1), X = X, R = 0.5 * (diag(m - 1) + 1)) })\nX <- do.call(rbind, lapply(blocks, `[[`, \"X\")); y <- unlist(lapply(blocks, `[[`, \"y\"))\nbd <- function(k) { n <- sapply(blocks, function(b) length(b$y)); M <- matrix(0, sum(n), sum(n)); e <- cumsum(n)\n  for (i in seq_along(n)) { j <- (e[i] - n[i] + 1):e[i]; M[j, j] <- blocks[[i]][[k]] }; M }\nS <- bd(\"S\"); R <- bd(\"R\"); df <- length(y) - K\ngls <- function(t2) { s <- max(diag(S)) + t2; W <- solve((S + t2 * R) / s) / s; P <- solve(crossprod(X, W %*% X) * s) * s\n  b <- drop(P %*% crossprod(X, W %*% y)); r <- y - drop(X %*% b); list(t2 = t2, b = b, P = P, S = pchisq(sum(r * (W %*% r)), df, lower.tail = FALSE)) }\ng <- lapply(c(0, exp(mean(log(diag(S)))) * 10^seq(-4, 10, by = 0.025)), gls); cdf <- cummax(sapply(g, `[[`, \"S\")); m <- diff(cdf)\np <- c(cdf[1], rep(0, length(m))) + c(m, 0) / 2 + c(0, m) / 2; p[length(p)] <- p[length(p)] + 1 - max(cdf)\nset.seed(1); n <- 1e5; z <- matrix(rnorm(n * K), n); at <- pmin(findInterval((seq_len(n) - 0.5) / n, cumsum(p)) + 1, length(p))\nx <- matrix(0, n, K + 1); for (i in unique(at)) { j <- at == i; x[j, -1] <- sweep(z[j, , drop = FALSE] %*% chol(g[[i]]$P), 2, g[[i]]$b, `+`) }\nrk <- t(apply(-x, 1, rank))   # rank 1 = best: a larger effect is better\nres <- data.frame(treatment = trt, best = colMeans(rk == 1), sucra = (K + 1 - colMeans(rk)) / K); print(res, digits = 4, row.names = FALSE)\npage <- cbind(best = c(0.12679, 0.79737, 0.06633, 0.00951), sucra = c(0.47135, 0.91224, 0.50302, 0.11338999999999999))\n# both use random draws, so they agree to about 0.01, not exactly\ndif <- max(abs(as.matrix(res[, -1]) - page)); cat(if (dif < 0.02) \"MATCH\" else \"MISMATCH\", \": largest difference from the page,\", format(dif, digits = 2), \"\\n\")\n# netmeta, tau^2 taken as known:\n# rankogram(netmeta(est, se, t2, t1, study, data = d, small.values = \"undesirable\"), nsim = 1e5)\n"
+ }
+]
