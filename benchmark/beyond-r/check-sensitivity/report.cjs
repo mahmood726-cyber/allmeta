@@ -1,6 +1,6 @@
 /* node report.cjs - reads raw/*.json, writes results.json and RESULTS.md. */
 const fs = require("fs"), path = require("path"), { wilson } = require("./plant.cjs");
-const D = __dirname, RAW = path.join(D, "raw"), { pages, excluded } = JSON.parse(fs.readFileSync(path.join(D, "..", "parity-claim", "pages.json"), "utf8"));
+const D = process.env.OUT_DIR || __dirname, RAW = path.join(D, "raw"), { pages, excluded } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "parity-claim", "pages.json"), "utf8"));
 const id = html => html.replace(/\/index\.html$/, "").replace(/[/\\]/g, "__");
 const pct = (x, n) => { if (!n) return "none planted"; const [l, h] = wilson(x, n); return `${x} of ${n} (${(100 * x / n).toFixed(0)}%, 95% CI ${(100 * l).toFixed(0)} to ${(100 * h).toFixed(0)}%)`; };
 const cell = s => String(s).replace(/\|/g, "\\|").replace(/`/g, "'").replace(/\s+/g, " ");
@@ -15,11 +15,11 @@ const sum = f => tested.reduce((a, t) => a + f(t), 0), SIZES = [0.5, 2, 10, 1000
 const bySize = SIZES.map(s => { const v = val.filter(x => x.size === s && x.outcome !== "blocked"); return { size: s, planted: v.length, flagged: v.filter(x => x.outcome === "caught").length }; });
 const clean = tested.flatMap(t => t.clean), falseAlarm = clean.filter(s => s === "disagree").length, sw = tested.flatMap(t => t.silent), ran = sw.filter(e => e.outcome !== "blocked");
 const BINS = [["below 0.1%", 0, 0.001], ["0.1% to 1%", 0.001, 0.01], ["1% to 10%", 0.01, 0.1], ["10% or more", 0.1, Infinity]].map(([label, a, b]) => { const e = ran.filter(x => x.maxRel >= a && x.maxRel < b); return { label, n: e.length, caught: e.filter(x => x.outcome === "caught").length }; });
-const S = { pagesTested: tested.length, pagesLeftOut: left.length, cleanRuns: clean.length, falseAlarms: falseAlarm, bySize, engineTried: sum(t => t.engineTried), engineWrong: sw.length, engineJudged: ran.length, engineCaught: ran.filter(e => e.outcome === "caught").length, engineMissed: ran.filter(e => e.outcome === "missed").length, engineBlocked: sw.length - ran.length, byChange: BINS };
+const S = { status: left.some(x => x.reason === "not reached by the runner") ? "PARTIAL" : "COMPLETE", pagesTested: tested.length, pagesLeftOut: left.length, cleanRuns: clean.length, falseAlarms: falseAlarm, bySize, engineTried: sum(t => t.engineTried), engineWrong: sw.length, engineJudged: ran.length, engineCaught: ran.filter(e => e.outcome === "caught").length, engineMissed: ran.filter(e => e.outcome === "missed").length, engineBlocked: sw.length - ran.length, byChange: BINS };
 fs.writeFileSync(path.join(D, "results.json"), JSON.stringify({ summary: S, pages: tested, leftOut: left }, null, 1) + "\n");
 const o = (t, s) => { const v = t.values.filter(x => x.size === s && x.outcome !== "blocked"); return v.length ? `${v.filter(x => x.outcome === "caught").length}/${v.length}` : "-"; };
 const L = ["# Does the in-page R check notice a wrong number?", "",
-  `Tested on **${S.pagesTested}** pages, in real Chromium with real webR. Errors were planted only in the copy served to the test browser; no shipped file was changed.`, "",
+  `**${S.status}.** Tested on **${S.pagesTested}** pages, in real Chromium with real webR. Errors were planted only in the copy served to the test browser; no shipped file was changed.`, "",
   "| What was planted | The check flagged it |", "|---|---|",
   `| Nothing (false alarms) | ${pct(falseAlarm, clean.length)} |`,
   ...bySize.map(b => `| One reported value moved by ${b.size} times its tolerance${b.size < 1 ? " (inside tolerance: should pass)" : ""} | ${pct(b.flagged, b.planted)} |`),

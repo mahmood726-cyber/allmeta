@@ -11,7 +11,7 @@ const P = require("./plant.cjs"), B = require("../parity-claim/browser.cjs"), { 
 const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg("base", "http://localhost:8219").replace(/\/$/, ""), ONLY = arg("only", "").split(",").filter(Boolean), WANT = +arg("want", 6), TRIES = +arg("tries", 30), FRESH = process.argv.includes("--fresh");
 const SIZES = [0.5, 2, 10, 1000], QUANTITIES = 3, CLEAN = 2, TMO = 300000;
-const RAW = path.join(__dirname, "raw"); fs.mkdirSync(RAW, { recursive: true });
+const RAW = path.join(process.env.OUT_DIR || __dirname, "raw"); fs.mkdirSync(RAW, { recursive: true });
 const id = html => html.replace(/\/index\.html$/, "").replace(/[/\\]/g, "__");
 // The check itself, the R runner, and code that only draws or stores things: not the calculation under test.
 const NOT_ENGINE = /r-?verify|r-?check|alm-validate|webr|validat|adapter|build-?info|theme|toast|sw\.js|service|plot|chart|export|bus|nav|a11y|report|print|share|audit|d3|plotly|\/r-shiny\//i;
