@@ -30,6 +30,8 @@ test('the Copas footer does not promise equal adjusted estimates', () => {
   assert.doesNotMatch(html, /the adjusted estimates are the same/);
   assert.match(html, /second start can change the selected adjusted estimate or cause it to be withheld/);
   assert.doesNotMatch(html, /maximisation is a projected-gradient routine/);
+  assert.match(html, /7 in 7|in 7, and <code>pval\.rsb<\/code> then differs/);
+  assert.match(html, /not re-run since/);
 });
 
 test('sim03: a changed selected estimate is disclosed in the exported reference analysis', () => {
