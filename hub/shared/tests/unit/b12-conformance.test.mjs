@@ -95,9 +95,9 @@ async function run(app, mutate = s => s) {
   } };
 }
 
-test('unmodified pages pass targeted checks except the known ROBINS-E scale departure', async () => {
+test('unmodified pages pass every targeted check (corrected ROBINS-E scale on main)', async () => {
   const result = await run();
-  for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, key !== 'robinsE', key);
+  for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, true, key);
   assert.equal(result.observed.flowSvgs, 1);
   const flow = result.rows.filter(r => r.instrument === 'PRISMA flow (PRISMA2020)');
   assert.equal(flow.length, 10);
@@ -125,34 +125,35 @@ test('PRISMA flow: reject a missing diagram label despite its unchanged form fie
   assert.match(flow.find(r => !r.pass).check, /Records screened/);
 });
 
-test('ROBINS-E: prose-only Some concerns cannot conceal incorrect rendered judgments', async () => {
-  const result = await run('robins-e', s => s.replace('</body>', '<p>Some concerns</p></body>'));
+// Negative control only: re-inject the superseded ROBINS-E labels (the page used to show
+// Moderate / Serious / Critical). The corrected page must pass; these must not.
+const LEGACY_NAMES = '{ low: "Low", mod: "Moderate", ser: "Serious", crit: "Critical", ni: "No information" }';
+const legacyScale = s => s.replace(/const NAMES = \{[^}]*\};/, `const NAMES = ${LEGACY_NAMES};`);
+
+test('ROBINS-E: prose-only Some concerns cannot conceal legacy rendered judgments', async () => {
+  const result = await run('robins-e', s => legacyScale(s).replace('</body>', '<p>Some concerns</p></body>'));
   assert.ok(result.observed.judgments.includes('Moderate'));
   assert.ok(result.observed.judgments.includes('Serious'));
   assert.ok(result.observed.legend.includes('Critical'));
   assert.equal(result.check('robinsE').pass, false);
 });
 
-// Constructed display-only controls: these do not validate the appraisal rules.
-const correctedScale = s => s.replaceAll('"Moderate"', '"Some concerns"')
-  .replaceAll('"Serious"', '"High"').replaceAll('"Critical"', '"Very high"');
-
-test('ROBINS-E: exact rendered scale passes despite legacy names in explanatory prose', async () => {
-  const result = await run('robins-e', correctedScale);
+test('ROBINS-E: exact corrected rendered scale passes on the unmodified page', async () => {
+  const result = await run('robins-e', s => s.replace('</body>', '<p>Moderate Serious Critical (legacy names in prose only)</p></body>'));
   assert.deepEqual(result.observed.legend, ['Low', 'Some concerns', 'High', 'Very high', 'No information']);
   assert.equal(result.check('robinsE').pass, true);
 });
 
 for (const [name, mutate] of [
-  ['correct legend with incorrect summary judgments', s => s.replace('mod: "Some concerns", ser: "High", crit: "Very high"', 'mod: "Moderate", ser: "Serious", crit: "Critical"')],
-  ['correct summary judgments with incorrect legend', s => s.replace('["mod", "Some concerns"], ["ser", "High"], ["crit", "Very high"]', '["mod", "Moderate"], ["ser", "Serious"], ["crit", "Critical"]')],
+  ['correct legend with incorrect summary judgments', s => s.replace('const names = NAMES;', `const names = ${LEGACY_NAMES};`)],
+  ['correct summary judgments with incorrect legend', s => s.replace('.map(k => [k, NAMES[k]])', `.map(k => [k, ${LEGACY_NAMES}[k]])`)],
   ['Very high cannot stand in for High', s => s.replaceAll('"High"', '"Very high"')],
   ['missing rendered summary judgments', s => s.replace('host.innerHTML = __hostParts.join("");', 'host.innerHTML = "";')],
 ]) {
   test(`ROBINS-E: reject ${name}`, async () => {
     const result = await run('robins-e', s => {
-      const corrected = correctedScale(s), mutated = mutate(corrected);
-      assert.notEqual(mutated, corrected, 'negative control must apply');
+      const mutated = mutate(s);
+      assert.notEqual(mutated, s, 'negative control must apply');
       return mutated;
     });
     assert.equal(result.check('robinsE').pass, false);

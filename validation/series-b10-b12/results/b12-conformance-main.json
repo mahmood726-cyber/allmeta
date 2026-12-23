@@ -3,15 +3,15 @@
   "instrument": "RoB 2",
   "check": "signalling questions (published: 22)",
   "expected": 22,
-  "found": 20,
-  "pass": false
+  "found": 22,
+  "pass": true
  },
  {
   "instrument": "RoB 2",
   "check": "question ids equal the published ids",
   "expected": "1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5 5.1 5.2 5.3",
-  "found": "1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5 5.1 5.2 5.3",
-  "pass": false
+  "found": "1.1 1.2 1.3 2.1 2.2 2.3 2.4 2.5 2.6 2.7 3.1 3.2 3.3 3.4 4.1 4.2 4.3 4.4 4.5 5.1 5.2 5.3",
+  "pass": true
  },
  {
   "instrument": "RoB 2",
@@ -90,6 +90,26 @@
    },
    {
     "id": "2.5",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.6",
+    "options": [
+     "Y",
+     "PY",
+     "PN",
+     "N",
+     "NI"
+    ]
+   },
+   {
+    "id": "2.7",
     "options": [
      "Y",
      "PY",
@@ -239,8 +259,8 @@
   "instrument": "RoB 2",
   "check": "rule: D2 best (blinded, no deviations, appropriate analysis) -> Low",
   "expected": "low",
-  "found": "some",
-  "pass": false
+  "found": "low",
+  "pass": true
  },
  {
   "instrument": "RoB 2",
@@ -281,8 +301,8 @@
   "instrument": "RoB 2",
   "check": "rule: every domain Low -> overall Low",
   "expected": "low",
-  "found": "some",
-  "pass": false
+  "found": "low",
+  "pass": true
  },
  {
   "instrument": "RoB 2",
@@ -337,8 +357,8 @@
   "instrument": "QUADAS-2",
   "check": "rule: a No answer in D4 suggests High (guidance: risk of bias can be judged high)",
   "expected": "high",
-  "found": "unclear",
-  "pass": false
+  "found": "high",
+  "pass": true
  },
  {
   "instrument": "QUADAS-2",
@@ -418,7 +438,7 @@
     {
      "answer": "N",
      "judgments": [
-      "Serious",
+      "Low",
       "Moderate",
       "Serious",
       "Low",
@@ -436,8 +456,8 @@
   "instrument": "ROBINS-I",
   "check": "states that its rule is a simplification (the published tool has no algorithm in this form)",
   "expected": "stated",
-  "found": "not stated",
-  "pass": false
+  "found": "stated",
+  "pass": true
  },
  {
   "instrument": "ROBINS-E",
@@ -460,41 +480,41 @@
   "found": {
    "legend": [
     "Low",
-    "Moderate",
-    "Serious",
-    "Critical",
+    "Some concerns",
+    "High",
+    "Very high",
     "No information"
    ],
    "probes": [
     {
      "answer": "Y",
      "judgments": [
-      "Serious",
-      "Serious",
+      "High",
+      "High",
       "Low",
-      "Moderate",
-      "Moderate",
-      "Serious",
-      "Serious",
-      "Serious"
+      "Some concerns",
+      "Some concerns",
+      "High",
+      "High",
+      "High"
      ]
     },
     {
      "answer": "N",
      "judgments": [
-      "Serious",
-      "Serious",
-      "Serious",
+      "High",
+      "High",
+      "High",
       "Low",
-      "Moderate",
-      "Serious",
-      "Moderate",
-      "Serious"
+      "Some concerns",
+      "High",
+      "Some concerns",
+      "High"
      ]
     }
    ]
   },
-  "pass": false
+  "pass": true
  },
  {
   "instrument": "ROBINS-E",
@@ -514,8 +534,8 @@
   "instrument": "GRADE-CERQual",
   "check": "component concern levels: no or very minor / minor / moderate / serious",
   "expected": "No or very minor concerns | Minor concerns | Moderate concerns | Serious concerns",
-  "found": "No concerns | Very minor concerns | Moderate concerns | Serious concerns",
-  "pass": false
+  "found": "No or very minor concerns | Minor concerns | Moderate concerns | Serious concerns",
+  "pass": true
  },
  {
   "instrument": "GRADE-CERQual",
@@ -542,8 +562,8 @@
   "instrument": "PRISMA-NMA checklist",
   "check": "item count (published: 32 = items 1-27 + S1-S5)",
   "expected": 32,
-  "found": 34,
-  "pass": false
+  "found": 32,
+  "pass": true
  },
  {
   "instrument": "PRISMA-NMA checklist",
@@ -563,15 +583,15 @@
   "instrument": "Traffic light (robvis)",
   "check": "symbol for some (robvis: -)",
   "expected": "-",
-  "found": "?",
-  "pass": false
+  "found": "−",
+  "pass": true
  },
  {
   "instrument": "Traffic light (robvis)",
   "check": "symbol for high (robvis: x)",
   "expected": "x",
-  "found": "-",
-  "pass": false
+  "found": "×",
+  "pass": true
  },
  {
   "instrument": "Traffic light (robvis)",
@@ -582,70 +602,70 @@
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Identification\"",
+  "check": "visible SVG label \"Identification\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Records removed before screening\"",
+  "check": "visible SVG label \"Records removed before screening\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Records screened\"",
+  "check": "visible SVG label \"Records screened\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Records excluded\"",
+  "check": "visible SVG label \"Records excluded\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Reports sought for retrieval\"",
+  "check": "visible SVG label \"Reports sought for retrieval\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Reports not retrieved\"",
+  "check": "visible SVG label \"Reports not retrieved\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Reports assessed for eligibility\"",
+  "check": "visible SVG label \"Reports assessed for eligibility\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Reports excluded\"",
+  "check": "visible SVG label \"Reports excluded\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Studies included in review\"",
+  "check": "visible SVG label \"Studies included in review\"",
   "expected": "present",
   "found": "present",
   "pass": true
  },
  {
   "instrument": "PRISMA flow (PRISMA2020)",
-  "check": "box or field \"Reports of included studies\"",
+  "check": "visible SVG label \"Reports of included studies\"",
   "expected": "present",
   "found": "present",
   "pass": true
