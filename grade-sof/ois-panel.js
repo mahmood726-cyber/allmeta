@@ -1,0 +1,90 @@
+/* OIS (imprecision) panel for the GRADE SoF page. Engine: shared/grade-ois.js. Prompts only: it never changes a rating. */
+(function () {
+  "use strict";
+  var host = document.getElementById("ois-panel"), G = window.GradeOIS;
+  if (!host || !G) return;
+  function field(id, label, attrs) {
+    return '<label id="' + id + '-wrap" for="' + id + '"><span class="lbl">' + label + '</span><input id="' + id + '" type="number" ' + attrs + '></label>';
+  }
+  host.innerHTML =
+    '<h2>Imprecision: optimal information size (OIS)</h2>' +
+    '<p class="hint" style="margin-top:0">Is the evidence as large as one adequately powered trial? This calculates the OIS and compares it with GRADE guidance 34&rsquo;s shortcut (CI ratio above 3 for a risk ratio, 2.5 for an odds ratio). GRADE uses the OIS when the CI does not cross your threshold but the effect is large.</p>' +
+    '<label for="ois-row"><span class="lbl">Copy participants and CI from an outcome</span><select id="ois-row"><option value="">Enter by hand</option></select></label>' +
+    '<label for="ois-type"><span class="lbl">Effect type</span><select id="ois-type"><option value="RR">Risk ratio</option><option value="OR">Odds ratio</option><option value="SMD">Continuous (standardised)</option></select></label>' +
+    '<div class="row-2">' + field("ois-p0", "Baseline risk (%)", 'min="0" max="100" step="any"') + field("ois-rrr", "Relative risk reduction (%)", 'min="0" max="100" step="any" value="25"') + '</div>' +
+    '<div class="row-2">' + field("ois-d", "Effect to detect (SD)", 'step="any" value="0.2"') + field("ois-n", "Participants in total", 'min="1" step="1"') + '</div>' +
+    '<div class="row-2">' + field("ois-lo", "95% CI low", 'step="any"') + field("ois-hi", "95% CI high", 'step="any"') + '</div>' +
+    '<div class="row-2">' + field("ois-alpha", "Two-sided alpha", 'min="0" max="1" step="any" value="0.05"') + field("ois-power", "Power (%)", 'min="0" max="100" step="any" value="80"') + '</div>' +
+    '<div id="ois-out" role="status" aria-live="polite"></div>' +
+    '<details id="ois-r" hidden><summary>Check in R (base R only)</summary><pre style="overflow-x:auto;max-width:100%" tabindex="0" aria-label="R script"></pre></details>';
+
+  function $(id) { return document.getElementById(id); }
+  function num(id) { var v = $(id).value.trim(); return v === "" ? NaN : Number(v); }
+  function pct(x) { return x >= 10 ? "over 1,000%" : Math.round(100 * x) + "%"; }
+  function show(html) { $("ois-out").innerHTML = html; }
+  var TEXT = {
+    "met": "OIS met. No sample-size reason to rate down; judge imprecision from the CI and your threshold.",
+    "below-ois": "OIS not met. Consider rating down one level for imprecision.",
+    "far-below-ois": "Under half the OIS, and the CI-ratio shortcut fires. Consider rating down two levels for imprecision.",
+    "far-below-ois-shortcut-silent": "Under half the OIS, although the CI-ratio shortcut does not fire. GRADE guidance 34 suggests one level here; for a continuous outcome this far below the OIS it would suggest two. Say which you chose and why.",
+    "spread-not-size": "OIS met, but the CI is much wider than this many participants should give. That is not a sample-size problem: look at between-study spread, few studies or a rarer event, and avoid rating down twice (inconsistency and imprecision) for the same width."
+  };
+
+  function render() {
+    var type = $("ois-type").value, cont = type === "SMD", r = $("ois-r");
+    ["ois-p0", "ois-rrr", "ois-lo", "ois-hi"].forEach(function (id) { $(id + "-wrap").style.display = cont ? "none" : ""; });
+    $("ois-d-wrap").style.display = cont ? "" : "none"; // not [hidden]: the page sets label { display: block }
+    r.hidden = true;
+    var needed = cont ? ["ois-n"] : ["ois-p0", "ois-n", "ois-lo", "ois-hi"];
+    if (needed.some(function (id) { return isNaN(num(id)); })) { show('<p class="hint">Fill in the fields above to see the OIS.</p>'); return; }
+    var o = { type: type, p0: num("ois-p0") / 100, rrr: num("ois-rrr") / 100, alpha: num("ois-alpha"), power: num("ois-power") / 100, N: num("ois-n"), lo: num("ois-lo"), hi: num("ois-hi") };
+    try {
+      if (cont) {
+        var c = G.oisContinuous({ d: num("ois-d"), alpha: o.alpha, power: o.power }), f = o.N / c.total;
+        if (!(o.N > 0)) throw new RangeError("participants must be a positive number");
+        show("<p>OIS: <strong>" + c.total.toLocaleString("en-US") + "</strong> participants. You have " + o.N.toLocaleString("en-US") + ", <strong>" + pct(f) + " of the OIS</strong>.</p><p><strong>Prompt for your judgement:</strong> " +
+          (f >= 1 ? TEXT.met : f >= 0.5 ? TEXT["below-ois"] : f >= 0.3 ? "Between 30% and 50% of the OIS, the range where GRADE guidance 34 leaves two levels to your judgement." : "Under 30% of the OIS. Consider rating down two levels for imprecision.") + "</p>");
+        return;
+      }
+      var a = G.assess(o);
+      show("<p>OIS: <strong>" + a.ois.total.toLocaleString("en-US") + "</strong> participants (about " + a.ois.events.toLocaleString("en-US") + " events). You have " + o.N.toLocaleString("en-US") + ", <strong>" + pct(a.sizeFraction) + " of the OIS</strong>.</p>" +
+        "<p>Judged by the CI width, the evidence carries " + pct(a.widthFraction) + " of the information of a trial at the OIS.</p>" +
+        "<p>CI ratio " + a.ratio.toFixed(2) + ": the " + a.cut + " shortcut " + (a.shortcut ? "fires" : "does not fire") + ". For your baseline risk, one trial at the OIS would give about " + a.ratioAtOIS.toFixed(2) + ", and at half the OIS about " + a.ratioAtHalfOIS.toFixed(2) + ".</p>" +
+        "<p><strong>Prompt for your judgement:</strong> " + TEXT[a.state] + "</p>");
+      r.querySelector("pre").textContent = G.rScript(o);
+      r.hidden = false;
+    } catch (e) {
+      show('<p class="hint">Cannot calculate: ' + String(e.message).replace(/&/g, "&amp;").replace(/</g, "&lt;") + ".</p>");
+    }
+  }
+
+  function rows() { return Array.prototype.slice.call(document.querySelectorAll("#outcomes-wrap .outcome-row")); }
+  function val(row, f) { var e = row.querySelector('[data-field="' + f + '"]'); return e ? e.value.trim() : ""; }
+  function listRows() {
+    var s = $("ois-row"), keep = s.value;
+    s.length = 1;
+    rows().forEach(function (r, i) { s.add(new Option(val(r, "outcome") || "Outcome " + (i + 1), String(i))); });
+    if (keep !== "" && Number(keep) < s.length - 1) s.value = keep;
+  }
+  $("ois-row").addEventListener("focus", listRows);
+  $("ois-row").addEventListener("change", function () {
+    var r = rows()[Number(this.value)];
+    if (this.value === "" || !r) return;
+    var t = val(r, "effectType").toUpperCase();
+    if (t !== "RR" && t !== "OR" && t !== "SMD") {
+      show('<p class="hint">This outcome&rsquo;s effect type is not a risk ratio, odds ratio or standardised mean difference, so nothing was copied.</p>');
+      $("ois-r").hidden = true;
+      return;
+    }
+    $("ois-type").value = t;
+    $("ois-n").value = (val(r, "participants").replace(/[,\s]/g, "").match(/^\d+/) || [""])[0];
+    $("ois-lo").value = isFinite(parseFloat(val(r, "ciLo"))) ? val(r, "ciLo") : "";
+    $("ois-hi").value = isFinite(parseFloat(val(r, "ciHi"))) ? val(r, "ciHi") : "";
+    render();
+  });
+  host.addEventListener("input", function (e) { if (e.target.id !== "ois-row") render(); });
+  var wrap = $("outcomes-wrap");
+  if (wrap) new MutationObserver(listRows).observe(wrap, { childList: true }); // never observe this panel: listRows edits it
+  listRows();
+  render();
+})();

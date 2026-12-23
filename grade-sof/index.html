@@ -33,7 +33,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
     .layout { display:grid; grid-template-columns:minmax(340px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1100px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -194,6 +194,7 @@
       <p class="hint" style="margin-top:0">Auto-runs allmeta's frontier integrity methods on the study-level effects (<code>ma-studies-v1</code>) and pooled result (<code>ma-pooled-v1</code>) already on the bus — so the certainty step ships with a one-click trustworthiness read. Reuses the audited engines; nothing is recomputed here.</p>
       <div id="integrity-host" role="status" aria-live="polite"></div>
     </section>
+    <section class="panel" id="ois-panel" aria-label="Optimal information size"></section>
   </main>
 
   <p class="footer-note">Columns after the Cochrane SoF template (GRADE Handbook). Four-tier certainty: High, Moderate, Low, Very low (RCT starts High, observational starts Low; downgrade rob/inconsistency/indirectness/imprecision/publication-bias; upgrade large-effect/dose-response/plausible-confounding only for observational studies with no downgrades). <strong>Behaviourally verified:</strong> the start/downgrade/upgrade/clamp/gating logic is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/grade-sof-behavior.spec.mjs</code>). Use your browser's print dialog to PDF the preview.</p>
@@ -988,6 +989,8 @@
     render();
   })();
   </script>
+  <script src="../shared/grade-ois.js"></script>
+  <script src="ois-panel.js"></script>
   <script src="../shared/glossary.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
