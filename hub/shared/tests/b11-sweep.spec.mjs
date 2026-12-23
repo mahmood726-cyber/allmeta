@@ -146,3 +146,22 @@ test.describe('living-meta modal keyboard', () => {
     await page.click('#keyboard-help-btn', { timeout: 3000 });
   });
 });
+
+test.describe('living-rob-pool target delta', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+  test('a target effect of 0 or below is refused with a message (was: silently treated as blank)', async ({ page }) => {
+    await page.goto('/living-rob-pool/index.html');
+    for (const v of ['0', '-1']) {
+      await page.fill('#f-delta', v);
+      await page.click('#btn-run');
+      await expect(page.locator('#seq-note')).toContainText(/target effect.*(above|greater than) 0/i);
+      await expect(page.locator('#seq tbody tr')).toHaveCount(0);
+    }
+    await page.fill('#f-delta', '0.1');
+    await page.click('#btn-run');
+    await expect(page.locator('#seq tbody tr').first()).toBeVisible();
+    await page.fill('#f-delta', '');
+    await page.click('#btn-run');
+    await expect(page.locator('#seq tbody tr').first()).toBeVisible();
+  });
+});

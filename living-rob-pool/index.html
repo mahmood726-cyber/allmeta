@@ -231,7 +231,9 @@
     function renderSequential(series) {
       var tb = document.querySelector("#seq tbody"), note = document.getElementById("seq-note"), svg = document.getElementById("seq-plot");
       tb.innerHTML = ""; note.textContent = ""; svg.innerHTML = "";
-      var d = parseFloat(document.getElementById("f-delta").value);
+      var dRaw = String(document.getElementById("f-delta").value || "").trim();
+      var d = parseFloat(dRaw);
+      if (dRaw !== "" && !(isFinite(d) && d > 0)) { note.textContent = "No boundaries: the target effect must be a number above 0 (or leave the box blank for no target)."; return; }
       var ov;
       try { ov = AlmLivingRoB.sequentialOverlay(series, isFinite(d) && d > 0 ? { delta: d } : {}); }
       catch (e) { note.textContent = "No boundaries: " + e.message; return; }
