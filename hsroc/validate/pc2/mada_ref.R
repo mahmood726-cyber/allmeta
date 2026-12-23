@@ -1,0 +1,6 @@
+suppressMessages({library(mada);library(jsonlite)})
+data("AuditC"); sets <- list(tiny=read.csv("../../tests/fixtures/hsroc-tiny.csv"), AuditC=AuditC[,c("TP","FP","FN","TN")])
+out <- lapply(sets, function(d){ f <- reitsma(d); cf <- coef(f); S <- summary(f)
+  list(k=nrow(d), muSe=unname(cf[1]), muFPR=unname(cf[2]), sens=plogis(unname(cf[1])), spec=1-plogis(unname(cf[2])), tau2=diag(f$Psi), rho=unname(cov2cor(f$Psi)[1,2]), AUC=unname(unlist(AUC(f))[1]))})
+out$meta <- list(mada=as.character(packageVersion("mada")), method="REML, mada defaults (correction 0.5, control all)")
+write_json(out,"mada_ref.json",digits=12,auto_unbox=TRUE)
