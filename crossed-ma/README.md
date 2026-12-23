@@ -114,7 +114,7 @@ If validation still fails, the analysis reports an error instead of publishing t
 disable profile intervals to inspect point estimates separately.
 
 Checked against R: `validate/crossed-ma-known-reference.R` (26 metafor 4.8-0 fits on 5 data sets
-with 7 matrices, REML and ML, moderators, t tests, a matrix with diagonal 2 and extra labels, two
+with 7 matrices, REML and ML, moderators, t tests, a matrix with diagonal 2 and extra labels (its known-term variance is 0 in both programs, so the unnormalised `Rscale = "none"` convention is not tested against metafor for a non-zero variance; the archived script uses metafor's default scale, which is identical for unit-diagonal matrices), two
 known matrices at once); `hub/shared/tests/unit/crossed-ma-known-r.test.mjs` (11 tests) and
 `hub/shared/tests/crossed-ma-known-spatial.spec.mjs`. Against the exact optimum found in R:
 1e-10 (largest relative difference 9e-14); against metafor as printed 4e-7 in the log-likelihood.

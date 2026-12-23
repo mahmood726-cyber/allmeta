@@ -562,7 +562,7 @@
       out.terms.forEach(function (t, idx) {
         function interval(quick) {
           var warm = s.slice();
-          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
+          var drop = function (val) { var fx = []; fx[idx] = val; var st = warm.map(function (x) { return Math.max(x, 1e-8); }); st[idx] = val; var r = maximise(st, fx, quick); if (quick) warm = r.sigma2.slice(); return llmax - r.fit.ll - cut; };
           var lo, hi, f0 = s[idx] > 0 ? drop(0) : -cut;
           if (s[idx] <= 0 || f0 < 0) lo = 0; else lo = root(drop, 0, s[idx], f0, -cut);
           var up = Math.max(s[idx] * 2, typ * 0.5 * scales[idx] / s0, 1e-4 * scales[idx] / s0), fu = drop(up), tries = 0;
