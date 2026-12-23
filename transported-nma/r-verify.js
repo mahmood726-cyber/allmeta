@@ -12,7 +12,7 @@
  *      is metafor 5.2.1); transported SEs inflated as se / sqrt(w_i / mean(w));
  *   3. league vs reference with t_{n-p} intervals and Rucker-Schwarzer P-scores
  *      (normal CDF) written out in base R.
- * Each displayed quantity is printed next to the page's value with |diff|, then MATCH n/n
+ * Each checked quantity is printed next to the page's value with |diff|, then MATCH n/n
  * or MISMATCH. The same script text is what "Verify in R" runs in WebR.
  */
 (function (global) {
@@ -37,7 +37,8 @@
     var L = [];
     L.push("# Population-transported NMA - independent R check of the allmeta transported-nma page.");
     L.push("# Generated from the page's CURRENT inputs. Needs: metafor (entropy balancing, PM tau^2 and P-scores in base R).");
-    L.push("TOL <- 1e-6   # absolute; the page displays 1-4 decimals (half a unit >= 5e-5), so this is tighter");
+    L.push("TOL <- 1e-6   # the page displays 1-4 decimals (half a unit >= 5e-5), so this is tighter;");
+    L.push("              # applied in the units of each quantity (tol_in below), never looser than this absolute bound up to 1000 units");
     L.push("suppressPackageStartupMessages(library(metafor))");
     L.push("");
     L.push("con <- data.frame(");
@@ -59,6 +60,9 @@
     L.push("page_tau2_src <- " + rnum(r.source.tau2) + "; page_tau2_tgt <- " + rnum(r.transported.tau2));
     L.push("page_ps_src <- " + vec(trts, function (t) { return rnum(r.source.pScore[t]); }));
     L.push("page_ps_tgt <- " + vec(trts, function (t) { return rnum(r.transported.pScore[t]); }));
+    L.push("page_eff_src <- " + vec(trts, function (t) { return rnum(r.source.effects[t].estimate); }));
+    L.push("page_lo_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciLo); }));
+    L.push("page_hi_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciHi); }));
     L.push("page_eff <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].estimate); }));
     L.push("page_lo  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciLo); }));
     L.push("page_hi  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciHi); }));
@@ -75,6 +79,13 @@
     "  .n <<- .n + 1L; if (!ok) .bad <<- .bad + 1L",
     "  cat(sprintf(\"%-46s page=%-18.12g R=%-18.12g |diff|=%.1e %s\\n\", what, page, r, d, if (ok) \"ok\" else \"<-- MISMATCH\"))",
     "}",
+    "# Tolerances relative to the units of each quantity. An absolute 1e-6 is vacuous once the effects are small",
+    "# (effects and SEs x 1e-8: every effect-scale value is ~1e-8, so any error passed). tol_in(u) = TOL * min(1, u)",
+    "# for a quantity whose natural unit is u: tighter below unit scale, the absolute TOL above it,",
+    "# and 1e-9 of u where that is larger (u > 1000): at x1e8 an absolute 1e-6 is below double precision.",
+    "# ESS, its ratio and P-scores are unit-free and keep TOL.",
+    "S_EFF <- max(abs(con$yi), con$sei)            # unit of the effects (largest |effect| or SE)",
+    "tol_in <- function(u) max(TOL * min(1, u), 1e-9 * u)",
     "",
     "# 1. entropy balancing: w_i proportional to exp(lambda' Z_i), Z = X - target; Newton on F(lambda) = log sum exp(lambda' Z)",
     "# Gauss-Jordan inverse with partial pivoting, refusing only an exactly-zero pivot (the page's rule)",
@@ -112,23 +123,35 @@
     "# metafor then fits the model at that tau^2 (beta and (X'WX)^-1 do not depend on the centring).",
     "Qgen <- function(t2, X, y, sei) { w <- 1 / (sei^2 + t2)",
     "  b <- solve(crossprod(X * w, X), crossprod(X * w, y)); sum(w * (y - X %*% b)^2) }",
+    "# Bracket and root tolerance are relative to the data (the mean sampling variance), so the root is found to",
+    "# full precision whatever the units.",
     "tau2_pm <- function(X, y, sei) { df <- max(1, length(y) - p); q0 <- Qgen(0, X, y, sei)",
     "  if (q0 <= df) return(0)",
-    "  hi <- max(0.01, q0 / df); while (Qgen(hi, X, y, sei) > df) hi <- 2 * hi",
-    "  uniroot(function(t) Qgen(t, X, y, sei) - df, c(0, hi), tol = 1e-14, maxiter = 1000)$root }",
+    "  hi <- mean(sei^2) * max(1, q0 / df); while (Qgen(hi, X, y, sei) > df) hi <- 2 * hi",
+    "  # Q(tau^2) decreases, so halve hi while the root is still below hi/2: then the root is in [hi/2, hi] and a",
+    "  # tolerance of 4 eps * hi is relative to the ROOT. (uniroot's tol is absolute: with the initial bracket, which",
+    "  # can be 1e11 times tau^2 when SEs differ widely, it stopped far from the root.)",
+    "  # Stop halving at the smallest normal double: a root below it is 0 to double precision (and 4 eps hi would",
+    "  # underflow to a zero tol, which uniroot rejects); the tol is floored at that same smallest normal double.",
+    "  while (hi / 2 >= .Machine$double.xmin && Qgen(hi / 2, X, y, sei) <= df) hi <- hi / 2",
+    "  if (Qgen(hi / 2, X, y, sei) <= df) return(0)",
+    "  uniroot(function(t) Qgen(t, X, y, sei) - df, c(hi / 2, hi), tol = max(4 * .Machine$double.eps * hi, .Machine$double.xmin),",
+    "          maxiter = 2000)$root }",
+    "# The NMA is computed on the effects in units of S_EFF and scaled back (estimates x S_EFF, (X'WX)^-1 and",
+    "# tau^2 x S_EFF^2; P-scores are unit-free): the same model, with metafor's arithmetic at unit scale.",
     "nma <- function(sei_all) {",
     "  keep <- is.finite(sei_all) & sei_all > 0      # a weight of exactly 0 gives an infinite SE: the page drops that row",
-    "  X <- Xd[keep, , drop = FALSE]; y <- con$yi[keep]; sei <- sei_all[keep]",
+    "  X <- Xd[keep, , drop = FALSE]; y <- con$yi[keep] / S_EFF; sei <- sei_all[keep] / S_EFF",
     "  t2 <- tau2_pm(X, y, sei)",
     "  f <- rma(yi = y, sei = sei, mods = X, intercept = FALSE, tau2 = t2, test = \"z\")",
-    "  beta <- c(0, unname(coef(f))); V <- matrix(0, p + 1, p + 1); V[-1, -1] <- unname(vcov(f))",
+    "  beta <- c(0, unname(coef(f))) * S_EFF; V <- matrix(0, p + 1, p + 1); V[-1, -1] <- unname(vcov(f)) * S_EFF^2",
     "  df <- max(1, length(y) - p); tc <- qt(0.975, df)",
     "  se <- sqrt(pmax(0, diag(V)))",
     "  ps <- sapply(1:(p + 1), function(i) { s <- 0",
     "    for (j in setdiff(1:(p + 1), i)) { est <- beta[i] - beta[j]; sd <- sqrt(max(0, V[i, i] + V[j, j] - 2 * V[i, j]))",
     "      s <- s + if (sd > 0) pnorm((if (higher_is_better) est else -est) / sd) else 0.5 }",
     "    s / p })",
-    "  list(tau2 = f$tau2, beta = beta, lo = beta - tc * se, hi = beta + tc * se, ps = ps)",
+    "  list(tau2 = f$tau2 * S_EFF^2, beta = beta, lo = beta - tc * se, hi = beta + tc * se, ps = ps)",
     "}",
     "src <- nma(con$sei)",
     "wn <- w[con$study] / mean(w)",
@@ -138,16 +161,22 @@
     "cat(R.version.string, \"| metafor\", as.character(packageVersion(\"metafor\")), \"| entropy balancing converged:\", converged, \"\\n\\n\")",
     "chk(\"effective sample size (Kish)\", page_ess, ess)",
     "chk(\"ESS ratio\", page_ess_ratio, ess / length(w))",
-    "for (j in seq_along(target)) chk(paste0(\"achieved weighted mean: \", names(target)[j]), page_achieved[j], achieved[[j]])",
-    "chk(\"tau^2 source (PM)\", page_tau2_src, src$tau2)",
-    "chk(\"tau^2 transported (PM)\", page_tau2_tgt, tgt$tau2)",
+    "for (j in seq_along(target)) chk(paste0(\"achieved weighted mean: \", names(target)[j]), page_achieved[j], achieved[[j]],",
+    "  tol_in(max(abs(c(X_cov[, j], target[j])))))   # in that covariate's own units",
+    "chk(\"tau^2 source (PM)\", page_tau2_src, src$tau2, tol_in(S_EFF^2))",
+    "chk(\"tau^2 transported (PM)\", page_tau2_tgt, tgt$tau2, tol_in(S_EFF^2))",
     "for (i in seq_along(trts)) chk(paste0(\"source P-score: \", trts[i]), page_ps_src[i], src$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"target P-score: \", trts[i]), page_ps_tgt[i], tgt$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"delta P-score: \", trts[i]), page_ps_tgt[i] - page_ps_src[i], tgt$ps[i] - src$ps[i])",
-    "for (i in seq_along(trts)) chk(paste0(\"transported effect vs \", trts[1], \": \", trts[i]), page_eff[i], tgt$beta[i])",
+    "for (i in seq_along(trts)) chk(paste0(\"source effect vs \", trts[1], \": \", trts[i]), page_eff_src[i], src$beta[i], tol_in(S_EFF))",
     "for (i in seq_along(trts)[-1]) {",
-    "  chk(paste0(\"  95% CI lower: \", trts[i]), page_lo[i], tgt$lo[i])",
-    "  chk(paste0(\"  95% CI upper: \", trts[i]), page_hi[i], tgt$hi[i])",
+    "  chk(paste0(\"  source 95% CI lower: \", trts[i]), page_lo_src[i], src$lo[i], tol_in(S_EFF))",
+    "  chk(paste0(\"  source 95% CI upper: \", trts[i]), page_hi_src[i], src$hi[i], tol_in(S_EFF))",
+    "}",
+    "for (i in seq_along(trts)) chk(paste0(\"transported effect vs \", trts[1], \": \", trts[i]), page_eff[i], tgt$beta[i], tol_in(S_EFF))",
+    "for (i in seq_along(trts)[-1]) {",
+    "  chk(paste0(\"  95% CI lower: \", trts[i]), page_lo[i], tgt$lo[i], tol_in(S_EFF))",
+    "  chk(paste0(\"  95% CI upper: \", trts[i]), page_hi[i], tgt$hi[i], tol_in(S_EFF))",
     "}",
     "cat(if (.bad == 0L) sprintf(\"MATCH %d/%d\\n\", .n, .n) else sprintf(\"MISMATCH %d of %d checks differ\\n\", .bad, .n))"
   ].join("\n");
@@ -163,6 +192,17 @@
       return { input: global.__lastTNMAInput, result: global.__lastTNMA };
     }
     var status = $("r-status"), out = $("r-out");
+    // A COMPLETED verdict belongs to the analysis it was computed for: when the page re-runs (an edit, another
+    // reference or direction, the buttons) or refuses the new inputs, clear the verdict and its output. They used to
+    // stay on screen ("MATCH 21/21") beside a league that R had never seen.
+    var shownFor = null;
+    function invalidate() {
+      if (!shownFor || global.__lastTNMA === shownFor) return;
+      shownFor = null; out.textContent = ""; out.hidden = true; global.__lastRVerify = null;
+      status.textContent = "The analysis changed since the last R check, so its verdict was cleared. Press Verify in R again.";
+    }
+    doc.addEventListener("input", invalidate); doc.addEventListener("change", invalidate); doc.addEventListener("click", function (e) {
+      if (e.target && (e.target.id === "btn-run" || e.target.id === "btn-example")) invalidate(); });
     $("btn-rscript").addEventListener("click", function () {
       var s = snapshot();
       if (!s) { status.textContent = "Run the analysis first - the script is generated from the analysed inputs."; return; }
@@ -175,7 +215,7 @@
       var s = snapshot(), btn = $("btn-webr"), my = ++verifyGen, run = global.__lastTNMA;   // run() replaces it on every analysis
       if (!s) { status.textContent = "Run the analysis first."; return; }
       if (!global.AlmWebR || typeof global.AlmWebR.runR !== "function") { status.textContent = "WebR runner (../shared/webr-runner.js) did not load - use Download R script."; return; }
-      btn.disabled = true; out.hidden = true;
+      btn.disabled = true; out.hidden = true; shownFor = null;
       var t0 = Date.now();
       global.AlmWebR.runR({ script: buildScript(s), packages: ["metafor"], onStatus: function (m) { status.textContent = m; } }).then(function (r) {
         btn.disabled = false;
@@ -186,6 +226,10 @@
         var last = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH)/.test(l); }).pop() || "no MATCH/MISMATCH line in R output";
         status.textContent = last + "  (R in WebR: " + r.versions.R + ", webR " + r.versions.webR + ", metafor " + r.versions.metafor + "; " + ((Date.now() - t0) / 1000).toFixed(0) + " s)";
         global.__lastRVerify = { line: last, stdout: r.stdout, versions: r.versions };
+        shownFor = run;
+      }).catch(function (e) {   // a runner that rejects must not leave Verify disabled
+        btn.disabled = false;
+        status.textContent = "WebR could not run the check: " + ((e && e.message) || e) + " - use Download R script.";
       });
     });
   }

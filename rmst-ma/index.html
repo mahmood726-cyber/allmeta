@@ -14,10 +14,15 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
     * { box-sizing:border-box; } html,body { margin:0; padding:0; }
     body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
+    header { padding:3rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 .25rem; font-size:1.55rem; } header p { margin:0; color:var(--muted); font-size:.95rem; max-width:74ch; }
     main { padding:1.5rem clamp(1rem,3vw,3rem); display:grid; gap:1.5rem; grid-template-columns:minmax(290px,23rem) 1fr; align-items:start; }
     @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+    /* a phone: grid children may shrink below their content, and a wide table scrolls inside its own box
+       instead of widening the page */
+    main > * { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.2rem; }
     h2 { font-size:1.05rem; margin:0 0 .6rem; }
     textarea { width:100%; min-height:11rem; font-family:ui-monospace,Consolas,monospace; font-size:.82rem; background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.5rem; }
@@ -54,9 +59,9 @@
   <section class="panel">
     <h2>Pooled RMST difference</h2>
     <div id="headline" class="stat"></div>
-    <table><thead><tr><th>Trial</th><th>RMST diff</th><th>SE</th><th>95% CI</th><th>weight</th></tr></thead><tbody id="res-body"></tbody></table>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Trial results table"><table><thead><tr><th>Trial</th><th>RMST diff</th><th>SE</th><th>95% CI</th><th>weight</th></tr></thead><tbody id="res-body"></tbody></table></div>
     <h2 style="margin-top:1rem">Forest</h2>
-    <div id="forest-host"></div>
+    <div id="forest-host" class="table-scroll" tabindex="0" role="region" aria-label="Forest plot"></div>
     <div id="rcheck-mount" style="margin-top:1rem"></div>
     <div id="alm-export-mount" style="margin-top:1rem"></div>
   </section>
@@ -223,5 +228,6 @@
 <script src="../hub/shared/results-export.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/parity-badge.js"></script>
 </body>
 </html>

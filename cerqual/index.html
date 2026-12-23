@@ -73,7 +73,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>GRADE-CERQual</h1>
-    <p>Confidence in Evidence from Reviews of Qualitative research (Lewin et al., PLOS Med 2018). Rate four components per review finding: methodological limitations, coherence, adequacy of data, and relevance. The tool derives an overall confidence rating from the component concerns.</p>
+    <p>Confidence in Evidence from Reviews of Qualitative research (Lewin S, Booth A, Glenton C, et al. Applying GRADE-CERQual to qualitative evidence synthesis findings, series of seven papers, <em>Implement Sci</em> 2018;13(Suppl 1)). Rate four components per review finding: methodological limitations, coherence, adequacy of data, and relevance. The tool derives an overall confidence rating from the component concerns.</p>
   </header>
   <main>
     <section class="panel">
@@ -103,12 +103,12 @@
     </section>
   </main>
   <footer>
-    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. All "No" or "Very minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This reproduces the qualitative reasoning in Lewin 2018; reviewers should justify any manual override narratively. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
+    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page has no override; record the final judgement and its reasons in the review. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
   </footer>
   <script>
     const LEVELS = [
-      ["none", "No concerns", 0],
-      ["minor", "Very minor concerns", 0],   // Lewin 2018 groups these with "no concerns"
+      ["none", "No or very minor concerns", 0],   // Lewin 2018 component levels (papers 3-6)
+      ["minor", "Minor concerns", 0],             // "minor concerns will not lower our confidence"
       ["mod", "Moderate concerns", 1],
       ["ser", "Serious concerns", 1],        // weights retained for worst-domain logic only
     ];

@@ -305,10 +305,33 @@ test('the disabled controls are exactly the refused ones (no refused control lef
   // UNVALIDATED_CONTROLS mechanism (nma-dose-response-app/ui-policy.js -> app.js markUnvalidatedControls).
   const POLICY = ['covariateColumns', 'detectCovariatesButton', 'exportAll', 'exportArchive', 'runExactCI',
     'showPredictionInterval', 'useKnappHartung'].map((id) => [id]);
-  const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus'], ...POLICY].map(([id]) => id)
+  // E2E audit 2026-12-15 (hub/shared/tests/nma-dose-response-app-e2e.spec.mjs): 5 buttons whose result disagreed
+  // with metafor (runRosenthal, runRosenberg, runExcessSig, run3PSM, runQProfile) and 93 controls with no handler
+  // at all, refused through the same ui-policy.js list.
+  const POLICY_E2E = (
+    'runRosenthal runRosenberg runExcessSig run3PSM runQProfile assessDTAHet assessMCID checkPH computeAUC'
+    + ' convertADtoIPD convertTo2x2 exportBMAWeights exportBMApredictions exportBiasClassification exportBibTeX'
+    + ' exportCitation exportCovarianceMatrix exportDOCX exportDTAReport exportHTML exportIPDForest exportIPDReport'
+    + ' exportIPDReportAdvanced exportIncoherencePlot exportMixturePlot exportNMARankings exportPDF'
+    + ' exportPETPEESEPlot exportReproducibility exportSROCCurve exportSROCPlot exportSurvivalPlot exportTTEReport'
+    + ' exportTimestamp exportVariableImportance exportWatermark exportYoudenReport exportZeroInflationReport'
+    + ' extractHR loadDTATemplate loadIPDTemplate loadTTETemplate plotSROC plotSchoenfeld poolDOR poolHR poolLR'
+    + ' poolRMST pooledKM predictDeepLearning predictGradientBoosting predictIPD reconstructKM'
+    + ' runAdaptiveReestimation runBMAHeterogeneity runBMAdoseResponse runBetaBinomialBayesian runBivariateMA'
+    + ' runChangePointDetection runComponentNMAAdvanced runCopulaBivariate runCostBenefitThreshold'
+    + ' runDTAMetaAnalysis runDeepLearningMetaAnalysis runDiscrepancyPriors runEnsembleSelection runFractionalPoly'
+    + ' runHSROC runIPDDoseResponse runIPDMetaAnalysis runIPDSubgroup runIncoherenceAssessment'
+    + ' runInformativePriorBayesian runInteractionIPD runJointModellingCholesky runLatentClassMA runMTC'
+    + ' runMultiArmSampleSize runMultivariateBayesianMissing runNMAMissingData runNetworkMetaRegression'
+    + ' runNonInferiority runOneStageIPD runPrecisionSampleSize runROCOptimal runRandomForestHeterogeneity'
+    + ' runSVMBiasDetection runSpikeSlabSubgroups runStackingMA runSubgroupDetection runSurvivalNMA'
+    + ' runTrimFillBootstrap runTwoStageIPD runWeightFunctionBias runYoudenOptimization runZeroCellBootstrap'
+    + ' runZeroInflatedBetaBinomial thresholdEffect').split(' ').map((id) => [id]);
+  expect(POLICY_E2E.length).toBe(98);
+  const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus'], ...POLICY, ...POLICY_E2E].map(([id]) => id)
     .filter((id, i, a) => a.indexOf(id) === i).sort();
   expect(marked).toEqual(expected);
-  expect(marked.length).toBe(78);
+  expect(marked.length).toBe(176);
   expect(dialogs).toEqual([]);
 });
 
