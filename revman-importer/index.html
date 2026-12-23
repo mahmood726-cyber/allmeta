@@ -226,11 +226,18 @@
       var ok = MaComparisons.write(env);
       pushStatus.style.display = "block";
       if (ok) {
+        var others = window.RevmanReader.unpushedOutcomes(comparison);
+        var otherRows = others.reduce(function (n, o) { return n + o.rows; }, 0);
+        var otherNote = otherRows > 0
+          ? ' <span class="err">' + otherRows + ' row' + (otherRows === 1 ? '' : 's') + ' not pushed: ' +
+            others.map(function (o) { return escapeHtml(o.name) + ' (' + escapeHtml(o.effectMeasure || o.type) + ', ' + o.rows + ' row' + (o.rows === 1 ? '' : 's') + ')'; }).join('; ') +
+            ' &#8212; the bus carries one outcome per push, and the first binary or continuous outcome is the one sent.</span>'
+          : '';
         var note = skipped > 0
           ? ' <span class="err">' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (incomplete or impossible counts).</span>'
           : '';
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
-          env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
+          env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + otherNote + ' ' +
           'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';

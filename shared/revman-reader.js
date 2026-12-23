@@ -304,6 +304,33 @@
    *
    * Returns a fully-validated envelope ready for MaComparisons.write().
    */
+  // Which outcome of a comparison goes to the bus: the first non-empty DICH/CONTINUOUS one.
+  // Shared by comparisonToBus and unpushedOutcomes so the two can never disagree.
+  function pickOutcome(comparison) {
+    var first = null, oeOnly = null;
+    for (var i = 0; i < comparison.outcomes.length; i++) {
+      var o = comparison.outcomes[i];
+      if (!o.studies || o.studies.length === 0) continue;
+      if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
+      first = o; break;
+    }
+    return { first: first, oeOnly: oeOnly };
+  }
+
+  // The other non-empty outcomes of the comparison: listed by the importer but NOT sent, because
+  // the bus carries one outcome per push. Reporting only; it does not change what is pushed.
+  function unpushedOutcomes(comparison) {
+    if (!comparison || !Array.isArray(comparison.outcomes)) return [];
+    var pick = pickOutcome(comparison);
+    if (!pick.first) return [];
+    var out = [];
+    comparison.outcomes.forEach(function (o) {
+      if (o === pick.first || !o.studies || o.studies.length === 0) return;
+      out.push({ name: o.name, effectMeasure: o.effectMeasure, type: o.type, rows: o.studies.length });
+    });
+    return out;
+  }
+
   function comparisonToBus(comparison) {
     if (!comparison || !Array.isArray(comparison.outcomes)) return null;
     // Prefer a non-empty outcome the bus can represent as arm-level counts
@@ -313,13 +340,8 @@
     // would silently feed a downstream meta-analysis garbage (0/1-vs-0/1). So skip
     // O-E outcomes here and, if that's all the comparison has, signal "unsupported"
     // so the caller can refuse the push with a clear message instead of corrupting.
-    var firstOutcome = null, oeOnly = null;
-    for (var i = 0; i < comparison.outcomes.length; i++) {
-      var o = comparison.outcomes[i];
-      if (!o.studies || o.studies.length === 0) continue;
-      if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
-      firstOutcome = o; break;
-    }
+    var pick = pickOutcome(comparison);
+    var firstOutcome = pick.first, oeOnly = pick.oeOnly;
     if (!firstOutcome) {
       if (oeOnly) return { _unsupported: "o_e_var", name: oeOnly.name, effectMeasure: oeOnly.effectMeasure };
       return null;
@@ -348,7 +370,7 @@
     return env;
   }
 
-  var api = { parse: parse, comparisonToBus: comparisonToBus,
+  var api = { parse: parse, comparisonToBus: comparisonToBus, unpushedOutcomes: unpushedOutcomes,
               _parseXmlString: _parseXmlString, _isZip: _isZip };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.RevmanReader = api;
