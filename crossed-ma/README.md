@@ -123,7 +123,10 @@ common (no moderators). Engine: `struct.js`.
 Kernel and distance combinations are not guaranteed to produce a positive-semidefinite
 random-effects covariance. The engine checks the fitted spatial G on the supplied locations
 using its correlation scale, allowing singular boundaries within numerical tolerance.
-An indefinite G is flagged in the fit, the panel warning and the status message. Optimizer
+An indefinite G is flagged in the fit, the panel warning and the status message. Comparison
+rows preserve this flag in the table and CSV export, and an invalid comparison triggers a
+warning even when the selected model is valid. Invalid rows retain diagnostic fit statistics
+but must not be used for model selection. Optimizer
 convergence and agreement with metafor do not establish that G is a valid covariance matrix.
 Spatial fits require at least one positive within-study distance. Fits without one are refused
 because the range has no effect on the likelihood; distances between studies do not identify it.

@@ -181,8 +181,8 @@
     h += '<p class="hint" id="almst-fit">Log-likelihood ' + K.fmt(f.logLik, 7) + " (" + f.method + "); " + f.parms + " parameters; AIC " + K.fmt(f.AIC, 6) + "; BIC " + K.fmt(f.BIC, 6) + "; AICc " + K.fmt(f.AICc, 6) + ".</p>";
     if (comp) {
       h += K.table("All structures on the same data (" + f.method + ")", ["Structure", "Parameters", "Log-likelihood", "AIC", "BIC", "AICc"], comp.map(function (c) {
-        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)"), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
-      h += '<p class="hint">Lower AIC or BIC is better. ' + (f.method === "REML" ? "REML log-likelihoods can be compared between structures here because the mean model is the same in every row." : "") + "</p>";
+        return c.error ? [c.struct, "", "not fitted: " + c.error, "", "", ""] : [c.struct + (c.struct === f.struct ? " (shown above)" : "") + (c.indefiniteG ? " (invalid covariance: not positive semidefinite)" : ""), String(c.parms), K.fmt(c.logLik, 7) + (c.converged ? "" : " (not converged)"), K.fmt(c.AIC, 6), K.fmt(c.BIC, 6), K.fmt(c.AICc, 6)]; }), { id: "almst-compare-table" });
+      h += '<p class="hint">Lower AIC or BIC is better only among valid covariance models. Invalid rows are shown for diagnostics and must not be used to select a random-effects model. ' + (f.method === "REML" ? "REML log-likelihoods can be compared between structures here because the mean model is the same in every row." : "") + "</p>";
     }
     h += '<details class="almst-rbox"><summary>R code for this fit</summary><pre id="almst-rcode">' + K.esc(rScript(inp.input, f)) + "</pre></details>";
     $("almst-out").innerHTML = h;
@@ -237,7 +237,7 @@
     if (f.equal) rows.push(["test", "all means equal (df " + f.equal.df + (f.equal.df2 ? ", " + f.equal.df2 : "") + ")", "", "", f.equal.statistic, f.equal.p, "", "", ""]);
     [["logLik", f.logLik], ["AIC", f.AIC], ["BIC", f.BIC], ["AICc", f.AICc], ["parameters", f.parms]].forEach(function (r) { rows.push(["fit", r[0], r[1], "", "", "", "", "", ""]); });
     rows.push(["fit", "structure", f.struct, "", "", "", "", "", ""], ["fit", "method", f.method, "", "", "", "", "", ""]);
-    if (last.comp) last.comp.forEach(function (c) { if (!c.error) rows.push(["structure comparison", c.struct, c.logLik, "", "", "", "", "", "AIC " + c.AIC + "; BIC " + c.BIC + "; parameters " + c.parms]); });
+    if (last.comp) last.comp.forEach(function (c) { if (!c.error) rows.push(["structure comparison", c.struct, c.logLik, "", "", "", "", "", "AIC " + c.AIC + "; BIC " + c.BIC + "; parameters " + c.parms + (c.indefiniteG ? "; invalid covariance: not positive semidefinite; do not use for model selection" : "")]); });
     return K.toCSV(rows.map(function (r) { return r.map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }); }));
   }
 
@@ -253,8 +253,8 @@
       f = G.fit(inp.input);
       if ($("almst-profile").checked) cis = f.params.map(function (_, i) { return f.profileInterval(i); });
       if ($("almst-compare").checked) comp = (inp.input.coords ? ["ID"].concat(SPATIAL) : ORDER).map(function (s) {
-        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged };
-        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged }; }
+        if (s === f.struct) return { struct: s, parms: f.parms, logLik: f.logLik, AIC: f.AIC, BIC: f.BIC, AICc: f.AICc, converged: f.converged, indefiniteG: f.indefiniteG };
+        try { var o = Object.assign({}, inp.input, { struct: s }), g = G.fit(o); return { struct: s, parms: g.parms, logLik: g.logLik, AIC: g.AIC, BIC: g.BIC, AICc: g.AICc, converged: g.converged, indefiniteG: g.indefiniteG }; }
         catch (e) { return { struct: s, error: /must hold numbers/.test(e.message) ? "the levels are not numbers" : /Too few rows/.test(e.message) ? "too few rows" : e.message }; }
       });
     } catch (e) { clearOut("No result: " + e.message, "err"); return false; }
@@ -262,7 +262,8 @@
     render(inp, f, cis, comp);
     window.__almStruct = last;
     $("almst-csv").disabled = false; $("almst-r").disabled = false;
-    setStatus(f.indefiniteG ? "warn" : "ok", f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : "Fitted for the current input.");
+    var invalidComparison = comp && comp.some(function (c) { return c.indefiniteG; });
+    setStatus(f.indefiniteG || invalidComparison ? "warn" : "ok", f.indefiniteG ? "Fitted, but the random-effects covariance is invalid. See the warning below." : invalidComparison ? "Fitted, but a comparison model has an invalid random-effects covariance. See the flagged comparison rows below." : "Fitted for the current input.");
     return true;
   }
 
