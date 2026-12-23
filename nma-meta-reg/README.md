@@ -2,6 +2,31 @@
 
 Treatment × covariate interaction model.
 
+The JSON export's `covariateObserved` range and the extrapolation warning use only rows retained by the
+fitted model, including its study-baseline selection. `xRange` describes the prediction values instead.
+Prediction curves and legend swatches share colour/dash combinations that do not cycle after 30 series;
+regression coverage includes a synthetic nine-treatment UMIE fit with 36 comparisons. Distinct style
+combinations do not guarantee that overlapping curves in a dense plot are visually separable.
+
+Single-value predictions (including repeated identical values) use markers and intervals with spacing
+bounded by the plot width. The synthetic 12-treatment, 66-comparison fixture has browser coverage for
+rendered marker bounds. The existing fixed-height legend can still clip labels in large networks.
+
+## PR #1015 scope
+
+This PR changes the app and the shared engine. `shared/nma-meta-regression.js` computes the observed
+covariate range from retained rows and exposes `covariateObserved` in fit results. At the reviewed head,
+the six changed files were:
+
+- `hub/shared/tests/nma-meta-reg-e2e.spec.mjs`
+- `nma-meta-reg/README.md`
+- `nma-meta-reg/index.html`
+- `nma-meta-reg/rcheck.js`
+- `nma-meta-reg/tests/review-blockers.test.mjs`
+- `shared/nma-meta-regression.js`
+
+The follow-up also adds `nma-meta-reg/tests/test_nma_meta_reg_plot_bounds.py` (run in the pytest-browsers CI job) for offline Chromium regression tests.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma-meta-reg/
