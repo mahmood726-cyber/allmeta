@@ -80,3 +80,19 @@ test("no horizontal overflow at 390px and invalid input is handled", { skip: SKI
   assert.match(await page.textContent("#stop-result"), /whole-number/);
   await page.close();
 });
+
+test("audit decisions on records no longer in the stage do not break the check (screened must not exceed N)", { skip: SKIP }, async () => {
+  const page = await open(1200);
+  const res = await page.evaluate(() => {
+    const H = window.__almScreenpro, labels = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const records = labels.slice(0, 8).map((l, i) => ({ id: "r" + i, title: "t" + i, abstract: "", r1: { d: l ? "include" : "exclude" }, r2: { d: "" } }));
+    const audit = labels.map((l, i) => ({ seq: i + 1, at: "2026-01-01T00:00:00Z", action: "decision", recordId: "r" + i, stage: "ta", actor: "r1", before: {}, after: { r1: { d: l ? "include" : "exclude" } } }));
+    H.setState(Object.assign(H.blankState(), { records, audit, sort: "ml" }));
+    try { const r = H.stopCheck(); return { threw: null, screened: r.test ? r.test.n : null, N: r.test ? r.test.N : null, txt: document.getElementById("stop-result").textContent }; }
+    catch (e) { return { threw: e.message }; }
+  });
+  assert.equal(res.threw, null);
+  assert.equal(res.screened, 8); assert.equal(res.N, 8);
+  assert.ok(res.txt.length > 0);
+  await page.close();
+});
