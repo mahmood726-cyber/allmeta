@@ -3,7 +3,7 @@
 elas_u5 is the default of ASReview 3.3 (released 2026-12-21). Its configuration is copied from asreview 3.3 models/models.py;
 the estimator, balancer and TF-IDF classes are the same in 2.2 and 3.3. 3.3 sorts ties stably, so u5 runs do too.
 
-    python validation/screen/asreview_sim.py <workdir> <elas_u5|elas_u4|elas_u3|elas_h3|elas_l2> [--sets a,b] [--procs 2] [--check]
+    python validation/screen/asreview_sim.py <workdir> <elas_u5|elas_h5|elas_u4|elas_u3|elas_h3|elas_l2> [--sets a,b] [--procs 2] [--check]
 
 The loop is ActiveLearningCycle.fit/rank with features computed once. --check also runs asreview.Simulate itself
 on prior set 0 and compares the screening order.
@@ -20,6 +20,7 @@ from multiprocessing import Pool
 
 import numpy as np
 import pandas as pd
+import scipy.sparse as sp
 from asreview.learner import ActiveLearningCycle, ActiveLearningCycleData
 from asreview.models.models import get_ai_config
 
@@ -28,10 +29,16 @@ ELAS_U5 = ActiveLearningCycleData(
     querier="max", classifier="svm", classifier_param={"loss": "squared_hinge", "C": 0.0240, "max_iter": 5000},
     balancer="balanced", balancer_param={"ratio": 9.242},
     feature_extractor="tfidf", feature_extractor_param={"ngram_range": (1, 2), "sublinear_tf": True, "min_df": 1, "max_df": 1.0})
+# ELAS-h5 (heavy model of ASReview 3.3): TF-IDF next to mxbai embeddings x 0.747; embeddings come from embed.py.
+ELAS_H5 = ActiveLearningCycleData(
+    querier="max", classifier="svm", classifier_param={"loss": "squared_hinge", "C": 0.0129, "max_iter": 5000},
+    balancer="balanced", balancer_param={"ratio": 4.578},
+    feature_extractor="tfidf", feature_extractor_param={"ngram_range": (1, 2), "sublinear_tf": True, "min_df": 1, "max_df": 0.962, "dtype": np.float32})
+V33 = {"elas_u5": ELAS_U5, "elas_h5": ELAS_H5}
 
 
 def config(model):
-    return ELAS_U5 if model == "elas_u5" else get_ai_config(model)["value"]
+    return V33[model] if model in V33 else get_ai_config(model)["value"]
 
 
 def load(work, name):
@@ -75,6 +82,8 @@ def job(a):
         X = np.load(cache)
     else:
         X = ActiveLearningCycle.from_meta(meta).feature_extractor.fit_transform(df)
+        if model == "elas_h5":  # as dory's FeatureUnion: [TF-IDF | 0.747 * embedding]
+            X = sp.hstack([X, sp.csr_matrix(0.747 * np.load(os.path.join(work, "emb", f"mxbai__{name}.npy")))])
         X = X.tocsr() if hasattr(X, "tocsr") else X
     priors = json.load(open(os.path.join(HERE, "priors.json")))["priors"][name][:nprior]
     if check:
@@ -93,7 +102,7 @@ def job(a):
     part = out + ".part"
     for k in range(len(orders), len(priors)):  # checkpoint after every prior set, so a stopped run resumes
         np.random.seed(k)
-        orders.append(simulate(X, y, priors[k], meta, stable=model == "elas_u5"))
+        orders.append(simulate(X, y, priors[k], meta, stable=model in V33))
         json.dump({"model": model, "dataset": name, "N": len(y), "orders": orders}, open(part, "w"))
     os.replace(part, out)
     return name, time.time() - t, f"{len(orders)} prior sets"
