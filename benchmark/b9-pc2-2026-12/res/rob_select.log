@@ -1,0 +1,7 @@
+sequence    rules_train=83.3 cv_model=89.9 use_model=True | test rules=76.1 model=75.0 diff CI [-9.3, 6.9]
+allocation  rules_train=64.2 cv_model=74.1 use_model=True | test rules=67.4 model=58.8 diff CI [-21.2, 3.9]
+performance rules_train=67.7 cv_model=69.0 use_model=True | test rules=69.3 model=60.5 diff CI [-16.1, -1.2]
+detection   rules_train=55.8 cv_model=74.0 use_model=True | test rules=55.1 model=48.3 diff CI [-18.1, 4.7]
+attrition   rules_train=48.1 cv_model=51.7 use_model=True | test rules=47.9 model=57.0 diff CI [-1.2, 19.5]
+reporting   rules_train=60.8 cv_model=60.5 use_model=False | test rules=49.7 model=57.0 diff CI [-2.0, 17.0]
+avg rules 60.9  train-selected 58.2

@@ -1,0 +1,130 @@
+{
+ "design": {
+  "nSim": 300,
+  "note": "planted error counts as found when a finding names its row; clean-data row = any finding on a clean dataset"
+ },
+ "clean": {
+  "BCG real (13 trials)": {
+   "datasets": 1,
+   "withAnyFinding": 0,
+   "rate": 0,
+   "byCode": {}
+  },
+  "binary simulated": {
+   "datasets": 300,
+   "withAnyFinding": 10,
+   "rate": 0.033,
+   "byCode": {
+    "IDENTICAL_ARMS": 5,
+    "EFFECT_OUTLIER": 5
+   }
+  },
+  "continuous simulated": {
+   "datasets": 300,
+   "withAnyFinding": 11,
+   "rate": 0.037,
+   "byCode": {
+    "SD_TOO_SMALL": 11
+   }
+  },
+  "effect+CI simulated": {
+   "datasets": 300,
+   "withAnyFinding": 0,
+   "rate": 0,
+   "byCode": {}
+  }
+ },
+ "seeded": {
+  "events>total (events and total swapped) / sim": {
+   "trials": 300,
+   "found": 300,
+   "rate": 1
+  },
+  "treatment arm copied into control / sim": {
+   "trials": 300,
+   "found": 248,
+   "rate": 0.827
+  },
+  "study entered twice / sim": {
+   "trials": 300,
+   "found": 300,
+   "rate": 1
+  },
+  "percentage typed as count / sim": {
+   "trials": 270,
+   "found": 270,
+   "rate": 1
+  },
+  "arms swapped (effect sign flipped) / sim": {
+   "trials": 300,
+   "found": 49,
+   "rate": 0.163
+  },
+  "treatment total x10 / sim": {
+   "trials": 300,
+   "found": 265,
+   "rate": 0.883
+  },
+  "treatment events x10 (capped at total) / sim": {
+   "trials": 299,
+   "found": 287,
+   "rate": 0.96
+  },
+  "events>total (events and total swapped) / BCG": {
+   "trials": 13,
+   "found": 13,
+   "rate": 1
+  },
+  "treatment arm copied into control / BCG": {
+   "trials": 13,
+   "found": 6,
+   "rate": 0.462
+  },
+  "study entered twice / BCG": {
+   "trials": 13,
+   "found": 13,
+   "rate": 1
+  },
+  "percentage typed as count / BCG": {
+   "trials": 10,
+   "found": 10,
+   "rate": 1
+  },
+  "arms swapped (effect sign flipped) / BCG": {
+   "trials": 13,
+   "found": 0,
+   "rate": 0
+  },
+  "treatment total x10 / BCG": {
+   "trials": 13,
+   "found": 9,
+   "rate": 0.692
+  },
+  "treatment events x10 (capped at total) / BCG": {
+   "trials": 13,
+   "found": 9,
+   "rate": 0.692
+  },
+  "SE typed as SD (treatment arm)": {
+   "trials": 300,
+   "found": 300,
+   "rate": 1
+  },
+  "mean typed with a wrong last digit (+0.03)": {
+   "trials": 300,
+   "found": 167,
+   "rate": 0.557
+  },
+  "upper CI limit mistyped (x1.3)": {
+   "trials": 300,
+   "found": 300,
+   "rate": 1
+  },
+  "p value mistyped (x5, capped)": {
+   "trials": 300,
+   "found": 245,
+   "rate": 0.817
+  }
+ },
+ "grimExpectedDetection": 0.6
+}
