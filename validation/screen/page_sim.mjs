@@ -33,7 +33,10 @@ function simulate(page, recs, y, prior, state) {
   while (left) {
     model = page.mlFit(order.map((i) => [recs[i], y[i]]), state.V, model);
     let best = -1, bs = -Infinity;
-    for (let i = 0; i < N; i++) if (!done[i]) { const s = page.mlPredict(recs[i], model, state.V); if (s > bs) { bs = s; best = i; } }
+    const rest = []; for (let i = 0; i < N; i++) if (!done[i]) rest.push(i);
+    // A page with mlScoreAll ranks the unread records as one set (its scores are standardised over that set).
+    const sc = page.mlScoreAll ? page.mlScoreAll(rest.map((i) => recs[i]), model, state.V) : rest.map((i) => page.mlPredict(recs[i], model, state.V));
+    for (let k = 0; k < rest.length; k++) if (sc[k] > bs) { bs = sc[k]; best = rest[k]; }
     order.push(best); done[best] = 1; if (y[best]) left--;
   }
   return order;
