@@ -90,7 +90,7 @@
   <main>
     <section class="panel" id="auto-panel" aria-labelledby="auto-h">
       <h2 id="auto-h">Optional: compute the statistical domains from my network data</h2>
-      <p class="note">Fills imprecision, heterogeneity and incoherence per comparison from your own contrasts, using this repository's NMA / node-splitting code in your browser (nothing is uploaded). The rules are implemented <strong>as the author understands them</strong> from Nikolakopoulou 2020 and Papakonstantinou 2020 and have <strong>not been checked against the CINeMA manual or web app</strong>; check the exact thresholds there. Every computed cell stays editable and carries its reasoning.</p>
+      <p class="note">Fills imprecision, heterogeneity and incoherence per comparison from your own contrasts, using this repository's NMA / node-splitting code in your browser (nothing is uploaded). The rules follow Nikolakopoulou 2020 (PLoS Med) and the CINeMA software paper, Papakonstantinou 2020 (Campbell Systematic Reviews), and were checked against their text; some conventions are not specified there (prediction-interval degrees of freedom and τ² estimator, ties, a few figure details) and <strong>no concordance with the CINeMA web app output has been tested</strong>. The range of equivalence must contain the no-effect value. Every computed cell stays editable and carries its reasoning.</p>
       <label for="auto-src" class="note">Network contrasts, one per line: <code>treatment A, treatment B, effect (A minus B), SE, study ID</code> (log scale for ratio measures; study ID required to group multi-arm studies)</label>
       <textarea id="auto-src" rows="6" spellcheck="false" aria-describedby="auto-status"></textarea>
       <div class="auto-grid">
@@ -462,7 +462,7 @@
         }
       }
       renderTable();
-      autoStatus("Computed " + res.comparisons.length + " comparisons (" + res.nStudies + " studies, τ² = " + res.tau2.toFixed(4) + ", " + res.tauMethod + "); " + added + " added. Within-study bias, reporting bias and indirectness are left unresolved for you. Unverified against the CINeMA manual: " + AlmCinemaAuto.UNVERIFIED.length + " points listed in the README.");
+      autoStatus("Computed " + res.comparisons.length + " comparisons (" + res.nStudies + " studies, τ² = " + res.tau2.toFixed(4) + ", " + res.tauMethod + "); " + added + " added. Within-study bias, reporting bias and indirectness are left unresolved for you. Rules checked against the published CINeMA papers; " + AlmCinemaAuto.UNVERIFIED.length + " conventions they do not specify are listed in the README; no concordance with the web app has been tested.");
     }
     document.getElementById("btn-auto").addEventListener("click", runAuto);
     document.getElementById("btn-auto-demo").addEventListener("click", () => {

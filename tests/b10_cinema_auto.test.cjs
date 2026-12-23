@@ -1,6 +1,6 @@
 'use strict';
-// B10 cinema-auto. Rules are the author's reading of the CINeMA papers (UNVERIFIED against the manual); these tests pin
-// OUR implementation, not CINeMA's. Run: node --test tests/b10_cinema_auto.test.cjs
+// B10 cinema-auto. Rules verified against the primary papers (see validation/b10-cinema-auto/RULE_VERIFICATION.md); the
+// residual unverified conventions are listed in AlmCinemaAuto.UNVERIFIED. Run: node --test tests/b10_cinema_auto.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -32,43 +32,91 @@ test('zones: every boundary of the closed equivalence range', () => {
   assert.throws(() => A.zonesOf(0, 1, null), RangeError);
 });
 
-test('imprecision: 1 / 2 / 3 zones -> none / some / major', () => {
-  const r = (l, u) => A.rateImprecision(ci(l, u), range).rating;
-  assert.equal(r(-0.1, 0.1), 'none');
-  assert.equal(r(0.3, 0.9), 'none');                         // wholly in one clinically important zone
+// Rules: Nikolakopoulou 2020 PLoS Med (10.1371/journal.pmed.1003082) and Papakonstantinou 2020 Campbell Syst Rev
+// (10.1002/cl2.1080) s4.4-4.6, Tables 4-5; quotes in validation/b10-cinema-auto/RULE_VERIFICATION.md.
+const lg = Math.log;
+test('imprecision: crossings of the no-effect line and of the opposite clinically important value', () => {
+  const r = (l, u, rg) => A.rateImprecision(ci(l, u), rg || range).rating;
+  assert.equal(r(-0.1, 0.1), 'none');                        // entirely inside the range of equivalence
+  assert.equal(r(-0.15, 0.1), 'none');                       // inside, crossing null: still no concerns
+  assert.equal(r(0.3, 0.9), 'none');                         // entirely on one side of null
   assert.equal(r(-0.9, -0.3), 'none');
-  assert.equal(r(-0.1, 0.25), 'some');
-  assert.equal(r(-0.25, 0.1), 'some');
-  assert.equal(r(0.1, 0.9), 'some');
-  assert.equal(r(-0.25, 0.25), 'major');
-  assert.equal(r(-0.2, 0.2), 'none');
-  assert.equal(r(-0.2, 0.2000001), 'some');
-  assert.match(A.rateImprecision(ci(-0.25, 0.25), range).reason, /3 zones.*Major concerns/);
+  assert.equal(r(0.05, 0.5), 'none');                        // reaches into equivalence but stays on the estimate's side of null (zone count said "some")
+  assert.equal(r(-0.5, -0.05), 'none');
+  assert.equal(r(-0.1, 0.5), 'some');                        // crosses null, stays within the opposite half of the range
+  assert.equal(r(-0.5, 0.1), 'some');                        // estimate < 0: mirror
+  assert.equal(r(-0.2, 0.5), 'some');                        // ends exactly on the opposite limit: not beyond it
+  assert.equal(r(-0.2000001, 0.9), 'major');
+  assert.equal(r(-0.9, 0.3), 'major');                       // estimate < 0, reaches above hi
+  assert.equal(r(-0.25, 0.25), 'major');                     // estimate exactly 0: the worse orientation
+  // asymmetric range [-0.1, 0.4]: the opposite limit depends on the direction of the estimate
+  assert.equal(r(-0.15, 0.6, { lo: -0.1, hi: 0.4 }), 'major');
+  assert.equal(r(-0.15, 0.6), 'some');
+  assert.equal(r(-0.5, 0.3, { lo: -0.1, hi: 0.4 }), 'some');
+  // PLoS Med statin examples (range 0.95-1.05 on the OR scale)
+  const o = (l, u) => r(lg(l), lg(u), { lo: lg(0.95), hi: lg(1.05) });
+  assert.equal(o(1.09, 1.82), 'none');                       // rosuvastatin vs pravastatin
+  assert.equal(o(0.84, 1.42), 'major');                      // simvastatin vs pravastatin
+  assert.equal(o(0.93, 1.02), 'some');                       // placebo vs simvastatin (crosses into (0.95, 1))
+  assert.equal(r(lg(1.12), lg(1.57), { lo: lg(1 / 1.2), hi: lg(1.2) }), 'none');   // Campbell worked example 4.4.1
+  assert.match(A.rateImprecision(ci(-0.25, 0.25), range).reason, /Major concerns/);
+  assert.throws(() => A.rateImprecision(ci(0, 1), { lo: 0.1, hi: 0.3 }), RangeError);   // range must contain the no-effect value
 });
 
-test('heterogeneity: extra zones reached by the PI beyond the CI', () => {
-  const r = (c, p) => A.rateHeterogeneity(c, p, range).rating;
-  assert.equal(r(ci(-0.1, 0.1), ci(-0.1, 0.1)), 'none');
-  assert.equal(r(ci(-0.1, 0.1), ci(-0.19, 0.19)), 'none');   // wider PI, same zone
-  assert.equal(r(ci(-0.1, 0.1), ci(-0.1, 0.3)), 'some');     // 1 -> 2
-  assert.equal(r(ci(-0.1, 0.1), ci(-0.5, 0.5)), 'major');    // 1 -> 3
-  assert.equal(r(ci(-0.1, 0.3), ci(-0.5, 0.5)), 'some');     // 2 -> 3
-  assert.equal(r(ci(-0.25, 0.25), ci(-0.9, 0.9)), 'none');   // already all 3
-  assert.equal(r(ci(0.3, 0.5), ci(0.1, 0.6)), 'some');       // right -> equivalence+right
-  assert.equal(r(ci(0.3, 0.5), ci(-0.3, 0.6)), 'major');
-  assert.equal(r(ci(0.3, 0.5), ci(0.25, 0.6)), 'none');
+test('heterogeneity: difference in crossings between the prediction and the confidence interval (Campbell Table 4)', () => {
+  const r = (c, p, rg) => A.rateHeterogeneity(c, p, rg || range).rating;
+  assert.equal(r(ci(0.3, 0.5), ci(0.25, 0.6)), 'none');      // 0 -> 0
+  assert.equal(r(ci(0.3, 0.5), ci(-0.1, 0.6)), 'some');      // 0 -> 1
+  assert.equal(r(ci(0.3, 0.5), ci(-0.3, 0.6)), 'major');     // 0 -> 2
+  assert.equal(r(ci(-0.1, 0.7), ci(-0.3, 0.9)), 'some');     // 1 -> 2
+  assert.equal(r(ci(-0.3, 0.9), ci(-0.9, 1.5)), 'none');     // 2 -> 2
+  assert.equal(r(ci(-0.1, 0.7), ci(-0.19, 0.99)), 'none');   // 1 -> 1
+  assert.equal(r(ci(-0.1, 0.1), ci(-0.19, 0.19)), 'none');
+  assert.equal(r(ci(-0.1, 0.1), ci(-0.3, 0.3)), 'some');     // estimate 0
+  assert.equal(r(ci(0.3, 0.5), ci(-0.1, 0.6)) === 'some' && r(ci(-0.5, -0.3), ci(-0.6, 0.1)) === 'some', true);   // mirror
   assert.equal(A.rateHeterogeneity(ci(0, 1), null, range).rating, null);
+  // worked examples
+  const o = (c, p, rg) => A.rateHeterogeneity(ci(lg(c[0]), lg(c[1])), ci(lg(p[0]), lg(p[1])), rg).rating;
+  assert.equal(o([1.05, 1.46], [0.90, 1.70], { lo: lg(1 / 1.2), hi: lg(1.2) }), 'some');   // Campbell 4.5.1 beta blockers
+  const st = { lo: lg(0.95), hi: lg(1.05) };
+  assert.equal(o([1.09, 1.82], [0.90, 2.5], st), 'major');   // PLoS Med rosuvastatin vs pravastatin
+  assert.equal(o([0.84, 1.42], [0.6, 2.0], st), 'none');     // simvastatin vs pravastatin: CI already crosses both
+  assert.equal(o([0.93, 1.02], [0.80, 1.20], st), 'some');   // placebo vs simvastatin
 });
 
-test('incoherence: p-value cut-offs and boundaries (0.10 and 0.01 -> some)', () => {
-  const r = p => A.rateIncoherence(p, 'side').rating;
+test('incoherence, both direct and indirect evidence: p > 0.10 no concerns, otherwise the agreement of the areas (Campbell Table 5)', () => {
+  const side = (p, d, i, rg) => A.rateIncoherence(p, 'side', undefined, { direct: ci(d[0], d[1]), indirect: ci(i[0], i[1]), range: rg || range });
+  assert.equal(side(0.5, [-0.9, -0.3], [-0.5, 0.5]).rating, 'none');            // weak evidence of incoherence overrides the areas
+  assert.equal(side(0.1000001, [-0.9, -0.3], [-0.5, 0.5]).rating, 'none');
+  assert.equal(side(0.07, [-0.9, -0.3], [-0.8, -0.25]).rating, 'none');         // PLoS scenario 1: same single area
+  assert.equal(side(0.07, [-0.9, -0.3], [-0.5, 0.0]).rating, 'some');           // scenario 2
+  assert.equal(side(0.07, [-0.9, -0.3], [-0.5, 0.5]).rating, 'major');           // scenario 3
+  assert.equal(side(0.1, [-0.9, -0.3], [-0.5, 0.0]).rating, 'some');            // p = 0.10 is not "> 0.10"
+  assert.equal(side(0.001, [-0.9, -0.3], [0.3, 0.9]).rating, 'major');           // disjoint areas
+  assert.equal(side(0.01, [-0.5, 0.0], [-0.5, 0.0]).rating, 'none');            // identical areas
+  assert.equal(side(0.01, [-0.5, 0.5], [-0.5, 0.5]).rating, 'none');
+  // Campbell 4.6.1 / case 5: direct OR 0.68-1.03, indirect 0.49-0.75, range 0.83-1.2 -> some concerns
+  const cr = { lo: lg(1 / 1.2), hi: lg(1.2) };
+  assert.equal(side(0.05, [lg(0.68), lg(1.03)], [lg(0.49), lg(0.75)], cr).rating, 'some');
+  assert.throws(() => A.rateIncoherence(0.05, 'side'), /direct and indirect/);
+  assert.match(side(0.07, [-0.9, -0.3], [-0.5, 0.0]).reason, /Node-splitting \(SIDE\) p = 0\.070.*Some concerns/);
+});
+
+test('incoherence, only direct or only indirect evidence: global design-by-treatment cut-offs 0.10 / 0.05; not estimable -> major', () => {
+  const r = p => A.rateIncoherence(p, 'global').rating;
   assert.equal(r(0.9), 'none'); assert.equal(r(0.1000001), 'none');
-  assert.equal(r(0.1), 'some'); assert.equal(r(0.05), 'some'); assert.equal(r(0.01), 'some');
-  assert.equal(r(0.0099999), 'major'); assert.equal(r(0), 'major');
-  assert.equal(r(NaN), null); assert.equal(r(null), null);
+  assert.equal(r(0.1), 'some'); assert.equal(r(0.07), 'some'); assert.equal(r(0.05), 'some');
+  assert.equal(r(0.0499999), 'major'); assert.equal(r(0), 'major');
+  assert.equal(r(NaN), 'major'); assert.equal(r(null), 'major');
+  assert.match(A.rateIncoherence(NaN, 'global').reason, /no closed loop/);
+  assert.match(A.rateIncoherence(0.0004, 'global').reason, /Global design-by-treatment p = < 0\.001.*Major/);
   assert.equal(A.rateIncoherence(0.2, 'global', { some: 0.3 }).rating, 'some');
-  assert.match(A.rateIncoherence(0.0004, 'side').reason, /Node-splitting \(SIDE\) p = < 0\.001.*Major/);
-  assert.match(A.rateIncoherence(0.5, 'global').reason, /Global design-by-treatment/);
+});
+
+test('compute: a network without a closed loop gets major incoherence on every comparison', () => {
+  const rows = E.parse('A,B,0.1,0.1,s1\nA,B,0.2,0.1,s2\nB,C,0.1,0.1,s3\nB,C,0.3,0.1,s4');
+  const res = A.compute(E, rows, { range });
+  for (const c of res.comparisons) { assert.equal(c.incoherence.rating, 'major'); assert.equal(c.incoherence.source, 'global'); }
 });
 
 test('t quantile matches published table values', () => {
@@ -105,7 +153,8 @@ test('R reference (netmeta 3.6.1 fixture): network estimates, tau2 and SIDE/glob
       assert.equal(c.evidence, 'mixed');
       assert.equal(c.incoherence.source, 'side');
       assert.ok(Math.abs(c.incoherence.p - s.p) < 1e-9, model + ' SIDE p ' + s.label);
-      assert.equal(c.incoherence.rating, A.rateIncoherence(s.p, 'side').rating, 'rating from R p');
+      if (s.p > 0.10) assert.equal(c.incoherence.rating, 'none', 'rating from R p');
+      else assert.equal(c.incoherence.rating, A.rateIncoherence(s.p, 'side', undefined, { direct: c.incoherence.direct, indirect: c.incoherence.indirect, range }).rating);
     }
     assert.ok(Math.abs(res.global.p - rc.global.p) < 1e-9, model + ' global p');
   }
@@ -203,7 +252,9 @@ test('input guards: bad range, disconnected network', () => {
   assert.throws(() => A.compute(E, E.parse('A,B,0.1,0.1\nB,C,0.1,0.1\nD,E,0.1,0.1'), { range }), /disconnected/);
 });
 
-test('unverified list is exported and the file header says so', () => {
-  assert.ok(A.UNVERIFIED.length >= 5);
-  assert.match(fs.readFileSync(path.join(root, 'shared', 'cinema-auto.js'), 'utf8'), /UNVERIFIED AGAINST THE CINeMA MANUAL/);
+test('remaining unverified conventions are exported and the file header cites the verified sources', () => {
+  assert.ok(A.UNVERIFIED.length >= 3);
+  const src = fs.readFileSync(path.join(root, 'shared', 'cinema-auto.js'), 'utf8');
+  assert.match(src, /10\.1002\/cl2\.1080/);
+  assert.doesNotMatch(src, /F1000/);
 });

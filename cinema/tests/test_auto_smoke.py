@@ -19,7 +19,8 @@ def test_auto_scripts_loaded_before_page_script():
 
 
 def test_unverified_disclosure_on_page():
-    assert "not been checked against the CINeMA manual" in HTML
+    assert "no concordance with the CINeMA web app output has been tested" in HTML
+    assert "not been checked against the CINeMA manual" not in HTML
 
 
 def test_modules_exist():
