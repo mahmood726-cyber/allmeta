@@ -82,7 +82,8 @@
         <div class="row" id="opts" hidden>
           <label class="hint" for="mbin" id="lbin">Effect measure</label><select id="mbin" style="max-width:12rem"></select>
         </div>
-        <div class="row"><button type="button" class="primary" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <div class="row"><button type="button" class="primary" id="go">Analyse</button><button type="button" id="clear">Clear</button><button type="button" id="share" title="Make a link that reopens this exact analysis">Copy link</button></div>
+        <div id="share-out" aria-live="polite"></div>
         <p class="hint" id="spec">Nothing is uploaded: the analysis runs in this page. Checking against R downloads R into your browser the first time (a few minutes).</p>
       </div>
     </section>
@@ -91,6 +92,7 @@
       <div id="out"><div class="panel"><p class="hint">Paste data or pick an example, then press Analyse.</p></div></div>
     </section>
   </main>
+  <script src="../shared/url-pack.js"></script>
   <script src="../shared/webr-runner.js"></script>
   <script src="../shared/parity-badge.js"></script>
   <script src="page.js"></script>
