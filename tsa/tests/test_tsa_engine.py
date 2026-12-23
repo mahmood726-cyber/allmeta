@@ -32,7 +32,7 @@ const ctx = { document: doc, console, Math, JSON, localStorage: { getItem() { re
 ctx.window = ctx; vm.createContext(ctx);
 for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   const src = (m[1].match(/src="([^"]+)"/) || [])[1];
-  if (src) { if (src.endsWith('sequential-ma.js')) vm.runInContext(fs.readFileSync(path.resolve(path.dirname(page), src), 'utf8'), ctx); }
+  if (src) { if (src.endsWith('sequential-ma.js') || src.endsWith('ma-core.js')) vm.runInContext(fs.readFileSync(path.resolve(path.dirname(page), src), 'utf8'), ctx); }
   else if (m[2].includes('__almTsaCompute')) vm.runInContext(m[2], ctx);
 }
 const o = JSON.parse(process.argv[2]);
@@ -74,7 +74,7 @@ const ctx = { document: doc, console, Math, JSON, setTimeout() {},
 ctx.window = ctx; vm.createContext(ctx);
 for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
   const src = (m[1].match(/src="([^"]+)"/) || [])[1];
-  if (src) { if (src.endsWith('sequential-ma.js')) vm.runInContext(fs.readFileSync(path.resolve(path.dirname(page), src), 'utf8'), ctx); }
+  if (src) { if (src.endsWith('sequential-ma.js') || src.endsWith('ma-core.js')) vm.runInContext(fs.readFileSync(path.resolve(path.dirname(page), src), 'utf8'), ctx); }
   else if (m[2].includes('__almTsaCompute')) vm.runInContext(m[2], ctx);
 }
 const cards = {};

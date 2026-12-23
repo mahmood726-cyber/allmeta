@@ -27,6 +27,11 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    /* a phone: grid children may shrink below their content, and a wide table scrolls inside its own box
+       instead of widening the page */
+    main > * { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -42,6 +47,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-network-synthesis.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
@@ -73,17 +79,26 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
       </label>
+      <fieldset id="bias-prior" style="border:1px solid var(--border);border-radius:6px;margin:0.75rem 0;padding:0.5rem 0.75rem">
+        <legend style="font-size:0.82rem;color:var(--muted)">Optional: bias taken from outside the data</legend>
+        <p style="margin:0 0 0.5rem;font-size:0.8rem;color:var(--muted)">Left empty, each stream's offset is estimated from its own rows, so the estimate stays on the RCT anchor and only the uncertainty changes. Give a bias mean and SD (same scale as yi, e.g. a log odds ratio of -0.20 with SD 0.10 from a meta-epidemiological study) and the stream moves the estimate by its bias-corrected data, with the bias uncertainty carried into the SE.</p>
+        <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:0.35rem 0.6rem;align-items:center;font-size:0.84rem">
+          <span></span><span style="color:var(--muted)">Bias mean</span><span style="color:var(--muted)">Bias SD</span>
+          <label for="bp-obs-mean">Observational</label><input id="bp-obs-mean" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="Observational bias mean"><input id="bp-obs-sd" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="Observational bias SD">
+          <label for="bp-ipd-mean">IPD</label><input id="bp-ipd-mean" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="IPD bias mean"><input id="bp-ipd-sd" style="min-width:0;width:100%" inputmode="decimal" autocomplete="off" aria-label="IPD bias SD">
+        </div>
+      </fieldset>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run bias-corrected synthesis</button>
       <div class="note">
-        Each contrast is processed independently. The bias offsets δ_ipd, δ_obs are estimated per-contrast — observational data may be biased in different directions for different comparisons. References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. "GetReal in network meta-analysis" (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226). Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about μ, whatever σ² is: the synthesis is the RCT anchor plus a combination of the non-RCT rows whose weights sum to zero (shifting every non-RCT estimate by the same amount leaves it unchanged). When σ² = 0 the synthesis equals the RCT anchor, with the anchor's SE. When σ² &gt; 0 the non-RCT rows add variance but no information: the synthesis differs from the anchor only by noise, its SE is larger than the anchor's, and it is never more precise than the RCT anchor alone.
+        Each contrast is processed independently. The bias offsets δ_ipd, δ_obs are estimated per-contrast — observational data may be biased in different directions for different comparisons. References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. "GetReal in network meta-analysis" (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226). Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about μ, whatever σ² is: the synthesis is the RCT anchor plus a combination of the non-RCT rows whose weights sum to zero (shifting every non-RCT estimate by the same amount leaves it unchanged). When σ² = 0 the synthesis equals the RCT anchor, with the anchor's SE. When σ² &gt; 0 the non-RCT rows add variance but no information: the synthesis differs from the anchor only by noise, its SE is larger than the anchor's, and it is never more precise than the RCT anchor alone. To let the non-RCT rows move the estimate, give a bias mean and SD from outside the data in the box above: the bias is then known up to that SD, the stream is pooled after subtracting the bias mean, and the bias SD (shared by all rows of the stream) is carried into the SE.
       </div>
     </section>
     <section class="panel">
       <h2>Per-contrast synthesis</h2>
-      <table id="results">
-        <thead><tr><th>Contrast</th><th>Anchor (RCT)</th><th>Synthesis</th><th>95% CI</th><th>δ_obs</th><th>δ_ipd</th><th>k (rct/ipd/obs)</th></tr></thead>
-        <tbody><tr><td colspan="7" style="color:var(--muted)">Run to populate.</td></tr></tbody>
-      </table>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Results table"><table id="results">
+        <thead><tr><th>Contrast</th><th>Anchor (RCT)</th><th>Anchor 95% PI</th><th>Synthesis</th><th>95% CI</th><th>δ_obs</th><th>δ_ipd</th><th>k (rct/ipd/obs)</th></tr></thead>
+        <tbody><tr><td colspan="8" style="color:var(--muted)">Run to populate.</td></tr></tbody>
+      </table></div>
       <div id="warnings" style="margin-top:0.75rem;font-size:0.83rem;color:var(--warn)"></div>
     
       <div id="alm-flow-mount" aria-live="polite"></div>
@@ -95,38 +110,81 @@ A_vs_C, -0.62, 0.014, obs</textarea>
   <script>
   (function () {
     "use strict";
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    // Rows, with the lines that cannot be used in rows.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var rows = [];
-      var lines = text.split(/\r?\n/);
+      rows.bad = [];
+      rows.warns = [];
+      var lines = text.split(/\r?\n/), seen = 0;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
-        var yi = parseFloat(parts[1]), vi = parseFloat(parts[2]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: parts[3].toLowerCase() });
+        var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
+        if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
+          if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
+          if (wordsHeader([parts[1], parts[2]])) { rows.warns.push(headerWarning(i + 1, line)); continue; }
+        }
+        if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
+        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }
       return rows;
+    }
+    // The optional external bias: a stream is given both a mean and an SD (SD 0 or more) or neither. Strict numbers only.
+    function readBiasPrior() {
+      var prior = {}, any = false, names = { obs: "Observational", ipd: "IPD" };
+      for (var k in names) {
+        var m = document.getElementById("bp-" + k + "-mean").value.trim(), sd = document.getElementById("bp-" + k + "-sd").value.trim();
+        if (m === "" && sd === "") continue;
+        var mv = strictNum(m), sv = strictNum(sd);
+        if (!isFinite(mv) || !isFinite(sv) || sv < 0) return { error: names[k] + " bias: give both a mean and an SD (0 or more) as plain numbers, with a point for decimals, or leave both empty." };
+        prior[k] = { mean: mv, sd: sv }; any = true;
+      }
+      return { prior: any ? prior : null };
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function run() {
       var rows = parse(document.getElementById("src").value);
-      if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
-      var r = AlmCrossNetwork.fit(rows);
+      if (rows.bad.length || !rows.length) {
+        window.__almLastCrossNetwork = function () { return null; };
+        document.getElementById("warnings").innerHTML = "";
+      }
+      if (rows.bad.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">Nothing was calculated. Line ' + rows.bad.join(", ") + ': expected contrast, yi, vi (above 0), and rct, ipd or obs. Use a point for decimals and no commas in names.</td></tr>'; return; }
+      if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
+      var bpr = readBiasPrior();
+      if (bpr.error) {
+        window.__almLastCrossNetwork = function () { return null; };
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">Nothing was calculated. ' + esc(bpr.error) + '</td></tr>';
+        document.getElementById("warnings").innerHTML = "";
+        return;
+      }
+      var r = AlmCrossNetwork.fit(rows, bpr.prior ? { biasPrior: bpr.prior } : {});
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
-        html += "<tr><td>" + c + "</td>" +
+        html += "<tr><td>" + esc(c) + "</td>" +   // contrast names are pasted text
           "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
+          // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
+          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
           "<td><strong>" + fmt(x.mu_synthesis, 4) + "</strong> (SE " + fmt(x.se_synthesis, 3) + ")</td>" +
           "<td>" + fmt(x.ci_lo, 3) + ", " + fmt(x.ci_hi, 3) + "</td>" +
-          "<td>" + fmt(x.delta_obs, 3) + (x.sigma2_obs > 0 ? " (σ²=" + fmt(x.sigma2_obs, 3) + ")" : "") + "</td>" +
-          "<td>" + fmt(x.delta_ipd, 3) + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.obs ? fmt(x.bias_prior.obs.mean, 3) + " <small>(given, SD " + fmt(x.bias_prior.obs.sd, 3) + "; data " + fmt(x.delta_obs, 3) + ")</small>" : fmt(x.delta_obs, 3)) + (x.sigma2_obs > 0 ? " (σ²=" + fmt(x.sigma2_obs, 3) + ")" : "") + "</td>" +
+          "<td>" + (x.bias_prior && x.bias_prior.ipd ? fmt(x.bias_prior.ipd.mean, 3) + " <small>(given, SD " + fmt(x.bias_prior.ipd.sd, 3) + ")</small>" : fmt(x.delta_ipd, 3)) + "</td>" +
           "<td>" + x.k_rct + " / " + x.k_ipd + " / " + x.k_obs + "</td></tr>";
       }
       document.querySelector("#results tbody").innerHTML = html;
-      document.getElementById("warnings").innerHTML = (r.warnings || []).map(function (w) { return "⚠ " + w; }).join("<br>");
+      document.getElementById("warnings").innerHTML = rows.warns.concat(r.warnings || []).map(function (w) { return "⚠ " + esc(w); }).join("<br>");
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
