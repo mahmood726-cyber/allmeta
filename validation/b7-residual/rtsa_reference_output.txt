@@ -1,0 +1,12 @@
+Warning messages:
+1: package 'RTSA' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.1 
+R version 4.6.0 (2026-04-24 ucrt) | RTSA 0.2.2 | metafor 5.2.1 
+RTSA sample-size definitions: AIS = 4342 RIS = 4616 HARIS = 12554 SMA_HARIS = 12559 
+RTSA timing (= cumulative patients / HARIS): 0.006054 0.027561 0.059423 0.066911 0.090648 0.099809 0.103632 0.107058 0.119086 0.123387 0.136849 0.141310 0.161383 0.345866 1.000376 
+RTSA upper bounds: NA 20.000000 20.000000 NA 20.000000 NA NA NA 20.000000 NA 5.945962 NA 5.455669 3.637097 1.960787 
+cumulative patients: 76 346 746 840 1138 1253 1301 1344 1495 1549 1718 1774 2026 4342 ; total 4342 
+diversity D2 (1 - vFE/vRE) = 0.632284 ; Q-based I2 = 0.263276 ; RTSA HARIS/RIS = 2.719671 -> implied 1-1/ratio = 0.632308
+closed-form total patients, pC pooled control proportion 0.10329: 4607.4 ; unweighted mean 0.12807: 3794.5 ; RTSA RIS 4616
+RIS/(1-D2): with D2 0.632284 -> 12553.2 (RTSA HARIS 12554)
+RTSA TSA-adjusted random-effects CI at look 14: 0.231462, 0.949218
