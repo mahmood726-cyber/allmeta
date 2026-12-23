@@ -31,7 +31,8 @@ below ASySD (.9929 vs .9967).
    same DOI from two databases looked like two DOIs and the one-DOI-per-cluster rule refused the merge. In Depression 27,701 of
    29,330 DOI cells carry such a tag. The other four sets have none, so their results cannot change (`doi_audit.cjs`).
    Depression, before and after: Rules .9557 to .9910 (missed pairs 1,192 to 145); learned, held out, .9429 to .9906 (1,609 to 229).
-2. **Memory (learned matcher only).** Same clusters, checked on Diabetes, NeuroImaging and Cardiac.
+2. **Memory (learned matcher only).** Same clusters, checked on Diabetes, NeuroImaging and Cardiac. The learned
+   figures for SRSR and Depression, before and after the DOI fix, were scored with this change in place.
 
 **The DOI fix was not pre-registered.** It was found because the page scored .9429 on Depression where the standalone script,
 with the same features and training sets, scored .9909. The tag format is a PubMed convention, and no threshold or weight was
