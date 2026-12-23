@@ -1,0 +1,101 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const A=require('../../../../shared/analyse-my-data.js');
+const EX=require('../../../../analyse-my-data/examples.js');
+const core=require('../../../../shared/ma-core.js');
+const run=(k,opts)=>{const t=A.parseTable(EX[k].text),d=A.detect(t),f=A.validate(t,d);return {t,d,f,fx:d.type&&!['dta','network','dose-response'].includes(d.type)?A.toEffects(t,d,opts||{}):null};};
+
+test('each example is recognised as the right kind of data (9 types)',()=>{
+  const want={'binary-bcg':'binary',continuous:'continuous','effect-se':'effect-se','effect-ci-hr':'effect-ci',correlation:'correlation',dta:'dta',network:'network','dose-response':'dose-response',proportion:'proportion',messy:'binary'};
+  for(const [k,t] of Object.entries(want)) assert.equal(run(k).d.type,t,k);
+});
+test('clean examples raise no error-level finding',()=>{
+  for(const k of ['binary-bcg','continuous','effect-se','effect-ci-hr','correlation','dta','network','dose-response','proportion']) assert.deepEqual(run(k).f.filter(x=>x.severity==='error'),[],k);
+});
+test('BCG vaccine trials reproduce the published metafor result (REML, RR): -0.7145 (SE 0.1798), tau2 0.3132, I2 92.2',()=>{
+  const {fx}=run('binary-bcg',{measure:'RR'}), an=A.analyse(fx,{knha:false});
+  assert.equal(an.k,13);
+  assert.ok(Math.abs(an.mu+0.7145)<5e-5,'mu '+an.mu); assert.ok(Math.abs(an.se-0.1798)<5e-5,'se '+an.se);
+  assert.ok(Math.abs(an.tau2-0.3132)<5e-5,'tau2 '+an.tau2); assert.ok(Math.abs(an.I2-92.2)<0.05,'I2 '+an.I2);
+});
+test('binary effects equal the shared fragility engine escalc (same convention)',()=>{
+  const F=require('../../../../shared/fragility.js');
+  for(const m of ['OR','RR','RD']) for(const row of [[4,119,11,128],[0,50,3,47],[5,0,2,40]]){
+    const a=A._escalcBinary(...row,m), b=F._escalc(...row,m,false); assert.ok(Math.abs(a.yi-b.yi)<1e-12&&Math.abs(a.vi-b.vi)<1e-12);
+  }
+});
+test('continuous SMD uses Hedges g with the metafor variance',()=>{
+  const t=A.parseTable('study,m1,sd1,n1,m2,sd2,n2\nA,10,2,20,8,2,20\nB,9,3,30,8.5,3,30'), d=A.detect(t), fx=A.toEffects(t,d,{});
+  assert.equal(d.type,'continuous');
+  const J=1-3/(4*38-1), g=J*(2/2); assert.ok(Math.abs(fx.studies[0].yi-g)<1e-12);
+  assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+g*g/(2*40)))<1e-12);
+});
+test('confidence limits become standard errors on the log scale for ratios, linear otherwise',()=>{
+  const t=A.parseTable('study,HR,lower,upper\nA,0.8,0.6,1.07\nB,0.9,0.7,1.16'), fx=A.toEffects(t,A.detect(t),{});
+  assert.ok(Math.abs(fx.studies[0].yi-Math.log(0.8))<1e-12);
+  assert.ok(Math.abs(Math.sqrt(fx.studies[0].vi)-(Math.log(1.07)-Math.log(0.6))/(2*1.959963984540054))<1e-12);
+  assert.equal(fx.scale,'log'); assert.equal(fx.measure,'HR');
+  const t2=A.parseTable('study,effect,lower,upper\nA,0.5,0.1,0.9\nB,0.4,0.0,0.8'), f2=A.toEffects(t2,A.detect(t2),{}); assert.equal(f2.scale,'identity');
+});
+test('correlations pool on Fisher z and are shown back as r',()=>{
+  const {fx}=run('correlation'), an=A.analyse(fx,{}); assert.equal(fx.scale,'fisher'); assert.ok(an.shown.est>0&&an.shown.est<1);
+  assert.ok(Math.abs(fx.studies[0].yi-Math.atanh(0.32))<1e-12&&Math.abs(fx.studies[0].vi-1/82)<1e-12);
+});
+test('the messy example is caught: duplicate label and row, events above total, non-numeric, zero cells',()=>{
+  const codes=run('messy').f.map(x=>x.code);
+  for(const c of ['DUP_LABEL','DUP_ROW','EVENTS_GT_TOTAL','NON_NUMERIC','ZERO_CELLS']) assert.ok(codes.includes(c),c+' in '+codes);
+  const {fx}=run('messy'); assert.ok(fx.dropped.length>=2,'bad rows are left out, not guessed');
+});
+test('other checks: SD of zero, SE not positive, correlation of 1, CI not around estimate, percent signs, decimal commas',()=>{
+  let t=A.parseTable('study,m1,sd1,n1,m2,sd2,n2\nA,1,0,20,2,2,20\nB,1,1,30,2,2,30'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='SD_NOT_POSITIVE'));
+  t=A.parseTable('study,yi,sei\nA,0.1,0\nB,0.2,0.1'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='SE_NOT_POSITIVE'));
+  t=A.parseTable('study,r,n\nA,1,50\nB,0.2,60'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='R_OUT_OF_RANGE'));
+  t=A.parseTable('study,HR,lower,upper\nA,0.8,0.9,1.2\nB,0.9,0.7,1.1'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='CI_NOT_AROUND_ESTIMATE'));
+  t=A.parseTable('study,events,total\nA,12%,80\nB,3,40'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='PERCENT'));
+  t=A.parseTable('study;yi;sei\nA;0,25;0,1\nB;0,30;0,2'); assert.equal(A.detect(t).type,'effect-se'); assert.equal(Number(t.rows[0][1]),0.25);
+});
+test('an outlier is flagged, an ordinary set is not',()=>{
+  const t=A.parseTable('study,yi,sei\nA,0.1,0.1\nB,0.12,0.1\nC,0.08,0.1\nD,0.11,0.1\nE,0.09,0.1\nF,2.5,0.1'); assert.ok(A.validate(t,A.detect(t)).some(x=>x.code==='OUTLIER'));
+  assert.ok(!run('effect-se').f.some(x=>x.code==='OUTLIER'));
+});
+test('data that cannot be recognised says so and lists what was expected',()=>{
+  const t=A.parseTable('foo,bar\n1,2\n3,4'), d=A.detect(t); assert.equal(d.type,null); assert.match(d.reasons[0],/Expected columns/);
+});
+test('routing: network, dta, dose-response go to the page that can analyse them; rare events go to the exact method',()=>{
+  const page=k=>{const r=run(k);return A.recommend(r.d,r.fx,null,r.f).primary.page;};
+  assert.equal(page('network'),'nma'); assert.equal(page('dta'),'hsroc'); assert.equal(page('dose-response'),'dose-response-ma');
+  assert.equal(page('correlation'),'correlation-ma'); assert.equal(page('proportion'),'proportion-ma'); assert.equal(page('binary-bcg'),'forest-plot');
+  const t=A.parseTable('study,e1,n1,e0,n0\nA,0,50,2,50\nB,0,40,1,45\nC,1,60,0,58\nD,0,30,3,30'), d=A.detect(t), fx=A.toEffects(t,d,{});
+  assert.equal(A.recommend(d,fx,null,[]).primary.page,'exact-rare-events');
+});
+test('few studies: caution given, funnel page not suggested below 10 studies',()=>{
+  const t=A.parseTable('study,yi,sei\nA,0.1,0.1\nB,0.2,0.2\nC,0.0,0.1\nD,0.3,0.2'), d=A.detect(t), fx=A.toEffects(t,d,{}), rec=A.recommend(d,fx,null,[]);
+  assert.ok(rec.cautions.some(c=>/Fewer than 5/.test(c))); assert.ok(!rec.also.some(a=>a.page==='funnel-plot'));
+  const r6=run('effect-se'), rec6=A.recommend(r6.d,r6.fx,null,r6.f); assert.ok(rec6.cautions.some(c=>/Fewer than 10/.test(c))&&!rec6.cautions.some(c=>/Fewer than 5/.test(c)));
+  const rb=run('binary-bcg',{measure:'OR'}), rr=A.recommend(rb.d,rb.fx,null,rb.f); assert.ok(rr.also.some(a=>a.page==='funnel-plot'));
+});
+test('analysis equals ma-core REML + Hartung-Knapp, with t(k-1) prediction interval, and needs 2 studies',()=>{
+  const {fx}=run('effect-se'), an=A.analyse(fx,{});
+  const f=core.pool(fx.studies.map(s=>s.yi),fx.studies.map(s=>s.vi),{method:'REML',knha:true}), pi=core.predictionInterval({mu:f.mu,se:f.se,tau2:f.tau2,k:6});
+  assert.equal(an.lo,f.ciLo); assert.equal(an.hi,f.ciHi); assert.equal(an.pi.lo,pi.lo);
+  assert.throws(()=>A.analyse({studies:[fx.studies[0]],scale:'identity'},{}),RangeError);
+});
+test('plain-language text states the interval, the null, heterogeneity and a no-causation caveat; methods text names settings and is honest about R',()=>{
+  const {fx}=run('binary-bcg',{measure:'OR'}), an=A.analyse(fx,{}), txt=A.interpret(fx,an).join(' ');
+  assert.match(txt,/pooled odds ratio is 0\.\d+/); assert.match(txt,/excludes 1/); assert.match(txt,/prediction interval/); assert.match(txt,/does not by itself show cause/);
+  const m=A.methodsText(fx,an,{}); assert.match(m,/REML/); assert.match(m,/Hartung-Knapp/); assert.match(m,/not been checked against R/);
+  assert.match(A.methodsText(fx,an,{verified:true}),/checked in the browser against R/);
+  const ci=run('effect-se'); const a2=A.analyse(ci.fx,{}); assert.match(A.interpret(ci.fx,a2).join(' '),/includes 0|excludes 0/);
+});
+test('R script is runnable-looking metafor code for each pairwise type and the check script ends in a MATCH/MISMATCH verdict',()=>{
+  for(const [k,fn] of [['binary-bcg','measure = "OR"'],['continuous','measure = "SMD"'],['correlation','ZCOR'],['proportion','PLO'],['effect-se','yi = yi']]){
+    const r=run(k), an=A.analyse(r.fx,{}), s=A.rScript(r.t,r.d,r.fx,an), c=A.rCheckScript(r.t,r.d,r.fx,an);
+    assert.ok(s.includes('library(metafor)')&&s.includes(fn)&&s.includes('test = "knha"'),k); assert.ok(/MATCH %d\/%d/.test(c)&&/MISMATCH/.test(c),k);
+    assert.ok(!/NaN|undefined/.test(s+c),k+' has NaN/undefined');
+  }
+});
+test('studies handed to other pages use the log scale for ratios (ma-studies-v1)',()=>{
+  const {fx}=run('binary-bcg',{measure:'OR'}), b=A.busStudies(fx); assert.equal(b.length,13); assert.ok(Math.abs(b[0].est-fx.studies[0].yi)<1e-15&&Math.abs(b[0].se-Math.sqrt(fx.studies[0].vi))<1e-15);
+});
