@@ -46,9 +46,15 @@ def test_no_t_quantile_no_result():
     assert o["ok"] is False and "t quantile" in o["error"], o
 
 
-def test_unresolved_paule_mandel_is_refused():
+def test_huge_heterogeneity_matches_metafor_not_refused():
+    # Was "unresolved PM is refused": the 2^60 absolute bracket could not reach this root, so the page refused.
+    # Since #850 the engine fits on data rescaled by a power of two, and the root is resolved. R (metafor 4.4.0):
+    #   rma(yi=c(0,1e12,-1e12,0), sei=rep(1,4), mods=~c(1,2,3,4), method="PM")$tau2  ->  9e+23
+    # A refusal here would now be a wrong refusal; a non-finite result is still refused
+    # (hub/shared/tests/unit/b4-transportability-unit-free.test.mjs).
     o = transport([(0, 1, 1), (1e12, 1, 2), (-1e12, 1, 3), (0, 1, 4)], 2)
-    assert o["ok"] is False and "Paule-Mandel" in o["error"], o
+    assert o["ok"], o
+    assert abs(o["tau2"] / 9e23 - 1) < 1e-9, o
 
 
 def test_resolved_large_heterogeneity_still_fits():
