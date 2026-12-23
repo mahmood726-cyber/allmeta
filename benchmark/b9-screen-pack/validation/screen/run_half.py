@@ -4,7 +4,7 @@
     python validation/screen/run_half.py --machine NAME --half test --step baselines --sets A,B [--procs 2]
     python validation/screen/run_half.py --machine NAME --half test --step candidate --sets A,B [--procs 2]
 
-`baselines` = ASReview elas_u4 and elas_u3 (ASReview's own code) and the current page (Naive Bayes). They do not depend on
+`baselines` = ASReview elas_u5, elas_u4 and elas_u3 (ASReview's own code) and the current page (Naive Bayes). They do not depend on
 tuning. `candidate` refuses to run until validation/screen/FINAL_CONFIG.json exists (written once, from tuning results only).
 No metric of a test dataset is printed. Results are copied to results/<machine>/<run>/<dataset>.json.
 """
@@ -55,7 +55,7 @@ if a.half == "tune":
         runs.append("tune_" + c)
         cmds.append(js("tune.mjs", c, json.dumps(grid[c]["cfg"]), "--priors", str(grid[c]["priors"]), "--procs", a.procs, "--sets", ",".join(names)))
 elif a.step == "baselines":
-    for m in ("elas_u4", "elas_u3"):
+    for m in ("elas_u5", "elas_u4", "elas_u3"):
         runs.append(m)
         cmds.append([sys.executable, os.path.join(HERE, "asreview_sim.py"), a.work, m, "--sets", ",".join(names), "--procs", a.procs, "--priors", a.priors])
     runs.append("page_nb")

@@ -65,13 +65,14 @@ After the freeze: the same command with `--step candidate`. Note that `van_Dis_2
 24 sets. If the laptop is short of memory, leave it out there and run it on BASEIMAGE, baselines and candidate both.
 
 ## Results
-Written to `results/<machine>/<run>/<dataset>.json`, plus `info_*.json` with versions and coverage. Runs are `elas_u4`,
+Written to `results/<machine>/<run>/<dataset>.json`, plus `info_*.json` with versions and coverage. Runs are `elas_u5`, `elas_u4`,
 `elas_u3`, `page_nb`, the candidate, and `tune_<config>`. Copy `results/<machine>/` to
 `/mnt/project-files/b9-screen-pack/results/<machine>/` or commit it to a branch. For tuning runs also return
 `validation/screen/tuning_log.jsonl`. The command exits 1 if any expected dataset is missing.
 
 ## Known limits
-* ASReview's own SVM took 0.2-0.5 s per step on a 7,668-record set on pc2 (loaded machine), so the `elas_u4` baseline on the
-  large sets can take hours. It saves after every prior set.
+* `elas_u5` is the default of ASReview 3.3. It runs here with ASReview 2.2's classes, which are the same, and 3.3's parameters.
+* ASReview's own SVM took 0.2-0.5 s per step on a 7,668-record set on pc2 (loaded machine), so the `elas_u5` and `elas_u4` baselines
+  on the large sets can take hours. It saves after every prior set.
 * Tuning runs refit every max(1, 0.5% of labelled) records to save time. Test runs refit after every record.
 * ASReview's source says its ELAS parameters were optimised on SYNERGY, so ASReview is in-sample on both halves.
