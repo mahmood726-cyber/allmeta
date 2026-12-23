@@ -314,8 +314,9 @@ class DecisionTreeEngine {
             for (let s = 0; s < states.length; s++) {
                 const stateName = states[s];
                 const stateReward = rewards[stateName] || { cost: 0, utility: 1 };
-                totalCost += cohort[s] * (stateReward.cost || 0) * discount;
-                totalQALY += cohort[s] * (stateReward.utility || 1) * discount;
+                // ?? (not ||): a utility of 0 (e.g. the dead state) is a value, not a missing entry
+                totalCost += cohort[s] * (stateReward.cost ?? 0) * discount;
+                totalQALY += cohort[s] * (stateReward.utility ?? 1) * discount;
                 totalLYs += cohort[s] * discount;
             }
 
@@ -323,7 +324,9 @@ class DecisionTreeEngine {
             const newCohort = new Array(states.length).fill(0);
             for (let from = 0; from < states.length; from++) {
                 for (let to = 0; to < states.length; to++) {
-                    const transProb = transitions[from]?.[to] || (from === to ? 1 : 0);
+                    // an entered probability of 0 stays 0 (|| turned a zero on the diagonal into 1,
+                    // so the cohort grew beyond 1)
+                    const transProb = transitions[from]?.[to] ?? (from === to ? 1 : 0);
                     newCohort[to] += cohort[from] * transProb;
                 }
             }

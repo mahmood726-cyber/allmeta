@@ -154,16 +154,13 @@ test('a full pairwise set whose first-listed arm lacks an outcome uses another s
     }
   });
 
-  test('a shared-arm set for one outcome and another row for the other outcome is accepted', () => {
+  test('a shared-arm set for one outcome plus an unrelated pair for the other outcome is refused, naming the study (main #1053: rows without one shared arm cannot carry the right covariance)', () => {
     const f = M.fit([{ id: 'S1', contrasts: [r2('A', 'B', o(0.5), na), r2('A', 'C', o(0.85), na), r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
-    assert.equal(f.ok, true, f.error);
-    // tau^2 = 0 on both outcomes, so the fit is the weighted least-squares one: the same as S1's rows given as two studies.
+    assert.equal(f.ok, false);
+    assert.match(f.error, /S1/);
+    // the same data given as two studies is fitted
     const g = M.fit([{ id: 'S1a', contrasts: [r2('A', 'B', o(0.5), na), r2('A', 'C', o(0.85), na)] }, { id: 'S1b', contrasts: [r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
     assert.equal(g.ok, true, g.error);
-    for (let k = 0; k < 2; k++) for (const t of ['B', 'C']) {
-      assert.ok(Math.abs(f.effects[k][t].estimate - g.effects[k][t].estimate) < 1e-12);
-      assert.ok(Math.abs(f.effects[k][t].se - g.effects[k][t].se) < 1e-12);
-    }
   });
 
   test('rows for one outcome that are neither a shared-arm set nor all pairs are still refused, naming the outcome', () => {

@@ -168,12 +168,16 @@ test('plant P04-R8: correcting sample sizes clears the refusal and imports every
 
 for (const measure of ['OR', 'RR']) for (const zero of [false, true]) {
   test(`control P04-R8: ${measure} ${zero ? 'zero-cell' : 'complete binary'} import retains the contrast`, () => {
-    const env = binary(measure, zero), row = M.toContrasts(env)[0];
+    const env = binary(measure, zero), row = M.toContrasts(env, { convention: 'pairwise' })[0]; // the page converts as netmeta pairwise()
     assert.ok(Number.isFinite(row.te) && row.se > 0);
     for (const saved of [null, { data: '', title: '' }]) {
       const p = page(env, saved);
       if (saved) p.load();
-      assert.ok(p.el('f-data').value.includes(`Binary, B, A, ${row.te.toFixed(6)}, ${row.se.toFixed(6)}`));
+      // The analysis must receive the bus contrast itself. (This line used to pin the imported text to six
+      // decimals, which asserted the rounding defect of KNOWN_BUGS B9 rather than retention of the contrast.)
+      const used = p.analyses.at(-1);
+      assert.equal(used.length, 1);
+      assert.deepEqual([used[0].study, used[0].t1, used[0].t2, used[0].est, used[0].se], ['Binary', 'B', 'A', row.te, row.se]);
       assert.match(p.el('stats-wrap').innerHTML, /Studies<\/span><span class="v">1<\/span>/);
       assert.ok(!p.el('bus-import-error') || p.el('bus-import-error').hidden);
     }
