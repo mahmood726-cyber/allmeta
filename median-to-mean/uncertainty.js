@@ -1,7 +1,9 @@
 // median-to-mean/uncertainty.js -- how uncertain is a converted mean? (B8)
-// Every converter (Wan, Luo, Shi, estmeansd) returns a point estimate. Pooling then treats SD/sqrt(n) as that mean's
+// The converters (Wan, Luo, Shi, estmeansd) return a point estimate. Pooling often treats SD/sqrt(n) as that mean's
 // standard error, as if the study had reported its sample mean and SD. It did not: the mean was estimated from a few
-// order statistics under an assumed shape. propagate() adds that uncertainty by a parametric bootstrap:
+// order statistics under an assumed shape. propagate() adds that uncertainty by a parametric bootstrap.
+// This is not new: R's estmeansd (>= 1.0.0) has get_SE(), a parametric-bootstrap standard error for its bc, qe and mln means
+// (McGrath et al.). This file was not compared with get_SE(). Steps:
 //   1. fit the Box-Cox power-normal model (estmeansd's bc, McGrath et al. 2020) to the reported quantiles;
 //   2. draw B samples of size n from the fitted model, take the same summary (min/median/max or Q1/median/Q3, R type-7
 //      sample quantiles) and apply Luo (mean) and Wan (SD) to each;
