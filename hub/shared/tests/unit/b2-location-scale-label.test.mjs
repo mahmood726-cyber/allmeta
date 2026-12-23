@@ -20,3 +20,20 @@ test('label count matches the corpus fixture (7 combinations, 5 datasets)', () =
   assert.match(label, /one moderator/);
   assert.match(label, /maximum likelihood/);
 });
+
+// Mahmood's decision (B2 mismatch 3): keep "experimental" and state the archive figure plainly.
+// Source: meta-regression/validate/README-plus.md ("82,680/91,515 experimental location-scale checks",
+// archive's strict comparator, 1,742 configurations). The archive itself is not in this repo.
+test('label keeps "experimental" and states the archive figure without claiming parity', () => {
+  assert.match(label, /Experimental/);
+  assert.match(label, /82,680 of 91,515/);
+  assert.match(label, /1,742 configurations/);
+  assert.match(label, /strict comparator/);
+  assert.match(label, /not claimed beyond/);
+  assert.doesNotMatch(label, /\b(matches|reproduces|identical to|full parity)\b/i);
+});
+test('archive figure in the label matches its source README', () => {
+  const readme = readFileSync(new URL('meta-regression/validate/README-plus.md', root), 'utf8');
+  assert.match(readme, /82,680\/91,515\s+experimental location-scale checks/);
+  assert.match(readme, /1,742 archive\s+configurations/);
+});
