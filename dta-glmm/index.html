@@ -67,6 +67,8 @@
   <script src="page-kit.js"></script>
   <script src="copula.js"></script>
   <script src="copula-panel.js"></script>
+  <script src="latent.js"></script>
+  <script src="latent-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
@@ -269,6 +271,7 @@
     $("btn-json").addEventListener("click", function () { if (last) K.download("dta-glmm-results.json", JSON.stringify({ page: "dta-glmm", options: last.opts, studies: last.studies, result: last.fit }, null, 2), "application/json"); });
     ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
     window.__almDtaGlmmExports = { csv: csv, rScript: rScript };
+    window.__almDtaGlmmReadInputs = readInputs;
     if (!$("f-data").value.trim()) { $("f-data").value = EX.AuditC; run(); }
   })();
   </script>
