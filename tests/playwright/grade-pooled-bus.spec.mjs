@@ -7,7 +7,7 @@
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const BASE = ALM_BASE_URL;
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
+const BENIGN = /frame-ancestors' is ignored when delivered via (?:a <meta>|an HTML meta) element/;
 
 // Effect-type requirement (lane audit4, #589): GRADE SoF uses the measure the producer
 // NAMES and never guesses one. A ratio-scale pool may be an OR, RR or HR, and a linear-scale
