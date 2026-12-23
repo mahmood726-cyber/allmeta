@@ -93,6 +93,14 @@
         <input id="f-alpha" type="number" step="0.001" value="0.05" aria-label="α (two-sided)">
       </label>
       <label>
+        <span>α convention</span>
+        <select id="f-convention" aria-label="α spending convention">
+          <option value="total">Total α over both sides (Lan-DeMets, default)</option>
+          <option value="per-side">α per side (RTSA, ldbounds, gsDesign)</option>
+        </select>
+        <small style="color:var(--muted)">The α field stays the two-sided level. "Per side" spends the spending function of α/2 on each side, as RTSA, ldbounds and gsDesign (α/2 = their one-sided α) do; it differs from the default for O'Brien-Fleming only.</small>
+      </label>
+      <label>
         <span>Include β-spending futility?</span>
         <select id="f-futility"><option value="0">No</option><option value="1">Yes (β=0.20)</option></select>
       </label>
@@ -113,7 +121,7 @@
   </main>
   <footer>
     Engine: <code>shared/sequential-ma.js</code>. Spending functions per Lan & DeMets 1983 (Biometrika 70:659-663); O'Brien-Fleming 1979 (Biometrics 35:549-556); Wetterslev et al. 2008 (Clin Epidemiol 1:215-242) on TSA.
-    <strong>Spending convention:</strong> the Lan-DeMets total-α convention, α spent over both sides of the two-sided test (a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) for O'Brien-Fleming). The engine also offers the per-side convention used by RTSA, ldbounds and gsDesign (<code>spendingConvention: "per-side"</code>), but this page does not expose it, so its boundaries differ from those packages unless that convention is selected there.
+    <strong>Spending convention:</strong> the Lan-DeMets total-α convention, α spent over both sides of the two-sided test (a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) for O'Brien-Fleming). The "α convention" selector offers the per-side convention used by RTSA, ldbounds and gsDesign (engine option <code>spendingConvention: "per-side"</code>): each side spends the spending function of α/2, so with α = 0.05 here it reproduces those packages at one-sided α = 0.025. The default stays total α; the two differ for O'Brien-Fleming only (Pocock and linear spend the same either way).
   </footer>
   <script>
   (function () {
@@ -219,13 +227,14 @@
 
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
+      var convention = document.getElementById("f-convention").value === "per-side" ? "per-side" : "total";
       var r;
-      try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 }); }
+      try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20, spendingConvention: convention }); }
       catch (e) { document.getElementById("overall").textContent = "Cannot compute boundaries: " + e.message; return; }
       // What the R user path re-checks: the rows this run analysed, its settings and the result it displays.
-      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, result: r };
+      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, convention: convention, result: r };
       var color = r.decision === "reject-H0" ? "var(--accent)" : r.decision === "futility" ? "var(--warn)" : "var(--ink)";
-      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
+      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + ' two-sided, ' + (convention === "per-side" ? 'α per side (RTSA / ldbounds / gsDesign convention), each side spends α/2' : 'total α over both sides (Lan-DeMets)') + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
       var html = "";
       for (var i = 0; i < r.looks.length; i++) {
         var l = r.looks[i];
@@ -254,6 +263,7 @@
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
+    document.getElementById("f-convention").addEventListener("change", run);
     document.getElementById("f-ris").addEventListener("input", run);
     run();
   })();

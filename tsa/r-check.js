@@ -47,13 +47,15 @@
     var S = state.studies, R = state.ris, p = state.page;
     var hasB = typeof p.bnd === "number" && isFinite(p.bnd);
     var model = state.model === "DL" ? "DL" : "FE";
+    var conv = state.convention === "per-side" ? "per-side" : "total";
     var L = [
       "# allmeta tsa: R check of the trial sequential analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
       "# R reference (paper 46): RIS closed form (base R qnorm); fixed-effect pool metafor::rma(method = \"FE\");",
-      "# Lan-DeMets O'Brien-Fleming-type boundary with TOTAL two-sided spending a(t) = 2 - 2 pnorm(qnorm(1 - alpha/2)/sqrt(t)),",
+      "# Lan-DeMets O'Brien-Fleming-type boundary; default TOTAL two-sided spending a(t) = 2 - 2 pnorm(qnorm(1 - alpha/2)/sqrt(t)),",
       "# solved exactly with mvtnorm::pmvnorm + uniroot (the exact reference the pack uses for this convention;",
-      "# RTSA / ldbounds spend alpha per side, a different convention). Run: Rscript --vanilla <this file>",
+      "# RTSA / ldbounds spend alpha per side, a different convention; this script uses the one set in 'convention' below",
+      "# (" + (conv === "per-side" ? "per-side: O'Brien-Fleming function of alpha/2 on each side" : "total, the default") + "). Run: Rscript --vanilla <this file>",
       "suppressPackageStartupMessages({ library(metafor); library(mvtnorm) })",
       "cat(R.version.string, \"| metafor\", as.character(packageVersion(\"metafor\")), \"| mvtnorm\", as.character(packageVersion(\"mvtnorm\")), \"\\n\")",
       PRELUDE,
@@ -64,6 +66,7 @@
       "ris_mode <- " + str(R.mode) + "; delta <- " + num(R.delta) + "; alpha <- " + num(R.alpha) + "; power <- " + num(R.power) +
         "; ris_manual <- " + num(R.manual) + "; D <- " + num(R.D),
       "alpha_b <- " + num(state.alpha) + "   # two-sided alpha of the monitoring boundary",
+      "convention <- " + str(conv) + "   # total: Lan-DeMets a(t) spent over both sides, a(t)/2 per side (default) | per-side: O'Brien-Fleming function of alpha/2 on each side (RTSA, ldbounds, gsDesign)",
       "model <- " + str(model) + "   # cumulative model: FE (fixed effect) or DL (DerSimonian-Laird random effects)",
       "## ---- pool of all studies (the page's 'Pooled mu' and 'Cumulative Z'): FE inverse variance or DL ----",
       "fit <- rma(yi = est, sei = se, method = model, slab = label)",
@@ -77,7 +80,9 @@
       "## ---- Lan-DeMets O'Brien-Fleming-type boundary, total spending, exact at every look ----",
       "## per-side cumulative spend a(t)/2 = upper tail of N(0,1) at z_{1-a/2}/sqrt(t) (computed as an upper tail, so a",
       "## spend of 1e-24 at a very early look is not lost to 1 - pnorm() cancellation); all of a/2 is spent at t >= 1",
-      "cum_side <- ifelse(tt >= 1, alpha_b / 2, pnorm(qnorm(1 - alpha_b / 2) / sqrt(pmin(tt, 1)), lower.tail = FALSE))",
+      "## per-side convention: the same function of alpha_b/2 on each side, 2 * upper tail of N(0,1) at z_{1-alpha_b/4}/sqrt(t) (RTSA, ldbounds, gsDesign)",
+      "cum_side <- if (convention == \"per-side\") ifelse(tt >= 1, alpha_b / 2, 2 * pnorm(qnorm(1 - alpha_b / 4) / sqrt(pmin(tt, 1)), lower.tail = FALSE)) else",
+      "  ifelse(tt >= 1, alpha_b / 2, pnorm(qnorm(1 - alpha_b / 2) / sqrt(pmin(tt, 1)), lower.tail = FALSE))",
       "inc <- pmax(0, diff(c(0, cum_side)))",
       "## Boundaries by exact recursive numerical integration (Armitage, McPherson & Rowe 1969), in base R: the density of Z_k on its",
       "## continuation region is carried from look to look on a uniform Simpson grid (step <= 0.02 in z, finer for close looks, +/-14 SD).",
