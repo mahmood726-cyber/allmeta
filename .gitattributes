@@ -1,3 +1,9 @@
+# Tracked sources are LF in the repo and must stay LF in Windows working trees: tests slice page text by
+# "\n" delimiters. These come before the vendored-binary rules below so those still win for *.min.js.
+*.js text eol=lf
+*.mjs text eol=lf
+*.R text eol=lf
+
 # Vendored third-party assets must be treated as binary so Git does not apply
 # CRLF line-ending conversion on Windows clones. Without this, the byte hash of
 # every vendored .min.js file changes on clone â€” Plotly's <script integrity=...>
@@ -18,11 +24,11 @@ hub/shared/vendor/*.js binary
 # corrupt the byte offsets / xref table and make the file unreadable on clone.
 *.pdf binary
 
-# Source files should keep platform-default line endings.
-*.html text
-*.css text
-*.json text
-*.md text
+# Source files are LF in the repo and in every working tree (see the first block).
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
 *.py text eol=lf
 *.sh text eol=lf
 
