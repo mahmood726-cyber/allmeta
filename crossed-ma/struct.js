@@ -564,6 +564,15 @@
     // while changing the mean's variance. This includes the largest-distance cutoff.
     if (S.struct === "SPLIN" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 && th[1] >= S.maxDistance)
       fail("The spatial variance and range are not identifiable under REML: one study's SPLIN range reaches or exceeds the largest within-study distance. Only tau2/rho is identified; the likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
+    // Beyond all distances, SPSPH gives G = tau2*11' - 1.5*(tau2/rho)*D
+    // + 0.5*(tau2/rho^3)*D^3 (entrywise powers). REML removes 11'. The cubic
+    // correction relative to the linear term is at most (max(d)/rho)^2/3.
+    // Below the covariance roundoff budget (1e-8 above), this is numerically
+    // the same unbounded tau2/rho ridge as SPLIN, despite a small optimizer gradient.
+    // Use a dimensionless check; a finite optimizer stop cannot determine mean precision.
+    if (S.struct === "SPSPH" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
+        Math.pow(S.maxDistance / th[1], 2) / 3 <= 1e-8)
+      fail("The single-study SPSPH REML fit is numerically indistinguishable from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
