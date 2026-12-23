@@ -31,7 +31,7 @@
   'use strict';
 
   const UNVERIFIED = [
-    'Prediction interval: the papers give PI = est +/- t(df) * sqrt(tau^2 + se^2) but not the df or the tau^2 estimator used by the CINeMA web app (netmeta). Here df = number of studies - 2 and tau^2 defaults to REML.',
+    'Prediction interval: the papers give PI = est +/- t(df) * sqrt(tau^2 + se^2) but not the df or the tau^2 estimator used by the CINeMA web app (netmeta). Here df = number of studies - 2 by default (selectable: k - 1 or the normal quantile) and tau^2 defaults to REML.',
     'Ties at an interval end exactly on 0, lo or hi are not specified in the papers; here an end exactly on lo/hi is inside the range of equivalence, and "crossing" or "extending beyond" a limit needs a strict inequality.',
     'An NMA estimate of exactly 0 has no favoured side in the papers; here the worse of the two orientations is used.',
     'The "common areas" column of Campbell Table 5 is read as the number of areas (of 3) in which the direct and indirect CIs agree; the literal reading contradicts the paper\'s own worked example and the PLoS Med scenarios (Figures 3/4c were not available as text).',
@@ -170,7 +170,7 @@
   }
 
   /* compute(engine, rows, opts): engine = AlmCinemaNmaEngine (or the page engine), rows = engine.parse() output
-   * opts: { range:{lo,hi}, tauMethod:'REML'|'DL'|'PM'|'ML'|'FE' (default REML), piDf (default studies - 2), thresholds } */
+   * opts: { range:{lo,hi}, tauMethod:'REML'|'DL'|'PM'|'ML'|'FE' (default REML), piDfRule 'k-2' (default) | 'k-1' | 'z', piDf (explicit number, overrides the rule), thresholds } */
   function compute(engine, rows, opts) {
     opts = opts || {};
     const range = opts.range;
@@ -183,8 +183,11 @@
     const splits = new Map(engine.nodeSplit(rows, undefined, tau2).map(s => [s.comparison, s]));
     const g = engine.dbt(rows, tau2);
     const nStudies = new Set(rows.map(r => r.study)).size;
-    const piDf = opts.piDf != null ? opts.piDf : nStudies - 2;
-    const tq = piDf >= 1 && tau2 > 0 ? qt(0.975, piDf) : NaN;
+    // df rule for the prediction interval (selectable; default k - 2 is unchanged): 'k-2', 'k-1', or 'z' (normal quantile).
+    const piDfRule = opts.piDfRule || 'k-2';
+    if (['k-2', 'k-1', 'z'].indexOf(piDfRule) < 0) throw new Error('piDfRule must be k-2, k-1 or z');
+    const piDf = opts.piDf != null ? opts.piDf : piDfRule === 'k-1' ? nStudies - 1 : piDfRule === 'z' ? Infinity : nStudies - 2;
+    const tq = tau2 > 0 ? (piDfRule === 'z' && opts.piDf == null ? engine.Z975 : piDf >= 1 ? qt(0.975, piDf) : NaN) : NaN;
     const z = engine.Z975;
     const direct = new Set(rows.map(r => JSON.stringify([r.A, r.B].sort())));
     const trts = fit.trts.slice().sort();
@@ -217,7 +220,7 @@
         imprecision: rateImprecision(ci, range, c.est), heterogeneity: het, incoherence: incoh
       });
     }
-    return { comparisons: out, tau2, tauMethod: method, nStudies, piDf, tq, range, global: { Q: g.Q, df: g.df, p: g.p }, unverified: UNVERIFIED };
+    return { comparisons: out, tau2, tauMethod: method, nStudies, piDf, piDfRule, tq, range, global: { Q: g.Q, df: g.df, p: g.p }, unverified: UNVERIFIED };
   }
 
   return { compute, zonesOf, crossings, rateImprecision, rateHeterogeneity, rateIncoherence, qt, ptCdf, LEVEL_TEXT, UNVERIFIED, DEFAULT_THRESHOLDS };
