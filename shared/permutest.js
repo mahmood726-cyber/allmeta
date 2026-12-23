@@ -33,14 +33,18 @@
     var k = yi.length, target = k - 2;
     if (k < 3) return 0;
     var f0 = _fit(yi, vi, xi, 0); if (!f0 || f0.rss <= target) return 0;
-    var lo = 0, hi = 1, g = 0;
-    while (g++ < 80) { var fh = _fit(yi, vi, xi, hi); if (!fh || fh.rss <= target) break; hi *= 2; if (hi > 1e9) break; }
+    // Bracket by doubling with no absolute cap: the former `hi > 1e9` break used 2^30 as tau2 for every root above it
+    // (raw-scale outcomes such as costs), so the permutation p depended on the outcome's units. NaN: not bracketed.
+    var lo = 0, hi = 1;
+    for (;;) { var fh = _fit(yi, vi, xi, hi); if (!fh || fh.rss <= target) break; hi *= 2; if (!isFinite(hi) || !isFinite(fh.rss)) return NaN; }
     for (var i = 0; i < 100; i++) { var m = (lo + hi) / 2; var fm = _fit(yi, vi, xi, m); if (!fm) break; if (fm.rss > target) lo = m; else hi = m; if (hi - lo < 1e-15 * Math.max(Number.MIN_VALUE, hi)) break; }
     return (lo + hi) / 2;
   }
   // HKSJ slope t-statistic for the meta-regression (PM τ², q floored at 1).
   function _slopeT(yi, vi, xi) {
-    var k = yi.length, tau2 = _tau2PM(yi, vi, xi), f = _fit(yi, vi, xi, tau2);
+    var k = yi.length, tau2 = _tau2PM(yi, vi, xi);
+    if (isNaN(tau2)) return NaN;
+    var f = _fit(yi, vi, xi, tau2);
     if (!f) return null;
     var q = Math.max(1, f.rss / (k - 2));
     var varB1 = q * f.sw / f.det;
@@ -69,7 +73,7 @@
     opts = opts || {};
     var k = yi.length;
     var tObs = _slopeT(yi, vi, xi);
-    if (tObs == null) return { p: NaN, tObs: NaN, nperm: 0, exact: false };
+    if (tObs == null || isNaN(tObs)) return { p: NaN, tObs: NaN, nperm: 0, exact: false };
     var aTObs = Math.abs(tObs) - 1e-10;
     var ge = 0, total = 0;
     var exactMax = opts.exactMax || 8; // k! permutations (8! = 40320)
