@@ -218,7 +218,8 @@
           });
         });
         var kn = parseKnown($("f-known").value); known = kn.R; kn.issues.forEach(function (m) { issues.push(m); });
-        Object.keys(known).forEach(function (nm) { if (terms.indexOf(nm) < 0) issues.push('Known correlations "' + nm + '" is not one of the Random effects terms (' + terms.join(", ") + ")"); });
+        var expandedNames = cols.map(function (tm) { return tm.name; });
+        Object.keys(known).forEach(function (nm) { if (expandedNames.indexOf(nm) < 0) issues.push('Known correlations "' + nm + '" is not one of the Random effects terms (' + expandedNames.join(", ") + ")"); });
         if (yi.length > 2000) issues.push(yi.length + " rows: this page fits the model with dense matrices and stops at 2,000 rows");
       }
       return { issues: issues, notes: t.notes.filter(function (n) { return !/is not used/.test(n); }),

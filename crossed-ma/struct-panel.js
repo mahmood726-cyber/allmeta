@@ -68,11 +68,12 @@
   var last = null;
 
   function readInputs() {
-    var t = K.parseTable($("almst-data").value, SPEC), issues = t.issues.slice(), yi = [], vi = [], inner = [], outer = [], coords = [];
+    var spatial = isSP($("almst-struct").value), coordNames = $("almst-coords").value.split(",").map(function (c) { return c.trim(); }).filter(function (c) { return c !== ""; });
+    var spec = Object.assign({}, SPEC, { extraColumns: spatial ? coordNames : [] });
+    var t = K.parseTable($("almst-data").value, spec), issues = t.issues.slice(), yi = [], vi = [], inner = [], outer = [], coords = [];
     var names = t.extraNames || [], lower = {};
     names.forEach(function (nm) { lower[nm.trim().toLowerCase()] = nm; });
     var find = function (nm) { return names.indexOf(nm) >= 0 ? nm : lower[nm.toLowerCase()]; };
-    var spatial = isSP($("almst-struct").value), coordNames = $("almst-coords").value.split(",").map(function (c) { return c.trim(); }).filter(function (c) { return c !== ""; });
     var innerName = spatial ? (coordNames[0] || "") : $("almst-inner").value.trim(), outerName = $("almst-outer").value.trim();
     var rw = K.parseNumber($("almst-rhow").value.trim() === "" ? "0" : $("almst-rhow").value, true);
     if (rw == null || !(rw > -1 && rw < 1)) issues.push('Correlation between sampling errors: "' + $("almst-rhow").value + '" is not a number between -1 and 1');
