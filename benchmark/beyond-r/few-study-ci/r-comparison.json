@@ -1,0 +1,115 @@
+{
+ "versions": "metafor 4.8.0|meta 8.3.0",
+ "nDatasets": 720,
+ "perCell": 60,
+ "maxAbsDiff": {
+  "rma default CI (z) vs page REML Wald": 1.001057459149024e-9,
+  "rma knha CI vs page REML+HKSJ": 1.153266149245269e-9,
+  "rma DL CI vs page DL Wald": 1.2888947686917618e-9,
+  "metafor predict() default PI vs page z-based PI": 3.8591747020255696e-9,
+  "metafor predict(knha) PI vs page t(k-1) PI": 4.149391108487777e-9,
+  "meta metagen default CI vs page REML Wald": 1.001057459149024e-9,
+  "meta metagen default PI vs page t(k-1) on REML Wald se": 4.56750559596486e-9,
+  "meta metagen HK CI vs page REML+HKSJ": 1.1532651500445468e-9,
+  "meta metagen HK PI vs page t(k-1) HKSJ": 0.5129569714557287,
+  "meta metagen HK PI vs page t(k-1) on REML Wald se": 4.56750559596486e-9
+ },
+ "rCoverageOnTheseDatasets": {
+  "equal k=3 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.7833333333333333,
+   "rma_knha_CI": 0.9166666666666666,
+   "metafor_predict_default_PI": 0.5833333333333334,
+   "metafor_predict_knha_PI": 0.8666666666666667,
+   "meta_default_PI": 0.9666666666666667
+  },
+  "equal k=3 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.8,
+   "rma_knha_CI": 0.9333333333333333,
+   "metafor_predict_default_PI": 0.7833333333333333,
+   "metafor_predict_knha_PI": 0.8833333333333333,
+   "meta_default_PI": 0.8833333333333333
+  },
+  "equal k=5 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.9,
+   "rma_knha_CI": 0.95,
+   "metafor_predict_default_PI": 0.9166666666666666,
+   "metafor_predict_knha_PI": 0.9333333333333333,
+   "meta_default_PI": 0.9666666666666667
+  },
+  "equal k=5 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.9,
+   "rma_knha_CI": 0.95,
+   "metafor_predict_default_PI": 0.9166666666666666,
+   "metafor_predict_knha_PI": 0.9166666666666666,
+   "meta_default_PI": 0.9166666666666666
+  },
+  "equal k=10 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.8833333333333333,
+   "rma_knha_CI": 0.9333333333333333,
+   "metafor_predict_default_PI": 0.8666666666666667,
+   "metafor_predict_knha_PI": 0.8666666666666667,
+   "meta_default_PI": 0.8666666666666667
+  },
+  "equal k=10 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.9166666666666666,
+   "rma_knha_CI": 0.9333333333333333,
+   "metafor_predict_default_PI": 0.9333333333333333,
+   "metafor_predict_knha_PI": 0.9333333333333333,
+   "meta_default_PI": 0.9333333333333333
+  },
+  "unequal k=3 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.8333333333333334,
+   "rma_knha_CI": 0.9666666666666667,
+   "metafor_predict_default_PI": 0.8,
+   "metafor_predict_knha_PI": 0.8833333333333333,
+   "meta_default_PI": 0.95
+  },
+  "unequal k=3 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.8666666666666667,
+   "rma_knha_CI": 0.9833333333333333,
+   "metafor_predict_default_PI": 0.7333333333333333,
+   "metafor_predict_knha_PI": 0.85,
+   "meta_default_PI": 0.8833333333333333
+  },
+  "unequal k=5 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.9166666666666666,
+   "rma_knha_CI": 0.95,
+   "metafor_predict_default_PI": 0.75,
+   "metafor_predict_knha_PI": 0.7833333333333333,
+   "meta_default_PI": 0.8
+  },
+  "unequal k=5 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.9,
+   "rma_knha_CI": 0.9666666666666667,
+   "metafor_predict_default_PI": 0.9333333333333333,
+   "metafor_predict_knha_PI": 0.95,
+   "meta_default_PI": 0.95
+  },
+  "unequal k=10 I2=0.6": {
+   "n": 60,
+   "rma_default_CI": 0.85,
+   "rma_knha_CI": 0.9,
+   "metafor_predict_default_PI": 0.7666666666666667,
+   "metafor_predict_knha_PI": 0.8166666666666667,
+   "meta_default_PI": 0.8166666666666667
+  },
+  "unequal k=10 I2=0.9": {
+   "n": 60,
+   "rma_default_CI": 0.8833333333333333,
+   "rma_knha_CI": 0.9333333333333333,
+   "metafor_predict_default_PI": 0.8833333333333333,
+   "metafor_predict_knha_PI": 0.9,
+   "meta_default_PI": 0.9
+  }
+ }
+}
