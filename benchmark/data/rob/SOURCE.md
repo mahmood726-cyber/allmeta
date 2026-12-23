@@ -32,7 +32,10 @@ node benchmark/fetch_rob_corpus.mjs        # downloads train + full test (+ RR s
 The 3.7 MB RobotReviewer subset is committed gzipped (~1.1 MB) so the headline
 head-to-head reproduces from a fresh clone without network.
 
-## RobotReviewer published baseline (the bar to beat)
+## RobotReviewer published baseline
+
+Since 23 Dec 2026 RobotReviewer's released model has also been run on these records: 64.0 average here, against the
+published 56.7 below (allmeta 62.6). See `validation/rob/RESULTS.md`.
 
 RoBBR paper, **Table 8** — Main Task on the RobotReviewer subset. Binary judgment
 (`low` vs `high`/`unclear`, per RobotReviewer's specification), metric **Macro-F1**,
