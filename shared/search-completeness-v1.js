@@ -21,10 +21,10 @@
   "use strict";
 
   function norm(x) { return String(x == null ? "" : x).trim(); }
-  // Registry ids (NCT...) are case-insensitive: "nct06041217" and "NCT06041217" are the
-  // same trial. Normalise them with trim + upper-case before any matching or counting.
-  // PMIDs are digits, so this is a no-op for them.
-  function normId(x) { return norm(x).toUpperCase(); }
+  // NCT ids are case-insensitive: "nct06041217" and "NCT06041217" are the same trial, so an
+  // NCT id is trimmed and upper-cased before any matching or counting. Any other id or label
+  // ("ChiCTR...", "EudraCT...", "Smith 2020") is only trimmed: it is shown as it was typed.
+  function normId(x) { var t = norm(x); return /^NCT\d{8}$/i.test(t) ? t.toUpperCase() : t; }
   function toSet(arr, nf) { nf = nf || norm; var s = {}; (arr || []).forEach(function (x) { var k = nf(x); if (k) s[k] = true; }); return s; }
 
   function assess(input) {
