@@ -163,12 +163,14 @@
         if (b.length < 3) { issues.push('Known correlations "' + name + '": give the column name, a header line with the level names and one line per level'); return; }
         var delim = b[1].indexOf("\t") >= 0 ? "\t" : b[1].indexOf(";") >= 0 ? ";" : ",", head = K.splitLine(b[1], delim);
         if (!head) { issues.push('Known correlations "' + name + '": the header line has an unclosed quote'); return; }
-        if (head.length && head[0] === "") head = head.slice(1);
+        var rowLabels = head.length && head[0] === "";
+        if (rowLabels) head = head.slice(1);
         head = head.map(function (h) { return h.trim(); });
         var m = head.length, mat = [];
         for (var i = 2; i < b.length; i++) {
           var f = K.splitLine(b[i], delim);
           if (!f) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": unclosed quote"); return; }
+          if (rowLabels && f.length !== m + 1) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": expected a row label and " + m + " values"); return; }
           if (f.length === m + 1) { if (f[0].trim() !== head[i - 2]) issues.push('Known correlations "' + name + '": row ' + (i - 1) + " is named " + f[0].trim() + " but the header names column " + (i - 1) + " " + head[i - 2]); f = f.slice(1); }
           if (f.length !== m) { issues.push('Known correlations "' + name + '", line ' + (i + 1) + ": " + f.length + " values for " + m + " levels"); return; }
           var row = f.map(function (x) { return K.parseNumber(x, delim !== ","); });

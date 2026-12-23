@@ -84,7 +84,10 @@ matrices, the export explicitly adjusts the prediction interval from `predict(re
 effective variances and the selected z or t critical value. The CSV's "all groupings" estimate sums these effective
 variances; individual component estimates remain on the sigma2 scale.
 The matrix is typed or pasted under the model fields: first line the column name,
-then a header with the level names, then one line per level; the page checks that it is square,
+then a header with the level names. A blank leading header cell declares a row-label column:
+every row must contain its label and one value per level; truncated rows are rejected.
+Without that leading cell, unlabelled matrix rows remain supported. There must be
+one line per level; the page checks that the matrix is square,
 symmetric within a tolerance of 1e-10 times its largest absolute entry, has every level of the data,
 a positive diagonal, and is positive definite on the levels
 used (levels of the matrix that the data never use are dropped, as metafor does). The same column can
