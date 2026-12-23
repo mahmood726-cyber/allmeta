@@ -8,7 +8,7 @@
 library(metafor)
 library(meta)
 
-output_file <- "C:/Truthcert1/S3_TruthCert_R_Reference.txt"
+output_file <- "S3_TruthCert_R_Reference.txt"
 sink(output_file)
 
 cat(paste(rep("=", 70), collapse=""), "\n")

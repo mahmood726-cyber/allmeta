@@ -12,7 +12,7 @@ library(meta)
 library(metadat)
 
 # Output file
-output_file <- "C:/Truthcert1/S3_R_Reference_Values_Paper.txt"
+output_file <- "S3_R_Reference_Values_Paper.txt"
 sink(output_file)
 
 cat(paste(rep("=", 70), collapse=""), "\n")

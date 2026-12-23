@@ -439,7 +439,7 @@ cat("                    END OF VALIDATION                           \n")
 cat("================================================================\n")
 
 # Save detailed results
-sink("C:/Truthcert1/S3_Validation_Results_Complete.txt")
+sink("S3_Validation_Results_Complete.txt")
 cat("TruthCert-PairwisePro Complete Validation Results\n")
 cat("=================================================\n\n")
 cat(sprintf("Date: %s\n", Sys.time()))
