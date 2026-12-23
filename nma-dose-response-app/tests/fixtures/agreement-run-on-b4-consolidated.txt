@@ -1,0 +1,20 @@
+✔ sample13: FP selection is the one the R fixtures were computed at (49104.1152ms)
+✔ sample13: FP curves (f(0)=0) agree with independent R to 1e-9 (14303.4685ms)
+✔ sample13: Emax reaches the R optimum under the page's ED50 bounds (12146.1076ms)
+✔ sim1: FP selection is the one the R fixtures were computed at (15373.5213ms)
+✔ sim1: FP curves (f(0)=0) agree with independent R to 1e-9 (14233.6638ms)
+✔ sim1: Emax reaches the R optimum under the page's ED50 bounds (17450.5214ms)
+✔ sim2: FP selection is the one the R fixtures were computed at (14889.1006ms)
+✔ sim2: FP curves (f(0)=0) agree with independent R to 1e-9 (15575.8362ms)
+✔ sim2: Emax reaches the R optimum under the page's ED50 bounds (11146.8872ms)
+✔ sample13: FP agrees with MBNMAdose dfpoly (f(0)=0) within Monte-Carlo error (10674.2469ms)
+✔ sim2: the remaining Emax gap to UNBOUNDED R is the ED50 bound (DrugB sits at 5 x its highest dose) (15425.4557ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 199562.3038
+done
