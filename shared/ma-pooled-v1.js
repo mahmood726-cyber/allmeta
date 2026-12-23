@@ -27,6 +27,9 @@
  *       k:int>=1,                       // number of studies pooled
  *       nTotal?:int>0,                  // total participants, if known
  *       model?:"random"|"fixed",
+ *       tau2?:number>=0,                // between-study variance the producer pooled with (analysis scale)
+ *       i2?:0..100,                     // I2 (%) the producer showed with it
+ *       tau2Method?:string,             // its estimator: "PM", "REML", "DL", ...
  *       label?:string                   // outcome name, if known
  *   }, ... ] }
  */
@@ -70,6 +73,7 @@
       errs.push('result.model, if present, must be "random" or "fixed"');
     }
     if (r.label != null && typeof r.label !== "string") errs.push("result.label must be a string");
+    // tau2 / i2 / tau2Method are optional and never an error: normalizeResult drops a bad one.
     return errs;
   }
 
@@ -106,6 +110,12 @@
     if (isInt(r.nTotal) && r.nTotal > 0) out.nTotal = r.nTotal;
     if (r.model === "random" || r.model === "fixed") out.model = r.model;
     if (typeof r.label === "string" && r.label.length) out.label = r.label;
+    // Optional heterogeneity the producer pooled with, so a consumer can show the producer's own
+    // tau2 / I2 and name its estimator instead of re-estimating them. A bad value is dropped, never
+    // a reason to refuse the record.
+    if (isFiniteNumber(r.tau2) && r.tau2 >= 0) out.tau2 = r.tau2;
+    if (isFiniteNumber(r.i2) && r.i2 >= 0 && r.i2 <= 100) out.i2 = r.i2;
+    if (typeof r.tau2Method === "string" && r.tau2Method.length) out.tau2Method = r.tau2Method;
     return out;
   }
 
