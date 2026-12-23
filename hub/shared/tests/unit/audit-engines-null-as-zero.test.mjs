@@ -36,3 +36,12 @@ test('ordinary numeric input is unchanged', () => {
   assert.ok(Number.isFinite(r.mu));
   assert.ok(CD.fit_naive([{ yi: .2, vi: .1, design: 'rct' }, { yi: 1, vi: .1, design: 'obs' }]).mu > 0);
 });
+
+const CN = require('../../../../shared/cross-network-synthesis.js');
+for (const bad of BAD) {
+  test(`cross-network-synthesis skips a row with yi = ${JSON.stringify(bad)}`, () => {
+    const f = CN.fit([{ contrast: 'A', yi: bad, vi: .1, design: 'rct' }, { contrast: 'A', yi: 1, vi: .1, design: 'rct' }]);
+    assert.equal(f.contrasts.A.mu_anchor, 1);
+    assert.equal(f.contrasts.A.k_rct, 1);
+  });
+}
