@@ -352,10 +352,10 @@
     var fail = function (msg) { return { rows: [], rejected: [], error: msg, notes: [] }; };
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
-      if (!t || t.charAt(0) === "#") continue;
+      if (!t) continue;
       if (!cols) {
         sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
-        var keys = t.split(sep).map(function (h) { return h.toLowerCase().replace(/[^a-z0-9]/g, ""); }), seen = {};
+        var keys = t.split(sep).map(function (h) { return h.toLowerCase().replace(/[ ._]/g, ""); }), seen = {};
         cols = [];
         for (var c = 0; c < keys.length; c++) {
           var k = Object.prototype.hasOwnProperty.call(COLS, keys[c]) ? COLS[keys[c]] : null;

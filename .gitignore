@@ -1,4 +1,6 @@
 # Playwright
+/node_modules/
+/.codex-scratch/
 tests/playwright/node_modules/
 tests/playwright/artifacts/
 tests/playwright/playwright-report/

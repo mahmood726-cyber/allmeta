@@ -10,8 +10,8 @@ Method of Phillippo et al. (J R Stat Soc A 2018; Ann Intern Med 2019). `nmaThres
 `nmathresh::nma_thresh()` (nmathresh 0.1.6, GPL-3): fixed and random-effects form, `opt.max`, `trt.rank`, `trt.sub`,
 `mcid` with `mcid.type = "decision"` and `"change"`.
 
-The threshold panel reads effects as treatment 1 minus treatment 2, with or without the offered
-`studlab,treat1,treat2,TE,seTE` header. This is the convention printed beside its input box.
+The threshold panel reads effects as treatment 1 minus treatment 2 and requires a heading line
+`study,treat1,treat2,TE,seTE` (`studlab` is also accepted). This is the convention printed beside its input box.
 For a positive MCID with the decision rule, the panel requires an explicit control / reference selection.
 Changing that selection clears the results; removing the selected treatment clears the selection.
 The R export retains the requested treatment subset and reference ordering. It reproduces fitted effects,
@@ -115,6 +115,12 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 
 ## PR description correction
 
+This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
+threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
+study confidence intervals use each study's own standard error and exclude tau2.
+For the constructed input B-A=0, SE=0.2, MCID=0.2 with the change rule and largest-effect selection,
+the base engine's infinite upper threshold becomes 0.2, then B.
+
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
 Generated R reproduces fitted effects, but does not reproduce the corrected MCID decision thresholds;
@@ -138,7 +144,10 @@ ports from GPL packages.
 
 The text box (nma page and HTA page, one shared parser) takes a heading line `study` (or `studlab`), `treat1`, `treat2`,
 `TE`, `seTE` in any order, then one row per study comparison. TE is always treat1 minus treat2 (netmeta `pairwise()`
-convention). Separator: comma, semicolon or tab. There is no header guessing, no alias list, no headless input and no
+convention). Separator: comma, semicolon or tab. Only case, spaces, dots and underscores are ignored in headings;
+other punctuation (for example `TE%` or `-TE`) is refused. Blank lines are ignored; `#` has no comment meaning,
+so a study named `#2` is retained and a malformed `#`-prefixed row is explicitly rejected.
+There is no header guessing, no alias list, no headless input and no
 direction option: a missing, unknown, repeated or extra column is refused with a message and nothing is calculated.
 A row with the wrong field count, an unreadable number, se <= 0 or equal treatments is named and the panel then refuses to
 calculate. This replaces the earlier alias/direction rules that needed a Codex round each.
