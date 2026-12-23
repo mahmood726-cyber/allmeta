@@ -1,0 +1,66 @@
+Warning messages:
+1: package 'bayesmeta' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.1 
+R: R version 4.6.0 (2026-04-24 ucrt) | bayesmeta 3.5 | metafor 5.2.1 
+
+== SMD (page: bayesian-ma Full Bayesian panel): half-normal(1) tau, flat mu (bayesmeta, delta=5e-04, epsilon=1e-05)
+tau mean                                       page 0.96309      R 0.96309      |diff| 4.71e-08  tol 2e-03  agree
+tau SD                                         page 0.262926     R 0.262926     |diff| 1.51e-07  tol 2e-03  agree
+mu median                                      page -0.535279    R -0.535276    |diff| 3.46e-06  tol 2e-03  agree
+mu mean                                        page -0.537008    R -0.537006    |diff| 1.64e-06  tol 2e-03  agree
+mu SD                                          page 0.343795     R 0.343811     |diff| 1.56e-05  tol 2e-03  agree
+mu 95% equal-tailed lower                      page -1.2286      R -1.22866     |diff| 5.82e-05  tol 2e-03  agree
+mu 95% equal-tailed upper                      page 0.145612     R 0.145664     |diff| 5.18e-05  tol 2e-03  agree
+mu 95% shortest lower                          page -1.22642     R -1.22649     |diff| 6.72e-05  tol 2e-03  agree
+mu 95% shortest upper                          page 0.14777      R 0.14781      |diff| 4.00e-05  tol 2e-03  agree
+predictive (theta new) SD                      page 1.05587      R 1.05592      |diff| 5.26e-05  tol 5e-03  agree
+
+== MD (page: bayesian-ma Full Bayesian panel): half-normal(10) tau, flat mu (bayesmeta, delta=5e-04, epsilon=1e-05)
+tau mean                                       page 21.2825      R 21.2825      |diff| 1.20e-05  tol 4e-02  agree
+tau SD                                         page 4.17836      R 4.17836      |diff| 1.53e-06  tol 4e-02  agree
+mu median                                      page -14.6663     R -14.6663     |diff| 3.58e-05  tol 3e-02  agree
+mu mean                                        page -14.7281     R -14.7281     |diff| 4.21e-05  tol 3e-02  agree
+mu SD                                          page 7.49562      R 7.49608      |diff| 4.64e-04  tol 3e-02  agree
+mu 95% equal-tailed lower                      page -29.7692     R -29.7705     |diff| 1.30e-03  tol 3e-02  agree
+mu 95% equal-tailed upper                      page -0.0160815   R -0.015156    |diff| 9.25e-04  tol 3e-02  agree
+mu 95% shortest lower                          page -29.6771     R -29.6783     |diff| 1.15e-03  tol 3e-02  agree
+mu 95% shortest upper                          page 0.073985     R 0.0750101    |diff| 1.03e-03  tol 3e-02  agree
+predictive (theta new) SD                      page 22.9475      R 22.949       |diff| 1.47e-03  tol 1e-01  agree
+
+== SMD: PM plug-in (metafor 5.2.1), prior N(0,1^2) (bayesmeta cond.moment at tau = sqrt(tau2_PM))
+tau^2 (PM)                                     page 0.7943       R 0.79433      |diff| 3.02e-05  tol 5e-05  agree
+posterior mean                                 page -0.49        R -0.490272    |diff| 2.72e-04  tol 5e-04  agree
+95% CrI lower                                  page -1.069       R -1.0694      |diff| 4.04e-04  tol 5e-04  agree
+95% CrI upper                                  page 0.089        R 0.0888603    |diff| 1.40e-04  tol 5e-04  agree
+P(theta < 0)                                   page 0.951        R 0.951466     |diff| 4.66e-04  tol 5e-04  agree
+
+== MD: PM plug-in (metafor 5.2.1), prior N(0,40^2) (bayesmeta cond.moment at tau = sqrt(tau2_PM))
+tau^2 (PM)                                     page 728.251      R 728.251      |diff| 2.86e-05  tol 4e-02  agree
+posterior mean                                 page -14.382      R -14.3825     |diff| 4.84e-04  tol 5e-04  agree
+95% CrI lower                                  page -31.981      R -31.9812     |diff| 2.28e-04  tol 5e-04  agree
+95% CrI upper                                  page 3.216        R 3.21626      |diff| 2.59e-04  tol 5e-04  agree
+P(theta < 0)                                   page 0.945        R 0.945397     |diff| 3.97e-04  tol 5e-04  agree
+
+== bma-tau-priors, SMD, six tau priors (bayesmeta per-prior posterior; weights from bayesmeta marginal likelihood of tau)
+halfNormal(0.5) weight                         page 0.159692     R 0.169998     |diff| 1.03e-02  tol 5e-04  DISAGREE
+halfNormal(0.5) mu mean                        page -0.532968    R -0.532967    |diff| 1.12e-06  tol 2e-03  agree
+halfNormal(0.5) mu SD                          page 0.29457      R 0.294591     |diff| 2.03e-05  tol 2e-03  agree
+halfNormal(1.0) weight                         page 0.276817     R 0.294682     |diff| 1.79e-02  tol 5e-04  DISAGREE
+halfNormal(1.0) mu mean                        page -0.537008    R -0.537006    |diff| 1.35e-06  tol 2e-03  agree
+halfNormal(1.0) mu SD                          page 0.343795     R 0.343811     |diff| 1.53e-05  tol 2e-03  agree
+halfCauchy(0.5) weight                         page 0.161234     R 0.17164      |diff| 1.04e-02  tol 5e-04  DISAGREE
+halfCauchy(0.5) mu mean                        page -0.535905    R -0.535904    |diff| 1.31e-06  tol 2e-03  agree
+halfCauchy(0.5) mu SD                          page 0.335632     R 0.335622     |diff| 1.06e-05  tol 2e-03  agree
+halfCauchy(1.0) weight                         page 0.18927      R 0.201485     |diff| 1.22e-02  tol 5e-04  DISAGREE
+halfCauchy(1.0) mu mean                        page -0.537125    R -0.537123    |diff| 1.36e-06  tol 2e-03  agree
+halfCauchy(1.0) mu SD                          page 0.350627     R 0.350616     |diff| 1.10e-05  tol 2e-03  agree
+invGamma(0.1, 0.1) weight                      page 0.0917365    R 0.097657     |diff| 5.92e-03  tol 5e-04  DISAGREE
+invGamma(0.1, 0.1) mu mean                     page -0.537125    R -0.537123    |diff| 1.34e-06  tol 2e-03  agree
+invGamma(0.1, 0.1) mu SD                       page 0.352982     R 0.352963     |diff| 1.94e-05  tol 2e-03  agree
+uniform(5) weight                              page 0.121251     R 0.0645379    |diff| 5.67e-02  tol 5e-04  DISAGREE
+uniform(5) mu mean                             page -0.539139    R -0.539137    |diff| 1.22e-06  tol 2e-03  agree
+uniform(5) mu SD                               page 0.388716     R 0.388748     |diff| 3.15e-05  tol 2e-03  agree
+BMA mu                                         page -0.536476    R -0.536303    |diff| 1.73e-04  tol 2e-03  agree
+BMA SE (post)                                  page 0.343163     R 0.340017     |diff| 3.15e-03  tol 2e-03  DISAGREE
+BMA 95% CrI lower                              page -1.2261      R -1.21968     |diff| 6.42e-03  tol 2e-03  DISAGREE
+BMA 95% CrI upper                              page 0.14323      R 0.137274     |diff| 5.96e-03  tol 2e-03  DISAGREE

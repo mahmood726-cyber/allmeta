@@ -1,0 +1,29 @@
+Warning messages:
+1: package 'bayesmeta' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.1 
+R: R version 4.6.0 (2026-04-24 ucrt) | bayesmeta 3.5 | metafor 5.2.1 
+evidence (integral of prior x bayesmeta marginal likelihood of tau): 1.26834e-06 2.19860e-06 1.28059e-06 1.50326e-06 7.28611e-07 9.63025e-07 
+
+== bma-tau-priors, SMD, six tau priors (bayesmeta per-prior posterior; weights from bayesmeta marginal likelihood of tau)
+halfNormal(0.5) weight                         page 0.159692     R 0.159692     |diff| 2.58e-14  tol 5e-04  agree
+halfNormal(0.5) mu mean                        page -0.532968    R -0.532967    |diff| 1.12e-06  tol 2e-03  agree
+halfNormal(0.5) mu SD                          page 0.29457      R 0.294591     |diff| 2.03e-05  tol 2e-03  agree
+halfNormal(1.0) weight                         page 0.276817     R 0.276817     |diff| 2.38e-14  tol 5e-04  agree
+halfNormal(1.0) mu mean                        page -0.537008    R -0.537006    |diff| 1.35e-06  tol 2e-03  agree
+halfNormal(1.0) mu SD                          page 0.343795     R 0.343811     |diff| 1.53e-05  tol 2e-03  agree
+halfCauchy(0.5) weight                         page 0.161234     R 0.161234     |diff| 5.24e-14  tol 5e-04  agree
+halfCauchy(0.5) mu mean                        page -0.535905    R -0.535904    |diff| 1.31e-06  tol 2e-03  agree
+halfCauchy(0.5) mu SD                          page 0.335632     R 0.335622     |diff| 1.06e-05  tol 2e-03  agree
+halfCauchy(1.0) weight                         page 0.18927      R 0.18927      |diff| 1.42e-15  tol 5e-04  agree
+halfCauchy(1.0) mu mean                        page -0.537125    R -0.537123    |diff| 1.36e-06  tol 2e-03  agree
+halfCauchy(1.0) mu SD                          page 0.350627     R 0.350616     |diff| 1.10e-05  tol 2e-03  agree
+invGamma(0.1, 0.1) weight                      page 0.0917365    R 0.0917365    |diff| 1.36e-14  tol 5e-04  agree
+invGamma(0.1, 0.1) mu mean                     page -0.537125    R -0.537123    |diff| 1.34e-06  tol 2e-03  agree
+invGamma(0.1, 0.1) mu SD                       page 0.352982     R 0.352963     |diff| 1.94e-05  tol 2e-03  agree
+uniform(5) weight                              page 0.121251     R 0.121251     |diff| 1.49e-14  tol 5e-04  agree
+uniform(5) mu mean                             page -0.539139    R -0.539137    |diff| 1.22e-06  tol 2e-03  agree
+uniform(5) mu SD                               page 0.388716     R 0.388748     |diff| 3.15e-05  tol 2e-03  agree
+BMA mu                                         page -0.536476    R -0.536475    |diff| 1.29e-06  tol 2e-03  agree
+BMA SE (post)                                  page 0.343163     R 0.343169     |diff| 5.73e-06  tol 2e-03  agree
+BMA 95% CrI lower                              page -1.2261      R -1.22616     |diff| 5.62e-05  tol 2e-03  agree
+BMA 95% CrI upper                              page 0.14323      R 0.14328      |diff| 5.00e-05  tol 2e-03  agree

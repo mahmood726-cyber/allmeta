@@ -1,0 +1,23 @@
+bayesian-mcmc R check: 9 studies; 2 chain(s) x 10000 iterations after 2000 burn-in; seed 2730256952 
+mu mean                              R = -0.535192034681    page = -0.535192034681    |diff| = 1.67e-15  ok
+mu SD                                R = 0.340210657142     page = 0.340210657142     |diff| = 6.11e-16  ok
+mu 95% CrI lower                     R = -1.20992527832     page = -1.20992527832     |diff| = 0.00e+00  ok
+mu 95% CrI upper                     R = 0.138110858829     page = 0.138110858829     |diff| = 2.78e-17  ok
+tau mean                             R = 0.955856778185     page = 0.955856778185     |diff| = 9.21e-15  ok
+tau SD                               R = 0.257020414744     page = 0.257020414744     |diff| = 1.33e-15  ok
+tau 95% CrI lower                    R = 0.578563707945     page = 0.578563707945     |diff| = 0.00e+00  ok
+tau 95% CrI upper                    R = 1.56735901694      page = 1.56735901694      |diff| = 0.00e+00  ok
+predictive mean                      R = -0.536645193928    page = -0.536645193928    |diff| = 2.33e-15  ok
+predictive SD                        R = 1.0446018743       page = 1.0446018743       |diff| = 1.78e-15  ok
+predictive 95% CrI lower             R = -2.62360451563     page = -2.62360451563     |diff| = 0.00e+00  ok
+predictive 95% CrI upper             R = 1.56616366009      page = 1.56616366009      |diff| = 0.00e+00  ok
+R-hat mu                             R = 0.999996268551     page = 0.999996268551     |diff| = 0.00e+00  ok
+R-hat tau                            R = 1.0000647791       page = 1.0000647791       |diff| = 6.66e-16  ok
+ESS mu                               R = 17700.2709796      page = 17700.2709796      |diff| = 3.64e-12  ok
+ESS tau                              R = 2605.74946888      page = 2605.74946888      |diff| = 1.41e-11  ok
+(sampling in R took 48.8 s)
+bayesmeta mu: exact posterior mean -0.536978, page -0.535192, difference 0.70 Monte-Carlo SEs (descriptive)
+bayesmeta tau: exact posterior mean 0.963090, page 0.955857, difference -1.44 Monte-Carlo SEs (descriptive)
+bayesmeta 3.5 
+R: R version 4.6.0 (2026-04-24 ucrt) 
+MATCH 16/16
