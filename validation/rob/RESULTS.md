@@ -72,7 +72,19 @@ regression (12.8 KB, inline, offline) in `shared/rob-core.js`; its output equals
   reporting to D5). That mapping is ours, not its intended use.
 
 ## Optional local LLM
-RUN IN PROGRESS when this version was pushed; no LLM number is reported yet.
+Not part of the page. Qwen2.5-3B-Instruct (Q4_K_M) in llama.cpp b13667 on this PC, 2 threads. **Partial: 54 of the 120 planned records**
+(9 per domain, 49 papers); a 75-minute cap stopped it at a median 93 s per record.
+
+| Same 54 records | Macro-F1 | Kappa |
+|---|---|---|
+| Page v2 | 60.4 [43.9, 70.1] | 0.22 [-0.02, 0.44] |
+| RobotReviewer as run | 53.6 [36.7, 64.0] | 0.13 [-0.12, 0.36] |
+| Local LLM | 36.6 [26.2, 44.4] | -0.05 [-0.17, 0.09] |
+
+The page scores higher (23.8 [7.5, 35.5]), but **this says little about LLMs in general**. The model was very small and saw only
+retrieved sentences, and 25 of its 54 answers broke the one-word format (22 "clearly unclear", 3 "clearly"). By the fixed rule those count as
+"unclear"; it answered "low" 5 times. Two departures from the pre-registered plan, both made before any LLM score was seen: the
+time cap, and asking the domains in rotation so that a capped run stayed balanced. In `results_tables.md` this set is still named llm120.
 
 ## Published LLM figures (not same-machine; context only)
 | Source | Task | Published result |
@@ -113,6 +125,7 @@ statement ([doi 10.11124/JBIES-25-00480](https://doi.org/10.11124/JBIES-25-00480
 A review using the page should report the tool name, version and date, what it was used for, and how the ratings were checked.
 
 ## Limitations
+* No large LLM was run here, so there is no same-record comparison with one; published scores suggest the page would be behind.
 * Benchmark inputs are full papers. The page is often given only an abstract or methods section, which was not tested.
 * ROBINS-I suggestions have no benchmark here.
 * The page's RoB 2 judges are simplified. Open PR #953 changes the D1 rule; on these 187 papers it would move D1 Macro-F1 from
