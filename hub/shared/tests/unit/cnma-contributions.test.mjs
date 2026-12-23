@@ -118,4 +118,21 @@ test('stored netmeta reference: contributions equal netmeta::netcontrib', () => 
   }
 });
 
-test.todo('comparison with the paper authors\' own R function: not run');
+// Numbers returned by the authors' own R function (rounded to 4 decimals; its solver tolerance is 1e-4).
+const own = JSON.parse(readFileSync(new URL('../../../../component-nma/validate/contributions-authors-reference.json', import.meta.url), 'utf8'));
+test("authors' own R function, worked example: same paths and flows for all three components", () => {
+  const all = K.contributions(fit(HYPO), { model: 'common' }), id = (keys) => keys.map(canon).sort().join(' & ');
+  let n = 0;
+  for (const [comp, paths] of Object.entries(own.paths)) {
+    const c = all.find((x) => x.component === comp);
+    assert.equal(c.paths.length, Object.keys(paths).length, comp);
+    for (const [k, v] of Object.entries(paths)) {
+      const p = c.paths.find((x) => id(x.comparisons) === id(k.split(' & ')));
+      assert.ok(p, `${comp}: no path ${k}`); near(p.flow, v, 1e-4, `${comp} ${k}`); n++;
+    }
+  }
+  assert.equal(n, 15);
+  for (const [comp, edges] of Object.entries(own.edges)) for (const [k, v] of Object.entries(edges)) {
+    near(all.find((x) => x.component === comp).edges.find((e) => canon(e.key) === canon(k)).contribution, v, 1e-4, `${comp} ${k}`);
+  }
+});

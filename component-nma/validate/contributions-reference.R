@@ -2,7 +2,7 @@
 #   Rscript contributions-reference.R <out.json>
 # - component networks: netmeta::discomb estimates and row order;
 # - standard networks: netmeta::netcontrib(method = "shortestpath"), to which the component method must reduce.
-# The R function published with Yang et al. (2026) was NOT run; the paper's printed tables are used in the test instead.
+# Numbers returned by the authors' own function are kept separately, in contributions-authors-reference.json.
 suppressMessages({ library(netmeta); library(jsonlite) })
 args <- commandArgs(TRUE)
 lower <- function(x) gsub("\\s*\\+\\s*", "+", tolower(trimws(x)))
