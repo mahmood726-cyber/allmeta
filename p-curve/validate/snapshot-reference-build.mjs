@@ -13,7 +13,7 @@ const where = { ALMSNSNAP: 'snap', ALMSNREQ: 'req', ALMSNX: 'exact' };
 const r6 = (x) => (typeof x === 'number' ? Number(x.toPrecision(15)) : x);
 for (const file of files) {
   let done = false;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (line === 'ALMSNDONE') { done = true; continue; }
     const m = line.match(/^(ALMSN[A-Z]+) (\{.*\})$/); if (!m) continue;
     const o = JSON.parse(m[2]);
