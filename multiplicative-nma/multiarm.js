@@ -131,7 +131,7 @@
       if (ha < hb) { hi = b; b = a; hb = ha; a = hi - r * (hi - lo); ha = h(a); } else { lo = a; a = b; ha = hb; b = lo + r * (hi - lo); hb = h(b); }
     }
     keep(a, ha); keep(b, hb);
-    return best;
+    return v[0] - best.value > 1e-9 ? best : { t: 0, value: v[0] }; // a gain of rounding size is no gain: stay at exactly 0
   }
 
   function fit(rows, options) {

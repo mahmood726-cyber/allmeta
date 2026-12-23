@@ -62,6 +62,9 @@ test('real networks: netmeta common-effect fit and Q, DL tau2, and lm() on the w
     near(f.tau2, c.tau2, 1e-7 * Math.max(1, c.tau2), c.id + ' tau2');
     if (c.dAIC !== null) near(f.dAIC, c.dAIC, 1e-6, c.id + ' dAIC');
     near(f.dAICpage, c.dAICml, 1e-6, c.id + ' Delta AIC of the page, both models at maximum likelihood');
+    // The page's text tests for exactly 0, so a rounding leftover such as 7e-17 is wrong. The maximum can be at 0 with Q above df.
+    const atZero = ['Linde2016', 'parkinson', 'dietaryfat', 'Gurusamy2011', 'Baker2009', 'Woods2010'].includes(c.id);
+    assert.ok(atZero ? f.tau2ML === 0 : f.tau2ML > 0.01, `${c.id} maximum-likelihood tau2: ${f.tau2ML}`);
     for (const [t, est, se, lmSe] of c.effects) {
       near(f.effects[t].estimate, est, 1e-7 * Math.max(1, Math.abs(est)), `${c.id} ${t}`);
       near(f.effects[t].seCommon, se, 1e-7 * Math.max(1, se), `${c.id} ${t} SE`);
