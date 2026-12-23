@@ -56,6 +56,7 @@ function exportResult() {
  const scenario=results.scenario;
  return Object.assign({},results,{inputs:window.__almM2MInputs(),enteredInputs:lastRaw && Object.assign({},lastRaw),
   diagnostics:Object.assign({},lastCheck),warningHTML:el('warn-slot').innerHTML,
+  fivenum:typeof window.__almM2MFivenum==='function'?window.__almM2MFivenum():null,
   build:window.AlmBuildInfo || {version:'unknown'},
   formulas:(results.estimates||[]).map((r,i)=>({source:r.source,formula:scenario+' '+(['Wan mean + Wan SD','Luo mean + Wan SD',scenario==='C3'?'Luo mean + Wan SD (Shi-labelled alias)':'Luo mean + Shi SD'][i])}))});
 }
@@ -67,7 +68,7 @@ async function bundle() {
  // Clone synchronously so an edit during hashing cannot mix two analyses.
  const payload=JSON.parse(JSON.stringify({schema:'median-to-mean-reproducibility-v1',appVersion:'p24-workflow-1',
   build:window.AlmBuildInfo || {version:'unknown'},referencePackage:{name:'metaBLUE',version:'1.0.0',verification:'reference manual only; package not executed for this export'},
-  inputs,enteredInputs:lastRaw,diagnostics:lastCheck,formulas:exportResult().formulas,settings:{scenario:inputs.scenario,displayDecimals:3,methods:results.estimates.map(r=>r.source)},results,warnings:el('warn-slot').textContent}));
+  inputs,enteredInputs:lastRaw,diagnostics:lastCheck,fivenum:typeof window.__almM2MFivenum==='function'?window.__almM2MFivenum():null,formulas:exportResult().formulas,settings:{scenario:inputs.scenario,displayDecimals:3,methods:results.estimates.map(r=>r.source)},results,warnings:el('warn-slot').textContent}));
  if(!window.crypto || !window.crypto.subtle)throw Error('SHA-256 is unavailable. Open this app on localhost or HTTPS to export a checksummed analysis.');
  const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
  return {payload,checksumAlgorithm:'SHA-256',checksum:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')};

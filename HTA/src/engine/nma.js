@@ -328,8 +328,13 @@ class NetworkMetaAnalysis {
         // Cohen's d
         const d = (m2 - m1) / sp;
 
-        // Hedges' correction
-        const J = 1 - 3 / (4 * (n1 + n2 - 2) - 1);
+        // Hedges' correction: the exact factor J(m) = Γ(m/2) / (sqrt(m/2) Γ((m−1)/2)), m = n1 + n2 − 2,
+        // as metafor::escalc("SMD"); 1 − 3/(4m − 1) is its approximation (off by about 1e-6 at m = 50)
+        // and is kept only if the shared tail library is not loaded.
+        const m = n1 + n2 - 2;
+        const J = (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail._lgamma === 'function' && m > 1)
+            ? Math.exp(AlmTail._lgamma(m / 2) - 0.5 * Math.log(m / 2) - AlmTail._lgamma((m - 1) / 2))
+            : 1 - 3 / (4 * m - 1);
         const g = d * J;
 
         // Variance
@@ -1020,6 +1025,104 @@ class NetworkMetaAnalysis {
     }
 
     /**
+     * Network meta-regression: fixed-effect, contrast-based, one study-level covariate.
+     *
+     *   y_k = X_k d + Z_k beta (x_k - centre) + e_k,   Var(e_k) = v_k (known)
+     *
+     * X is the NMA design matrix (basic parameters against the reference). The
+     * treatment-by-covariate interaction is either
+     *   'common'    - one coefficient shared by every treatment against the reference
+     *                 (Dias et al., NICE DSU TSD 3, single-interaction model): Z_k = sum of row k of X,
+     *                 so it cancels in a contrast between two non-reference treatments; or
+     *   'treatment' - one coefficient per non-reference treatment: Z = X.
+     * This is the weighted least-squares fit metafor gives with
+     *   rma(yi, vi, mods = ~ 0 + X + Z:xc, method = "FE")
+     * and is checked against it (hub/shared/tests/unit/hta-nmr-r-validation.*).
+     * Two-arm studies only (the covariance of multi-arm contrasts is not modelled).
+     * No heterogeneity variance is estimated: residual Q is reported instead.
+     *
+     * @param {Object|Map} covariate  study id -> covariate value
+     * @param {Object} options { interaction: 'common'|'treatment', centre: number (default: mean over studies) }
+     */
+    runNetworkMetaRegression(covariate, options = {}) {
+        const interaction = options.interaction || 'common';
+        if (!['common', 'treatment'].includes(interaction)) throw new Error("interaction must be 'common' or 'treatment'");
+        if (!this.contrasts || !this.network) throw new Error('Call setData() before runNetworkMetaRegression()');
+        if (!this.network.isConnected) throw new Error('Network is not fully connected. Cannot perform network meta-regression.');
+        if (this.contrasts.some(c => c.multiArm)) throw new Error('Network meta-regression here supports two-arm studies only.');
+        const get = s => (covariate instanceof Map ? covariate.get(s) : (covariate || {})[s]);
+        const x = this.contrasts.map(c => {
+            const v = get(c.study);
+            if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Study ${c.study}: covariate must be a finite number`);
+            return v;
+        });
+        const X = this.network.designMatrix, n = this.contrasts.length, nT = this.treatments.length - 1;
+        const y = this.contrasts.map(c => c.effect), V = this.contrasts.map(c => c.variance);
+        const centre = options.centre !== undefined ? options.centre : x.reduce((a, b) => a + b, 0) / n;
+        if (typeof centre !== 'number' || !Number.isFinite(centre)) throw new Error('centre must be a finite number');
+        // Work with the covariate in SD units so the normal equations stay well conditioned; coefficients are converted back below.
+        const sd = Math.sqrt(x.reduce((a, b) => a + (b - centre) ** 2, 0) / n);
+        if (!(sd > 0)) throw new Error('The covariate does not vary across studies.');
+        const xs = x.map(v => (v - centre) / sd);
+        const nB = interaction === 'common' ? 1 : nT, p = nT + nB;
+        if (n < p) throw new Error(`Network meta-regression needs at least ${p} studies for ${p} coefficients; ${n} supplied.`);
+        const D = X.map((row, k) => interaction === 'common'
+            ? [...row, row.reduce((a, b) => a + b, 0) * xs[k]]
+            : [...row, ...row.map(v => v * xs[k])]);
+        const A = Array.from({ length: p }, () => new Array(p).fill(0)), b = new Array(p).fill(0);
+        for (let k = 0; k < n; k++) for (let i = 0; i < p; i++) {
+            if (D[k][i] === 0) continue;
+            b[i] += D[k][i] * y[k] / V[k];
+            for (let j = 0; j < p; j++) A[i][j] += D[k][i] * D[k][j] / V[k];
+        }
+        // Scale to unit diagonal before inverting, so "singular" means collinear columns and not small numbers.
+        const sc = A.map((r, i) => Math.sqrt(r[i]));
+        if (sc.some(v => !(v > 0))) throw new Error('A treatment-by-covariate interaction is not estimable: the covariate does not vary in the studies that inform it.');
+        let inv;
+        try { inv = this.invertMatrix(A.map((r, i) => r.map((v, j) => v / (sc[i] * sc[j])))); }
+        catch (_) { throw new Error('A treatment-by-covariate interaction is not estimable from these studies (collinear with the treatment effects).'); }
+        const cov = inv.map((r, i) => r.map((v, j) => v / (sc[i] * sc[j])));
+        const coef = cov.map(r => r.reduce((a, v, j) => a + v * b[j], 0));
+        let Q = 0;
+        for (let k = 0; k < n; k++) Q += (y[k] - D[k].reduce((a, v, j) => a + v * coef[j], 0)) ** 2 / V[k];
+        const df = n - p;
+        // back to the covariate's own units
+        for (let i = nT; i < p; i++) { coef[i] /= sd; for (let j = 0; j < p; j++) { cov[i][j] /= sd; cov[j][i] /= sd; } }
+        const z975 = this.normalQuantile(0.975);
+        const line = (est, variance, extra) => {
+            const se = Math.sqrt(variance);
+            return { ...extra, mean: est, se, ci_lower: est - z975 * se, ci_upper: est + z975 * se, z: est / se, pValue: 2 * AlmTail.pnormUpper(Math.abs(est / se)) };
+        };
+        const ref = this.treatments[0];
+        const effects = Array.from({ length: nT }, (_, j) => line(coef[j], cov[j][j], { treatment: this.treatments[j + 1], vsReference: ref }));
+        const interactions = Array.from({ length: nB }, (_, j) => line(coef[nT + j], cov[nT + j][nT + j],
+            { treatment: interaction === 'common' ? 'all (common)' : this.treatments[j + 1], vsReference: ref }));
+        // Wald test of the interaction coefficient(s): b' Cov^-1 b ~ chi-square(nB)
+        const bI = coef.slice(nT), cI = cov.slice(nT).map(r => r.slice(nT));
+        const sI = cI.map((r, i) => Math.sqrt(r[i]));
+        const cIinv = this.invertMatrix(cI.map((r, i) => r.map((v, j) => v / (sI[i] * sI[j]))));
+        let QM = 0;
+        for (let i = 0; i < nB; i++) for (let j = 0; j < nB; j++) QM += (bI[i] / sI[i]) * cIinv[i][j] * (bI[j] / sI[j]);
+        const self = this;
+        return {
+            model: 'fixed', method: 'frequentist network meta-regression', interaction, reference: ref, centre,
+            effects, interactions, varCov: cov,
+            Q, df, pValueQ: df > 0 ? AlmTail.pchisqUpper(Q, df) : 1,
+            QM, dfM: nB, pValueQM: AlmTail.pchisqUpper(QM, nB),
+            // Treatment effects against the reference at covariate value x0: d_t + beta_t (x0 - centre)
+            effectsAt(x0) {
+                if (typeof x0 !== 'number' || !Number.isFinite(x0)) throw new Error('x0 must be a finite number');
+                const h = x0 - centre;
+                return Array.from({ length: nT }, (_, j) => {
+                    const bj = nT + (interaction === 'common' ? 0 : j);
+                    return line(coef[j] + h * coef[bj], cov[j][j] + 2 * h * cov[j][bj] + h * h * cov[bj][bj],
+                        { treatment: self.treatments[j + 1], vsReference: ref, covariate: x0 });
+                });
+            }
+        };
+    }
+
+    /**
      * Calculate C for DerSimonian-Laird tau² estimation
      */
     calculateC(V, X) {
@@ -1627,6 +1730,9 @@ class NetworkMetaAnalysis {
      * Standard normal CDF
      */
     normalCDF(z) {
+        // Exact to double precision when the shared tail library is loaded (the page loads it before the
+        // engines); the polynomial below is accurate to about 1e-7 only.
+        if (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail.pnormUpper === 'function') return AlmTail.pnormUpper(-z);
         const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
         const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
 

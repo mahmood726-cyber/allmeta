@@ -16,6 +16,33 @@
 
 'use strict';
 
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines; under Node it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+function upperNormal(z) {
+    return globalThis.AlmTail.pnormUpper(z);
+}
+function upperGamma(a, x) {
+    return globalThis.AlmTail.pgammaUpper(x, a);
+}
+// 32-point Gauss-Legendre rule on [0, 1]
+var GL32 = (function() {
+    var n = 32, x = [], w = [];
+    for (var i = 0; i < n; i++) {
+        var z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 1;
+        for (var it = 0; it < 100; it++) {
+            var p1 = 1, p2 = 0;
+            for (var j = 1; j <= n; j++) { var p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+            pp = n * (z * p1 - p2) / (z * z - 1);
+            var dz = p1 / pp; z -= dz;
+            if (Math.abs(dz) < 1e-16) break;
+        }
+        x.push((1 - z) / 2); w.push(1 / ((1 - z * z) * pp * pp));
+    }
+    return { x: x, w: w };
+})();
+
 // ---------- Dependency resolution ----------
 
 var PCG32Ref = (function() {
@@ -199,9 +226,8 @@ class SemiMarkovEngine {
                 var b = transition.scale;
                 var logPdf = (a - 1) * Math.log(t) - t / b - a * Math.log(b) - logGamma(a);
                 var pdf = Math.exp(logPdf);
-                var cdf = lowerIncompleteGamma(a, t / b);
-                var survival = 1 - cdf;
-                if (survival < 1e-15) return MAX_HAZARD_CAP; // effectively certain transition
+                var survival = upperGamma(a, t / b);   // exact upper tail, not 1 - CDF
+                if (!(survival > 0)) return MAX_HAZARD_CAP; // effectively certain transition
                 return pdf / survival;
             }
 
@@ -213,9 +239,8 @@ class SemiMarkovEngine {
                 var sigma = transition.sdlog != null ? transition.sdlog : transition.shape;
                 var z = (Math.log(t) - mu) / sigma;
                 var pdf_val = Math.exp(-0.5 * z * z) / (t * sigma * Math.sqrt(2 * Math.PI));
-                var cdf_val = normalCDF(z);
-                var surv = 1 - cdf_val;
-                if (surv < 1e-15) return MAX_HAZARD_CAP;
+                var surv = upperNormal(z);   // exact upper tail, not 1 - CDF
+                if (!(surv > 0)) return MAX_HAZARD_CAP;
                 return pdf_val / surv;
             }
 
@@ -227,6 +252,70 @@ class SemiMarkovEngine {
     /**
      * Determine whether a transition spec is sojourn-dependent (time-in-state).
      */
+    /**
+     * Cumulative hazard H(t) = -log S(t) of a sojourn-time distribution at time-in-state t (time units).
+     */
+    sojournCumHazard(transition, t) {
+        if (!(t > 0)) return 0;
+        switch (transition.type) {
+            case 'constant': return transition.rate * t;
+            case 'weibull': return Math.pow(t / transition.scale, transition.shape);
+            case 'gamma': return -Math.log(Math.max(upperGamma(transition.shape, t / transition.scale), 1e-300));
+            case 'lognormal': {
+                var mu = transition.meanlog != null ? transition.meanlog : Math.log(transition.scale);
+                var sigma = transition.sdlog != null ? transition.sdlog : transition.shape;
+                return -Math.log(Math.max(upperNormal((Math.log(t) - mu) / sigma), 1e-300));
+            }
+            default: throw new Error('Unknown transition type: ' + transition.type);
+        }
+    }
+
+    /**
+     * Exact probabilities of leaving a state during one cycle, for a cohort that has already spent
+     * `cyclesInState` cycles there: time-in-state runs from a = cyclesInState x cycleLength to b = a + cycleLength.
+     *   total   = 1 - S(b)/S(a) = 1 - exp(-sum_j [H_j(b) - H_j(a)])
+     *   to j    = integral_a^b h_j(u) exp(-sum_k [H_k(u) - H_k(a)]) du
+     * With one exit, or constant hazards only, the split is total x dH_j / sum dH (exact); otherwise the
+     * integral is evaluated by 32-point Gauss-Legendre on a few panels (in u = L x^q when a hazard is unbounded at 0).
+     * (What stood here was 1 - exp(-h(cyclesInState + 1) x cycleLength): the hazard at one point, read at a
+     * time counted in cycles, standing in for the hazard integrated over the cycle.)
+     */
+    _cycleProbabilities(exits, cyclesInState, cycleLength) {
+        var self = this, a = cyclesInState * cycleLength, L = cycleLength;
+        var dH = exits.map(function(e) { return self.sojournCumHazard(e.spec, a + L) - self.sojournCumHazard(e.spec, a); });
+        var sum = dH.reduce(function(x, y) { return x + y; }, 0);
+        var total = sum > 0 ? Math.min(1, Math.max(0, -Math.expm1(-sum))) : 0;
+        var allConstant = exits.every(function(e) { return e.spec.type === 'constant'; });
+        var probs;
+        if (!(sum > 0)) {
+            probs = exits.map(function() { return 0; });
+        } else if (exits.length === 1 || allConstant || !isFinite(sum)) {
+            probs = dH.map(function(d) { return isFinite(sum) ? total * d / sum : (isFinite(d) ? 0 : total); });
+        } else {
+            var kmin = 1;
+            exits.forEach(function(e) { if ((e.spec.type === 'weibull' || e.spec.type === 'gamma') && e.spec.shape < kmin) kmin = e.spec.shape; });
+            var q = (a === 0 && kmin < 1) ? 4 / kmin : 1;
+            var Ha = exits.map(function(e) { return self.sojournCumHazard(e.spec, a); });
+            probs = exits.map(function() { return 0; });
+            // panels: finer towards time-in-state 0, where hazards change fastest
+            var cuts = a === 0 ? [0, 1 / 1024, 1 / 256, 1 / 64, 1 / 16, 1 / 4, 1] : [0, 0.5, 1];
+            for (var c = 0; c + 1 < cuts.length; c++) {
+                var lo = a + L * cuts[c], width = L * (cuts[c + 1] - cuts[c]);
+                var qq = (c === 0) ? q : 1;
+                for (var g = 0; g < GL32.x.length; g++) {
+                    var xg = GL32.x[g], u = lo + width * Math.pow(xg, qq), jac = width * qq * Math.pow(xg, qq - 1) * GL32.w[g];
+                    var Hu = 0;
+                    for (var k = 0; k < exits.length; k++) Hu += self.sojournCumHazard(exits[k].spec, u) - Ha[k];
+                    var surv = Math.exp(-Hu);
+                    for (var j = 0; j < exits.length; j++) probs[j] += jac * self.sojournHazard(exits[j].spec, u) * surv;
+                }
+            }
+            var ps = probs.reduce(function(x, y) { return x + y; }, 0);
+            probs = probs.map(function(pv, j) { return ps > 0 ? pv * total / ps : total * dH[j] / sum; });
+        }
+        return { total: total, probs: exits.map(function(e, j) { return { toIdx: e.toIdx, prob: probs[j] }; }) };
+    }
+
     _isSojournDependent(transition) {
         return transition.type !== 'constant';
     }
@@ -370,6 +459,15 @@ class SemiMarkovEngine {
             isAbsorbing[fromIdx] = false;
         }
 
+        // Exits of each state, and a cache of their per-cycle probabilities
+        var exitsFrom = [];
+        for (var s = 0; s < nStates; s++) exitsFrom.push([]);
+        for (var key in transitionMap) {
+            var kp = key.split('->');
+            exitsFrom[parseInt(kp[0])].push({ toIdx: parseInt(kp[1]), spec: transitionMap[key] });
+        }
+        var probCache = {};
+
         // State trace: stateTrace[cycle][stateIdx] = proportion in state
         var stateTrace = [];
         var perCycle = [];
@@ -457,32 +555,13 @@ class SemiMarkovEngine {
                     sojournTimeSum[fromS] += pop * timeInState;
                     sojournWeightSum[fromS] += pop;
 
-                    // Compute transition probabilities using correct competing risks decomposition:
-                    // Sum all hazards first, compute total transition probability, then allocate proportionally.
-                    var transHazards = []; // [{toIdx, hazard}]
-                    var totalHazard = 0;
-
-                    for (var key2 in transitionMap) {
-                        var parts2 = key2.split('->');
-                        var fIdx = parseInt(parts2[0]);
-                        var tIdx = parseInt(parts2[1]);
-                        if (fIdx !== fromS) continue;
-
-                        var spec = transitionMap[key2];
-                        var hazard = this.sojournHazard(spec, timeInState);
-                        transHazards.push({ toIdx: tIdx, hazard: hazard });
-                        totalHazard += hazard;
+                    // Exact probabilities of leaving during this cycle (cached per state and tunnel slot)
+                    var cacheKey = fromS + ':' + t;
+                    if (!probCache[cacheKey]) {
+                        probCache[cacheKey] = this._cycleProbabilities(exitsFrom[fromS], hasSojourn[fromS] ? t : 0, cycleLength);
                     }
-
-                    // Correct competing risks: total probability from combined hazard, then proportional allocation
-                    var totalTransProb = (totalHazard > 0) ? (1 - Math.exp(-totalHazard * cycleLength)) : 0;
-                    totalTransProb = Math.min(Math.max(totalTransProb, 0), 1);
-
-                    var transProbs = [];
-                    for (var i = 0; i < transHazards.length; i++) {
-                        var allocProb = (totalHazard > 0) ? (transHazards[i].hazard / totalHazard) * totalTransProb : 0;
-                        transProbs.push({ toIdx: transHazards[i].toIdx, prob: allocProb });
-                    }
+                    var totalTransProb = probCache[cacheKey].total;
+                    var transProbs = probCache[cacheKey].probs;
 
                     // Distribute population
                     var stayProp = pop * (1 - totalTransProb);
