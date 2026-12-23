@@ -1,5 +1,11 @@
 # B9 round 2: learned pairwise matcher for citation-dedup (21 Dec 2026)
 
+> **Superseded by round 3 (23 Dec 2026): [`validation/dedup/RESULTS.md`](../../validation/dedup/RESULTS.md).** Two corrections.
+> (1) The Depression figures below (.9884 record, .9909 pair) came from the standalone script. The page's own learned matcher
+> scored .9429 (pair, held out) there, because it read PubMed's "10.x/y [doi]" as a different DOI; fixed in round 3, now .9906.
+> The same bug held the Rules engine at .9557; it is now .9910. (2) ASySD has since been run (0.4.7, PR #1401), so use the
+> as-run figures there instead of the paper figures quoted below.
+
 Round 1 (`../b9-attempt-2026-12/README.md`) tried hand rules (author overlap, DOI-conflict override) and lost on held-out
 data. Round 2 replaces hand rules with a **learned pairwise matcher** that also reads the fields the page ignored
 (pages, volume, issue, journal, abstract start), as ASySD does.
