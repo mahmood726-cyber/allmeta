@@ -80,6 +80,7 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/nma-multiarm-v1.js"></script>
+  <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/nmi.js"></script>
 </head>
 <body>
@@ -105,6 +106,8 @@
         </div>
         <button type="button" id="add" class="ghost">+ Add study</button>
         <button type="button" id="demo" class="ghost">Reset demo</button>
+        <button type="button" id="btn-bus-load" class="ghost" title="Fill study names and treatments from the shared study list (ma-comparisons-v1). Subgroup cells are not in the list and stay empty.">Load names from shared study list</button>
+        <div id="bus-status" role="status" aria-live="polite" style="margin-top:0.5rem;font-size:0.85rem"></div>
       </div>
       <div class="panel">
         <h2>Target population &amp; model</h2>
@@ -435,6 +438,49 @@
     });
     document.getElementById("demo").addEventListener("click", function () { rows = DEMO.map(function (r) { return Object.assign({}, r); }); renderRows(rows); run(); });
     document.getElementById("run").addEventListener("click", run);
+    // ---- Load from the shared study list (ma-comparisons-v1, arm-level events/n or mean/sd/n) -------------------
+    // Only fills this page's input; no computed number is touched. Says what it loaded, what the list cannot supply
+    // for this page, and refuses an empty or mismatched list in words, leaving the input unchanged.
+    function busStatus(msg, ok) {
+      var el = document.getElementById("bus-status");
+      el.textContent = msg;
+      el.style.color = ok ? "var(--muted)" : "var(--bad)";
+    }
+    function busEmptyMsg() {
+      var n = 0;
+      try { var o = JSON.parse(window.localStorage.getItem("ma-studies-v1") || "null"); if (o && Array.isArray(o.studies)) n = o.studies.length; } catch (e) { n = 0; }
+      return n
+        ? "The shared study list holds " + n + " pairwise effect row" + (n === 1 ? "" : "s") + " with no treatment labels and no arm data, so this page cannot build a network from them. Nothing was loaded. Send arm-level network data to the list from a network page first."
+        : "The shared study list is empty. Nothing was loaded. Enter arm-level network data on a page that sends it to the shared list, then load again.";
+    }
+    // { env } or { refuse }.
+    function busRead() {
+      if (!window.MaComparisons || typeof MaComparisons.read !== "function") return { refuse: "The shared study list code did not load, so nothing was loaded." };
+      var env = MaComparisons.read();
+      if (!env || !Array.isArray(env.studies) || !env.studies.length) return { refuse: busEmptyMsg() };
+      var v = MaComparisons.validate(env);
+      if (!v.ok) return { refuse: "The shared study list does not pass its own check (" + v.errors[0] + "). Nothing was loaded." };
+      return { env: env };
+    }
+
+
+    function busLoad() {
+      var r = busRead(); if (r.refuse) { busStatus(r.refuse, false); return; }
+      var env = r.env, out = [];
+      for (var i = 0; i < env.studies.length; i++) {
+        var st = env.studies[i], first = st.arms[0].treatment;
+        for (var a = 1; a < st.arms.length; a++) {
+          if (st.arms[a].treatment === first) { busStatus("Study " + st.id + " lists treatment " + first + " twice, so it is not a comparison. Nothing was loaded.", false); return; }
+          // Subgroup cells stay empty: the list has none, and a blank cell is read as missing, never as 0.
+          out.push({ s: st.id, t1: first, t2: st.arms[a].treatment, xa: "", ea: "", sa: "", xb: "", eb: "", sb: "" });
+        }
+      }
+      rows = out; renderRows(rows); markStale();
+      busStatus("Loaded " + env.studies.length + " studies (" + out.length + " rows) from the shared study list: the study name and the two treatments of each (the first-listed arm is T1; a study with more arms gets one row per further arm, all against T1). " +
+        "This page needs each study's effect at two levels of an effect modifier. The effect-modifier levels and the subgroup results are not in the shared study list, so those cells (x, effect and SE at both levels) are left empty and nothing was filled in. " +
+        "Fill them in from each study's published subgroup analysis, then press Run NMI. The table was replaced.", true);
+    }
+    document.getElementById("btn-bus-load").addEventListener("click", busLoad);
 
     rows = DEMO.map(function (r) { return Object.assign({}, r); });
     renderRows(rows);
