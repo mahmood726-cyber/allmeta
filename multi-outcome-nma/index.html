@@ -118,6 +118,17 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
     function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
     function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    // A row whose effect/SE cells (everything after the two treatments) are ALL bare integers, in a multiple of four
+    // cells, can also be read with a decimal comma inside every number: "-0,30, 0,10" is the cells -0 | 30 | 0 | 10,
+    // valid as two outcomes (effect -0, SE 30; effect 0, SE 10) and so never refused. Pairs of an integer and a digit
+    // string are the shape a decimal comma leaves behind; "NA" cells and any value with a point rule it out.
+    function decimalCommaReading(cells) {
+      if (cells.length < 4 || cells.length % 4 !== 0) return false;
+      for (var j = 0; j < cells.length; j += 2) {
+        if (!/^[+-]?\d+$/.test(cells[j]) || !/^\d+$/.test(cells[j + 1])) return false;
+      }
+      return true;
+    }
     // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
     function parse(text) {
       var rows = [], K = null, seen = 0, warn = null;
@@ -135,6 +146,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
         if (nOutcomes !== K) return bad(i, "it has " + nOutcomes + " outcomes but the first row has " + K + ". Use NA for a missing outcome.");
+        if (decimalCommaReading(parts.slice(3))) return bad(i, "its numbers read as integers (a comma inside a number? \"-0,30, 0,10\" splits into the cells -0, 30, 0 and 10, which would be read as two outcomes). Use a decimal point (-0.30, 0.10); if the values really are integers, write them as 2.0 and 1.0.");
         var studyId = parts[0], trtA = parts[1], trtB = parts[2];
         if (!studyId || !trtA || !trtB) return bad(i, "a study or treatment name is missing.");
         if (trtA === trtB) return bad(i, "the two treatments are the same.");
