@@ -344,6 +344,8 @@
       I2: i2 ? i2.I2 : null, lower_I2: i2 ? i2.lower : null, upper_I2: i2 ? i2.upper : null,
       Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs ? S.chisqUpper(Qs, dfs) : null,
       Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd ? (Qd <= 0 ? 1 : S.chisqUpper(Qd, dfd)) : null,
+      // what the estimates were computed from; read by cnma-contributions.js
+      design: { X, rows: rows.map((r) => ({ study: r.st.id, te: r.te })), weights: { common: wC, random: wR }, cov: { common: common.cov, random: random.cov } },
       network: { k, m, n, d, c: p, s }, warnings, multiarm: sts.filter((st) => st.k > 2).map((st) => st.id),
     };
   }

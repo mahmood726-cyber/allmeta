@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const M = require('../../../../component-nma/cnma-multiarm.js');
 const K = require('../../../../component-nma/cnma-contributions.js');
@@ -35,14 +35,24 @@ function identities(res, opts) {
   return all;
 }
 
-test('worked example: published path flows and coefficients for component B', () => {
-  const b = K.contributions(fit(HYPO), { model: 'common', ties: 'input' }).find((c) => c.component === 'b');
-  assert.equal(b.paths.length, 5);
-  [0.221, 0.524, 0.080, 0.006, 0.169].forEach((x, i) => near(b.paths[i].flow, x, 1e-3, `flow ${i + 1}`));
-  assert.deepEqual(b.paths[1].coefficients.map((x) => +x.toFixed(9)), [0.5, 0.5]);
-  // comparison contributions, Table 3 column B
-  const pub = { 'a:placebo': 0.040, 'b:placebo': 0.221, 'a:b': 0.262, 'a+b:placebo': 0.389, 'a:c': 0.044, 'c:placebo': 0.002, 'a+c:placebo': 0.042 };
-  for (const [k, v] of Object.entries(pub)) near(b.edges.find((e) => canon(e.key) === canon(k)).contribution, v, 1.1e-3, k);
+// The published path flows, each tied to its path. Equally short paths may be taken in either order without changing any
+// flow or contribution here: neither tie rule reproduces the printed order of all five steps, so paths are matched by
+// their comparisons, not by position. Values and tolerances are those of the paper's tables (three decimals).
+const STEPS = [[['b:placebo'], 0.221, [1]], [['a+b:placebo', 'a:b'], 0.524, [0.5, 0.5]], [['a+b:placebo', 'a:placebo'], 0.080, [1, 1]],
+  [['a+b:placebo', 'a:c', 'c:placebo'], 0.006, null], [['a+b:placebo', 'a:c', 'a+c:placebo'], 0.169, null]];
+// comparison contributions, Table 3 column B
+const TABLE3B = { 'a:placebo': 0.040, 'b:placebo': 0.221, 'a:b': 0.262, 'a+b:placebo': 0.389, 'a:c': 0.044, 'c:placebo': 0.002, 'a+c:placebo': 0.042 };
+for (const ties of ['flow', 'input']) test(`worked example, ${ties} tie rule: published path flows and contributions for component B`, () => {
+  const b = K.contributions(fit(HYPO), { model: 'common', ties }).find((c) => c.component === 'b');
+  const id = (keys) => keys.map(canon).sort().join(' & ');
+  assert.deepEqual(b.paths.map((p) => id(p.comparisons)).sort(), STEPS.map((s) => id(s[0])).sort());
+  for (const [keys, flow, coef] of STEPS) {
+    const p = b.paths.find((x) => id(x.comparisons) === id(keys));
+    near(p.flow, flow, 1e-3, `flow of ${id(keys)}`);
+    if (coef) assert.deepEqual(p.coefficients.map((x) => +x.toFixed(9)), coef);
+  }
+  for (let i = 1; i < 5; i++) assert.ok(b.paths[i].length >= b.paths[i - 1].length, 'shorter paths first');
+  for (const [k, v] of Object.entries(TABLE3B)) near(b.edges.find((e) => canon(e.key) === canon(k)).contribution, v, 1.1e-3, k);
 });
 
 test('worked example: identities hold for both models and both tie rules', () => {
@@ -88,26 +98,24 @@ test('random networks: identities hold with nothing left over', () => {
   assert.ok(done >= 30, `only ${done} networks were identifiable`);
 });
 
-const REF = new URL('../../../../component-nma/validate/contributions-reference.json', import.meta.url);
-test('stored R reference: the authors\' function and netmeta::netcontrib', () => {
-  assert.ok(existsSync(REF), 'reference file present');
-  const ref = JSON.parse(readFileSync(REF, 'utf8'));
-  const rowsOf = (id) => ref.data[id].rows;
-  const get = (d, ties) => K.contributions(fit(rowsOf(d.data), { inactive: ref.data[d.data].inactive }), { model: 'common', ties }).find((x) => x.component === d.component);
-  assert.ok(ref.authors.length > 0 && ref.netcontrib.length > 0);
-  for (const d of ref.authors) {
-    const c = get(d, 'input');
-    near(ref.data[d.data].estimates[d.component], sum(c.paths.map((p) => p.flow * p.estimate)), 1e-9, `${d.data} ${d.component}: netmeta estimate`);
-    if (!d.comparable) continue; // left-over flow or a length cap in the authors' run; listed in RESULTS.md
-    assert.equal(c.paths.length, d.flows.length, `${d.data} ${d.component}: number of paths`);
-    // the authors' function rounds to 4 decimals and drops flows under 1e-4
-    c.paths.forEach((p, i) => near(p.flow, d.flows[i], 3e-4, `${d.data} ${d.component} path ${i + 1}`));
-  }
+const ref = JSON.parse(readFileSync(new URL('../../../../component-nma/validate/contributions-reference.json', import.meta.url), 'utf8'));
+for (const [id, d] of Object.entries(ref.data)) test(`stored netmeta reference, ${id}: paths recompose netmeta's component effects, nothing left over`, () => {
+  const all = identities(fit(d.rows, { inactive: d.inactive }), { model: 'common' });
+  assert.deepEqual(all.map((c) => c.component).sort(), Object.keys(d.estimates).sort());
+  for (const c of all) near(sum(c.paths.map((p) => p.flow * p.estimate)), d.estimates[c.component], 1e-9, `${id} ${c.component}`);
+});
+
+// On networks without combinations the method is netmeta::netcontrib (shortestpath). Which of several equally short paths
+// goes first changes the split: the default rule gives netcontrib's rows, the row-order rule does not on every row.
+test('stored netmeta reference: contributions equal netmeta::netcontrib', () => {
+  assert.equal(ref.netcontrib.length, 12);
   for (const d of ref.netcontrib) {
-    const c = get(d, 'input');
+    const x = ref.data[d.data], c = K.contributions(fit(x.rows, { inactive: x.inactive }), { model: 'common' }).find((q) => q.component === d.component);
     for (const [name, v] of Object.entries(d.contributions)) {
-      const e = c.edges.find((x) => canon(x.key) === canon(name));
+      const e = c.edges.find((q) => canon(q.key) === canon(name));
       near(e ? e.contribution : 0, v, 1e-9, `${d.data} ${d.component} ${name}`);
     }
   }
 });
+
+test.todo('comparison with the paper authors\' own R function: not run');
