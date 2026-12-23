@@ -25,11 +25,24 @@
     for (const t of [logit, prop]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
     return tr;
   }
+  // Few-study interval: profile likelihood with the simplified Bartlett correction (Hanada and Sugimoto, Biometrics 2026). Shown beside the Wald
+  // interval of the GLMM (which undercovers with few studies); the Wald row above is unchanged. Not an R-validated quantity: see benchmark/beyond-r/cd-propagation.
+  function plsbcRow(r) {
+    const label = 'Few-study 95% CI: profile likelihood + simplified Bartlett correction';
+    try {
+      const b = window.AlmGlmmPlsbc.plsbc(G_rows, { nAGQ: r.nAGQ });
+      if (b.status !== 'ok') return row('plsbc', label, 'not available: ' + b.message, '');
+      const e = (v) => !Number.isFinite(v) ? '—' : fmt(1 / (1 + Math.exp(-v)));
+      return row('plsbc', label, fmt(b.mu) + ' ' + ci(b.ciLo, b.ciHi), fmt(b.estimate) + ' [' + e(b.ciLo) + '; ' + e(b.ciHi) + ']');
+    } catch (err) { return row('plsbc', label, 'not available: ' + err.message, ''); }
+  }
+  let G_rows = null;
   function render(r) {
     const rows = [row('k', 'Studies (events / total)', String(r.k), r.events + ' / ' + r.total)];
     if (r.status === 'ok') {
       rows.push(
         row('random', 'Random-effects model (GLMM), 95% CI', fmt(r.mu) + ' ' + ci(r.ciLo, r.ciHi), fmt(r.estimate) + ' ' + ci(r.estimateLo, r.estimateHi)),
+        plsbcRow(r),
         row('test', 'z, p-value (pooled logit = 0)', fmt(r.z, 2) + ', ' + pfmt(r.p), ''),
         row('common', 'Common-effect model (logistic regression), 95% CI', fmt(r.common.mu) + ' ' + ci(r.common.ciLo, r.common.ciHi), fmt(r.common.estimate) + ' ' + ci(r.common.estimateLo, r.common.estimateHi)),
         row('predict', 'Prediction interval (t, k−1 df)', ci(r.piLo, r.piHi), ci(r.predictLo, r.predictHi)),
@@ -46,6 +59,7 @@
     let rows;
     try { rows = G.parse(el('src').value); } catch (e) { clear('Not fitted: ' + e.message); return null; }
     const nAGQ = Number(el('gb-nagq').value), r = G.fit(rows, { nAGQ });
+    G_rows = rows;
     render(r);
     last = r; lastSig = signature();
     el('gb-rcode').textContent = G.rCode(rows, { nAGQ });
