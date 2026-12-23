@@ -109,35 +109,35 @@ class MicrosimulationEngine {
     /**
      * Sample from beta distribution
      */
-    randomBeta(alpha, beta) {
-        // Using inverse CDF approximation
-        const u = this.random();
-        return this.betaInverseCDF(u, alpha, beta);
+randomBeta(alpha, beta) {
+        // Ratio of two gamma variates (exact). The previous inverse-CDF route clamped every draw to
+        // [0.001, 0.999] and its Newton iteration often stopped far from the root (Beta(10, 90) draws had
+        // three times the true variance).
+        const x = this.randomGamma(alpha, 1);
+        const y = this.randomGamma(beta, 1);
+        return x / (x + y);
     }
 
     /**
      * Beta inverse CDF (Newton-Raphson approximation)
      */
-    betaInverseCDF(p, alpha, beta) {
+betaInverseCDF(p, alpha, beta) {
         if (p <= 0) return 0;
         if (p >= 1) return 1;
 
-        // Initial guess using normal approximation
-        const mu = alpha / (alpha + beta);
-        const variance = (alpha * beta) / ((alpha + beta) ** 2 * (alpha + beta + 1));
-        let x = Math.max(0.001, Math.min(0.999, mu + Math.sqrt(variance) * this.normalInverseCDF(p)));
-
-        // Newton-Raphson iterations
-        for (let i = 0; i < 20; i++) {
-            const cdf = this.betaCDF(x, alpha, beta);
+        // Newton steps kept inside a shrinking bracket (bisection when a step leaves it). The earlier
+        // version clamped to [0.001, 0.999] and could stop far from the root.
+        let lo = 0, hi = 1, x = alpha / (alpha + beta);
+        for (let i = 0; i < 2000; i++) {
+            const f = this.betaCDF(x, alpha, beta) - p;
+            if (f === 0) return x;
+            if (f < 0) lo = x; else hi = x;
             const pdf = this.betaPDF(x, alpha, beta);
-            if (Math.abs(pdf) < 1e-12) break;
-
-            const newX = x - (cdf - p) / pdf;
-            if (Math.abs(newX - x) < 1e-10) break;
-            x = Math.max(0.001, Math.min(0.999, newX));
+            let xn = (pdf > 0 && Number.isFinite(pdf)) ? x - f / pdf : NaN;
+            if (!(xn > lo && xn < hi)) xn = (lo > 0 && hi / lo > 4) ? Math.sqrt(lo * hi) : (lo + hi) / 2;
+            if (Math.abs(xn - x) <= 1e-15 * Math.abs(xn) || hi - lo <= 1e-16 * hi || xn === lo || xn === hi) return xn;
+            x = xn;
         }
-
         return x;
     }
 
@@ -823,7 +823,7 @@ class MicrosimulationEngine {
         results.summary = {
             mean_incremental_costs: meanIncCost,
             mean_incremental_qalys: meanIncQaly,
-            mean_icer: meanIncQaly !== 0 ? meanIncCost / meanIncQaly : Infinity,
+            mean_icer: meanIncQaly !== 0 ? meanIncCost / meanIncQaly : null,   // no ICER when mean dE is 0, as PSA
             prob_ce: probCE,
             wtp_thresholds: wtpThresholds,
             primary_wtp: primaryWtp,
@@ -837,28 +837,63 @@ class MicrosimulationEngine {
     /**
      * Sample from distribution
      */
-    sampleDistribution(dist, baseValue) {
-        const type = dist.type?.toLowerCase();
+sampleDistribution(dist, baseValue) {
+        // Same parameterisations as PSAEngine.sampleDistribution, so that a project gives the same
+        // distributions in a cohort PSA and in a microsimulation PSA. (Before, beta mean/se, gamma
+        // shape/scale|rate, lognormal mean/sd, uniform and triangular entries were ignored here.)
+        const type = dist && dist.type ? String(dist.type).toLowerCase() : undefined;
 
         switch (type) {
-            case 'beta':
-                return this.randomBeta(dist.alpha || 10, dist.beta || 10);
+            case 'beta': {
+                let alpha = dist.alpha, beta = dist.beta;
+                if (alpha === undefined || beta === undefined) {
+                    const mean = dist.mean ?? baseValue;
+                    const se = dist.se ?? dist.sd ?? mean * 0.1;
+                    const k = mean * (1 - mean) / (se * se) - 1;
+                    alpha = mean * k;
+                    beta = (1 - mean) * k;
+                    if (!(alpha > 0 && beta > 0)) return mean;
+                }
+                return this.randomBeta(alpha, beta);
+            }
 
             case 'gamma': {
-                const mean = dist.mean || baseValue;
-                const se = dist.se || mean * 0.1;
+                if (dist.shape !== undefined && (dist.scale !== undefined || dist.rate !== undefined)) {
+                    return this.randomGamma(dist.shape, dist.scale !== undefined ? dist.scale : 1 / dist.rate);
+                }
+                const mean = dist.mean ?? baseValue;
+                const se = dist.se ?? dist.sd ?? mean * 0.1;
                 const shape = (mean / se) ** 2;
                 const scale = (se ** 2) / mean;
                 return this.randomGamma(shape, scale);
             }
 
             case 'normal':
-                return this.randomNormal(dist.mean || baseValue, dist.sd || baseValue * 0.1);
+            case 'gaussian':
+                return this.randomNormal(dist.mean ?? baseValue, dist.sd ?? dist.se ?? baseValue * 0.1);
 
             case 'lognormal': {
-                const mu = dist.meanlog || Math.log(baseValue);
-                const sigma = dist.sdlog || 0.2;
-                return Math.exp(this.randomNormal(mu, sigma));
+                if (dist.meanlog !== undefined && dist.sdlog !== undefined) {
+                    return Math.exp(this.randomNormal(dist.meanlog, dist.sdlog));
+                }
+                if (dist.mean !== undefined || dist.sd !== undefined || dist.se !== undefined) {
+                    const mean = dist.mean ?? baseValue;
+                    const sd = dist.sd ?? dist.se ?? mean * 0.1;
+                    const sdlog = Math.sqrt(Math.log(1 + (sd * sd) / (mean * mean)));
+                    return Math.exp(this.randomNormal(Math.log(mean) - sdlog * sdlog / 2, sdlog));
+                }
+                return Math.exp(this.randomNormal(dist.meanlog ?? Math.log(baseValue), dist.sdlog ?? 0.2));
+            }
+
+            case 'uniform': {
+                const min = dist.min ?? 0, max = dist.max ?? 1;
+                return min + (max - min) * this.random();
+            }
+
+            case 'triangular': {
+                const lo = dist.min ?? baseValue * 0.8, mode = dist.mode ?? baseValue, hi = dist.max ?? baseValue * 1.2;
+                const u = this.random(), fc = (mode - lo) / (hi - lo);
+                return u < fc ? lo + Math.sqrt(u * (hi - lo) * (mode - lo)) : hi - Math.sqrt((1 - u) * (hi - lo) * (hi - mode));
             }
 
             default:
