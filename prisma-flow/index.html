@@ -564,7 +564,10 @@
 
     function loadSaved() {
       try {
-        const raw = localStorage.getItem(LS_KEY);
+        // Counts handed over by Screen when localStorage was full: used once, then cleared.
+        let raw = null;
+        try { raw = sessionStorage.getItem(LS_KEY); if (raw !== null) sessionStorage.removeItem(LS_KEY); } catch (e) { raw = null; }
+        if (!raw) raw = localStorage.getItem(LS_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") writeState(parsed);
