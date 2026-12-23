@@ -61,3 +61,26 @@ def test_pools_reuse_pm_engine_and_report_k():
 def test_fail_closed_with_too_few_published():
     o = _run("console.log(JSON.stringify({ok:R.assess({published:[{est:-1,se:0.5}]}).ok}));")
     assert o["ok"] is False
+
+
+# --- Egger low-power caution (k < 10): advanced-stats.md "Egger's: low power for k<10" -----------------------
+# Every other publication-bias page (reporting-bias, funnel-plot, pubbias-tests) warns when Egger runs on fewer than
+# 10 studies. Here Egger's p alone selects "spurious-asymmetry" / "no-bias", so the verdict must carry the caution.
+def test_egger_low_power_caution_when_fewer_than_ten_published():
+    o = _run(f"const r=R.assess({{published:{PUB},ghosts:[{{est:-10.5,se:0.7}}]}});"
+             "console.log(JSON.stringify({k:r.egger.k,low:r.eggerLowPower,min:r.eggerMinK,v:r.verdict}));")
+    assert o["k"] == 6 and o["low"] is True and o["min"] == 10
+    assert "low power" in o["v"] and "fewer than 10" in o["v"] and "k = 6" in o["v"]
+
+
+def test_egger_low_power_caution_also_without_ghosts():
+    o = _run(f"const r=R.assess({{published:{PUB}}});"
+             "console.log(JSON.stringify({low:r.eggerLowPower,v:r.verdict}));")
+    assert o["low"] is True and "fewer than 10" in o["v"]
+
+
+def test_no_egger_caution_from_ten_published_studies():
+    pub10 = ("[" + ",".join("{label:'S%d',est:%s,se:%s}" % (i, -1 + 0.01 * i, 0.2 + 0.03 * i) for i in range(10)) + "]")
+    o = _run(f"const r=R.assess({{published:{pub10},ghosts:[{{est:-1,se:0.5}}]}});"
+             "console.log(JSON.stringify({k:r.egger.k,low:r.eggerLowPower,v:r.verdict}));")
+    assert o["k"] == 10 and o["low"] is False and "low power" not in o["v"]
