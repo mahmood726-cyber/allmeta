@@ -1,4 +1,5 @@
 ## pc2: page's bivariate engine vs HSROC 2.1.9 (Rutter-Gatsonis Gibbs sampler) and mada::reitsma. Usage: Rscript hsroc_ref.R
+## NOTE: this script wrote hsroc_ref.json (raw chain files, 900 KB, not committed). hsroc_summary.json was extracted from the "Summary for N = 40000 .txt" lines in it (S overall / C overall / THETA / LAMBDA / beta / sigma rows). Its mada block used the wrong coefficient index and was replaced by mada_ref.R.
 suppressMessages({library(HSROC);library(mada);library(jsonlite)})
 sets <- list(tiny=read.csv("../../tests/fixtures/hsroc-tiny.csv"), AuditC={data("AuditC",package="mada",envir=environment()); AuditC[,c("TP","FP","FN","TN")]})
 out <- list(meta=list(R=R.version.string,HSROC=as.character(packageVersion("HSROC")),mada=as.character(packageVersion("mada"))))
