@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## nma-oracle.R — authoritative reference for the nma-pro-v2 demo AMI dataset.
 ## Settles whether the embedded RValidation reference (Q=1.45/I2=0 pairwise;
 ## network Q=7.94; the pscores) is correct or stale, using metafor (pairwise
@@ -71,6 +76,6 @@ if (ok) {
     networkOR=as.list(round(toOR(nmc$TE.random[,"tPA"]),6)),
     pscores=as.list(round(nrc$ranking.random,6)))
   writeLines(jsonlite::toJSON(jb,auto_unbox=TRUE,digits=8),
-    "C:/Projects/allmeta/nma-pro-v2/tests/fixtures/nma-oracle.json")
+    file.path(fixture_dir, "nma-oracle.json"))
   cat("\nwrote nma-oracle.json (engine +0.5-all convention)\n")
 }

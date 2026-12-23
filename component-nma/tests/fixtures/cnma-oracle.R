@@ -1,9 +1,14 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## cnma-oracle.R — authoritative reference for component-nma.
 ## App = additive contrast CNMA (Welton 2009) with control->empty reference
 ## and DL random effects, so the target is netmeta::discomb(inactive=
 ## "control"). On cnma-tiny tau2=0 so common==random (clean closed-form).
 suppressPackageStartupMessages({library(netmeta); library(jsonlite)})
-d <- read.csv("C:/Projects/allmeta/component-nma/tests/fixtures/cnma-tiny.csv")
+d <- read.csv(file.path(fixture_dir, "cnma-tiny.csv"))
 dc <- discomb(TE=d$TE, seTE=d$seTE, treat1=d$treat1, treat2=d$treat2,
                studlab=d$studlab, inactive="control", sep.comps="+",
                common=TRUE, random=TRUE)
@@ -24,7 +29,7 @@ oracle <- list(
   Q_additive = round(dc$Q.additive, 8),
   df_additive = dc$df.Q.additive)
 writeLines(toJSON(oracle, auto_unbox=TRUE, digits=10),
-  "C:/Projects/allmeta/component-nma/tests/fixtures/cnma-oracle.json")
+  file.path(fixture_dir, "cnma-oracle.json"))
 cat("wrote cnma-oracle.json\n")
 cat("comp names:", paste(cn, collapse=","), "\n")
 cat("comb names:", paste(bn, collapse=","), "\n")

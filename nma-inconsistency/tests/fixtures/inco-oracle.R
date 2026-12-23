@@ -1,9 +1,14 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## inco-oracle.R — authoritative FE reference for nma-inconsistency.
 ## The app uses fixed-effect contrast NMA + Dias node-splitting + a Higgins
 ## design-by-treatment dQ test, so the parity target is netmeta(common=TRUE)
 ## + netsplit() + decomp.design() on the COMMON (fixed-effect) model.
 suppressPackageStartupMessages({library(netmeta); library(jsonlite)})
-d <- read.csv("C:/Projects/allmeta/nma-inconsistency/tests/fixtures/inco-tiny.csv")
+d <- read.csv(file.path(fixture_dir, "inco-tiny.csv"))
 
 nm <- netmeta(TE = d$TE, seTE = d$seTE, treat1 = d$treat1, treat2 = d$treat2,
               studlab = d$studlab, sm = "MD", common = TRUE, random = FALSE,
@@ -45,7 +50,7 @@ oracle <- list(
     p_between = round(qd["Between designs", "pval"], 8))
 )
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 10),
-  "C:/Projects/allmeta/nma-inconsistency/tests/fixtures/inco-oracle.json")
+  file.path(fixture_dir, "inco-oracle.json"))
 cat("wrote inco-oracle.json\n")
 cat("Q.total=", nm$Q, " df=", nm$df.Q, "\n")
 print(round(teA, 6)); print(round(seA, 6))

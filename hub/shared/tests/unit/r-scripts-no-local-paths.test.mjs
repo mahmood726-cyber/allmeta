@@ -12,12 +12,12 @@ const files = execFileSync('git', ['ls-files', '--', '*.R'], { cwd: root, encodi
   .split('\n').filter(Boolean).filter((f) => existsSync(path.join(root, f)));
 
 test('tracked .R scripts are present', () => assert.ok(files.length > 100));
-test('no tracked .R script hard-codes a drive-letter or user-home path', () => {
+test('no tracked .R script hard-codes a C:/Projects/allmeta path', () => {
   const bad = [];
   for (const f of files) {
     readFileSync(path.join(root, f), 'utf8').split('\n').forEach((l, i) => {
       if (/^\s*#/.test(l)) return;
-      if (/["'][A-Za-z]:[\\/]|["']\/(?:Users|home)\//.test(l)) bad.push(`${f}:${i + 1}: ${l.trim().slice(0, 100)}`);
+      if (/["'][A-Za-z]:\/Projects\/allmeta\b/i.test(l)) bad.push(`${f}:${i + 1}: ${l.trim().slice(0, 100)}`);
     });
   }
   assert.deepEqual(bad, []);

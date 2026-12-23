@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## workbench-oracle.R — authoritative reference for workbench poolAll().
 ## Canonical Paule-Mandel random-effects meta-analysis:
 ##   tau2 = root of  sum 1/(v_i+tau2) (y_i - mu(tau2))^2 = k-1   (0 if
@@ -28,6 +33,6 @@ oracle <- list(
   mu = round(mu, 10), se = round(sem, 10),
   lo = round(mu - z*sem, 10), hi = round(mu + z*sem, 10))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 12),
-  "C:/Projects/allmeta/workbench/tests/fixtures/workbench-oracle.json")
+  file.path(fixture_dir, "workbench-oracle.json"))
 cat("wrote workbench-oracle.json\n")
 cat("tau2=", tau2, " mu=", mu, " se=", sem, " Q0=", Q0, " I2=", I2, "\n")
