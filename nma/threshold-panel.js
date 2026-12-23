@@ -38,7 +38,7 @@
         '<label class="hint">Examine the treatment ranked <input id="thr-rank" type="number" min="1" step="1" value="1" style="width:4.5em"></label>' +
         '<label class="hint">τ² (0 = common effect) <input id="thr-tau2" type="number" min="0" step="any" value="0" style="width:7em"></label>' +
         '<label class="hint">Smallest difference that matters <input id="thr-mcid" type="number" min="0" step="any" value="0" style="width:6em"></label>' +
-        '<label class="hint">used as <select id="thr-mcidtype"><option value="decision">part of the decision (any treatment within it of the best, and that far from the reference)</option><option value="change">an extra margin a new best treatment must win by</option></select></label>' +
+        '<label class="hint">used as <select id="thr-mcidtype"><option value="decision">part of the decision (any treatment within it of the best, and that far from the reference)</option><option value="change">an extra margin a new best treatment must win by (at ranks above 1 this is a heuristic that can differ from R)</option></select></label>' +
       "</div>" +
       '<div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap">' +
         '<button type="button" id="thr-run" class="primary">Find the thresholds</button>' +
