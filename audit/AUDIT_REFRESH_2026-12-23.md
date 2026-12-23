@@ -35,24 +35,24 @@ What execution changed is the strength of the evidence, not the count. Of the 26
 
 | Page | Node / python tests | R rerun vs committed JSON | Notes |
 |---|---|---|---|
-| rare-events-glmm | 11/11 | R rerun started (full 200 fits, no part argument) and had not finished when this was written; not counted as reproduced | 50 data sets x metafor rma.glmm + lme4 |
+| rare-events-glmm | 11/11 | R rerun on the laptop: 200 fits, 0 differences | 50 data sets x metafor rma.glmm + lme4 |
 | fragility | 5/5 | 228 of 228 analyses reproduce (est, p, FI, FQ, modification path, CI) | cases come back in a different order (R 4.6 locale), so match was done on id+measure; fragility 2.0 from CRAN |
 | meta-regression | 1/1 live-R python test (page vs metafor run live, 51 s) | 435 numbers, 0 difference | `reference-metafor.R` refuses to overwrite its JSON; run in a scratch copy |
 | rve-meta | 6/6 rve-hier + 16/16 p15-r5-diagnostics + 3/3 p15-r5-provenance | rve-hier: 9,870 numbers, 1.1e-14 | `p15-r5-verify-reference.R` not re-run |
 | pet-peese | 7/7 | 6,422 numbers, 1e-15 | |
 | transportability | 4/4 | 12,576 numbers, 2.7e-15 | |
-| transported-nma | 5/5 | not re-run (about 2 h CPU) | |
+| transported-nma | 5/5 | R rerun on the laptop: 46 cases, 9,994 numbers, 0 differences, largest 2.7e-13 | |
 | km-reconstructor | 122/122 guyot_random_parity, 5/5 guyot_parity, 4/4 r_verify_guyot, 32/32 b5_two_arm | 21,153 numbers, 0 difference | IPDfromKM 0.1.10 source from cran/IPDfromKM through `IPDFROMKM_SRC` |
 | surrogate-validation | 23/23 DH + 24/24 bivariate-exact | DH 916 numbers 3.8e-15; bivariate-exact 698 numbers 6.4e-16 | linkage of the bivariate file is confirmed: `unit/surrogate-bivariate-exact.test.mjs` loads `shared/surrogate-bivariate.js` and `surrogate-validation/view.js` and reads `validate/bivariate-exact.json` |
 | bayesian-mcmc | 15/15 | 524 numbers, 0 difference (bayesmeta 3.5 source); `mcmc-oracle` fixture 23 numbers, 0 difference; priors fixture values equal to all printed digits | the 524-number run hit my 30-minute cap after writing its complete output; `mcmc-oracle.R` writes to a hard-coded `C:/Projects/allmeta/...` path, run with that path replaced |
 | bma-tau-priors | 16/16 | 770 numbers, 0 difference | |
 | sequential-ma | 5/5 | with RTSA 0.2.2 source and the repo's C++ shim: 3,925 numbers, 2.3e-16; fixture oracle: 101 numbers, 0 difference | without `RTSA_SRC` the script silently writes empty RTSA parts (B) and (C), so a plain `Rscript` rerun looks like a shape mismatch of 3 sections; `seqma-information-fraction-oracle.R` overwrites the tracked JSON in place when run |
-| registry-pubbias | 6 passed, 1 skipped (live-R test needs `RSCRIPT`); with `RSCRIPT` set, 6 passed, 1 failed on a 30 s spawn timeout | 1,337 numbers, 0 difference | the failure is the test's fixed 30 s timeout under machine load, not a numerical disagreement; not re-tested after load dropped |
+| registry-pubbias | 6 passed, 1 skipped (live-R test needs `RSCRIPT`); with `RSCRIPT` set, 6 passed, 1 failed on a 30 s spawn timeout | 1,337 numbers, 0 difference (also re-run on the laptop: 1,337 numbers, 0 differences, live-R test passes) | the pc2 failure was the test's fixed 30 s timeout under machine load, not a numerical disagreement; it passes on the laptop |
 | gosh-metareg | 20/20 | 9,068 numbers, 0 difference (41,813 subsets; 46 min) | |
 | quantile-ma | 4/4 | 3,045 numbers, 0 difference; pool-medians reference (metamedian 1.2.2, Hmisc 5.3-2 sources): 10,853 numbers, 1.8e-15 | |
 | benford-screen | 2/2 | 12,690 numbers, 0 difference | |
 | bayesian-nma | 7/7 | by treatment name: 2,594 numbers, relative difference 3.6e-14 | read by position, 19 of 96 networks differ because R sorts treatment labels differently in R 4.6.0 (the stored file is in C-locale order: "Zeta" before "alpha"); the page test matches by label so it is unaffected |
-| nmi | 7/7 + 5/5 authors-example | not re-run (needs the authors' code and data via env vars; not fetched) | |
+| nmi | 7/7 + 5/5 authors-example | R rerun on the laptop with the authors' code: 20,977 numbers, 0 differences above 1e-9 | |
 | cross-network | 5/5 + 5/5 bias-prior | 6,984 numbers 1.4e-17; bias-prior 2,125 numbers 0 | |
 | living-rob-pool | 6/6 + 9/9 sensitivity | 1,124 numbers 0; sensitivity 655 numbers 0 | |
 | everything-model | 4/4 + 6/6 outcomevar | main: 21,480 numbers, largest absolute difference 3.7e-4 (relative 7.4e-10: rma.mv optimiser); outcomevar: 44 values differ at 1e-9, largest relative 3e-8 in tau2 of a flat-likelihood case, and one data set (case 72) has its rows in a different order | the outcomevar test accepts the page only when its log-likelihood is at least R's, so optimiser noise in R is not a page failure |
@@ -120,3 +120,7 @@ These do not change the counts, but a release re-execution gate (H8) needs them 
 ## Still open (unchanged; other lanes)
 
 H1 RoBMA / bayesmeta (robma), H2 RBesT (mapriors), H3 MBNMAdose / dosresmeta (nma-dose-response-app), H4 netmeta / metafor on nma-pro-v2 and Pairwiseai, H5 analyse-my-data, H6 ASySD (citation-dedup).
+
+## Laptop re-runs added 23 Dec 2026
+
+Transported-nma, rare-events-glmm, registry-pubbias and nmi were re-run on the laptop (numbers in the table above) with R 4.6.0, netmeta 3.5.0, metafor 5.0.1 and ebal 0.2.1. mapriors was re-run there with RBesT 1.12-2: 7 of 2,652 numbers differ by more than 1e-9 (largest relative 1.7e-8, inside the test tolerances). These come from the coordinator's report, not from a run in this lane. netmeta 3.9-0 and meta 9.0-0 were not covered. mapriors also has the pc2 gMAP and automixfit comparison in PR 1439.
