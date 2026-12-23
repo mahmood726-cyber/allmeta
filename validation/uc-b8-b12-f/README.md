@@ -1,7 +1,7 @@
 # Use-case R validation, lane uc-b8-b12-f (papers B8, B9, B11, B12, F)
 
 Everything here was executed on 23 Dec 2026: R 4.6.0 (Windows), metafor 5.2.1, EValue 4.1.4, metaBLUE 1.0.0, esc 0.5.1, irr 0.85, robvis 0.3.1, gsDesign 4.0.0, xml2 1.5.2,
-and `cca.R` from the GitHub package thdiakon/ccaR (read first, 1.3 KB, sourced from a throwaway download, not installed).
+and `b9_ccaR_cca.R`, a 1.3 KB `cca` function implementing the Pieper corrected-covered-area formula. Its origin (claimed: GitHub thdiakon/ccaR) is UNCONFIRMED, so treat it as an independent R implementation of the formula, not a package comparison.
 Pages were driven in headless Chromium (Playwright) from this checkout (origin/main d9eead9c9, newer than the bf0b655 the drafts used); drivers are in `page_drivers/`.
 Page values come from `*_page*.json/csv` (what the page produced in this run). Where a number is "as recorded in the use case" the script says so in its header.
 
