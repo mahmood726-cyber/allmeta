@@ -96,6 +96,12 @@
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 600 240" role="img" aria-label="Traffic-light plot of RoB 2 domain judgments"></svg>
     </section>
+    <section class="panel" id="consistency-panel" aria-labelledby="cons-h">
+      <h2 id="cons-h">Check your own judgements</h2>
+      <p class="hint">Optional. Choose the judgement you reached yourself for each domain and overall; the page compares it with what your signalling answers lead to and says which answers decide the difference. Nothing is changed for you.</p>
+      <div id="manual-judgements"></div>
+      <div id="consistency-issues" role="status" aria-live="polite"></div>
+    </section>
   </main>
   <footer>
     Domains per RoB 2 (Sterne 2019): D1 randomization, D2 deviations from intended intervention, D3 missing outcome data, D4 outcome measurement, D5 selection of reported result. Overall (deterministic part of the algorithm): <strong>Low</strong> if all domains low; <strong>High</strong> if any domain is High; otherwise <strong>Some concerns</strong>. Sterne 2019 notes that "some concerns" in multiple domains <em>may</em> warrant an upgrade to High — this is left to reviewer judgment and is <strong>not</strong> applied automatically here. Behaviourally pinned in <code>hub/shared/tests/rob2-behavior.spec.mjs</code>.
@@ -355,6 +361,8 @@
     // Initial empty evaluation so the plot area is live
     evaluate();
   </script>
+<script src="../shared/rob2-check.js"></script>
+<script src="consistency-ui.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>
