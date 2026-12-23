@@ -16,7 +16,8 @@ async function useEveryControl(page, path) {
     try {
       if (!(await el.isVisible())) continue;
       const txt = await el.evaluate((e) => (e.innerText || e.id || '').slice(0, 40));
-      if (/clear|reset|delete|remove|send to|open/i.test(txt)) continue;
+      // print / download / import controls open native dialogs that are not the subject here (Firefox closes the page on them)
+      if (/clear|reset|delete|remove|send to|open|print|pdf|download|export|import|save|upload/i.test(txt)) continue;
       if (await el.evaluate((e) => e.tagName) === 'SELECT') {
         const opts = await el.locator('option').count();
         for (let k = 0; k < Math.min(opts, 6); k++) await el.selectOption({ index: k }, { timeout: 1500 });
@@ -29,6 +30,7 @@ async function useEveryControl(page, path) {
 
 for (const p of ['extract', 'pico', 'rct-extractor', 'synthesis-journal', 'diff']) {
   test(`${p}: no sideways page scroll at 390 px after using the controls`, async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => {}; window.open = () => null; });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${ALM_BASE_URL}/${p}/`);
     await page.waitForTimeout(500);
