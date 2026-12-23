@@ -83,10 +83,13 @@ export function buildLsa(F, dim, seed = 1) {
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
   const mulX = (B) => { const Y = new Float64Array(N * k); for (let i = 0; i < N; i++) for (let p = ptr[i]; p < ptr[i + 1]; p++) { const v = val[p], o = ind[p] * k, y = i * k; for (let c = 0; c < k; c++) Y[y + c] += v * B[o + c]; } return Y; };
   const mulXt = (Y) => { const B = new Float64Array(M * k); for (let i = 0; i < N; i++) for (let p = ptr[i]; p < ptr[i + 1]; p++) { const v = val[p], o = ind[p] * k, y = i * k; for (let c = 0; c < k; c++) B[o + c] += v * Y[y + c]; } return B; };
-  const orth = (A, n) => { // modified Gram-Schmidt on columns
+  const orth = (A, n) => { // modified Gram-Schmidt, updating all later columns in one row-wise pass (memory order)
+    const r = new Float64Array(k);
     for (let c = 0; c < k; c++) {
-      for (let q = 0; q < c; q++) { let d = 0; for (let i = 0; i < n; i++) d += A[i * k + c] * A[i * k + q]; for (let i = 0; i < n; i++) A[i * k + c] -= d * A[i * k + q]; }
-      let nn = 0; for (let i = 0; i < n; i++) nn += A[i * k + c] ** 2; nn = Math.sqrt(nn) || 1; for (let i = 0; i < n; i++) A[i * k + c] /= nn;
+      let d = 0; for (let i = 0; i < n; i++) d += A[i * k + c] ** 2; d = Math.sqrt(d) || 1; for (let i = 0; i < n; i++) A[i * k + c] /= d;
+      r.fill(0);
+      for (let i = 0; i < n; i++) { const o = i * k, u = A[o + c]; if (u) for (let q = c + 1; q < k; q++) r[q] += u * A[o + q]; }
+      for (let i = 0; i < n; i++) { const o = i * k, u = A[o + c]; if (u) for (let q = c + 1; q < k; q++) A[o + q] -= r[q] * u; }
     }
   };
   let B = new Float64Array(M * k); for (let i = 0; i < B.length; i++) B[i] = gauss();
