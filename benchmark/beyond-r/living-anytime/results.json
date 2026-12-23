@@ -1,0 +1,1352 @@
+{
+ "versions": {
+  "R": "4.6.0",
+  "metafor": "5.2.1",
+  "metadat": "1.6.0"
+ },
+ "datasetsInMetadat": 114,
+ "datedCandidates": 57,
+ "N": 28,
+ "parity": {
+  "updatesCompared": 593,
+  "maxDifferenceInSE": 1.504118963044023e-8,
+  "differentConclusion": 0,
+  "metaforReturnedNoFit": [
+   "dat.nielweise2007 at study 8"
+  ]
+ },
+ "summary": {
+  "conv": {
+   "alerted": 24,
+   "reversed": 5,
+   "unsupported": 2,
+   "notUpheld": 6,
+   "missed": 0
+  },
+  "convHK": {
+   "alerted": 23,
+   "reversed": 6,
+   "unsupported": 1,
+   "notUpheld": 6,
+   "missed": 0
+  },
+  "any": {
+   "alerted": 13,
+   "reversed": 4,
+   "unsupported": 1,
+   "notUpheld": 4,
+   "missed": 10
+  },
+  "any0": {
+   "alerted": 22,
+   "reversed": 7,
+   "unsupported": 1,
+   "notUpheld": 8,
+   "missed": 1
+  },
+  "any2": {
+   "alerted": 6,
+   "reversed": 2,
+   "unsupported": 0,
+   "notUpheld": 2,
+   "missed": 16
+  }
+ },
+ "bothAlerted": 13,
+ "medianExtraStudies": 2,
+ "anytimeEarlier": 0,
+ "aboveCeiling": 8,
+ "datasets": [
+  {
+   "dataset": "dat.anand1999",
+   "scale": "logratio",
+   "k": 31,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 7,
+    "label": "MRC Anticoagulant",
+    "date": "1964",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.15442441613682859,
+   "aboveCeiling": false,
+   "tiedDates": 14,
+   "any0": {
+    "at": 15,
+    "label": "Drapkin and Merskey",
+    "date": "1974",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 10,
+    "label": "Lovell et al",
+    "date": "1967",
+    "reversedAt": 11,
+    "unsupported": false,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.bangertdrowns2004",
+   "scale": "smd",
+   "k": 48,
+   "final": 1,
+   "any": {
+    "at": 42,
+    "label": "Davis, JJ",
+    "date": "1996",
+    "reversedAt": 44,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "conv": {
+    "at": 10,
+    "label": "Sharp",
+    "date": "1987",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.22346962737757967,
+   "aboveCeiling": false,
+   "tiedDates": 32,
+   "any0": {
+    "at": 14,
+    "label": "Youngberg",
+    "date": "1989",
+    "reversedAt": 15,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 13,
+    "label": "Ganguli",
+    "date": "1989",
+    "reversedAt": 21,
+    "unsupported": false,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.baskerville2012",
+   "scale": "smd",
+   "k": 23,
+   "final": 1,
+   "any": {
+    "at": 9,
+    "label": "Stange et al.",
+    "date": "2000",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 3,
+    "label": "Deitrich et al.",
+    "date": "1992",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.14310961547199405,
+   "aboveCeiling": false,
+   "tiedDates": 11,
+   "any0": {
+    "at": 4,
+    "label": "Bryce et al.",
+    "date": "1995",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 5,
+    "label": "Modell et al.",
+    "date": "1998",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.bcg",
+   "scale": "logratio",
+   "k": 13,
+   "final": -1,
+   "any": {
+    "at": 3,
+    "label": "Stein & Aronson",
+    "date": "1953",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Ferguson & Simes",
+    "date": "1949",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.5811815835969839,
+   "aboveCeiling": true,
+   "tiedDates": 1,
+   "any0": {
+    "at": 2,
+    "label": "Ferguson & Simes",
+    "date": "1949",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 3,
+    "label": "Stein & Aronson",
+    "date": "1953",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.chiarito2020",
+   "scale": "logratio",
+   "k": 8,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 3,
+    "label": "AAASPS",
+    "date": "2003",
+    "reversedAt": 4,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "tauAll": 0.000006953058615390108,
+   "aboveCeiling": false,
+   "tiedDates": 0,
+   "any0": null,
+   "any2": null,
+   "convHK": {
+    "at": 8,
+    "label": "TiCAB",
+    "date": "2019",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.collins1985a",
+   "scale": "logratio",
+   "k": 25,
+   "final": 0,
+   "any": null,
+   "conv": null,
+   "tauAll": 0.2747503396018172,
+   "aboveCeiling": false,
+   "tiedDates": 19,
+   "any0": null,
+   "any2": null,
+   "convHK": null
+  },
+  {
+   "dataset": "dat.collins1985b",
+   "scale": "logratio",
+   "k": 9,
+   "final": 0,
+   "any": {
+    "at": 5,
+    "label": "Cuadros & Tatum",
+    "date": "1964",
+    "reversedAt": 8,
+    "unsupported": true,
+    "notUpheld": true
+   },
+   "conv": {
+    "at": 4,
+    "label": "Fallis et al.",
+    "date": "1964",
+    "reversedAt": null,
+    "unsupported": true,
+    "notUpheld": true
+   },
+   "tauAll": 0.5484470739948715,
+   "aboveCeiling": true,
+   "tiedDates": 3,
+   "any0": {
+    "at": 4,
+    "label": "Fallis et al.",
+    "date": "1964",
+    "reversedAt": null,
+    "unsupported": true,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 5,
+    "label": "Cuadros & Tatum",
+    "date": "1964",
+    "reversedAt": 9,
+    "unsupported": true,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.curtin2002",
+   "scale": "smd",
+   "k": 21,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 3,
+    "label": "MacGregor et al.",
+    "date": "1982",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.5621272042402351,
+   "aboveCeiling": true,
+   "tiedDates": 11,
+   "any0": {
+    "at": 4,
+    "label": "Khaw and Thom",
+    "date": "1982",
+    "reversedAt": 5,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 5,
+    "label": "Richards et al.",
+    "date": "1984",
+    "reversedAt": 15,
+    "unsupported": false,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.damico2009",
+   "scale": "logratio",
+   "k": 16,
+   "final": -1,
+   "any": {
+    "at": 2,
+    "label": "Ulrich",
+    "date": "1989",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Ulrich",
+    "date": "1989",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.4834537723485142,
+   "aboveCeiling": false,
+   "tiedDates": 9,
+   "any0": {
+    "at": 1,
+    "label": "Kerver",
+    "date": "1988",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": {
+    "at": 3,
+    "label": "Aerdts",
+    "date": "1991",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "convHK": {
+    "at": 3,
+    "label": "Aerdts",
+    "date": "1991",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.dorn2007",
+   "scale": "logratio",
+   "k": 19,
+   "final": 1,
+   "any": {
+    "at": 2,
+    "label": "Dew",
+    "date": "1984",
+    "reversedAt": 3,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "conv": {
+    "at": 2,
+    "label": "Dew",
+    "date": "1984",
+    "reversedAt": 3,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "tauAll": 1.039373932844768,
+   "aboveCeiling": true,
+   "tiedDates": 5,
+   "any0": {
+    "at": 2,
+    "label": "Dew",
+    "date": "1984",
+    "reversedAt": 3,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": {
+    "at": 9,
+    "label": "Bensoussan",
+    "date": "1998",
+    "reversedAt": 10,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "convHK": {
+    "at": 6,
+    "label": "Yadav",
+    "date": "1989",
+    "reversedAt": 7,
+    "unsupported": false,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.gibson2002",
+   "scale": "smd",
+   "k": 13,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 10,
+    "label": "Ghosh",
+    "date": "1998",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.19349104526785935,
+   "aboveCeiling": false,
+   "tiedDates": 5,
+   "any0": {
+    "at": 10,
+    "label": "Ghosh",
+    "date": "1998",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 12,
+    "label": "Heard",
+    "date": "1999",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.greenland1992",
+   "scale": "logratio",
+   "k": 16,
+   "final": 1,
+   "any": null,
+   "conv": {
+    "at": 6,
+    "label": "Hiatt and Bawol",
+    "date": "1984",
+    "reversedAt": 7,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "tauAll": 0.1362158649245711,
+   "aboveCeiling": false,
+   "tiedDates": 10,
+   "any0": {
+    "at": 7,
+    "label": "Talamini et al.",
+    "date": "1984",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 10,
+    "label": "Willett t al.",
+    "date": "1987",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.hackshaw1998",
+   "scale": "logratio",
+   "k": 37,
+   "final": 1,
+   "any": null,
+   "conv": {
+    "at": 8,
+    "label": "Lam",
+    "date": "1985",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.1496480236335228,
+   "aboveCeiling": false,
+   "tiedDates": 21,
+   "any0": {
+    "at": 11,
+    "label": "Akiba",
+    "date": "1986",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 10,
+    "label": "Wu",
+    "date": "1985",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.kalaian1996",
+   "scale": "smd",
+   "k": 38,
+   "final": 1,
+   "any": null,
+   "conv": {
+    "at": 14,
+    "label": "Evans & Pike (C)",
+    "date": "1973",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0,
+   "aboveCeiling": false,
+   "tiedDates": 21,
+   "any0": {
+    "at": 18,
+    "label": "Alderman & Powers (A)",
+    "date": "1980",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 14,
+    "label": "Evans & Pike (C)",
+    "date": "1973",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.karner2014",
+   "scale": "logratio",
+   "k": 22,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 2,
+    "label": "Brusasco2003",
+    "date": "2003",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.14265540767272336,
+   "aboveCeiling": false,
+   "tiedDates": 14,
+   "any0": {
+    "at": 5,
+    "label": "Niewoehner2005",
+    "date": "2005",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 5,
+    "label": "Niewoehner2005",
+    "date": "2005",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.laopaiboon2015",
+   "scale": "logratio",
+   "k": 15,
+   "final": 0,
+   "any": null,
+   "conv": null,
+   "tauAll": 0.9184270104799754,
+   "aboveCeiling": true,
+   "tiedDates": 6,
+   "any0": null,
+   "any2": null,
+   "convHK": null
+  },
+  {
+   "dataset": "dat.lau1992",
+   "scale": "logratio",
+   "k": 33,
+   "final": -1,
+   "any": null,
+   "conv": {
+    "at": 15,
+    "label": "Australian 2",
+    "date": "1977",
+    "reversedAt": 17,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "tauAll": 0.016237963742711706,
+   "aboveCeiling": false,
+   "tiedDates": 20,
+   "any0": {
+    "at": 16,
+    "label": "Lasierra",
+    "date": "1977",
+    "reversedAt": 17,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 15,
+    "label": "Australian 2",
+    "date": "1977",
+    "reversedAt": 17,
+    "unsupported": false,
+    "notUpheld": true
+   }
+  },
+  {
+   "dataset": "dat.lee2004",
+   "scale": "logratio",
+   "k": 16,
+   "final": -1,
+   "any": {
+    "at": 15,
+    "label": "Rusy",
+    "date": "2002",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Gieron",
+    "date": "1993",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.5938032540752324,
+   "aboveCeiling": true,
+   "tiedDates": 7,
+   "any0": {
+    "at": 6,
+    "label": "Ho",
+    "date": "1996",
+    "reversedAt": 8,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 9,
+    "label": "Harmon",
+    "date": "1999",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.li2007",
+   "scale": "logratio",
+   "k": 22,
+   "final": -1,
+   "any": {
+    "at": 13,
+    "label": "Shechter",
+    "date": "1995",
+    "reversedAt": 14,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "conv": {
+    "at": 2,
+    "label": "Rasmussen",
+    "date": "1986",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.420192257348751,
+   "aboveCeiling": false,
+   "tiedDates": 9,
+   "any0": {
+    "at": 6,
+    "label": "Shechter",
+    "date": "1990",
+    "reversedAt": 8,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": null,
+   "convHK": {
+    "at": 6,
+    "label": "Shechter",
+    "date": "1990",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.linde2005",
+   "scale": "logratio",
+   "k": 24,
+   "final": 1,
+   "any": {
+    "at": 2,
+    "label": "Schlich et al.",
+    "date": "1987",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Schlich et al.",
+    "date": "1987",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.7638575437358062,
+   "aboveCeiling": true,
+   "tiedDates": 10,
+   "any0": {
+    "at": 1,
+    "label": "Hoffman & Kuehl",
+    "date": "1979",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": {
+    "at": 4,
+    "label": "Halama",
+    "date": "1991",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "convHK": {
+    "at": 3,
+    "label": "Schmidt et al.",
+    "date": "1989",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.molloy2014",
+   "scale": "z",
+   "k": 16,
+   "final": 1,
+   "any": null,
+   "conv": {
+    "at": 7,
+    "label": "Stilley et al.",
+    "date": "2004",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.09005310006645596,
+   "aboveCeiling": false,
+   "tiedDates": 4,
+   "any0": {
+    "at": 7,
+    "label": "Stilley et al.",
+    "date": "2004",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 8,
+    "label": "Dobbels et al.",
+    "date": "2005",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.moore1998",
+   "scale": "logratio",
+   "k": 35,
+   "final": 1,
+   "any": {
+    "at": 4,
+    "label": "Lester",
+    "date": "1981",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Chatterjee",
+    "date": "1977",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.7062286012608396,
+   "aboveCeiling": true,
+   "tiedDates": 18,
+   "any0": {
+    "at": 2,
+    "label": "Chatterjee",
+    "date": "1977",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": {
+    "at": 6,
+    "label": "Baracchi",
+    "date": "1982",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "convHK": {
+    "at": 4,
+    "label": "Lester",
+    "date": "1981",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.nielweise2007",
+   "scale": "logratio",
+   "k": 18,
+   "final": -1,
+   "any": {
+    "at": 9,
+    "label": "Pierce",
+    "date": "2000",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 3,
+    "label": "Maki",
+    "date": "1997",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.1181077640754015,
+   "aboveCeiling": false,
+   "tiedDates": 9,
+   "any0": {
+    "at": 4,
+    "label": "Raad",
+    "date": "1997",
+    "reversedAt": 5,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "any2": {
+    "at": 11,
+    "label": "Chatzinikolaou",
+    "date": "2003",
+    "reversedAt": 18,
+    "unsupported": false,
+    "notUpheld": true
+   },
+   "convHK": {
+    "at": 7,
+    "label": "Hannan",
+    "date": "1999",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.nielweise2008",
+   "scale": "logratio",
+   "k": 9,
+   "final": 0,
+   "any": null,
+   "conv": null,
+   "tauAll": 0.30595392666096016,
+   "aboveCeiling": false,
+   "tiedDates": 2,
+   "any0": null,
+   "any2": null,
+   "convHK": null
+  },
+  {
+   "dataset": "dat.nissen2007",
+   "scale": "logratio",
+   "k": 42,
+   "final": 0,
+   "any": null,
+   "conv": null,
+   "tauAll": 0,
+   "aboveCeiling": false,
+   "tiedDates": 11,
+   "any0": null,
+   "any2": null,
+   "convHK": null
+  },
+  {
+   "dataset": "dat.poole2003",
+   "scale": "smd",
+   "k": 17,
+   "final": -1,
+   "any": {
+    "at": 7,
+    "label": "Cremonini",
+    "date": "1986",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Babolini",
+    "date": "1980",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.21524442993132065,
+   "aboveCeiling": false,
+   "tiedDates": 5,
+   "any0": {
+    "at": 2,
+    "label": "Babolini",
+    "date": "1980",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": null,
+   "convHK": {
+    "at": 3,
+    "label": "Borgia",
+    "date": "1981",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  },
+  {
+   "dataset": "dat.raudenbush1985",
+   "scale": "smd",
+   "k": 19,
+   "final": 0,
+   "any": null,
+   "conv": {
+    "at": 3,
+    "label": "Rosenthal & Jacobson",
+    "date": "1968",
+    "reversedAt": 4,
+    "unsupported": true,
+    "notUpheld": true
+   },
+   "tauAll": 0.13717976608339802,
+   "aboveCeiling": false,
+   "tiedDates": 12,
+   "any0": null,
+   "any2": null,
+   "convHK": null
+  },
+  {
+   "dataset": "dat.spooner2002",
+   "scale": "smd",
+   "k": 17,
+   "final": -1,
+   "any": {
+    "at": 3,
+    "label": "Debelic",
+    "date": "1986",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "conv": {
+    "at": 2,
+    "label": "Shaw",
+    "date": "1985",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "tauAll": 0.11931099029635493,
+   "aboveCeiling": false,
+   "tiedDates": 8,
+   "any0": {
+    "at": 2,
+    "label": "Shaw",
+    "date": "1985",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "any2": {
+    "at": 7,
+    "label": "Henriksen",
+    "date": "1988",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   },
+   "convHK": {
+    "at": 4,
+    "label": "Chudry",
+    "date": "1987",
+    "reversedAt": null,
+    "unsupported": false,
+    "notUpheld": false
+   }
+  }
+ ],
+ "paths": 10000,
+ "simulation": [
+  {
+   "theta": 0,
+   "tau": 0,
+   "seed": 7101,
+   "conv": {
+    "rate": 0.1884,
+    "mcse": 0.003910312519479741,
+    "meanStudiesAtAlert": 7.665074309978769
+   },
+   "convHK": {
+    "rate": 0.0769,
+    "mcse": 0.002664327119555705,
+    "meanStudiesAtAlert": 12.12483745123537
+   },
+   "any": {
+    "rate": 0,
+    "mcse": 0,
+    "meanStudiesAtAlert": null
+   },
+   "any0": {
+    "rate": 0.0118,
+    "mcse": 0.0010798499895818862,
+    "meanStudiesAtAlert": 8.364406779661017
+   },
+   "single": {
+    "rate": 0.0261,
+    "mcse": 0.0015943271307984443,
+    "meanStudiesAtAlert": null
+   }
+  },
+  {
+   "theta": 0,
+   "tau": 0.25,
+   "seed": 7102,
+   "conv": {
+    "rate": 0.4066,
+    "mcse": 0.004911989820836358,
+    "meanStudiesAtAlert": 5.893999016232169
+   },
+   "convHK": {
+    "rate": 0.1959,
+    "mcse": 0.003968919122380803,
+    "meanStudiesAtAlert": 9.56967840735069
+   },
+   "any": {
+    "rate": 0,
+    "mcse": 0,
+    "meanStudiesAtAlert": null
+   },
+   "any0": {
+    "rate": 0.2882,
+    "mcse": 0.0045292467364894135,
+    "meanStudiesAtAlert": 7.649201943095073
+   },
+   "single": {
+    "rate": 0.0524,
+    "mcse": 0.002228323136351638,
+    "meanStudiesAtAlert": null
+   }
+  },
+  {
+   "theta": 0,
+   "tau": 0.5,
+   "seed": 7103,
+   "conv": {
+    "rate": 0.478,
+    "mcse": 0.004995157655169655,
+    "meanStudiesAtAlert": 4.842468619246862
+   },
+   "convHK": {
+    "rate": 0.2221,
+    "mcse": 0.004156580204928085,
+    "meanStudiesAtAlert": 8.382260243133723
+   },
+   "any": {
+    "rate": 0.0133,
+    "mcse": 0.0011455614344067278,
+    "meanStudiesAtAlert": 8.729323308270677
+   },
+   "any0": {
+    "rate": 0.7554,
+    "mcse": 0.004298497877165929,
+    "meanStudiesAtAlert": 6.129335451416468
+   },
+   "single": {
+    "rate": 0.0515,
+    "mcse": 0.0022101527096560544,
+    "meanStudiesAtAlert": null
+   }
+  },
+  {
+   "theta": 0,
+   "tau": 0.75,
+   "seed": 7104,
+   "conv": {
+    "rate": 0.4942,
+    "mcse": 0.004999663588682743,
+    "meanStudiesAtAlert": 4.585795224605423
+   },
+   "convHK": {
+    "rate": 0.2251,
+    "mcse": 0.004176481653257919,
+    "meanStudiesAtAlert": 8.32252332296757
+   },
+   "any": {
+    "rate": 0.1353,
+    "mcse": 0.0034204372527500046,
+    "meanStudiesAtAlert": 7.855875831485587
+   },
+   "any0": {
+    "rate": 0.9267,
+    "mcse": 0.002606282985402775,
+    "meanStudiesAtAlert": 4.7193266429265135
+   },
+   "single": {
+    "rate": 0.0493,
+    "mcse": 0.0021649367196294677,
+    "meanStudiesAtAlert": null
+   }
+  },
+  {
+   "theta": 0.3,
+   "tau": 0.25,
+   "seed": 7105,
+   "conv": {
+    "rate": 0.9731,
+    "mcse": 0.001617911925909443,
+    "meanStudiesAtAlert": 5.615250231219813
+   },
+   "convHK": {
+    "rate": 0.9482,
+    "mcse": 0.0022162301324546592,
+    "meanStudiesAtAlert": 8.393904239611896
+   },
+   "any": {
+    "rate": 0.1493,
+    "mcse": 0.0035638393622608746,
+    "meanStudiesAtAlert": 15.141326188881447
+   },
+   "any0": {
+    "rate": 0.9567,
+    "mcse": 0.002035315945989713,
+    "meanStudiesAtAlert": 6.579805581687049
+   },
+   "single": {
+    "rate": 0.9142,
+    "mcse": 0.0028006849162303133,
+    "meanStudiesAtAlert": null
+   }
+  },
+  {
+   "theta": 0.6,
+   "tau": 0.25,
+   "seed": 7106,
+   "conv": {
+    "rate": 1,
+    "mcse": 0,
+    "meanStudiesAtAlert": 2.7999
+   },
+   "convHK": {
+    "rate": 1,
+    "mcse": 0,
+    "meanStudiesAtAlert": 4.6253
+   },
+   "any": {
+    "rate": 0.9911,
+    "mcse": 0.0009391906089820116,
+    "meanStudiesAtAlert": 9.37322167288871
+   },
+   "any0": {
+    "rate": 1,
+    "mcse": 0,
+    "meanStudiesAtAlert": 2.9266
+   },
+   "single": {
+    "rate": 1,
+    "mcse": 0,
+    "meanStudiesAtAlert": null
+   }
+  }
+ ],
+ "jak": {
+  "looks": [
+   {
+    "k": 1,
+    "label": "JADE MONO-1",
+    "date": "2020",
+    "conv": null,
+    "any": [
+     -0.38640087286136815,
+     4.782953298313409
+    ]
+   },
+   {
+    "k": 2,
+    "label": "JADE MONO-2",
+    "date": "2020",
+    "conv": [
+     1.3914002800469152,
+     2.61543999661398
+    ],
+    "any": [
+     0.4357573821422174,
+     3.583084337745368
+    ]
+   },
+   {
+    "k": 3,
+    "label": "BREEZE-AD1",
+    "date": "2020",
+    "conv": [
+     1.2804284909007284,
+     2.227462346964784
+    ],
+    "any": [
+     0.5877019394024727,
+     2.9795118254163264
+    ]
+   },
+   {
+    "k": 4,
+    "label": "BREEZE-AD2",
+    "date": "2020",
+    "conv": [
+     1.2054867498093103,
+     2.0245057323028095
+    ],
+    "any": [
+     0.630449796132041,
+     2.6495205695232196
+    ]
+   },
+   {
+    "k": 5,
+    "label": "MEASURE-UP 1",
+    "date": "2021",
+    "conv": [
+     1.3024616937732887,
+     2.570684951898731
+    ],
+    "any": [
+     1.0913905890145645,
+     2.8117845816758242
+    ]
+   },
+   {
+    "k": 6,
+    "label": "MEASURE-UP 2",
+    "date": "2021",
+    "conv": [
+     1.5004776094450878,
+     2.7758340143521436
+    ],
+    "any": [
+     1.393761582266119,
+     2.9372968639208152
+    ]
+   }
+  ],
+  "alerts": [
+   {
+    "rule": "conventional",
+    "type": "crossed",
+    "k": 2,
+    "label": "JADE MONO-2",
+    "date": "2020",
+    "direction": 1
+   },
+   {
+    "rule": "anytime",
+    "type": "crossed",
+    "k": 2,
+    "label": "JADE MONO-2",
+    "date": "2020",
+    "direction": 1
+   }
+  ],
+  "warnings": [
+   "The between-study SD estimated from all studies (0.705) is above the ceiling (0.5). The anytime-valid guarantee needs the true value to be at or below the ceiling, so treat this sequence with caution."
+  ]
+ }
+}
