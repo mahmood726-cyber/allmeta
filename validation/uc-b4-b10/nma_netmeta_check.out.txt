@@ -1,0 +1,53 @@
+R version 4.6.0 (2026-04-24 ucrt) | netmeta 3.6.1 | meta 8.5.0 
+                        Q df         pval
+Total           202.61887 23 1.078074e-30
+Within designs  187.39853 16 2.754066e-31
+Between designs  15.22034  7 3.327647e-02
+    quantity     page        R          R_full   ok
+        tau2   0.5989   0.5989 5.988752589e-01 TRUE
+        I2 %  88.6000  88.6000 8.864863877e+01 TRUE
+     Q total 202.6200 202.6200 2.026188712e+02 TRUE
+          df  23.0000  23.0000 2.300000000e+01 TRUE
+   OR B vs A   1.5200   1.5200 1.516246245e+00 TRUE
+  OR B lower   0.7400   0.7400 7.369543417e-01 TRUE
+  OR B upper   3.1200   3.1200 3.119599880e+00 TRUE
+  PI B lower   0.2600   0.2600 2.575575905e-01 TRUE
+  PI B upper   8.9300   8.9300 8.926169372e+00 TRUE
+         p B   0.2582   0.2582 2.581532988e-01 TRUE
+   OR C vs A   2.0800   2.0800 2.082160431e+00 TRUE
+  OR C lower   1.3600   1.3600 1.355707646e+00 TRUE
+  OR C upper   3.2000   3.2000 3.197881249e+00 TRUE
+  PI C lower   0.3900   0.3900 3.944384159e-01 TRUE
+  PI C upper  10.9900  10.9900 1.099130279e+01 TRUE
+         p C   0.0008   0.0008 8.079581522e-04 TRUE
+   OR D vs A   2.4700   2.4700 2.465262291e+00 TRUE
+  OR D lower   1.1000   1.1000 1.100322675e+00 TRUE
+  OR D upper   5.5200   5.5200 5.523396276e+00 TRUE
+  PI D lower   0.4000   0.4000 4.021575250e-01 TRUE
+  PI D upper  15.1100  15.1100 1.511228259e+01 TRUE
+         p D   0.0284   0.0284 2.836186536e-02 TRUE
+ P-score D %  83.8000  83.8000 8.375827418e+01 TRUE
+ P-score C %  71.0000  71.0000 7.103282092e+01 TRUE
+ P-score B %  40.4000  40.4000 4.042018619e+01 TRUE
+ P-score A %   4.8000   4.8000 4.788718705e+00 TRUE
+AGREE at displayed digits 26/26
+
+FE design-by-treatment (Q.decomp):
+                        Q df         pval
+Total           202.61887 23 1.078074e-30
+Within designs  187.39853 16 2.754066e-31
+Between designs  15.22034  7 3.327647e-02
+RE (DL), tau preset to the DL tau (what the page's global test uses): Q.inc.random.preset
+                       Q df      pval tau.preset
+Between designs 4.907133  7 0.6712952  0.7738703
+RE (DL), netmeta default decomp.design (tau re-estimated within the full model, NOT what the page shows):                        Q df      pval tau.within
+Between designs 4.663506  7 0.7009494  0.8131065
+page claims: FE Q 15.22 df 7 p 0.033 ; RE-DL Q 4.91 df 7 p 0.671
+  comparison  p_FE p_RE_DL
+1        B:A 0.332   0.772
+2        C:A 0.242   0.891
+3        D:A 0.503   0.989
+4        B:C 0.058   0.434
+5        B:D 0.800   0.754
+6        C:D 0.344   0.276
+page order (A vs C, A vs D, C vs D, B vs C, B vs D, A vs B): FE 0.242 0.503 0.344 0.058 0.800 0.332 ; RE-DL 0.891 0.989 0.276 0.434 0.754 0.772

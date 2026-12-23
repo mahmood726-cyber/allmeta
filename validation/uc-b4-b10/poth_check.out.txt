@@ -1,0 +1,9 @@
+package 'poth' was built under R version 4.6.2 
+R version 4.6.0 (2026-04-24 ucrt) | poth 0.3.0 
+                                 input               page                  R
+     full-precision P-scores (netmeta) 0.6692100156919449 0.6692100156919450
+ percent as typed (83.8,71.0,40.4,4.8) 0.6693551999999999 0.6693551999999998
+               absdiff   ok
+ 1.110223024625157e-16 TRUE
+ 1.110223024625157e-16 TRUE
+AGREE 2/2 (tolerance 1e-9)

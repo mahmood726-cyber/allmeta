@@ -1,0 +1,72 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+netmeta 3.6.1 
+metafor 5.2.1 
+Warning message:
+These checks were validated with netmeta 3.7-0 and metafor 5.2-1; other versions may differ slightly. 
+Separate indirect from direct evidence (SIDE) using back-calculation method
+
+Common effects model: 
+
+ comparison  k prop     nma  direct  indir.    Diff     z p-value
+     B ~~ A  3 0.78  0.1998  0.1349  0.4300 -0.2951 -0.97  0.3320
+     C ~~ A 15 0.96  0.6524  0.6660  0.3026  0.3634  1.17  0.2418
+     D ~~ A  2 0.17  0.7168  0.4401  0.7741 -0.3340 -0.67  0.5028
+     B ~~ C  2 0.19 -0.4527  0.0789 -0.5734  0.6523  1.90  0.0580
+     B ~~ D  2 0.47 -0.5171 -0.5709 -0.4694 -0.1015 -0.25  0.8000
+     C ~~ D  4 0.73 -0.0644  0.0415 -0.3532  0.3947  0.95  0.3444
+
+Random effects model: 
+
+ comparison  k prop     nma  direct  indir.    Diff     z p-value
+     B ~~ A  3 0.58  0.4162  0.3252  0.5413 -0.2161 -0.29  0.7719
+     C ~~ A 15 0.90  0.7334  0.7435  0.6439  0.0995  0.14  0.8910
+     D ~~ A  2 0.26  0.9023  0.8929  0.9057 -0.0128 -0.01  0.9890
+     B ~~ C  2 0.36 -0.3172  0.0761 -0.5410  0.6172  0.78  0.4337
+     B ~~ D  2 0.53 -0.4861 -0.6201 -0.3376 -0.2824 -0.31  0.7542
+     C ~~ D  4 0.74 -0.1689  0.0799 -0.8956  0.9755  1.09  0.2764
+
+Legend:
+ comparison - Treatment comparison
+ k          - Number of studies providing direct evidence
+ prop       - Direct evidence proportion
+ nma        - Estimated treatment effect (MD) in network meta-analysis
+ direct     - Estimated treatment effect (MD) derived from direct evidence
+ indir.     - Estimated treatment effect (MD) derived from indirect evidence
+ Diff       - Difference between direct and indirect treatment estimates
+ z          - z-value of test for disagreement (direct versus indirect)
+ p-value    - p-value of test for disagreement (direct versus indirect)
+Q statistics to assess homogeneity / consistency
+
+                     Q df  p-value
+Total           202.62 23 < 0.0001
+Within designs  187.40 16 < 0.0001
+Between designs  15.22  7   0.0333
+
+Design-specific decomposition of within-designs Q statistic
+
+ Design      Q df  p-value
+ A ~~ C 182.72 13 < 0.0001
+ C ~~ D   1.74  1   0.1868
+ A ~~ B   2.94  2   0.2299
+
+Between-designs Q statistic after detaching of single designs
+(influential designs have p-value markedly different from 0.0333)
+
+ Detached design     Q df p-value
+     A ~~ C ~~ D  7.46  5  0.1883
+          A ~~ D 11.65  6  0.0702
+          B ~~ C 13.02  6  0.0427
+          B ~~ D 13.51  6  0.0357
+          C ~~ D 13.90  6  0.0307
+          A ~~ B 14.28  6  0.0267
+          A ~~ C 15.09  6  0.0196
+     B ~~ C ~~ D 14.05  5  0.0153
+
+Q statistic to assess consistency under the assumption of
+a full design-by-treatment interaction random effects model
+
+                   Q df p-value tau.within tau2.within
+Between designs 4.66  7  0.7009     0.8131      0.6611
+allmeta check: 53/53 quantities match
+exit=0
