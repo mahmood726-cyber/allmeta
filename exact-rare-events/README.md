@@ -27,6 +27,13 @@ stops its tail sums at precision 1e-7. `hub/shared/tests/unit/exact-rare-events-
 On the two flat-likelihood sets R's Nelder-Mead stops at a point that differs from the page's after 1e-16 differences in the
 likelihood evaluations; both stop by R's rule.
 
+## Optimal exact interval (opt-in panel)
+
+`optimal-panel.js` with `shared/exact-optimal.js` gives the exact conditional interval for one common odds ratio or rate ratio from the
+sum of the treatment events (Cunen & Hjort 2026, arXiv 2602.18087), with the mid-p convention and in a strict version. In 36 simulated
+scenarios it was narrower than exact1 (up to 17% with very rare events) with similar coverage, and about level with Mantel-Haenszel.
+It assumes the same ratio in every study. Checks and limits: `validation/exact-optimal/RESULTS.md`.
+
 ## Limits
 
 - R fails with one study (its code drops the matrix dimension); so does the page.

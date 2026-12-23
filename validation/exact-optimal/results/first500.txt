@@ -1,0 +1,47 @@
+OR_k4_r1_p0.002_1to1     optimal 0.960 exact1 0.974
+OR_k4_r1_p0.002_2to1     optimal 0.946 exact1 0.970
+OR_k4_r1_p0.01_1to1      optimal 0.958 exact1 0.966
+OR_k4_r1_p0.01_2to1      optimal 0.960 exact1 0.962
+OR_k4_r1_p0.05_1to1      optimal 0.930 exact1 0.932
+OR_k4_r1_p0.05_2to1      optimal 0.958 exact1 0.958
+OR_k4_r0.5_p0.002_1to1   optimal 0.964 exact1 0.984
+OR_k4_r0.5_p0.002_2to1   optimal 0.964 exact1 0.982
+OR_k4_r0.5_p0.01_1to1    optimal 0.954 exact1 0.966
+OR_k4_r0.5_p0.01_2to1    optimal 0.946 exact1 0.948
+OR_k4_r0.5_p0.05_1to1    optimal 0.962 exact1 0.966
+OR_k4_r0.5_p0.05_2to1    optimal 0.956 exact1 0.960
+OR_k8_r1_p0.002_1to1     optimal 0.970 exact1 0.984
+OR_k8_r1_p0.002_2to1     optimal 0.972 exact1 0.986
+OR_k8_r1_p0.01_1to1      optimal 0.954 exact1 0.958
+OR_k8_r1_p0.01_2to1      optimal 0.956 exact1 0.958
+OR_k8_r1_p0.05_1to1      optimal 0.962 exact1 0.964
+OR_k8_r1_p0.05_2to1      optimal 0.936 exact1 0.936
+OR_k8_r0.5_p0.002_1to1   optimal 0.950 exact1 0.982
+OR_k8_r0.5_p0.002_2to1   optimal 0.948 exact1 0.976
+OR_k8_r0.5_p0.01_1to1    optimal 0.950 exact1 0.958
+OR_k8_r0.5_p0.01_2to1    optimal 0.952 exact1 0.954
+OR_k8_r0.5_p0.05_1to1    optimal 0.938 exact1 0.942
+OR_k8_r0.5_p0.05_2to1    optimal 0.914 exact1 0.918
+OR_k16_r1_p0.002_1to1    optimal 0.960 exact1 0.978
+OR_k16_r1_p0.002_2to1    optimal 0.960 exact1 0.974
+OR_k16_r1_p0.01_1to1     optimal 0.952 exact1 0.954
+OR_k16_r1_p0.01_2to1     optimal 0.958 exact1 0.958
+OR_k16_r1_p0.05_1to1     optimal 0.964 exact1 0.964
+OR_k16_r1_p0.05_2to1     optimal 0.938 exact1 0.942
+OR_k16_r0.5_p0.002_1to1  optimal 0.960 exact1 0.984
+OR_k16_r0.5_p0.002_2to1  optimal 0.948 exact1 0.968
+OR_k16_r0.5_p0.01_1to1   optimal 0.946 exact1 0.962
+OR_k16_r0.5_p0.01_2to1   optimal 0.950 exact1 0.948
+OR_k16_r0.5_p0.05_1to1   optimal 0.960 exact1 0.962
+OR_k16_r0.5_p0.05_2to1   optimal 0.956 exact1 0.956
+optimal on the first 500: undercovers (< 0.9208) in 1 of 36, coverage 0.914 to 0.972
+MH without an interval OR_k4_r1_p0.002_1to1 27 of 2000 ; coverage where it has one 0.964
+MH without an interval OR_k4_r1_p0.002_2to1 12 of 2000 ; coverage where it has one 0.966
+MH without an interval OR_k4_r0.5_p0.002_1to1 116 of 2000 ; coverage where it has one 0.975
+MH without an interval OR_k4_r0.5_p0.002_2to1 22 of 2000 ; coverage where it has one 0.977
+MH without an interval OR_k8_r0.5_p0.002_1to1 4 of 2000 ; coverage where it has one 0.959
+MH without an interval RR_k4_r1_p0.002_1to1 20 of 2000 ; coverage where it has one 0.976
+MH without an interval RR_k4_r1_p0.002_2to1 16 of 2000 ; coverage where it has one 0.952
+MH without an interval RR_k4_r0.5_p0.002_1to1 137 of 2000 ; coverage where it has one 0.981
+MH without an interval RR_k4_r0.5_p0.002_2to1 26 of 2000 ; coverage where it has one 0.969
+MH without an interval RR_k8_r0.5_p0.002_1to1 5 of 2000 ; coverage where it has one 0.966

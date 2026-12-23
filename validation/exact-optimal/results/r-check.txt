@@ -1,0 +1,4 @@
+R 4.6.0 metafor 5.2.1
+mh       1875 intervals, largest difference on the log scale 5.3e-15, availability differs in 0, infinite in R and here 0
+peto      975 intervals, largest difference on the log scale 5.3e-15, availability differs in 0, infinite in R and here 0
+strict    975 intervals, largest difference on the log scale 0.0034, availability differs in 0, infinite in R and here 4
