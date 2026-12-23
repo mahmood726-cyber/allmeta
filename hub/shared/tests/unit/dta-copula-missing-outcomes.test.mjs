@@ -45,7 +45,6 @@ test('mixed paired and specificity-only beta/Gaussian fit and Hessian agree with
   const fit = C.fit(d, 'beta', 'bvn');
   assert.ok(Math.abs(fit.negLogLik - 99.94835485766518) < 1e-6, `NLL ${fit.negLogLik}`);
   assert.ok(Math.abs(fit.par[4] - (-.09075103620413949)) < 1e-4, `tau ${fit.par[4]}`);
-  const se15 = fit.se || fit.seRule15;   // the package's 15-node SEs; fit.se is null when that rule has not converged
-  assert.ok(se15 && Math.abs(se15[4] - .18914914087851933) < .001, `tau SE ${se15?.[4]}`);
+  assert.ok(fit.se && Math.abs(fit.se[4] - .18914914087851933) < .001, `tau SE ${fit.se?.[4]}`);
   assert.equal(fit.atLimit, false);
 });

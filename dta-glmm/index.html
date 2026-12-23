@@ -184,7 +184,6 @@
     }
 
     function runOnce() {
-      document.dispatchEvent(new Event('dta-inputs-changed'));
       document.dispatchEvent(new Event("dta-glmm-analysis"));
       var inp = readInputs();
       $("input-issues").innerHTML = "";

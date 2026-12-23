@@ -81,9 +81,8 @@ test("sign mismatch, limits and degenerate beta data are reported, not hidden", 
   assert.equal(a.signMismatch, true);
   const b = C.fit(ref.data.OGT, "norm", "cln270");           // Kendall tau at the limit: no SEs
   assert.equal(b.atLimit, true); assert.equal(b.se, null);
-  const c = C.fit(ref.data.MRI, "norm", "cln90");            // interior estimates still need a quadrature check
-  assert.equal(c.signMismatch, false); assert.equal(c.atLimit, false);
-  assert.equal(c.quadrature.converged, false); assert.equal(c.se, null);
+  const c = C.fit(ref.data.MRI, "norm", "cln90");            // an ordinary fit keeps both flags off and has SEs
+  assert.equal(c.signMismatch, false); assert.equal(c.atLimit, false); assert.ok(c.se.every(Number.isFinite));
   const noFP = { TP: [8, 9, 7, 10], FN: [2, 1, 3, 0], FP: [0, 0, 0, 0], TN: [50, 40, 60, 45] };
   assert.throws(() => C.fit(noFP, "beta", "bvn"), /no variation between studies/);
   assert.ok(C.fit(noFP, "norm", "bvn").atLimit);
