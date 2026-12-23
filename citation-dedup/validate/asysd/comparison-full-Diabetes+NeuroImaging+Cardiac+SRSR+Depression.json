@@ -1,0 +1,185 @@
+{
+ "mode": "full",
+ "pageOptions": {
+  "threshold": 0.85,
+  "yearTol": 0,
+  "requireAuthor": "no"
+ },
+ "sets": {
+  "Diabetes": {
+   "n": 1845,
+   "truthPairs": 2555,
+   "truthRemoved": 1261,
+   "page": {
+    "tp": 2525,
+    "fp": 92,
+    "fn": 30,
+    "P": 0.9648452426442491,
+    "R": 0.9882583170254403,
+    "F1": 0.9764114462490333,
+    "removed": 1262
+   },
+   "asysd": {
+    "tp": 2538,
+    "fp": 0,
+    "fn": 17,
+    "P": 1,
+    "R": 0.9933463796477495,
+    "F1": 0.996662085215001,
+    "removed": 1259
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 2524,
+    "pairsOnlyPage": 93,
+    "pairsOnlyAsysd": 14,
+    "jaccard": 0.959331052831623,
+    "clusters": {
+     "a": 570,
+     "b": 573,
+     "identical": 558
+    }
+   },
+   "pageSeconds": 4.6
+  },
+  "NeuroImaging": {
+   "n": 3438,
+   "truthPairs": 1812,
+   "truthRemoved": 1298,
+   "page": {
+    "tp": 1791,
+    "fp": 28,
+    "fn": 21,
+    "P": 0.9846069268829027,
+    "R": 0.9884105960264901,
+    "F1": 0.9865050950151474,
+    "removed": 1299
+   },
+   "asysd": {
+    "tp": 1786,
+    "fp": 14,
+    "fn": 26,
+    "P": 0.9922222222222222,
+    "R": 0.9856512141280354,
+    "F1": 0.9889258028792913,
+    "removed": 1283
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 1777,
+    "pairsOnlyPage": 42,
+    "pairsOnlyAsysd": 23,
+    "jaccard": 0.9647122692725298,
+    "clusters": {
+     "a": 901,
+     "b": 888,
+     "identical": 866
+    }
+   },
+   "pageSeconds": 10.185
+  },
+  "Cardiac": {
+   "n": 8948,
+   "truthPairs": 3822,
+   "truthRemoved": 3530,
+   "page": {
+    "tp": 3737,
+    "fp": 29,
+    "fn": 85,
+    "P": 0.9922995220392989,
+    "R": 0.977760334903192,
+    "F1": 0.9849762783342119,
+    "removed": 3474
+   },
+   "asysd": {
+    "tp": 3787,
+    "fp": 8,
+    "fn": 35,
+    "P": 0.9978919631093545,
+    "R": 0.9908424908424909,
+    "F1": 0.9943547328344493,
+    "removed": 3507
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 3715,
+    "pairsOnlyPage": 51,
+    "pairsOnlyAsysd": 80,
+    "jaccard": 0.9659386375455018,
+    "clusters": {
+     "a": 3187,
+     "b": 3225,
+     "identical": 3144
+    }
+   },
+   "pageSeconds": 63.119
+  },
+  "SRSR": {
+   "n": 53001,
+   "truthPairs": 22700,
+   "truthRemoved": 16855,
+   "page": {
+    "tp": 22531,
+    "fp": 164,
+    "fn": 169,
+    "P": 0.9927737387089667,
+    "R": 0.9925550660792951,
+    "F1": 0.9926643903513602,
+    "removed": 16837
+   },
+   "asysd": {
+    "tp": 22214,
+    "fp": 107,
+    "fn": 486,
+    "P": 0.9952063079611129,
+    "R": 0.978590308370044,
+    "F1": 0.9868283689833633,
+    "removed": 16580
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 22118,
+    "pairsOnlyPage": 577,
+    "pairsOnlyAsysd": 203,
+    "jaccard": 0.9659358895973448,
+    "clusters": {
+     "a": 11138,
+     "b": 11020,
+     "identical": 10734
+    }
+   },
+   "pageSeconds": 1288.235
+  },
+  "Depression": {
+   "n": 79880,
+   "truthPairs": 15202,
+   "truthRemoved": 10135,
+   "page": {
+    "tp": 14010,
+    "fp": 107,
+    "fn": 1192,
+    "P": 0.9924204859389388,
+    "R": 0.9215892645704512,
+    "F1": 0.9556942596950782,
+    "removed": 9901
+   },
+   "asysd": {
+    "tp": 14802,
+    "fp": 108,
+    "fn": 400,
+    "P": 0.9927565392354125,
+    "R": 0.9736876726746481,
+    "F1": 0.9831296493092454,
+    "removed": 9899
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 13658,
+    "pairsOnlyPage": 459,
+    "pairsOnlyAsysd": 1252,
+    "jaccard": 0.8886720020821134,
+    "clusters": {
+     "a": 7845,
+     "b": 7662,
+     "identical": 7280
+    }
+   },
+   "pageSeconds": 2117.225
+  }
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "mode": "pagefields",
+ "pageOptions": {
+  "threshold": 0.85,
+  "yearTol": 0,
+  "requireAuthor": "no"
+ },
+ "sets": {
+  "Diabetes": {
+   "n": 1845,
+   "truthPairs": 2555,
+   "truthRemoved": 1261,
+   "page": {
+    "tp": 2525,
+    "fp": 92,
+    "fn": 30,
+    "P": 0.9648452426442491,
+    "R": 0.9882583170254403,
+    "F1": 0.9764114462490333,
+    "removed": 1262
+   },
+   "asysd": {
+    "tp": 2517,
+    "fp": 36,
+    "fn": 38,
+    "P": 0.9858989424206815,
+    "R": 0.9851272015655578,
+    "F1": 0.985512920908379,
+    "removed": 1258
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 2515,
+    "pairsOnlyPage": 102,
+    "pairsOnlyAsysd": 38,
+    "jaccard": 0.9472693032015066,
+    "clusters": {
+     "a": 570,
+     "b": 573,
+     "identical": 553
+    }
+   },
+   "pageSeconds": 5.559
+  },
+  "NeuroImaging": {
+   "n": 3438,
+   "truthPairs": 1812,
+   "truthRemoved": 1298,
+   "page": {
+    "tp": 1791,
+    "fp": 28,
+    "fn": 21,
+    "P": 0.9846069268829027,
+    "R": 0.9884105960264901,
+    "F1": 0.9865050950151474,
+    "removed": 1299
+   },
+   "asysd": {
+    "tp": 1739,
+    "fp": 5,
+    "fn": 73,
+    "P": 0.9971330275229358,
+    "R": 0.9597130242825607,
+    "F1": 0.9780652418447694,
+    "removed": 1257
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 1734,
+    "pairsOnlyPage": 85,
+    "pairsOnlyAsysd": 10,
+    "jaccard": 0.9480590486604702,
+    "clusters": {
+     "a": 901,
+     "b": 879,
+     "identical": 852
+    }
+   },
+   "pageSeconds": 7.962
+  },
+  "Cardiac": {
+   "n": 8948,
+   "truthPairs": 3822,
+   "truthRemoved": 3530,
+   "page": {
+    "tp": 3737,
+    "fp": 29,
+    "fn": 85,
+    "P": 0.9922995220392989,
+    "R": 0.977760334903192,
+    "F1": 0.9849762783342119,
+    "removed": 3474
+   },
+   "asysd": {
+    "tp": 3641,
+    "fp": 10,
+    "fn": 181,
+    "P": 0.997261024376883,
+    "R": 0.9526425954997384,
+    "F1": 0.9744413220928676,
+    "removed": 3373
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 3633,
+    "pairsOnlyPage": 133,
+    "pairsOnlyAsysd": 18,
+    "jaccard": 0.9600951374207188,
+    "clusters": {
+     "a": 3187,
+     "b": 3101,
+     "identical": 3074
+    }
+   },
+   "pageSeconds": 58.366
+  }
+ }
+}
