@@ -1,0 +1,116 @@
+netmeta 3.6.1 | metafor 5.2.1 
+part           claim                                                      page                R    |diff| agree
+nma:example    [example fe/DL int 1] B vs A log HR               -0.3770669314    -0.3770669314  2.78e-16 yes
+nma:example    [example fe/DL int 1] B vs A SE                      0.20390481       0.20390481  2.78e-17 yes
+nma:example    [example fe/DL int 1] C vs A log HR                -0.682194688     -0.682194688  6.66e-16 yes
+nma:example    [example fe/DL int 1] C vs A SE                    0.2160109811     0.2160109811  1.11e-16 yes
+nma:example    [example fe/DL int 2] B vs A log HR                0.5010255841     0.5010255841  2.22e-16 yes
+nma:example    [example fe/DL int 2] B vs A SE                    0.2235803318     0.2235803318  8.33e-17 yes
+nma:example    [example fe/DL int 2] C vs A log HR                 0.224039347      0.224039347  6.38e-16 yes
+nma:example    [example fe/DL int 2] C vs A SE                    0.2199917862     0.2199917862  1.11e-16 yes
+nma:example    [example fe/DL] pooled B vs A log HR              0.02164948925    0.02164948925  1.21e-16 yes
+nma:example    [example fe/DL] pooled B vs A SE                   0.1506591523     0.1506591523  1.11e-16 yes
+nma:example    [example fe/DL] pooled C vs A log HR              -0.2373511052    -0.2373511052  1.11e-15 yes
+nma:example    [example fe/DL] pooled C vs A SE                   0.1541309824     0.1541309824  1.39e-16 yes
+nma:example    [example re/DL int 1] B vs A log HR               -0.3770669314    -0.3770669314  2.78e-16 yes
+nma:example    [example re/DL int 1] B vs A SE                      0.20390481       0.20390481  2.78e-17 yes
+nma:example    [example re/DL int 1] C vs A log HR                -0.682194688     -0.682194688  6.66e-16 yes
+nma:example    [example re/DL int 1] C vs A SE                    0.2160109811     0.2160109811  1.11e-16 yes
+nma:example    [example re/DL int 1] tau2                                    0                0  0.00e+00 yes
+nma:example    [example re/DL int 2] B vs A log HR                0.5010255841     0.5010255841  2.22e-16 yes
+nma:example    [example re/DL int 2] B vs A SE                    0.2235803318     0.2235803318  8.33e-17 yes
+nma:example    [example re/DL int 2] C vs A log HR                 0.224039347      0.224039347  6.38e-16 yes
+nma:example    [example re/DL int 2] C vs A SE                    0.2199917862     0.2199917862  1.11e-16 yes
+nma:example    [example re/DL int 2] tau2                                    0                0  0.00e+00 yes
+nma:example    [example re/DL] pooled B vs A log HR              0.02164948925    0.02164948925  1.21e-16 yes
+nma:example    [example re/DL] pooled B vs A SE                   0.1506591523     0.1506591523  1.11e-16 yes
+nma:example    [example re/DL] pooled C vs A log HR              -0.2373511052    -0.2373511052  1.11e-15 yes
+nma:example    [example re/DL] pooled C vs A SE                   0.1541309824     0.1541309824  1.39e-16 yes
+nma:example    [example re/REML int 1] B vs A log HR             -0.3770669314    -0.3770669314  1.64e-12 yes
+nma:example    [example re/REML int 1] B vs A SE                    0.20390481       0.20390481  9.85e-12 yes
+nma:example    [example re/REML int 1] C vs A log HR              -0.682194688     -0.682194688  2.10e-13 yes
+nma:example    [example re/REML int 1] C vs A SE                  0.2160109811     0.2160109811  9.17e-12 yes
+nma:example    [example re/REML int 1] tau2                                  0  5.939821494e-12  5.94e-12 yes
+nma:example    [example re/REML int 2] B vs A log HR              0.5010255841     0.5010255841  1.81e-13 yes
+nma:example    [example re/REML int 2] B vs A SE                  0.2235803318     0.2235803318  8.48e-12 yes
+nma:example    [example re/REML int 2] C vs A log HR               0.224039347      0.224039347  5.80e-14 yes
+nma:example    [example re/REML int 2] C vs A SE                  0.2199917862     0.2199917863  8.61e-12 yes
+nma:example    [example re/REML int 2] tau2                                  0  5.679556684e-12  5.68e-12 yes
+nma:example    [example re/REML] pooled B vs A log HR            0.02164948925    0.02164948925  3.70e-12 yes
+nma:example    [example re/REML] pooled B vs A SE                 0.1506591523     0.1506591523  6.57e-12 yes
+nma:example    [example re/REML] pooled C vs A log HR            -0.2373511052    -0.2373511052  1.43e-12 yes
+nma:example    [example re/REML] pooled C vs A SE                 0.1541309824     0.1541309824  6.29e-12 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] B vs A log H     -0.213642481     -0.213642481  9.71e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] B vs A SE        0.1188024645     0.1188024645  2.64e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] C vs A log H    0.04535266995    0.04535266995  8.33e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] C vs A SE          0.11993088       0.11993088  1.53e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] D vs A log H    -0.1852242835    -0.1852242835  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 1] D vs A SE        0.1403963784     0.1403963784  2.50e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] B vs A log H    -0.1656386794    -0.1656386794  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] B vs A SE        0.1337329465     0.1337329465  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] C vs A log H     0.2544873233     0.2544873233  4.44e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] C vs A SE        0.1162705973     0.1162705973  9.71e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] D vs A log H     0.4848319847     0.4848319847  6.66e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 2] D vs A SE        0.1412095185     0.1412095185  1.67e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] B vs A log H   -0.04330124124   -0.04330124124  7.22e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] B vs A SE        0.1297006351     0.1297006351  2.50e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] C vs A log H    -0.2901000419    -0.2901000419  4.44e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] C vs A SE        0.1221936184     0.1221936184  1.39e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] D vs A log H    -0.3522178168    -0.3522178168  1.05e-15 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL int 3] D vs A SE        0.1300375097     0.1300375097  1.39e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled B vs A log     -0.1448492688    -0.1448492688  4.72e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled B vs A SE      0.07328202155    0.07328202155  1.11e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled C vs A log     0.01210979955    0.01210979955  6.37e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled C vs A SE      0.06892966256    0.06892966256  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled D vs A log    -0.03694415306   -0.03694415306  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm fe/DL] pooled D vs A SE      0.07905192181    0.07905192181  6.94e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] B vs A log H    -0.2574367498    -0.2574367498  1.11e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] B vs A SE        0.2893259049     0.2893259049  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] C vs A log H    0.02985098631    0.02985098631  3.47e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] C vs A SE         0.290186719      0.290186719  1.67e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] D vs A log H    -0.2900650541    -0.2900650541  2.78e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] D vs A SE         0.336529617      0.336529617  1.67e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 1] tau2             0.2080286037     0.2080286037  2.50e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] B vs A log H    -0.1656386794    -0.1656386794  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] B vs A SE        0.1337329465     0.1337329465  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] C vs A log H     0.2544873233     0.2544873233  4.44e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] C vs A SE        0.1162705973     0.1162705973  9.71e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] D vs A log H     0.4848319847     0.4848319847  6.66e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] D vs A SE        0.1412095185     0.1412095185  1.67e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 2] tau2                        0                0  0.00e+00 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] B vs A log H    -0.1083999204    -0.1083999204  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] B vs A SE        0.3918717165     0.3918717165  0.00e+00 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] C vs A log H    -0.1874199165    -0.1874199165  2.78e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] C vs A SE        0.3905193395     0.3905193395  0.00e+00 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] D vs A log H    -0.4628343862    -0.4628343862  2.22e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] D vs A SE        0.4471764147     0.4471764147  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL int 3] tau2             0.4097965467     0.4097965467  1.11e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled B vs A log     -0.1753719977    -0.1753719977  5.55e-17 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled B vs A SE       0.1159562487     0.1159562487  0.00e+00 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled C vs A log      0.1942591652     0.1942591652  4.16e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled C vs A SE       0.1040294761     0.1040294761  1.67e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled D vs A log      0.3038191866     0.3038191866  8.33e-16 yes
+nma:synthetic_4trt_3arm [synthetic_4trt_3arm re/DL] pooled D vs A SE        0.125018742      0.125018742  5.55e-17 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] B vs A log HR              -0.2577605134     -0.257760508  5.40e-09 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] B vs A SE                   0.2943248764     0.2943247909  8.55e-08 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] C vs A log HR              0.02979178439    0.02979178537  9.80e-10 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] C vs A SE                   0.2951746343      0.295174549  8.54e-08 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] D vs A log HR              -0.2909085356    -0.2909085215  1.41e-08 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] D vs A SE                   0.3422712099     0.3422711116  9.83e-08 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 1] tau2                        0.2167764449     0.2167762939  1.51e-07 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] B vs A log HR              -0.1656386794    -0.1656386794  1.12e-12 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] B vs A SE                   0.1337329465     0.1337329465  9.70e-12 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] C vs A log HR               0.2544873233     0.2544873233  3.44e-12 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] C vs A SE                   0.1162705973     0.1162705973  1.11e-11 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] D vs A log HR               0.4848319847     0.4848319847  5.49e-12 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] D vs A SE                   0.1412095185     0.1412095185  1.25e-11 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 2] tau2                                   0  7.417810593e-12  7.42e-12 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] B vs A log HR              -0.1108479964    -0.1108479963  1.52e-10 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] B vs A SE                   0.4441515722     0.4441515683  3.89e-09 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] C vs A log HR               -0.183864834    -0.1838648342  2.20e-10 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] C vs A SE                   0.4429833664     0.4429833625  3.90e-09 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] D vs A log HR              -0.4662141269    -0.4662141267  2.09e-10 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] D vs A SE                   0.5081930526     0.5081930481  4.53e-09 yes
+nma:synthetic_4trt_3arm [REML multi-arm int 3] tau2                        0.5409018153     0.5409018049  1.04e-08 yes
+
+112 claims, 112 agree, 0 disagree

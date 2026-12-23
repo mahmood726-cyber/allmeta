@@ -1,0 +1,22 @@
+Warning messages:
+1: package 'survRM2' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.1 
+3: package 'IPDfromKM' was built under R version 4.6.1 
+4: package 'gridExtra' was built under R version 4.6.1 
+5: package 'readbitmap' was built under R version 4.6.1 
+R R version 4.6.0 (2026-04-24 ucrt) | survival 3.8.6 | survRM2 1.0.5 | metafor 5.2.1 | IPDfromKM 0.1.10 
+tau used by the page (min over arms of the last observed time): 22.41 
+case                                rmstDiff        se   coxBeta     coxSE  logrank_p    gehan_p
+pageIPD_radiation                    1.76300   0.76842  -0.33276   0.12874   0.009384   0.008092
+Rrecon_radiation                     1.76300   0.76842  -0.33276   0.12874   0.009384   0.008092
+pageIPD_sim3                         0.69099   0.67543  -0.13594   0.10655   0.244249   0.448264
+Rrecon_sim3                          0.69099   0.67543  -0.13594   0.10655   0.244249   0.448264
+List of 8
+ $ method: chr "REML"
+ $ mu    : num 1.16
+ $ se    : num 0.532
+ $ ci_lb : num 0.121
+ $ ci_ub : num 2.21
+ $ tau2  : num 0.0513
+ $ I2    : num 8.92
+ $ p     : num 0.0287
