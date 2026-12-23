@@ -53,7 +53,7 @@ test('triage separates original and supplemented runs in both summaries and cove
   runInNewContext(script('triage.mjs'), {
     readFileSync: path => archive.get(path), readdirSync: () => files,
     writeFileSync: (path, value) => archive.set(path, value),
-    spawnSync: (cmd, args) => { coverageCalls.push([...args]); return { stdout: '' }; },
+    spawnSync: (cmd, args) => { coverageCalls.push([...args]); return { status: 0, stdout: '' }; },
     console: { table: rows => { table = JSON.parse(JSON.stringify(rows)); }, log: s => { summary = JSON.parse(s); } },
   });
   assert.deepEqual(Object.keys(summary).sort(), ['original', 'supplement']);

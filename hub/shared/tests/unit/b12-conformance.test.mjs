@@ -67,6 +67,7 @@ async function run(app, mutate = s => s) {
         }
         if (pg.url().includes('/quadas-2/')) observed.appDomains = await pg.locator('select[data-judge="app"]').evaluateAll(ss => ss.map(s => s.dataset.domain));
         if (pg.url().includes('/prisma-checklist/')) observed.itemIds = await pg.locator('select[data-field="status"]').evaluateAll(ss => ss.map(s => s.dataset.num));
+        if (pg.url().includes('/prisma-flow/')) observed.flowSvgs = await pg.locator('#svg-host svg').count();
         if (pg.url().includes('/rob-traffic-light/')) {
           observed.fills = await pg.locator('#svg-host circle').evaluateAll(cs => cs.map(c => getComputedStyle(c).fill));
           observed.glyphs = await pg.locator('#svg-host circle + text').allTextContents();
@@ -85,7 +86,7 @@ async function run(app, mutate = s => s) {
     console: { table() {}, log() {} },
   });
   assert.equal(rows.length, 53);
-  return { observed, check: key => {
+  return { observed, rows, check: key => {
     const [instrument, check] = checks[key];
     const row = rows.find(r => r.instrument === instrument && r.check === check);
     assert.ok(row, `missing check: ${check}`);
@@ -96,6 +97,31 @@ async function run(app, mutate = s => s) {
 test('unmodified pages pass targeted checks except the known ROBINS-E scale departure', async () => {
   const result = await run();
   for (const key of Object.keys(checks)) assert.equal(result.check(key).pass, key !== 'robinsE', key);
+  assert.equal(result.observed.flowSvgs, 1);
+  const flow = result.rows.filter(r => r.instrument === 'PRISMA flow (PRISMA2020)');
+  assert.equal(flow.length, 10);
+  assert.ok(flow.every(r => r.pass));
+});
+
+for (const [name, mutation] of [
+  ['missing SVG', s => s.replace('svgHost.innerHTML = svg;', 'svgHost.innerHTML = "";')],
+  ['hidden SVG', s => s.replace('</style>', '#svg-host svg { display: none; }\n</style>')],
+  ['hidden SVG labels', s => s.replace('</style>', '#svg-host svg text { visibility: hidden; }\n</style>')],
+]) {
+  test(`PRISMA flow: reject ${name} despite unchanged input labels`, async () => {
+    const result = await run('prisma-flow', mutation);
+    assert.equal(result.observed.flowSvgs, name === 'missing SVG' ? 0 : 1);
+    const flow = result.rows.filter(r => r.instrument === 'PRISMA flow (PRISMA2020)');
+    assert.equal(flow.length, 10);
+    assert.ok(flow.every(r => !r.pass), JSON.stringify(flow));
+  });
+}
+
+test('PRISMA flow: reject a missing diagram label despite its unchanged form field', async () => {
+  const result = await run('prisma-flow', s => s.replace('["Records screened",', '["Wrong label",'));
+  const flow = result.rows.filter(r => r.instrument === 'PRISMA flow (PRISMA2020)');
+  assert.equal(flow.filter(r => !r.pass).length, 1);
+  assert.match(flow.find(r => !r.pass).check, /Records screened/);
 });
 
 test('ROBINS-E: prose-only Some concerns cannot conceal incorrect rendered judgments', async () => {
