@@ -49,15 +49,36 @@
 
   var DEFAULT_BIAS_MAP = {
     low: 0, "some": 0.25, "some-concerns": 0.25, moderate: 0.25,
-    high: 0.5, critical: 0.5, "very-high": 0.7,
+    high: 0.5, serious: 0.5, critical: 0.5, "very-high": 0.7,
     unclear: 0.25, "no-info": 0.25,
   };
 
+  // A label is compared in one canonical form: trimmed, lower-cased, runs of spaces / underscores / hyphens
+  // collapsed to one "-", and a trailing "risk" / "risk of bias" dropped ("High risk", "Some concerns",
+  // "some_concerns", "Low risk of bias" -> "high", "some-concerns", "some-concerns", "low").
+  function _canonRob(label) {
+    var t = String(label).toLowerCase().trim().replace(/[\s_\-]+/g, "-");
+    var d = t.replace(/-risk(-of-bias)?$/, "");
+    return d || t;
+  }
+
+  // Bias for a label, or undefined when the label is not in the map. Both sides are canonicalised, so a custom map
+  // keyed "Some Concerns" or "very_high" matches the same labels as the default one.
+  function _robBias(label, map) {
+    if (typeof label !== "string") return undefined;
+    var c = _canonRob(label);
+    for (var key in map) {
+      if (Object.prototype.hasOwnProperty.call(map, key) && _canonRob(key) === c && isFinite(map[key])) return map[key];
+    }
+    return undefined;
+  }
+
+  // An unrecognised label is an error, never "low risk": returning 0 here used to give full weight to a study whose
+  // rating was misspelt or worded differently ("High risk", "Serious", "hihg").
   function biasFromRob(rob, customMap) {
-    var m = customMap || DEFAULT_BIAS_MAP;
-    if (typeof rob !== "string") return 0;
-    var v = m[rob.toLowerCase().trim()];
-    return isFinite(v) ? v : 0;
+    var v = _robBias(rob, customMap || DEFAULT_BIAS_MAP);
+    if (v === undefined) throw new Error('RoB label "' + rob + '" is not recognised');
+    return v;
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
@@ -178,6 +199,22 @@
     if (problems.length) throw new Error(problems.join("; "));
   }
 
+  // Refuse any RoB rating whose label is not in the bias map, by name, before pooling. Pooling such a label as 0
+  // would give the study full weight as if rated low risk.
+  function _checkRobLabels(rows, biasMap) {
+    var m = biasMap || DEFAULT_BIAS_MAP;
+    var problems = [];
+    rows.forEach(function (r, i) {
+      (r.rob_history || []).forEach(function (h) {
+        if (_robBias(h && h.rob, m) === undefined) {
+          problems.push("study " + (i + 1) + ': RoB label "' + (h ? h.rob : h) + '" is not recognised (use one of: ' +
+            Object.keys(m).join(", ") + ")");
+        }
+      });
+    });
+    if (problems.length) throw new Error(problems.join("; "));
+  }
+
   /**
    * Compute pooled estimates at each of a list of snapshot dates.
    * Returns the series with drift_vs_prev = mu[i] − mu[i-1] for trend
@@ -186,6 +223,7 @@
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
     _checkDates(rows, snapshotDates);
+    _checkRobLabels(rows, opts && opts.biasMap);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
@@ -234,6 +272,7 @@
   function biasSensitivity(rows, asOf, opts) {
     opts = opts || {};
     _checkDates(rows, [asOf]);
+    _checkRobLabels(rows, opts.biasMap);
     var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];
     var nullV = (opts.null == null) ? 0 : Number(opts.null);
     var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;
