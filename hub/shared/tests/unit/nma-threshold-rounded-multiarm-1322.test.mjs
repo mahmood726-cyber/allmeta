@@ -29,3 +29,8 @@ test('acceptance does not depend on the reference treatment; unbalanced SEs refu
   const u = 'study,treat1,treat2,TE,seTE\nS1,B,A,0.549,0.02\nS1,C,A,1.0,1.0001\nS1,C,B,0.5,1.0001\nS2,B,A,0.4,0.1\nS3,C,A,0.8,0.1';
   assert.throws(() => T.analyse(T.parse(u).rows, { reference: 'A' }), /not consistent/);
 });
+test('4-arm acceptance does not depend on the reference (all triples checked)', () => {
+  const t = 'study,treat1,treat2,TE,seTE\nS1,B,A,0.24421,0.81028\nS1,C,A,0.82225,0.73494\nS1,D,A,0.02528,0.78057\nS1,C,B,0.57964,0.84170\nS1,D,B,-0.20384,0.88183\nS1,D,C,-0.82698,0.81314\nX,B,A,0.1,0.2\nY,C,A,0.1,0.2\nZ,D,A,0.1,0.2';
+  const out = ['A', 'B', 'C', 'D'].map(r => { try { T.analyse(T.parse(t).rows, { reference: r }); return 'ok'; } catch (e) { return 'refused'; } });
+  assert.equal(new Set(out).size, 1);
+});

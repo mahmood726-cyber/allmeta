@@ -332,7 +332,7 @@
           for (j = i + 1; j < mA; j++) {
             var v2 = vv[A[i] + "\u0001" + A[j]];
             if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 0.05 * vmin) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another (they may differ by at most 5% of the smallest variance in the study). Rounded values often cause this: paste the unrounded values.");
-            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > Math.max(1e-9 * Math.max(1, Math.abs(g)), 0.05 * Math.sqrt(vmin))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (they may differ by at most 5% of the smallest standard error in the study). Rounded effects often cause this: paste the unrounded values."); }
+            for (var k3 = j + 1; k3 < mA; k3++) { var d = te[A[k3] + "\u0001" + A[i]] - te[A[j] + "\u0001" + A[i]], g = te[A[k3] + "\u0001" + A[j]]; if (Math.abs(d - g) > Math.max(1e-9 * Math.max(1, Math.abs(g)), 0.05 * Math.sqrt(vmin))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (they may differ by at most 5% of the smallest standard error in the study). Rounded effects often cause this: paste the unrounded values."); }
           }
         }
         s0 = sArm[base];
