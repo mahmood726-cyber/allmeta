@@ -71,6 +71,33 @@ var MASEM = (function () {
     for (var i2 = 0; i2 < m; i2++) { V.push([]); for (var j2 = 0; j2 < m; j2++) V[i2].push(2 * Vfull[i2][j2]); }
     var rr = fit.x.slice(0, m);
     return { r: rr, acov: V, R: matFromVec(rr, p, idx), chisq: fit.f, df: dfData - idx.length, p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), iterations: fit.iterations }; }
+  // Random-effects stage 1 (metaSEM tssem1 REM, RE.type "Diag", acov "weighted"): y_i ~ N(mu, V_i + diag(tau2)), V_i the
+  // Olkin-Siotani asymptotic covariance of study i's correlations computed at the n-weighted mean correlation matrix,
+  // ML estimates of mu and tau2 by default, which is what tssem1 uses (opts.method = 'REML' gives REML); profile GLS for mu, tau2 = u^2.
+  function olkinV(Rb, o, n) { var pr = []; for (var j = 0; j < o.length; j++) for (var i = j + 1; i < o.length; i++) pr.push([o[i], o[j]]);
+    function r(a, b) { return Rb[a][b]; }
+    return pr.map(function (A) { return pr.map(function (B) { var i = A[0], j = A[1], k = B[0], l = B[1];
+      return (0.5 * r(i, j) * r(k, l) * (r(i, k) * r(i, k) + r(i, l) * r(i, l) + r(j, k) * r(j, k) + r(j, l) * r(j, l)) + r(i, k) * r(j, l) + r(i, l) * r(j, k)
+        - (r(i, j) * r(i, k) * r(i, l) + r(j, i) * r(j, k) * r(j, l) + r(k, i) * r(k, j) * r(k, l) + r(l, i) * r(l, j) * r(l, k))) / n; }); }); }
+  function stage1RE(studies, opts) { var reml = !!(opts && opts.method === 'REML'); var p = studies[0].R.length, idx = pairs(p), m = idx.length, K = studies.length; if (K < 3) throw new Error("random effects needs at least three studies");
+    var wsum = [], wR = []; for (var a = 0; a < p; a++) { wsum.push(new Array(p).fill(0)); wR.push(new Array(p).fill(0)); }
+    studies.forEach(function (s) { for (var a = 0; a < p; a++) for (var c = 0; c < p; c++) if (Number.isFinite(s.R[a][c])) { wR[a][c] += s.n * s.R[a][c]; wsum[a][c] += s.n; } });
+    var Rb = wR.map(function (row, a) { return row.map(function (v, c) { return wsum[a][c] > 0 ? v / wsum[a][c] : NaN; }); });
+    var data = studies.map(function (s) { var o = []; for (var a = 0; a < p; a++) if (Number.isFinite(s.R[a][a])) o.push(a); if (o.length < 2) throw new Error("a study needs at least two observed variables");
+      var pos = [], y = []; idx.forEach(function (ij, t) { if (o.indexOf(ij[0]) >= 0 && o.indexOf(ij[1]) >= 0) { pos.push(t); y.push(s.R[ij[0]][ij[1]]); } });
+      var V = olkinV(Rb, o, s.n); // pairs order: column-wise lower triangle within o, which is the order of pos
+      return { pos: pos, y: y, V: V }; });
+    function crit(u, wantFit) { var t2 = u.map(function (v) { return v * v; }), XtWX = []; for (var i = 0; i < m; i++) XtWX.push(new Array(m).fill(0)); var XtWy = new Array(m).fill(0), ldS = 0, parts = [];
+      for (var k = 0; k < K; k++) { var d = data[k], q = d.pos.length, S = d.V.map(function (row, i) { return row.map(function (v, j) { return v + (i === j ? t2[d.pos[i]] : 0); }); }), c = logdetInv(S); if (!c) return 1e300; ldS += c.logdet; parts.push(c.inv);
+        for (var i2 = 0; i2 < q; i2++) { for (var j2 = 0; j2 < q; j2++) { XtWX[d.pos[i2]][d.pos[j2]] += c.inv[i2][j2]; } var sy = 0; for (var j3 = 0; j3 < q; j3++) sy += c.inv[i2][j3] * d.y[j3]; XtWy[d.pos[i2]] += sy; } }
+      var mu; try { mu = solve(XtWX, XtWy); } catch (e) { return 1e300; } var rss = 0;
+      for (var k2 = 0; k2 < K; k2++) { var d2 = data[k2], q2 = d2.pos.length, e = d2.y.map(function (v, i) { return v - mu[d2.pos[i]]; }); for (var i4 = 0; i4 < q2; i4++) for (var j4 = 0; j4 < q2; j4++) rss += e[i4] * parts[k2][i4][j4] * e[j4]; }
+      var ld2 = logdetInv(XtWX); if (!ld2) return 1e300; var val = ldS + (reml ? ld2.logdet : 0) + rss; return wantFit ? { val: val, mu: mu, cov: ld2.inv } : val; }
+    var best = null; [0.05, 0.15].forEach(function (u0) { var f = bfgs(crit, new Array(m).fill(u0), { maxit: 800 }); if (!best || f.f < best.f) best = f; });
+    for (var nt = 0; nt < 4; nt++) { var Hn = numHessian(crit, best.x), gn = best.x.map(function (_, i) { var h = 1e-5, a = best.x.slice(), b = best.x.slice(); a[i] += h; b[i] -= h; return (crit(a) - crit(b)) / (2 * h); });
+      var stp; try { stp = solve(Hn, gn); } catch (e) { break; } var xn = best.x.map(function (v, i) { return v - stp[i]; }), fn = crit(xn); if (!(fn <= best.f + 1e-9)) break; best = { x: xn, f: fn }; if (Math.max.apply(null, stp.map(Math.abs)) < 1e-8) break; }
+    var fit = crit(best.x, true);
+    return { r: fit.mu, acov: fit.cov, R: matFromVec(fit.mu, p, idx), tau2: best.x.map(function (v) { return v * v; }), p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), criterion: best.f, method: reml ? 'REML' : 'ML', _olkinV: data.map(function (d) { return d.V; }) }; }
   // factors: [{name, vars:[indices]}] each variable on exactly one factor
   function stage2(s1, factors) { var p = s1.p, idx = pairs(p), nf = factors.length, owner = new Array(p).fill(-1), q = 0;
     factors.forEach(function (f, a) { f.vars.forEach(function (v) { if (owner[v] >= 0) throw new Error("variable loads on two factors"); owner[v] = a; }); });
@@ -85,6 +112,6 @@ var MASEM = (function () {
     var H = numHessian(F, fit.x), V = invert(H).map(function (r) { return r.map(function (v) { return 2 * v; }); });
     var names = []; factors.forEach(function (f) { f.vars.forEach(function (v) { names[v] = f.name; }); });
     return { theta: fit.x, se: fit.x.map(function (_, i) { return Math.sqrt(V[i][i]); }), chisq: fit.f, df: dfm, nLoadings: nL, owner: owner, implied: implied(fit.x) }; }
-  return { stage1: stage1, stage2: stage2, _chol: chol, _bfgs: bfgs };
+  return { stage1: stage1, stage1RE: stage1RE, _olkinV: olkinV, stage2: stage2, _chol: chol, _bfgs: bfgs };
 })();
 /*ENGINE-END*/

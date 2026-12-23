@@ -3,7 +3,7 @@
 <title>MASEM: two-stage structural equation meta-analysis (fixed effects)</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:1.5rem auto;padding:0 1rem;color:#1a1a1a}textarea{width:100%;font:13px monospace}table{border-collapse:collapse;margin:.5rem 0}td,th{border:1px solid #bbb;padding:.2rem .6rem;text-align:right}th:first-child,td:first-child{text-align:left}.err{color:#b00020;font-weight:600}button{padding:.4rem .9rem;margin-right:.5rem}.note{color:#555;font-size:13px}</style></head><body>
 <h1>MASEM: two-stage SEM meta-analysis</h1>
-<p>Fixed-effects TSSEM (Cheung and Chan 2005) for a confirmatory factor model: stage 1 pools the correlation matrices by maximum likelihood with study-specific standard deviations, as <code>metaSEM::tssem1(method="FEM")</code> does; stage 2 fits the factor model to the pooled correlations by weighted least squares using the stage-1 asymptotic covariance. Draft: random-effects stage 1 and general path models are not implemented.</p>
+<p>Fixed-effects TSSEM (Cheung and Chan 2005) for a confirmatory factor model: stage 1 pools the correlation matrices by maximum likelihood with study-specific standard deviations, as <code>metaSEM::tssem1(method="FEM")</code> does; stage 2 fits the factor model to the pooled correlations by weighted least squares using the stage-1 asymptotic covariance. Draft: random-effects stage 1 (diagonal between-study variances) is optional. general path models are not implemented.</p>
 <h2>Data</h2>
 <p class="note">One block per study, separated by a blank line: a line <code>n=102</code> then the full correlation matrix (one row per line, spaces or commas). All studies use the same variable order; a variable a study did not measure is written NA on its whole row and column (including the diagonal).</p>
 <textarea id="data" rows="12"></textarea>
@@ -12,6 +12,7 @@
 <p class="note">One factor per line as <code>Name: var1, var2</code>. Each variable loads on exactly one factor; factor variances are fixed at 1, factor correlations are free, residual variances are 1 minus the squared loading.</p>
 <textarea id="model" rows="3">Alpha: A, C, ES
 Beta: E, I</textarea>
+<p><label><input type="checkbox" id="re"> Random-effects stage 1 (diagonal between-study variances, ML; needs at least 3 studies)</label></p>
 <p><button id="ex">Load Digman (1997) example</button><button id="run">Run</button> <span id="msg" class="note"></span></p>
 <div id="out"></div>
 <script>
@@ -88,6 +89,33 @@ var MASEM = (function () {
     for (var i2 = 0; i2 < m; i2++) { V.push([]); for (var j2 = 0; j2 < m; j2++) V[i2].push(2 * Vfull[i2][j2]); }
     var rr = fit.x.slice(0, m);
     return { r: rr, acov: V, R: matFromVec(rr, p, idx), chisq: fit.f, df: dfData - idx.length, p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), iterations: fit.iterations }; }
+  // Random-effects stage 1 (metaSEM tssem1 REM, RE.type "Diag", acov "weighted"): y_i ~ N(mu, V_i + diag(tau2)), V_i the
+  // Olkin-Siotani asymptotic covariance of study i's correlations computed at the n-weighted mean correlation matrix,
+  // ML estimates of mu and tau2 by default, which is what tssem1 uses (opts.method = 'REML' gives REML); profile GLS for mu, tau2 = u^2.
+  function olkinV(Rb, o, n) { var pr = []; for (var j = 0; j < o.length; j++) for (var i = j + 1; i < o.length; i++) pr.push([o[i], o[j]]);
+    function r(a, b) { return Rb[a][b]; }
+    return pr.map(function (A) { return pr.map(function (B) { var i = A[0], j = A[1], k = B[0], l = B[1];
+      return (0.5 * r(i, j) * r(k, l) * (r(i, k) * r(i, k) + r(i, l) * r(i, l) + r(j, k) * r(j, k) + r(j, l) * r(j, l)) + r(i, k) * r(j, l) + r(i, l) * r(j, k)
+        - (r(i, j) * r(i, k) * r(i, l) + r(j, i) * r(j, k) * r(j, l) + r(k, i) * r(k, j) * r(k, l) + r(l, i) * r(l, j) * r(l, k))) / n; }); }); }
+  function stage1RE(studies, opts) { var reml = !!(opts && opts.method === 'REML'); var p = studies[0].R.length, idx = pairs(p), m = idx.length, K = studies.length; if (K < 3) throw new Error("random effects needs at least three studies");
+    var wsum = [], wR = []; for (var a = 0; a < p; a++) { wsum.push(new Array(p).fill(0)); wR.push(new Array(p).fill(0)); }
+    studies.forEach(function (s) { for (var a = 0; a < p; a++) for (var c = 0; c < p; c++) if (Number.isFinite(s.R[a][c])) { wR[a][c] += s.n * s.R[a][c]; wsum[a][c] += s.n; } });
+    var Rb = wR.map(function (row, a) { return row.map(function (v, c) { return wsum[a][c] > 0 ? v / wsum[a][c] : NaN; }); });
+    var data = studies.map(function (s) { var o = []; for (var a = 0; a < p; a++) if (Number.isFinite(s.R[a][a])) o.push(a); if (o.length < 2) throw new Error("a study needs at least two observed variables");
+      var pos = [], y = []; idx.forEach(function (ij, t) { if (o.indexOf(ij[0]) >= 0 && o.indexOf(ij[1]) >= 0) { pos.push(t); y.push(s.R[ij[0]][ij[1]]); } });
+      var V = olkinV(Rb, o, s.n); // pairs order: column-wise lower triangle within o, which is the order of pos
+      return { pos: pos, y: y, V: V }; });
+    function crit(u, wantFit) { var t2 = u.map(function (v) { return v * v; }), XtWX = []; for (var i = 0; i < m; i++) XtWX.push(new Array(m).fill(0)); var XtWy = new Array(m).fill(0), ldS = 0, parts = [];
+      for (var k = 0; k < K; k++) { var d = data[k], q = d.pos.length, S = d.V.map(function (row, i) { return row.map(function (v, j) { return v + (i === j ? t2[d.pos[i]] : 0); }); }), c = logdetInv(S); if (!c) return 1e300; ldS += c.logdet; parts.push(c.inv);
+        for (var i2 = 0; i2 < q; i2++) { for (var j2 = 0; j2 < q; j2++) { XtWX[d.pos[i2]][d.pos[j2]] += c.inv[i2][j2]; } var sy = 0; for (var j3 = 0; j3 < q; j3++) sy += c.inv[i2][j3] * d.y[j3]; XtWy[d.pos[i2]] += sy; } }
+      var mu; try { mu = solve(XtWX, XtWy); } catch (e) { return 1e300; } var rss = 0;
+      for (var k2 = 0; k2 < K; k2++) { var d2 = data[k2], q2 = d2.pos.length, e = d2.y.map(function (v, i) { return v - mu[d2.pos[i]]; }); for (var i4 = 0; i4 < q2; i4++) for (var j4 = 0; j4 < q2; j4++) rss += e[i4] * parts[k2][i4][j4] * e[j4]; }
+      var ld2 = logdetInv(XtWX); if (!ld2) return 1e300; var val = ldS + (reml ? ld2.logdet : 0) + rss; return wantFit ? { val: val, mu: mu, cov: ld2.inv } : val; }
+    var best = null; [0.05, 0.15].forEach(function (u0) { var f = bfgs(crit, new Array(m).fill(u0), { maxit: 800 }); if (!best || f.f < best.f) best = f; });
+    for (var nt = 0; nt < 4; nt++) { var Hn = numHessian(crit, best.x), gn = best.x.map(function (_, i) { var h = 1e-5, a = best.x.slice(), b = best.x.slice(); a[i] += h; b[i] -= h; return (crit(a) - crit(b)) / (2 * h); });
+      var stp; try { stp = solve(Hn, gn); } catch (e) { break; } var xn = best.x.map(function (v, i) { return v - stp[i]; }), fn = crit(xn); if (!(fn <= best.f + 1e-9)) break; best = { x: xn, f: fn }; if (Math.max.apply(null, stp.map(Math.abs)) < 1e-8) break; }
+    var fit = crit(best.x, true);
+    return { r: fit.mu, acov: fit.cov, R: matFromVec(fit.mu, p, idx), tau2: best.x.map(function (v) { return v * v; }), p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), criterion: best.f, method: reml ? 'REML' : 'ML', _olkinV: data.map(function (d) { return d.V; }) }; }
   // factors: [{name, vars:[indices]}] each variable on exactly one factor
   function stage2(s1, factors) { var p = s1.p, idx = pairs(p), nf = factors.length, owner = new Array(p).fill(-1), q = 0;
     factors.forEach(function (f, a) { f.vars.forEach(function (v) { if (owner[v] >= 0) throw new Error("variable loads on two factors"); owner[v] = a; }); });
@@ -102,7 +130,7 @@ var MASEM = (function () {
     var H = numHessian(F, fit.x), V = invert(H).map(function (r) { return r.map(function (v) { return 2 * v; }); });
     var names = []; factors.forEach(function (f) { f.vars.forEach(function (v) { names[v] = f.name; }); });
     return { theta: fit.x, se: fit.x.map(function (_, i) { return Math.sqrt(V[i][i]); }), chisq: fit.f, df: dfm, nLoadings: nL, owner: owner, implied: implied(fit.x) }; }
-  return { stage1: stage1, stage2: stage2, _chol: chol, _bfgs: bfgs };
+  return { stage1: stage1, stage1RE: stage1RE, _olkinV: olkinV, stage2: stage2, _chol: chol, _bfgs: bfgs };
 })();
 /*ENGINE-END*/
 
@@ -112,11 +140,11 @@ function run(){var out=document.getElementById("out"),msg=document.getElementByI
  var st=parseData(document.getElementById("data").value),names=document.getElementById("vars").value.split(",").map(function(s){return s.trim();}),p=st[0].R.length;if(names.length!==p)throw new Error("expected "+p+" variable names, got "+names.length);
  var factors=document.getElementById("model").value.trim().split(/\n/).map(function(l){var m=/^([^:]+):(.*)$/.exec(l.trim());if(!m)throw new Error("model line needs the form Name: var1, var2");return{name:m[1].trim(),vars:m[2].split(",").map(function(v){var k=names.indexOf(v.trim());if(k<0)throw new Error("unknown variable "+v.trim());return k;})};});
  msg.textContent="Fitting (this takes a few seconds)...";
- setTimeout(function(){try{var s1=MASEM.stage1(st),s2=MASEM.stage2(s1,factors),h="<h2>Stage 1: pooled correlations</h2><p>k = "+s1.k+" studies, total N = "+s1.N+"</p><table><tr><th></th>"+names.map(function(n){return"<th>"+esc(n)+"</th>";}).join("")+"</tr>";
+ setTimeout(function(){try{var re=document.getElementById("re").checked,s1=re?MASEM.stage1RE(st):MASEM.stage1(st),s2=MASEM.stage2(s1,factors),h="<h2>Stage 1: pooled correlations ("+(re?"random effects":"fixed effects")+")</h2><p>k = "+s1.k+" studies, total N = "+s1.N+"</p><table><tr><th></th>"+names.map(function(n){return"<th>"+esc(n)+"</th>";}).join("")+"</tr>";
   s1.R.forEach(function(r,i){h+="<tr><td>"+esc(names[i])+"</td>"+r.map(function(v){return"<td>"+v.toFixed(3)+"</td>";}).join("")+"</tr>";});h+="</table><h2>Stage 2: factor model</h2><table><tr><th>Parameter</th><th>Estimate</th><th>SE</th><th>z</th></tr>";
   var k=0;for(var i=0;i<p;i++){h+="<tr><td>"+esc(names[i])+" on "+esc(factors[s2.owner[i]].name)+"</td><td>"+s2.theta[k].toFixed(3)+"</td><td>"+s2.se[k].toFixed(3)+"</td><td>"+(s2.theta[k]/s2.se[k]).toFixed(1)+"</td></tr>";k++;}
   for(var a=0;a<factors.length;a++)for(var b=a+1;b<factors.length;b++){h+="<tr><td>"+esc(factors[a].name)+" with "+esc(factors[b].name)+"</td><td>"+s2.theta[k].toFixed(3)+"</td><td>"+s2.se[k].toFixed(3)+"</td><td>"+(s2.theta[k]/s2.se[k]).toFixed(1)+"</td></tr>";k++;}
-  h+="</table><p>Chi-square = "+s2.chisq.toFixed(2)+" on "+s2.df+" df (p = "+(1-chiCdf(s2.chisq,s2.df)).toExponential(2)+"). Stage-1 homogeneity chi-square = "+s1.chisq.toFixed(1)+" on "+s1.df+" df.</p>";out.innerHTML=h;msg.textContent="";}catch(e){out.innerHTML='<p class="err">'+esc(e.message)+"</p>";msg.textContent="";}},30);
+  h+="</table><p>Chi-square = "+s2.chisq.toFixed(2)+" on "+s2.df+" df (p = "+(1-chiCdf(s2.chisq,s2.df)).toExponential(2)+"). "+(re?"Between-study variances (tau squared) of the pooled correlations: "+s1.tau2.map(function(v){return v.toFixed(4);}).join(", ")+" (column-wise lower triangle).":"Stage-1 homogeneity chi-square = "+s1.chisq.toFixed(1)+" on "+s1.df+" df.")+"</p>";out.innerHTML=h;msg.textContent="";}catch(e){out.innerHTML='<p class="err">'+esc(e.message)+"</p>";msg.textContent="";}},30);
  }catch(e){out.innerHTML='<p class="err">'+esc(e.message)+"</p>";}}
 function lgam(z){var g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5],x=z,y=z,t=x+5.5;t-=(x+0.5)*Math.log(t);var s=1.000000000190015;for(var j=0;j<6;j++)s+=g[j]/++y;return -t+Math.log(2.5066282746310005*s/x);}
 function chiCdf(x,k){var a=k/2,xx=x/2;if(xx<=0)return 0;var sum=1/a,term=sum,n=a;for(var i=0;i<500;i++){n++;term*=xx/n;sum+=term;if(Math.abs(term)<1e-14*Math.abs(sum))break;}return Math.min(1,sum*Math.exp(-xx+a*Math.log(xx)-lgam(a)));}
