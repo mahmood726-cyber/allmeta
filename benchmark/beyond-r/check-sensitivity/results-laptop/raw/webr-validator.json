@@ -1,0 +1,365 @@
+{
+ "page": "webr-validator",
+ "html": "webr-validator/index.html",
+ "seed": 1204136514,
+ "ranAt": "2026-12-23T22:30:15.323Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 91,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "urn t > 0 ? 1 : 0; var x = df / (df + t * t); var p = 0.5 * _ibeta(df / 2, 0.5, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 124,
+   "op": "constant",
+   "from": "94.5",
+   "to": "95.445",
+   "context": " y = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * z; y = a",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 83,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "- _logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)); if (",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 131,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "f + 2) + 1 / y; } var target = p > 0.5 ? p : 1 - p; // upper-tail prob in (0.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 83,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " + a * Math.log(x) + b * Math.log(1 - x)); if (x < (a + 1) / (a +",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "745061177) * u + 1.27045825245236838258) * u + 3.64784832476320460504) * u + 5.76949722146",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 62,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d; for (var m = 1; m <",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 38,
+   "op": "constant",
+   "from": "0.0151986665636164571966",
+   "to": "0.0153506532292526",
+   "context": "324e-9 * u + 0.0005475938084995344946) * u + 0.0151986665636164571966) * u + 0.14810397642",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 32,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "* r + 1); } var rr = q < 0 ? p : 1 - p; var u = Math.sqrt(-Math.log(rr)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 112,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "r b = 48 / (a * a); var c = ((20700 * a / b - 98) * a - 16) * a + 96.36; var d =",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 147,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "log(df * Math.PI) - ((df + 1) / 2) * Math.log(1 + t * t / df));",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " z - 2) * z + b + c; y = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 148,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " df)); var tn = dens > 1e-300 ? t - f / dens : NaN; if (!(tn > lo && tn < hi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 541,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "k, tau2: t2, mu: mu, se: se, ciLo: mu - crit * se, ciHi: mu + crit * se, Q: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 121,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " z = Math.abs(qnorm(p)); y = z * z; if (df < 5) c = c + 0.3 * (df - 4",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 83,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " + a * Math.log(x) + b * Math.log(1 - x)); if (x < (a + 1) / (a + b + 2)) re",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 116,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "r y = Math.pow(x, 2 / df); if (y > 0.05 + a) { var z = qnorm(0.5 + (p > 0.5 ? ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 117,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "if (y > 0.05 + a) { var z = qnorm(0.5 + (p > 0.5 ? 0.5 - p : p - 0.5)); // |qnorm",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * z; y = a * y * y; y = y ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * z; y = a * y *",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 33,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": " var rr = q < 0 ? p : 1 - p; var u = Math.sqrt(-Math.log(rr)); var z; if",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " z = (((((((0.00077454501427834140764 * u + 0.0227238449892691845833) * u + 0.241780725",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 576,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " + d[3]) * q + 1); } q = p - 0.5; r = q * q; return (((((a[0] * r + a[1]) * r + ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 111,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "var a = 1 / (df - 0.5); var b = 48 / (a * a); var c = ((20700 * a / b - 98) * a ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 55,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " return -t + Math.log(2.5066282746310005 * ser / x); } function _betacf(a, b, x)",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 66,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 561,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "pha = 1 - (level || 0.95); var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 310,
+ "seconds": 136
+}

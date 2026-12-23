@@ -1,0 +1,249 @@
+{
+ "page": "robma",
+ "html": "robma/index.html",
+ "seed": 66754982,
+ "ranAt": "2026-12-23T22:21:42.107Z",
+ "clean": [
+  {
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ]
+  },
+  {
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ]
+  },
+  {
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/robma.js",
+   "line": 223,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "++) { w = 1 / (vi[i] + tau2); A += w; B += w * (yi[i] - yr); } B += A0 * (0 - yr); ",
+   "kind": "layout-changed",
+   "changed": 19,
+   "maxRel": null
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 278,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "; return { v: lsd - 0.5 * (sdr2 - sq) + la, s: lsz + Math.abs(la) + 0.5 * (Math.abs",
+   "kind": "silent-wrong",
+   "changed": 9,
+   "maxRel": 0.23262995367987643,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 298,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "sterior mean for H1. var muMA = post[1] * emuH1FE + post[3] * emuH1RE; return ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 2.0158872901678655,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 58,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "th; j++) s += Math.exp(a[j] - m); return m + Math.log(s); } // log ∫_0^upper exp(g(t)",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 0.37603993344425957,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 249,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * d; s += x + z; sz += Math.abs(x) + Math.abs(z); } return { v: s,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 169,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " stop evaluating at once var m = (x + y) / 2, lm = (x + m) / 2, rm = (m + y) / 2,",
+   "kind": "layout-changed",
+   "changed": 19,
+   "maxRel": null
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 248,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " var a = vi[i] + tm * tm, b = vi[i] + t * t, x = -0.5 * _logRatio(b, a, d), z = 0",
+   "kind": "layout-changed",
+   "changed": 19,
+   "maxRel": null
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 194,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var J = integ(function (u) { return hu(u) * f(u); }) + hu(u0) * tail0; out.mean ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 8.334520985797677e+25,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 177,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "depth - 1) + rec(m, y, fm, frm, fy, right, t / 2, depth - 1); } var fa = fn(",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 114,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "1) / 2, c = hi - gr * (hi - lo), d = lo + gr * (hi - lo), gc = G(c), gd = G(d); for",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 114,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "nt of the mode var gr = (Math.sqrt(5) - 1) / 2, c = hi - gr * (hi - lo), d = lo + g",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 296,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " _lse([lp[2], lp[3]]) - _lse([lp[0], lp[1]]) - (Math.log(pri[2] + pri[3]) - Math.log(pri[0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 157,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " }; var curv0 = (G(mode + 1e-3) - 2 * M + G(mode - 1e-3)) / 1e-6; if (curv0 < 0 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "robma/format.js",
+   "line": 6,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "!isFinite(l)) return \"—\"; var l10 = l / Math.LN10, e = Math.floor(l10), m = Math.po",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 1,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 58,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "= 0; for (var j = 0; j < a.length; j++) s += Math.exp(a[j] - m); return m + Math.log(s); }",
+   "kind": "layout-changed",
+   "changed": 19,
+   "maxRel": null
+  },
+  {
+   "file": "shared/robma.js",
+   "line": 224,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "= w; B += w * (yi[i] - yr); } B += A0 * (0 - yr); ",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 2.635658914728682,
+   "state": "disagree",
+   "verdicts": [
+    "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 4,
+  "silent-wrong": 6,
+  "unchanged": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 289,
+ "seconds": 52
+}

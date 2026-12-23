@@ -1,0 +1,490 @@
+{
+ "page": "multilevel-ma",
+ "html": "multilevel-ma/index.html",
+ "seed": 636396245,
+ "ranAt": "2026-12-23T21:48:32.661Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "mu",
+   "page": 0.2963619730827123,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu",
+   "page": 0.2963619730827123,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu",
+   "page": 0.2963619730827123,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu",
+   "page": 0.2963619730827123,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "se",
+   "page": 0.057970843417729574,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "se",
+   "page": 0.057970843417729574,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "se",
+   "page": 0.057970843417729574,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "se",
+   "page": 0.057970843417729574,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2Between",
+   "page": 0.013683456454655038,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2Between",
+   "page": 0.013683456454655038,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2Between",
+   "page": 0.013683456454655038,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2Between",
+   "page": 0.013683456454655038,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 563,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "alpha / 2, df); return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePr",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1235.375,
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 141,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ar fn = f(xn); if (fn <= fx + 1e-14 * (1 + Math.abs(fx))) { moved = xn",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 193,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var polished = _polish(clusters, [opt.x[0] * opt.x[0], opt.x[1] * opt.x[1]], [false, bet",
+   "kind": "layout-changed",
+   "changed": 100,
+   "maxRel": null
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 177,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "f }); starts.push(_nelderMead(obj, p, Math.sqrt(t0) / 2, 1500)); }); cand",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 96,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "2 * s2b * r1 * R2 / dn - s2b * s2b * r1 * r1 * b.S2 / (dn * dn); gb += b.S1 / dn - ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 84,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " / (a + b + 2)) return bt * _betacf(a, b, x) / a; return 1 - bt * _betacf(b, a, 1 - x",
+   "kind": "silent-wrong",
+   "changed": 6,
+   "maxRel": 13.500000000000002,
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 112,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " (a * a); var c = ((20700 * a / b - 98) * a - 16) * a + 96.36; var d = ((94.5 / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 199,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " |X'X|=N. var logLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N); ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1.2986242884250474,
+   "state": "disagree",
+   "verdicts": [
+    "6/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 147,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " - ((df + 1) / 2) * Math.log(1 + t * t / df)); var tn = de",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 123,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "* (df - 4.5) * (z + 0.6); c = (((0.05 * d * z - 5) * z - 7) * z - 2) * z + b + c; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 110,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "t for high precision. var a = 1 / (df - 0.5); var b = 48 / (a * a); var c =",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 88,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "= 0; i < grp.length; i++) { var d = 1 / (s2w + grp[i].v); S1 += d; S2 += d * d; Sy += grp[",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 199,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "gLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N); var mu = fin.mu + off",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.0014231499051233936,
+   "state": "disagree",
+   "verdicts": [
+    "6/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 37,
+   "op": "constant",
+   "from": "5.7694972214606914055",
+   "to": "5.8271921936753",
+   "context": "6838258) * u + 3.64784832476320460504) * u + 5.7694972214606914055) * u + 4.63033784615654",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "unction (a) { var h = Math.max(1e-7 * scale, 1e-5 * x[a]), lo = x.slice(), hi = x",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 161,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " < k; i++) Q += (1 / rows[i].v) * (rows[i].y - mu0) * (rows[i].y - mu0); var t0 = Mat",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 97,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " dn); gb += b.S1 / dn - r1 * r1 / (dn * dn); iw += b.S2 / (dn * dn); ib += b",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 36,
+   "op": "constant",
+   "from": "1.6",
+   "to": "1.616",
+   "context": "; var z; if (u <= 5) { u -= 1.6; z = (((((((0.00077454501427834140",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 100,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " }); return [gw - iw / info, gb - ib / info]; } // Newton polish on the ex",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 37,
+   "op": "constant",
+   "from": "0.00077454501427834140764",
+   "to": "0.000782290464421125",
+   "context": "u <= 5) { u -= 1.6; z = (((((((0.00077454501427834140764 * u + 0.02272384498",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 96,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " b.S2, dn = b.denom; gw += b.S1 - s2b * b.S2 / dn - RSS2 + 2 * s2b * r1 * R2 / dn -",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 71,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;",
+   "kind": "silent-wrong",
+   "changed": 6,
+   "maxRel": 8.875,
+   "state": "agree",
+   "verdicts": [
+    "7/7 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 38,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "84324e-9 * u + 0.0005475938084995344946) * u + 0.0151986665636164571966) * u + 0.148103976",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 64,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "ar xc = c.map(function (cc, k) { return cc + 0.5 * (simplex[n][k] - cc); }), fc = f(xc); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 96,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " * b.S2 / dn - RSS2 + 2 * s2b * r1 * R2 / dn - s2b * s2b * r1 * r1 * b.S2 / (dn * dn); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 96,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " gw += b.S1 - s2b * b.S2 / dn - RSS2 + 2 * s2b * r1 * R2 / dn - s2b * s2b * r1 * r1 * ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/stats-qt.js",
+   "line": 113,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "b + c) - 3) / b + 1) * Math.sqrt(a * Math.PI * 0.5) * df; var x = d * (1 - 2 * p > 0 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multilevel-reml.js",
+   "line": 51,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ".S1; // Σ(y−μ)²/D return rss - s2b * r1 * r1 / b.denom; } function _nelderMea",
+   "kind": "silent-wrong",
+   "changed": 33,
+   "maxRel": 30000000000000,
+   "state": "disagree",
+   "verdicts": [
+    "0/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 21,
+  "layout-changed": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 727,
+ "seconds": 94
+}

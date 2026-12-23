@@ -1,0 +1,19 @@
+{
+ "page": "km-reconstructor",
+ "html": "km-reconstructor/index.html",
+ "seed": 3088895579,
+ "ranAt": "2026-12-23T21:42:35.129Z",
+ "clean": [
+  {
+   "state": "not-run",
+   "verdicts": [
+    "NOT CHECKED: package IPDfromKM is not installed here (in R: install.packages('IPDfromKM')); the Guyot method is checked only against it — R R version 4.5.1 (202"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "the untouched page gives no R verdict here: NOT CHECKED: package IPDfromKM is not installed here (in R: install.packages('IPDfromKM')); the Guyot method is checked only against it — R R version 4.5.1 (2025-06-13); webR 0.5.5",
+ "seconds": 3
+}

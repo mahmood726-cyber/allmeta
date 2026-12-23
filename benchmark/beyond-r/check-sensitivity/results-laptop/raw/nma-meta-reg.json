@@ -1,0 +1,438 @@
+{
+ "page": "nma-meta-reg",
+ "html": "nma-meta-reg/index.html",
+ "seed": 3077813056,
+ "ranAt": "2026-12-23T22:04:08.865Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 57/57"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 57/57"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 57/57"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 B vs A CI lower",
+   "page": -0.4087009266841,
+   "tol": 0.0005,
+   "size": 0.5,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 B vs A CI lower",
+   "page": -0.4087009266841,
+   "tol": 0.0005,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 B vs A CI lower",
+   "page": -0.4087009266841,
+   "tol": 0.0005,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 B vs A CI lower",
+   "page": -0.4087009266841,
+   "tol": 0.0005,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 C vs A SE",
+   "page": 0.057754306773,
+   "tol": 0.00005,
+   "size": 0.5,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 C vs A SE",
+   "page": 0.057754306773,
+   "tol": 0.00005,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 C vs A SE",
+   "page": 0.057754306773,
+   "tol": 0.00005,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=60 C vs A SE",
+   "page": 0.057754306773,
+   "tol": 0.00005,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=40 C vs A estimate",
+   "page": -0.4604441498701,
+   "tol": 0.0005,
+   "size": 0.5,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=40 C vs A estimate",
+   "page": -0.4604441498701,
+   "tol": 0.0005,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=40 C vs A estimate",
+   "page": -0.4604441498701,
+   "tol": 0.0005,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "prediction x=40 C vs A estimate",
+   "page": -0.4604441498701,
+   "tol": 0.0005,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 461,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": ")), score: saturated ? 0 : 0.5 * (qCq - trPC), information: saturated ? 0 : ",
+   "kind": "layout-changed",
+   "changed": 55,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 567,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "riates must be finite\"); var xc = x - data.xMean, perTreatment = Object.create(nu",
+   "kind": "silent-wrong",
+   "changed": 24,
+   "maxRel": 8.463414634146341,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 25/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 541,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " estimate: estimate, se: se, ci_lo: estimate - z * se, ci_hi: estimate + z * se }; } ",
+   "kind": "silent-wrong",
+   "changed": 12,
+   "maxRel": 2.222222222222222,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 45/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 540,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": "r se = Math.sqrt(Math.max(0, variance)), z = 1.959963984540054; return { estimate: es",
+   "kind": "silent-wrong",
+   "changed": 20,
+   "maxRel": 0.032520325203252064,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 33/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 419,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (j = 0; j < d; j++) xy[j][0] += x[i][j] * wy[i]; var normalChol = cholesky(norma",
+   "kind": "layout-changed",
+   "changed": 55,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 460,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " n: n, p: d, tau2: tau2, loglik: -0.5 * (logdet + Q + (reml ? normalChol.logdet : 0",
+   "kind": "layout-changed",
+   "changed": 55,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 315,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "+= mag * mag; } if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; noi",
+   "kind": "layout-changed",
+   "changed": 56,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 463,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " hessian: saturated ? 0 : 0.5 * trPCPC - (zWz - uHu) }; } // Retain the",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 461,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "det : 0)), score: saturated ? 0 : 0.5 * (qCq - trPC), information: saturated",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 463,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "hessian: saturated ? 0 : 0.5 * trPCPC - (zWz - uHu) }; } // Retain the old co",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 314,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ath.abs(xMean); if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; n",
+   "kind": "silent-wrong",
+   "changed": 36,
+   "maxRel": 5.34629294755877,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 315,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; noise[p + b - 1] += mag * m",
+   "kind": "layout-changed",
+   "changed": 56,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 399,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "ros(m, m), c = zeros(m, m), rhs = zeros(m, d + 1); for (i = 0; i < m; i++) { ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 457,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ct(cov, aMat) : 0); var trPCPC = trWCWC - (reml ? 2 * traceProduct(cov, bMat) - trace",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 314,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; noise[p + a - 1] += ma",
+   "kind": "silent-wrong",
+   "changed": 42,
+   "maxRel": 71600000000,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 7/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 315,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "gn; x[i][p + b - 1] = sign * xc; noise[p + b - 1] += mag * mag; } y.push(sign * r",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 445,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(j = 0; j < d; j++) u[j][0] += localWX[i][j] * z[i][0]; } for (j = 0; j < d;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "+) { a[j][i] -= a[i][k] * a[j][k] / a[k][k]; a[i][j] = a[j][i]; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/autosave.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _key(appKey) { return STORAGE_PREFIX + String(appKey || 'default'); } functio",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 58,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " (var j = 0; j < a.length; j++) s += a[i][j] * b[j][i]; return s; } function ch",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 570,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " j++) { perTreatment[treatments[j + 1]] = summary(f.beta[j] + xc * f.beta[p + j",
+   "kind": "layout-changed",
+   "changed": 56,
+   "maxRel": null,
+   "errors": [
+    "TypeError: Cannot read properties of undefined (reading 'estimate')"
+   ]
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 403,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "0.5; sigma[i][j] = tau2 * c[i][j] + (i === j ? v[ids[i]] : (offDiag ? offDiag[h",
+   "kind": "layout-changed",
+   "changed": 56,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-meta-regression.js",
+   "line": 571,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " f.cov[j][j] + xc * xc * f.cov[p + j][p + j] + 2 * xc * f.cov[j][p + j]); } ",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 2.739837398373984,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 45/57"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 7,
+  "silent-wrong": 6,
+  "unchanged": 10
+ },
+ "noisyNumbers": 0,
+ "pool": 183,
+ "seconds": 176
+}

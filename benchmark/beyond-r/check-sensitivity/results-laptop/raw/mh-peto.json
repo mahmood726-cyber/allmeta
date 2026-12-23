@@ -1,0 +1,457 @@
+{
+ "page": "mh-peto",
+ "html": "mh-peto/index.html",
+ "seed": 1636164609,
+ "ranAt": "2026-12-23T21:47:10.344Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "MH OR se",
+   "page": 0.36236890813401623,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR se",
+   "page": 0.36236890813401623,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR se",
+   "page": 0.36236890813401623,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR se",
+   "page": 0.36236890813401623,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR z",
+   "page": -3.3277690616518227,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR z",
+   "page": -3.3277690616518227,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR z",
+   "page": -3.3277690616518227,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR z",
+   "page": -3.3277690616518227,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR lo",
+   "page": 0.14717836646280463,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR lo",
+   "page": 0.14717836646280463,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR lo",
+   "page": 0.14717836646280463,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "MH OR lo",
+   "page": 0.14717836646280463,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/fragility.js",
+   "line": 60,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + 1 / dd }; // OR } // DL pooled",
+   "kind": "layout-changed",
+   "changed": 2,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 504,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "k - 1, level = opts.level || 0.95, alpha = 1 - level; // Q and I2 use fixed-effect we",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 29,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "2 = 1 / (vi[j] + t2); Q += w2 * (yi[j] - mu) * (yi[j] - mu); } return { sw: sw, mu: m",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 27,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; } var mu = swy / sw, Q = 0; ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.2857142857142857,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 29,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "vi[j] + t2); Q += w2 * (yi[j] - mu) * (yi[j] - mu); } return { sw: sw, mu: mu, Q: Q }",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 49,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "c > 0)) return 0; return Math.max(0, (Q - (k - 1)) / c); } // Paule-Mandel: r",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.7368421052631579,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 504,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "thod || \"PM\"; var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 36,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " (global) { \"use strict\"; var Z975 = 1.959963984540054; var MAX_CHANGES = 10000",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.15789473684210523,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // log ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "mh-peto/random-effects.js",
+   "line": 38,
+   "op": "constant",
+   "from": "0.13857109526572012",
+   "to": "0.139956806218377",
+   "context": "76.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "mh-peto/random-effects.js",
+   "line": 37,
+   "op": "constant",
+   "from": "676.5203681218851",
+   "to": "683.285571803104",
+   "context": " ---- var LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.3",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 90,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "r d = studies.map(function (s) { return s.n0 - s.e0; }); // control non-events var ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.15789473684210523,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 60,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " - 1 / (cc + dd) }; } return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa +",
+   "kind": "layout-changed",
+   "changed": 2,
+   "maxRel": null
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 138,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " return { FI: FI, FQ: sig ? null : FI / totalN, dir: sig ? \"significance cannot be ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 13631577.94736842,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 541,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " ciLo: mu - crit * se, ciHi: mu + crit * se, Q: Q, I2: I2, method: method, kn",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // log Γ (Lanczos) + regula",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 573,
+   "op": "constant",
+   "from": "0.02425",
+   "to": "0.0244925",
+   "context": "6e+00, 3.754408661907416e+00]; var pl = 0.02425, q, r; if (p < pl) { q = Math.sq",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "mh-peto/random-effects.js",
+   "line": 37,
+   "op": "constant",
+   "from": "771.32342877765313",
+   "to": "779.03666306543",
+   "context": "993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 524,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "cific (as metafor reports). var s2 = (k - 1) * sw0 / (sw0 * sw0 - sw0sq); var I2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) *",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 538,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "} for HKSJ else crit = _qnorm(1 - alpha / 2); // z otherwise ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 60,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + 1 / dd }; // OR } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/fragility.js",
+   "line": 60,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "dd) }; } return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 /",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 62.57142857142857,
+   "state": "agree",
+   "verdicts": [
+    "16/16 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 2,
+  "unchanged": 17,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 508,
+ "seconds": 82
+}

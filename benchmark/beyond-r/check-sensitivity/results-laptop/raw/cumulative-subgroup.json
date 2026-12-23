@@ -1,0 +1,474 @@
+{
+ "page": "cumulative-subgroup",
+ "html": "cumulative-subgroup/index.html",
+ "seed": 4055222596,
+ "ranAt": "2026-12-23T21:25:04.561Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "151/151 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "151/151 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "151/151 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "step.4.Q",
+   "page": 1.9704344104429699,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.4.Q",
+   "page": 1.9704344104429699,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.4.Q",
+   "page": 1.9704344104429699,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.4.Q",
+   "page": 1.9704344104429699,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.5.piLo",
+   "page": -0.4370261514057912,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.5.piLo",
+   "page": -0.4370261514057912,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.5.piLo",
+   "page": -0.4370261514057912,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.5.piLo",
+   "page": -0.4370261514057912,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.9.piLo",
+   "page": -0.5210350491427108,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.9.piLo",
+   "page": -0.5210350491427108,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.9.piLo",
+   "page": -0.5210350491427108,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "step.9.piLo",
+   "page": -0.5210350491427108,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 196,
+   "op": "constant",
+   "from": "0.9676",
+   "to": "0.977276",
+   "context": " { label: \"Ochoa-Gondar 2014 (cohort)\", yi: -0.9676, se: 0.7584, vi: 0.57517056, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 601,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "/ ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 163,
+   "op": "constant",
+   "from": "0.022",
+   "to": "0.02222",
+   "context": "\"S3\", subgroup: \"young/bm-\", yi: -0.34, vi: 0.022 }, { study: \"S3\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 600,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 603,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "IN) c = FPMIN; d = 1 / d; var del = d * c; h *= del; if (Math.abs(del - 1) <",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 166,
+   "op": "constant",
+   "from": "0.26",
+   "to": "0.2626",
+   "context": " { study: \"S4\", subgroup: \"young/bm-\", yi: -0.26, vi: 0.020 }, { study: \"S4\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.lo",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 599,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c; aa = -(a + m) * (qab ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : i",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 54,
+   "op": "constant",
+   "from": "0.0069",
+   "to": "0.006969",
+   "context": "label: \"Stein 1953\", yi: -0.7861, vi: 0.0069, year: 1953, latitude: 44, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "cumulative-subgroup/cumulative-estimators.js",
+   "line": 31,
+   "op": "constant",
+   "from": "0.99999999999980993",
+   "to": "1.00999999999981",
+   "context": "--- special functions ---- var LANCZOS = [0.99999999999980993, 676.5203681218851, -1259",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 53,
+   "op": "constant",
+   "from": "0.0512",
+   "to": "0.051712",
+   "context": "label: \"Frimodt-Møller\", yi: -0.2175, vi: 0.0512, year: 1973, latitude: 13, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "cumulative-subgroup/subgroup-tests.js",
+   "line": 22,
+   "op": "constant",
+   "from": "771.32342877765313",
+   "to": "779.03666306543",
+   "context": "993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 54,
+   "op": "constant",
+   "from": "0.7861",
+   "to": "0.793961",
+   "context": "}, { label: \"Stein 1953\", yi: -0.7861, vi: 0.0069, year: 1953, latitude: 44,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-studies-v1.js",
+   "line": 20,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-studies-v1\"; var Z975 = 1.959963984540054; // 2-sided 95 % normal qua",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "constant",
+   "from": "5.5",
+   "to": "5.555",
+   "context": "-5.395239384953e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 603,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; var del = d * c; h *= del; if (Ma",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 195,
+   "op": "constant",
+   "from": "0.06838225",
+   "to": "0.0690660725",
+   "context": "2003 (cohort)\", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: \"obs\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 584,
+   "op": "constant",
+   "from": "1.231739572450155",
+   "to": "1.24405696817466",
+   "context": "6.50532032941677, 24.01409824083091, -1.231739572450155, 1.208650973866179e-3, -5.3",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 602,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 563,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "rn { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePred: sePred }; } /",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 50,
+   "op": "constant",
+   "from": "0.1946",
+   "to": "0.196546",
+   "context": "label: \"Ferguson 1949\", yi: -1.5854, vi: 0.1946, year: 1949, latitude: 55, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 169,
+   "op": "constant",
+   "from": "0.47",
+   "to": "0.4747",
+   "context": " { study: \"S5\", subgroup: \"old/bm-\", yi: -0.47, vi: 0.027 }, { study: \"S5\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 197,
+   "op": "constant",
+   "from": "0.3342",
+   "to": "0.337542",
+   "context": "abel: \"Tsai 2015 (cohort)\", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 195,
+   "op": "constant",
+   "from": "0.5852",
+   "to": "0.591052",
+   "context": " { label: \"Jackson 2003 (cohort)\", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 51,
+   "op": "constant",
+   "from": "1.3481",
+   "to": "1.361581",
+   "context": "}, { label: \"Rosenthal 1960\", yi: -1.3481, vi: 0.4154, year: 1960, latitude: 42,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 192,
+   "op": "constant",
+   "from": "1.9406631",
+   "to": "1.960069731",
+   "context": " { label: \"Maruyama 2010 (RCT)\", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, desi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "aMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) /",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "cumulative-subgroup/cumulative-estimators.js",
+   "line": 31,
+   "op": "constant",
+   "from": "676.5203681218851",
+   "to": "683.285571803104",
+   "context": " ---- var LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.3",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 317,
+ "seconds": 95
+}

@@ -1,0 +1,6 @@
+CPU: Intel(R) Core(TM) i7-8665U @ 1.90GHz (4 cores / 8 threads)
+Memory: 15.8 GB
+OS: Windows 11 Pro 10.0.26200
+Node 24.16.0 (README: 24.15.0), playwright-core 1.60.0, Microsoft Edge 159.0.4402 headless (PW_CHANNEL=msedge)
+Branch head: 996a0673aeb76add9b3b3a566f3fa7f0aca2eb2a (sparse worktree: page folders from pages.json, shared, r-shiny, benchmark)
+Other jobs on the machine during the run: screening candidate run (about 90 s, 2 procs), nothing else

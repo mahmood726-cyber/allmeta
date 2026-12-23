@@ -1,0 +1,250 @@
+{
+ "page": "nma-survival-nph",
+ "html": "nma-survival-nph/index.html",
+ "seed": 2297812663,
+ "ranAt": "2026-12-23T22:08:22.375Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 14/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 14/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 14/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 313,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "N; i++) for (j = 0; j < N; j++) C += P[i][j] * R[i][j]; finite(C, \"DL variance denomi",
+   "kind": "layout-changed",
+   "changed": 33,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 298,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "+) for (j = 0; j < N; j++) P[i][j] = W[i][j] - corr[i][j]; // R: 1 on diagonal, 0.5 o",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 72,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " f = M[r][i]; if (f !== 0) for (j = 0; j < 2 * n; j++) M[r][j] = finite(M[r][j] - f * M[i]",
+   "kind": "silent-wrong",
+   "changed": 30,
+   "maxRel": 5.245370370370369,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 28,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": ", ptime, cc) { return Math.log((events + cc) / ptime); } // Build per-interval within",
+   "kind": "silent-wrong",
+   "changed": 24,
+   "maxRel": 2.0277777777777777,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-survival-nph/page-local.js",
+   "line": 6,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": "ing(e) { var vals = [e.logHR, e.logHR - 1.959963984540054 * e.se, e.logHR + 1.9599639",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 78,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "var est = _logHazard(a.events, a.ptime, ccS) - lhB; var se = Math.sqrt(1 / (a",
+   "kind": "silent-wrong",
+   "changed": 24,
+   "maxRel": 216.6898148148148,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 732,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": "* Math.log(z) - gln) * h; } var Z975 = 1.959963984540054; // I² with the Higgin",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 76,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "ts, b.ptime, ccS); for (var j = i + 1; j < arms.length; j++) { var",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 42,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " var where = \"nma-survival-nph: row \" + (i + 1) + \": \"; if (!r || [\"study\", \"trea",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "cS) - lhB; var se = Math.sqrt(1 / (a.events + ccS) + 1 / (b.events + ccS)); ",
+   "kind": "silent-wrong",
+   "changed": 30,
+   "maxRel": 5800.188819390149,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 52,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "rds before fitting\"); seen.set(key, i + 1); }); var only0 = ccTo === \"onl",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 68,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = r; } if (!(Math.abs(pivot) > 1e-13 * colScale[i])) return null; if (pr !=",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 593,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "); return; } if (rs.length !== m * (m - 1) / 2) { problems.push(\"study '\" + id + \"'",
+   "kind": "layout-changed",
+   "changed": 3,
+   "maxRel": null
+  },
+  {
+   "file": "nma-survival-nph/page-local.js",
+   "line": 6,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "vals = [e.logHR, e.logHR - 1.959963984540054 * e.se, e.logHR + 1.959963984540054 * e.se].m",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 147,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(se) && se > 0) { var w = 1 / (se * se); pool[t] = pool[t] || { sw: ",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 3.6921035169210352,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 10/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-survival-nph.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "th.sqrt(1 / (a.events + ccS) + 1 / (b.events + ccS)); (perInterval[iv] = perI",
+   "kind": "silent-wrong",
+   "changed": 26,
+   "maxRel": 0.16666666666666677,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 2,
+  "unchanged": 7,
+  "silent-wrong": 6,
+  "visibly-broken": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 67,
+ "seconds": 112
+}

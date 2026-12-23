@@ -1,0 +1,292 @@
+{
+ "page": "transported-nma",
+ "html": "transported-nma/index.html",
+ "seed": 2848390766,
+ "ranAt": "2026-12-23T22:26:57.430Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 28/28 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 28/28 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 28/28 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "source P-score: C",
+   "page": 0.999988106931,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: C",
+   "page": 0.999988106931,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: C",
+   "page": 0.999988106931,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: C",
+   "page": 0.999988106931,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: B",
+   "page": 0.500011298403,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: B",
+   "page": 0.500011298403,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: B",
+   "page": 0.500011298403,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source P-score: B",
+   "page": 0.500011298403,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source 95% CI lower: C",
+   "page": 0.0850450808724,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "source 95% CI lower: C",
+   "page": 0.0850450808724,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source 95% CI lower: C",
+   "page": 0.0850450808724,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "source 95% CI lower: C",
+   "page": 0.0850450808724,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 611,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ") + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/transported-nma-v1.js",
+   "line": 117,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (var b = 0; b < p; b++) H[a][b] += w[i] * (Z[i][a] - g[a]) * (Z[i][b] - g[b]); ",
+   "kind": "layout-changed",
+   "changed": 41,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 596,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var m2 = 2 * m; var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); ",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 0.028571428571428595,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 71,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "var j2 = 0; j2 < 2 * n; j2++) M[r2][j2] -= f * M[c][j2]; } } var inv = ze",
+   "kind": "layout-changed",
+   "changed": 40,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 0.4571428571428572,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 628,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_tcdf(m, df) < p) lo = m; else hi = ",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 6.247372078455677e+60,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : ib; ",
+   "kind": "silent-wrong",
+   "changed": 7,
+   "maxRel": 0.028571428571428595,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 604,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "l = d * c; h *= del; if (Math.abs(del - 1) < 1e-14) break; } return h; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/transported-nma-v1.js",
+   "line": 186,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": ": r.trtA, trtB: r.trtB, yi: r.yi, sei: r.sei / Math.sqrt(wn) }; }); } v",
+   "kind": "silent-wrong",
+   "changed": 6,
+   "maxRel": 4.542857142857143,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 10 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "eturn 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Ma",
+   "kind": "silent-wrong",
+   "changed": 8,
+   "maxRel": 0.7428571428571427,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 2,
+  "layout-changed": 2,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 220,
+ "seconds": 52
+}

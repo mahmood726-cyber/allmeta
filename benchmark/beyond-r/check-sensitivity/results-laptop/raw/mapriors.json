@@ -1,0 +1,19 @@
+{
+ "page": "mapriors",
+ "html": "mapriors/index.html",
+ "seed": 3001779330,
+ "ranAt": "2026-12-23T21:44:03.480Z",
+ "clean": [
+  {
+   "state": "amber",
+   "verdicts": [
+    "ALL MATCH Not this page's model: the RBesT-model posterior shown above (beta and tau posterior, MAP and robust mixtures) is not re-fitted by R here, because RBe"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "this page starts its own copy of R, not the shared runner, so the test cannot stand between them",
+ "seconds": 29
+}

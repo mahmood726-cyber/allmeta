@@ -1,0 +1,19 @@
+{
+ "page": "nma-pro-v2__nma-pro-v8.0.html",
+ "html": "nma-pro-v2/nma-pro-v8.0.html",
+ "seed": 4089508662,
+ "ranAt": "2026-12-23T22:07:04.609Z",
+ "clean": [
+  {
+   "state": "not-run",
+   "verdicts": [
+    "The in-browser R engine could not complete validation.Common causes: (1) page not served over HTTPS, (2) browser does not support SharedArrayBuffer, (3) NMA ana"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "the untouched page gives no R verdict here: The in-browser R engine could not complete validation.Common causes: (1) page not served over HTTPS, (2) browser does not support SharedArrayBuffer, (3) NMA analysis not yet run, (4) network issue dow",
+ "seconds": 78
+}

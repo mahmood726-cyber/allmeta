@@ -1,0 +1,357 @@
+{
+ "page": "heterogeneity",
+ "html": "heterogeneity/index.html",
+ "seed": 3793174897,
+ "ranAt": "2026-12-23T21:33:21.008Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "18/18 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "18/18 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "18/18 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "ci_lb",
+   "page": -0.35734472611130297,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "ci_lb",
+   "page": -0.35734472611130297,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "ci_lb",
+   "page": -0.35734472611130297,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "ci_lb",
+   "page": -0.35734472611130297,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "QE",
+   "page": 18.816438523368458,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "QE",
+   "page": 18.816438523368458,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "QE",
+   "page": 18.816438523368458,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "QE",
+   "page": 18.816438523368458,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "I2_lo",
+   "page": 15.079073908271523,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "I2_lo",
+   "page": 15.079073908271523,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "I2_lo",
+   "page": 15.079073908271523,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "I2_lo",
+   "page": 15.079073908271523,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 243,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " } p.c3 = c3; p.b2 = (diag + 2 * pair) / (sw * sw); return p; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 50,
+   "op": "constant",
+   "from": "1.5854",
+   "to": "1.601254",
+   "context": "}, { label: \"Ferguson 1949\", yi: -1.5854, vi: 0.1946, year: 1949, latitude: 55,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 307,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "Lo) / b.r); var bound = Math.min(a.ll + riseA + roundoff * (Math.abs(a.ll) + Math.a",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "eturn 0; if (x >= 1) return 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 2.56,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 251,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "curv(b); var q = b.r / a.r, lhs = 0.5 * a.b2 * q * q * b.r; return lhs * (1 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 57,
+   "op": "constant",
+   "from": "0.4694",
+   "to": "0.474094",
+   "context": "}, { label: \"Coetzee 1968\", yi: -0.4694, vi: 0.0564, year: 1968, latitude: 27,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.88,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/heterogeneity-ci.js",
+   "line": 68,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "s[i]) + t2); Q += w2 * (studies[i].est - mu) * (studies[i].est - mu); } return Q; ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 170.39285714285714,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-pooled-v1.js",
+   "line": 38,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-pooled-v1\"; var Z975 = 1.959963984540054; // 2-sided 95% normal quan",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "76.18009172947146",
+   "to": "76.9418926467662",
+   "context": "y. function _lnGammaMC(x) { var c = [76.18009172947146, -86.50532032941677, 24.014",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.0399999999999999,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 308,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ")), b.ll + riseB + roundoff * (Math.abs(b.ll) + Math.abs(riseB",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "24.01409824083091",
+   "to": "24.2542392232392",
+   "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.00153609831029186,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 299,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ".r / a.r, neg = a.b * ratio * b.r, pos = a.a * ratio * ratio; var sLo = b.a - neg, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 106,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "next < 0) next = 0; if (Math.abs(next - t2) < 1e-12) { t2 = next; break; } t",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 162,
+   "op": "constant",
+   "from": "0.50",
+   "to": "0.505",
+   "context": " { study: \"S2\", subgroup: \"old/bm-\", yi: -0.50, vi: 0.025 }, { study: \"S3\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/heterogeneity-ci.js",
+   "line": 28,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "++) { y++; s += c[j] / y; } return -t + Math.log(2.5066282746310005 * s / x); } ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.25000000000000006,
+   "state": "disagree",
+   "verdicts": [
+    "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 10,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 666,
+ "seconds": 60
+}

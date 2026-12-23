@@ -1,0 +1,332 @@
+{
+ "page": "powerma",
+ "html": "powerma/index.html",
+ "seed": 644892504,
+ "ranAt": "2026-12-23T22:12:36.134Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 9/9. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 9/9. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 9/9. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " < n; i++) { var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " i++) { var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (var",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " 2; k <= n; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p2; }",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 87,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " break; } xs.push(x); ws.push(2 / ((1 - x * x) * dp * dp)); } return { x:",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-studies-v1.js",
+   "line": 20,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-studies-v1\"; var Z975 = 1.959963984540054; // 2-sided 95 % normal qua",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (var it = 0;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "= p1; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x -= dx; if (Math",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p2; } dp = n * (x * ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " (var k = 2; k <= n; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (var k = 2; k <= n; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") * p0) / k; p0 = p1; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 87,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " xs.push(x); ws.push(2 / ((1 - x * x) * dp * dp)); } return { x: xs, w: ws }; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "r p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p2; } dp = n * (x * p1 - p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "k - 1) * p0) / k; p0 = p1; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x -= dx; if (Math.abs",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 87,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " xs.push(x); ws.push(2 / ((1 - x * x) * dp * dp)); } return { x: xs, w: w",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p2; } dp = n * ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 87,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ak; } xs.push(x); ws.push(2 / ((1 - x * x) * dp * dp)); } return { x: xs,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " <= n; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p2; } dp =",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (var it = 0; it <",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "constant",
+   "from": "0.75",
+   "to": "0.7575",
+   "context": "++) { var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (var i",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " k = 2; k <= n; k++) { var p2 = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k; p0 = p1; p1 = p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 87,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "1e-16) break; } xs.push(x); ws.push(2 / ((1 - x * x) * dp * dp)); } retur",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "; p0 = p1; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x -= dx; if ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 85,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1; for (var it = 0; it < 1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x -= dx; if (Math.abs(dx) < 1e-16) brea",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "powerma/metapower.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "0) / k; p0 = p1; p1 = p2; } dp = n * (x * p1 - p0) / (x * x - 1); var dx = p1 / dp; x -= d",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 27
+ },
+ "noisyNumbers": 0,
+ "pool": 181,
+ "seconds": 78
+}

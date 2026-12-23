@@ -1,0 +1,19 @@
+{
+ "page": "forest-plot",
+ "html": "forest-plot/index.html",
+ "seed": 1660806224,
+ "ranAt": "2026-12-23T21:29:49.533Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "✓ Concordant with metafor — max|Δ| = 2.0e-15 (tol 1e-4) Field R (metafor) JS (in-page) |Δ| mu -0.198023 -0.198023 2.8e-17 se 0.0513939 0.0513939 6.9e-18 ci_lb -"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "this page starts its own copy of R, not the shared runner, so the test cannot stand between them",
+ "seconds": 14
+}

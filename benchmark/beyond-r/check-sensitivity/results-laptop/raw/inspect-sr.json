@@ -1,0 +1,365 @@
+{
+ "page": "inspect-sr",
+ "html": "inspect-sr/index.html",
+ "seed": 675508631,
+ "ranAt": "2026-12-23T21:36:39.155Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 7/7"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 7/7"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 7/7"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 601,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "/ ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) *",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 508,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (var a = 0; a < k; a++) { var w0 = 1 / vi[a]; sw0 += w0; sw0sq += w0 * w0; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 538,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "/ t_{k-1} for HKSJ else crit = _qnorm(1 - alpha / 2); // z otherwi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 601,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "= Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 596,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var m2 = 2 * m; var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 29,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " var w2 = 1 / (vi[j] + t2); Q += w2 * (yi[j] - mu) * (yi[j] - mu); } return { sw: sw,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 611,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / a : 1 - bt * _betacf(b, a, 1 - x) / b; }",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 525,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "= (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0; // FE fixes tau2 at zero; het",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 586,
+   "op": "constant",
+   "from": "1.000000000190015",
+   "to": "1.01000000019192",
+   "context": "; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; for (var j = 0; j < 6",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 524,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " (as metafor reports). var s2 = (k - 1) * sw0 / (sw0 * sw0 - sw0sq); var I2 = (d",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 561,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "pha = 1 - (level || 0.95); var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 525,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var I2 = (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0; // FE fixes tau2 a",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r +",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 588,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " return -t + Math.log(2.5066282746310005 * s / x); } function _betacf(a, b, x) { ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 600,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "/ d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 600,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "86.50532032941677",
+   "to": "87.3703735327109",
+   "context": "mmaMC(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // log Γ (Lanczos) ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "53e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.00000000",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 504,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "thod || \"PM\"; var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 27,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "(var i = 0; i < k; i++) { var w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; } var ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // log Γ (Lanczos) + regularise",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 173,
+ "seconds": 322
+}

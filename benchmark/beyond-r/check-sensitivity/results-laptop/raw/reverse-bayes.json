@@ -1,0 +1,216 @@
+{
+ "page": "reverse-bayes",
+ "html": "reverse-bayes/index.html",
+ "seed": 975529008,
+ "ranAt": "2026-12-23T22:19:35.129Z",
+ "clean": [
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "reverse-bayes/io.js",
+   "line": 25,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "lf = hi / 2 - lo / 2, midpoint = lo / 2 + hi / 2; // Advisory threshold: displacement",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 130,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " za * Math.pow(s, 4)) / (thetaHat * thetaHat - za * za * s * s); if (!(isFinite(tau",
+   "kind": "silent-wrong",
+   "changed": 6,
+   "maxRel": 0.4197972570065593,
+   "state": "disagree",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 7/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 81,
+   "op": "constant",
+   "from": "1.27045825245236838258",
+   "to": "1.28316283497689",
+   "context": "r + 0.24178072517745061177) * r + 1.27045825245236838258) * r + 3.6478483247632",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 54,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": " _erfccheb(-x); } function _Q(z) { return 0.5 * _erfc(z / Math.SQRT2); } // upper tai",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 0.01111111111111098,
+   "state": "disagree",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 49,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "r d = 0, dd = 0, t = 2 / (2 + z), ty = 4 * t - 2, tmp; for (var j = _COF.length - 1; ",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 2.321364452423698,
+   "state": "disagree",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 80,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "64e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "reverse-bayes/io.js",
+   "line": 25,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "orm(values.est); var half = hi / 2 - lo / 2, midpoint = lo / 2 + hi / 2; // Advi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "reverse-bayes/io.js",
+   "line": 28,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = Math.max(0.01 * half, 16 * Number.EPSILON * Math.max(Math.abs(lo), Math.abs(hi), Math.a",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "reverse-bayes/io.js",
+   "line": 25,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ransform(values.est); var half = hi / 2 - lo / 2, midpoint = lo / 2 + hi / 2; //",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 84,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ".42343711074968357734) / (((((((r * 1.05075007164441684324e-9 + 5.47",
+   "kind": "silent-wrong",
+   "changed": 9,
+   "maxRel": 178.53321364452424,
+   "state": "disagree",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 5/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "reverse-bayes/presentation.js",
+   "line": 11,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "al(iv) { var lo = Math.exp(iv[0]), hi = Math.exp(iv[1]); return lo > 0 && Number",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.7194244604316546,
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { r -= 1.6; x = (((((((r * 7.7454501427834140764e-4 + 0.022",
+   "kind": "layout-changed",
+   "changed": 1,
+   "maxRel": null
+  },
+  {
+   "file": "shared/reverse-bayes.js",
+   "line": 54,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "; } function _Q(z) { return 0.5 * _erfc(z / Math.SQRT2); } // upper tail 1-Phi(z) ",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 0.9999951111111111,
+   "state": "disagree",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 6,
+  "silent-wrong": 6,
+  "layout-changed": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 118,
+ "seconds": 44
+}

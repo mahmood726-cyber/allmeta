@@ -1,0 +1,324 @@
+{
+ "page": "limit-ma",
+ "html": "limit-ma/index.html",
+ "seed": 1507287665,
+ "ranAt": "2026-12-23T21:42:37.965Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "te_limit.7",
+   "page": 0.46221719919009185,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "te_limit.7",
+   "page": 0.46221719919009185,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "te_limit.7",
+   "page": 0.46221719919009185,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "te_limit.7",
+   "page": 0.46221719919009185,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "re_est",
+   "page": 0.5300923657390865,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "re_est",
+   "page": 0.5300923657390865,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "re_est",
+   "page": 0.5300923657390865,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "re_est",
+   "page": 0.5300923657390865,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "G_squared",
+   "page": 0.31352093254096647,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "G_squared",
+   "page": 0.31352093254096647,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "G_squared",
+   "page": 0.31352093254096647,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "G_squared",
+   "page": 0.31352093254096647,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 558,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ypeof fit.df === \"number\") ? fit.df : (fit.k - 1); if (!(df >= 1)) return null; ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.019108280254777087,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 593,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d; for (var m = 1; m <= 300",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.21337579617834396,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 161,
+   "op": "constant",
+   "from": "0.018",
+   "to": "0.01818",
+   "context": "\"S2\", subgroup: \"young/bm-\", yi: -0.28, vi: 0.018 }, { study: \"S2\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "= Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.21019108280254778,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 146,
+   "op": "constant",
+   "from": "0.28",
+   "to": "0.2828",
+   "context": "se_cum: 0.10, n_cum: 800 }, { y_cum: -0.28, se_cum: 0.09, n_cum: 1000 }, ], ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 169,
+   "op": "constant",
+   "from": "0.47",
+   "to": "0.4747",
+   "context": " { study: \"S5\", subgroup: \"old/bm-\", yi: -0.47, vi: 0.027 }, { study: \"S5\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 57,
+   "op": "constant",
+   "from": "0.0564",
+   "to": "0.056964",
+   "context": "label: \"Coetzee 1968\", yi: -0.4694, vi: 0.0564, year: 1968, latitude: 27, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 58,
+   "op": "constant",
+   "from": "1.3713",
+   "to": "1.385013",
+   "context": "}, { label: \"Rosenthal 1961\", yi: -1.3713, vi: 0.0730, year: 1961, latitude: 42,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "} function _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1.951335350348562e+60,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "constant",
+   "from": "5.5",
+   "to": "5.555",
+   "context": "-5.395239384953e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.006369426751592362,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 159,
+   "op": "constant",
+   "from": "0.45",
+   "to": "0.4545",
+   "context": " { study: \"S1\", subgroup: \"old/bm-\", yi: -0.45, vi: 0.030 }, { study: \"S1\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 192,
+   "op": "constant",
+   "from": "2.2874633",
+   "to": "2.310337933",
+   "context": "0 (RCT)\", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: \"rct\" }, { label: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.22292993630573252,
+   "state": "agree",
+   "verdicts": [
+    "32/32 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 7
+ },
+ "noisyNumbers": 0,
+ "pool": 404,
+ "seconds": 86
+}

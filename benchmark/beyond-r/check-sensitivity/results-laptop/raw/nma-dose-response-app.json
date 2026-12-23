@@ -1,0 +1,281 @@
+{
+ "page": "nma-dose-response-app",
+ "html": "nma-dose-response-app/index.html",
+ "seed": 606450031,
+ "ranAt": "2026-12-23T21:52:51.417Z",
+ "clean": [
+  {
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10038,
+   "op": "constant",
+   "from": "5.5",
+   "to": "5.555",
+   "context": "alue; let y = value; let tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp); ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.002079002079002081,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 862,
+   "op": "constant",
+   "from": "0.183",
+   "to": "0.18483",
+   "context": " expected: { dl_effect: -0.907, dl_se: 0.183, dl_tau2: 0.282, I2: 66.5, Q: 35.79 } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 9197,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "lice = sorted.slice(Math.max(1, Math.floor(n * 0.8))); const baseE0 = options.freeB",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10304,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(varMean / n); const seCr2 = n > 2 ? se * Math.sqrt(n / (n - 1)) : se; return { ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.27777777777777773,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 9247,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "5; let stepEd50 = (Math.pow(10, logMax) - Math.pow(10, logMin)) * 0.25; let step",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 8763,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "se) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1); const x = doses.map(d => d + shi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 9286,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " Math.pow(10, logMin + (logMax - logMin) * i / 40); for (let j = 0; j <= 40; j += 1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 9098,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " let l = a + (b - a) * Math.max(0, bi - 1) / G; let u = a + (b - a) * Math.min(G, b",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 861,
+   "op": "constant",
+   "from": "0.395",
+   "to": "0.39895",
+   "context": "6, 0.380, 0.394, 0.515, 0.360, 0.481, 0.421, 0.395, 0.434, 0.341, 0.236], expecte",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10595,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " * ratio; canvas.height = bounds.height * ratio; ctx.setTransform(ratio, 0, 0, r",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10623,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "alues); const pad = (yMaxRaw - yMinRaw) * 0.2 || 1; const yMin = yMinRaw - pad; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10303,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": " * (v - mean), 0) / (n - 1); const se = Math.sqrt(varMean / n); const seCr2 = n ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 2.944444444444444,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10144,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "Target = predictModel(fit, state.targetDose) - refPred; let maxStudy = \"\"; let m",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 8262,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "v + t2) const w = v.map(vi => 1 / (vi + t2)); const P = []; for (let ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/upper-tail.js",
+   "line": 45,
+   "op": "constant",
+   "from": "1.0020083928260822",
+   "to": "1.01202847675434",
+   "context": "491, 1.0083492773819228, 1.0040773561979443, 1.0020083928260822]; function zeta(k) { ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 8685,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "esid = y[i] - pred; sse += weights[i] * resid * resid; } return { betas, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 10045,
+   "op": "constant",
+   "from": "2.5066282746310005",
+   "to": "2.53169455737731",
+   "context": "f[i] / y; } return -tmp + Math.log(2.5066282746310005 * ser / x); } func",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.0010235414534288648,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 8763,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "t = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1); cons",
+   "kind": "silent-wrong",
+   "changed": 66,
+   "maxRel": 2000000000000,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-dose-response-app/app.js",
+   "line": 7672,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ns. return aic + (2 * k * (k + 1)) / (n - k - 1); } function computeWeightedS",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 2000000000,
+   "state": "amber",
+   "verdicts": [
+    "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 13
+ },
+ "noisyNumbers": 0,
+ "pool": 711,
+ "seconds": 586
+}

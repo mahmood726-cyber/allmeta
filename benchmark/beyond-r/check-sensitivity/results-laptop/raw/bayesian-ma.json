@@ -1,0 +1,475 @@
+{
+ "page": "bayesian-ma",
+ "html": "bayesian-ma/index.html",
+ "seed": 530104778,
+ "ranAt": "2026-12-23T21:16:18.053Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 7/7 Starting WebR... Running R... ---- R output (verbatim) ---- bayesian-ma R check: 6 studies; tau^2 strategy PM k R = 6 page = 6 |diff| = 0.00e+"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 7/7 Starting WebR... Running R... ---- R output (verbatim) ---- bayesian-ma R check: 6 studies; tau^2 strategy PM k R = 6 page = 6 |diff| = 0.00e+"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 7/7 Starting WebR... Running R... ---- R output (verbatim) ---- bayesian-ma R check: 6 studies; tau^2 strategy PM k R = 6 page = 6 |diff| = 0.00e+"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "P(|theta| < 0.1)",
+   "page": 0.0415653910521,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(|theta| < 0.1)",
+   "page": 0.0415653910521,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(|theta| < 0.1)",
+   "page": 0.0415653910521,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(|theta| < 0.1)",
+   "page": 0.0415653910521,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "95% CrI lower",
+   "page": -0.377535294908,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "95% CrI lower",
+   "page": -0.377535294908,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "95% CrI lower",
+   "page": -0.377535294908,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "95% CrI lower",
+   "page": -0.377535294908,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(theta < 0)",
+   "page": 0.998905355012,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(theta < 0)",
+   "page": 0.998905355012,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(theta < 0)",
+   "page": 0.998905355012,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "P(theta < 0)",
+   "page": 0.998905355012,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "bayesian-ma/bayes-full.js",
+   "line": 687,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " (half-normal, half-Cauchy, half-t)', '0.5') + inp('df', 'Degrees of freedom (half-t)', '3",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 27,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (var i = 0; i < k; i++) { var w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 169,
+   "op": "constant",
+   "from": "0.47",
+   "to": "0.4747",
+   "context": " { study: \"S5\", subgroup: \"old/bm-\", yi: -0.47, vi: 0.027 }, { study: \"S5\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 161,
+   "op": "constant",
+   "from": "0.018",
+   "to": "0.01818",
+   "context": "\"S2\", subgroup: \"young/bm-\", yi: -0.28, vi: 0.018 }, { study: \"S2\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 27,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "(var i = 0; i < k; i++) { var w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; } var ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 191,
+   "op": "constant",
+   "from": "0.70010521",
+   "to": "0.7071062621",
+   "context": "h year)\", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: \"rct\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 159,
+   "op": "constant",
+   "from": "0.45",
+   "to": "0.4545",
+   "context": " { study: \"S1\", subgroup: \"old/bm-\", yi: -0.45, vi: 0.030 }, { study: \"S1\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 144,
+   "op": "constant",
+   "from": "0.11",
+   "to": "0.1111",
+   "context": "n_cum: 400 }, { y_cum: -0.32, se_cum: 0.11, n_cum: 600 }, { y_cum: -0.30, se",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 50,
+   "op": "constant",
+   "from": "1.5854",
+   "to": "1.601254",
+   "context": "}, { label: \"Ferguson 1949\", yi: -1.5854, vi: 0.1946, year: 1949, latitude: 55,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "bayesian-ma/bayes-full.js",
+   "line": 69,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "1 - p : p; } const LOG2PI = Math.log(2 * Math.PI); const dnorm = z => Math.exp(-0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 164,
+   "op": "constant",
+   "from": "0.028",
+   "to": "0.02828",
+   "context": "\"S3\", subgroup: \"old/bm-\", yi: -0.48, vi: 0.028 }, { study: \"S3\", subgroup: \"you",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 199,
+   "op": "constant",
+   "from": "1.1882",
+   "to": "1.200082",
+   "context": "label: \"Dominguez 2005 (case-control)\", yi: -1.1882, se: 0.2687, vi: 0.07219969, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-pooled-v1.js",
+   "line": 38,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-pooled-v1\"; var Z975 = 1.959963984540054; // 2-sided 95% normal quan",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 52,
+   "op": "constant",
+   "from": "0.0200",
+   "to": "0.0202",
+   "context": "label: \"Hart 1977\", yi: -1.4416, vi: 0.0200, year: 1977, latitude: 52, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 168,
+   "op": "constant",
+   "from": "0.31",
+   "to": "0.3131",
+   "context": " { study: \"S5\", subgroup: \"young/bm-\", yi: -0.31, vi: 0.018 }, { study: \"S5\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 163,
+   "op": "constant",
+   "from": "0.34",
+   "to": "0.3434",
+   "context": " { study: \"S3\", subgroup: \"young/bm-\", yi: -0.34, vi: 0.022 }, { study: \"S3\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 56,
+   "op": "constant",
+   "from": "0.0040",
+   "to": "0.00404",
+   "context": "label: \"TPT Madras\", yi: 0.0120, vi: 0.0040, year: 1980, latitude: 13, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 29,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (var j = 0; j < k; j++) { var w2 = 1 / (vi[j] + t2); Q += w2 * (yi[j] - mu) * (yi[",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 191,
+   "op": "constant",
+   "from": "0.8367229",
+   "to": "0.845090129",
+   "context": " (trial by birth year)\", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: \"rct\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 146,
+   "op": "constant",
+   "from": "0.09",
+   "to": "0.0909",
+   "context": "n_cum: 800 }, { y_cum: -0.28, se_cum: 0.09, n_cum: 1000 }, ], }; // Su",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 196,
+   "op": "constant",
+   "from": "0.7584",
+   "to": "0.765984",
+   "context": "choa-Gondar 2014 (cohort)\", yi: -0.9676, se: 0.7584, vi: 0.57517056, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 195,
+   "op": "constant",
+   "from": "0.5852",
+   "to": "0.591052",
+   "context": " { label: \"Jackson 2003 (cohort)\", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 145,
+   "op": "constant",
+   "from": "0.10",
+   "to": "0.101",
+   "context": "n_cum: 600 }, { y_cum: -0.30, se_cum: 0.10, n_cum: 800 }, { y_cum: -0.28, se",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 201,
+   "op": "constant",
+   "from": "0.11669056",
+   "to": "0.1178574656",
+   "context": "(case-control)\", yi: -1.085, se: 0.3416, vi: 0.11669056, design: \"obs\" }, ], }; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 145,
+   "op": "constant",
+   "from": "0.30",
+   "to": "0.303",
+   "context": "se_cum: 0.11, n_cum: 600 }, { y_cum: -0.30, se_cum: 0.10, n_cum: 800 }, { y_",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "bayesian-ma/bayes-full.js",
+   "line": 687,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "np('df', 'Degrees of freedom (half-t)', '3') + inp('upper', 'Upper bound (uniform)'",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 160,
+   "op": "constant",
+   "from": "0.025",
+   "to": "0.02525",
+   "context": "\"S1\", subgroup: \"young/bm+\", yi: -0.55, vi: 0.025 }, { study: \"S2\", subgroup: \"you",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 50,
+   "op": "constant",
+   "from": "0.1946",
+   "to": "0.196546",
+   "context": "label: \"Ferguson 1949\", yi: -1.5854, vi: 0.1946, year: 1949, latitude: 55, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 158,
+   "op": "constant",
+   "from": "0.30",
+   "to": "0.303",
+   "context": " { study: \"S1\", subgroup: \"young/bm-\", yi: -0.30, vi: 0.020 }, { study: \"S1\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 168,
+   "op": "constant",
+   "from": "0.018",
+   "to": "0.01818",
+   "context": "\"S5\", subgroup: \"young/bm-\", yi: -0.31, vi: 0.018 }, { study: \"S5\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "visibly-broken": 2,
+  "unchanged": 28
+ },
+ "noisyNumbers": 0,
+ "pool": 225,
+ "seconds": 92
+}

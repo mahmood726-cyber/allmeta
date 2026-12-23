@@ -1,0 +1,166 @@
+{
+ "page": "bayesian-mcmc",
+ "html": "bayesian-mcmc/index.html",
+ "seed": 3743641240,
+ "ranAt": "2026-12-23T21:17:49.889Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 16/16 Re-running the page's sampler in R (2 x 12000 iterations): this can take a minute or more in WebR. bayesmeta is not in the pinned WebR repos"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 16/16 Re-running the page's sampler in R (2 x 12000 iterations): this can take a minute or more in WebR. bayesmeta is not in the pinned WebR repos"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 16/16 Re-running the page's sampler in R (2 x 12000 iterations): this can take a minute or more in WebR. bayesmeta is not in the pinned WebR repos"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "ESS mu",
+   "page": 1317.71425553,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "ESS mu",
+   "page": 1317.71425553,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "ESS mu",
+   "page": 1317.71425553,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "ESS mu",
+   "page": 1317.71425553,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "predictive 95% CrI lower",
+   "page": 0.0791273903589,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "predictive 95% CrI lower",
+   "page": 0.0791273903589,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "predictive 95% CrI lower",
+   "page": 0.0791273903589,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "predictive 95% CrI lower",
+   "page": 0.0791273903589,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu 95% CrI lower",
+   "page": 0.171392239607,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu 95% CrI lower",
+   "page": 0.171392239607,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu 95% CrI lower",
+   "page": 0.171392239607,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu 95% CrI lower",
+   "page": 0.171392239607,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-studies-v1.js",
+   "line": 20,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-studies-v1\"; var Z975 = 1.959963984540054; // 2-sided 95 % normal qua",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/autosave.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _key(appKey) { return STORAGE_PREFIX + String(appKey || 'default'); } functio",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 2
+ },
+ "noisyNumbers": 16,
+ "pool": 178,
+ "seconds": 174
+}

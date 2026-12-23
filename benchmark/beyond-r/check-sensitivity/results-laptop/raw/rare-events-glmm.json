@@ -1,0 +1,365 @@
+{
+ "page": "rare-events-glmm",
+ "html": "rare-events-glmm/index.html",
+ "seed": 46915385,
+ "ranAt": "2026-12-23T22:16:39.372Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, lme4 2.0-1): MATCH 11/11"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, lme4 2.0-1): MATCH 11/11"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, lme4 2.0-1): MATCH 11/11"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 445,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " if (model === \"UM.FS\") red += Mg[0][0] - Mg[0][1] * Mg[0][1] / Mg[1][1]; // eli",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 500,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " \"UM.RS\" ? fit.gp[1] * fit.gp[1] : fit.gp[0] * fit.gp[0], se_method: se.method, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 404,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": " (s) { return Math.log(((s.a + 0.5) * (s.d + 0.5)) / ((s.b + 0.5) * (s.c + 0.5))); }); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 39,
+   "op": "constant",
+   "from": "0.24012317860501272704",
+   "to": "0.242524410391063",
+   "context": "0054826885597221756, 0.03075712396758649436, 0.24012317860501272704, 0.4571428571428571285",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 450,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": ") : NaN, method: \"RX\" }; } return { se: Math.sqrt(1 / red), method: \"RX\" }; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 55,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "th.sqrt(2 / (j + 1)) * p2 - Math.sqrt(j / (j + 1)) * p3; } pp = Math.sqr",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 596,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " var m2 = 2 * m; var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 599,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "Math.abs(c) < FPMIN) c = FPMIN; d = 1 / d; h *= d * c; aa = -(a + m) * (qab ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 600,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "/ d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 62,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " - i] = -z; w[i] = 2 / (pp * pp); w[n - 1 - i] = w[i]; } return { x: x, w",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 380,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ", spn); if (isFinite(fn) && fn <= f + 1e-12 * Math.max(1, Math.abs(f))) { ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 162,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (r = 0; r < q; r++) e2 += obs[j].z[r] * lam[r] * u[r]; var p2 = plogis(e2); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 194,
+   "op": "constant",
+   "from": "0.80964004",
+   "to": "0.8177364404",
+   "context": "2012 (cohort)\", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: \"obs\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 61,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " 1e-15) break; } x[i] = z; x[n - 1 - i] = -z; w[i] = 2 / (pp * pp); w",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 588,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " return -t + Math.log(2.5066282746310005 * s / x); } function _betacf(a, b, x) { ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 193,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " } return m.devc + 2 * Math.log(L) - 2 * logSumExp(terms); } // ------------",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "24.01409824083091",
+   "to": "24.2542392232392",
+   "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 366,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ".map(function (d) { return Math.max(d, 1e-8) + lam; }) : []; var A = r.A.map(func",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 62,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "x[i] = z; x[n - 1 - i] = -z; w[i] = 2 / (pp * pp); w[n - 1 - i] = w[i]; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(n - y) / n) + log1pexp(eta)); return 2 * d; } // ---------------------------",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 48,
+   "op": "constant",
+   "from": "0.86",
+   "to": "0.8686",
+   "context": "/ z; else if (i === 2) z = 1.86 * z - 0.86 * x[0]; else if (i === 3) z = 1.9",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 598,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 52,
+   "op": "constant",
+   "from": "1.4416",
+   "to": "1.456016",
+   "context": "}, { label: \"Hart 1977\", yi: -1.4416, vi: 0.0200, year: 1977, latitude: 52,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "aMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) /",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 47,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " if (i === 1) z -= 1.14 * Math.pow(n, 0.426) / z; else if (i === 2) z = 1.86 * z - ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 39,
+   "op": "constant",
+   "from": "0.45714285714285712858",
+   "to": "0.461714285714286",
+   "context": "3075712396758649436, 0.24012317860501272704, 0.45714285714285712858, 0.240",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 78,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " i++) s += Math.exp(a[i] - m); return m + Math.log(s); } // Binomial deviance",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/rare-events-glmm.js",
+   "line": 55,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "p2; p2 = p1; p1 = z * Math.sqrt(2 / (j + 1)) * p2 - Math.sqrt(j / (j + 1)) * p3",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 490,
+ "seconds": 176
+}

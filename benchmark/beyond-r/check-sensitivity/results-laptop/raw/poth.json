@@ -1,0 +1,236 @@
+{
+ "page": "poth",
+ "html": "poth/index.html",
+ "seed": 3660754996,
+ "ranAt": "2026-12-23T22:11:53.154Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 10/10"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 10/10"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 10/10"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "POTH",
+   "page": 0.6285714286,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "POTH",
+   "page": 0.6285714286,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "POTH",
+   "page": 0.6285714286,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "POTH",
+   "page": 0.6285714286,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/poth.js",
+   "line": 48,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": ", n: n, s2: s2, s2max: s2max, meanSucra: sum / n }; } // SUCRA from a rank-probabi",
+   "kind": "layout-changed",
+   "changed": 4,
+   "maxRel": null
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 43,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "r (var i = 0; i < n; i++) { sumSq += (s[i] - 0.5) * (s[i] - 0.5); sum += s[i]; } var ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 43,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "r i = 0; i < n; i++) { sumSq += (s[i] - 0.5) * (s[i] - 0.5); sum += s[i]; } var s2 = ",
+   "kind": "layout-changed",
+   "changed": 3,
+   "maxRel": null
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 44,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "] - 0.5); sum += s[i]; } var s2 = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)",
+   "kind": "layout-changed",
+   "changed": 3,
+   "maxRel": null
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 45,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "var s2 = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/10"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 45,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.9602543720190778,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/10"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 46,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " (n + 1) / (12 * (n - 1)); var val = s2 / s2max; // == 12(n-1)/(n+1) * s2 ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.985691573926868,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/10"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 45,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "mSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.3990461049284579,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/10"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 43,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": " < n; i++) { sumSq += (s[i] - 0.5) * (s[i] - 0.5); sum += s[i]; } var s2 = sumSq / n;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 43,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " i < n; i++) { sumSq += (s[i] - 0.5) * (s[i] - 0.5); sum += s[i]; } var s2 = sumSq / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 43,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "for (var i = 0; i < n; i++) { sumSq += (s[i] - 0.5) * (s[i] - 0.5); sum += s[i]; } va",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/poth.js",
+   "line": 45,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " var s2 = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.3990461049284579,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 9/10"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 3,
+  "unchanged": 4,
+  "silent-wrong": 5
+ },
+ "noisyNumbers": 0,
+ "pool": 33,
+ "seconds": 43
+}

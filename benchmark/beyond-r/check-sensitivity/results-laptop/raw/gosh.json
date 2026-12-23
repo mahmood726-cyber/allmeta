@@ -1,0 +1,474 @@
+{
+ "page": "gosh",
+ "html": "gosh/index.html",
+ "seed": 850385656,
+ "ranAt": "2026-12-23T21:31:28.346Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "2566/2566 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "2566/2566 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "2566/2566 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "mu.376",
+   "page": 0.1777890408795996,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.376",
+   "page": 0.1777890408795996,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.376",
+   "page": 0.1777890408795996,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.376",
+   "page": 0.1777890408795996,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q.188",
+   "page": 5.6194097570835835,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q.188",
+   "page": 5.6194097570835835,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q.188",
+   "page": 5.6194097570835835,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q.188",
+   "page": 5.6194097570835835,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.429",
+   "page": 0.1779380063686565,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.429",
+   "page": 0.1779380063686565,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.429",
+   "page": 0.1779380063686565,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "mu.429",
+   "page": 0.1779380063686565,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 160,
+   "op": "constant",
+   "from": "0.55",
+   "to": "0.5555",
+   "context": " { study: \"S1\", subgroup: \"young/bm+\", yi: -0.55, vi: 0.025 }, { study: \"S2\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 49,
+   "op": "constant",
+   "from": "0.3256",
+   "to": "0.328856",
+   "context": "label: \"Aronson 1948\", yi: -0.8893, vi: 0.3256, year: 1948, latitude: 44, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 195,
+   "op": "constant",
+   "from": "0.2615",
+   "to": "0.264115",
+   "context": "l: \"Jackson 2003 (cohort)\", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 170,
+   "op": "constant",
+   "from": "0.58",
+   "to": "0.5858",
+   "context": " { study: \"S5\", subgroup: \"young/bm+\", yi: -0.58, vi: 0.028 }, ], }; // PPV2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 200,
+   "op": "constant",
+   "from": "0.5463",
+   "to": "0.551763",
+   "context": "\"Leventer-Roberts 2015 (case-control)\", yi: -0.5463, se: 0.1712, vi: 0.02930944, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 162,
+   "op": "constant",
+   "from": "0.50",
+   "to": "0.505",
+   "context": " { study: \"S2\", subgroup: \"old/bm-\", yi: -0.50, vi: 0.025 }, { study: \"S3\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 193,
+   "op": "constant",
+   "from": "1.5178076",
+   "to": "1.532985676",
+   "context": " { label: \"Ortqvist 1998 (RCT)\", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, desi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 145,
+   "op": "constant",
+   "from": "0.30",
+   "to": "0.303",
+   "context": "se_cum: 0.11, n_cum: 600 }, { y_cum: -0.30, se_cum: 0.10, n_cum: 800 }, { y_",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 55,
+   "op": "constant",
+   "from": "1.6209",
+   "to": "1.637109",
+   "context": "}, { label: \"Vandiviere 1973\", yi: -1.6209, vi: 0.2230, year: 1973, latitude: 19,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 193,
+   "op": "constant",
+   "from": "1.2024147",
+   "to": "1.214438847",
+   "context": "8 (RCT)\", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: \"rct\" }, { label: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 169,
+   "op": "constant",
+   "from": "0.47",
+   "to": "0.4747",
+   "context": " { study: \"S5\", subgroup: \"old/bm-\", yi: -0.47, vi: 0.027 }, { study: \"S5\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 146,
+   "op": "constant",
+   "from": "0.28",
+   "to": "0.2828",
+   "context": "se_cum: 0.10, n_cum: 800 }, { y_cum: -0.28, se_cum: 0.09, n_cum: 1000 }, ], ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 201,
+   "op": "constant",
+   "from": "0.3416",
+   "to": "0.345016",
+   "context": "rcoles 2009 (case-control)\", yi: -1.085, se: 0.3416, vi: 0.11669056, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 198,
+   "op": "constant",
+   "from": "0.26635921",
+   "to": "0.2690228021",
+   "context": "2006 (cohort)\", yi: -0.5108, se: 0.5161, vi: 0.26635921, design: \"obs\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 59,
+   "op": "constant",
+   "from": "0.0124",
+   "to": "0.012524",
+   "context": "label: \"Comstock 1974\", yi: -0.3394, vi: 0.0124, year: 1974, latitude: 18, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 191,
+   "op": "constant",
+   "from": "0.70010521",
+   "to": "0.7071062621",
+   "context": "h year)\", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: \"rct\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 165,
+   "op": "constant",
+   "from": "0.62",
+   "to": "0.6262",
+   "context": " { study: \"S3\", subgroup: \"young/bm+\", yi: -0.62, vi: 0.030 }, { study: \"S4\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 58,
+   "op": "constant",
+   "from": "1.3713",
+   "to": "1.385013",
+   "context": "}, { label: \"Rosenthal 1961\", yi: -1.3713, vi: 0.0730, year: 1961, latitude: 42,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 161,
+   "op": "constant",
+   "from": "0.018",
+   "to": "0.01818",
+   "context": "\"S2\", subgroup: \"young/bm-\", yi: -0.28, vi: 0.018 }, { study: \"S2\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 191,
+   "op": "constant",
+   "from": "0.9722612",
+   "to": "0.981983812",
+   "context": " \"Honkanen 1999 (trial by birth year)\", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, des",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 146,
+   "op": "constant",
+   "from": "0.09",
+   "to": "0.0909",
+   "context": "n_cum: 800 }, { y_cum: -0.28, se_cum: 0.09, n_cum: 1000 }, ], }; // Su",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 54,
+   "op": "constant",
+   "from": "0.7861",
+   "to": "0.793961",
+   "context": "}, { label: \"Stein 1953\", yi: -0.7861, vi: 0.0069, year: 1953, latitude: 44,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 192,
+   "op": "constant",
+   "from": "2.2874633",
+   "to": "2.310337933",
+   "context": "0 (RCT)\", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: \"rct\" }, { label: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 52,
+   "op": "constant",
+   "from": "1.4416",
+   "to": "1.456016",
+   "context": "}, { label: \"Hart 1977\", yi: -1.4416, vi: 0.0200, year: 1977, latitude: 52,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 201,
+   "op": "constant",
+   "from": "0.11669056",
+   "to": "0.1178574656",
+   "context": "(case-control)\", yi: -1.085, se: 0.3416, vi: 0.11669056, design: \"obs\" }, ], }; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 199,
+   "op": "constant",
+   "from": "0.07219969",
+   "to": "0.0729216869",
+   "context": "case-control)\", yi: -1.1882, se: 0.2687, vi: 0.07219969, design: \"obs\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 51,
+   "op": "constant",
+   "from": "0.4154",
+   "to": "0.419554",
+   "context": "label: \"Rosenthal 1960\", yi: -1.3481, vi: 0.4154, year: 1960, latitude: 42, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 198,
+   "op": "constant",
+   "from": "0.5161",
+   "to": "0.521261",
+   "context": "la-Corcoles 2006 (cohort)\", yi: -0.5108, se: 0.5161, vi: 0.26635921, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 52,
+   "op": "constant",
+   "from": "0.0200",
+   "to": "0.0202",
+   "context": "label: \"Hart 1977\", yi: -1.4416, vi: 0.0200, year: 1977, latitude: 52, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 145,
+   "op": "constant",
+   "from": "0.10",
+   "to": "0.101",
+   "context": "n_cum: 600 }, { y_cum: -0.30, se_cum: 0.10, n_cum: 800 }, { y_cum: -0.28, se",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 201,
+ "seconds": 110
+}

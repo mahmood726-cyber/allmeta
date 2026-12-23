@@ -1,0 +1,238 @@
+{
+ "page": "sequential-ma",
+ "html": "sequential-ma/index.html",
+ "seed": 2771852063,
+ "ranAt": "2026-12-23T22:22:34.044Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 21/21. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 21/21. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R finished: MATCH 21/21. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 75,
+   "op": "constant",
+   "from": "440.413735824752",
+   "to": "444.817873183",
+   "context": " b = b * xa + 793.826512519948; b = b * xa + 440.413735824752; return c / b; }",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.0005042864346949631,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 166,
+   "op": "constant",
+   "from": "0.020",
+   "to": "0.0202",
+   "context": "\"S4\", subgroup: \"young/bm-\", yi: -0.26, vi: 0.020 }, { study: \"S4\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 158,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (k = 0; k < pts.length - 1; k++) z[2 * k + 1] = (pts[k] + pts[k + 1]) / 2; fo",
+   "kind": "layout-changed",
+   "changed": 5,
+   "maxRel": null
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 191,
+   "op": "constant",
+   "from": "0.9722612",
+   "to": "0.981983812",
+   "context": " \"Honkanen 1999 (trial by birth year)\", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, des",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 47,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " return q * (((((((2509.0809287301226727 * r + 33430.575583588128105) * r + 67265.77092700",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 130,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "{ r: r, cap: Math.max(1.5 / r, Math.sqrt(gap / Ik) / 8) }; } function _grid(mu, lo, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 122,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "= null && Ik > Iprev) gap = Math.min(gap, Ik - Iprev); if (!isFinite(gap)) return { r",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 80,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "; k >= 1; k--) b = xa + k / b; return e / b / 2.5066282746310002; } function pn",
+   "kind": "layout-changed",
+   "changed": 1,
+   "maxRel": null
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 72,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "; b = b * xa + 33.912866078383; b = b * xa + 112.079291497871; b = b * xa + 221.213",
+   "kind": "silent-wrong",
+   "changed": 5,
+   "maxRel": 0.411764705882353,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 69,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "37) return 0; var e = Math.exp(-xa * xa / 2), b, c; if (xa < 3) { b = 3.5",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 1083000000000,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 71,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "f (xa < 3) { b = 3.52624965998911e-02 * xa + 0.700383064443688; b = b * xa + 6.3739",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.0007212405337179155,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 98,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "F\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t)); if (family === \"POCOCK\") ",
+   "kind": "silent-wrong",
+   "changed": 11,
+   "maxRel": 2530000000000,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 201,
+   "op": "constant",
+   "from": "0.11669056",
+   "to": "0.1178574656",
+   "context": "(case-control)\", yi: -1.085, se: 0.3416, vi: 0.11669056, design: \"obs\" }, ], }; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 54,
+   "op": "constant",
+   "from": "0.7861",
+   "to": "0.793961",
+   "context": "}, { label: \"Stein 1953\", yi: -0.7861, vi: 0.0069, year: 1953, latitude: 44,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 55,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "72214606914055) * u + 4.6303378461565452959) * u + 1.42343711074968357734) / ((((",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 1083000000000,
+   "state": "disagree",
+   "verdicts": [
+    "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 7,
+  "layout-changed": 2
+ },
+ "noisyNumbers": 0,
+ "pool": 388,
+ "seconds": 52
+}

@@ -1,0 +1,365 @@
+{
+ "page": "tsa",
+ "html": "tsa/index.html",
+ "seed": 4017415659,
+ "ranAt": "2026-12-23T22:27:49.266Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, mvtnorm 1.2-4): MATCH 12/12"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, mvtnorm 1.2-4): MATCH 12/12"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0, mvtnorm 1.2-4): MATCH 12/12"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 98,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "ily === \"OBF\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t)); if (family ===",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 192,
+   "op": "constant",
+   "from": "1.5124362",
+   "to": "1.527560562",
+   "context": ": \"Maruyama 2010 (RCT)\", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: \"rct\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 56,
+   "op": "constant",
+   "from": "0.0151986665636164571966",
+   "to": "0.0153506532292526",
+   "context": "324e-9 * u + 0.0005475938084995344946) * u + 0.0151986665636164571966) * u + 0.14810397642",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 170,
+   "op": "constant",
+   "from": "0.58",
+   "to": "0.5858",
+   "context": " { study: \"S5\", subgroup: \"young/bm+\", yi: -0.58, vi: 0.028 }, ], }; // PPV2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 74,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "3184e-02 * xa + 1.75566716318264; b = b * xa + 16.064177579207; b = b * xa + 86.7807322029",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 170,
+   "op": "constant",
+   "from": "0.028",
+   "to": "0.02828",
+   "context": "\"S5\", subgroup: \"young/bm+\", yi: -0.58, vi: 0.028 }, ], }; // PPV23 (23-vale",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 74,
+   "op": "constant",
+   "from": "16.064177579207",
+   "to": "16.2248193549991",
+   "context": "84e-02 * xa + 1.75566716318264; b = b * xa + 16.064177579207; b = b * xa + 86.780732202946",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 163,
+   "op": "constant",
+   "from": "0.022",
+   "to": "0.02222",
+   "context": "\"S3\", subgroup: \"young/bm-\", yi: -0.34, vi: 0.022 }, { study: \"S3\", subgroup: \"old",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 75,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " b = b * xa + 86.7807322029461; b = b * xa + 296.564248779674; b = b * xa + 637.333",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 74,
+   "op": "constant",
+   "from": "1.75566716318264",
+   "to": "1.77322383481447",
+   "context": " * b; b = 8.83883476483184e-02 * xa + 1.75566716318264; b = b * xa + 16.06417757920",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 75,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "1; b = b * xa + 793.826512519948; b = b * xa + 440.413735824752; return c / b; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 84,
+   "op": "constant",
+   "from": "0.3989422804014327",
+   "to": "0.402931703205447",
+   "context": "- _tail(-x); } function dnorm(x) { return 0.3989422804014327 * Math.exp(-x * x / 2); } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 194,
+   "op": "constant",
+   "from": "0.80964004",
+   "to": "0.8177364404",
+   "context": "2012 (cohort)\", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: \"obs\" }, { label: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 48,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "89580009271061) * r + 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.187007",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 47,
+   "op": "constant",
+   "from": "67265.770927008700853",
+   "to": "67938.4286362788",
+   "context": "301226727 * r + 33430.575583588128105) * r + 67265.770927008700853) * r + 45921.9539315498",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 59,
+   "op": "constant",
+   "from": "0.3394",
+   "to": "0.342794",
+   "context": "}, { label: \"Comstock 1974\", yi: -0.3394, vi: 0.0124, year: 1974, latitude: 18,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 69,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "xa > 37) return 0; var e = Math.exp(-xa * xa / 2), b, c; if (xa < 3) { b ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 72,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " b * xa + 33.912866078383; b = b * xa + 112.079291497871; b = b * xa + 221.21359616",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 177,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " x = (c * sq - s.z[j] * sp - theta * d) / sd; p += s.w[j] * s.h[j] * (upper ? ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (var k = 80; k >= 1; k--) b = xa + k / b; return e / b / 2.5066282746310002; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 56,
+   "op": "constant",
+   "from": "0.68976733498510000455",
+   "to": "0.696665008334951",
+   "context": "4571966) * u + 0.14810397642748007459) * u + 0.68976733498510000455) * u + 1.6763848301838",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 55,
+   "op": "constant",
+   "from": "0.2230",
+   "to": "0.22523",
+   "context": "label: \"Vandiviere 1973\", yi: -1.6209, vi: 0.2230, year: 1973, latitude: 19, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 166,
+   "op": "constant",
+   "from": "0.26",
+   "to": "0.2626",
+   "context": " { study: \"S4\", subgroup: \"young/bm-\", yi: -0.26, vi: 0.020 }, { study: \"S4\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 60,
+   "op": "constant",
+   "from": "0.5325",
+   "to": "0.537825",
+   "context": "label: \"Comstock + Webster\",yi: 0.4459, vi: 0.5325, year: 1969, latitude: 33, design: \"ob",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 74,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " c = e * b; b = 8.83883476483184e-02 * xa + 1.75566716318264; b = b * xa + 16.0641",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 159,
+   "op": "constant",
+   "from": "0.030",
+   "to": "0.0303",
+   "context": "\"S1\", subgroup: \"old/bm-\", yi: -0.45, vi: 0.030 }, { study: \"S1\", subgroup: \"you",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 158,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "for (k = 0; k < pts.length - 1; k++) z[2 * k + 1] = (pts[k] + pts[k + 1]) / 2; for (k",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 243,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " (c) { return _cross(s, info[k], c, 0, true) - inc; }, -10, 40); var wasOpen = open",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 197,
+   "op": "constant",
+   "from": "1.4271",
+   "to": "1.441371",
+   "context": ", { label: \"Tsai 2015 (cohort)\", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/sequential-ma.js",
+   "line": 130,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": ", cap: Math.max(1.5 / r, Math.sqrt(gap / Ik) / 8) }; } function _grid(mu, lo, hi, me",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 458,
+ "seconds": 89
+}

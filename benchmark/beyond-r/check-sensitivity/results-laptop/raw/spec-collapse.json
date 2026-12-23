@@ -1,0 +1,302 @@
+{
+ "page": "spec-collapse",
+ "html": "spec-collapse/index.html",
+ "seed": 717975354,
+ "ranAt": "2026-12-23T22:23:25.615Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: theta",
+   "page": -0.1207727414,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: theta",
+   "page": -0.1207727414,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: theta",
+   "page": -0.1207727414,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: theta",
+   "page": -0.1207727414,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: CI upper",
+   "page": -0.0965773574,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: CI upper",
+   "page": -0.0965773574,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: CI upper",
+   "page": -0.0965773574,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive IV-RE pool: CI upper",
+   "page": -0.0965773574,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive concordance: % of specs significant",
+   "page": 8.333333333,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive concordance: % of specs significant",
+   "page": 8.333333333,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive concordance: % of specs significant",
+   "page": 8.333333333,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "naive concordance: % of specs significant",
+   "page": 8.333333333,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 28,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " += w; swy += w * yi[i]; } var mu = swy / sw, Q = 0; for (var j = 0; j < k; j++)",
+   "kind": "silent-wrong",
+   "changed": 205,
+   "maxRel": 670396.2857142858,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 168 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 611,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ") + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 103,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "um += w2 * w2 * ((yi[i] - mu) * (yi[i] - mu) - vi[i]); } var next = num / sw2 + (re",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 593,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d; for (var m = 1; m <= 300",
+   "kind": "silent-wrong",
+   "changed": 109,
+   "maxRel": 3.125,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 46 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/trimfill.js",
+   "line": 72,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "i] : 0) - f.w[i] * f.w[j] * h; s += p * p; } return s; } function _",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 592,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMI",
+   "kind": "silent-wrong",
+   "changed": 111,
+   "maxRel": 6.25,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 57 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 592,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = ",
+   "kind": "silent-wrong",
+   "changed": 109,
+   "maxRel": 3.125,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 46 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 611,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "th.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / a : 1 - bt",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "spec-collapse/input.js",
+   "line": 38,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "| se <= 0 || !Number.isFinite(se * se) || se * se <= 0 || !Number.isFinite(1 / (se * se)))",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 563,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePred: sePred }; } ",
+   "kind": "silent-wrong",
+   "changed": 36,
+   "maxRel": 14.916666666666668,
+   "state": "agree",
+   "verdicts": [
+    "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 49,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "c > 0)) return 0; return Math.max(0, (Q - (k - 1)) / c); } // Paule-Mandel: r",
+   "kind": "silent-wrong",
+   "changed": 115,
+   "maxRel": 19.625,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 78 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 5
+ },
+ "noisyNumbers": 0,
+ "pool": 554,
+ "seconds": 105
+}

@@ -1,0 +1,217 @@
+{
+ "page": "umbrella-overlap",
+ "html": "umbrella-overlap/index.html",
+ "seed": 3874529275,
+ "ranAt": "2026-12-23T22:29:17.895Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "umbrella-overlap/matrix-view.js",
+   "line": 10,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "ft)\" : (v > 0 ? \"rgba(176,90,28,\" + Math.min(0.5, v / 6) + \")\" : \"transparent\"); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "umbrella-overlap/matrix-view.js",
+   "line": 8,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "ope=\\\"row\\\" style=\\\"text-align:left\\\">\" + (i + 1) + \". \" + esc(r.labels[i]) + \"</th>\" ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 2,
+   "state": "agree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 31,
+   "op": "constant",
+   "from": "0.15",
+   "to": "0.1515",
+   "context": "ca < 0.10) return \"Moderate\"; if (cca < 0.15) return \"High\"; return \"Very High\";",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 92,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ").trim() : \"\", rest: idx >= 0 ? ln.slice(idx + 1) : ln }); }); var delim = lines",
+   "kind": "layout-changed",
+   "changed": 2,
+   "maxRel": null
+  },
+  {
+   "file": "umbrella-overlap/matrix-view.js",
+   "line": 10,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "(v > 0 ? \"rgba(176,90,28,\" + Math.min(0.5, v / 6) + \")\" : \"transparent\"); ret",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 58,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "bject.keys(s).length; }); var denom = r * c - r; var cca = denom > 0 ? (nTotal -",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1,
+   "state": "disagree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 31/34"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 58,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "t.keys(s).length; }); var denom = r * c - r; var cca = denom > 0 ? (nTotal - r) ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.39939939939939934,
+   "state": "disagree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 71,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " .sort(function (a, b) { return freq[b] - freq[a]; }); var groove = classifyGr",
+   "kind": "silent-wrong",
+   "changed": 6,
+   "maxRel": 0.5,
+   "state": "disagree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 33/34"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "umbrella-overlap/matrix-view.js",
+   "line": 14,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "on>Pairwise shared studies</caption>\" + head + rows + \"</table><p class=\\\"hint\\\">Diagonal ",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 30,
+   "op": "constant",
+   "from": "0.10",
+   "to": "0.101",
+   "context": "(cca < 0.05) return \"Slight\"; if (cca < 0.10) return \"Moderate\"; if (cca < 0.15)",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 29,
+   "op": "constant",
+   "from": "0.05",
+   "to": "0.0505",
+   "context": "unction classifyGroove(cca) { if (cca < 0.05) return \"Slight\"; if (cca < 0.10) r",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 59,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "- r; var cca = denom > 0 ? (nTotal - r) / denom : 0; cca = Math.max(0, Math.min(",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 2.0030030030030033,
+   "state": "disagree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/umbrella-overlap-v1.js",
+   "line": 59,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " * c - r; var cca = denom > 0 ? (nTotal - r) / denom : 0; cca = Math.max(0, Math",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 2.0030030030030033,
+   "state": "disagree",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 5,
+  "silent-wrong": 6,
+  "layout-changed": 1,
+  "visibly-broken": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 17,
+ "seconds": 57
+}

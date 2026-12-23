@@ -1,0 +1,303 @@
+{
+ "page": "dta-sroc",
+ "html": "dta-sroc/index.html",
+ "seed": 2364569632,
+ "ranAt": "2026-12-23T21:27:29.161Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "auc",
+   "page": 0.9319471994702131,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "auc",
+   "page": 0.9319471994702131,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "auc",
+   "page": 0.9319471994702131,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "auc",
+   "page": 0.9319471994702131,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2alpha",
+   "page": 0.22180801901446565,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2alpha",
+   "page": 0.22180801901446565,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2alpha",
+   "page": 0.22180801901446565,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sigma2alpha",
+   "page": 0.22180801901446565,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sensLo",
+   "page": 0.7674586558148919,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "sensLo",
+   "page": 0.7674586558148919,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sensLo",
+   "page": 0.7674586558148919,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "sensLo",
+   "page": 0.7674586558148919,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 424,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "es)\"); var A2 = A1 / den, B2 = (1 + B1) / den; if (![A1, B1, A2, B2].every(Numbe",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 474,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "d * c; aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); d = 1 + aa * d; if (Ma",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.025641025641025664,
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 163,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": ".log(1 / sens + 1 / (1 - sens)) + Math.log(1 / fpr + 1 / (1 - fpr)), rawFpr: r.fp",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.7675847939904393,
+   "state": "disagree",
+   "verdicts": [
+    "23/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "dta-sroc/cutoffs.js",
+   "line": 533,
+   "op": "constant",
+   "from": "38.8",
+   "to": "39.188",
+   "context": ",[\"Sato 2008 \",27.4,42,6,6,17],[\"Sato 2008 \",38.8,38,2,10,21],[\"Sato 2008 \",50.6,33,0,15,2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 33,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "global) { \"use strict\"; var LOG2PI = Math.log(2 * Math.PI), SQRT_EPS = 1.490116119",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.040291372638288254,
+   "state": "disagree",
+   "verdicts": [
+    "23/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 474,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); d = 1 + aa * d; if (Math.abs",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.012820512820512832,
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 433,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " < n) { var t = j; while (t + 1 < n && idx[t + 1].v === idx[j].v) t++; var rk = (j + t) / ",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 382,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "; i <= n; i++) { var fpr = 0.001 + 0.998 * i / n; pts.push({ fpr: fpr, tpr: srocAt(f, fpr,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 194,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "var f = mvec(X, g.coef); return [ctx.y[i][0] - f[0], ctx.y[i][1] - f[1]]; }); var iXW",
+   "kind": "silent-wrong",
+   "changed": 20,
+   "maxRel": 1.3300220750551877,
+   "state": "disagree",
+   "verdicts": [
+    "2/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 475,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dta-bivariate.js",
+   "line": 454,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "; fn += 0.5; tn += 0.5; } var n1 = tp + fn, n0 = fp + tn, ess = 4 * n1 * n0 / (n1 +",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 2.5384615384615388,
+   "state": "agree",
+   "verdicts": [
+    "25/25 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 4,
+  "silent-wrong": 6,
+  "visibly-broken": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 727,
+ "seconds": 49
+}

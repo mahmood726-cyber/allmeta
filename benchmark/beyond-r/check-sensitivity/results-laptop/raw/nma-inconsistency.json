@@ -1,0 +1,336 @@
+{
+ "page": "nma-inconsistency",
+ "html": "nma-inconsistency/index.html",
+ "seed": 1400677331,
+ "ranAt": "2026-12-23T22:02:37.462Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.3.z",
+   "page": -0.049781328775255755,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.3.z",
+   "page": -0.049781328775255755,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.3.z",
+   "page": -0.049781328775255755,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.3.z",
+   "page": -0.049781328775255755,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.1.z",
+   "page": -0.16034905979928832,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.1.z",
+   "page": -0.16034905979928832,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.1.z",
+   "page": -0.16034905979928832,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.1.z",
+   "page": -0.16034905979928832,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.4.p",
+   "page": 0.8503295588889936,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.4.p",
+   "page": 0.8503295588889936,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.4.p",
+   "page": 0.8503295588889936,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "nodeSplit.4.p",
+   "page": 0.8503295588889936,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/autosave.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _key(appKey) { return STORAGE_PREFIX + String(appKey || 'default'); } functio",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 73,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " const q = d.reduce((acc, da, a) => acc + da * b.Vi[a].reduce((u, w, e) => u + w * d[e], 0",
+   "kind": "layout-changed",
+   "changed": 132,
+   "maxRel": null
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 54,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "[ia - 1][ib - 1] : 0; return { mean: ga - gb, v: vaa + vbb - 2 * vab }; } // ",
+   "kind": "silent-wrong",
+   "changed": 18,
+   "maxRel": 18.500000000000004,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 46,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "xp(logH - z * se))), upper: toI2(Math.max(1, Math.exp(logH + z * se))) }; } functi",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-inconsistency/plus-ui.js",
+   "line": 257,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "170, padR = 50, rowH = 16, top = 24, H = top + ds.length * rowH + 30; const vals = ds",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 40,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "; else if (k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2))); ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.5416666666666669,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-inconsistency/plus-ui.js",
+   "line": 66,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "r(r => !r.parts.every(x => x === '')).length - ignored.length : 0 }; } function issu",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 28,
+   "op": "constant",
+   "from": "0.001",
+   "to": "0.00101",
+   "context": " '—'; const fp = p => !fin(p) ? '—' : p < 0.001 ? '< 0.001' : p.toFixed(3); functi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-ui.js",
+   "line": 182,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " [cx + R * Math.sin(2 * Math.PI * i / n), cy - R * Math.cos(2 * Math.PI * i / n)]])); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 41,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " 2))); const toI2 = h => Math.max(0, (h * h - 1) / (h * h)); const I2 = toI2(Mat",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-inconsistency/plus-ui.js",
+   "line": 182,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "i) => [t, [cx + R * Math.sin(2 * Math.PI * i / n), cy - R * Math.cos(2 * Math.PI * i / n)]",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-ui.js",
+   "line": 266,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "forEach((d, i) => { const y = top + i * rowH, label = d.study.length > 26 ? d.study",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 46,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " { I2, lower: toI2(Math.max(1, Math.exp(logH - z * se))), upper: toI2(Math.max(1, Math.exp",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 64800000000000,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "nma-inconsistency/plus-netsplit.js",
+   "line": 40,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2))); const toI2 =",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.003086419753086464,
+   "state": "agree",
+   "verdicts": [
+    "87/87 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 7,
+  "layout-changed": 1,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 281,
+ "seconds": 91
+}

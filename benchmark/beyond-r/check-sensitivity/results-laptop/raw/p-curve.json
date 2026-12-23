@@ -1,0 +1,57 @@
+{
+ "page": "p-curve",
+ "html": "p-curve/index.html",
+ "seed": 1405906017,
+ "ranAt": "2026-12-23T22:11:36.708Z",
+ "clean": [
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 12/12 (5 p-uniform quantities NOT CHECKED: package puniform not available)"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 12/12 (5 p-uniform quantities NOT CHECKED: package puniform not available)"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 12/12 (5 p-uniform quantities NOT CHECKED: package puniform not available)"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/autosave.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _key(appKey) { return STORAGE_PREFIX + String(appKey || 'default'); } functio",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-studies-v1.js",
+   "line": 20,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-studies-v1\"; var Z975 = 1.959963984540054; // 2-sided 95 % normal qua",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 2
+ },
+ "noisyNumbers": 0,
+ "pool": 493,
+ "seconds": 16
+}

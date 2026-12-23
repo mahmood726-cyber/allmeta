@@ -1,0 +1,365 @@
+{
+ "page": "rmst-ma",
+ "html": "rmst-ma/index.html",
+ "seed": 2097081608,
+ "ranAt": "2026-12-23T22:20:19.247Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 14/14"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 14/14"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 14/14"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 591,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " = 1e-300, qab = a + b, qap = a + 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 22,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "r lp = Math.log(q < 0 ? p : 1 - p); r = Math.sqrt(-lp); if (r <= 5) { r -",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 82,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(slog + rss); if (restricted) ll -= 0.5 * Math.log(sw); return ll; } // ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 216,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "ngly precise study. var b = 2 * cross / sw; return { t: t, ll: -0.5 * (logde",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 11,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "f (p >= 1) return Infinity; var q = p - 0.5, r, val; if (Math.abs(q) <= 0.425) {",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 541,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "e: se, ciLo: mu - crit * se, ciHi: mu + crit * se, Q: Q, I2: I2, method: met",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 25,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "1427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 66,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "0; i < 2300; i++) { var m = (lo + hi) / 2; if (m <= lo || m >= hi) break; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 305,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "oint is best var riseA = 0.5 * (width / b.r) * (Math.max(0, sHi) / b.r); var",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 525,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var I2 = (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0; // FE fixes tau2 a",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 628,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_tcdf(m, df) < p) lo = m; else hi = ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 598,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 63,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " / 2); return { lo: mu - z * se, hi: mu + z * se, z: z }; } var api = { qnorm: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 576,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "q + d[2]) * q + d[3]) * q + 1); } q = p - 0.5; r = q * q; return (((((a[0] * r +",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 26,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "32476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r + 1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 211,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = y[j] - mu; rss += weights[j] * d * d; a += weights[j] * weights[j] * ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 28,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " 1.42343711074968357734) / (((((((r * 1.05075007164441684324e-9 + 5.4759380849953",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 291,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " { if (!holdsRoot(points[i], points[i + 1])) polish(points[i], points[i + 1]); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 218,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "), a: a, b: b, r: r, sign: a - b * r }; } // Curvature terms of ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 309,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " + Math.abs(riseB))); var tol = 1e-11 + roundoff * Math.max(k, Math.abs(best.ll)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 601,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 29,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ") * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.67638483018",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 596,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var m2 = 2 * m; var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ") { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.0000000001",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "aMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) /",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "rmst-ma/qnorm-as241.js",
+   "line": 27,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "8461565452959) * r + 1.42343711074968357734) / (((((((r * 1.05075007164441684324e",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 300,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var sLo = b.a - neg, sHi = pos - b.b * b.r; var slackLo = roundoff * (Math.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 429,
+ "seconds": 83
+}

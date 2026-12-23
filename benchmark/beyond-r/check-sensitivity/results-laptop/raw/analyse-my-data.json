@@ -1,0 +1,365 @@
+{
+ "page": "analyse-my-data",
+ "html": "analyse-my-data/index.html",
+ "seed": 3257281582,
+ "ranAt": "2026-12-23T21:14:20.112Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 5/5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 5/5"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR 0.5.5, metafor 4.8-0): MATCH 5/5"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 82,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(slog + rss); if (restricted) ll -= 0.5 * Math.log(sw); return ll; } // ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 117,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "(yi[i] - mu); } return restricted ? s + 0.5 * sw2 / sw : s; } // Polish an inte",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 116,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "; i++) { var w2 = 1 / (vi[i] + t2); s += 0.5 * w2 * w2 * (yi[i] - mu) * (yi[i] - mu); } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 562,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "fit.se * fit.se); var t = _qt(1 - alpha / 2, df); return { lo: fit.mu - t * sePr",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 305,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "eA = 0.5 * (width / b.r) * (Math.max(0, sHi) / b.r); var riseB = 0.5 * (width / b.r",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/methods-text.js",
+   "line": 93,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "2) ? '; tau-squared ' + num(r.tau2, 3) : '') + (has(r.I2) ? ', I-squared ' + num(r.I2, 0) ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "mmaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 172,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "< k; i++) { y[i] = (yi[i] - yi[imin]) / scale; v[i] = (vi[i] / scale) / scal",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 103,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (i = 0; i < k; i++) { var w2 = 1 / (vi[i] + t2); num += w2 * w2 * ((yi[i] - mu",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 306,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "b.r); var riseB = 0.5 * (width / b.r) * (Math.max(0, -sLo) / b.r); var bound",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "analyse-my-data/page.js",
+   "line": 115,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "th.sqrt(s.vi))) + \" to \" + fmt(bk(s.yi + z * Math.sqrt(s.vi))), fmt(100 * w[i] / wsum)].fo",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 295,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " = interval[0], b = interval[1], width = b.t - a.t; // A(t)=y'P(t)^2 y and B(t)=tra",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 130,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "hi - lo > 0; i++) { var m = 0.5 * (lo + hi); if (m <= lo || m >= hi) break; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : i",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 82,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "log + rss); if (restricted) ll -= 0.5 * Math.log(sw); return ll; } // ML",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 233,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "wy += w * y[j]; } var mu = swy / sw, swu = 0, suf = 0, sq = 0, pair = 0, dia",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r +",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/analyse-my-data.js",
+   "line": 242,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + 1 / dd }; } // --",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/analyse-my-data.js",
+   "line": 242,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " dd) }; return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 277,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "u2Guarded(yi, vi, true), lt = legacy / scale / scale; var lp = null; if (legacy ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = p - 0.5; r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/analyse-my-data.js",
+   "line": 9,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": "on (global) { \"use strict\"; var Z975 = 1.959963984540054; // ---------- table p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 101,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var w = 1 / (vi[i] + t2); sw += w; sw2 += w * w; swy += w * yi[i]; } var mu = swy ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 70,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " lo = m; else hi = m; } return (lo + hi) / 2; } // (Restricted) profile ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 80,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " i++) { var w2 = 1 / (vi[i] + t2); rss += w2 * (yi[i] - mu) * (yi[i] - mu); } var ll ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 231,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "for (j = 0; j < k; j++) { var w = r / (v[j] + t); weights[j] = w; pre[j] = sw; sw",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 103,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " i++) { var w2 = 1 / (vi[i] + t2); num += w2 * w2 * ((yi[i] - mu) * (yi[i] - mu) - vi[i]);",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 525,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "= (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0; // FE fixes tau2 at zero; het",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 40,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE); var c = sw - sw2 / sw;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 445,
+ "seconds": 118
+}

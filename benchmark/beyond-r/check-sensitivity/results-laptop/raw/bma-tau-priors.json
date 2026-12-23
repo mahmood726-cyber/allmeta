@@ -1,0 +1,474 @@
+{
+ "page": "bma-tau-priors",
+ "html": "bma-tau-priors/index.html",
+ "seed": 1057312082,
+ "ranAt": "2026-12-23T21:22:13.984Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 30/30 bayesmeta is not in the pinned WebR repository, so its descriptive cross-check runs only in desktop R; the base-R recomputation below is the"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 30/30 bayesmeta is not in the pinned WebR repository, so its descriptive cross-check runs only in desktop R; the base-R recomputation below is the"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R says: MATCH 30/30 bayesmeta is not in the pinned WebR repository, so its descriptive cross-check runs only in desktop R; the base-R recomputation below is the"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "halfNormal(1.0) SE",
+   "page": 0.105981072695,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "halfNormal(1.0) SE",
+   "page": 0.105981072695,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "halfNormal(1.0) SE",
+   "page": 0.105981072695,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "halfNormal(1.0) SE",
+   "page": 0.105981072695,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "uniform(5) mu",
+   "page": -0.361760473057,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "uniform(5) mu",
+   "page": -0.361760473057,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "uniform(5) mu",
+   "page": -0.361760473057,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "uniform(5) mu",
+   "page": -0.361760473057,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "invGamma(0.1, 0.1) SE",
+   "page": 0.181865942434,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "invGamma(0.1, 0.1) SE",
+   "page": 0.181865942434,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "invGamma(0.1, 0.1) SE",
+   "page": 0.181865942434,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "invGamma(0.1, 0.1) SE",
+   "page": 0.181865942434,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/bma-tau.js",
+   "line": 133,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "e { var f = z + 1 / (z + 2 / (z + 3 / (z + 4 / (z + 13 / 20)))); p = e /",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 89,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "tau) { return (tau >= 0 && tau <= upper) ? 1 / upper : 0; }; return withMeta(function",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 124,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " b = b * z + 6.37396220353165; b = b * z + 33.912866078383; b = b * z + 112.0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 130,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "d = d * z + 637.333633378831; d = d * z + 793.826512519948; d = d * z + 440.41373",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 51,
+   "op": "constant",
+   "from": "0.4154",
+   "to": "0.419554",
+   "context": "label: \"Rosenthal 1960\", yi: -1.3481, vi: 0.4154, year: 1960, latitude: 42, design: \"rc",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 203,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": " var u = mid + 0.5 * h * GL20.x[g], t = Math.exp(u); var pr = td(t); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 179,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " - 1) * p3) / j; } pp = n * (z * p1 - p2) / (z * z - 1); var z1 = z; z =",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 129,
+   "op": "constant",
+   "from": "296.564248779674",
+   "to": "299.529891267471",
+   "context": "* z + 86.7807322029461; d = d * z + 296.564248779674; d = d * z + 637.33363337883",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 160,
+   "op": "constant",
+   "from": "0.55",
+   "to": "0.5555",
+   "context": " { study: \"S1\", subgroup: \"young/bm+\", yi: -0.55, vi: 0.025 }, { study: \"S2\", subg",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 259,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = lg(c); } else { a = c;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 133,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " } else { var f = z + 1 / (z + 2 / (z + 3 / (z + 4 / (z + 13 / 20)))); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 56,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ath.PI) / sd * Math.exp(-tau * tau / (2 * sd * sd)); }; return withMeta(function",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 130,
+   "op": "constant",
+   "from": "793.826512519948",
+   "to": "801.764777645147",
+   "context": "* z + 637.333633378831; d = d * z + 793.826512519948; d = d * z + 440.41373582475",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 123,
+   "op": "constant",
+   "from": "0.700383064443688",
+   "to": "0.707386895088125",
+   "context": "{ var b = 3.52624965998911e-2 * z + 0.700383064443688; b = b * z + 6.373",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 56,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "0; return Math.sqrt(2 / Math.PI) / sd * Math.exp(-tau * tau / (2 * sd * sd)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 105,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "716e-6, 1.5056327351493116e-7]; if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 175,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " i++) { var z = Math.cos(Math.PI * (i - 0.25) / (n + 0.5)), pp = 0; for (var",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 294,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "< P.wt.length; i++) a += P.wt[i] * _pnorm((x - P.mu[i]) / Math.sqrt(P.s2[i])); s ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 178,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "+) { var p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; } pp =",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 145,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "= 0; i < k; i++) { var w = 1 / (vi[i] + tau2); sw += w; swy += w * yi[i]; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 85,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ion (tau) { return tau > 0 ? 2 * tau * f(tau * tau) : 0; }; return withMeta(f, td, 2 ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 300,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "le; for (var g = 0; g < 200 && F(centre - wl) > p; g++) wl *= 2; for (var g2 = 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 134,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "3 / 20)))); p = e / (2.506628274631 * f); } } return x > 0 ? 1 -",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 194,
+   "op": "constant",
+   "from": "1.0498",
+   "to": "1.060298",
+   "context": " { label: \"Hechter 2012 (cohort)\", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 105,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "56327351493116e-7]; if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 247,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "; i <= 4000; i++) { var lx = lo + i * (hi - lo) / 4000; grid.push(lx); v",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 109,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 130,
+   "op": "constant",
+   "from": "440.413735824752",
+   "to": "444.817873183",
+   "context": " d = d * z + 793.826512519948; d = d * z + 440.413735824752; p = e * b / d; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 56,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "turn 0; return Math.sqrt(2 / Math.PI) / sd * Math.exp(-tau * tau / (2 * sd * sd)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/bma-tau.js",
+   "line": 109,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "turn 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); } func",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 390,
+ "seconds": 118
+}

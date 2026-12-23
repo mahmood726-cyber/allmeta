@@ -1,0 +1,19 @@
+{
+ "page": "HTA",
+ "html": "HTA/index.html",
+ "seed": 1025330112,
+ "ranAt": "2026-12-23T21:34:21.312Z",
+ "clean": [
+  {
+   "state": "not-run",
+   "verdicts": [
+    "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — base-R checks: R version 4.5.1 (2025-06-13). heemod is not in this site's pinned WebR package repository, so its tra"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "the untouched page gives no R verdict here: WebR 0.5.5 · R version 4.5.1 (2025-06-13) — base-R checks: R version 4.5.1 (2025-06-13). heemod is not in this site's pinned WebR package repository, so its trace check did not run here; the downloada",
+ "seconds": 37
+}

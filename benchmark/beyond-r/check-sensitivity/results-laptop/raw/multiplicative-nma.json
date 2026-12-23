@@ -1,0 +1,325 @@
+{
+ "page": "multiplicative-nma",
+ "html": "multiplicative-nma/index.html",
+ "seed": 247313486,
+ "ranAt": "2026-12-23T21:50:38.524Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 21/21"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 21/21"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "R (WebR): MATCH 21/21"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "B CI upper",
+   "page": 0.71792805451,
+   "tol": 7.179280545e-10,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "B CI upper",
+   "page": 0.71792805451,
+   "tol": 7.179280545e-10,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "B CI upper",
+   "page": 0.71792805451,
+   "tol": 7.179280545e-10,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "B CI upper",
+   "page": 0.71792805451,
+   "tol": 7.179280545e-10,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "C SE (fixed)",
+   "page": 0.14866565686,
+   "tol": 2.5e-10,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "C SE (fixed)",
+   "page": 0.14866565686,
+   "tol": 2.5e-10,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "C SE (fixed)",
+   "page": 0.14866565686,
+   "tol": 2.5e-10,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "C SE (fixed)",
+   "page": 0.14866565686,
+   "tol": 2.5e-10,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q",
+   "page": 0.57835183776,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q",
+   "page": 0.57835183776,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q",
+   "page": 0.57835183776,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Q",
+   "page": 0.57835183776,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "eturn 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Ma",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 596,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.019543973941368097,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 17/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 95,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "= wmin) e++; var k = Math.floor((e + 1) / 2); // wmin in [2^(2k",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 598,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.24429967426710092,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 17/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 189,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "n row.map(function (x) { return _mul2(x, -e2 - g); }); }), Q: r.Q, w: r.w.map(funct",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 395,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "treatments) { var p = treatments.length - 1, idx = Object.create(null), t; for (",
+   "kind": "layout-changed",
+   "changed": 21,
+   "maxRel": null
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 210,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k]; } // Finite weights whos",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 383,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "var tpv = TWO_PI * vi, lg = tpv < Infinity ? Math.log(tpv) : Math.log(TWO_PI) + Math.log(v",
+   "kind": "layout-changed",
+   "changed": 1,
+   "maxRel": null
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 199,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " for (i = 0; i < n; i++) { w[i] = 1 / (v[i] + tau2); // A weight of 0 or I",
+   "kind": "silent-wrong",
+   "changed": 15,
+   "maxRel": 0.29930795847750874,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 6/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 592,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " = a + 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.1368078175895765,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 17/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/multiplicative-nma.js",
+   "line": 458,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "L, d.v[i]]; }); aicAdd = -2 * llAdd + 2 * (p + 1); aicMult = -2 * llMult",
+   "kind": "layout-changed",
+   "changed": 1,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "24.01409824083091",
+   "to": "24.2542392232392",
+   "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.0010090817356205861,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 17/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 585,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; ",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 0.029315960912052144,
+   "state": "disagree",
+   "verdicts": [
+    "R (WebR): MISMATCH 17/21"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 4,
+  "silent-wrong": 6,
+  "layout-changed": 3
+ },
+ "noisyNumbers": 0,
+ "pool": 184,
+ "seconds": 133
+}

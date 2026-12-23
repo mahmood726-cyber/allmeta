@@ -1,0 +1,507 @@
+{
+ "page": "influence",
+ "html": "influence/index.html",
+ "seed": 170720096,
+ "ranAt": "2026-12-23T21:34:58.046Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "dffits.5",
+   "page": 3.089346096213356,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "dffits.5",
+   "page": 3.089346096213356,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "dffits.5",
+   "page": 3.089346096213356,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "dffits.5",
+   "page": 3.089346096213356,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "covRatio.7",
+   "page": 1.221843914414435,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "covRatio.7",
+   "page": 1.221843914414435,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "covRatio.7",
+   "page": 1.221843914414435,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "covRatio.7",
+   "page": 1.221843914414435,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "loo.ci.ub.7",
+   "page": 0.48085275559149737,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "loo.ci.ub.7",
+   "page": 0.48085275559149737,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "loo.ci.ub.7",
+   "page": 0.48085275559149737,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "loo.ci.ub.7",
+   "page": 0.48085275559149737,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "influence/influence-options.js",
+   "line": 23,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "ll.df]], hat: [['mean', 1 / k], ['cutoff', 3 / k]], weight: [['mean', 100 / k]], dfbetas: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 193,
+   "op": "constant",
+   "from": "1.2024147",
+   "to": "1.214438847",
+   "context": "8 (RCT)\", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: \"rct\" }, { label: \"",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-extra.js",
+   "line": 42,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " } return Math.exp(-x + a * Math.log(x) - gln) * h; } function pnormUpper(z) ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 1,
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "influence/influence-options.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "log(lo); hi = Math.log(hi); } return p0 + (v - lo) / (hi - lo) * (p1 - p0); } f",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 237,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "- mu) - ubar, others = pre[j] + suf, w2 = wj * wj; c3 += wj * du * du; d",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-extra.js",
+   "line": 50,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "er(x, df) { return df > 0 ? gammaQ(df / 2, x / 2) : null; } // p: pooled object {mu, ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.9992411307152343,
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 252,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " b.r; return lhs * (1 + 1e-10) < b.c3 * (1 - 1e-10); } var boundary = at(",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 36,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " var w = vi.map(function (v) { return 1 / v; }); var sw = 0, sw2 = 0, swy = 0; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-extra.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "an = -n * (n - a); b += 2; d = an * d + b; if (Math.abs(d) < tiny) d = tiny; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 238,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "re[j] + suf, w2 = wj * wj; c3 += wj * du * du; diag += w2 * others * oth",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 611,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / a : 1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 197,
+   "op": "constant",
+   "from": "0.3342",
+   "to": "0.337542",
+   "context": "abel: \"Tsai 2015 (cohort)\", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: \"obs\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-options.js",
+   "line": 23,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "], ['cutoff', 3 / k]], weight: [['mean', 100 / k]], dfbetas: [['zero', 0], ['lower', -1], ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 561,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se); var t = _qt(1 - alph",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.43822843822843827,
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 66,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "0; i < 2300; i++) { var m = (lo + hi) / 2; if (m <= lo || m >= hi) break; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 134,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "; else hi = m; } var r = 0.5 * (lo + hi); // a root of the score is the sta",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-options.js",
+   "line": 79,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "o); hi = Math.log(hi); } return p0 + (v - lo) / (hi - lo) * (p1 - p0); } functi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 591,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " = 1e-300, qab = a + b, qap = a + 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.006216006216006178,
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 337,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ") is left untouched. var tolEnd = 1e-11 + roundoff * Math.max(k, Math.abs(best.ll)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 193,
+   "op": "constant",
+   "from": "1.0965467",
+   "to": "1.107512167",
+   "context": ": \"Ortqvist 1998 (RCT)\", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: \"rct\" }, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 320,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "ath.sqrt(a.t) * Math.sqrt(b.t) : a.t + width / 2; if (mid === a.t || mid === b.t) c",
+   "kind": "layout-changed",
+   "changed": 671,
+   "maxRel": null
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 538,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "} for HKSJ else crit = _qnorm(1 - alpha / 2); // z otherwise ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-extra.js",
+   "line": 31,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "(n = 0; n < 100000; n++) { ap += 1; del *= x / ap; sum += del; if (Math.abs(del) < Math.ab",
+   "kind": "layout-changed",
+   "changed": 1,
+   "maxRel": null
+  },
+  {
+   "file": "influence/influence-options.js",
+   "line": 126,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ", m.xlim[0], m.xlim[1], false, 70, 580, 260) + axis('y', m.ylim[0], m.ylim[1], false, 260,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-residuals.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "est += w[j]; var se = fin(Math.sqrt(a * rest / S)), z = se !== null && se > 0 ? fin",
+   "kind": "silent-wrong",
+   "changed": 40,
+   "maxRel": 194.7598441345365,
+   "state": "agree",
+   "verdicts": [
+    "177/177 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); } // log Γ (Lanczos) + regularise",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 169,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "earch independent of units. var scale = Math.sqrt(vmax), y = [], v = [], ybar = 0; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "influence/influence-residuals.js",
+   "line": 95,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "\"><th scope=\"row\" title=\"' + esc(m.studies[i - 1].study) + '\">' + i + '</th>'; for ",
+   "kind": "visibly-broken",
+   "changed": 0,
+   "maxRel": null
+  },
+  {
+   "file": "influence/influence-options.js",
+   "line": 23,
+   "op": "constant",
+   "from": "0.4549364231195727",
+   "to": "0.459485787350768",
+   "context": "ower', -t], ['upper', t]], cook: [['cutoff', 0.4549364231195727]], covr: [['one', 1]], tau",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 143,
+   "op": "constant",
+   "from": "0.35",
+   "to": "0.3535",
+   "context": "se_cum: 0.20, n_cum: 200 }, { y_cum: -0.35, se_cum: 0.14, n_cum: 400 }, { y_",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 22,
+  "silent-wrong": 5,
+  "layout-changed": 2,
+  "visibly-broken": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 801,
+ "seconds": 101
+}

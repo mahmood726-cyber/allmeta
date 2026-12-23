@@ -1,0 +1,19 @@
+{
+ "page": "evalue",
+ "html": "evalue/index.html",
+ "seed": 2394227289,
+ "ranAt": "2026-12-23T21:29:46.706Z",
+ "clean": [
+  {
+   "state": "not-run",
+   "verdicts": [
+    "Verify in R cannot run in this browser: the R package EValue, which this check uses (as the P22 validation did), is not in this site's pinned WebR package repos"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "the untouched page gives no R verdict here: Verify in R cannot run in this browser: the R package EValue, which this check uses (as the P22 validation did), is not in this site's pinned WebR package repository, so nothing was run in the browser",
+ "seconds": 3
+}

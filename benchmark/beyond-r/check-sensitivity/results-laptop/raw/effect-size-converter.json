@@ -1,0 +1,365 @@
+{
+ "page": "effect-size-converter",
+ "html": "effect-size-converter/index.html",
+ "seed": 1756553831,
+ "ranAt": "2026-12-23T21:28:18.147Z",
+ "clean": [
+  {
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH (9 of 13 quantities agree) (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5, metafor 4.8-0, ran the same script as the downlo"
+   ]
+  },
+  {
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH (9 of 13 quantities agree) (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5, metafor 4.8-0, ran the same script as the downlo"
+   ]
+  },
+  {
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH (9 of 13 quantities agree) (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5, metafor 4.8-0, ran the same script as the downlo"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 113,
+   "op": "constant",
+   "from": "0.3737060887154196",
+   "to": "0.377443149602574",
+   "context": " 0.6360536807265150, 0.5108670019508271, 0.3737060887154196, 0.2277858511416451, 0.076",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-studies-v1.js",
+   "line": 20,
+   "op": "constant",
+   "from": "1.959963984540054",
+   "to": "1.97956362438545",
+   "context": " var SCHEMA = \"ma-studies-v1\"; var Z975 = 1.959963984540054; // 2-sided 95 % normal qua",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 107,
+   "op": "constant",
+   "from": "0.1713244923791705",
+   "to": "0.173037737302962",
+   "context": "lute error ~1e-15). var GL = [ { w: [0.1713244923791705, 0.3607615730481384, 0.467",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 111,
+   "op": "constant",
+   "from": "0.1316886384491766",
+   "to": "0.133005524833668",
+   "context": "1019301198172404, 0.1181945319615184, 0.1316886384491766, 0.1420961093183821, 0.149",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 113,
+   "op": "constant",
+   "from": "0.5108670019508271",
+   "to": "0.515975671970335",
+   "context": "7463319064601508, 0.6360536807265150, 0.5108670019508271, 0.3737060887154196, 0.227",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 206,
+   "op": "constant",
+   "from": "0.405845151377397167",
+   "to": "0.409903602891171",
+   "context": "1531185599394440, 0.586087235467691130, 0.405845151377397167, 0.207784955007898468, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 208,
+   "op": "constant",
+   "from": "0.209482141084727828",
+   "to": "0.211576962495575",
+   "context": " 0.190350578064785410, 0.204432940075298892, 0.209482141084727828]; var WG = [0.1294849",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/effect-size-accuracy.js",
+   "line": 13,
+   "op": "constant",
+   "from": "0.13857109526572012",
+   "to": "0.139956806218377",
+   "context": "76.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 205,
+   "op": "constant",
+   "from": "0.991455371120812639",
+   "to": "1.00136992483202",
+   "context": "irS(x + 0.5) - stirS(x)); } var XGK = [0.991455371120812639, 0.949107912342758525, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/autosave.js",
+   "line": 37,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "unction _key(appKey) { return STORAGE_PREFIX + String(appKey || 'default'); } functio",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 206,
+   "op": "constant",
+   "from": "0.207784955007898468",
+   "to": "0.209862804557977",
+   "context": " 0.586087235467691130, 0.405845151377397167, 0.207784955007898468, 0]; var WGK = [0.022",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 208,
+   "op": "constant",
+   "from": "0.190350578064785410",
+   "to": "0.192254083845433",
+   "context": "0653259715525919, 0.169004726639267903, 0.190350578064785410, 0.204432940075298892, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 207,
+   "op": "constant",
+   "from": "0.140653259715525919",
+   "to": "0.142059792312681",
+   "context": " 0.063092092629978553, 0.104790010322250184, 0.140653259715525919, 0.1690047266392679",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/evalue.js",
+   "line": 28,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "1 ? rr : 1 / rr; return r + Math.sqrt(r * (r - 1)); } // Map any supported meas",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 209,
+   "op": "constant",
+   "from": "0.129484966168869693",
+   "to": "0.130779815830558",
+   "context": "5298892, 0.209482141084727828]; var WG = [0.129484966168869693, 0.279705391489276668, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 113,
+   "op": "constant",
+   "from": "0.2277858511416451",
+   "to": "0.230063709653062",
+   "context": "150, 0.5108670019508271, 0.3737060887154196, 0.2277858511416451, 0.07652652113349733] } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 108,
+   "op": "constant",
+   "from": "0.2334925365383547",
+   "to": "0.235827461903738",
+   "context": "183, 0.1600783285433464, 0.2031674267230659, 0.2334925365383547, 0.2491470458134029], ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 48,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "2 table)\", kind: \"tab\", vtypes: [\"LS\"], add: 0.5 }, RTET: { label: \"Tetrachoric cor",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/effect-size-accuracy.js",
+   "line": 11,
+   "op": "constant",
+   "from": "0.99999999999980993",
+   "to": "1.00999999999981",
+   "context": " \"use strict\"; const LANCZOS = [ 0.99999999999980993, 676.5203681218851, -1259",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 206,
+   "op": "constant",
+   "from": "0.586087235467691130",
+   "to": "0.591948107822368",
+   "context": "4864423359769073, 0.741531185599394440, 0.586087235467691130, 0.405845151377397167, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 109,
+   "op": "constant",
+   "from": "0.9815606342467191",
+   "to": "0.991376240589186",
+   "context": "25365383547, 0.2491470458134029], x: [0.9815606342467191, 0.9041172563704750, 0.769",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 205,
+   "op": "constant",
+   "from": "0.741531185599394440",
+   "to": "0.748946497455388",
+   "context": " 0.949107912342758525, 0.864864423359769073, 0.741531185599394440, 0.5860872354676911",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 111,
+   "op": "constant",
+   "from": "0.1527533871307259",
+   "to": "0.154280921002033",
+   "context": "766, 0.1420961093183821, 0.1491729864726037, 0.1527533871307259], x: [0.99312859918",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/prepost-escalc.js",
+   "line": 83,
+   "op": "constant",
+   "from": "0.991455371120812639",
+   "to": "1.00136992483202",
+   "context": "uss-Kronrod (7, 15) on [a, b]. var XGK = [0.991455371120812639, 0.949107912342758525, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/effect-size-accuracy.js",
+   "line": 12,
+   "op": "constant",
+   "from": "771.32342877765313",
+   "to": "779.03666306543",
+   "context": "676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.5",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 108,
+   "op": "constant",
+   "from": "0.04717533638651177",
+   "to": "0.0476470897503769",
+   "context": "864662647, 0.2386191860831970] }, { w: [0.04717533638651177, 0.1069393259953183, 0.16",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 47,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "2 table)\", kind: \"tab\", vtypes: [\"LS\"], add: 0.5 }, YUY: { label: \"Yule's Y (2x2 t",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 110,
+   "op": "constant",
+   "from": "0.06267204833410906",
+   "to": "0.0632987688174501",
+   "context": ": [0.01761400713915212, 0.04060142980038694, 0.06267204833410906, 0.08327674157670475, 0.1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/correlation-escalc.js",
+   "line": 111,
+   "op": "constant",
+   "from": "0.1181945319615184",
+   "to": "0.119376477281134",
+   "context": "8327674157670475, 0.1019301198172404, 0.1181945319615184, 0.1316886384491766, 0.142",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "effect-size-converter/prepost-escalc.js",
+   "line": 87,
+   "op": "constant",
+   "from": "0.279705391489276668",
+   "to": "0.282502445404169",
+   "context": "4727828]; var WG = [0.129484966168869693, 0.279705391489276668, 0.381830050505118945, 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 139,
+ "seconds": 89
+}

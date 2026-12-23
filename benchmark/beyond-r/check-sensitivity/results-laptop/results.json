@@ -1,0 +1,5906 @@
+{
+ "summary": {
+  "status": "COMPLETE",
+  "pagesTested": 44,
+  "pagesLeftOut": 8,
+  "cleanRuns": 132,
+  "falseAlarms": 6,
+  "bySize": [
+   {
+    "size": 0.5,
+    "planted": 76,
+    "flagged": 4
+   },
+   {
+    "size": 2,
+    "planted": 76,
+    "flagged": 68
+   },
+   {
+    "size": 10,
+    "planted": 76,
+    "flagged": 74
+   },
+   {
+    "size": 1000,
+    "planted": 76,
+    "flagged": 76
+   }
+  ],
+  "engineTried": 873,
+  "engineWrong": 164,
+  "engineJudged": 164,
+  "engineCaught": 111,
+  "engineMissed": 53,
+  "engineBlocked": 0,
+  "byChange": [
+   {
+    "label": "below 0.1%",
+    "n": 2,
+    "caught": 2
+   },
+   {
+    "label": "0.1% to 1%",
+    "n": 9,
+    "caught": 4
+   },
+   {
+    "label": "1% to 10%",
+    "n": 15,
+    "caught": 12
+   },
+   {
+    "label": "10% or more",
+    "n": 138,
+    "caught": 93
+   }
+  ]
+ },
+ "pages": [
+  {
+   "page": "analyse-my-data",
+   "seed": 3257281582,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "bayesian-ma",
+   "seed": 530104778,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "P(|theta| < 0.1)",
+     "page": 0.0415653910521,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(|theta| < 0.1)",
+     "page": 0.0415653910521,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(|theta| < 0.1)",
+     "page": 0.0415653910521,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(|theta| < 0.1)",
+     "page": 0.0415653910521,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "95% CrI lower",
+     "page": -0.377535294908,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "95% CrI lower",
+     "page": -0.377535294908,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "95% CrI lower",
+     "page": -0.377535294908,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "95% CrI lower",
+     "page": -0.377535294908,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(theta < 0)",
+     "page": 0.998905355012,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(theta < 0)",
+     "page": 0.998905355012,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(theta < 0)",
+     "page": 0.998905355012,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "P(theta < 0)",
+     "page": 0.998905355012,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "visibly-broken": 2,
+    "unchanged": 28
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "bayesian-mcmc",
+   "seed": 3743641240,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "ESS mu",
+     "page": 1317.71425553,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "ESS mu",
+     "page": 1317.71425553,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "ESS mu",
+     "page": 1317.71425553,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "ESS mu",
+     "page": 1317.71425553,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "predictive 95% CrI lower",
+     "page": 0.0791273903589,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "predictive 95% CrI lower",
+     "page": 0.0791273903589,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "predictive 95% CrI lower",
+     "page": 0.0791273903589,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "predictive 95% CrI lower",
+     "page": 0.0791273903589,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu 95% CrI lower",
+     "page": 0.171392239607,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu 95% CrI lower",
+     "page": 0.171392239607,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu 95% CrI lower",
+     "page": 0.171392239607,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu 95% CrI lower",
+     "page": 0.171392239607,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 2,
+   "tally": {
+    "unchanged": 2
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "benefit-risk",
+   "seed": 891448068,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Semaglutide",
+     "page": 0.553468413924,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Semaglutide",
+     "page": 0.553468413924,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Semaglutide",
+     "page": 0.553468413924,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Semaglutide",
+     "page": 0.553468413924,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Tirzepatide",
+     "page": 0.657492154024,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Tirzepatide",
+     "page": 0.657492154024,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Tirzepatide",
+     "page": 0.657492154024,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "deterministic value: Tirzepatide",
+     "page": 0.657492154024,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "EVPI (value scale)",
+     "page": 0.00536469187376,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "EVPI (value scale)",
+     "page": 0.00536469187376,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "EVPI (value scale)",
+     "page": 0.00536469187376,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "EVPI (value scale)",
+     "page": 0.00536469187376,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 16,
+   "tally": {
+    "silent-wrong": 6,
+    "layout-changed": 5,
+    "unchanged": 5
+   },
+   "engineWrong": 6,
+   "caught": 5,
+   "missed": 1,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 66,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0; lo = Math.min(lo, p.me",
+     "maxRel": 11000000000000,
+     "changed": 19,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 9 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+    },
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 270,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "urn { id: t.id, name: name(k), pBest: win[k] / iters }; }) }; } var api = { analyz",
+     "maxRel": 102368420.05263157,
+     "changed": 3,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 0 s; base R only)"
+    },
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 39,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "qrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } function clamp01(x) { return ",
+     "maxRel": 0.03703703703703697,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 3 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+    },
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 161,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "ar sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m; if (!Number.isF",
+     "maxRel": 10000000000000,
+     "changed": 5,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+    },
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 195,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "ply(null, meanV); var evpi = sumPerfect / iters - maxMeanV; // E[max V] − max E[V] ",
+     "maxRel": 12276868565.85185,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 1 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+    },
+    {
+     "file": "shared/benefit-risk-v1.js",
+     "line": 144,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": ". det.forEach(function (d) { d.rank = 1 + det.filter(function (o) { return o.value > ",
+     "maxRel": 1.3333333333333333,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 2 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+    }
+   ]
+  },
+  {
+   "page": "bma-tau-priors",
+   "seed": 1057312082,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "halfNormal(1.0) SE",
+     "page": 0.105981072695,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "halfNormal(1.0) SE",
+     "page": 0.105981072695,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "halfNormal(1.0) SE",
+     "page": 0.105981072695,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "halfNormal(1.0) SE",
+     "page": 0.105981072695,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "uniform(5) mu",
+     "page": -0.361760473057,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "uniform(5) mu",
+     "page": -0.361760473057,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "uniform(5) mu",
+     "page": -0.361760473057,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "uniform(5) mu",
+     "page": -0.361760473057,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "invGamma(0.1, 0.1) SE",
+     "page": 0.181865942434,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "invGamma(0.1, 0.1) SE",
+     "page": 0.181865942434,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "invGamma(0.1, 0.1) SE",
+     "page": 0.181865942434,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "invGamma(0.1, 0.1) SE",
+     "page": 0.181865942434,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "correlation-ma",
+   "seed": 2354527576,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "se_z",
+     "page": 0.056961729935016164,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "se_z",
+     "page": 0.056961729935016164,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "se_z",
+     "page": 0.056961729935016164,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "se_z",
+     "page": 0.056961729935016164,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu_z",
+     "page": 0.3943116139563743,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu_z",
+     "page": 0.3943116139563743,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu_z",
+     "page": 0.3943116139563743,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu_z",
+     "page": 0.3943116139563743,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "r_pi_lo",
+     "page": 0.1720341419226973,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "r_pi_lo",
+     "page": 0.1720341419226973,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "r_pi_lo",
+     "page": 0.1720341419226973,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "r_pi_lo",
+     "page": 0.1720341419226973,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 14,
+   "tally": {
+    "visibly-broken": 1,
+    "layout-changed": 2,
+    "unchanged": 5,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 4,
+   "missed": 2,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 598,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+     "maxRel": 1.4322580645161291,
+     "changed": 44,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "10/12 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 534,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "ts.md floor (opt-in) se = Math.sqrt(q / sw); } var crit; if (knha) c",
+     "maxRel": 7.451612903225807,
+     "changed": 24,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "12/12 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": ") { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ",
+     "maxRel": 1.6499037475670423e+60,
+     "changed": 44,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "10/12 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 28,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " += w; swy += w * yi[i]; } var mu = swy / sw, Q = 0; for (var j = 0; j < k; j++)",
+     "maxRel": 175188204223.01413,
+     "changed": 93,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "6/12 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 577,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[",
+     "maxRel": 3.242152466367713,
+     "changed": 18,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "10/12 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 534,
+     "op": "function",
+     "from": "Math.sqrt(",
+     "to": "Math.cbrt(",
+     "context": "advanced-stats.md floor (opt-in) se = Math.sqrt(q / sw); } var crit; ",
+     "maxRel": 1.070967741935484,
+     "changed": 24,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "12/12 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "cumulative-subgroup",
+   "seed": 4055222596,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "step.4.Q",
+     "page": 1.9704344104429699,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.4.Q",
+     "page": 1.9704344104429699,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.4.Q",
+     "page": 1.9704344104429699,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.4.Q",
+     "page": 1.9704344104429699,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.5.piLo",
+     "page": -0.4370261514057912,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.5.piLo",
+     "page": -0.4370261514057912,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.5.piLo",
+     "page": -0.4370261514057912,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.5.piLo",
+     "page": -0.4370261514057912,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.9.piLo",
+     "page": -0.5210350491427108,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.9.piLo",
+     "page": -0.5210350491427108,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.9.piLo",
+     "page": -0.5210350491427108,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "step.9.piLo",
+     "page": -0.5210350491427108,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "dose-response-ma",
+   "seed": 2722596065,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "R2",
+     "page": 0.048331788964311694,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "R2",
+     "page": 0.048331788964311694,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "R2",
+     "page": 0.048331788964311694,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "R2",
+     "page": 0.048331788964311694,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction log RR at 8.17",
+     "page": -0.03566545369216384,
+     "tol": 0.000048114989278352014,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction log RR at 8.17",
+     "page": -0.03566545369216384,
+     "tol": 0.000048114989278352014,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction log RR at 8.17",
+     "page": -0.03566545369216384,
+     "tol": 0.000048114989278352014,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction log RR at 8.17",
+     "page": -0.03566545369216384,
+     "tol": 0.000048114989278352014,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction SE at 5.04",
+     "page": 0.029681706972202467,
+     "tol": 0.000029681706972202466,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction SE at 5.04",
+     "page": 0.029681706972202467,
+     "tol": 0.000029681706972202466,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction SE at 5.04",
+     "page": 0.029681706972202467,
+     "tol": 0.000029681706972202466,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Prediction SE at 5.04",
+     "page": 0.029681706972202467,
+     "tol": 0.000029681706972202466,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 13,
+   "tally": {
+    "layout-changed": 5,
+    "unchanged": 2,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 4,
+   "missed": 2,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/dose-response.js",
+     "line": 283,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); ",
+     "maxRel": 166844291067866020000,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "20/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dose-response.js",
+     "line": 490,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " : l.y + Math.log(A0) + Math.log(l.n - Ax[k]) - Math.log(Ax[k]) - Math.log(L[ref].",
+     "maxRel": 5.444444444444445,
+     "changed": 60,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "0/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dose-response.js",
+     "line": 545,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " === \"ir\" ? 1 / A0 : (type === \"ci\" ? 1 / A0 - 1 / N0 : 1 / A0 + 1 / (N0 - A0)); if (",
+     "maxRel": 3.3333333333333335,
+     "changed": 53,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "0/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dose-response.js",
+     "line": 123,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "turn sorted[lo] + frac * (sorted[Math.min(lo + 1, n - 1)] - sorted[lo]); } // Harrel",
+     "maxRel": 0.8020202020202021,
+     "changed": 24,
+     "outcome": "missed",
+     "inputChanged": true,
+     "verdict": "21/21 live R quantities passed."
+    },
+    {
+     "file": "shared/dose-response.js",
+     "line": 289,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " return Math.exp(-z + a * Math.log(z) - gln) * h; } // ---- R optim(method = \"Neld",
+     "maxRel": 209.6,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "20/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dose-response.js",
+     "line": 898,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0); return { coef: coef, vcov: vco",
+     "maxRel": 0.2492936679408343,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "21/21 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "dta-sroc",
+   "seed": 2364569632,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "auc",
+     "page": 0.9319471994702131,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "auc",
+     "page": 0.9319471994702131,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "auc",
+     "page": 0.9319471994702131,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "auc",
+     "page": 0.9319471994702131,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2alpha",
+     "page": 0.22180801901446565,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2alpha",
+     "page": 0.22180801901446565,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2alpha",
+     "page": 0.22180801901446565,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2alpha",
+     "page": 0.22180801901446565,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sensLo",
+     "page": 0.7674586558148919,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "sensLo",
+     "page": 0.7674586558148919,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sensLo",
+     "page": 0.7674586558148919,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sensLo",
+     "page": 0.7674586558148919,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 11,
+   "tally": {
+    "unchanged": 4,
+    "silent-wrong": 6,
+    "visibly-broken": 1
+   },
+   "engineWrong": 6,
+   "caught": 3,
+   "missed": 3,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 474,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "d * c; aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); d = 1 + aa * d; if (Ma",
+     "maxRel": 0.025641025641025664,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "25/25 live R quantities passed."
+    },
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 163,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": ".log(1 / sens + 1 / (1 - sens)) + Math.log(1 / fpr + 1 / (1 - fpr)), rawFpr: r.fp",
+     "maxRel": 0.7675847939904393,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "23/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 33,
+     "op": "function",
+     "from": "Math.log(",
+     "to": "Math.log1p(",
+     "context": "global) { \"use strict\"; var LOG2PI = Math.log(2 * Math.PI), SQRT_EPS = 1.490116119",
+     "maxRel": 0.040291372638288254,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "23/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 474,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); d = 1 + aa * d; if (Math.abs",
+     "maxRel": 0.012820512820512832,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "25/25 live R quantities passed."
+    },
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 194,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "var f = mvec(X, g.coef); return [ctx.y[i][0] - f[0], ctx.y[i][1] - f[1]]; }); var iXW",
+     "maxRel": 1.3300220750551877,
+     "changed": 20,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "2/25 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/dta-bivariate.js",
+     "line": 454,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "; fn += 0.5; tn += 0.5; } var n1 = tp + fn, n0 = fp + tn, ess = 4 * n1 * n0 / (n1 +",
+     "maxRel": 2.5384615384615388,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "25/25 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "effect-size-converter",
+   "seed": 1756553831,
+   "clean": [
+    "disagree",
+    "disagree",
+    "disagree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "fragility",
+   "seed": 731840220,
+   "clean": [
+    "amber",
+    "amber",
+    "amber"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "gosh",
+   "seed": 850385656,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "mu.376",
+     "page": 0.1777890408795996,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.376",
+     "page": 0.1777890408795996,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.376",
+     "page": 0.1777890408795996,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.376",
+     "page": 0.1777890408795996,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q.188",
+     "page": 5.6194097570835835,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q.188",
+     "page": 5.6194097570835835,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q.188",
+     "page": 5.6194097570835835,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q.188",
+     "page": 5.6194097570835835,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.429",
+     "page": 0.1779380063686565,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.429",
+     "page": 0.1779380063686565,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.429",
+     "page": 0.1779380063686565,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu.429",
+     "page": 0.1779380063686565,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "heterogeneity",
+   "seed": 3793174897,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "ci_lb",
+     "page": -0.35734472611130297,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "ci_lb",
+     "page": -0.35734472611130297,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "ci_lb",
+     "page": -0.35734472611130297,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "ci_lb",
+     "page": -0.35734472611130297,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "QE",
+     "page": 18.816438523368458,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "QE",
+     "page": 18.816438523368458,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "QE",
+     "page": 18.816438523368458,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "QE",
+     "page": 18.816438523368458,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "I2_lo",
+     "page": 15.079073908271523,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "I2_lo",
+     "page": 15.079073908271523,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "I2_lo",
+     "page": 15.079073908271523,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "I2_lo",
+     "page": 15.079073908271523,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 16,
+   "tally": {
+    "unchanged": 10,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 610,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "eturn 0; if (x >= 1) return 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - ",
+     "maxRel": 2.56,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "unction _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); ",
+     "maxRel": 0.88,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/heterogeneity-ci.js",
+     "line": 68,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "s[i]) + t2); Q += w2 * (studies[i].est - mu) * (studies[i].est - mu); } return Q; ",
+     "maxRel": 170.39285714285714,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 583,
+     "op": "constant",
+     "from": "76.18009172947146",
+     "to": "76.9418926467662",
+     "context": "y. function _lnGammaMC(x) { var c = [76.18009172947146, -86.50532032941677, 24.014",
+     "maxRel": 0.0399999999999999,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 583,
+     "op": "constant",
+     "from": "24.01409824083091",
+     "to": "24.2542392232392",
+     "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+     "maxRel": 0.00153609831029186,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/heterogeneity-ci.js",
+     "line": 28,
+     "op": "function",
+     "from": "Math.log(",
+     "to": "Math.log1p(",
+     "context": "++) { y++; s += c[j] / y; } return -t + Math.log(2.5066282746310005 * s / x); } ",
+     "maxRel": 0.25000000000000006,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "14/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    }
+   ]
+  },
+  {
+   "page": "influence",
+   "seed": 170720096,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "dffits.5",
+     "page": 3.089346096213356,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "dffits.5",
+     "page": 3.089346096213356,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "dffits.5",
+     "page": 3.089346096213356,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "dffits.5",
+     "page": 3.089346096213356,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "covRatio.7",
+     "page": 1.221843914414435,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "covRatio.7",
+     "page": 1.221843914414435,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "covRatio.7",
+     "page": 1.221843914414435,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "covRatio.7",
+     "page": 1.221843914414435,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "loo.ci.ub.7",
+     "page": 0.48085275559149737,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "loo.ci.ub.7",
+     "page": 0.48085275559149737,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "loo.ci.ub.7",
+     "page": 0.48085275559149737,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "loo.ci.ub.7",
+     "page": 0.48085275559149737,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 22,
+    "silent-wrong": 5,
+    "layout-changed": 2,
+    "visibly-broken": 1
+   },
+   "engineWrong": 5,
+   "caught": 0,
+   "missed": 5,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "influence/influence-extra.js",
+     "line": 42,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " } return Math.exp(-x + a * Math.log(x) - gln) * h; } function pnormUpper(z) ",
+     "maxRel": 1,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "177/177 live R quantities passed."
+    },
+    {
+     "file": "influence/influence-extra.js",
+     "line": 50,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "er(x, df) { return df > 0 ? gammaQ(df / 2, x / 2) : null; } // p: pooled object {mu, ",
+     "maxRel": 0.9992411307152343,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "177/177 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 561,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se); var t = _qt(1 - alph",
+     "maxRel": 0.43822843822843827,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "177/177 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 591,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " = 1e-300, qab = a + b, qap = a + 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; ",
+     "maxRel": 0.006216006216006178,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "177/177 live R quantities passed."
+    },
+    {
+     "file": "influence/influence-residuals.js",
+     "line": 37,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "est += w[j]; var se = fin(Math.sqrt(a * rest / S)), z = se !== null && se > 0 ? fin",
+     "maxRel": 194.7598441345365,
+     "changed": 40,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "177/177 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "inspect-sr",
+   "seed": 675508631,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "limit-ma",
+   "seed": 1507287665,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "te_limit.7",
+     "page": 0.46221719919009185,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "te_limit.7",
+     "page": 0.46221719919009185,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "te_limit.7",
+     "page": 0.46221719919009185,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "te_limit.7",
+     "page": 0.46221719919009185,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "re_est",
+     "page": 0.5300923657390865,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "re_est",
+     "page": 0.5300923657390865,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "re_est",
+     "page": 0.5300923657390865,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "re_est",
+     "page": 0.5300923657390865,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "G_squared",
+     "page": 0.31352093254096647,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "G_squared",
+     "page": 0.31352093254096647,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "G_squared",
+     "page": 0.31352093254096647,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "G_squared",
+     "page": 0.31352093254096647,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 13,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 7
+   },
+   "engineWrong": 6,
+   "caught": 0,
+   "missed": 6,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 558,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "ypeof fit.df === \"number\") ? fit.df : (fit.k - 1); if (!(df >= 1)) return null; ",
+     "maxRel": 0.019108280254777087,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 593,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d; for (var m = 1; m <= 300",
+     "maxRel": 0.21337579617834396,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 610,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "= Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.",
+     "maxRel": 0.21019108280254778,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "} function _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5",
+     "maxRel": 1.951335350348562e+60,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 585,
+     "op": "constant",
+     "from": "5.5",
+     "to": "5.555",
+     "context": "-5.395239384953e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s",
+     "maxRel": 0.006369426751592362,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "unction _tcdf(t, df) { var x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); ",
+     "maxRel": 0.22292993630573252,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "32/32 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "median-to-mean",
+   "seed": 1377427631,
+   "clean": [
+    "amber",
+    "amber",
+    "amber"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "meta-regression",
+   "seed": 3650979598,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "full.se.1",
+     "page": 0.009179807035853024,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "full.se.1",
+     "page": 0.009179807035853024,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "full.se.1",
+     "page": 0.009179807035853024,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "full.se.1",
+     "page": 0.009179807035853024,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.ciHi.10",
+     "page": -0.39468204151299247,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.ciHi.10",
+     "page": -0.39468204151299247,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.ciHi.10",
+     "page": -0.39468204151299247,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.ciHi.10",
+     "page": -0.39468204151299247,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.pred.23",
+     "page": -0.6943499652703602,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.pred.23",
+     "page": -0.6943499652703602,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.pred.23",
+     "page": -0.6943499652703602,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "plot.pred.23",
+     "page": -0.6943499652703602,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 19,
+   "tally": {
+    "unchanged": 9,
+    "layout-changed": 4,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 3,
+   "missed": 3,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 601,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "/ ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; ",
+     "maxRel": 0.7192982456140351,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "291/291 live R quantities passed."
+    },
+    {
+     "file": "meta-regression/plus-engine.js",
+     "line": 77,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": ",p,tau2,beta,se,z,pval:z.map(z=>gammaQ(.5,z*z/2)),ciLo:beta.map((b,i)=>b-1.959963984540054",
+     "maxRel": 0.9999999999999999,
+     "changed": 5,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "286/291 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "meta-regression/plus-engine.js",
+     "line": 16,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "et d=1/a,s=d;for(let i=1;i<10000;i++){d*=x/(a+i);s+=d;if(Math.abs(d)<Math.abs(s)*2e-16)bre",
+     "maxRel": 0.06502987869181598,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "289/291 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/permutest.js",
+     "line": 24,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "gth; for(var i=0;i<n;i++){var w=1/(vi[i]+tau2);sw+=w;swx+=w*xi[i];swy+=w*yi[i];} ",
+     "maxRel": 0.102,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "291/291 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 585,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "53e-6]; var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.00000000",
+     "maxRel": 1,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "291/291 live R quantities passed."
+    },
+    {
+     "file": "meta-regression/plus-engine.js",
+     "line": 76,
+     "op": "function",
+     "from": "Math.sqrt(",
+     "to": "Math.cbrt(",
+     "context": ">dot(t,s))))); const se=vcov.map((r,i)=>Math.sqrt(r[i])),z=beta.map((b,i)=>b/se[i]); ",
+     "maxRel": 395055.94917673274,
+     "changed": 25,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "266/291 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    }
+   ]
+  },
+  {
+   "page": "mh-peto",
+   "seed": 1636164609,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "MH OR se",
+     "page": 0.36236890813401623,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR se",
+     "page": 0.36236890813401623,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR se",
+     "page": 0.36236890813401623,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR se",
+     "page": 0.36236890813401623,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR z",
+     "page": -3.3277690616518227,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR z",
+     "page": -3.3277690616518227,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR z",
+     "page": -3.3277690616518227,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR z",
+     "page": -3.3277690616518227,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR lo",
+     "page": 0.14717836646280463,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR lo",
+     "page": 0.14717836646280463,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR lo",
+     "page": 0.14717836646280463,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "MH OR lo",
+     "page": 0.14717836646280463,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 25,
+   "tally": {
+    "layout-changed": 2,
+    "unchanged": 17,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 0,
+   "missed": 6,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 27,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; } var mu = swy / sw, Q = 0; ",
+     "maxRel": 0.2857142857142857,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 49,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "c > 0)) return 0; return Math.max(0, (Q - (k - 1)) / c); } // Paule-Mandel: r",
+     "maxRel": 0.7368421052631579,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    },
+    {
+     "file": "shared/fragility.js",
+     "line": 36,
+     "op": "constant",
+     "from": "1.959963984540054",
+     "to": "1.97956362438545",
+     "context": " (global) { \"use strict\"; var Z975 = 1.959963984540054; var MAX_CHANGES = 10000",
+     "maxRel": 0.15789473684210523,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    },
+    {
+     "file": "shared/fragility.js",
+     "line": 90,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "r d = studies.map(function (s) { return s.n0 - s.e0; }); // control non-events var ",
+     "maxRel": 0.15789473684210523,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    },
+    {
+     "file": "shared/fragility.js",
+     "line": 138,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " return { FI: FI, FQ: sig ? null : FI / totalN, dir: sig ? \"significance cannot be ",
+     "maxRel": 13631577.94736842,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    },
+    {
+     "file": "shared/fragility.js",
+     "line": 60,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "dd) }; } return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 /",
+     "maxRel": 62.57142857142857,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "16/16 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "multilevel-ma",
+   "seed": 636396245,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "mu",
+     "page": 0.2963619730827123,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu",
+     "page": 0.2963619730827123,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu",
+     "page": 0.2963619730827123,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "mu",
+     "page": 0.2963619730827123,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "se",
+     "page": 0.057970843417729574,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "se",
+     "page": 0.057970843417729574,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "se",
+     "page": 0.057970843417729574,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "se",
+     "page": 0.057970843417729574,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2Between",
+     "page": 0.013683456454655038,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2Between",
+     "page": 0.013683456454655038,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2Between",
+     "page": 0.013683456454655038,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "sigma2Between",
+     "page": 0.013683456454655038,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 28,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 21,
+    "layout-changed": 1
+   },
+   "engineWrong": 6,
+   "caught": 3,
+   "missed": 3,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 563,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "alpha / 2, df); return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePr",
+     "maxRel": 1235.375,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "7/7 live R quantities passed."
+    },
+    {
+     "file": "shared/stats-qt.js",
+     "line": 84,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " / (a + b + 2)) return bt * _betacf(a, b, x) / a; return 1 - bt * _betacf(b, a, 1 - x",
+     "maxRel": 13.500000000000002,
+     "changed": 6,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "7/7 live R quantities passed."
+    },
+    {
+     "file": "shared/multilevel-reml.js",
+     "line": 199,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " |X'X|=N. var logLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N); ",
+     "maxRel": 1.2986242884250474,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "6/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/multilevel-reml.js",
+     "line": 199,
+     "op": "constant",
+     "from": "0.5",
+     "to": "0.505",
+     "context": "gLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N); var mu = fin.mu + off",
+     "maxRel": 0.0014231499051233936,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "6/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/stats-qt.js",
+     "line": 71,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;",
+     "maxRel": 8.875,
+     "changed": 6,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "7/7 live R quantities passed."
+    },
+    {
+     "file": "shared/multilevel-reml.js",
+     "line": 51,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": ".S1; // Σ(y−μ)²/D return rss - s2b * r1 * r1 / b.denom; } function _nelderMea",
+     "maxRel": 30000000000000,
+     "changed": 33,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "0/7 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    }
+   ]
+  },
+  {
+   "page": "multiplicative-ma",
+   "seed": 1112609444,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "H^2",
+     "page": 2.50103070384,
+     "tol": 0.000002501030704,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "H^2",
+     "page": 2.50103070384,
+     "tol": 0.000002501030704,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "H^2",
+     "page": 2.50103070384,
+     "tol": 0.000002501030704,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "H^2",
+     "page": 2.50103070384,
+     "tol": 0.000002501030704,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PM I^2 (%)",
+     "page": 60.01648446518,
+     "tol": 0.0001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "PM I^2 (%)",
+     "page": 60.01648446518,
+     "tol": 0.0001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PM I^2 (%)",
+     "page": 60.01648446518,
+     "tol": 0.0001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PM I^2 (%)",
+     "page": 60.01648446518,
+     "tol": 0.0001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PI lower",
+     "page": -0.30433907925,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "PI lower",
+     "page": -0.30433907925,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PI lower",
+     "page": -0.30433907925,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "PI lower",
+     "page": -0.30433907925,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 6,
+   "tally": {
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 577,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5",
+     "maxRel": 1437.936305732484,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 18/22"
+    },
+    {
+     "file": "multiplicative-ma/re-options.js",
+     "line": 58,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "ciHi: ciHi, I2: fit.I2, H2: (fit.tau2 + s2) / s2, Q: fit.Q, Qp: pchisqUpper(fit.Q, ",
+     "maxRel": 0.8,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 21/22"
+    },
+    {
+     "file": "shared/uwls.js",
+     "line": 44,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " ? global.AlmMaCore._qt(1 - (1 - level) / 2, df) : 1.959963984540054; return { ",
+     "maxRel": 1.716417910447761,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 20/22"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 541,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": ": t2, mu: mu, se: se, ciLo: mu - crit * se, ciHi: mu + crit * se, Q: Q, I2: ",
+     "maxRel": 124.76847290640393,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 20/22"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 600,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 +",
+     "maxRel": 0.22388059701492535,
+     "changed": 6,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 18/22"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 561,
+     "op": "function",
+     "from": "Math.sqrt(",
+     "to": "Math.cbrt(",
+     "context": "pha = 1 - (level || 0.95); var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);",
+     "maxRel": 1.154605263157895,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 20/22"
+    }
+   ]
+  },
+  {
+   "page": "multiplicative-nma",
+   "seed": 247313486,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "B CI upper",
+     "page": 0.71792805451,
+     "tol": 7.179280545e-10,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "B CI upper",
+     "page": 0.71792805451,
+     "tol": 7.179280545e-10,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "B CI upper",
+     "page": 0.71792805451,
+     "tol": 7.179280545e-10,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "B CI upper",
+     "page": 0.71792805451,
+     "tol": 7.179280545e-10,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "C SE (fixed)",
+     "page": 0.14866565686,
+     "tol": 2.5e-10,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "C SE (fixed)",
+     "page": 0.14866565686,
+     "tol": 2.5e-10,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "C SE (fixed)",
+     "page": 0.14866565686,
+     "tol": 2.5e-10,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "C SE (fixed)",
+     "page": 0.14866565686,
+     "tol": 2.5e-10,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q",
+     "page": 0.57835183776,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q",
+     "page": 0.57835183776,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q",
+     "page": 0.57835183776,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Q",
+     "page": 0.57835183776,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 13,
+   "tally": {
+    "unchanged": 4,
+    "silent-wrong": 6,
+    "layout-changed": 3
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 596,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.",
+     "maxRel": 0.019543973941368097,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 17/21"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 598,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN; ",
+     "maxRel": 0.24429967426710092,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 17/21"
+    },
+    {
+     "file": "shared/multiplicative-nma.js",
+     "line": 199,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " for (i = 0; i < n; i++) { w[i] = 1 / (v[i] + tau2); // A weight of 0 or I",
+     "maxRel": 0.29930795847750874,
+     "changed": 15,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 6/21"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 592,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " = a + 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN",
+     "maxRel": 0.1368078175895765,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 17/21"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 583,
+     "op": "constant",
+     "from": "24.01409824083091",
+     "to": "24.2542392232392",
+     "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+     "maxRel": 0.0010090817356205861,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 17/21"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 585,
+     "op": "function",
+     "from": "Math.log(",
+     "to": "Math.log1p(",
+     "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; ",
+     "maxRel": 0.029315960912052144,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 17/21"
+    }
+   ]
+  },
+  {
+   "page": "nma-dose-response-app",
+   "seed": 606450031,
+   "clean": [
+    "amber",
+    "amber",
+    "amber"
+   ],
+   "values": [],
+   "engineTried": 19,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 13
+   },
+   "engineWrong": 6,
+   "caught": 0,
+   "missed": 6,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 10038,
+     "op": "constant",
+     "from": "5.5",
+     "to": "5.555",
+     "context": "alue; let y = value; let tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp); ",
+     "maxRel": 0.002079002079002081,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    },
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 10304,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "(varMean / n); const seCr2 = n > 2 ? se * Math.sqrt(n / (n - 1)) : se; return { ",
+     "maxRel": 0.27777777777777773,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    },
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 10303,
+     "op": "function",
+     "from": "Math.sqrt(",
+     "to": "Math.cbrt(",
+     "context": " * (v - mean), 0) / (n - 1); const se = Math.sqrt(varMean / n); const seCr2 = n ",
+     "maxRel": 2.944444444444444,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    },
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 10045,
+     "op": "constant",
+     "from": "2.5066282746310005",
+     "to": "2.53169455737731",
+     "context": "f[i] / y; } return -tmp + Math.log(2.5066282746310005 * ser / x); } func",
+     "maxRel": 0.0010235414534288648,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    },
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 8763,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "t = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1); cons",
+     "maxRel": 2000000000000,
+     "changed": 66,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    },
+    {
+     "file": "nma-dose-response-app/app.js",
+     "line": 7672,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "ns. return aic + (2 * k * (k + 1)) / (n - k - 1); } function computeWeightedS",
+     "maxRel": 2000000000,
+     "changed": 10,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using s"
+    }
+   ]
+  },
+  {
+   "page": "nma-inconsistency",
+   "seed": 1400677331,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.3.z",
+     "page": -0.049781328775255755,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.3.z",
+     "page": -0.049781328775255755,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.3.z",
+     "page": -0.049781328775255755,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.3.z",
+     "page": -0.049781328775255755,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.1.z",
+     "page": -0.16034905979928832,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.1.z",
+     "page": -0.16034905979928832,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.1.z",
+     "page": -0.16034905979928832,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.1.z",
+     "page": -0.16034905979928832,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.4.p",
+     "page": 0.8503295588889936,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.4.p",
+     "page": 0.8503295588889936,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.4.p",
+     "page": 0.8503295588889936,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "nodeSplit.4.p",
+     "page": 0.8503295588889936,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 14,
+   "tally": {
+    "unchanged": 7,
+    "layout-changed": 1,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 0,
+   "missed": 6,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 54,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "[ia - 1][ib - 1] : 0; return { mean: ga - gb, v: vaa + vbb - 2 * vab }; } // ",
+     "maxRel": 18.500000000000004,
+     "changed": 18,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    },
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 46,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "xp(logH - z * se))), upper: toI2(Math.max(1, Math.exp(logH + z * se))) }; } functi",
+     "maxRel": 1,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    },
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 40,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "; else if (k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2))); ",
+     "maxRel": 0.5416666666666669,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    },
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 41,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " 2))); const toI2 = h => Math.max(0, (h * h - 1) / (h * h)); const I2 = toI2(Mat",
+     "maxRel": 1,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    },
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 46,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " { I2, lower: toI2(Math.max(1, Math.exp(logH - z * se))), upper: toI2(Math.max(1, Math.exp",
+     "maxRel": 64800000000000,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    },
+    {
+     "file": "nma-inconsistency/plus-netsplit.js",
+     "line": 40,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2))); const toI2 =",
+     "maxRel": 0.003086419753086464,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "87/87 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "nma-meta-reg",
+   "seed": 3077813056,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 B vs A CI lower",
+     "page": -0.4087009266841,
+     "tol": 0.0005,
+     "size": 0.5,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 B vs A CI lower",
+     "page": -0.4087009266841,
+     "tol": 0.0005,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 B vs A CI lower",
+     "page": -0.4087009266841,
+     "tol": 0.0005,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 B vs A CI lower",
+     "page": -0.4087009266841,
+     "tol": 0.0005,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 C vs A SE",
+     "page": 0.057754306773,
+     "tol": 0.00005,
+     "size": 0.5,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 C vs A SE",
+     "page": 0.057754306773,
+     "tol": 0.00005,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 C vs A SE",
+     "page": 0.057754306773,
+     "tol": 0.00005,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=60 C vs A SE",
+     "page": 0.057754306773,
+     "tol": 0.00005,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=40 C vs A estimate",
+     "page": -0.4604441498701,
+     "tol": 0.0005,
+     "size": 0.5,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=40 C vs A estimate",
+     "page": -0.4604441498701,
+     "tol": 0.0005,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=40 C vs A estimate",
+     "page": -0.4604441498701,
+     "tol": 0.0005,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "prediction x=40 C vs A estimate",
+     "page": -0.4604441498701,
+     "tol": 0.0005,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 23,
+   "tally": {
+    "layout-changed": 7,
+    "silent-wrong": 6,
+    "unchanged": 10
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 567,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "riates must be finite\"); var xc = x - data.xMean, perTreatment = Object.create(nu",
+     "maxRel": 8.463414634146341,
+     "changed": 24,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 25/57"
+    },
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 541,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " estimate: estimate, se: se, ci_lo: estimate - z * se, ci_hi: estimate + z * se }; } ",
+     "maxRel": 2.222222222222222,
+     "changed": 12,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 45/57"
+    },
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 540,
+     "op": "constant",
+     "from": "1.959963984540054",
+     "to": "1.97956362438545",
+     "context": "r se = Math.sqrt(Math.max(0, variance)), z = 1.959963984540054; return { estimate: es",
+     "maxRel": 0.032520325203252064,
+     "changed": 20,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 33/57"
+    },
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 314,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "ath.abs(xMean); if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; n",
+     "maxRel": 5.34629294755877,
+     "changed": 36,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/57"
+    },
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 314,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; noise[p + a - 1] += ma",
+     "maxRel": 71600000000,
+     "changed": 42,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 7/57"
+    },
+    {
+     "file": "shared/nma-meta-regression.js",
+     "line": 571,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " f.cov[j][j] + xc * xc * f.cov[p + j][p + j] + 2 * xc * f.cov[j][p + j]); } ",
+     "maxRel": 2.739837398373984,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 45/57"
+    }
+   ]
+  },
+  {
+   "page": "nma-survival-nph",
+   "seed": 2297812663,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 16,
+   "tally": {
+    "layout-changed": 2,
+    "unchanged": 7,
+    "silent-wrong": 6,
+    "visibly-broken": 1
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 72,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " f = M[r][i]; if (f !== 0) for (j = 0; j < 2 * n; j++) M[r][j] = finite(M[r][j] - f * M[i]",
+     "maxRel": 5.245370370370369,
+     "changed": 30,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    },
+    {
+     "file": "shared/nma-survival-nph.js",
+     "line": 28,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": ", ptime, cc) { return Math.log((events + cc) / ptime); } // Build per-interval within",
+     "maxRel": 2.0277777777777777,
+     "changed": 24,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    },
+    {
+     "file": "shared/nma-survival-nph.js",
+     "line": 78,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "var est = _logHazard(a.events, a.ptime, ccS) - lhB; var se = Math.sqrt(1 / (a",
+     "maxRel": 216.6898148148148,
+     "changed": 24,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    },
+    {
+     "file": "shared/nma-survival-nph.js",
+     "line": 79,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "cS) - lhB; var se = Math.sqrt(1 / (a.events + ccS) + 1 / (b.events + ccS)); ",
+     "maxRel": 5800.188819390149,
+     "changed": 30,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    },
+    {
+     "file": "shared/nma-survival-nph.js",
+     "line": 147,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "(se) && se > 0) { var w = 1 / (se * se); pool[t] = pool[t] || { sw: ",
+     "maxRel": 3.6921035169210352,
+     "changed": 10,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 10/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    },
+    {
+     "file": "shared/nma-survival-nph.js",
+     "line": 79,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "th.sqrt(1 / (a.events + ccS) + 1 / (b.events + ccS)); (perInterval[iv] = perI",
+     "maxRel": 0.16666666666666677,
+     "changed": 26,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 2/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+    }
+   ]
+  },
+  {
+   "page": "nma",
+   "seed": 965195383,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "DrugC versus DrugA: lower",
+     "page": 0.004939689298726596,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugC versus DrugA: lower",
+     "page": 0.004939689298726596,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugC versus DrugA: lower",
+     "page": 0.004939689298726596,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugC versus DrugA: lower",
+     "page": 0.004939689298726596,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugB: P-score",
+     "page": 0.545890597781368,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugB: P-score",
+     "page": 0.545890597781368,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugB: P-score",
+     "page": 0.545890597781368,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugB: P-score",
+     "page": 0.545890597781368,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugD versus DrugA: lower",
+     "page": -0.25565997683798025,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugD versus DrugA: lower",
+     "page": -0.25565997683798025,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugD versus DrugA: lower",
+     "page": -0.25565997683798025,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "DrugD versus DrugA: lower",
+     "page": -0.25565997683798025,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 15,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 8,
+    "layout-changed": 1
+   },
+   "engineWrong": 6,
+   "caught": 5,
+   "missed": 1,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 740,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "max(H, 1)), f = function (h) { return (h * h - 1) / (h * h); }; return { I2: f(Math.e",
+     "maxRel": 200000000000000,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "28/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 741,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "lower: isFinite(se) ? f(Math.max(Math.exp(lh - Z975 * se), 1)) : null, upper: isFinite(se)",
+     "maxRel": 70800000000000,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 829,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "i][j]; s += desirable ? w * p / 2 + (1 - w) * (1 - p / 2) : w * (1 - p / 2) + (",
+     "maxRel": 62300000000000,
+     "changed": 9,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "28/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 727,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": ".abs(sum) * 1e-17) break; } return 1 - sum * Math.exp(-z + a * Math.log(z) - gln); } ",
+     "maxRel": 1.263754234318421,
+     "changed": 3,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 727,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": ") < Math.abs(sum) * 1e-17) break; } return 1 - sum * Math.exp(-z + a * Math.log(z) - gln);",
+     "maxRel": 0.33617568041116686,
+     "changed": 3,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/nma-multiarm-v1.js",
+     "line": 766,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "* p; }); var Qb = Q - Qw, dfb = df - dfw, pv = function (q, d) { return d > 0 ? ",
+     "maxRel": 1,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "31/31 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "p-curve",
+   "seed": 1405906017,
+   "clean": [
+    "amber",
+    "amber",
+    "amber"
+   ],
+   "values": [],
+   "engineTried": 2,
+   "tally": {
+    "unchanged": 2
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "poth",
+   "seed": 3660754996,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "POTH",
+     "page": 0.6285714286,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "POTH",
+     "page": 0.6285714286,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "POTH",
+     "page": 0.6285714286,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "POTH",
+     "page": 0.6285714286,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 12,
+   "tally": {
+    "layout-changed": 3,
+    "unchanged": 4,
+    "silent-wrong": 5
+   },
+   "engineWrong": 5,
+   "caught": 5,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/poth.js",
+     "line": 45,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "var s2 = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+     "maxRel": 1,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/10"
+    },
+    {
+     "file": "shared/poth.js",
+     "line": 45,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+     "maxRel": 0.9602543720190778,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/10"
+    },
+    {
+     "file": "shared/poth.js",
+     "line": 46,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " (n + 1) / (12 * (n - 1)); var val = s2 / s2max; // == 12(n-1)/(n+1) * s2 ",
+     "maxRel": 0.985691573926868,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/10"
+    },
+    {
+     "file": "shared/poth.js",
+     "line": 45,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "mSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2max; ",
+     "maxRel": 0.3990461049284579,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/10"
+    },
+    {
+     "file": "shared/poth.js",
+     "line": 45,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " var s2 = sumSq / n; var s2max = (n + 1) / (12 * (n - 1)); var val = s2 / s2",
+     "maxRel": 0.3990461049284579,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R (WebR): MISMATCH 9/10"
+    }
+   ]
+  },
+  {
+   "page": "powerma",
+   "seed": 644892504,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 27,
+   "tally": {
+    "unchanged": 27
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "proportion-ma",
+   "seed": 2094200192,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "lo",
+     "page": -2.5984230710114518,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "lo",
+     "page": -2.5984230710114518,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "lo",
+     "page": -2.5984230710114518,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "lo",
+     "page": -2.5984230710114518,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolPiLo",
+     "page": 0.06582376746093647,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolPiLo",
+     "page": 0.06582376746093647,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolPiLo",
+     "page": 0.06582376746093647,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolPiLo",
+     "page": 0.06582376746093647,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolHi",
+     "page": 0.10325018884551762,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolHi",
+     "page": 0.10325018884551762,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolHi",
+     "page": 0.10325018884551762,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "poolHi",
+     "page": 0.10325018884551762,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 25,
+    "silent-wrong": 4,
+    "layout-changed": 1
+   },
+   "engineWrong": 4,
+   "caught": 4,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 585,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015",
+     "maxRel": 0.015151515151515098,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "12/16 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 603,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "IN) c = FPMIN; d = 1 / d; var del = d * c; h *= del; if (Math.abs(del - 1) <",
+     "maxRel": 1.25,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "12/16 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 597,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "/ ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; ",
+     "maxRel": 0.12121212121212133,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "12/16 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 591,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "(a, b, x) { var FPMIN = 1e-300, qab = a + b, qap = a + 1, qam = a - 1; var c = 1",
+     "maxRel": 0.015151515151515233,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "12/16 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+    }
+   ]
+  },
+  {
+   "page": "pubbias-tests",
+   "seed": 972830057,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "Egger statistic",
+     "page": 5.047312656567529,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger statistic",
+     "page": 5.047312656567529,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger statistic",
+     "page": 5.047312656567529,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger statistic",
+     "page": 5.047312656567529,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger limit",
+     "page": -0.028610540305192427,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger limit",
+     "page": -0.028610540305192427,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger limit",
+     "page": -0.028610540305192427,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger limit",
+     "page": -0.028610540305192427,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger b0",
+     "page": 2.9007610516871978,
+     "tol": 1e-9,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger b0",
+     "page": 2.9007610516871978,
+     "tol": 1e-9,
+     "size": 2,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger b0",
+     "page": 2.9007610516871978,
+     "tol": 1e-9,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "Egger b0",
+     "page": 2.9007610516871978,
+     "tol": 1e-9,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 19,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 13
+   },
+   "engineWrong": 6,
+   "caught": 0,
+   "missed": 6,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/selmodel.js",
+     "line": 123,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "ion unpack(x) { var mu = x[0], tau2 = Math.exp(x[1]); var delta = [1]; for (",
+     "maxRel": 9.309278350515465,
+     "changed": 3,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    },
+    {
+     "file": "shared/selmodel.js",
+     "line": 160,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "th; i++) { var e2 = vi[i] + tau2; ll += -0.5 * Math.log(2 * Math.PI * e2) - (yi[i] - mu) *",
+     "maxRel": 9.309278350515465,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : i",
+     "maxRel": 0.2770270270270271,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    },
+    {
+     "file": "shared/selmodel.js",
+     "line": 195,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "Math.abs(sum) * 1e-14) break; } return sum * Math.exp(-xx + a * Math.log(xx) - lng(a)); } ",
+     "maxRel": 55.69072164948453,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 577,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5",
+     "maxRel": 80.54679802955664,
+     "changed": 3,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 610,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "mmaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); ",
+     "maxRel": 1.5136237335001588e+60,
+     "changed": 2,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "11/11 live R quantities passed."
+    }
+   ]
+  },
+  {
+   "page": "rare-events-glmm",
+   "seed": 46915385,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "reverse-bayes",
+   "seed": 975529008,
+   "clean": [
+    "amber",
+    "amber",
+    "amber"
+   ],
+   "values": [],
+   "engineTried": 13,
+   "tally": {
+    "unchanged": 6,
+    "silent-wrong": 6,
+    "layout-changed": 1
+   },
+   "engineWrong": 6,
+   "caught": 5,
+   "missed": 1,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/reverse-bayes.js",
+     "line": 130,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " za * Math.pow(s, 4)) / (thetaHat * thetaHat - za * za * s * s); if (!(isFinite(tau",
+     "maxRel": 0.4197972570065593,
+     "changed": 6,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 7/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    },
+    {
+     "file": "shared/reverse-bayes.js",
+     "line": 54,
+     "op": "constant",
+     "from": "0.5",
+     "to": "0.505",
+     "context": " _erfccheb(-x); } function _Q(z) { return 0.5 * _erfc(z / Math.SQRT2); } // upper tai",
+     "maxRel": 0.01111111111111098,
+     "changed": 3,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    },
+    {
+     "file": "shared/reverse-bayes.js",
+     "line": 49,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "r d = 0, dd = 0, t = 2 / (2 + z), ty = 4 * t - 2, tmp; for (var j = _COF.length - 1; ",
+     "maxRel": 2.321364452423698,
+     "changed": 3,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    },
+    {
+     "file": "shared/reverse-bayes.js",
+     "line": 84,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": ".42343711074968357734) / (((((((r * 1.05075007164441684324e-9 + 5.47",
+     "maxRel": 178.53321364452424,
+     "changed": 9,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 5/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    },
+    {
+     "file": "reverse-bayes/presentation.js",
+     "line": 11,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "al(iv) { var lo = Math.exp(iv[0]), hi = Math.exp(iv[1]); return lo > 0 && Number",
+     "maxRel": 0.7194244604316546,
+     "changed": 1,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    },
+    {
+     "file": "shared/reverse-bayes.js",
+     "line": 54,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "; } function _Q(z) { return 0.5 * _erfc(z / Math.SQRT2); } // upper tail 1-Phi(z) ",
+     "maxRel": 0.9999951111111111,
+     "changed": 3,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MISMATCH 8/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+    }
+   ]
+  },
+  {
+   "page": "rmst-ma",
+   "seed": 2097081608,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "robma",
+   "seed": 66754982,
+   "clean": [
+    "disagree",
+    "disagree",
+    "disagree"
+   ],
+   "values": [],
+   "engineTried": 16,
+   "tally": {
+    "layout-changed": 4,
+    "silent-wrong": 6,
+    "unchanged": 6
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/robma.js",
+     "line": 278,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "; return { v: lsd - 0.5 * (sdr2 - sq) + la, s: lsz + Math.abs(la) + 0.5 * (Math.abs",
+     "maxRel": 0.23262995367987643,
+     "changed": 9,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    },
+    {
+     "file": "shared/robma.js",
+     "line": 298,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "sterior mean for H1. var muMA = post[1] * emuH1FE + post[3] * emuH1RE; return ",
+     "maxRel": 2.0158872901678655,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    },
+    {
+     "file": "shared/robma.js",
+     "line": 58,
+     "op": "function",
+     "from": "Math.log(",
+     "to": "Math.log1p(",
+     "context": "th; j++) s += Math.exp(a[j] - m); return m + Math.log(s); } // log ∫_0^upper exp(g(t)",
+     "maxRel": 0.37603993344425957,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    },
+    {
+     "file": "shared/robma.js",
+     "line": 194,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var J = integ(function (u) { return hu(u) * f(u); }) + hu(u0) * tail0; out.mean ",
+     "maxRel": 8.334520985797677e+25,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    },
+    {
+     "file": "robma/format.js",
+     "line": 6,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "!isFinite(l)) return \"—\"; var l10 = l / Math.LN10, e = Math.floor(l10), m = Math.po",
+     "maxRel": 1,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    },
+    {
+     "file": "shared/robma.js",
+     "line": 224,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "= w; B += w * (yi[i] - yr); } B += A0 * (0 - yr); ",
+     "maxRel": 2.635658914728682,
+     "changed": 10,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R ran but printed no MATCH/MISMATCH line - see output. Starting WebR... Running R... ---- R output (verbatim) ---- ---- versions: R R version 4.5.1 (2025-06-13)"
+    }
+   ]
+  },
+  {
+   "page": "sequential-ma",
+   "seed": 2771852063,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 15,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 7,
+    "layout-changed": 2
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 75,
+     "op": "constant",
+     "from": "440.413735824752",
+     "to": "444.817873183",
+     "context": " b = b * xa + 793.826512519948; b = b * xa + 440.413735824752; return c / b; }",
+     "maxRel": 0.0005042864346949631,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    },
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 72,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "; b = b * xa + 33.912866078383; b = b * xa + 112.079291497871; b = b * xa + 221.213",
+     "maxRel": 0.411764705882353,
+     "changed": 5,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    },
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 69,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "37) return 0; var e = Math.exp(-xa * xa / 2), b, c; if (xa < 3) { b = 3.5",
+     "maxRel": 1083000000000,
+     "changed": 10,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    },
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 71,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "f (xa < 3) { b = 3.52624965998911e-02 * xa + 0.700383064443688; b = b * xa + 6.3739",
+     "maxRel": 0.0007212405337179155,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 16/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    },
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 98,
+     "op": "function",
+     "from": "Math.sqrt(",
+     "to": "Math.cbrt(",
+     "context": "F\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t)); if (family === \"POCOCK\") ",
+     "maxRel": 2530000000000,
+     "changed": 11,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    },
+    {
+     "file": "shared/sequential-ma.js",
+     "line": 55,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "72214606914055) * u + 4.6303378461565452959) * u + 1.42343711074968357734) / ((((",
+     "maxRel": 1083000000000,
+     "changed": 10,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "R finished: MISMATCH 11/21 agree. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+    }
+   ]
+  },
+  {
+   "page": "spec-collapse",
+   "seed": 717975354,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: theta",
+     "page": -0.1207727414,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: theta",
+     "page": -0.1207727414,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: theta",
+     "page": -0.1207727414,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: theta",
+     "page": -0.1207727414,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: CI upper",
+     "page": -0.0965773574,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: CI upper",
+     "page": -0.0965773574,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: CI upper",
+     "page": -0.0965773574,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive IV-RE pool: CI upper",
+     "page": -0.0965773574,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive concordance: % of specs significant",
+     "page": 8.333333333,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive concordance: % of specs significant",
+     "page": 8.333333333,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive concordance: % of specs significant",
+     "page": 8.333333333,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "naive concordance: % of specs significant",
+     "page": 8.333333333,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 11,
+   "tally": {
+    "silent-wrong": 6,
+    "unchanged": 5
+   },
+   "engineWrong": 6,
+   "caught": 5,
+   "missed": 1,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 28,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " += w; swy += w * yi[i]; } var mu = swy / sw, Q = 0; for (var j = 0; j < k; j++)",
+     "maxRel": 670396.2857142858,
+     "changed": 205,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 168 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 593,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": " if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d; for (var m = 1; m <= 300",
+     "maxRel": 3.125,
+     "changed": 109,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 46 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 592,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMI",
+     "maxRel": 6.25,
+     "changed": 111,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 57 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 592,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = ",
+     "maxRel": 3.125,
+     "changed": 109,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 46 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 563,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePred: sePred }; } ",
+     "maxRel": 14.916666666666668,
+     "changed": 36,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 49,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "c > 0)) return 0; return Math.max(0, (Q - (k - 1)) / c); } // Paule-Mandel: r",
+     "maxRel": 19.625,
+     "changed": 115,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 78 of 190 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 3 s)"
+    }
+   ]
+  },
+  {
+   "page": "surrogate-validation",
+   "seed": 1553415663,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 14,
+   "tally": {
+    "unchanged": 8,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 78,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "var dfQ = k - 1, i2 = Q > 0 ? Math.max(0, (Q - dfQ) / Q) : 0; // estimation-error-a",
+     "maxRel": 286000000000000,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    },
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 39,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " return null; var b = sf / ss, a = fbar - b * sbar; var inv = [[1 / s00 + sbar *",
+     "maxRel": 1.4226254002134473,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 17/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    },
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 49,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " for (i = 0; i < f.length; i++) fbar += w[i] * f[i]; fbar /= sw; var tot = 0; for (i ",
+     "maxRel": 49,
+     "changed": 10,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 10/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    },
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 23,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": ") { return s + (x - m) * (x - m); }, 0) / (n - 1); } function cov(a, b) { var ma = mean",
+     "maxRel": 0.4000000000000001,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    },
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 24,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "++) s += (a[i] - ma) * (b[i] - mb); return s / (n - 1); } // Exact test for a constant ",
+     "maxRel": 23.914285714285718,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    },
+    {
+     "file": "shared/surrogate-v1.js",
+     "line": 78,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " - fbarW) * (f[i] - fbarW); var dfQ = k - 1, i2 = Q > 0 ? Math.max(0, (Q - dfQ) / Q) ",
+     "maxRel": 0.4,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+    }
+   ]
+  },
+  {
+   "page": "transportability",
+   "seed": 1194567248,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "transported 95% CI upper",
+     "page": 4.64237001922,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "transported 95% CI upper",
+     "page": 4.64237001922,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "transported 95% CI upper",
+     "page": 4.64237001922,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "transported 95% CI upper",
+     "page": 4.64237001922,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "slope p-value (t, k-2 df)",
+     "page": 0.0192532568723,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "slope p-value (t, k-2 df)",
+     "page": 0.0192532568723,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "slope p-value (t, k-2 df)",
+     "page": 0.0192532568723,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "slope p-value (t, k-2 df)",
+     "page": 0.0192532568723,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "trials' (weighted) mean modifier",
+     "page": 36.2567797852,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "trials' (weighted) mean modifier",
+     "page": 36.2567797852,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "trials' (weighted) mean modifier",
+     "page": 36.2567797852,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "trials' (weighted) mean modifier",
+     "page": 36.2567797852,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 8,
+   "tally": {
+    "silent-wrong": 6,
+    "layout-changed": 1,
+    "unchanged": 1
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 629,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "lo = m; else hi = m; } return (lo + hi) / 2; } var api = { tau2DL: tau2D",
+     "maxRel": 4.123438173201206,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 583,
+     "op": "constant",
+     "from": "76.18009172947146",
+     "to": "76.9418926467662",
+     "context": "y. function _lnGammaMC(x) { var c = [76.18009172947146, -86.50532032941677, 24.014",
+     "maxRel": 0.008401551055579617,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 611,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "; return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / a : 1 - bt * _betacf(b, ",
+     "maxRel": 0.531882809133994,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 592,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " 1, qam = a - 1; var c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = ",
+     "maxRel": 0.531882809133994,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 610,
+     "op": "function",
+     "from": "Math.exp(",
+     "to": "Math.expm1(",
+     "context": "eturn 0; if (x >= 1) return 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - ",
+     "maxRel": 0.531882809133994,
+     "changed": 4,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 4 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/transportability-v1.js",
+     "line": 230,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": " var fpmin = 1e-300, qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qa",
+     "maxRel": 1,
+     "changed": 1,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 1 of 14 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    }
+   ]
+  },
+  {
+   "page": "transported-nma",
+   "seed": 2848390766,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [
+    {
+     "panel": 0,
+     "quantity": "source P-score: C",
+     "page": 0.999988106931,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: C",
+     "page": 0.999988106931,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: C",
+     "page": 0.999988106931,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: C",
+     "page": 0.999988106931,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: B",
+     "page": 0.500011298403,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: B",
+     "page": 0.500011298403,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: B",
+     "page": 0.500011298403,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source P-score: B",
+     "page": 0.500011298403,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source 95% CI lower: C",
+     "page": 0.0850450808724,
+     "tol": 0.000001,
+     "size": 0.5,
+     "state": "agree",
+     "outcome": "missed"
+    },
+    {
+     "panel": 0,
+     "quantity": "source 95% CI lower: C",
+     "page": 0.0850450808724,
+     "tol": 0.000001,
+     "size": 2,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source 95% CI lower: C",
+     "page": 0.0850450808724,
+     "tol": 0.000001,
+     "size": 10,
+     "state": "disagree",
+     "outcome": "caught"
+    },
+    {
+     "panel": 0,
+     "quantity": "source 95% CI lower: C",
+     "page": 0.0850450808724,
+     "tol": 0.000001,
+     "size": 1000,
+     "state": "disagree",
+     "outcome": "caught"
+    }
+   ],
+   "engineTried": 10,
+   "tally": {
+    "unchanged": 2,
+    "layout-changed": 2,
+    "silent-wrong": 6
+   },
+   "engineWrong": 6,
+   "caught": 6,
+   "missed": 0,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "shared/ma-core.js",
+     "line": 596,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": ") { var m2 = 2 * m; var aa = m * (b - m) * x / ((qam + m2) * (a + m2)); ",
+     "maxRel": 0.028571428571428595,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 585,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": " var y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015",
+     "maxRel": 0.4571428571428572,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 628,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_tcdf(m, df) < p) lo = m; else hi = ",
+     "maxRel": 6.247372078455677e+60,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 614,
+     "op": "constant",
+     "from": "0.5",
+     "to": "0.505",
+     "context": "df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : ib; ",
+     "maxRel": 0.028571428571428595,
+     "changed": 7,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/transported-nma-v1.js",
+     "line": 186,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": ": r.trtA, trtB: r.trtB, yi: r.yi, sei: r.sei / Math.sqrt(wn) }; }); } v",
+     "maxRel": 4.542857142857143,
+     "changed": 6,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 10 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    },
+    {
+     "file": "shared/ma-core.js",
+     "line": 610,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "eturn 1; var bt = Math.exp(_lnGammaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Ma",
+     "maxRel": 0.7428571428571427,
+     "changed": 8,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "MISMATCH 8 of 28 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 0 s)"
+    }
+   ]
+  },
+  {
+   "page": "tsa",
+   "seed": 4017415659,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  },
+  {
+   "page": "umbrella-overlap",
+   "seed": 3874529275,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 13,
+   "tally": {
+    "unchanged": 5,
+    "silent-wrong": 6,
+    "layout-changed": 1,
+    "visibly-broken": 1
+   },
+   "engineWrong": 6,
+   "caught": 5,
+   "missed": 1,
+   "blocked": 0,
+   "silent": [
+    {
+     "file": "umbrella-overlap/matrix-view.js",
+     "line": 8,
+     "op": "arithmetic",
+     "from": "+",
+     "to": "-",
+     "context": "ope=\\\"row\\\" style=\\\"text-align:left\\\">\" + (i + 1) + \". \" + esc(r.labels[i]) + \"</th>\" ",
+     "maxRel": 2,
+     "changed": 4,
+     "outcome": "missed",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+    },
+    {
+     "file": "shared/umbrella-overlap-v1.js",
+     "line": 58,
+     "op": "arithmetic",
+     "from": "*",
+     "to": "/",
+     "context": "bject.keys(s).length; }); var denom = r * c - r; var cca = denom > 0 ? (nTotal -",
+     "maxRel": 1,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 31/34"
+    },
+    {
+     "file": "shared/umbrella-overlap-v1.js",
+     "line": 58,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": "t.keys(s).length; }); var denom = r * c - r; var cca = denom > 0 ? (nTotal - r) ",
+     "maxRel": 0.39939939939939934,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+    },
+    {
+     "file": "shared/umbrella-overlap-v1.js",
+     "line": 71,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " .sort(function (a, b) { return freq[b] - freq[a]; }); var groove = classifyGr",
+     "maxRel": 0.5,
+     "changed": 6,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 33/34"
+    },
+    {
+     "file": "shared/umbrella-overlap-v1.js",
+     "line": 59,
+     "op": "arithmetic",
+     "from": "/",
+     "to": "*",
+     "context": "- r; var cca = denom > 0 ? (nTotal - r) / denom : 0; cca = Math.max(0, Math.min(",
+     "maxRel": 2.0030030030030033,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+    },
+    {
+     "file": "shared/umbrella-overlap-v1.js",
+     "line": 59,
+     "op": "arithmetic",
+     "from": "-",
+     "to": "+",
+     "context": " * c - r; var cca = denom > 0 ? (nTotal - r) / denom : 0; cca = Math.max(0, Math",
+     "maxRel": 2.0030030030030033,
+     "changed": 2,
+     "outcome": "caught",
+     "inputChanged": false,
+     "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MISMATCH 32/34"
+    }
+   ]
+  },
+  {
+   "page": "webr-validator",
+   "seed": 1204136514,
+   "clean": [
+    "agree",
+    "agree",
+    "agree"
+   ],
+   "values": [],
+   "engineTried": 30,
+   "tally": {
+    "unchanged": 30
+   },
+   "engineWrong": 0,
+   "caught": 0,
+   "missed": 0,
+   "blocked": 0,
+   "silent": []
+  }
+ ],
+ "leftOut": [
+  {
+   "page": "evalue",
+   "reason": "the untouched page gives no R verdict here: Verify in R cannot run in this browser: the R package EValue, which this check uses (as the P22 validation did), is not in this site's pinned WebR package repository, so nothing was run in the browser"
+  },
+  {
+   "page": "forest-plot",
+   "reason": "this page starts its own copy of R, not the shared runner, so the test cannot stand between them"
+  },
+  {
+   "page": "gsdesign",
+   "reason": "the untouched page gives no R verdict here: R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): NOT CHECKED 0/24 (package gsDesign not available)"
+  },
+  {
+   "page": "HTA",
+   "reason": "the untouched page gives no R verdict here: WebR 0.5.5 · R version 4.5.1 (2025-06-13) — base-R checks: R version 4.5.1 (2025-06-13). heemod is not in this site's pinned WebR package repository, so its trace check did not run here; the downloada"
+  },
+  {
+   "page": "IPD-Meta-Pro__ipd-meta-pro.html",
+   "reason": "this page starts its own copy of R, not the shared runner, so the test cannot stand between them"
+  },
+  {
+   "page": "km-reconstructor",
+   "reason": "the untouched page gives no R verdict here: NOT CHECKED: package IPDfromKM is not installed here (in R: install.packages('IPDfromKM')); the Guyot method is checked only against it — R R version 4.5.1 (2025-06-13); webR 0.5.5"
+  },
+  {
+   "page": "mapriors",
+   "reason": "this page starts its own copy of R, not the shared runner, so the test cannot stand between them"
+  },
+  {
+   "page": "nma-pro-v2__nma-pro-v8.0.html",
+   "reason": "the untouched page gives no R verdict here: The in-browser R engine could not complete validation.Common causes: (1) page not served over HTTPS, (2) browser does not support SharedArrayBuffer, (3) NMA analysis not yet run, (4) network issue dow"
+  }
+ ]
+}

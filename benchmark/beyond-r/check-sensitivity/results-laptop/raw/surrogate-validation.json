@@ -1,0 +1,226 @@
+{
+ "page": "surrogate-validation",
+ "html": "surrogate-validation/index.html",
+ "seed": 1553415663,
+ "ranAt": "2026-12-23T22:25:10.502Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 19/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed with"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 19/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed with"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 19/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed with"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "shared/surrogate-daniels-hughes.js",
+   "line": 43,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "; } pp = n * (z * p1 - p0) / (z * z - 1); var dz = p1 / pp; z -= dz; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 40,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " s00 + sbar * sbar / ss, -sbar / ss], [-sbar / ss, 1 / ss]]; var wrss = 0; for (i = 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 78,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "var dfQ = k - 1, i2 = Q > 0 ? Math.max(0, (Q - dfQ) / Q) : 0; // estimation-error-a",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 286000000000000,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/surrogate-daniels-hughes.js",
+   "line": 43,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "0 = p1; p1 = p2; } pp = n * (z * p1 - p0) / (z * z - 1); var dz = p1 / p",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 39,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " return null; var b = sf / ss, a = fbar - b * sbar; var inv = [[1 / s00 + sbar *",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1.4226254002134473,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 17/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/surrogate-daniels-hughes.js",
+   "line": 47,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " } x[n - 1 - i] = z; w[n - 1 - i] = 2 / ((1 - z * z) * pp * pp); } return",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "surrogate-validation/view.js",
+   "line": 83,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "n) || 1, py = (ymax - ymin) || 1; xmin -= px * 0.08; xmax += px * 0.08; ymin -= py * 0.12;",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "surrogate-validation/view.js",
+   "line": 86,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " return H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b); } var svg = '<svg v",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 49,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (i = 0; i < f.length; i++) fbar += w[i] * f[i]; fbar /= sw; var tot = 0; for (i ",
+   "kind": "silent-wrong",
+   "changed": 10,
+   "maxRel": 49,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 10/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 88,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ees of freedom\"); if (varFadj <= 0.25 * varFobs) reasons.push(\"adjusted final varia",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "surrogate-validation/view.js",
+   "line": 89,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "y1=\"' + m.t + '\" x2=\"' + m.l + '\" y2=\"' + (H - m.b) + '\" stroke=\"var(--border)\"/>'; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 23,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": ") { return s + (x - m) * (x - m); }, 0) / (n - 1); } function cov(a, b) { var ma = mean",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.4000000000000001,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 24,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "++) s += (a[i] - ma) * (b[i] - mb); return s / (n - 1); } // Exact test for a constant ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 23.914285714285718,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/surrogate-v1.js",
+   "line": 78,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " - fbarW) * (f[i] - fbarW); var dfQ = k - 1, i2 = Q > 0 ? Math.max(0, (Q - dfQ) / Q) ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.4,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 18/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed w"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "unchanged": 8,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 167,
+ "seconds": 61
+}

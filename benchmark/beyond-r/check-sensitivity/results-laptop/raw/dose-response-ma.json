@@ -1,0 +1,325 @@
+{
+ "page": "dose-response-ma",
+ "html": "dose-response-ma/index.html",
+ "seed": 2722596065,
+ "ranAt": "2026-12-23T21:26:39.445Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "21/21 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "21/21 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "21/21 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "R2",
+   "page": 0.048331788964311694,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "R2",
+   "page": 0.048331788964311694,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "R2",
+   "page": 0.048331788964311694,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "R2",
+   "page": 0.048331788964311694,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction log RR at 8.17",
+   "page": -0.03566545369216384,
+   "tol": 0.000048114989278352014,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction log RR at 8.17",
+   "page": -0.03566545369216384,
+   "tol": 0.000048114989278352014,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction log RR at 8.17",
+   "page": -0.03566545369216384,
+   "tol": 0.000048114989278352014,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction log RR at 8.17",
+   "page": -0.03566545369216384,
+   "tol": 0.000048114989278352014,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction SE at 5.04",
+   "page": 0.029681706972202467,
+   "tol": 0.000029681706972202466,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction SE at 5.04",
+   "page": 0.029681706972202467,
+   "tol": 0.000029681706972202466,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction SE at 5.04",
+   "page": 0.029681706972202467,
+   "tol": 0.000029681706972202466,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Prediction SE at 5.04",
+   "page": 0.029681706972202467,
+   "tol": 0.000029681706972202466,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/dose-response.js",
+   "line": 545,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " \"ir\" ? 1 / A0 : (type === \"ci\" ? 1 / A0 - 1 / N0 : 1 / A0 + 1 / (N0 - A0)); if (!isF",
+   "kind": "layout-changed",
+   "changed": 93,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 357,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "b[i] = X[i] + steplength * t[i]; if (reltest + X[i] === reltest + b[i]) count++; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 283,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 166844291067866020000,
+   "state": "disagree",
+   "verdicts": [
+    "20/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 288,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " d; var dl = d * c; h *= dl; if (Math.abs(dl - 1) < 1e-16) break; } return Math.exp(-",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 713,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(dose, pred, se) { var lo = pred - Z975 * se, hi = pred + Z975 * se; var rr = Ma",
+   "kind": "layout-changed",
+   "changed": 94,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 288,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; var dl = d * c; h *= dl; if (Math.abs(dl",
+   "kind": "layout-changed",
+   "changed": 2,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 490,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " : l.y + Math.log(A0) + Math.log(l.n - Ax[k]) - Math.log(Ax[k]) - Math.log(L[ref].",
+   "kind": "silent-wrong",
+   "changed": 60,
+   "maxRel": 5.444444444444445,
+   "state": "disagree",
+   "verdicts": [
+    "0/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 545,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": " === \"ir\" ? 1 / A0 : (type === \"ci\" ? 1 / A0 - 1 / N0 : 1 / A0 + 1 / (N0 - A0)); if (",
+   "kind": "silent-wrong",
+   "changed": 53,
+   "maxRel": 3.3333333333333335,
+   "state": "disagree",
+   "verdicts": [
+    "0/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 281,
+   "op": "constant",
+   "from": "0.5",
+   "to": "0.505",
+   "context": "716e-6, 1.5056327351493116e-7]; if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.",
+   "kind": "layout-changed",
+   "changed": 95,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 123,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "turn sorted[lo] + frac * (sorted[Math.min(lo + 1, n - 1)] - sorted[lo]); } // Harrel",
+   "kind": "silent-wrong",
+   "changed": 24,
+   "maxRel": 0.8020202020202021,
+   "state": "agree",
+   "verdicts": [
+    "21/21 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": true
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 490,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": ": l.y + Math.log(A0) + Math.log(l.n - Ax[k]) - Math.log(Ax[k]) - Math.log(L[ref].n - A0); ",
+   "kind": "layout-changed",
+   "changed": 93,
+   "maxRel": null
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 289,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " return Math.exp(-z + a * Math.log(z) - gln) * h; } // ---- R optim(method = \"Neld",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 209.6,
+   "state": "disagree",
+   "verdicts": [
+    "20/21 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/dose-response.js",
+   "line": 898,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0); return { coef: coef, vcov: vco",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.2492936679408343,
+   "state": "agree",
+   "verdicts": [
+    "21/21 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "layout-changed": 5,
+  "unchanged": 2,
+  "silent-wrong": 6
+ },
+ "noisyNumbers": 0,
+ "pool": 384,
+ "seconds": 50
+}

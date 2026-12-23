@@ -1,0 +1,365 @@
+{
+ "page": "median-to-mean",
+ "html": "median-to-mean/index.html",
+ "seed": 1377427631,
+ "ranAt": "2026-12-23T21:44:32.496Z",
+ "clean": [
+  {
+   "state": "amber",
+   "verdicts": [
+    "PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5 ran the same script as the download. Not in this site's pinned We"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5 ran the same script as the download. Not in this site's pinned We"
+   ]
+  },
+  {
+   "state": "amber",
+   "verdicts": [
+    "PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5 ran the same script as the download. Not in this site's pinned We"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [
+  {
+   "file": "median-to-mean/fivenum-estmeansd.js",
+   "line": 480,
+   "op": "constant",
+   "from": "0.864864423359769072789712788640926",
+   "to": "0.873513067593367",
+   "context": "526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.7",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 460,
+   "op": "constant",
+   "from": "34900.952721145977266",
+   "to": "35249.9622483574",
+   "context": "6485.558298266760755, 18615.571640885098091, 34900.952721145977266, 38912.0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 184,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " return [2n * s + eb * crLn2(Q), 2n * (3n * nt + 4n) + 2n * crAbsBig(eb) + 2n]; } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 254,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "BigRound(v2, -Qx); CR_L3 = crBigRound(l - v1 - v2, -Qx); // ln2 = H + M + L, H and M ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "1.600585",
+   "to": "1.61659085",
+   "context": "-2.466025, -2.463945, -2.446295, -2.444195, -1.600585, -0.963515, -0.961095, -0.958825, -0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "2.584385",
+   "to": "2.61022885",
+   "context": "-2.592345, -2.589755, -2.587485, -2.586895, -2.584385, -2.577075, -2.573585, -2.573095, -2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 457,
+   "op": "constant",
+   "from": "6848.1904505362823326",
+   "to": "6916.67235504165",
+   "context": "97.27027639480026226, 2494.5375852903726711, 6848.1904505362823326, 11602.6",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "0.606345",
+   "to": "0.61240845",
+   "context": "005, 0.000005, 0.430645, 0.598505, 0.602255, 0.606345, 0.712495, 0.714525, 0.715725, 0.718",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-engine.js",
+   "line": 98,
+   "op": "constant",
+   "from": "0.104790010322250183839876322541518",
+   "to": "0.105837910425473",
+   "context": "058970, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.1",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "0.447795",
+   "to": "0.45227295",
+   "context": "-1.600585, -0.963515, -0.961095, -0.958825, -0.447795, -0.447755, -0.000005, 0.000005, 0.4",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "0.430645",
+   "to": "0.43495145",
+   "context": ", -0.447795, -0.447755, -0.000005, 0.000005, 0.430645, 0.598505, 0.602255, 0.606345, 0.712",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-engine.js",
+   "line": 97,
+   "op": "constant",
+   "from": "0.207784955007898467600689403773245",
+   "to": "0.209862804557977",
+   "context": "3, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0.0]; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "1.178225",
+   "to": "1.19000725",
+   "context": "125, 1.173085, 1.173225, 1.175855, 1.175865, 1.178225, 1.178235, 1.181605, 1.193455, 1.197",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "2.536195",
+   "to": "2.56155695",
+   "context": "-2.558155, -2.555765, -2.554145, -2.551175, -2.536195, -2.533305, -2.533295, -2.531255, -2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-engine.js",
+   "line": 31,
+   "op": "constant",
+   "from": "1.28426009614491121",
+   "to": "1.29710269710636",
+   "context": " 0.02307344176494017303]; var PN_Q = [1.28426009614491121, 0.468238212480865118, 0.",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-estmeansd.js",
+   "line": 44,
+   "op": "constant",
+   "from": "0.918938533204672741780329736406",
+   "to": "0.928127918536719",
+   "context": "); return cc; } var LN_SQRT_2PI = 0.918938533204672741780329736406; // ---",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 112,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " * CR_POW2[p - 1000 + 1074]; return n * CR_POW2[p + 1074]; } return n * C",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-estmeansd.js",
+   "line": 483,
+   "op": "constant",
+   "from": "0.063092092629978553290700663189204",
+   "to": "0.0637230135562783",
+   "context": "GK_W = [0.022935322010529224963732008058970, 0.063092092629978553290700663189204, 0.104790",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "7.428650",
+   "to": "7.5029365",
+   "context": "-7.439950, -7.435250, -7.432850, -7.432750, -7.428650, -7.427350, -7.422050, -7.417050, -7",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "2.533295",
+   "to": "2.55862795",
+   "context": "-2.554145, -2.551175, -2.536195, -2.533305, -2.533295, -2.531255, -2.529225, -2.524085, -2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 157,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " + 24), one = 1n << W, t = one / 3n, t2 = (t * t) >> W, s = 0n, term = t, n = 1n; whi",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 184,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "(e); return [2n * s + eb * crLn2(Q), 2n * (3n * nt + 4n) + 2n * crAbsBig(eb) + 2n]; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 457,
+   "op": "constant",
+   "from": "2494.5375852903726711",
+   "to": "2519.48296114328",
+   "context": "55979, 597.27027639480026226, 2494.5375852903726711, 6848.1904505362823326,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "0.602255",
+   "to": "0.60827755",
+   "context": "55, -0.000005, 0.000005, 0.430645, 0.598505, 0.602255, 0.606345, 0.712495, 0.714525, 0.715",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-estmeansd.js",
+   "line": 47,
+   "op": "constant",
+   "from": "176.61502916214059",
+   "to": "178.381179453762",
+   "context": "1, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "2.555765",
+   "to": "2.58132265",
+   "context": "-2.566995, -2.561445, -2.558675, -2.558155, -2.555765, -2.554145, -2.551175, -2.536195, -2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-engine.js",
+   "line": 28,
+   "op": "constant",
+   "from": "19685.429676859990727",
+   "to": "19882.2839736286",
+   "context": "4900.952721145977266, 38912.003286093271411, 19685.429676859990727]; var PN_P = [0.2158",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/copas-core.js",
+   "line": 465,
+   "op": "constant",
+   "from": "0.00378239633202758244",
+   "to": "0.00382022029534786",
+   "context": "65118, 0.0659881378689285515, 0.00378239633202758244, 7.29751555083966205e-",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "2.611115",
+   "to": "2.63722615",
+   "context": "-2.622925, -2.622915, -2.616575, -2.614135, -2.611115, -2.609305, -2.603065, -2.603055, -2",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "median-to-mean/fivenum-weibull-start.js",
+   "line": 16,
+   "op": "constant",
+   "from": "1.203955",
+   "to": "1.21599455",
+   "context": "235, 1.181605, 1.193455, 1.197325, 1.197955, 1.203955, 1.203965, 1.218405, 1.218415, 1.777",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  }
+ ],
+ "tally": {
+  "unchanged": 30
+ },
+ "noisyNumbers": 0,
+ "pool": 654,
+ "seconds": 85
+}

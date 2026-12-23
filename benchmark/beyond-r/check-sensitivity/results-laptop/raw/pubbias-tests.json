@@ -1,0 +1,390 @@
+{
+ "page": "pubbias-tests",
+ "html": "pubbias-tests/index.html",
+ "seed": 972830057,
+ "ranAt": "2026-12-23T22:15:29.409Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "Egger statistic",
+   "page": 5.047312656567529,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger statistic",
+   "page": 5.047312656567529,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger statistic",
+   "page": 5.047312656567529,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger statistic",
+   "page": 5.047312656567529,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger limit",
+   "page": -0.028610540305192427,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger limit",
+   "page": -0.028610540305192427,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger limit",
+   "page": -0.028610540305192427,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger limit",
+   "page": -0.028610540305192427,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger b0",
+   "page": 2.9007610516871978,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger b0",
+   "page": 2.9007610516871978,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger b0",
+   "page": 2.9007610516871978,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "Egger b0",
+   "page": 2.9007610516871978,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/selmodel.js",
+   "line": 123,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "ion unpack(x) { var mu = x[0], tau2 = Math.exp(x[1]); var delta = [1]; for (",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 9.309278350515465,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/selmodel.js",
+   "line": 160,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "th; i++) { var e2 = vi[i] + tau2; ll += -0.5 * Math.log(2 * Math.PI * e2) - (yi[i] - mu) *",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 9.309278350515465,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 541,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": ": t2, mu: mu, se: se, ciLo: mu - crit * se, ciHi: mu + crit * se, Q: Q, I2: ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "pubbias-tests/tes.js",
+   "line": 76,
+   "op": "constant",
+   "from": "1.837877066409345483560659472811",
+   "to": "1.85625583707344",
+   "context": "'s saddle-point form) ---- const LN_2PI = 1.837877066409345483560659472811; function",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 308,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ")), b.ll + riseB + roundoff * (Math.abs(b.ll) + Math.abs(riseB",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "pubbias-tests/selmodel-panel.js",
+   "line": 41,
+   "op": "constant",
+   "from": "19685.429676859990727",
+   "to": "19882.2839736286",
+   "context": "4900.952721145977266, 38912.003286093271411, 19685.429676859990727]; const PP = [0.2158",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 614,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " x = df / (df + t * t), ib = 0.5 * _betai(df / 2, 0.5, x); return t >= 0 ? 1 - ib : i",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 0.2770270270270271,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 116,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "; s += 0.5 * w2 * w2 * (yi[i] - mu) * (yi[i] - mu); } return restricted ? s + 0.5 * s",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 55,
+   "op": "constant",
+   "from": "1.6209",
+   "to": "1.637109",
+   "context": "}, { label: \"Vandiviere 1973\", yi: -1.6209, vi: 0.2230, year: 1973, latitude: 19,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 583,
+   "op": "constant",
+   "from": "24.01409824083091",
+   "to": "24.2542392232392",
+   "context": " c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 145,
+   "op": "constant",
+   "from": "0.30",
+   "to": "0.303",
+   "context": "se_cum: 0.11, n_cum: 600 }, { y_cum: -0.30, se_cum: 0.10, n_cum: 800 }, { y_",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 146,
+   "op": "constant",
+   "from": "0.28",
+   "to": "0.2828",
+   "context": "se_cum: 0.10, n_cum: 800 }, { y_cum: -0.28, se_cum: 0.09, n_cum: 1000 }, ], ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/selmodel.js",
+   "line": 195,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": "Math.abs(sum) * 1e-14) break; } return sum * Math.exp(-xx + a * Math.log(xx) - lng(a)); } ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 55.69072164948453,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 577,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 80.54679802955664,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/upper-tail.js",
+   "line": 44,
+   "op": "constant",
+   "from": "1.0369277551433699",
+   "to": "1.0472970326948",
+   "context": "264, 1.2020569031595943, 1.0823232337111382, 1.0369277551433699, 1.0173430619844491, ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 49,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": ")) return 0; return Math.max(0, (Q - (k - 1)) / c); } // Paule-Mandel: root o",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/canonical-datasets.js",
+   "line": 165,
+   "op": "constant",
+   "from": "0.030",
+   "to": "0.0303",
+   "context": "\"S3\", subgroup: \"young/bm+\", yi: -0.62, vi: 0.030 }, { study: \"S4\", subgroup: \"you",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 78,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " w; swy += w * yi[i]; slog += Math.log(vi[i] + t2); } var mu = swy / sw, rss = 0; ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/ma-core.js",
+   "line": 610,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "mmaMC(a + b) - _lnGammaMC(a) - _lnGammaMC(b) + a * Math.log(x) + b * Math.log(1 - x)); ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1.5136237335001588e+60,
+   "state": "agree",
+   "verdicts": [
+    "11/11 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 13
+ },
+ "noisyNumbers": 0,
+ "pool": 1270,
+ "seconds": 70
+}

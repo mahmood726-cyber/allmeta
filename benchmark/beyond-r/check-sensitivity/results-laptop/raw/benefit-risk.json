@@ -1,0 +1,358 @@
+{
+ "page": "benefit-risk",
+ "html": "benefit-risk/index.html",
+ "seed": 891448068,
+ "ranAt": "2026-12-23T21:20:44.302Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Semaglutide",
+   "page": 0.553468413924,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Semaglutide",
+   "page": 0.553468413924,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Semaglutide",
+   "page": 0.553468413924,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Semaglutide",
+   "page": 0.553468413924,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Tirzepatide",
+   "page": 0.657492154024,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Tirzepatide",
+   "page": 0.657492154024,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Tirzepatide",
+   "page": 0.657492154024,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "deterministic value: Tirzepatide",
+   "page": 0.657492154024,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "EVPI (value scale)",
+   "page": 0.00536469187376,
+   "tol": 1e-9,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "EVPI (value scale)",
+   "page": 0.00536469187376,
+   "tol": 1e-9,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "EVPI (value scale)",
+   "page": 0.00536469187376,
+   "tol": 1e-9,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "EVPI (value scale)",
+   "page": 0.00536469187376,
+   "tol": 1e-9,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 66,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0; lo = Math.min(lo, p.me",
+   "kind": "silent-wrong",
+   "changed": 19,
+   "maxRel": 11000000000000,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 9 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 240,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " for (var t = 0; t < K; t++) { var v = w * a[t] + (1 - w) * b[t]; if (v > bv + 1e-12) ",
+   "kind": "layout-changed",
+   "changed": 8,
+   "maxRel": null
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 270,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "urn { id: t.id, name: name(k), pBest: win[k] / iters }; }) }; } var api = { analyz",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 102368420.05263157,
+   "state": "agree",
+   "verdicts": [
+    "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 0 s; base R only)"
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 240,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "r (var t = 0; t < K; t++) { var v = w * a[t] + (1 - w) * b[t]; if (v > bv + 1e-12) { bv = ",
+   "kind": "layout-changed",
+   "changed": 8,
+   "maxRel": null
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 169,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1)); } // best this ite",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 32,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } function normal",
+   "kind": "layout-changed",
+   "changed": 35,
+   "maxRel": null
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 39,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "qrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } function clamp01(x) { return ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 0.03703703703703697,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 3 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "benefit-risk/presentation.js",
+   "line": 13,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var pct = Math.max(0, Math.min(100, frac * 100)); return '<div class=\"bar-row\">",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 161,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "ar sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m; if (!Number.isF",
+   "kind": "silent-wrong",
+   "changed": 5,
+   "maxRel": 10000000000000,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 4 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 233,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " (var s1 = 0; s1 < K; s1++) for (var s2 = s1 + 1; s2 < K; s2++) { var db = b[s1] ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 169,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " sumV[k] += vals[k]; m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1)); } ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 235,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "b - da; if (den !== 0) { var x = db / den; if (x > 0 && x < 1) cuts.push(x); } ",
+   "kind": "layout-changed",
+   "changed": 2,
+   "maxRel": null
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 195,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": "ply(null, meanV); var evpi = sumPerfect / iters - maxMeanV; // E[max V] − max E[V] ",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 12276868565.85185,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 1 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 39,
+   "op": "function",
+   "from": "Math.log(",
+   "to": "Math.log1p(",
+   "context": "=== 0) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); ",
+   "kind": "layout-changed",
+   "changed": 35,
+   "maxRel": null
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 169,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": " m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1)); } // best this iteration",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/benefit-risk-v1.js",
+   "line": 144,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": ". det.forEach(function (d) { d.rank = 1 + det.filter(function (o) { return o.value > ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1.3333333333333333,
+   "state": "disagree",
+   "verdicts": [
+    "MISMATCH 2 of 10 checks differ (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 1 s; base R only)"
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "layout-changed": 5,
+  "unchanged": 5
+ },
+ "noisyNumbers": 0,
+ "pool": 81,
+ "seconds": 90
+}

@@ -1,0 +1,347 @@
+{
+ "page": "nma",
+ "html": "nma/index.html",
+ "seed": 965195383,
+ "ranAt": "2026-12-23T22:10:14.767Z",
+ "clean": [
+  {
+   "state": "agree",
+   "verdicts": [
+    "31/31 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "31/31 live R quantities passed."
+   ]
+  },
+  {
+   "state": "agree",
+   "verdicts": [
+    "31/31 live R quantities passed."
+   ]
+  }
+ ],
+ "values": [
+  {
+   "panel": 0,
+   "quantity": "DrugC versus DrugA: lower",
+   "page": 0.004939689298726596,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugC versus DrugA: lower",
+   "page": 0.004939689298726596,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugC versus DrugA: lower",
+   "page": 0.004939689298726596,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugC versus DrugA: lower",
+   "page": 0.004939689298726596,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugB: P-score",
+   "page": 0.545890597781368,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugB: P-score",
+   "page": 0.545890597781368,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugB: P-score",
+   "page": 0.545890597781368,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugB: P-score",
+   "page": 0.545890597781368,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugD versus DrugA: lower",
+   "page": -0.25565997683798025,
+   "tol": 0.000001,
+   "size": 0.5,
+   "state": "agree",
+   "outcome": "missed"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugD versus DrugA: lower",
+   "page": -0.25565997683798025,
+   "tol": 0.000001,
+   "size": 2,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugD versus DrugA: lower",
+   "page": -0.25565997683798025,
+   "tol": 0.000001,
+   "size": 10,
+   "state": "disagree",
+   "outcome": "caught"
+  },
+  {
+   "panel": 0,
+   "quantity": "DrugD versus DrugA: lower",
+   "page": -0.25565997683798025,
+   "tol": 0.000001,
+   "size": 1000,
+   "state": "disagree",
+   "outcome": "caught"
+  }
+ ],
+ "engine": [
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 740,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "max(H, 1)), f = function (h) { return (h * h - 1) / (h * h); }; return { I2: f(Math.e",
+   "kind": "silent-wrong",
+   "changed": 4,
+   "maxRel": 200000000000000,
+   "state": "disagree",
+   "verdicts": [
+    "28/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 694,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "TINY; d = 1 / d; h *= d * c; aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 +",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 741,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "lower: isFinite(se) ? f(Math.max(Math.exp(lh - Z975 * se), 1)) : null, upper: isFinite(se)",
+   "kind": "silent-wrong",
+   "changed": 1,
+   "maxRel": 70800000000000,
+   "state": "disagree",
+   "verdicts": [
+    "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 741,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": "isFinite(se) ? f(Math.max(Math.exp(lh - Z975 * se), 1)) : null, upper: isFinite(se) ? f(Ma",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 694,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "1 / d; h *= d * c; aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); ",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma/displays-panel.js",
+   "line": 217,
+   "op": "constant",
+   "from": "0.75",
+   "to": "0.7575",
+   "context": "++) { var z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 1; for (var i",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 737,
+   "op": "function",
+   "from": "Math.sqrt(",
+   "to": "Math.cbrt(",
+   "context": "ull, upper: null }; var k = df + 1, H = Math.sqrt(Q / df), se; if (Q > k) se = 0",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "nma/displays-panel.js",
+   "line": 220,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " var p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; } pp = n *",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 706,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "var tail = 0.5 * ibeta(df / 2, 0.5, df / (df + t * t)); return t >= 0 ? tail : 1 - ta",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 71,
+   "op": "arithmetic",
+   "from": "*",
+   "to": "/",
+   "context": " inv = 1 / M[i][i]; for (j = 0; j < 2 * n; j++) M[i][j] = finite(M[i][j] * inv, \"GL",
+   "kind": "layout-changed",
+   "changed": 5,
+   "maxRel": null
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 829,
+   "op": "arithmetic",
+   "from": "+",
+   "to": "-",
+   "context": "i][j]; s += desirable ? w * p / 2 + (1 - w) * (1 - p / 2) : w * (1 - p / 2) + (",
+   "kind": "silent-wrong",
+   "changed": 9,
+   "maxRel": 62300000000000,
+   "state": "disagree",
+   "verdicts": [
+    "28/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 716,
+   "op": "arithmetic",
+   "from": "/",
+   "to": "*",
+   "context": " t; var dens = Math.exp(lgam((df + 1) / 2) - lgam(df / 2) - 0.5 * Math.log(df * Mat",
+   "kind": "unchanged",
+   "changed": 0,
+   "maxRel": 0
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 727,
+   "op": "function",
+   "from": "Math.exp(",
+   "to": "Math.expm1(",
+   "context": ".abs(sum) * 1e-17) break; } return 1 - sum * Math.exp(-z + a * Math.log(z) - gln); } ",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 1.263754234318421,
+   "state": "disagree",
+   "verdicts": [
+    "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 727,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": ") < Math.abs(sum) * 1e-17) break; } return 1 - sum * Math.exp(-z + a * Math.log(z) - gln);",
+   "kind": "silent-wrong",
+   "changed": 3,
+   "maxRel": 0.33617568041116686,
+   "state": "disagree",
+   "verdicts": [
+    "30/31 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."
+   ],
+   "outcome": "caught",
+   "inputChanged": false
+  },
+  {
+   "file": "shared/nma-multiarm-v1.js",
+   "line": 766,
+   "op": "arithmetic",
+   "from": "-",
+   "to": "+",
+   "context": "* p; }); var Qb = Q - Qw, dfb = df - dfw, pv = function (q, d) { return d > 0 ? ",
+   "kind": "silent-wrong",
+   "changed": 2,
+   "maxRel": 1,
+   "state": "agree",
+   "verdicts": [
+    "31/31 live R quantities passed."
+   ],
+   "outcome": "missed",
+   "inputChanged": false
+  }
+ ],
+ "tally": {
+  "silent-wrong": 6,
+  "unchanged": 8,
+  "layout-changed": 1
+ },
+ "noisyNumbers": 0,
+ "pool": 392,
+ "seconds": 82
+}

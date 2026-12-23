@@ -1,0 +1,19 @@
+{
+ "page": "gsdesign",
+ "html": "gsdesign/index.html",
+ "seed": 1826732629,
+ "ranAt": "2026-12-23T21:33:18.253Z",
+ "clean": [
+  {
+   "state": "not-run",
+   "verdicts": [
+    "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): NOT CHECKED 0/24 (package gsDesign not available)"
+   ]
+  }
+ ],
+ "values": [],
+ "engine": [],
+ "tally": {},
+ "excluded": "the untouched page gives no R verdict here: R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): NOT CHECKED 0/24 (package gsDesign not available)",
+ "seconds": 3
+}
