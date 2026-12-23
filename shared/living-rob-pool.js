@@ -49,15 +49,43 @@
 
   var DEFAULT_BIAS_MAP = {
     low: 0, "some": 0.25, "some-concerns": 0.25, moderate: 0.25,
-    high: 0.5, critical: 0.5, "very-high": 0.7,
-    unclear: 0.25, "no-info": 0.25,
+    high: 0.5, critical: 0.5, "very-high": 0.7, serious: 0.5,
+    unclear: 0.25, "no-info": 0.25, "no-information": 0.25,
   };
+
+  // A label is matched after lower-casing and turning runs of spaces/underscores into "-", and a trailing
+  // "-risk" / "-risk-of-bias" is dropped, so "High risk", "Some concerns" (RoB 2), "Very high" and
+  // "Low risk of bias" reach the map keys high, some-concerns, very-high and low. A label that still has no key
+  // is NOT low risk: biasFromRob() returns 0 for it (callers that must not guess use _knownRob()), and
+  // poolOverTime()/biasSensitivity() refuse it by name.
+  function _robKey(rob, map) {
+    if (typeof rob !== "string") return null;
+    var s = rob.toLowerCase().trim().replace(/[\s_]+/g, "-");
+    var cands = [s, s.replace(/-risk(-of-bias)?$/, "")];
+    var keys = Object.keys(map), canon = {};
+    keys.forEach(function (k) { canon[k.toLowerCase().trim().replace(/[\s_]+/g, "-")] = k; });
+    for (var i = 0; i < cands.length; i++) if (Object.prototype.hasOwnProperty.call(canon, cands[i])) return canon[cands[i]];
+    return null;
+  }
 
   function biasFromRob(rob, customMap) {
     var m = customMap || DEFAULT_BIAS_MAP;
-    if (typeof rob !== "string") return 0;
-    var v = m[rob.toLowerCase().trim()];
+    var key = _robKey(rob, m);
+    if (key === null) return 0;
+    var v = m[key];
     return isFinite(v) ? v : 0;
+  }
+
+  function _knownRob(rob, customMap) { return _robKey(rob, customMap || DEFAULT_BIAS_MAP) !== null; }
+
+  function _checkRobLabels(rows, customMap) {
+    var problems = [];
+    rows.forEach(function (r, i) {
+      (r.rob_history || []).forEach(function (h) {
+        if (!_knownRob(h.rob, customMap)) problems.push("study " + (i + 1) + ': RoB rating "' + h.rob + '" is not a known RoB label (known: ' + Object.keys(customMap || DEFAULT_BIAS_MAP).join(", ") + ")");
+      });
+    });
+    if (problems.length) throw new Error(problems.join("; "));
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
@@ -186,6 +214,8 @@
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
     _checkDates(rows, snapshotDates);
+    _checkRobLabels(rows, opts && opts.biasMap);
+    _checkRobLabels(rows, opts && opts.biasMap);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
@@ -234,6 +264,7 @@
   function biasSensitivity(rows, asOf, opts) {
     opts = opts || {};
     _checkDates(rows, [asOf]);
+    _checkRobLabels(rows, opts.biasMap);
     var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];
     var nullV = (opts.null == null) ? 0 : Number(opts.null);
     var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;
