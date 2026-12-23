@@ -57,16 +57,25 @@
     if (!obj || obj._schema !== SCHEMA || typeof obj.entries !== "object") {
       throw new Error("Not a valid allmeta project file (expected _schema=\"" + SCHEMA + "\").");
     }
-    var n = 0;
-    try {
-      if (opts.clear) localStorage.clear();
-      for (var k in obj.entries) {
-        if (Object.prototype.hasOwnProperty.call(obj.entries, k)) {
-          if (SECRET.test(k)) continue;   // never let a project file overwrite local secrets
-          localStorage.setItem(k, obj.entries[k]); n++;
-        }
-      }
-    } catch (e) {}
+    var n = 0, total = 0;
+    if (opts.clear) {
+      // A full replace wipes the workspace, not the local secrets (signing key, API tokens): a project file
+      // can never overwrite them, so clearing must not delete them either.
+      var drop = [];
+      for (var i = 0; i < localStorage.length; i++) { var lk = localStorage.key(i); if (!SECRET.test(lk)) drop.push(lk); }
+      drop.forEach(function (lk) { localStorage.removeItem(lk); });
+    }
+    for (var c in obj.entries) {
+      if (Object.prototype.hasOwnProperty.call(obj.entries, c) && !SECRET.test(c) && obj.entries[c] != null) total++;
+    }
+    for (var k in obj.entries) {
+      if (!Object.prototype.hasOwnProperty.call(obj.entries, k)) continue;
+      if (SECRET.test(k)) continue;   // never let a project file overwrite local secrets
+      var v = obj.entries[k];
+      if (v == null) continue;
+      try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); n++; }
+      catch (e) { throw new Error("Restored " + n + " of " + total + " items, then storage refused \"" + k + "\" (" + (e && e.message || e) + "). The workspace is only partly restored."); }
+    }
     return n;
   }
 
