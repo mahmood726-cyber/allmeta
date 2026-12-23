@@ -42,7 +42,7 @@
     label { display: block; margin-bottom: 0.5rem; font-size: 0.88rem; }
     label span.lbl { display: block; margin-bottom: 0.15rem; }
     label span.hint { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 0.1rem; }
-    input[type="text"], textarea, select {
+    input[type="text"], input[type="number"], textarea, select {
       width: 100%; padding: 0.4rem 0.55rem; border: 1px solid var(--border);
       border-radius: 6px; background: var(--input-bg); color: var(--ink); font: inherit; font-size: 0.9rem;
     }
@@ -65,6 +65,20 @@
     .footer-note { margin: 0; color: var(--muted); font-size: 0.78rem; text-align: right;
                    padding: 0 clamp(1rem, 3vw, 3rem) 1.5rem; }
     .file-input-hidden { display: none; }
+    .right-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
+    .right-col .preview-wrap { position: static; }
+    .layout > * { min-width: 0; }
+    .tbl-wrap { overflow-x: auto; max-width: 100%; margin: 0 0 0.75rem; }
+    .tbl-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    table.rw { border-collapse: collapse; font-size: 0.8rem; width: 100%; }
+    table.rw caption { text-align: left; font-weight: 600; padding: 0 0 0.3rem; }
+    table.rw th, table.rw td { border: 1px solid var(--border); padding: 0.25rem 0.45rem; text-align: right; white-space: nowrap; }
+    table.rw th:first-child, table.rw td:first-child { text-align: left; }
+    .grade-box { border: 2px solid var(--border-strong); border-radius: 8px; padding: 0.6rem 0.9rem; margin: 0.5rem 0; }
+    .grade-box strong.lvl { font-size: 1.05rem; }
+    .grade-box ul { margin: 0.4rem 0 0.4rem 1.1rem; padding: 0; font-size: 0.85rem; }
+    .thr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0 0.75rem; }
+    .rw-note { color: var(--muted); font-size: 0.78rem; margin: 0.4rem 0 0; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
@@ -95,6 +109,44 @@
           <textarea id="f-data" spellcheck="false" aria-label="F data"></textarea>
           <span class="hint">Ratings accepted (any case): <code>low</code>/<code>l</code>/<code>+</code>, <code>some</code>/<code>s</code>/<code>?</code>, <code>high</code>/<code>h</code>/<code>-</code>, <code>unclear</code>/<code>u</code>, <code>na</code>.</span>
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Effects (optional) &mdash; link RoB to weights</legend>
+        <label>
+          <span class="lbl">One study per line: <code>label, effect, SE</code></span>
+          <textarea id="f-effects" spellcheck="false" aria-label="Effects: label, effect, standard error" style="min-height:6rem"></textarea>
+          <span class="hint">Labels must match the ratings table (case-insensitive). Effects on the analysis scale (log RR / log OR / log HR / SMD / MD). Leave empty for the count-based plot.</span>
+        </label>
+        <label>
+          <span class="lbl">Between-study variance estimator</span>
+          <select id="f-method" aria-label="Between-study variance estimator">
+            <option value="DL">DerSimonian-Laird</option>
+            <option value="REML">REML</option>
+          </select>
+        </label>
+        <label>
+          <span class="lbl">Show estimates as</span>
+          <select id="f-scale" aria-label="Show estimates as">
+            <option value="linear">as entered (linear)</option>
+            <option value="ratio">ratio: exp(effect) (RR / OR / HR)</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>GRADE suggestion thresholds (editable)</legend>
+        <div class="thr-grid">
+          <label><span class="lbl">Serious at share &ge;</span><input type="number" id="f-t-serious" min="0" max="1" step="0.05" aria-label="Serious concerns at High-risk weight share at or above"></label>
+          <label><span class="lbl">Very serious at share &ge;</span><input type="number" id="f-t-very" min="0" max="1" step="0.05" aria-label="Very serious concerns at High-risk weight share at or above"></label>
+          <label><span class="lbl">Escalate on change if share &ge;</span><input type="number" id="f-t-esc" min="0" max="1" step="0.05" aria-label="Escalate one level when exclusion changes the conclusion and share is at or above"></label>
+          <label><span class="lbl">Share counts</span>
+            <select id="f-t-some" aria-label="Which ratings count toward the share">
+              <option value="no">High only</option>
+              <option value="yes">High + Some concerns</option>
+            </select></label>
+        </div>
+        <span class="hint" style="display:block;color:var(--muted);font-size:0.75rem">These are this tool&rsquo;s defaults, not Cochrane or GRADE cut-offs. Shares are fractions (0.25 = 25%).</span>
       </fieldset>
 
       <fieldset>
@@ -134,22 +186,35 @@
       </div>
     </section>
 
+    <div class="right-col">
     <section class="panel preview-wrap" aria-label="Preview">
       <h2>Preview</h2>
       <div id="svg-host"></div>
     </section>
+
+    <section class="panel" id="rw-panel" aria-label="Risk of bias and meta-analysis weights">
+      <h2>Risk of bias &times; weights</h2>
+      <div id="rw-host"><p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a GRADE risk-of-bias suggestion.</p></div>
+    </section>
+    </div>
   </main>
 
   <p class="footer-note">Colour palette matches the robvis convention (Cochrane RoB 2). Generated client-side; no data leaves the browser.</p>
 
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/rob-weighted.js"></script>
   <script>
   (function () {
     "use strict";
     const LS_KEY = "rob-traffic-light-v1";
 
     const fields = {
-      domains: "f-domains", data: "f-data", title: "f-title", view: "f-view"
+      domains: "f-domains", data: "f-data", title: "f-title", view: "f-view",
+      effects: "f-effects", method: "f-method", scale: "f-scale",
+      tSerious: "f-t-serious", tVery: "f-t-very", tEsc: "f-t-esc", tSome: "f-t-some"
     };
+    const RW_DEFAULTS = { method: "DL", scale: "linear", tSerious: "0.25", tVery: "0.5", tEsc: "0.1", tSome: "no" };
+    const EXAMPLE_EFFECTS = "# label, effect (log RR), SE\nSmith 2018, -0.35, 0.18\nJones 2019, -0.70, 0.20\nLee 2020, -0.25, 0.15\nPatel 2021, -0.60, 0.25\nKhan 2022, -0.20, 0.12\nOkafor 2023, -0.30, 0.30\nTanaka 2024, -0.95, 0.22";
 
     const EXAMPLE = "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high";
 
@@ -354,7 +419,7 @@
 
       if (showBar) {
         cursorY += 20;
-        parts.push("<text x=\"20\" y=\"" + cursorY + "\" font-size=\"11\" font-weight=\"700\" letter-spacing=\"0.08em\" text-transform=\"uppercase\" fill=\"#2c5e8a\">WEIGHTED SUMMARY</text>");
+        parts.push("<text x=\"20\" y=\"" + cursorY + "\" font-size=\"11\" font-weight=\"700\" letter-spacing=\"0.08em\" text-transform=\"uppercase\" fill=\"#2c5e8a\">" + (summary.weighted ? "WEIGHTED SUMMARY (share of random-effects weight)" : "SUMMARY (share of studies)") + "</text>");
         const barTop = cursorY + 12;
 
         for (let j = 0; j < nCols; j++) {
@@ -401,12 +466,84 @@
       warnEl.classList.add("is-visible");
     }
 
+    function thresholdsFrom(state) {
+      const num = function (v, d) { const x = Number(v); return (String(v).trim() !== "" && isFinite(x) && x >= 0) ? x : Number(d); };
+      return {
+        shareSerious: num(state.tSerious, RW_DEFAULTS.tSerious), shareVerySerious: num(state.tVery, RW_DEFAULTS.tVery),
+        escalateMinShare: num(state.tEsc, RW_DEFAULTS.tEsc), includeSome: state.tSome === "yes"
+      };
+    }
+    // Weighted analysis when effects are pasted; null otherwise.
+    function analyse(state, parsed, domains) {
+      if (!String(state.effects || "").replace(/^\s*#.*$/gm, "").trim() || !window.RobWeighted) return null;
+      const eff = RobWeighted.parseEffects(state.effects);
+      const j = RobWeighted.join(parsed.rows, eff.rows);
+      const notes = eff.warnings.concat(j.warnings);
+      if (j.studies.length < 2) return { notes: notes.concat(["Need at least 2 studies with both ratings and effects."]), ok: false };
+      const opts = { method: state.method === "REML" ? "REML" : "DL" };
+      const weighted = RobWeighted.weightedSummary(j.studies, domains, opts);
+      const strat = RobWeighted.stratify(j.studies, domains, opts);
+      const grade = RobWeighted.gradeSuggestion(weighted, strat, thresholdsFrom(state));
+      return { ok: true, notes: notes, studies: j.studies, weighted: weighted, strat: strat, grade: grade, opts: opts };
+    }
+    function weightedSummaryRows(a, domains) {
+      const rows = a.weighted.perDomain.map(function (d) { return { counts: d.share, total: 1 }; });
+      rows.weighted = true; return rows;
+    }
+
+    function pct(x) { return (x * 100).toFixed(1) + "%"; }
+    function renderWeighted(a, state, domains) {
+      const host = document.getElementById("rw-host");
+      if (!a) { host.innerHTML = '<p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a GRADE risk-of-bias suggestion.</p>'; return; }
+      let h = "";
+      if (a.notes.length) h += '<div class="warn-banner is-visible" role="status"><strong>Effects notes</strong><ul>' + a.notes.map(function (w) { return "<li>" + escapeXml(w) + "</li>"; }).join("") + "</ul></div>";
+      if (!a.ok) { host.innerHTML = h; return; }
+      const ratio = state.scale === "ratio", f = function (v) { return (ratio ? Math.exp(v) : v).toFixed(3); };
+      const est = function (x) { return x ? f(x.mu) + " [" + f(x.ciLo) + ", " + f(x.ciHi) + "]" : "n/a"; };
+      const W = a.weighted, S = a.strat, G = a.grade;
+      // 1 weighted table
+      h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Weighted summary table"><table class="rw"><caption>Share of random-effects weight by rating (' + a.opts.method + ', tau\u00b2 = ' + W.tau2.toFixed(4) + ', k = ' + W.k + ')</caption><thead><tr><th scope="col">Domain</th><th scope="col">Low</th><th scope="col">Some</th><th scope="col">High</th><th scope="col">Unclear</th><th scope="col">Not rated</th></tr></thead><tbody>';
+      W.perDomain.forEach(function (d) {
+        h += "<tr><th scope=\"row\">" + escapeXml(d.name) + "</th>" + ["low", "some", "high", "unclear", "na"].map(function (c) { return "<td>" + pct(d.share[c]) + "</td>"; }).join("") + "</tr>";
+      });
+      if (RobWeighted.overallIndex(domains) < 0 || W.overall.derived) {
+        h += "<tr><th scope=\"row\">Overall" + (RobWeighted.overallIndex(domains) < 0 ? " (worst domain)" : " (blank filled from worst domain)") + "</th>" + ["low", "some", "high", "unclear", "na"].map(function (c) { return "<td>" + pct(W.overall.share[c]) + "</td>"; }).join("") + "</tr>";
+      }
+      h += "</tbody></table></div>";
+      // 2 sensitivity table
+      const dif = function (d) { return d ? ((ratio ? "ratio " + Math.exp(d.delta).toFixed(3) : "\u0394 " + d.delta.toFixed(3)) + (d.changes ? " \u2014 conclusion changes" : " \u2014 same conclusion")) : "\u2014"; };
+      h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="RoB-stratified sensitivity table"><table class="rw"><caption>Pooled estimate by overall risk of bias (' + (ratio ? "exp scale" : "analysis scale") + ')</caption><thead><tr><th scope="col">Set</th><th scope="col">k</th><th scope="col">Estimate [95% CI]</th><th scope="col">tau\u00b2</th><th scope="col">vs all studies</th></tr></thead><tbody>';
+      [["All studies", S.all, null], ["Excluding High-risk", S.exclHigh, S.diffExclHigh], ["Low-risk only", S.lowOnly, S.diffLowOnly]].forEach(function (r) {
+        h += "<tr><th scope=\"row\">" + r[0] + "</th><td>" + (r[1] ? r[1].k : 0) + "</td><td>" + est(r[1]) + "</td><td>" + (r[1] ? r[1].tau2.toFixed(4) : "n/a") + "</td><td>" + (r[2] ? dif(r[2]) : "\u2014") + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+      const names = { low: "Low", some: "Some concerns", high: "High" };
+      h += '<p class="rw-note" style="margin-top:0">Subgroups: ' + ["low", "some", "high"].map(function (c) { return names[c] + " k=" + (S.strata[c] ? S.strata[c].k : 0); }).join("; ") + ". " +
+        (S.qBetween ? "Random-effects subgroup test (separate tau\u00b2 per subgroup): Q-between = " + S.qBetween.Q.toFixed(2) + ", df = " + S.qBetween.df + ", p = " + (S.qBetween.p < 0.001 ? "<0.001" : S.qBetween.p.toFixed(3)) + "." : "Subgroup test needs at least two non-empty subgroups.") + "</p>";
+      if (S.overallDerived) h += '<p class="rw-note">Overall rating taken from the worst domain where no Overall column is given or it is blank.</p>';
+      S.warnings.forEach(function (w) { h += '<p class="rw-note">' + escapeXml(w) + "</p>"; });
+      // 3 GRADE suggestion
+      h += '<div class="grade-box" role="region" aria-label="Suggested GRADE risk-of-bias rating" aria-live="polite"><div>Suggested GRADE risk of bias: <strong class="lvl">' + escapeXml(G.label) + '</strong> <span class="rw-note">(advisory; not a GRADE judgement)</span></div><ul>' +
+        G.reasons.map(function (r) { return "<li>" + escapeXml(r) + "</li>"; }).join("") + '</ul><button type="button" id="btn-copy-grade">Copy suggestion text</button></div>';
+      h += '<p class="rw-note">Weights are 1/(v + tau\u00b2) from the all-studies fit; each subset refits its own tau\u00b2. The share rule measures exposure to High-risk studies, not bias itself.</p>';
+      host.innerHTML = h;
+      const cb = document.getElementById("btn-copy-grade");
+      if (cb) cb.addEventListener("click", function () {
+        const txt = "Risk of bias: " + G.label + " (suggested). " + G.reasons.join(" ") + " Thresholds: serious >= " + G.thresholds.shareSerious + ", very serious >= " + G.thresholds.shareVerySerious + ", escalate if share >= " + G.thresholds.escalateMinShare + ".";
+        const done = function () { if (window.Toast) Toast.show("Suggestion text copied.", "info"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { if (window.Toast) Toast.show("Copy failed; select the text manually.", "warn"); });
+        else if (window.Toast) Toast.show("Clipboard not available here.", "warn");
+      });
+    }
+
     function render() {
       const state = readState();
       const domains = parseDomains(state.domains);
       const parsed = parseStudies(state.data, domains.length);
-      const summary = summarise(parsed.rows, domains.length);
+      const wa = analyse(state, parsed, domains);
+      const summary = (wa && wa.ok) ? weightedSummaryRows(wa, domains) : summarise(parsed.rows, domains.length);
       renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains)));
+      renderWeighted(wa, state, domains);
       const svg = (domains.length && parsed.rows.length)
         ? buildSvg(state, parsed.rows, domains, summary)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter domains and at least one study row.</text></svg>";
@@ -439,7 +576,8 @@
       const domains = parseDomains(state.domains);
       const parsed = parseStudies(state.data, domains.length);
       if (!(domains.length && parsed.rows.length)) return null;
-      const summary = summarise(parsed.rows, domains.length);
+      const wa = analyse(state, parsed, domains);
+      const summary = (wa && wa.ok) ? weightedSummaryRows(wa, domains) : summarise(parsed.rows, domains.length);
       return { state: state, svg: buildSvg(state, parsed.rows, domains, summary) };
     }
     function onDownloadSvg() {
@@ -491,13 +629,17 @@
         if (!el) continue;
         if (id === "f-domains") el.value = "D1: Randomization, D2: Deviations, D3: Missing data, D4: Outcome, D5: Selection, Overall";
         else if (id === "f-view") el.value = "both";
-        else el.value = "";
+        else {
+          const key = Object.keys(fields).find(function (k) { return fields[k] === id; });
+          el.value = (key in RW_DEFAULTS) ? RW_DEFAULTS[key] : "";
+        }
       }
       render();
     }
     function onExample() {
       document.getElementById("f-data").value = EXAMPLE;
       document.getElementById("f-title").value = "Example RoB 2 — mortality outcome";
+      document.getElementById("f-effects").value = EXAMPLE_EFFECTS;
       render();
     }
     function attach() {
@@ -520,8 +662,9 @@
       });
     }
 
+    for (const k of Object.keys(RW_DEFAULTS)) document.getElementById(fields[k]).value = RW_DEFAULTS[k];
     const loaded = loadSaved();
-    if (!loaded) { document.getElementById("f-data").value = EXAMPLE; document.getElementById("f-title").value = "Example RoB 2 — mortality outcome"; }
+    if (!loaded) { document.getElementById("f-data").value = EXAMPLE; document.getElementById("f-title").value = "Example RoB 2 — mortality outcome"; document.getElementById("f-effects").value = EXAMPLE_EFFECTS; }
     attach();
     render();
   })();
