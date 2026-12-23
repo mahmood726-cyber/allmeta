@@ -85,7 +85,7 @@
           <label class="hint">Interval
             <select id="retest"><option value="z">z (normal)</option><option value="t">t (k−1 df)</option><option value="knha">Knapp-Hartung</option><option value="adhoc">Knapp-Hartung, floored (ad hoc)</option></select>
           </label>
-          <label class="hint"><input type="checkbox" id="re-details"> Q-test p-value, H² and prediction interval</label>
+          <label class="hint"><input type="checkbox" id="re-details" checked> Q-test p-value, H² and prediction interval</label>
         </div>
         <span class="hint">These change only the random-effects row; the defaults (PM, z) are the validated configuration. As metafor <code>rma(method=, test=)</code>. The prediction interval is estimate ± t<sub>k−1</sub>·√(τ² + SE²) with the SE of the chosen interval (Cochrane Handbook v6.5); metafor's <code>predict()</code> uses z instead when test = "z".</span>
       </details>

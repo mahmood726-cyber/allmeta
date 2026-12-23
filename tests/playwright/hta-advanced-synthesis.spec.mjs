@@ -248,3 +248,45 @@ for(const width of [1280,390]) {
     });
   });
 }
+
+// Network meta-regression in the NMA panel: the numbers below are metafor's
+//   rma(yi, vi, mods = ~ 0 + X + Z, method = "FE")   (hub/shared/tests/unit/hta-nmr-r-validation.*)
+// for these six two-arm studies with a study-level covariate (the first metafor case of the fixture is
+// replayed here through the page's own input box).
+test('network meta-regression: covariate column, common and treatment-specific interaction, refusals',async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const fx=JSON.parse(await readFile(new URL('../../hub/shared/tests/unit/hta-nmr-r-validation.json',import.meta.url),'utf8'));
+  const run=async(c)=>{
+    const lines=['study,treatment,n,events,covariate',...c.rows.map(r=>[r.study,r.treatment,r.n,r.events,c.x[Number(r.study.slice(1))-1]].join(','))];
+    await page.locator('#nma-data-input').fill(lines.join('\n'));
+    await page.locator('#nma-reference').selectOption(c.reference);
+    await page.locator('#nma-covariate-model').selectOption(c.interaction);
+    await page.locator('#btn-run-nma').click();
+    await expect(page.locator('#nma-regression-card')).toBeVisible();
+    return (await saved(page,'nma')).metaRegression;
+  };
+  await open(page);await navigate(page,'nma');
+  for(const interaction of ['common','treatment']) {
+    const c=fx.cases.find(k=>k.type==='binary'&&k.interaction===interaction&&!k.centre_given);
+    const reg=await run(c);
+    expect(reg.interaction).toBe(interaction);expect(reg.reference).toBe(c.reference);expect(reg.df).toBe(c.df);
+    c.treatments.forEach((t,j)=>{const e=reg.effects.find(a=>a.treatment===t);expect(e.mean).toBeCloseTo(c.d[j],8);expect(e.se).toBeCloseTo(c.d_se[j],8);});
+    c.beta.forEach((b,j)=>{const e=interaction==='common'?reg.interactions[0]:reg.interactions.find(a=>a.treatment===c.treatments[j]);expect(Math.abs(e.mean-b)).toBeLessThan(1e-8*Math.max(1,Math.abs(b)));});
+    expect(reg.QM).toBeCloseTo(c.QM,6);
+    await expect(page.locator('#nma-regression-body tr')).toHaveCount(c.treatments.length+c.beta.length);
+    await expect(page.locator('#nma-regression-description')).toContainText(interaction==='common'?'One treatment-by-covariate interaction':'A separate treatment-by-covariate interaction');
+  }
+  // without the covariate model the card stays hidden and the fit carries no regression
+  await page.locator('#nma-covariate-model').selectOption('none');await page.locator('#btn-run-nma').click();
+  await expect(page.locator('#nma-results')).toBeVisible();await expect(page.locator('#nma-regression-card')).toBeHidden();
+  expect((await saved(page,'nma')).metaRegression).toBeUndefined();
+  // refusals
+  await page.locator('#nma-covariate-model').selectOption('common');
+  await page.locator('#nma-data-input').fill('study,treatment,n,events\nS1,A,100,20\nS1,B,100,30\nS2,A,100,25\nS2,B,100,35\nS3,A,100,22\nS3,B,100,31');
+  await page.locator('#btn-run-nma').click();await expect(page.locator('#nma-analysis-message')).toContainText('needs a covariate column');
+  await page.locator('#nma-data-input').fill('study,treatment,n,events,covariate\nS1,A,100,20,1\nS1,B,100,30,2\nS2,A,100,25,3\nS2,B,100,35,3');
+  await page.locator('#btn-run-nma').click();await expect(page.locator('#nma-analysis-message')).toContainText('differs between the arms');
+  await page.locator('#nma-data-input').fill('study,treatment,n,events,covariate\nS1,A,100,20,1\nS1,B,100,30,1\nS2,A,100,25,\nS2,B,100,35,');
+  await page.locator('#btn-run-nma').click();await expect(page.locator('#nma-analysis-message')).toContainText('covariate is missing');
+  expect(errors).toEqual([]);
+});
