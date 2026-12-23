@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## m2m-oracle.R — authoritative reference for median-to-mean.
 ## The published closed-form estimators evaluated with R's EXACT qnorm:
 ##   Wan et al. 2014 (mean+SD, C1/C2/C3), Luo et al. 2018 (refined mean),
@@ -59,5 +64,5 @@ out <- lapply(cases, function(c) {
        shi_sd=round(shi_sd(c$s,c$n,c$a,c$q1,c$m,c$q3,c$b),10))
 })
 writeLines(toJSON(out, auto_unbox=TRUE, digits=12, na="null"),
-  "C:/Projects/allmeta/median-to-mean/tests/fixtures/m2m-oracle.json")
+  file.path(fixture_dir, "m2m-oracle.json"))
 cat("wrote m2m-oracle.json\n"); print(out[[1]]); print(out[[5]])
