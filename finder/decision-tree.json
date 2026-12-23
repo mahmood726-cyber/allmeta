@@ -8,14 +8,28 @@
     "start": {
       "question": "What's the shape of your evidence?",
       "options": [
+        { "label": "I have a spreadsheet and do not know which page to use", "recommend": [
+            { "app": "analyse-my-data", "why": "Paste or drop the file: it recognises the kind of data, checks it, recommends and runs the analysis, explains the result, and writes the methods paragraph and R script." }
+        ] },
         { "label": "Pairwise comparisons (one treatment vs control across studies)", "next": "pairwise-outcome" },
         { "label": "Network of ≥3 treatments (mixed direct + indirect)",            "next": "network-outcome" },
         { "label": "Diagnostic test accuracy (sensitivity / specificity per study)", "recommend": [
             { "app": "dta-sroc",  "why": "Bivariate REML pooling of (logit Se, logit Sp). Best when k ≥ 5 and threshold variation is moderate." },
-            { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." }
+            { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." },
+            { "app": "dta-glmm",  "why": "Bivariate binomial model with the exact within-study likelihood (Chu and Cole; glmer). No continuity correction; use with sparse data, zero cells or small studies." }
         ] },
         { "label": "Single-arm proportions / rates (no comparator)", "recommend": [
-            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." }
+            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
+            { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
+        ] },
+        { "label": "Rare events with zero cells, no continuity correction (exact method)", "recommend": [
+            { "app": "exact-rare-events", "why": "Exact Fisher-based confidence distributions per study combined into a common odds ratio, as R gmeta exact1; zero-event studies need no correction." }
+        ] },
+        { "label": "Prediction interval for the effect in a new study", "recommend": [
+            { "app": "prediction-interval-ma", "why": "Higgins-Thompson-Spiegelhalter, Partlett-Riley and parametric bootstrap prediction intervals side by side, as R pimeta; also profile-likelihood confidence intervals." }
+        ] },
+        { "label": "Prediction model validated in several studies (c-statistic, O:E)", "recommend": [
+            { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }
         ] },
         { "label": "Dose-response data (continuous exposure)", "recommend": [
             { "app": "dosehtml",              "why": "Generalised least-squares dose-response with quadratic / restricted-cubic-spline models (Orsini & Greenland)." },
@@ -43,7 +57,8 @@
       "options": [
         { "label": "Yes — rare events / zero cells",   "recommend": [
             { "app": "rare-events-glmm", "why": "Unconditional binomial-normal GLMM. No continuity correction; correct frequentist properties even with zeros." },
-            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." }
+            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." },
+            { "app": "missing-outcome-ma","why": "If participants are missing an outcome: IMOR, best/worst case and Gamble-Hollis sensitivity analysis." }
         ] },
         { "label": "No — events common, no zeros", "next": "pairwise-binary-common" }
       ]
@@ -105,7 +120,8 @@
             { "app": "copas",           "why": "Selection-model based bias adjustment." }
         ] },
         { "label": "Dependent effect sizes (multiple ES per study)", "recommend": [
-            { "app": "rve-meta",        "why": "Robust variance estimation (Hedges-Tipton-Johnson 2010) with Tipton small-sample correction." }
+            { "app": "rve-meta",        "why": "Robust variance estimation (Hedges-Tipton-Johnson 2010) with Tipton small-sample correction." },
+            { "app": "crossed-ma",      "why": "Several variance components: effects nested in studies and groups, or crossed with species, raters or years (rma.mv)." }
         ] },
         { "label": "Effect modifiers / subgroups",  "recommend": [
             { "app": "meta-regression",     "why": "Continuous moderator with bubble plot." },
