@@ -76,3 +76,7 @@ test('analyse-my-data page passes backTransform for Fisher-z and logit scales',(
   const src=require('fs').readFileSync(new URL('../../../../analyse-my-data/page.js',import.meta.url),'utf8');
   assert.match(src,/backTransform:\s*fx\.scale === "fisher" \? "fisher"/);
 });
+test('a rare-event back-transformed proportion keeps two significant digits instead of 0.000',()=>{
+  const p=M.write({k:4,measure:'PLO',model:'random',estimator:'REML',ci:'hksj',heterogeneity:true,software:{name:'x'},result:{estimate:Math.log(0.00026/(1-0.00026)),lo:Math.log(0.00016/(1-0.00016)),hi:Math.log(0.00041/(1-0.00041)),tau2:0,I2:0,backTransform:'logit'}});
+  assert.ok(p.results.includes('pooled proportion was 0.00026 (95% CI 0.00016 to 0.00041)'),p.results);
+});
