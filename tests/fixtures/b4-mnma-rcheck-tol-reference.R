@@ -5,7 +5,8 @@
 # this x1 reference under that transformation.
 #   base R : common-effect GLS on the contrast incidence design (closed form), multiplicative SE
 #            sqrt(Q/df) * SE, t(df) intervals; Paule-Mandel tau^2 solving Q(tau^2) = n - p by uniroot on
-#            log(tau^2) (relative tolerance); Gaussian log-likelihoods with v + tau^2 and (Q/n) v.
+#            log(tau^2) (relative tolerance); Gaussian log-likelihoods, each at its maximum:
+#            v + ML tau^2 (optimize on log tau^2) and (Q/n) v.
 #   checks : the common-effect Q, estimates and SEs agree with netmeta to 1e-12; the PM root is checked by
 #            evaluating Q at it (netmeta has no network Paule-Mandel estimator).
 # Run: Rscript --vanilla tests/fixtures/b4-mnma-rcheck-tol-reference.R
@@ -31,8 +32,10 @@ stopifnot(Q > dfpm)
 lt <- uniroot(function(u) gls(exp(u))$Q - dfpm, c(log(mean(v)) - 60, log(mean(v)) + 60),
   tol = 1e-15, maxiter = 10000)$root
 tau2 <- exp(lt)
-re <- gls(tau2)
-llAdd <- sum(dnorm(y, y - re$r, sqrt(v + tau2), log = TRUE))
+llAt <- function(t2) sum(dnorm(y, y - gls(t2)$r, sqrt(v + t2), log = TRUE))
+gr <- log(mean(v)) + seq(-21, 7, by = 0.1); g <- gr[which.max(vapply(gr, function(u) llAt(exp(u)), 0))]
+o <- optimize(function(u) llAt(exp(u)), g + c(-0.2, 0.2), maximum = TRUE, tol = 1e-10)
+tau2ML <- if (llAt(0) >= o$objective) 0 else exp(o$maximum); llAdd <- max(llAt(0), o$objective)
 llMult <- sum(dnorm(y, y - fe$r, sqrt((Q / n) * v), log = TRUE))
 aicAdd <- -2 * llAdd + 2 * (p + 1); aicMult <- -2 * llMult + 2 * (p + 1)
 
@@ -49,7 +52,7 @@ out <- list(
   generated_by = "tests/fixtures/b4-mnma-rcheck-tol-reference.R",
   R = R.version.string, netmeta = as.character(packageVersion("netmeta")),
   rows = d, treatments = trts, n = n, p = p, df = df, Q = Q, phi = phi, I2 = max(0, (Q - df) / Q),
-  effects = eff, tau2 = tau2, llAdd = llAdd, llMult = llMult, aicAdd = aicAdd, aicMult = aicMult,
+  effects = eff, tau2 = tau2, tau2ML = tau2ML, llAdd = llAdd, llMult = llMult, aicAdd = aicAdd, aicMult = aicMult,
   aicDiff = aicAdd - aicMult)
 f <- sub("\\.R$", ".json", sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 writeLines(toJSON(out, digits = NA, auto_unbox = TRUE, pretty = TRUE), f)

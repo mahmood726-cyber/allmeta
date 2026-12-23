@@ -343,6 +343,49 @@
     var r = _reTau2(X, y, v);
     return { tau2: r.tau2, fit: r.acc ? _fitTree(X, y, v, r.tau2) : _fitWLS(X, y, v, r.tau2), accurate: r.acc };
   }
+  // Maximum-likelihood tau2 of the additive model, used for its AIC only. AIC compares maximised likelihoods: with the
+  // Paule-Mandel tau2 in the additive likelihood (as before) that model was scored below its maximum while the multiplicative
+  // one was scored at its maximum (phiML = Q/n), so the verdict leaned to "multiplicative" (validation/multiplicative-nma-choice).
+  // The profile likelihood can have several maxima, so it is searched on tau2 = 0, the PM value and a grid of doublings
+  // from 2^-30 mean variances up to a bound no maximum can pass, then refined by bisection on the score
+  // sum(w^2 r^2) - sum(w) (the envelope theorem removes beta). Works on the rescaled problem, like _reTau2.
+  function _tau2_ML(X, y, v, tau2PM, accurate) {
+    var e2 = _rescaleExp(v), h = e2 / 2, yN = y, vN = v, n = y.length, i;
+    if (e2 !== 0) { yN = y.map(function (x) { return _mul2(x, h); }); vN = v.map(function (x) { return _mul2(x, e2); }); }
+    function at(t) {                                   // { ll, score } of the profile likelihood at t, or null
+      var f, w = new Array(n), ll = 0, s = 0, j;
+      try { f = accurate ? _fitTree(X, yN, vN, t) : _fitWLSi(X, yN, vN, t, {}); } catch (e) { return null; }
+      for (i = 0; i < n; i++) {
+        var r = yN[i]; for (j = 0; j < f.beta.length; j++) r -= X[i][j] * f.beta[j];
+        w[i] = 1 / (vN[i] + t);
+        var z = r * Math.sqrt(w[i]);
+        ll += 0.5 * (Math.log(w[i]) - z * z); s += w[i] * (z * z - 1);
+      }
+      return Number.isFinite(ll) ? { t: t, ll: ll, s: s } : null;
+    }
+    var meanV = 0; for (i = 0; i < n; i++) meanV += vN[i] / n;
+    var pm = e2 === 0 ? tau2PM : _mul2(tau2PM, e2), best = at(pm), c = at(0);
+    if (c && (!best || c.ll >= best.ll)) best = c;
+    if (!best) return tau2PM;
+    // for t above every squared residual the score is negative; at() shows it, so stop after the score has stayed negative
+    // well beyond the PM value
+    var top = Math.max(meanV, pm) * 1024;
+    for (var g = meanV * Math.pow(2, -30); g <= top && g < Infinity; g *= 2) { c = at(g); if (c && c.ll > best.ll) best = c; }
+    if (best.t > 0) {
+      var lo = at(best.t / 2), hi = at(best.t * 2);
+      if (lo && hi && lo.s > 0 && hi.s < 0) {
+        var a = lo.t, b = hi.t;
+        for (var it = 0; it < 200 && b - a > 4 * Number.EPSILON * b; it++) {
+          var m = 0.5 * (a + b); c = at(m);
+          if (!c) break;
+          if (c.s > 0) a = m; else b = m;
+        }
+        c = at(0.5 * (a + b));
+        if (c && c.ll >= best.ll - 1e-12 * Math.max(1, Math.abs(best.ll))) best = c;
+      }
+    }
+    return e2 === 0 ? best.t : _mul2(best.t, -e2);
+  }
   function _tau2_PMmain(X, y, v, Qat) {
     var n = y.length, p = X[0].length, df = Math.max(1, n - p);
     var q0 = Qat(0);
@@ -452,8 +495,11 @@
       // and the multiplicative log-likelihood diverges: neither dispersion parameter is estimable, so no verdict.
       var llAdd = null, llMult = null, aicAdd = null, aicMult = null, dAIC = null, prefer = "not-estimable";
       var phiML = n > 0 ? fe.Q / n : 1;          // ML overdispersion for the likelihood
+      var tau2ML = null;                         // ML tau2 of the additive model, for its likelihood only
       if (df > 0 && phiML > 0 && Number.isFinite(phiML)) {
-        llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return [1, d.v[i] + tau2]; });
+        tau2ML = _tau2_ML(d.X, d.y, d.v, tau2, ar.accurate);
+        var ml = tau2ML === tau2 ? re : ar.accurate ? _fitTree(d.X, d.y, d.v, tau2ML) : _fitWLS(d.X, d.y, d.v, tau2ML);
+        llAdd = _logLik(d.X, d.y, d.v, ml.beta, function (i) { return [1, d.v[i] + tau2ML]; });
         llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return [phiML, d.v[i]]; });
         aicAdd = -2 * llAdd + 2 * (p + 1);
         aicMult = -2 * llMult + 2 * (p + 1);
@@ -473,7 +519,7 @@
         effects: effects,
         Q: fe.Q, df: df, phi: phi, I2: df > 0 ? Math.max(0, (fe.Q - df) / fe.Q) : 0,
         n: n, p: p, level: level, tCrit: tCrit,
-        additive: { tau2: tau2, aic: aicAdd, logLik: llAdd },
+        additive: { tau2: tau2, tau2ML: tau2ML, aic: aicAdd, logLik: llAdd },
         multiplicative: { phi: phi, phiML: phiML, aic: aicMult, logLik: llMult },
         aicDiff: dAIC, prefer: prefer,
       };
@@ -482,7 +528,7 @@
     }
   }
 
-  var api = { fit: fit, _fitWLS: _fitWLS, _tau2_PM: _tau2_PM, _reFit: _reFit, _fitTree: _fitTree, _buildDesign: _buildDesign };
+  var api = { fit: fit, _fitWLS: _fitWLS, _tau2_PM: _tau2_PM, _tau2_ML: _tau2_ML, _reFit: _reFit, _fitTree: _fitTree, _buildDesign: _buildDesign };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultiplicativeNMA = api;
 })(typeof window !== "undefined" ? window : globalThis);
