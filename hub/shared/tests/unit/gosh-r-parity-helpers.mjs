@@ -17,7 +17,8 @@ export const duplicateInput = JSON.parse(readFileSync(duplicateInputURL));
 export const duplicateReference = JSON.parse(readFileSync(new URL('../fixtures/gosh-r-parity-duplicates-reference.json', import.meta.url)));
 export const cases = [...input.cases, ...duplicateInput.cases];
 export const fits = [...reference.fits, ...duplicateReference.fits];
-export const tolerance = 1e-6; // Absolute for every field, including I2 in percentage points. No scaling.
+export const tolerance = 1e-6; // Absolute floor for every field, including I2 in percentage points.
+export const relativeTolerance = 1e-12; // A difference also passes when it is within relative 1e-12 of the larger magnitude (extreme-scale Q/tau2).
 const page = load(fileURLToPath(new URL('../../../../gosh/index.html', import.meta.url)));
 export function pageResult(c, model) {
   const text = c.te.map((y, i) => `${y},${c.se[i]},S${i + 1}`).join('\n');
@@ -27,7 +28,7 @@ export function compare(actual, expected, fields, label) {
   const failures = [];
   for (const q of fields) {
     const a = actual[q], b = expected[q], difference = Math.abs(a - b);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || difference > tolerance) {
+    if (!Number.isFinite(a) || !Number.isFinite(b) || difference > Math.max(tolerance, relativeTolerance * Math.max(Math.abs(a), Math.abs(b)))) {
       failures.push({field:q, app:a, R:b, absolute_difference:difference});
     }
   }

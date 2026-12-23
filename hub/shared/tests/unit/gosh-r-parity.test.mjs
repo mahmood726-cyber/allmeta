@@ -23,16 +23,13 @@ test('P13 R provenance and complete FE/DL fixture coverage', () => {
 });
 
 // Static, observed failures from pass 2. TODOs still execute their original
-// assertions at absolute 1e-6; neither the app nor the recorded R values change.
+// assertions at max(absolute 1e-6, relative 1e-12); neither the app nor the recorded R values change.
 function knownDiscrepancy(c, engine) {
   if (c.id === 'heterogeneous' && engine === 'exact-summary') {
     return {todo:'P13-R01: strict zero/positive counts differ at Q = df by floating-point rounding'};
   }
-  if (c.id === 'separated-cluster') {
-    return {todo: engine === 'exact-subset'
-      ? 'P13-R02/R03: subset Q cancellation and extreme-scale Q/tau2 absolute differences'
-      : 'P13-R03: extreme-scale Q/tau2 differences from arithmetic and R JSON precision (audit confirmed)'};
-  }
+  // P13-R02/R03 (separated-cluster extreme-scale Q/tau2) were TODO at absolute 1e-6; with the helper's
+  // relative 1e-12 allowance they pass, so they are real assertions now.
   return {};
 }
 
