@@ -9,7 +9,7 @@
   var mount = document.getElementById("fewpi-mount"); if (!mount) return;
   var B = 5000, SEED = 20261221, MIN_K = 3, MAX_K = 20, shownKey = null;
   mount.innerHTML = '<details><summary>Few-study prediction interval (Edgington confidence distribution)</summary>' +
-    '<p class="hint">With few studies and moderate heterogeneity the usual t-based prediction interval is too narrow: in a simulation of 50 settings (k = 3 to 10, two designs) the t(k&minus;1) interval on the unadjusted model SE covered 0.86 to 0.94 of new true effects at k &ge; 5 and I&sup2; of 30 to 60% (nominal 0.95; 4000 simulated datasets per setting). The interval below, built from the Edgington confidence distribution, covered 0.93 to 0.95 in those settings (1000 datasets per setting), at the price of a wider interval (about 10 to 26% there). It is a Monte Carlo result: it uses ' + B + ' seeded draws, so it is reproducible, with about 1% sampling noise in its ends. Not validated against an R package (no R implementation is known to be released); the engine follows the arXiv papers.</p>' +
+    '<p class="hint">With few studies and moderate heterogeneity the usual t-based prediction interval is too narrow: in a simulation of 50 settings (k = 3 to 10, two designs) the t(k&minus;1) interval on the unadjusted model SE covered 0.86 to 0.94 of new true effects at k &ge; 5 and I&sup2; of 30 to 60% (nominal 0.95; 4000 simulated datasets per setting). Above 10 studies neither interval was simulated. The interval below, built from the Edgington confidence distribution, covered 0.93 to 0.95 in those settings (1000 datasets per setting), at the price of a wider interval (about 10 to 26% there). It is a Monte Carlo result: it uses ' + B + ' seeded draws, so it is reproducible, with about 1% sampling noise in its ends. Not validated against an R package (no R implementation is known to be released); the engine follows the arXiv papers.</p>' +
     '<button type="button" id="fewpi-run">Compute few-study interval</button> <span id="fewpi-status" role="status" class="hint"></span><div id="fewpi-out" aria-live="polite"></div></details>';
   var btn = document.getElementById("fewpi-run"), st = document.getElementById("fewpi-status"), out = document.getElementById("fewpi-out");
   function fmt(x) { return (Math.abs(x) >= 100 ? x.toFixed(1) : x.toFixed(3)); }
@@ -18,7 +18,7 @@
   btn.addEventListener("click", function () {
     var S = get() || [], k = S.length; clear();
     if (k < MIN_K) { st.textContent = "Needs at least " + MIN_K + " studies."; return; }
-    if (k > MAX_K) { st.textContent = "Above " + MAX_K + " studies the t-based interval is adequate in the simulation and this method is slow; use the interval above."; return; }
+    if (k > MAX_K) { st.textContent = "This method is slow above " + MAX_K + " studies and was simulated only for 3 to 10; use the interval above."; return; }
     var r;
     try { r = Ed.cdEdgington(S.map(function (s) { return s.est; }), S.map(function (s) { return s.v; }), { B: B, seed: SEED, predict: true }); }
     catch (e) { st.textContent = "Could not compute: " + e.message; return; }
