@@ -151,7 +151,7 @@
       var hcol = H.map(function (row) { return row[j]; });
       var interval = decision
         ? intMcid(dSub, DH.map(function (row) { return row[j]; }), dab, subInternal, kstar, trtCode, mcid, optMax)
-        : intRanked(x, dSub, [0].concat(hcol), subInternal, kstar[0], trtCode, trtRank, optMax, mcid);
+        : intRanked(x, dSub, [0].concat(hcol), DH.map(function (row) { return row[j]; }), dab, subInternal, kstar[0], trtCode, trtRank, optMax, mcid);
       thresholds.push(interval);
     }
     return {
@@ -166,7 +166,11 @@
   // Slopes break boundary ties without choosing a finite perturbation that might
   // jump over another crossing. Tolerance only absorbs arithmetic roundoff.
   // Positive change margins use the margin crossings in x, without a zero candidate.
-  function intRanked(x, d, h, sub, kstar, codes, rank, optMax, mcid) {
+  function intRanked(x, d, h, dh, cs, sub, kstar, codes, rank, optMax, mcid) {
+    // Use the same snapped contrast influences as the crossing calculation;
+    // subtracting raw H entries would turn persistent ties into false crossings.
+    var slopes = zeros(d.length, d.length);
+    cs.forEach(function (c, i) { slopes[c.b - 1][c.a - 1] = dh[i]; slopes[c.a - 1][c.b - 1] = -dh[i]; });
     var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
     [-1, 1].forEach(function (direction) {
       var candidates = (mcid === 0 ? [0] : []).concat(x.filter(function (v) { return isFinite(v) && direction * v > 0; }))
@@ -174,9 +178,9 @@
       for (var i = 0; i < candidates.length; i++) {
         var shift = candidates[i];
         var order = sub.slice().sort(function (p, q) {
-          var a = p - 1, b = q - 1, c = (d[a] - d[b]) + shift * (h[a] - h[b]);
+          var a = p - 1, b = q - 1, slope = slopes[a][b], c = (d[a] - d[b]) + shift * slope;
           var scale = Math.abs(d[a]) + Math.abs(d[b]) + Math.abs(shift * h[a]) + Math.abs(shift * h[b]);
-          if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = direction * (h[a] - h[b]);
+          if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = direction * slope;
           return c !== 0 ? (optMax ? -c : c) : p - q;
         });
         var next = order[rank - 1];

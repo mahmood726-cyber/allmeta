@@ -115,11 +115,16 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 
 ## PR description correction
 
+Replace any PR-description claim that the numerical engine is untouched with the following wording.
+
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
 study confidence intervals use each study's own standard error and exclude tau2.
 For the constructed input B-A=0, SE=0.2, MCID=0.2 with the change rule and largest-effect selection,
 the base engine's infinite upper threshold becomes 0.2, then B.
+Rank comparisons use the same zero-snapped contrast influences as threshold calculations, so persistent ties
+retain treatment-code order. For the constructed studies B-A=1 (SE=0.1), C-B=0 (SE=0.1), D-B=-0.5 (SE=0.3),
+largest effect, rank 1, tau2=0 and MCID=0, the B-A lower shift is -1, then A, outside its study 95% interval.
 
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
