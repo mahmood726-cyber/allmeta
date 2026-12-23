@@ -255,7 +255,18 @@ test("weights of 1e-200 or 1e200 times 1, 2, 3 give the same fit as 1, 2, 3", ()
 test("the sandwich row is in the R code and in the CSV", () => {
   const p = U.parse("study,yi,vi\nA,0.5,0.04\nB,0.3,0.09\nC,0.9,0.05");
   const r = U.fit(p.rows.map((x) => x.yi), p.rows.map((x) => x.vi), { scheme: "iv", method: "DL", test: "z" });
-  assert.ok(/robust\(res, cluster = study, adjust = TRUE\)/.test(U.rCode(p.rows, { scheme: "iv", method: "DL", test: "z" })));
+  assert.ok(/robust\(res, cluster = seq_len\(nrow\(dat\)\), adjust = TRUE\)/.test(U.rCode(p.rows, { scheme: "iv", method: "DL", test: "z" })));
   const csv = U.csv(p.rows, r);
   assert.ok(/sandwich \(robust\),/.test(csv) && csv.includes(String(r.robust.se)), csv);
+});
+
+test("the sandwich line of the R code uses one cluster per row, so two rows with the same label stay separate", () => {
+  const p = U.parse("study,yi,sei\nSmith,0.1,0.1\nSmith,0.5,0.2\nJones,0.3,0.15\nLee,-0.2,0.1");
+  assert.equal(p.rows.length, 4);
+  // the page: every row is its own cluster, k - 1 = 3 df
+  assert.equal(U.fit(p.rows.map((r) => r.yi), p.rows.map((r) => r.vi), {}).robust.df, 3);
+  // clustering on the label would merge the two Smith rows in R (3 clusters, 2 df, another SE)
+  const code = U.rCode(p.rows, { scheme: "iv", method: "DL", test: "z" });
+  assert.ok(!/cluster = study/.test(code), code);
+  assert.match(code, /robust\(res, cluster = seq_len\(nrow\(dat\)\), adjust = TRUE\)/);
 });
