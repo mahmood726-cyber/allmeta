@@ -24,7 +24,12 @@ Oracle: base-R REML profile likelihood, 34 starts each Nelder-Mead then BFGS (re
 | maxAbsDiffLogitSens | 0.04203160663545402 |
 | maxAbsDiffLogitFpr | 0.006874851657497683 |
 | stuckAtZeroPsi | 5 |
-| boundaryOptimum | 111 |
+| tolZeroVariance | 0.000001 |
+| tolSingularRho | 0.001 |
+| zeroVarianceOptimum | 26 |
+| singularOptimum | 153 |
+
+zeroVarianceOptimum: the oracle's optimum has a between-study variance below 0.000001. singularOptimum: that, or a between-study correlation within 0.001 of +1 or -1 (the covariance matrix is singular). Both use the oracle's Psi as stored, to 6 decimals.
 
 ## Datasets where R or the page is worse than the oracle (10)
 

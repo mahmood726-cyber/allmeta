@@ -12,6 +12,18 @@ Result (see RESULTS.md, results.json):
   Effect on pooled logit sensitivity / FPR at most 0.042 / 0.007 (sim1196: logit sensitivity 2.142 at R's stopping point, 2.184 at the optimum).
 - The page engine is a port of mada/mvmeta and matches R in all 206 (|diff| < 1e-6), so it stops short in the same 10.
   **No claim that the page beats R is supported by this benchmark.** The finding is a reproducible small R weakness that the page inherits by design.
+- In most datasets the REML optimum is on the edge of the parameter space: the between-study covariance matrix is singular in 153 of 206,
+  because a variance is zero (26) or the between-study correlation is +1 or -1 (127). None of the 6 real datasets is among them. Counts by fit:
+
+  | fit | a variance at zero (< 1e-6) | singular: a variance at zero, or correlation within 1e-3 of +1 or -1 |
+  |---|---|---|
+  | oracle (`zeroVarianceOptimum`, `singularOptimum`; stored to 6 decimals) | 26 | 153 |
+  | R `mada` fit (stored to 6 decimals) | 33 | 158 |
+  | page engine, default (full precision) | 33 | 159 |
+  | page engine, polished (full precision) | 26 | 154 |
+
+  The 1e-3 tolerance allows for the 6-decimal rounding of the stored covariances; that rounding is also why the stored and full-precision counts differ by one.
+  These rows replace `boundaryOptimum` (111), which was wrong: it tested the covariance as if it were a variance, so it counted every negative covariance.
 - Not changed: the engine, to keep exact mada parity. A polishing option would be a separate decision.
 - Limits: simulated data; oracle shares one likelihood function with all candidates; Chromium/WebR only.
 

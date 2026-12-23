@@ -48,3 +48,20 @@ test('the benchmark\'s stated effect on the pooled logit sensitivity / FPR is th
   }
   assert.ok(maxSe>0.04&&maxSe<0.045,'largest logit sensitivity shift '+maxSe); assert.ok(maxFpr>0.006&&maxFpr<0.008,'largest logit FPR shift '+maxFpr);
 });
+
+// Between-study covariance (Psi11, Psi22, Psi12) at the edge of its parameter space: a variance at zero, or a correlation of +1/-1.
+const zeroVar=p=>p[0]<1e-6||p[1]<1e-6, singular=p=>zeroVar(p)||1-Math.abs(p[2])/Math.sqrt(p[0]*p[1])<1e-3;
+const both=ps=>[ps.filter(zeroVar).length,ps.filter(singular).length];
+test('benchmark boundary counts: zeroVarianceOptimum and singularOptimum are read from the oracle\'s (Psi11, Psi22, Psi12), and boundaryOptimum is gone',()=>{
+  const S=JSON.parse(fs.readFileSync(new URL('results.json',dir))).summary;
+  assert.equal('boundaryOptimum' in S,false,'boundaryOptimum (111) tested the covariance as if it were a variance');
+  assert.deepEqual([S.zeroVarianceOptimum,S.singularOptimum],both(res.map(r=>r.psiOracle)));
+  assert.deepEqual([S.zeroVarianceOptimum,S.singularOptimum],[26,153]);
+  assert.deepEqual([S.tolZeroVariance,S.tolSingularRho],[1e-6,1e-3]);
+});
+test('boundary counts quoted in the benchmark README: R mada fit 33/158, page engine default 33/159, page engine polished 26/154',()=>{
+  const psi=opts=>corpus.map(c=>{const P=B.fit(rows(c),{method:'reml',...opts}).Psi;return [P[0][0],P[1][1],P[0][1]];});
+  assert.deepEqual(both(res.map(r=>r.psiR)),[33,158]);
+  assert.deepEqual(both(psi({})),[33,159]);
+  assert.deepEqual(both(psi({polish:true})),[26,154]);
+});

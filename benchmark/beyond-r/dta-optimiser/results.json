@@ -25,7 +25,10 @@
   "maxAbsDiffLogitSens": 0.04203160663545402,
   "maxAbsDiffLogitFpr": 0.006874851657497683,
   "stuckAtZeroPsi": 5,
-  "boundaryOptimum": 111
+  "tolZeroVariance": 0.000001,
+  "tolSingularRho": 0.001,
+  "zeroVarianceOptimum": 26,
+  "singularOptimum": 153
  },
  "rows": [
   {
