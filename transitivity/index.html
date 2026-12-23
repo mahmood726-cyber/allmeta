@@ -45,18 +45,20 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/transitivity-v1.js"></script>
+  <script src="../shared/ma-comparisons-v1.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
 
   <header>
     <h1>Transitivity &amp; representativeness <span style="font-size:.8rem;color:var(--muted);font-weight:400">· NMA assumption screening</span></h1>
-    <p>Two generalisability checks that network meta-analyses usually leave to prose. <strong>Transitivity</strong> screens whether effect modifiers are distributed similarly across the network's comparisons (the core NMA validity assumption — if a modifier differs across comparisons they aren't exchangeable). <strong>Representativeness</strong> compares the trial population to a target population per modifier, making external validity explicit. A screen for the reviewer to judge, not a hypothesis test.</p>
+    <p>Two generalisability checks that network meta-analyses usually leave to prose. <strong>Transitivity</strong> screens whether effect modifiers are distributed similarly across the network's comparisons (the core NMA validity assumption — if a modifier differs across comparisons they aren't exchangeable). <strong>Representativeness</strong> compares the trial population to a target population per modifier, making external validity explicit. A screen for the reviewer to judge, not a hypothesis test. This page does not receive the network from the other pages automatically: enter the covariates below, or use <strong>Load from bus</strong> to bring in the trials and treatments (and publication year, where given) of a network already saved to the shared list; the effect-modifier covariates themselves are not in that list and still have to be entered here.</p>
   </header>
 
   <div class="toolbar">
     <button type="button" id="btn-run" class="primary">Run screening</button>
     <button type="button" id="btn-example">Load example</button>
+    <button type="button" id="btn-bus-load" title="Import trials and treatments (and publication year) from the shared ma-comparisons-v1 network. Effect-modifier covariates are not in the shared list.">Load from bus</button>
   </div>
 
   <main class="layout">
@@ -65,6 +67,7 @@
         <h2>Transitivity — covariates by node</h2>
         <label class="hint" style="margin:0 0 .3rem">First non-# row is the header: <code>trial, node, &lt;modifier1&gt;, &lt;modifier2&gt;, …</code>; then one row per trial.</label>
         <textarea id="f-transit" aria-label="Transitivity covariates"></textarea>
+        <p id="bus-status" class="hint" role="status" aria-live="polite" style="margin:.4rem 0 0"></p>
       </section>
       <section class="panel">
         <h2>Representativeness — vs target</h2>
@@ -273,6 +276,44 @@
     });
     $("btn-judge-json").addEventListener("click", function () { download("transitivity-judgements.json", "application/json;charset=utf-8", JSON.stringify(judgementExport(), null, 2) + "\n"); });
     $("btn-judge-csv").addEventListener("click", function () { download("transitivity-judgements.csv", "text/csv;charset=utf-8", judgementCsv()); });
+
+    // Load from the shared network (ma-comparisons-v1). The shared schema holds studies, arms (treatments) and
+    // optionally a publication year; it holds no effect-modifier covariates, so only trial, node and year are loaded.
+    function busStatus(msg, bad) { var el = $("bus-status"); el.textContent = msg; el.style.color = bad ? "var(--err)" : ""; toast(msg); }
+    function busToTransitText(env) {
+      var studies = env.studies, nodes = {}, bad = [];
+      studies.forEach(function (s) {
+        (s.arms || []).forEach(function (a) {
+          var t = String(a.treatment == null ? "" : a.treatment);
+          [String(s.id), t].forEach(function (nm) { if (/[,\r\n]/.test(nm) || nm.charAt(0) === "#") bad.push(nm); });
+          nodes[t] = true;
+        });
+      });
+      if (bad.length) return { error: "Bus not loaded: the name \"" + bad[0] + "\" has a comma, a line break or a leading # and cannot be placed in the comma-separated box. Rename it on the page that holds the network." };
+      if (Object.keys(nodes).length < 2) return { error: "Bus not loaded: the shared network has fewer than 2 distinct treatments, so there is no network to screen." };
+      var withYear = studies.filter(function (s) { return typeof s.year === "number" && isFinite(s.year); }).length;
+      var useYear = withYear > 0;
+      var lines = ["# loaded from the shared network (ma-comparisons-v1); add effect-modifier columns to the right", "trial, node" + (useYear ? ", Publication year" : "")];
+      var nrows = 0;
+      studies.forEach(function (s) {
+        var seen = {};
+        s.arms.forEach(function (a) {
+          var t = String(a.treatment); if (seen[t]) return; seen[t] = true;
+          lines.push(s.id + ", " + t + (useYear ? ", " + (typeof s.year === "number" && isFinite(s.year) ? s.year : "") : "")); nrows++;
+        });
+      });
+      return { text: lines.join("\n"), rows: nrows, studies: studies.length, nodes: Object.keys(nodes).length, useYear: useYear, withYear: withYear };
+    }
+    $("btn-bus-load").addEventListener("click", function () {
+      var env = window.MaComparisons && MaComparisons.read();
+      if (!env || !Array.isArray(env.studies) || !env.studies.length) { busStatus("Shared network bus is empty: nothing was loaded and the box is unchanged. Save a network from the network meta-analysis page first, or type the covariates here.", true); return; }
+      var r = busToTransitText(env);
+      if (r.error) { busStatus(r.error + " The box is unchanged.", true); return; }
+      $("f-transit").value = r.text; run();
+      busStatus("Loaded " + r.rows + " trial\u2013treatment rows from " + r.studies + " studies and " + r.nodes + " treatments"
+        + (r.useYear ? " (publication year from " + r.withYear + " of " + r.studies + " studies; blank where the list has none)." : "; no covariate was loaded.")
+        + " The effect-modifier covariates (age, baseline risk, etc.) are not in the shared list and are still to be entered: add a column per modifier to the right of the node column.", false);
+    });
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", loadExample);
     ["f-transit", "f-rep"].forEach(function (id) { $(id).addEventListener("input", run); });
