@@ -1,0 +1,24 @@
+/* "Covariance structure between levels" panel of crossed-ma (struct-panel.js). */
+#alm-struct { margin:0 clamp(1rem,3vw,3rem) 1.5rem; padding:.9rem 1.1rem; min-width:0; max-width:calc(100% - 2 * clamp(1rem,3vw,3rem)); box-sizing:border-box; background:var(--panel); border:1px solid var(--border); border-radius:10px; }
+#alm-struct h2 { margin:0 0 .6rem; font-size:.82rem; font-weight:600; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); }
+#alm-struct .almst-lead { max-width:100ch; margin:.2rem 0 .8rem; }
+#alm-struct .almst-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.25rem; align-items:start; }
+#alm-struct .almst-grid > * { min-width:0; }
+@media (max-width:1000px) { #alm-struct .almst-grid { grid-template-columns:minmax(0,1fr); } }
+#alm-struct .almst-block { display:block; margin:.2rem 0 .3rem; }
+#alm-struct .almst-row { margin:.6rem 0; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+#alm-struct select, #alm-struct input[type=text] { max-width:100%; min-width:0; width:100%; }
+/* WebKit gives a select the width of its longest option as its minimum unless its width is a percentage; the flex basis still sets the size in the row. */
+#alm-struct .almst-row select { width:100%; flex:1 1 12rem; }
+#alm-struct .field.check input { width:auto; }
+/* WebKit: a select narrower than its longest option keeps that option's width as overflow, which widens its row and,
+   on a phone, the page. The select and its row clip sideways; the inline padding keeps the focus outline inside the clip. */
+#alm-struct select { overflow:hidden; text-overflow:ellipsis; }
+#alm-struct .field, #alm-struct .almst-row { overflow-x:clip; padding-inline:3px; margin-inline:-3px; }
+#alm-struct .tablewrap { contain:inline-size; }
+#alm-struct pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; }
+#alm-struct .almst-rbox summary { cursor:pointer; font-size:.86rem; }
+#alm-struct .almst-stale { opacity:.55; }
+#alm-struct svg { color:var(--ink); }
+#alm-struct #almst-status:not(.ok):not(.warn):not(.err) { background:var(--accent-soft); }
+#alm-struct code { overflow-wrap:anywhere; }

@@ -116,6 +116,18 @@
       o.textContent = "# WebR session: " + vers + "\n" + r.stdout;
       o.style.display = "block";
       var line = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH) /.test(l); }).pop();
+      // The script prints "MISMATCH 0/0 (R did not complete the check)" when R itself stops with an error. Shown
+      // alone that read as a disagreement between the page and R, although no value had been compared: say what
+      // happened instead. (netmeta 3.4-0, the version in this site's WebR, always stops inside
+      // netmetareg(consistency = FALSE), so no UMIE fit could ever be verified here.)
+      var rerr = /^R ERROR:\s*(.*)$/m.exec(r.stdout);
+      if (rerr) {
+        var nm = String((r.versions || {}).netmeta || "");
+        v.textContent = "R (WebR) did not complete the check: R stopped with an error (" + rerr[1].trim() + ") before the comparison was finished, so this is not a disagreement between the page and R, and not a confirmation either." +
+          (state && state.page && state.page.model === "umie" && /^3\.4/.test(nm)
+            ? " netmetareg(consistency = FALSE), the UMIE model, stops with this error in netmeta " + nm + ", the version in this site's WebR. Use Download R script and run it in R with a newer netmeta (the validation archive used 3.7-0)."
+            : " Use Download R script to run the check in your own R.");
+      } else
       v.textContent = line ? "R (WebR): " + line : "R (WebR) printed no MATCH/MISMATCH line: the check did not complete.";
       setStatus("R finished (" + vers + ").");
     } catch (e) {
