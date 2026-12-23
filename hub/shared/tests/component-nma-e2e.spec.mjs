@@ -340,10 +340,10 @@ test('exports: JSON, CSV, Markdown and the reports carry the numbers, labels and
   expect(txt.name).toBe('component-nma-report.txt');
   expect(txt.buf.toString('utf8')).toContain(`components.drug.est: ${j.components.drug.est}`);
 
-  // After a refused fit the exports are empty, not the previous run.
+  // After a refused fit there is no result to export (JSON null; the reports say "No results yet"), not the previous run.
   await enter(page, 'drug | control | -0.3 | 0.1');
   await expect(page.locator('#comp-body tr')).toHaveCount(0);
-  expect(JSON.parse((await download(page, exportBar(page).locator('[data-action="json"]'))).buf.toString('utf8'))).toEqual({});
+  expect(JSON.parse((await download(page, exportBar(page).locator('[data-action="json"]'))).buf.toString('utf8'))).toBeNull();
   expect((await download(page, exportBar(page).locator('[data-action="report-txt"]'))).buf.toString('utf8')).toContain('No results yet');
 });
 
@@ -434,7 +434,7 @@ test('stale state: typing in the data box withdraws the results; option changes 
   for (const id of ['het-summary', 'additivity-summary', 'network-summary']) await expect(page.locator('#' + id)).toHaveText('');
   expect(await head(page, 'comp-head')).toEqual(['Component', 'Effect', 'SE', '95% CI']);
   await expect(status(page)).toHaveText('Inputs changed: press Fit.');
-  expect(JSON.parse((await download(page, exportBar(page).locator('[data-action="json"]'))).buf.toString('utf8'))).toEqual({});
+  expect(JSON.parse((await download(page, exportBar(page).locator('[data-action="json"]'))).buf.toString('utf8'))).toBeNull();
   await page.locator('#src').fill(DEFAULT + '\ndrug | control | -0.3 | 0.2');
   await fitButton(page).click();
   await expect(status(page)).toBeHidden();
