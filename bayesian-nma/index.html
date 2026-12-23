@@ -104,6 +104,9 @@ A, B, -0.32, 0.08</textarea>
       <h2 style="margin-top:0.4rem">Treatment rankings (SUCRA)</h2>
       <div id="sucra"></div>
       <svg id="sucra-plot" viewBox="0 0 600 260" role="img" aria-label="SUCRA bar chart"></svg>
+      <h2>League table (all pairwise comparisons)</h2>
+      <div id="league" style="overflow-x:auto"></div>
+      <button type="button" id="btn-league-csv" style="margin-bottom:1rem">Download league table (CSV)</button>
       <h2>Network diagram</h2>
       <svg id="network" viewBox="0 0 600 340" role="img" aria-label="Network of comparisons"></svg>
       <div class="note" id="fit-note"><span id="fit-summary"></span> <strong>Caveat:</strong> this is a consistency-only frequentist model with a Bayesian-style posterior approximation. It does not formally test loop inconsistency (use node-splitting or design-by-treatment in dedicated NMA software). Heterogeneity is captured via a pooled τ² across all contrasts; τ² is the network DerSimonian–Laird estimator (generalised Q about the consistency fit, trace denominator), which equals <code>netmeta</code>'s DL when every study has two arms; the input has no study column, so contrasts from a multi-arm study are treated as independent. <strong>R-parity:</strong> on a consistent network (τ²=0) the WLS point estimates and SE match <code>netmeta()</code> to 1e-4 (<code>hub/shared/tests/bayesian-nma-parity.spec.mjs</code>). On 14 published networks (the data sets shipped with netmeta, 4 to 22 treatments) the same quantities agree to 1e-12 (<code>hub/shared/tests/unit/real-networks-r-validation.test.mjs</code>). Across 96 further networks (τ² = 0 and τ² &gt; 0) the effects, SE, τ², I² and SUCRA equal <code>netmeta()</code> (random effects, DL) and the <code>netrank()</code> P-score, which is the exact SUCRA of a multivariate-normal posterior (Rücker &amp; Schwarzer 2015) (<code>hub/shared/tests/unit/bayesian-nma-r-validation.test.mjs</code>).</div>
@@ -305,17 +308,54 @@ A, B, -0.32, 0.08</textarea>
       return { pBetter, sucra: sucraScores };
     }
 
+    // --- league table: every ordered pair, exact from the fitted effects and their covariance ---
+    // Cell (row i, column j) is d_i - d_j with variance V_ii + V_jj - 2 V_ij (the reference has d = 0 and no variance), and a
+    // 95% interval est +- qnorm(0.975) * se: the numbers of netmeta's TE.random / lower.random / upper.random, which netleague()
+    // prints (checked in b10-bayesian-nma-league.test.mjs). No random draws.
+    function leagueTable(beta, cov, trts, order) {
+      const d = [0, ...beta], C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;
+      const idx = Object.fromEntries(trts.map((t, i) => [t, i]));
+      const cells = [];
+      order.forEach(a => order.forEach(b => {
+        if (a === b) return;
+        const i = idx[a], j = idx[b];
+        const est = d[i] - d[j], se = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));
+        cells.push({ row: a, col: b, estimate: est, se: se, lower: est - Z975 * se, upper: est + Z975 * se });
+      }));
+      return { order: order.slice(), cells: cells };
+    }
+    function leagueCsv(L) {
+      if (!L) return "";
+      const q = v => { let t = String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+      return ["row,column,estimate,se,lower95,upper95"].concat(L.cells.map(c =>
+        [q(c.row), q(c.col), c.estimate, c.se, c.lower, c.upper].join(","))).join("\n") + "\n";
+    }
+    function renderLeague(L) {
+      const by = new Map(L.cells.map(c => [c.row + "\u0001" + c.col, c]));
+      let h = '<table aria-label="League table: row treatment versus column treatment"><thead><tr><th scope="col">Row vs column</th>' +
+        L.order.map(t => `<th scope="col"><code>${escapeName(t)}</code></th>`).join("") + "</tr></thead><tbody>";
+      L.order.forEach(a => {
+        h += `<tr><th scope="row"><code>${escapeName(a)}</code></th>` + L.order.map(b => {
+          if (a === b) return '<td style="opacity:0.55">—</td>';
+          const c = by.get(a + "\u0001" + b);
+          return `<td>${fmt(c.estimate)}<br><span style="opacity:0.75">[${fmt(c.lower)}, ${fmt(c.upper)}]</span></td>`;
+        }).join("") + "</tr>";
+      });
+      return h + '</tbody></table><p class="hint">Each cell is the effect of the <strong>row treatment versus the column treatment</strong> (the estimate for d<sub>row</sub> − d<sub>column</sub>) with its 95% interval, computed exactly from the fitted effects and their covariance; treatments are ordered by SUCRA, best first. Intervals are confidence-style intervals of the fitted model, not rank probabilities; there are no random draws here (rank probabilities are in the Bayesian panel below).</p>';
+    }
+
     // --- render ---
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
     // [B6] Treatment names are data (textarea, CSV import, shared bus): escape them wherever they are rendered as HTML/SVG.
     function escapeName(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     function clearOutputs() {
-      ["sucra", "sucra-plot", "network", "fit-summary"].forEach(id => {
+      ["sucra", "sucra-plot", "network", "fit-summary", "league"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
       });
       _lastBNMA = null;
+      _lastLeague = null;
     }
 
     function run() {
@@ -390,6 +430,9 @@ A, B, -0.32, 0.08</textarea>
 
       drawSucraBars(ranked);
       drawNetwork(rows, fit.trts);
+      const league = leagueTable(fit.beta, fit.cov, fit.trts, ranked.map(r => r.t));
+      document.getElementById("league").innerHTML = renderLeague(league);
+      _lastLeague = league;
 
       const summaryEl = document.getElementById("fit-summary");
       if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
@@ -399,9 +442,20 @@ A, B, -0.32, 0.08</textarea>
         n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
-        sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };
+        sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })),
+        league: league };
     }
     var _lastBNMA = null;
+    var _lastLeague = null;
+    window.__almLeagueCsv = function () { return leagueCsv(_lastLeague); };
+    document.getElementById("btn-league-csv").addEventListener("click", function () {
+      const csv = leagueCsv(_lastLeague);
+      if (!csv) { if (window.Toast && typeof Toast.show === "function") Toast.show("Fit a network first: there is no league table to export.", "warn"); return; }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "bayesian-nma-league-table.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+    });
     window.__almLastBNMA = function () { return _lastBNMA; };
 
     function drawSucraBars(ranked) {
