@@ -175,16 +175,20 @@
       s00 += w00; s01 += w01; s11 += w11; t0 += w00 * y[0] + w01 * y[1]; t1 += w01 * y[0] + w11 * y[1];
     }
     if (!(s00 > 0) || !(s11 > 0) || !isFinite(s00) || !isFinite(s11)) return Infinity;
-    var sd = s00 * s11 - s01 * s01, n0 = s11 * t0 - s01 * t1, n1 = s00 * t1 - s01 * t0, m0, m1, logSum, q = 0;
+    var sd = s00 * s11 - s01 * s01, n0 = s11 * t0 - s01 * t1, n1 = s00 * t1 - s01 * t0, m0, m1, logSum, q = 0, c0 = 0, c1 = 0;
     if (sd >= _NORMAL_MIN && isFinite(sd) && isFinite(n0) && isFinite(n1)) { m0 = n0 / sd; m1 = n1 / sd; logSum = Math.log(sd); }
     else {
       var ss0 = _pow2half(s00), ss1 = _pow2half(s11), a0 = s00 / ss0 / ss0, b0 = s01 / ss0 / ss1, d0 = s11 / ss1 / ss1;
       sd = a0 * d0 - b0 * b0; if (!(sd > 0)) return Infinity;
+      // Centre on the first study (draft PR #437): a huge common offset must not leave rounding in the
+      // residuals, and the weighted sums above may already have overflowed.
+      c0 = studies[0].y[0]; c1 = studies[0].y[1]; t0 = 0; t1 = 0;
+      for (i = 0; i < k; i++) { var e0 = studies[i].y[0] - c0, e1 = studies[i].y[1] - c1; t0 += W[3 * i] * e0 + W[3 * i + 1] * e1; t1 += W[3 * i + 1] * e0 + W[3 * i + 2] * e1; }
       var u0 = t0 / ss0, u1 = t1 / ss1;
       m0 = ((d0 * u0 - b0 * u1) / sd) / ss0; m1 = ((a0 * u1 - b0 * u0) / sd) / ss1;
       logSum = 2 * Math.log(ss0) + 2 * Math.log(ss1) + Math.log(sd);
     }
-    for (i = 0; i < k; i++) { var r0 = studies[i].y[0] - m0, r1 = studies[i].y[1] - m1; q += W[3 * i] * r0 * r0 + 2 * W[3 * i + 1] * r0 * r1 + W[3 * i + 2] * r1 * r1; }
+    for (i = 0; i < k; i++) { var r0 = studies[i].y[0] - c0 - m0, r1 = studies[i].y[1] - c1 - m1; q += W[3 * i] * r0 * r0 + 2 * W[3 * i + 1] * r0 * r1 + W[3 * i + 2] * r1 * r1; }
     return 0.5 * (ld + logSum + q);
   }
 
