@@ -330,8 +330,8 @@
           if (!(sArm[A[i]] > 0)) fail("Study " + key + ": the standard errors of its comparisons do not fit a multi-arm study (arm " + A[i] + " would have a variance of 0 or below).");
           for (j = i + 1; j < mA; j++) {
             var v2 = vv[A[i] + "\u0001" + A[j]];
-            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 1e-3 * v2) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another (to within about 0.1%). Rounded values often cause this: paste the unrounded values.");
-            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > 1e-3 * Math.max(1, Math.abs(g), Math.sqrt(v2))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (to within about 0.1%). Rounded effects often cause this: paste the unrounded values."); }
+            if (Math.abs(sArm[A[i]] + sArm[A[j]] - v2) > 1e-3 * v2) fail("Study " + key + ": the standard errors of its comparisons are not consistent with one another (rounded values are accepted when the mismatch is far below the standard error). Rounded values often cause this: paste the unrounded values.");
+            if (i > 0) { var d = te[A[j] + "\u0001" + base] - te[A[i] + "\u0001" + base], g = te[A[j] + "\u0001" + A[i]]; if (Math.abs(d - g) > Math.max(1e-6 * Math.max(1, Math.abs(g)), Math.min(2e-3, 0.05 * Math.sqrt(v2)))) fail("Study " + key + ": the effects of its comparisons are not consistent with one another (rounded values are accepted when the mismatch is far below the standard error). Rounded effects often cause this: paste the unrounded values."); }
           }
         }
         s0 = sArm[base];
@@ -452,7 +452,7 @@
     L.push("# R package comparison: reproduces the fitted effects, but thresholds may differ.");
     L.push("# The page repairs rank crossings, ties and zero influences; see validate/README-threshold.md.");
     if (res.mcid > 0 && (res.mcidType === "decision" || res.trtRank > 1)) {
-      var limitation = res.mcidType === "decision" ? "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds." : "MCID change rule at a rank above 1: nma_thresh() thresholds and labels can differ from the page (76 of 1,448 saved thresholds did).";
+      var limitation = res.mcidType === "decision" ? "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds." : "MCID change rule at a rank above 1: nma_thresh() thresholds and labels can differ from the page.";
       L.push("# LIMITATION: " + limitation);
       L.push("warning(" + JSON.stringify(limitation) + ")");
     }
