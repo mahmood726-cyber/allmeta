@@ -19,6 +19,27 @@
  * - Nikolakopoulou et al. (2020) CINeMA: Confidence in Network Meta-Analysis, J Clin Epidemiol
  */
 
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
+// Normal quantile to full double precision: a starting value polished by Halley steps on the exact tail.
+function _gradeExactNormalQuantile(p, start) {
+    if (p === 0.5) return 0;
+    const lower = p < 0.5 ? p : 1 - p;          // work in the lower tail, where the probability is exact
+    let x = -Math.abs(start);
+    for (let i = 0; i < 4; i++) {
+        const e = AlmTail.pnormUpper(-x) - lower;
+        const u = e / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+        const step = u / (1 + 0.5 * x * u);
+        x -= step;
+        if (Math.abs(step) <= 1e-16 * Math.abs(x)) break;
+    }
+    return p < 0.5 ? x : -x;
+}
+
 class GRADEAutomationEngine {
     constructor(options = {}) {
         this.options = {
@@ -764,7 +785,11 @@ class GRADEAutomationEngine {
      * Rational approximation by Abramowitz & Stegun (1964), formula 26.2.23
      */
     _normalQuantile(p) {
-        if (p <= 0 || p >= 1) return null;
+        if (!(p > 0 && p < 1)) return null;
+        return _gradeExactNormalQuantile(p, this._normalQuantileStart(p));
+    }
+
+    _normalQuantileStart(p) {
 
         // Rational approximation
         const a1 = -3.969683028665376e1;

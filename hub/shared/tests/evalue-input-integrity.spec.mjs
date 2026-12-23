@@ -98,7 +98,8 @@ test('absence of CI is not misdescribed as a null-crossing interval', async ({pa
   await expect(page.locator('#tbody')).toContainText('—');
 });
 for (const [name,pt,lo,hi,measure] of [
-  ['partial interval','2','','2.7','RR'],
+  ['lone limit on the wrong side of the estimate','2','2.5','','RR'],
+  ['lone upper limit below the estimate','2','','1.5','RR'],
   ['point outside interval','2','2.5','3','RR'],
   ['reversed interval','2','3','1.5','RR'],
   ['opposite-direction interval','2','.4','.8','RR'],
@@ -111,6 +112,30 @@ for (const [name,pt,lo,hi,measure] of [
     expect(await page.evaluate(()=>window.__almLastEValue())).toBeNull();
     await expect(page.locator('#tbody')).toContainText('Analysis refused');
     expect(await page.locator('#plot *').count()).toBe(0);
+  });
+}
+// One-limit interval: EValue's evalues.RR/OR/HR accept a missing limit (NA). The CI E-value is that of
+// the limit nearest the null: NA when that limit is the one missing; 1 when the given limit crosses the null.
+for (const [name, pt, lo, hi, measure, ci, rrLo, rrHi] of [
+  ['RR 2 with lower 1.5 only', '2', '1.5', '', 'RR', 2.3660254037844384, 1.5, null],
+  ['RR 2 with upper 2.7 only (nearest limit missing)', '2', '', '2.7', 'RR', null, null, 2.7],
+  ['RR 2 with lower 0.9 only (crosses the null)', '2', '0.9', '', 'RR', 1, 0.9, null],
+  ['RR 0.6 with upper 0.9 only', '0.6', '', '0.9', 'RR', 1.4624752955742646, null, 0.9],
+  ['RR 0.6 with lower 0.4 only (nearest limit missing)', '0.6', '0.4', '', 'RR', null, 0.4, null],
+  ['OR 2 common with lower 1.5 only', '2', '1.5', '', 'OR', 1.749392494666879, 1.224744871391589, null],
+]) {
+  test('accepts one-limit interval: ' + name, async ({page}) => {
+    await configure(page, pt, lo, hi, measure);
+    const r = await page.evaluate(() => window.__almLastEValue());
+    expect(r).not.toBeNull();
+    await expect(page.locator('#tbody')).not.toContainText('Analysis refused');
+    expect(r.point).toBeGreaterThan(1);
+    if (ci == null) expect(r.ci).toBeNull(); else expect(r.ci).toBeCloseTo(ci, 9);
+    if (rrLo == null) expect(r.rr.lo).toBeNull(); else expect(r.rr.lo).toBeCloseTo(rrLo, 9);
+    if (rrHi == null) expect(r.rr.hi).toBeNull(); else expect(r.rr.hi).toBeCloseTo(rrHi, 9);
+    expect(await page.locator('#plot circle').count()).toBeGreaterThan(0);
+    await expect(page.locator('#tbody')).not.toContainText(/NaN|undefined|Infinity/);
+    if (ci == null) await expect(page.locator('#interp')).toContainText('not available');
   });
 }
 test('can recover from refusal and correctly handle CI crossing RR=1',async({page})=>{
