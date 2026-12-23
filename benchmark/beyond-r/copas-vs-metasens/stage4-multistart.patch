@@ -1,0 +1,28 @@
+diff --git a/shared/copas-core.js b/shared/copas-core.js
+index 1c6f06c1c..17f65a8b4 100644
+--- a/shared/copas-core.js
++++ b/shared/copas-core.js
+@@ -2983,6 +2983,23 @@
+       var g = [g0s[i], g1s[i]], f1 = null;
+       try { f1 = profileMLE(TE, seTE, g, start, rhoBound); }
+       catch (e1) { tryFailures.slope++; }
++      // Extra starts for the three-parameter fit. metasens makes this single start from (TE.random, rho0, tau), and
++      // L-BFGS-B can stop short of the optimum from it: on 8 of the 21 benchmark data sets it did at 17 of 171 points
++      // of the line (negative log-likelihood too high by up to 0.37; base-R multi-start oracle, see
++      // benchmark/beyond-r/copas-vs-metasens/). The better of the original fit and fits from the previous point's
++      // solution, the mirrored rho start and a half-sized start is kept; a tie within 1e-10 keeps metasens's fit, so
++      // wherever metasens's single start already finds the optimum nothing changes.
++      {
++        var alts = [];
++        if (i > 0 && par1[i - 1]) alts.push(par1[i - 1].slice());
++        alts.push([TErandom, -rho0, tau]);
++        alts.push([TErandom, rho0 * 0.5, tau * 0.5 + 0.01]);
++        for (var ai = 0; ai < alts.length; ai++) {
++          var fa = null;
++          try { fa = profileMLE(TE, seTE, g, alts[ai], rhoBound); } catch (ea) { fa = null; }
++          if (fa && isFinite(fa.value) && (!f1 || fa.value < f1.value - 1e-10)) f1 = fa;
++        }
++      }
+       if (f1) junk1 = f1;
+       if (!junk1)
+         return { refused: "optim-error", stage: "orthogonal-line", k: k, dropped: dropped };
