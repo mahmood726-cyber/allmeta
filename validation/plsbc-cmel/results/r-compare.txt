@@ -1,0 +1,7 @@
+# R 4.6.0 metafor 5.2.1 lme4 2.0.1 
+1800 data sets. rma.glmm UM.FS: no fit in 2, message or warning in 241; this engine: no fit in 2.
+log OR and SE, page engine vs rma.glmm: median difference 2.0e-6, 95% within 1.9e-4, largest 1.4e-1; above 0.01 in 3.
+t interval covers the true value in both or in neither: 1654 of 1654 (all studies informative). REML + Hartung-Knapp limits, largest difference from metafor::rma: 8.7e-5 in 1800.
+  k10_t1_r0.005 49: page 0.432 (0.598), R 0.420 (0.608)
+  k10_t1_r0.005 89: page -0.374 (0.492), R -0.388 (0.502)
+  k3_t1_r0.005 79: page -1.498 (0.497), R -1.431 (0.637)
