@@ -21,6 +21,11 @@ function beta(c,pp){const any=c.rows.some(r=>r.some(v=>v===0)),cc=any?0.5:0;let 
 rows.forEach((r,i)=>{if(r.psiR){const a=beta(corpus[i],r.psiR),b=beta(corpus[i],r.psiOracle);r.dLogitSens=Math.abs(a[0]-b[0]);r.dLogitFpr=Math.abs(a[1]-b[1]);}});
 const ok=rows.filter(r=>!r.rErr),N=rows.length,sim=rows.filter(r=>!r.real),real=rows.filter(r=>r.real);
 const cnt=(a,f)=>a.filter(f).length, sum=(a,f)=>({x:cnt(a,f),of:a.length});
+// Where the oracle's optimum sits on the edge of the parameter space. The triple is (Psi11, Psi22, Psi12): [0] and [1] are variances, [2] is the covariance.
+// zeroVar: a variance at zero. singular: a variance at zero, or a between-study correlation within TOL_RHO of +1 or -1.
+// TOL_RHO is this wide because raw-r-output.txt holds Psi to 6 decimals, which blurs a correlation of exactly 1.
+const TOL_VAR=1e-6,TOL_RHO=1e-3;
+const zeroVar=p=>p[0]<TOL_VAR||p[1]<TOL_VAR,singular=p=>zeroVar(p)||1-Math.abs(p[2])/Math.sqrt(p[0]*p[1])<TOL_RHO;
 const S={N,real:real.length,sim:sim.length,tolLogLik:TOL,
   rError:cnt(rows,r=>r.rErr),pageError:cnt(rows,r=>r.pageErr),
   rWorseOptimum:cnt(ok,r=>r.rWorse),pageWorseOptimum:cnt(ok,r=>r.pageWorse),
@@ -29,10 +34,12 @@ const S={N,real:real.length,sim:sim.length,tolLogLik:TOL,
   rWarnedBeyondFewStudies:cnt(ok,r=>r.rWarned),
   maxGapR:Math.max(0,...ok.map(r=>r.rGap)),maxGapPage:Math.max(0,...ok.filter(r=>r.pageGap!==null).map(r=>r.pageGap)),
   pageEqualsR:cnt(ok,r=>r.pageGap!==null&&Math.abs(r.llPage-r.llR)<1e-6),
-  maxAbsDiffLogitSens:Math.max(0,...ok.map(r=>r.dLogitSens)),maxAbsDiffLogitFpr:Math.max(0,...ok.map(r=>r.dLogitFpr)),stuckAtZeroPsi:cnt(ok,r=>r.rWorse&&r.psiR.every(v=>Math.abs(v)<1e-9)),boundaryOptimum:cnt(ok,r=>r.psiOracle[0]<1e-6||r.psiOracle[2]<1e-6)};
+  maxAbsDiffLogitSens:Math.max(0,...ok.map(r=>r.dLogitSens)),maxAbsDiffLogitFpr:Math.max(0,...ok.map(r=>r.dLogitFpr)),stuckAtZeroPsi:cnt(ok,r=>r.rWorse&&r.psiR.every(v=>Math.abs(v)<1e-9)),
+  tolZeroVariance:TOL_VAR,tolSingularRho:TOL_RHO,zeroVarianceOptimum:cnt(ok,r=>zeroVar(r.psiOracle)),singularOptimum:cnt(ok,r=>singular(r.psiOracle))};
 const worse=ok.filter(r=>r.rWorse||r.pageWorse).sort((a,b)=>b.rGap-a.rGap);
 fs.writeFileSync(path.join(dir,'results.json'),JSON.stringify({summary:S,rows},null,1));
 let md=`# DTA optimiser benchmark: mada::reitsma vs the page's bivariate engine\n\n${N} datasets (${real.length} mada example sets + ${sim.length} seeded simulated, k=4-10, sparse cells, extreme sensitivity/FPR, tau 0.05-1.8, rho -0.95..0.95). REML, mada defaults (continuity 0.5 on all cells when any is zero).\nOracle: base-R REML profile likelihood, 34 starts each Nelder-Mead then BFGS (reltol 1e-14/1e-15). A fit is "worse" when the oracle's log-likelihood exceeds it by more than ${TOL}.\n\n| quantity | count |\n|---|---|\n`;
 for(const [k,v] of Object.entries(S)) md+=`| ${k} | ${typeof v==='object'?v.x+' of '+v.of:v} |\n`;
+md+=`\nzeroVarianceOptimum: the oracle's optimum has a between-study variance below ${TOL_VAR}. singularOptimum: that, or a between-study correlation within ${TOL_RHO} of +1 or -1 (the covariance matrix is singular). Both use the oracle's Psi as stored, to 6 decimals.\n`;
 md+=`\n## Datasets where R or the page is worse than the oracle (${worse.length})\n\n`+(worse.length?'| id | k | R gap | page gap | R converged | R niter | max diff logit Se | max diff logit FPR |\n|---|---|---|---|---|---|---|---|\n'+worse.map(r=>`| ${r.id} | ${r.k} | ${r.rGap.toExponential(2)} | ${r.pageGap==null?'NA':r.pageGap.toExponential(2)} | ${r.rConverged} | ${r.rNiter} | ${r.dLogitSens.toExponential(1)} | ${r.dLogitFpr.toExponential(1)} |`).join('\n'):'None.')+'\n';
 fs.writeFileSync(path.join(dir,'RESULTS.md'),md);console.log(JSON.stringify(S,null,1));
