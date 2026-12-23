@@ -1,6 +1,7 @@
 // Anytime-valid check from symmetry alone (shared/symmetry-anytime.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const S = require('../../../../shared/symmetry-anytime.js');
@@ -42,4 +43,13 @@ test('firstAlert agrees with the sequence; unusable input is refused', () => {
   assert.throws(() => S.sequence([{ yi: 1, vi: 0 }]), /variance/i);
   assert.throws(() => S.sequence(rows, { scale: 0 }), /effect size/i);
   assert.throws(() => S.sequence(rows, { workingTau: -1 }), /SD/);
+});
+test('matches an independent base R calculation from normal densities', () => {
+  const cases = JSON.parse(fs.readFileSync(new URL('./symmetry-anytime-r-validation.json', import.meta.url)));
+  assert.equal(cases.length, 3);
+  for (const c of cases) {
+    const r = S.sequence(c.yi.map((yi, i) => ({ yi, vi: c.vi[i] })), { scale: c.scale[0], workingTau: c.wt[0] });
+    r.forEach((x, i) => near(x.e / c.e[i], 1, 1e-9, 'e' + i));
+    near(r.at(-1).lo, c.lo[0], 1e-7, 'lo'); near(r.at(-1).hi, c.hi[0], 1e-7, 'hi');
+  }
 });
