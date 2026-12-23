@@ -627,7 +627,10 @@
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          const known = Object.keys(fields).filter(function (k) { return parsed && typeof parsed === "object" && !Array.isArray(parsed) && (typeof parsed[k] === "string" || typeof parsed[k] === "number"); });
+          if (!known.length) { Toast.show("This JSON is not a funnel-plot export (no data, centre, null, title or effect text found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
+          writeState(clean); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);

@@ -380,7 +380,15 @@ STATISTICAL METHODS (with references):
     .validation-fail { color: var(--danger-600); }
   </style>
 <style id="alm-top-bar-fix">/* room for the fixed "allmeta" back link, which otherwise lies over the logo and name */
-#app header.sticky > div{padding-left:112px}</style>
+#app header.sticky > div{padding-left:112px}
+/* narrow screens: let the top bar wrap instead of pushing the page sideways */
+@media (max-width:640px){
+#app header.sticky{position:static} /* a wrapped bar is 180 px or more: do not pin it over a 844 px screen */
+#app header.sticky > div{padding-left:1rem}
+#app header.sticky > div > div{height:auto;min-height:4rem;flex-wrap:wrap;row-gap:.25rem;padding-top:2.75rem;padding-bottom:.5rem}
+#app header.sticky > div > div > div{flex-wrap:wrap;min-width:0}
+#app header.sticky > div > div > div.space-x-4 > *{margin-left:0!important;margin-right:.5rem}
+}</style>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -2640,6 +2648,15 @@ window.LMA = window.LMA || {};
   };
 
   function handleKeydown(e) {
+    // Escape closes an open dialog (New Project) from anywhere, including from inside its fields.
+    if (e.key === 'Escape') {
+      const mc = document.getElementById('modal-container');
+      if (mc && mc.getAttribute('aria-hidden') === 'false' && mc.firstElementChild && LMA.closeModal) {
+        e.preventDefault();
+        LMA.closeModal();
+        return;
+      }
+    }
     // Skip if in input/textarea
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
