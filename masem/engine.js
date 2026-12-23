@@ -46,24 +46,31 @@ var MASEM = (function () {
       H[i][j] = H[j][i] = v; } return H; }
   // studies: [{n, R: p x p}]
   function stage1(studies) { var p = studies[0].R.length, idx = pairs(p); if (studies.length < 2) throw new Error("need at least two studies");
-    studies.forEach(function (s, i) { if (s.R.length !== p) throw new Error("study " + (i + 1) + " has a different number of variables"); if (!(s.n > 1)) throw new Error("study " + (i + 1) + " needs n > 1"); });
-    var ld = studies.map(function (s) { var r = logdetInv(s.R); if (!r) throw new Error("a study matrix is not positive definite"); return r.logdet; });
+    var K = studies.length, obs = [], Ssub = [], ld = [], off = [], tot = idx.length;
+    studies.forEach(function (s, i) { if (s.R.length !== p) throw new Error("study " + (i + 1) + " has a different number of variables"); if (!(s.n > 1)) throw new Error("study " + (i + 1) + " needs n > 1");
+      var o = []; for (var a = 0; a < p; a++) if (Number.isFinite(s.R[a][a])) o.push(a); if (o.length < 2) throw new Error("study " + (i + 1) + " needs at least two observed variables");
+      var S = o.map(function (a) { return o.map(function (c) { var v = s.R[a][c]; if (!Number.isFinite(v)) throw new Error("study " + (i + 1) + ": a variable is half missing"); return v; }); });
+      var r = logdetInv(S); if (!r) throw new Error("study " + (i + 1) + " matrix is not positive definite");
+      obs.push(o); Ssub.push(S); ld.push(r.logdet); off.push(tot); tot += o.length; });
+    var cnt = idx.map(function () { return 0; }); idx.forEach(function (ij, k) { obs.forEach(function (o) { if (o.indexOf(ij[0]) >= 0 && o.indexOf(ij[1]) >= 0) cnt[k]++; }); });
+    cnt.forEach(function (c, k) { if (c === 0) throw new Error("variables " + (idx[k][0] + 1) + " and " + (idx[k][1] + 1) + " are never observed together, so their correlation cannot be pooled"); });
+    var dfData = 0; obs.forEach(function (o) { dfData += o.length * (o.length - 1) / 2; });
     // metaSEM tssem1 FEM on correlations: Sigma_i = D_i R D_i with free study-specific SDs D_i (starts at 1), common R.
-    var nd = p, K = studies.length;
-    function m2ll(par) { var th = par.slice(0, idx.length), R = matFromVec(th, p, idx), c = logdetInv(R); if (!c) return 1e300; var F = 0;
-      for (var k = 0; k < K; k++) { var s = studies[k], d = par.slice(idx.length + k * nd, idx.length + (k + 1) * nd).map(Math.exp), l2 = 0, tr = 0, i, j;
-        for (i = 0; i < p; i++) l2 += 2 * Math.log(d[i]);
-        for (i = 0; i < p; i++) for (j = 0; j < p; j++) tr += s.R[i][j] * c.inv[j][i] / (d[i] * d[j]);
-        F += (s.n - 1) * (c.logdet + l2 + tr - ld[k] - p); } return F; }
-    var tw = studies.reduce(function (a, s) { return a + s.n - 1; }, 0), th0 = idx.map(function (ij) { return studies.reduce(function (a, s) { return a + (s.n - 1) * s.R[ij[0]][ij[1]]; }, 0) / tw; });
-    var par0 = th0.concat(new Array(K * nd).fill(0)), fit = bfgs(m2ll, par0, { maxit: 3000 });
+    function m2ll(par) { var th = par.slice(0, idx.length), R = matFromVec(th, p, idx), F = 0;
+      for (var k = 0; k < K; k++) { var o = obs[k], q = o.length, Rs = o.map(function (a) { return o.map(function (c) { return R[a][c]; }); }), c = logdetInv(Rs); if (!c) return 1e300;
+        var d = o.map(function (_, j) { return Math.exp(par[off[k] + j]); }), l2 = 0, tr = 0, i, j;
+        for (i = 0; i < q; i++) l2 += 2 * Math.log(d[i]);
+        for (i = 0; i < q; i++) for (j = 0; j < q; j++) tr += Ssub[k][i][j] * c.inv[j][i] / (d[i] * d[j]);
+        F += (studies[k].n - 1) * (c.logdet + l2 + tr - ld[k] - q); } return F; }
+    var th0 = idx.map(function (ij) { var a = 0, w = 0; studies.forEach(function (s) { var v = s.R[ij[0]][ij[1]]; if (Number.isFinite(v)) { a += (s.n - 1) * v; w += s.n - 1; } }); return a / w; });
+    var par0 = th0.concat(new Array(tot - idx.length).fill(0)), fit = bfgs(m2ll, par0, { maxit: 3000 });
     for (var nt = 0; nt < 6; nt++) { // Newton polish: BFGS on a numerical gradient stops about 1e-4 short
       var Hn = numHessian(m2ll, fit.x), gn = fit.x.map(function (_, i) { var h = 1e-5, a = fit.x.slice(), b = fit.x.slice(); a[i] += h; b[i] -= h; return (m2ll(a) - m2ll(b)) / (2 * h); });
       var stp; try { stp = solve(Hn, gn); } catch (e) { break; } var xn = fit.x.map(function (v, i) { return v - stp[i]; }), fn = m2ll(xn); if (!(fn <= fit.f + 1e-9)) break; var mv = Math.max.apply(null, stp.map(Math.abs)); fit = { x: xn, f: fn, iterations: fit.iterations }; if (mv < 1e-9) break; }
     var H = numHessian(m2ll, fit.x), Vfull = invert(H), m = idx.length, V = [];
     for (var i2 = 0; i2 < m; i2++) { V.push([]); for (var j2 = 0; j2 < m; j2++) V[i2].push(2 * Vfull[i2][j2]); }
     var rr = fit.x.slice(0, m);
-    return { r: rr, acov: V, R: matFromVec(rr, p, idx), chisq: fit.f, df: (K - 1) * p * (p - 1) / 2, p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), iterations: fit.iterations }; }
+    return { r: rr, acov: V, R: matFromVec(rr, p, idx), chisq: fit.f, df: dfData - idx.length, p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), iterations: fit.iterations }; }
   // factors: [{name, vars:[indices]}] each variable on exactly one factor
   function stage2(s1, factors) { var p = s1.p, idx = pairs(p), nf = factors.length, owner = new Array(p).fill(-1), q = 0;
     factors.forEach(function (f, a) { f.vars.forEach(function (v) { if (owner[v] >= 0) throw new Error("variable loads on two factors"); owner[v] = a; }); });
