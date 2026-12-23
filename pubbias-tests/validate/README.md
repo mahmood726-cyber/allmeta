@@ -2,7 +2,7 @@
 
 The shared widget offers live R validation of the **current textarea and format**,
 and offline replay of all 152 archived configurations through the shipped page
-engine. The selection-model row of the results table is not part of this replay; it is checked separately (mu, delta and LRT p agree with metafor `selmodel`, see shared/selmodel.js header and hub/shared/tests/unit/b3-selmodel-main-row.test.mjs). Thompson-Sharp was not compared.
+engine. The selection-model row of the results table is not part of this replay; it is checked separately (mu and LRT p agree with metafor `selmodel`, delta where studies fall on both sides of p = 0.025, see shared/selmodel.js header and hub/shared/tests/unit/b3-selmodel-main-row.test.mjs). Thompson-Sharp was not compared.
 
 Live R uses the same-origin, SHA-256-pinned webR 0.5.5 bundle, metafor 4.8-0 and
 meta 8.3-0. The paper used metafor 5.2-1 and meta 8.5-0. Actual R/package versions
