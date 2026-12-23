@@ -345,6 +345,8 @@
       Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs ? S.chisqUpper(Qs, dfs) : null,
       Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd ? (Qd <= 0 ? 1 : S.chisqUpper(Qd, dfd)) : null,
       network: { k, m, n, d, c: p, s }, warnings, multiarm: sts.filter((st) => st.k > 2).map((st) => st.id),
+      // the fitted design, one row per contrast, for the contributions panel (cnma-contrib.js)
+      design: { X, y: rows.map((r) => r.te), studies: rows.map((r) => r.study), common: { w: wC, cov: common.cov, beta: common.beta }, random: { w: wR, cov: random.cov, beta: random.beta } },
     };
   }
 

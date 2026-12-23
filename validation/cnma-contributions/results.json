@@ -1,0 +1,389 @@
+{
+ "netmeta": "3.6.1",
+ "netcontrib_on_component_model": "Argument 'x' must be an object of class \"\"netmeta\"\".",
+ "data": "Linde2016",
+ "contrasts": 124,
+ "components": 18,
+ "models": {
+  "common": {
+   "components_incomplete_under_published_rule": 18,
+   "largest_unassigned_share": 0.452822,
+   "largest_contribution_change": 0.00768466,
+   "largest_rebuild_error_here": 6.21725e-15,
+   "smallest_assigned_here": 1,
+   "widest_order_range": 0.0120404,
+   "rows": [
+    {
+     "component": "face-to-face cbt",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.371282,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 6.21725e-15,
+     "largest_contribution_change_vs_published_rule": 0.00335635,
+     "widest_order_range": 0.00965301
+    },
+    {
+     "component": "face-to-face interpsy",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0559481,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 4.57967e-16,
+     "largest_contribution_change_vs_published_rule": 0.000469421,
+     "widest_order_range": 0.00403373
+    },
+    {
+     "component": "face-to-face pst",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0276187,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 5.77316e-15,
+     "largest_contribution_change_vs_published_rule": 0.000319062,
+     "widest_order_range": 0.00171717
+    },
+    {
+     "component": "face-to-face psychodyn",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.0152425,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 1.11022e-16,
+     "largest_contribution_change_vs_published_rule": 0.00015421,
+     "widest_order_range": 0.00023535
+    },
+    {
+     "component": "hypericum",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0158378,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 2.10942e-15,
+     "largest_contribution_change_vs_published_rule": 0.0000424952,
+     "widest_order_range": 0.0000272746
+    },
+    {
+     "component": "ind drug",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.452822,
+     "assigned_here": 1,
+     "longest_path": 9,
+     "rebuild_error_here": 4.996e-15,
+     "largest_contribution_change_vs_published_rule": 0.00768466,
+     "widest_order_range": 0.00576332
+    },
+    {
+     "component": "low-dose sari",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0511871,
+     "assigned_here": 1,
+     "longest_path": 9,
+     "rebuild_error_here": 1.55431e-15,
+     "largest_contribution_change_vs_published_rule": 0.000426007,
+     "widest_order_range": 0.0120404
+    },
+    {
+     "component": "nassa",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0720463,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 1.83187e-15,
+     "largest_contribution_change_vs_published_rule": 0.000044448,
+     "widest_order_range": 0.0111528
+    },
+    {
+     "component": "no contact cbt",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.16459,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 2.77556e-15,
+     "largest_contribution_change_vs_published_rule": 0.00202985,
+     "widest_order_range": 0.00263327
+    },
+    {
+     "component": "nri",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.0152425,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 1.88738e-15,
+     "largest_contribution_change_vs_published_rule": 0.00015421,
+     "widest_order_range": 0.00023535
+    },
+    {
+     "component": "other face-to-face",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.098539,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 4.32987e-15,
+     "largest_contribution_change_vs_published_rule": 0.00119436,
+     "widest_order_range": 0.00835657
+    },
+    {
+     "component": "remote cbt",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.152929,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 3.77476e-15,
+     "largest_contribution_change_vs_published_rule": 0.00207055,
+     "widest_order_range": 0.00849097
+    },
+    {
+     "component": "rmao-a",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.013522,
+     "assigned_here": 1,
+     "longest_path": 9,
+     "rebuild_error_here": 1.05471e-15,
+     "largest_contribution_change_vs_published_rule": 0.000112059,
+     "widest_order_range": 0.00616218
+    },
+    {
+     "component": "self-help cbt",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.16459,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 4.44089e-15,
+     "largest_contribution_change_vs_published_rule": 0.00202985,
+     "widest_order_range": 0.00263327
+    },
+    {
+     "component": "snri",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0175012,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 2.55351e-15,
+     "largest_contribution_change_vs_published_rule": 0.0000324364,
+     "widest_order_range": 0.0000155752
+    },
+    {
+     "component": "ssri",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.00794377,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 6.66134e-16,
+     "largest_contribution_change_vs_published_rule": 0.0000366553,
+     "widest_order_range": 0.000353025
+    },
+    {
+     "component": "tca",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.000440359,
+     "assigned_here": 1,
+     "longest_path": 6,
+     "rebuild_error_here": 2.33147e-15,
+     "largest_contribution_change_vs_published_rule": 0.00000372814,
+     "widest_order_range": 0.000538305
+    },
+    {
+     "component": "uc",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.088911,
+     "assigned_here": 1,
+     "longest_path": 6,
+     "rebuild_error_here": 5.77316e-15,
+     "largest_contribution_change_vs_published_rule": 0.000803714,
+     "widest_order_range": 0.00427297
+    }
+   ]
+  },
+  "random": {
+   "components_incomplete_under_published_rule": 18,
+   "largest_unassigned_share": 0.442646,
+   "largest_contribution_change": 0.00781842,
+   "largest_rebuild_error_here": 8.43769e-15,
+   "smallest_assigned_here": 1,
+   "widest_order_range": 0.0127165,
+   "rows": [
+    {
+     "component": "face-to-face cbt",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.327323,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 2.22045e-16,
+     "largest_contribution_change_vs_published_rule": 0.00318211,
+     "widest_order_range": 0.0116429
+    },
+    {
+     "component": "face-to-face interpsy",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0725338,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 9.02056e-16,
+     "largest_contribution_change_vs_published_rule": 0.000579233,
+     "widest_order_range": 0.0044292
+    },
+    {
+     "component": "face-to-face pst",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0306374,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 1.33227e-15,
+     "largest_contribution_change_vs_published_rule": 0.000309808,
+     "widest_order_range": 0.00226629
+    },
+    {
+     "component": "face-to-face psychodyn",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.0142861,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 7.77156e-15,
+     "largest_contribution_change_vs_published_rule": 0.000127257,
+     "widest_order_range": 0.000168153
+    },
+    {
+     "component": "hypericum",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0155926,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 1.9984e-15,
+     "largest_contribution_change_vs_published_rule": 0.0000487963,
+     "widest_order_range": 0.0000248912
+    },
+    {
+     "component": "ind drug",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.442646,
+     "assigned_here": 1,
+     "longest_path": 9,
+     "rebuild_error_here": 8.43769e-15,
+     "largest_contribution_change_vs_published_rule": 0.00781842,
+     "widest_order_range": 0.00577942
+    },
+    {
+     "component": "low-dose sari",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0603735,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 2.22045e-16,
+     "largest_contribution_change_vs_published_rule": 0.000516864,
+     "widest_order_range": 0.0127165
+    },
+    {
+     "component": "nassa",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0633435,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 5.55112e-16,
+     "largest_contribution_change_vs_published_rule": 0.0000483419,
+     "widest_order_range": 0.0111036
+    },
+    {
+     "component": "no contact cbt",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.186119,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 1.11022e-16,
+     "largest_contribution_change_vs_published_rule": 0.00228569,
+     "widest_order_range": 0.00297857
+    },
+    {
+     "component": "nri",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.0142861,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 1.66533e-16,
+     "largest_contribution_change_vs_published_rule": 0.000127257,
+     "widest_order_range": 0.000168153
+    },
+    {
+     "component": "other face-to-face",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0950309,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 9.99201e-16,
+     "largest_contribution_change_vs_published_rule": 0.000741401,
+     "widest_order_range": 0.00821901
+    },
+    {
+     "component": "remote cbt",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.146299,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 1.55431e-15,
+     "largest_contribution_change_vs_published_rule": 0.00193073,
+     "widest_order_range": 0.00741856
+    },
+    {
+     "component": "rmao-a",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0185777,
+     "assigned_here": 1,
+     "longest_path": 8,
+     "rebuild_error_here": 2.77556e-16,
+     "largest_contribution_change_vs_published_rule": 0.000136566,
+     "widest_order_range": 0.00716096
+    },
+    {
+     "component": "self-help cbt",
+     "comparisons": 34,
+     "unassigned_by_published_rule": 0.186119,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 8.88178e-16,
+     "largest_contribution_change_vs_published_rule": 0.00228569,
+     "widest_order_range": 0.00297857
+    },
+    {
+     "component": "snri",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.018604,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 2.22045e-15,
+     "largest_contribution_change_vs_published_rule": 0.000034937,
+     "widest_order_range": 0.0000144028
+    },
+    {
+     "component": "ssri",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.00924156,
+     "assigned_here": 1,
+     "longest_path": 7,
+     "rebuild_error_here": 2.66454e-15,
+     "largest_contribution_change_vs_published_rule": 0.0000283947,
+     "widest_order_range": 0.000252229
+    },
+    {
+     "component": "tca",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.000117031,
+     "assigned_here": 1,
+     "longest_path": 6,
+     "rebuild_error_here": 2.22045e-16,
+     "largest_contribution_change_vs_published_rule": 9.18512e-7,
+     "widest_order_range": 0.00060126
+    },
+    {
+     "component": "uc",
+     "comparisons": 33,
+     "unassigned_by_published_rule": 0.0953844,
+     "assigned_here": 1,
+     "longest_path": 6,
+     "rebuild_error_here": 1.85962e-15,
+     "largest_contribution_change_vs_published_rule": 0.000850992,
+     "widest_order_range": 0.00483719
+    }
+   ]
+  }
+ }
+}

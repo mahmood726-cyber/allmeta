@@ -81,3 +81,13 @@ additive model minus Q of the interaction model at common-effect weights, chi-sq
 with R code and a CSV download. An interaction no treatment contains, one that cannot be told apart from an existing
 term and a model that is not identifiable are refused by name (netmeta warns and drops the term, or reports NA).
 Checked against netmeta 3.4-0: see `validate/README-interactions.md`.
+
+## Evidence contributions panel
+
+"Where does each component effect come from?" shows how much each comparison and each study contributes to one
+component (or interaction) effect, from the contrasts of the multi-arm panel and the model chosen at the top, with the
+pseudo-paths behind it, a CSV download and an R script. The method is the shortest-path decomposition for component
+networks (Yang et al. 2026, doi:10.1186/s12874-026-02766-8), completed with paths of any length so that the shares sum
+to 100%. `netmeta::netcontrib()` accepts ordinary networks only; on those the results are the same. The choice between
+equally short paths is not unique, so the range over 50 random orders is shown. Checks and limits:
+`validation/cnma-contributions/RESULTS.md`.
