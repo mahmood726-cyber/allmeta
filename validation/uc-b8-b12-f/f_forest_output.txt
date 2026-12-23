@@ -1,0 +1,29 @@
+R 4.6.0 | metafor 5.2.1 
+ ma-studies-v1 values (page, full precision, Extended Data 3) vs R from HR and CI 
+      quantity          page             R        absdiff
+    yi DAPA-HF -0.3011050928 -0.3011050928 0.00000000e+00
+  yi EMPEROR-P -0.2357223335 -0.2357223335 0.00000000e+00
+     yi CANVAS -0.1508228897 -0.1508228897 0.00000000e+00
+   sei DAPA-HF  0.0684359480  0.0684359480 1.38777878e-17
+ sei EMPEROR-P  0.0677826654  0.0677826654 1.38777878e-17
+    sei CANVAS  0.0656192836  0.0656192836 2.77555756e-17
+max |diff|: 2.78e-17 
+ forest-plot 'R live' / webr-validator quantities (page values from WebR, metafor 4.8-0; 6-digit) 
+         quantity        page              R        absdiff
+         estimate -0.22750600 -0.22750617385 1.73851074e-07
+               SE  0.04368180  0.04368180788 7.88232027e-09
+         CI lower -0.41545400 -0.41545382378 1.76223669e-07
+         CI upper -0.03955850 -0.03955852393 2.39258175e-08
+             tau2  0.00120095  0.00120095399 3.98917494e-09
+               I2 20.97360000 20.97355720799 4.27920053e-05
+               QE  2.53677500  2.53677471232 2.87679974e-07
+ PI lower (t k-1) -0.46741700 -0.46741733399 3.33987860e-07
+ PI upper (t k-1)  0.01240500  0.01240498629 1.37142890e-08
+max |diff|: 4.28e-05 
+pooled HR to GRADE (page ma-pooled-v1): 0.79651750390186 [0.6600406705753733, 0.9612136983452746]; R: 0.79651750390186 [0.6600406705754, 0.9612136983453] 
+fixed effect: -0.2270 [-0.3031, -0.1509] (page -0.23 [-0.30, -0.15]); PM + knha (no floor): -0.2275 [-0.4154, -0.0395]; PM + adhoc: -0.2275 [-0.4155, -0.0396] (page RE HKSJ -0.23 [-0.42, -0.04])
+DL:   mu -0.2275 tau2 0.00121 I2 21.16 Q 2.537
+REML: mu -0.2275 [-0.3135, -0.1415] tau2 0.00125 I2 21.66 Q 2.537 PI(t k-1) -0.4700, 0.0150
+page (review-project): RE-REML -0.228 [-0.314, -0.142], PI -0.470 to 0.0150, I2 22%, Q 2.54;  page (paper): I2 21.7%, tau2 0.001, per-study HR 0.740, 0.790, 0.860
+I2 by estimator: DL 21.2, REML 21.7, PM 21.0, ML 0.0, EB 21.0, HE 20.3, SJ 36.5
+grade-sof appended outcome shows HR 0.7965 (0.66 to 0.9612); R exp(PM estimate) = 0.7965 (0.6600 to 0.9612) 

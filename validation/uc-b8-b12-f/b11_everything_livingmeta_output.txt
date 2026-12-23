@@ -1,0 +1,39 @@
+R 4.6.0 | metafor 5.2.1 
+ everything-model: page (4 dp, loglik 2 dp) vs metafor rma.mv ML 
+     quantity    page              R       absdiff
+   mu primary -0.2763 -2.7625226e-01 4.7743577e-05
+   SE primary  0.0608  6.0775919e-02 2.4081104e-05
+ mu secondary -0.1899 -1.8992923e-01 2.9233551e-05
+ SE secondary  0.0630  6.3037033e-02 3.7032765e-05
+   gamma 2021 -0.1171 -1.1714506e-01 4.5064963e-05
+   gamma 2022  0.0596  5.9604204e-02 4.2042734e-06
+   gamma 2023 -0.2672 -2.6716253e-01 3.7467633e-05
+   gamma 2024 -0.1372 -1.3718279e-01 1.7205445e-05
+         tau2  0.0000  3.9036377e-12 3.9036377e-12
+  logLik (ML) 15.2000  1.5196440e+01 3.5600494e-03
+max |diff|: 0.00356 
+CI primary R: -0.395, -0.157 (page -0.395, -0.157); CI secondary R: -0.313, -0.066 (page -0.313, -0.066)
+full-precision R mu primary / secondary: -0.27625225642315127 -0.18992923355097882 
+page full precision (draft): -0.27625225642357243 / -0.18992923355118035
+ living-meta BCG (page's built-in rounded data): page vs metafor 5.2.1 
+               quantity     page             R       absdiff
+               estimate  -0.7145  -0.714534273 3.4273275e-05
+               CI lower  -1.0669  -1.066902201 2.2014407e-06
+               CI upper  -0.3622  -0.362166345 3.3654890e-05
+                     SE   0.1798   0.179782859 1.7141261e-05
+                   tau2   0.3133   0.313252847 4.7152978e-05
+                 I2 (%)  92.2000  92.208653545 8.6535452e-03
+                      Q 151.8100 151.814918986 4.9189858e-03
+       PI lower (t k-1)  -1.9954  -1.995362554 3.7445603e-05
+       PI upper (t k-1)   0.5663   0.566294008 5.9921535e-06
+        Egger intercept  -2.1000  -2.100010221 1.0220779e-05
+                Egger p   0.1914   0.191439682 3.9682454e-05
+               Begg tau   0.0256   0.025641026 4.1025641e-05
+                 Begg p   0.9029   0.902884941 1.5059130e-05
+       trim-and-fill k0   1.0000   1.000000000 0.0000000e+00
+ trim-and-fill adjusted  -0.6571  -0.657082644 1.7356044e-05
+max |diff|: 0.00865 
+call details: Egger = regtest(r, model="lm"); Begg = Kendall tau, normal approximation without continuity correction (cor.test exact=FALSE, continuity=FALSE); metafor ranktest(r) gives tau 0.0256 p 0.9524 (page 0.9029); regtest(r) default (weighted regression) intercept  p 0.4222 
+unrounded dat.bcg REML: estimate -0.714532, tau2 0.313243, I2 92.22, Q 152.233, Egger -2.112 (p 0.1887), Begg tau 0.02564 (ranktest p 0.9524)
+stored fixture (draft): estimate -0.714532, tau2 0.313243, I2 92.22, Q 152.233, Egger -2.112 (p 0.1887), Begg 0.02564 (p 0.9029)
+exp(estimate) RR: 0.49, CI 0.34-0.70 (page text RR 0.49, 0.34-0.70)

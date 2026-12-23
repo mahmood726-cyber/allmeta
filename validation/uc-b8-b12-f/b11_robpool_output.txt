@@ -1,0 +1,33 @@
+R 4.6.0 | metafor 5.2.1 
+     run       date k_page k_R mu_page      mu_R max_absdiff             note
+ default 2021-01-15      1   1      NA        NA          NA k<2: no estimate
+ default 2021-04-15      1   1      NA        NA          NA k<2: no estimate
+ default 2021-07-14      2   2 -0.2792 -0.279167 0.000471945                 
+ default 2021-10-12      2   2 -0.2792 -0.279167 0.000471945                 
+ default 2022-01-10      2   2 -0.2792 -0.279167 0.000471945                 
+ default 2022-04-10      3   3 -0.3087 -0.308741 0.000350668                 
+ default 2022-07-09      3   3 -0.3087 -0.308741 0.000350668                 
+ default 2022-10-07      4   4 -0.2853 -0.285264 0.000335714                 
+ default 2023-01-05      4   4 -0.2853 -0.285264 0.000335714                 
+ default 2023-04-05      5   5 -0.3257 -0.325749 0.000406009                 
+ default 2023-07-04      5   5 -0.3257 -0.325749 0.000406009                 
+ default 2023-10-02      6   6 -0.3301 -0.330113 0.000467026                 
+ default 2023-12-31      6   6 -0.3301 -0.330113 0.000467026                 
+ default 2024-03-30      7   7 -0.3661 -0.366139 0.000443208                 
+ default 2024-06-28      7   7 -0.3661 -0.366139 0.000443208                 
+ default 2024-09-01      8   8 -0.3805 -0.380542 0.000440913                 
+  custom 2024-03-01      7   7 -0.3618 -0.361849 0.000385017                 
+  custom 2024-03-15      7   7 -0.3661 -0.366139 0.000443208                 
+  custom 2024-08-01      7   7 -0.3661 -0.366139 0.000443208                 
+  custom 2024-08-31      7   7 -0.3677 -0.367662 0.000359112                 
+snapshots with an estimate: 18 | k equal on all rows: TRUE | max |diff| over mu, SE, CI, PI, tau2 (page shows 3-4 dp; rounding bound 5e-4): 0.000472 
+mu at first/last default snapshot (R): -0.2792 -0.3805 
+custom dates (R) mu: -0.3618, -0.3661, -0.3661, -0.3677 
+bias-factor sensitivity (latest snapshot):
+factor 0    k page 8 R 8 | mu page -0.3683 R -0.3683 | CI page -0.457,-0.280 R -0.457,-0.280 | maxdiff 4.6e-04
+factor 0.5  k page 8 R 8 | mu page -0.3740 R -0.3740 | CI page -0.463,-0.285 R -0.463,-0.285 | maxdiff 3.9e-04
+factor 1    k page 8 R 8 | mu page -0.3805 R -0.3805 | CI page -0.471,-0.290 R -0.471,-0.290 | maxdiff 4.4e-04
+factor 1.5  k page 8 R 8 | mu page -0.3882 R -0.3882 | CI page -0.481,-0.295 R -0.481,-0.295 | maxdiff 2.9e-04
+factor 2    k page 7 R 7 | mu page -0.3992 R -0.3992 | CI page -0.506,-0.293 R -0.506,-0.293 | maxdiff 4.0e-04
+gsDesign 4.0.0 Lan-DeMets O'Brien-Fleming upper bounds at the page's information fractions: 3.547 3.048 2.581 2.378 2.076 2.100 
+page boundaries: 3.256 2.859 2.482 2.334 2.098 2.139
