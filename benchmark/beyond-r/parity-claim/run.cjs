@@ -30,6 +30,8 @@ const id = html => html.replace(/\/index\.html$/, "").replace(/[/\\]/g, "__");
           r.rows = cfg.kind === "validate" ? fromTable(await B.domRows(p, cfg, i)) : calls.flatMap(c => fromStdout(c.stdout));
           if (cfg.kind === "compare-table") {
             r.grids = await p.evaluate(q => [...new Set(q.map(s => document.querySelector(s)).filter(Boolean).flatMap(e => [...e.querySelectorAll("table")]))].map(t => { const c = [...t.rows].map(tr => [...tr.cells].map(x => x.textContent)); return { head: c[0] || [], rows: c.slice(1) }; }), [...cfg.status, "#compare-host", "#webrResults", ...(cfg.tables || [])]);
+            // one page lays its table out with plain boxes: header boxes first, then the cells in order
+            r.grids.push(...await p.evaluate(() => { const h = [...document.querySelectorAll("#compare-host .head")]; if (!h.length) return []; const c = [...h[0].parentElement.children].map(x => x.textContent), n = h.length, rows = []; for (let i = n; i + n <= c.length; i += n) rows.push(c.slice(i, i + n)); return [{ head: c.slice(0, n), rows }]; }));
             r.rows = r.rows.concat(r.grids.flatMap(fromGrid));
           }
           if (cfg.kind === "compare-table") r.text = await p.evaluate(q => q.map(s => document.querySelector(s)).filter(Boolean).map(e => e.innerText).join("\n").slice(0, 8000), [...cfg.status, "#compare-host", "#webrResults"]);

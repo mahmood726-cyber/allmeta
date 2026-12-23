@@ -26,6 +26,22 @@ test("a check that compared nothing gave no verdict, whatever it calls itself", 
 test("a bare verdict word is read whatever case the page styles it in", () => {
   assert.equal(classify("MATCH"), "agree"); assert.equal(classify("MISMATCH"), "disagree"); assert.equal(classify("INCOMPLETE: R output lacks tau2"), "amber");
 });
+test("R that could not finish is not run", () => {
+  assert.equal(classify("The in-browser R engine could not complete validation."), "not-run");
+});
+test("all passed but part not checked or skipped is partial, not full agreement", () => {
+  assert.equal(classify("9/9 PASS, 2 NOT CHECKED"), "amber"); assert.equal(classify("9/9 PASS, 1 skipped"), "amber");
+  assert.equal(classify("9/9 PASS"), "agree"); assert.equal(classify("8/9 PASS, 1 skipped"), "disagree");
+});
+test("a difference column is found under any of its usual headings", () => {
+  assert.equal(fromGrid({ head: ["Field", "R (metafor)", "JS (in-page)", "|Δ|"], rows: [["mu", "0.5", "0.5", "2.0e-17"]] })[0].diff, 2e-17);
+  assert.equal(fromStdout("quantity   page   R   |diff|\nk   12   12   7.0e-15  ok")[0].diff, 7e-15);
+});
+test("a page that says its main result is outside the check is partial", () => {
+  assert.equal(classify("✅ Compared DL arithmetic agrees within tolerance. Dose-response fits are not checked."), "amber");
+  assert.equal(classify("ALL MATCH\nNot this page's model: the RBesT-model posterior shown above"), "amber");
+  assert.equal(fromGrid({ head: ["Metric", "R", "App (JS)", "Match"], rows: [["Q p-value", "0.2", "N/A", "not compared (R only)"], ["Q", "3", "3", "✓"]] }).length, 1);
+});
 test("R printed before page, without equals signs", () => {
   const r = fromStdout("OR CI upper                R 0.9488    page 0.9487    |diff| 1.0e-4  ok")[0];
   assert.deepEqual([r.label, r.page, r.r, r.diff, r.pass], ["OR CI upper", 0.9487, 0.9488, 1e-4, true]);
