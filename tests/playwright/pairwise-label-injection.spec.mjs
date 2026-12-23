@@ -81,7 +81,7 @@ for (const [name, path] of Object.entries(PAGES)) {
       const res = AppState.results, tmp = document.createElement('div');
       tmp.id = '__cumFallback'; document.body.appendChild(tmp);
       const P = window.Plotly; window.Plotly = undefined;
-      try { renderCumulativePlot(cumulativeByPrecision(res.studies.map(s => s.yi), res.studies.map(s => s.vi), res.studies.map(s => s.name)), '__cumFallback', 'x'); }
+      try { (typeof renderAdvCumulativePlot === 'function' ? renderAdvCumulativePlot : renderCumulativePlot)(cumulativeByPrecision(res.studies.map(s => s.yi), res.studies.map(s => s.vi), res.studies.map(s => s.name)), '__cumFallback', 'x'); }
       finally { window.Plotly = P; }
       // then every tab, and every button on it
       const skip = new RegExp(SKIP, 'i');
