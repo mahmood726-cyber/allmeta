@@ -97,6 +97,7 @@
         <label>Equivalence range, lower<input type="number" id="auto-lo" step="any" value="0.8"></label>
         <label>Equivalence range, upper<input type="number" id="auto-hi" step="any" value="1.25"></label>
         <label>τ² estimator<select id="auto-tau"><option value="REML">REML</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="FE">None (fixed effect)</option></select></label>
+        <label>Prediction-interval df<select id="auto-pidf"><option value="k-2">studies − 2 (default)</option><option value="k-1">studies − 1</option><option value="z">normal quantile (no df)</option></select></label>
         <label style="flex-direction:row;align-items:center;gap:0.4rem"><input type="checkbox" id="auto-ratio" checked> Effects are log ratios; the range is a ratio</label>
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
@@ -446,7 +447,7 @@
       }
       if (lo > hi) return autoStatus("The lower limit must not exceed the upper limit.");
       let res;
-      try { res = AlmCinemaAuto.compute(AlmCinemaNmaEngine, rows, { range: { lo, hi }, tauMethod: document.getElementById("auto-tau").value }); }
+      try { res = AlmCinemaAuto.compute(AlmCinemaNmaEngine, rows, { range: { lo, hi }, tauMethod: document.getElementById("auto-tau").value, piDfRule: document.getElementById("auto-pidf").value }); }
       catch (e) { return autoStatus("Could not compute: " + (e && e.message ? e.message : "the network fit is singular or numerically invalid.")); }
       let added = 0;
       for (const c of res.comparisons) {
@@ -462,7 +463,7 @@
         }
       }
       renderTable();
-      autoStatus("Computed " + res.comparisons.length + " comparisons (" + res.nStudies + " studies, τ² = " + res.tau2.toFixed(4) + ", " + res.tauMethod + "); " + added + " added. Within-study bias, reporting bias and indirectness are left unresolved for you. Rules checked against the published CINeMA papers; " + AlmCinemaAuto.UNVERIFIED.length + " conventions they do not specify are listed in the README; no concordance with the web app has been tested.");
+      autoStatus("Computed " + res.comparisons.length + " comparisons (" + res.nStudies + " studies, τ² = " + res.tau2.toFixed(4) + ", " + res.tauMethod + ", prediction-interval df " + (res.piDfRule === "z" ? "normal" : res.piDf) + "); " + added + " added. Within-study bias, reporting bias and indirectness are left unresolved for you. Rules checked against the published CINeMA papers; " + AlmCinemaAuto.UNVERIFIED.length + " conventions they do not specify are listed in the README; no concordance with the web app has been tested.");
     }
     document.getElementById("btn-auto").addEventListener("click", runAuto);
     document.getElementById("btn-auto-demo").addEventListener("click", () => {

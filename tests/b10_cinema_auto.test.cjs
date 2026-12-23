@@ -258,3 +258,14 @@ test('remaining unverified conventions are exported and the file header cites th
   assert.match(src, /10\.1002\/cl2\.1080/);
   assert.doesNotMatch(src, /F1000/);
 });
+
+test('prediction-interval df is selectable; default k-2 unchanged', () => {
+  const rows = E.parse(csv(R.rows));
+  const d = A.compute(E, rows, { range });
+  assert.equal(d.piDfRule, 'k-2'); assert.equal(d.piDf, d.nStudies - 2);
+  const k1 = A.compute(E, rows, { range, piDfRule: 'k-1' });
+  assert.equal(k1.piDf, d.nStudies - 1); assert.ok(k1.tq < d.tq);
+  const z = A.compute(E, rows, { range, piDfRule: 'z' });
+  assert.equal(z.tq, E.Z975); assert.ok(z.tq < k1.tq);
+  assert.throws(() => A.compute(E, rows, { range, piDfRule: 'k-3' }), /piDfRule/);
+});
