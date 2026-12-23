@@ -18,8 +18,18 @@
   function fp(p) { return finite(p) ? (p < 0.0001 ? '<0.0001' : p.toFixed(4)) : '\u2014'; }
   // 'p < 0.0001' / 'p = 0.1234' for a finite p; a refused test (p null) is 'p not available', never '< 0.0001'.
   function pText(p) { return finite(p) && p < 0.0001 ? '< 0.0001' : '= ' + fp(p); }   // a refused or non-finite p reads 'p = —' (main's L12 requirement)
-  function ci(mu, se) { return f3(mu) + ' [' + f3(mu - Z * se) + ', ' + f3(mu + Z * se) + ']'; }
-  var fmt = { f3: f3, f4: f4, sig4: sig4, z: fz, p: fp, ci: ci };
+  // Location and scale numbers (means, CI limits, SEs, SDs) are written with d decimals unless the group's largest
+  // |value| is below 10^(1-d) (fixed decimals would keep fewer than two significant digits: Berkey in units 1000 times
+  // larger showed "0.000 [0.000, 0.000]") or at least 1e15; such a group is written with 4 significant digits.
+  function locs(xs, d) {
+    var M = 0; xs.forEach(function (x) { if (finite(x)) M = Math.max(M, Math.abs(x)); });
+    var fixed = M === 0 || (M >= Math.pow(10, 1 - d) && M < 1e15);
+    return xs.map(function (x) { return !finite(x) ? '\u2014' : fixed ? x.toFixed(d) : x === 0 ? '0' : x.toPrecision(4); });
+  }
+  function se4(x) { return locs([x], 4)[0]; }
+  function ci3(mu, se) { return locs([mu, mu - Z * se, mu + Z * se], 3); }
+  function ci(mu, se) { var v = ci3(mu, se); return v[0] + ' [' + v[1] + ', ' + v[2] + ']'; }
+  var fmt = { f3: f3, f4: f4, sig4: sig4, z: fz, p: fp, ci: ci, se4: se4, locs: locs };
 
   function studies(parsed) { return parsed.rows.map(function (r) { return { y: r.y.slice(), S: [[r.v[0], r.cov], [r.cov, r.v[1]]] }; }); }
   function tests(mu, se) { return mu.map(function (m, j) { var t = eng().zTest(m, se[j]); return t.status === 'ok' ? { z: t.z, p: t.p } : { z: null, p: null, reason: t.reason }; }); }
@@ -92,7 +102,7 @@
     return parsed.outcomes.map(function (o, j) {
       var mus = ok.map(function (s) { return s.fit.mu[j]; });
       var excl = ok.filter(function (s) { var a = s.fit.mu[j] - Z * s.fit.muSE[j], b = s.fit.mu[j] + Z * s.fit.muSE[j]; return a > 0 || b < 0; }).length;
-      return 'Across \u03c1w from ' + lo + ' to ' + hi + ' (' + ok.length + ' fits), the pooled ' + o + ' ranged from ' + f3(Math.min.apply(null, mus)) + ' to ' + f3(Math.max.apply(null, mus)) +
+      return 'Across \u03c1w from ' + lo + ' to ' + hi + ' (' + ok.length + ' fits), the pooled ' + o + ' ranged from ' + locs([Math.min.apply(null, mus), Math.max.apply(null, mus)], 3).join(' to ') +
         '; its 95% CI excluded 0 at ' + (excl === ok.length ? 'every' : excl === 0 ? 'no' : excl + ' of ' + ok.length) + ' \u03c1w value' + (excl === 1 && ok.length !== 1 ? '' : 's') + '.';
     }).join(' ') + (ok.length < sw.length ? ' ' + (sw.length - ok.length) + ' grid value(s) were refused.' : '');
   }
@@ -116,8 +126,8 @@
     var f = res.fit;
     interp.push('The two outcomes were pooled jointly from the same ' + k + ' studies.');
     o.forEach(function (name, j) {
-      var lo = f.mu[j] - Z * f.muSE[j], hi = f.mu[j] + Z * f.muSE[j];
-      interp.push('Pooled ' + name + ': ' + f3(f.mu[j]) + ' (95% CI ' + f3(lo) + ' to ' + f3(hi) + '); the interval ' + (lo > 0 || hi < 0 ? 'excludes' : 'includes') + ' 0.');
+      var lo = f.mu[j] - Z * f.muSE[j], hi = f.mu[j] + Z * f.muSE[j], c = ci3(f.mu[j], f.muSE[j]);
+      interp.push('Pooled ' + name + ': ' + c[0] + ' (95% CI ' + c[1] + ' to ' + c[2] + '); the interval ' + (lo > 0 || hi < 0 ? 'excludes' : 'includes') + ' 0.');
     });
     if (k === 2) interp.push('With only two studies the REML between-study covariance has a closed form: it is either zero or rank one (correlation \u00b11). Between-study quantities are very imprecise and should not be interpreted.');
     if (res.boundary === 'zero') interp.push('Both between-study variances are estimated as zero, so the between-study correlation is undefined (it is not zero; it cannot be estimated).');
@@ -136,8 +146,9 @@
       omittedSentence(parsed);
     var bs = res.boundary === 'zero' ? 'Both between-study variances were estimated as zero; the between-study correlation is undefined.' :
       res.boundary === 'undefined-rho' ? 'The between-study variance of ' + (f.G[0][0] === 0 ? o[0] : o[1]) + ' was estimated as zero; the between-study correlation is undefined.' :
-      'The between-study SDs were ' + f4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + f4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
-    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + f3(f.mu[0]) + ' (95% CI ' + f3(f.mu[0] - Z * f.muSE[0]) + ' to ' + f3(f.mu[0] + Z * f.muSE[0]) + '; z = ' + fz(res.tests[0].z) + ', p ' + pText(res.tests[0].p) + ') and the pooled ' + o[1] + ' was ' + f3(f.mu[1]) + ' (95% CI ' + f3(f.mu[1] - Z * f.muSE[1]) + ' to ' + f3(f.mu[1] + Z * f.muSE[1]) + '; z = ' + fz(res.tests[1].z) + ', p ' + pText(res.tests[1].p) + '). ' + bs +
+      'The between-study SDs were ' + se4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + se4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
+    var c0 = ci3(f.mu[0], f.muSE[0]), c1 = ci3(f.mu[1], f.muSE[1]);
+    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + c0[0] + ' (95% CI ' + c0[1] + ' to ' + c0[2] + '; z = ' + fz(res.tests[0].z) + ', p ' + pText(res.tests[0].p) + ') and the pooled ' + o[1] + ' was ' + c1[0] + ' (95% CI ' + c1[1] + ' to ' + c1[2] + '; z = ' + fz(res.tests[1].z) + ', p ' + pText(res.tests[1].p) + '). ' + bs +
       ' REML log-likelihood ' + f3(f.logLik) + '.' + (k === 2 ? ' With two studies, between-study estimates are not interpretable.' : '') + (ss ? ' ' + ss : '');
     return { interpretation: interp.join(' '), methods: methods, results: results };
   }

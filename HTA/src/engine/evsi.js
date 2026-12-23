@@ -163,7 +163,18 @@ class EVSIEngine {
 
         // --- EVSI via moment-matching linear approximation ---
         // EVSI ≈ R * EVPPI  (conservative; Ades et al. 2004)
-        const evsi = Math.max(0, proportionResolved * evppi);
+        // EVSI by moment matching (Heath, Manolopoulou & Baio 2018): the
+        // preposterior mean of net benefit has the shape of the conditional
+        // mean given the parameter, shrunk towards the overall mean by the
+        // square root of the proportion of variance the study resolves.
+        // (EVSI is not proportionResolved * EVPPI: that understates small studies.)
+        const cond = this._conditionalMeans(psaResults, paramName);
+        const shrink = Math.sqrt(Math.max(0, proportionResolved));
+        let evOfMax = 0;
+        for (const c of cond.bins) {
+            evOfMax += Math.max(0, cond.mean + shrink * (c.mean - cond.mean)) * c.weight;
+        }
+        const evsi = Math.min(evppi, Math.max(0, evOfMax - Math.max(0, cond.mean)));
 
         return {
             evsi: evsi,
@@ -410,8 +421,10 @@ class EVSIEngine {
         switch (dataModel) {
             case 'binomial': {
                 // Estimate beta prior parameters via method of moments
+                // Expected posterior variance over the beta-binomial predictive
+                // distribution: prior variance * (alpha + beta) / (alpha + beta + n).
                 const { alpha, beta } = this._estimateBetaParams(priorMean, priorVar);
-                return this.binomialPosteriorVar(alpha, beta, n);
+                return priorVar * (alpha + beta) / (alpha + beta + n);
             }
             case 'normal': {
                 // Estimate data-level variance from PSA sample spread
@@ -458,41 +471,45 @@ class EVSIEngine {
      * @private
      */
     _computeEVPPI(psaResults, paramName) {
+        const cond = this._conditionalMeans(psaResults, paramName);
+        let sumMaxConditional = 0;
+        for (const c of cond.bins) {
+            sumMaxConditional += Math.max(0, c.mean) * c.weight;
+        }
+        return Math.max(0, sumMaxConditional - Math.max(0, cond.mean));
+    }
+
+    /**
+     * Conditional mean of net benefit given the parameter, estimated in
+     * equal-count bins of the sorted parameter values.
+     * @returns {{mean: number, bins: Array<{mean: number, weight: number}>}}
+     */
+    _conditionalMeans(psaResults, paramName) {
         const iterations = psaResults.iterations;
         const n = iterations.length;
-
-        // Extract parameter values and NMBs
         const paramValues = iterations.map(it => it.params[paramName]);
         const nmbs = iterations.map(it => it.nmb);
-
-        // Current expected NMB (baseline decision value)
         const meanNMB = this._mean(nmbs);
 
-        // Bin-based regression: sort by parameter, compute conditional E[NMB|param]
         const nBins = Math.max(20, Math.min(50, Math.floor(Math.sqrt(n))));
         const indexed = paramValues.map((v, i) => ({ v, nmb: nmbs[i] }));
         indexed.sort((a, b) => a.v - b.v);
 
         const binSize = Math.ceil(n / nBins);
-        let sumMaxConditional = 0;
-
+        const bins = [];
         for (let b = 0; b < nBins; b++) {
             const start = b * binSize;
             const end = Math.min(start + binSize, n);
             if (start >= n) break;
-
             let binSum = 0;
             let binCount = 0;
             for (let i = start; i < end; i++) {
                 binSum += indexed[i].nmb;
                 binCount++;
             }
-            const conditionalMean = binSum / binCount;
-            sumMaxConditional += Math.max(0, conditionalMean) * (binCount / n);
+            bins.push({ mean: binSum / binCount, weight: binCount / n });
         }
-
-        const baselineValue = Math.max(0, meanNMB);
-        return Math.max(0, sumMaxConditional - baselineValue);
+        return { mean: meanNMB, bins };
     }
 
     /**
