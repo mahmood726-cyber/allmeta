@@ -70,6 +70,25 @@ test('the selected invalid model retains its validity flag in the comparison and
   assert.match(selected.html, /id="almst-indefinite"/);
 });
 
+for (const compare of [false, true]) {
+  test(`CSV preserves selected-model invalidity with comparison ${compare ? 'enabled' : 'disabled'}`, () => {
+    const selected = run('SPGAU', 'manhattan', compare);
+    assert.equal(selected.fit.indefiniteG, true);
+    assert.equal(selected.cis, null, 'profiles are disabled');
+    if (!compare) assert.equal(selected.comp, null);
+    assert.equal(selected.status.kind, 'warn');
+    assert.match(selected.html, /id="almst-indefinite"/);
+    assert.ok(Math.abs(selected.fit.beta[0] - 1.05) < 1e-6);
+    assert.ok(Math.abs(selected.fit.se[0] - 0.527684244) < 1e-6);
+    assert.ok(Math.abs(selected.fit.AIC - 16.613430011) < 1e-6);
+    const row = selected.csv.split(/\r?\n/).find(line => line.startsWith('fit,indefiniteG,'));
+    assert.ok(row, 'CSV must preserve the selected fit validity independently of comparison rows');
+    assert.match(row, /^fit,indefiniteG,true,/);
+    assert.match(row, /invalid covariance.*not positive semidefinite/i);
+    assert.match(row, /do not use for inference or model selection/i);
+  });
+}
+
 test('valid comparisons and a valid fit without comparisons keep the success status', () => {
   const valid = run('SPEXP', 'euclidean');
   assert.ok(valid.comp.every(c => !c.indefiniteG));
