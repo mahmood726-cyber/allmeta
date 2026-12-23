@@ -240,7 +240,11 @@
      "wait": 8000
     },
     {
-     "click": "#helpMenuVerifyInR"
+     "click": "#helpMenuVerifyInR",
+     "wait": 4000
+    },
+    {
+     "until": "#webrBtnCurrent:not([disabled])"
     }
    ]
   },
