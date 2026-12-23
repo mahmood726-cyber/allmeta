@@ -1,0 +1,1051 @@
+group,claim,R_source,page,R,abs_diff,tol,agree
+peters_harbord,"Peters t, bcg_2x2.csv (k 13)",meta::metabias,-1.3624761993970103,-1.36247619939701,2.220446049250313e-16,1e-06,True
+peters_harbord,"Peters p, bcg_2x2.csv",meta::metabias,0.20029179228417116,0.200291792284136,3.5166314305001833e-14,1e-06,True
+peters_harbord,"Harbord t, bcg_2x2.csv (k 13)",meta::metabias,-1.2564743440450619,-1.25647434404506,1.7763568394002505e-15,1e-06,True
+peters_harbord,"Harbord p, bcg_2x2.csv",meta::metabias,0.23497195212141542,0.234971952122066,6.505906924303417e-13,1e-06,True
+peters_harbord,"Peters t, yusuf1985_t6_2x2.csv (k 18)",meta::metabias,-1.716932560068624,-1.71693256006862,3.9968028886505635e-15,1e-06,True
+peters_harbord,"Peters p, yusuf1985_t6_2x2.csv",meta::metabias,0.1052832088775905,0.105283208887895,1.0304493369694967e-11,1e-06,True
+peters_harbord,"Harbord t, yusuf1985_t6_2x2.csv (k 18)",meta::metabias,-1.3219953681194396,-1.32199536811944,4.440892098500626e-16,1e-06,True
+peters_harbord,"Harbord p, yusuf1985_t6_2x2.csv",meta::metabias,0.2047593880305042,0.204759388030509,4.801714581503802e-15,1e-06,True
+peters_harbord,"Peters t, yusuf1985_t9_2x2.csv (k 20)",meta::metabias,0.3440896050928542,0.344089605092854,1.6653345369377348e-16,1e-06,True
+peters_harbord,"Peters p, yusuf1985_t9_2x2.csv",meta::metabias,0.734765955972887,0.734765955972905,1.7985612998927536e-14,1e-06,True
+peters_harbord,"Harbord t, yusuf1985_t9_2x2.csv (k 20)",meta::metabias,0.9686324789537663,0.968632478953766,2.220446049250313e-16,1e-06,True
+peters_harbord,"Harbord p, yusuf1985_t9_2x2.csv",meta::metabias,0.34556474495957934,0.345564744959673,9.364731212713195e-14,1e-06,True
+copas_line,row 1 publprob 1.000: te_adj,metasens::copas,0.21710859256252452,0.217108592562525,4.718447854656915e-16,1e-06,True
+copas_line,row 1 publprob 1.000: se_adj,metasens::copas,0.05045291872679566,0.0504529187267957,4.163336342344337e-17,1e-06,True
+copas_line,row 1 publprob 1.000: lo,metasens::copas,0.11822268894307861,0.118222688943079,3.885780586188048e-16,1e-06,True
+copas_line,row 1 publprob 1.000: hi,metasens::copas,0.3159944961819704,0.31599449618197,3.885780586188048e-16,1e-06,True
+copas_line,row 1 publprob 1.000: rho,metasens::copas,0.49995,0.49995,0.0,1e-06,True
+copas_line,row 1 publprob 1.000: tau,metasens::copas,0.14268382650592357,0.142683826505924,4.440892098500626e-16,1e-06,True
+copas_line,row 1 publprob 1.000: pval_rsb,metasens::copas,0.03708460688529319,0.0370846068852931,9.020562075079397e-17,1e-06,True
+copas_line,row 1 publprob 1.000: n_unpubl,metasens::copas,0,0.0,0.0,1e-06,True
+copas_line,row 2 publprob 0.930: te_adj,metasens::copas,0.20032178758980945,0.200321787589809,4.440892098500626e-16,1e-06,True
+copas_line,row 2 publprob 0.930: se_adj,metasens::copas,0.0506513385285915,0.0506513385285916,9.71445146547012e-17,1e-06,True
+copas_line,row 2 publprob 0.930: lo,metasens::copas,0.10104698830502412,0.101046988305024,1.249000902703301e-16,1e-06,True
+copas_line,row 2 publprob 0.930: hi,metasens::copas,0.2995965868745948,0.299596586874595,2.220446049250313e-16,1e-06,True
+copas_line,row 2 publprob 0.930: rho,metasens::copas,0.9829322690772527,0.982932269077253,2.220446049250313e-16,1e-06,True
+copas_line,row 2 publprob 0.930: tau,metasens::copas,0.1373637479494369,0.137363747949437,1.1102230246251565e-16,1e-06,True
+copas_line,row 2 publprob 0.930: pval_rsb,metasens::copas,0.056068648042289296,0.0641361720530068,0.008067524010717503,1e-06,False
+copas_line,row 2 publprob 0.930: n_unpubl,metasens::copas,1.525816409966323,1.52581640996633,7.105427357601002e-15,1e-06,True
+copas_line,row 3 publprob 0.861: te_adj,metasens::copas,0.18012228951981235,0.180122289519812,3.608224830031759e-16,1e-06,True
+copas_line,row 3 publprob 0.861: se_adj,metasens::copas,0.05004405868906459,0.0500440586890648,2.0816681711721685e-16,1e-06,True
+copas_line,row 3 publprob 0.861: lo,metasens::copas,0.08203773684903702,0.0820377368490367,3.191891195797325e-16,1e-06,True
+copas_line,row 3 publprob 0.861: hi,metasens::copas,0.27820684219058767,0.278206842190588,3.3306690738754696e-16,1e-06,True
+copas_line,row 3 publprob 0.861: rho,metasens::copas,0.9999,0.9999,0.0,1e-06,True
+copas_line,row 3 publprob 0.861: tau,metasens::copas,0.13578531015660314,0.135785310156603,1.3877787807814457e-16,1e-06,True
+copas_line,row 3 publprob 0.861: pval_rsb,metasens::copas,0.11416235665647208,0.114162356656473,9.159339953157541e-16,1e-06,True
+copas_line,row 3 publprob 0.861: n_unpubl,metasens::copas,3.501457732420473,3.50145773242047,3.1086244689504383e-15,1e-06,True
+copas_line,row 4 publprob 0.807: te_adj,metasens::copas,0.16021466066200993,0.16021466066201,8.326672684688674e-17,1e-06,True
+copas_line,row 4 publprob 0.807: se_adj,metasens::copas,0.04867291836818097,0.0486729183681814,4.3021142204224816e-16,1e-06,True
+copas_line,row 4 publprob 0.807: lo,metasens::copas,0.0648174936379172,0.0648174936379164,7.91033905045424e-16,1e-06,True
+copas_line,row 4 publprob 0.807: hi,metasens::copas,0.2556118276861027,0.255611827686104,1.3322676295501878e-15,1e-06,True
+copas_line,row 4 publprob 0.807: rho,metasens::copas,0.9999,0.9999,0.0,1e-06,True
+copas_line,row 4 publprob 0.807: tau,metasens::copas,0.13490709133133916,0.134907091331339,1.6653345369377348e-16,1e-06,True
+copas_line,row 4 publprob 0.807: pval_rsb,metasens::copas,0.16566001168763222,0.165660011687633,7.771561172376096e-16,1e-06,True
+copas_line,row 4 publprob 0.807: n_unpubl,metasens::copas,5.397033461827027,5.39703346182702,7.105427357601002e-15,1e-06,True
+copas_line,row 5 publprob 0.687: te_adj,metasens::copas,0.13941802054127825,0.139418020541278,2.498001805406602e-16,1e-06,True
+copas_line,row 5 publprob 0.687: se_adj,metasens::copas,0.05959551759348287,0.0595955175934839,1.033895191682177e-15,1e-06,True
+copas_line,row 5 publprob 0.687: lo,metasens::copas,0.0226129524180287,0.0226129524180268,1.9012569296705806e-15,1e-06,True
+copas_line,row 5 publprob 0.687: hi,metasens::copas,0.2562230886645278,0.25622308866453,2.1649348980190553e-15,1e-06,True
+copas_line,row 5 publprob 0.687: rho,metasens::copas,0.8087066434493159,0.808706643449315,8.881784197001252e-16,1e-06,True
+copas_line,row 5 publprob 0.687: tau,metasens::copas,0.12760677948788257,0.127606779487883,4.163336342344337e-16,1e-06,True
+copas_line,row 5 publprob 0.687: pval_rsb,metasens::copas,0.24306190266122876,0.243061902661229,2.498001805406602e-16,1e-06,True
+copas_line,row 5 publprob 0.687: n_unpubl,metasens::copas,10.838440296669157,10.8384402966691,5.684341886080802e-14,1e-06,True
+copas_line,row 6 publprob 0.599: te_adj,metasens::copas,0.11965469098603715,0.119654690986037,1.5265566588595902e-16,1e-06,True
+copas_line,row 6 publprob 0.599: se_adj,metasens::copas,0.06289831969804345,0.0628983196980429,5.551115123125783e-16,1e-06,True
+copas_line,row 6 publprob 0.599: lo,metasens::copas,-0.003623750310214238,-0.00362375031021345,7.879981389624646e-16,1e-06,True
+copas_line,row 6 publprob 0.599: hi,metasens::copas,0.24293313228228852,0.242933132282287,1.5265566588595902e-15,1e-06,True
+copas_line,row 6 publprob 0.599: rho,metasens::copas,0.7642546067470872,0.764254606747089,1.7763568394002505e-15,1e-06,True
+copas_line,row 6 publprob 0.599: tau,metasens::copas,0.12360802465540925,0.123608024655409,2.498001805406602e-16,1e-06,True
+copas_line,row 6 publprob 0.599: pval_rsb,metasens::copas,0.3481788527045092,0.348178852704509,2.220446049250313e-16,1e-06,True
+copas_line,row 6 publprob 0.599: n_unpubl,metasens::copas,16.321880163235257,16.3218801632353,4.263256414560601e-14,1e-06,True
+copas_line,row 7 publprob 0.490: te_adj,metasens::copas,0.09905818095178125,0.0990581809517811,1.5265566588595902e-16,1e-06,True
+copas_line,row 7 publprob 0.490: se_adj,metasens::copas,0.06871801046207589,0.0687180104620749,9.853229343548264e-16,1e-06,True
+copas_line,row 7 publprob 0.490: lo,metasens::copas,-0.0356266446431341,-0.0356266446431322,1.9012569296705806e-15,1e-06,True
+copas_line,row 7 publprob 0.490: hi,metasens::copas,0.2337430065466966,0.233743006546694,2.609024107869118e-15,1e-06,True
+copas_line,row 7 publprob 0.490: rho,metasens::copas,0.701121915928754,0.701121915928755,9.992007221626409e-16,1e-06,True
+copas_line,row 7 publprob 0.490: tau,metasens::copas,0.11916385901681313,0.119163859016813,1.249000902703301e-16,1e-06,True
+copas_line,row 7 publprob 0.490: pval_rsb,metasens::copas,0.48432365577249,0.484323655772493,2.9976021664879227e-15,1e-06,True
+copas_line,row 7 publprob 0.490: n_unpubl,metasens::copas,25.92358464082743,25.9235846408274,2.842170943040401e-14,1e-06,True
+copas_grid,"TE at gamma0[1], gamma1[1]",metasens::copas TE.contour,0.027971204370400706,0.0279712043704007,6.938893903907228e-18,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[1]",metasens::copas TE.contour,0.031813903446437204,0.0318139034464372,6.938893903907228e-18,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[1]",metasens::copas TE.contour,0.0373760354179902,0.0373760354179902,0.0,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[1]",metasens::copas TE.contour,0.04520439720865896,0.0452043972086587,2.5673907444456745e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[1]",metasens::copas TE.contour,0.055637814761135,0.055637814761135,0.0,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[1]",metasens::copas TE.contour,0.06849572050163505,0.068495720501635,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[1]",metasens::copas TE.contour,0.0830497115787749,0.0830497115787751,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[1]",metasens::copas TE.contour,0.09833359143493017,0.0983335914349303,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[1]",metasens::copas TE.contour,0.11348511579584006,0.11348511579584,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[1]",metasens::copas TE.contour,0.12788986675921715,0.127889866759217,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[1]",metasens::copas TE.contour,0.1411765512832215,0.141176551283221,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[1]",metasens::copas TE.contour,0.15316260908516538,0.153162609085165,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[1]",metasens::copas TE.contour,0.16385347005401152,0.163853470054011,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[1]",metasens::copas TE.contour,0.17366697419187666,0.173666974192291,4.143352327901084e-13,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[1]",metasens::copas TE.contour,0.18290188183306244,0.182901881833062,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[1]",metasens::copas TE.contour,0.19072617033391653,0.190726170333916,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[1]",metasens::copas TE.contour,0.19704386404163163,0.197043864041633,1.3600232051658168e-15,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[1]",metasens::copas TE.contour,0.2020510292299353,0.202051029229935,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[1]",metasens::copas TE.contour,0.20596055566820873,0.205960555668208,7.216449660063518e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[1]",metasens::copas TE.contour,0.20896795452017505,0.208967954520175,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[2]",metasens::copas TE.contour,0.032570899319143455,0.0325708993192503,1.068450883323635e-13,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[2]",metasens::copas TE.contour,0.03664577646480213,0.0366457764648022,6.938893903907228e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[2]",metasens::copas TE.contour,0.042384950368902746,0.0423849503689028,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[2]",metasens::copas TE.contour,0.0503010266500012,0.0503010266313016,1.8699597426063974e-11,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[2]",metasens::copas TE.contour,0.06068970676436494,0.0606897067643658,8.604228440844963e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[2]",metasens::copas TE.contour,0.07335514472006444,0.0733551447200647,2.636779683484747e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[2]",metasens::copas TE.contour,0.08758428226549969,0.0875842822654996,9.71445146547012e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[2]",metasens::copas TE.contour,0.10244232357052187,0.102442323570522,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[2]",metasens::copas TE.contour,0.11709448185347043,0.117094481853471,5.689893001203927e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[2]",metasens::copas TE.contour,0.13093522274809616,0.130935222748096,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[2]",metasens::copas TE.contour,0.14355582308211995,0.14355582308212,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[2]",metasens::copas TE.contour,0.15451776427923122,0.154517764279231,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[2]",metasens::copas TE.contour,0.1570932500377147,0.157093250037715,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[2]",metasens::copas TE.contour,0.16960350031776564,0.169603500317765,6.38378239159465e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[2]",metasens::copas TE.contour,0.18018483368108962,0.180184833681089,6.106226635438361e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[2]",metasens::copas TE.contour,0.1910833224203488,0.191083322420349,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[2]",metasens::copas TE.contour,0.1975798582913784,0.197579858291379,6.106226635438361e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[2]",metasens::copas TE.contour,0.2025449123389821,0.202544912338982,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[2]",metasens::copas TE.contour,0.20637079662821844,0.206370796628218,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[2]",metasens::copas TE.contour,0.2092918499100835,0.209291849910084,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[3]",metasens::copas TE.contour,0.037101148857837496,0.0371011488578378,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[3]",metasens::copas TE.contour,0.04137820583819801,0.0413782058381981,9.020562075079397e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[3]",metasens::copas TE.contour,0.047280147195437355,0.0472801471954373,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[3]",metasens::copas TE.contour,0.0552725954826123,0.0552725954826124,1.0408340855860843e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[3]",metasens::copas TE.contour,0.06561279824142126,0.0656127982414214,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[3]",metasens::copas TE.contour,0.07808977363617803,0.0780897736361779,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[3]",metasens::copas TE.contour,0.09200377859435388,0.0920037785943539,1.3877787807814457e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[3]",metasens::copas TE.contour,0.10644945738853585,0.106449457388536,1.5265566588595902e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[3]",metasens::copas TE.contour,0.12061550893155412,0.120615508931554,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[3]",metasens::copas TE.contour,0.13389162364234988,0.13389162364235,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[3]",metasens::copas TE.contour,0.1457597105157748,0.145759710515775,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[3]",metasens::copas TE.contour,0.14581201666222152,0.145812016662222,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[3]",metasens::copas TE.contour,0.16035494260709965,0.1603549426071,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[3]",metasens::copas TE.contour,0.1722511090494306,0.17225110904943,6.106226635438361e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[3]",metasens::copas TE.contour,0.1821046594381073,0.182104659438107,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[3]",metasens::copas TE.contour,0.1909724704890252,0.190972470489025,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[3]",metasens::copas TE.contour,0.1980421736440421,0.198042173644042,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[3]",metasens::copas TE.contour,0.20301976235624206,0.203019762356242,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[3]",metasens::copas TE.contour,0.2067728334662108,0.206772833466211,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[3]",metasens::copas TE.contour,0.20961265383881547,0.209612653838816,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[4]",metasens::copas TE.contour,0.041538137122550965,0.041538137122551,3.469446951953614e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[4]",metasens::copas TE.contour,0.046010408728147115,0.0460104087281471,1.3877787807814457e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[4]",metasens::copas TE.contour,0.05206104741957276,0.0520610474195726,1.5959455978986625e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[4]",metasens::copas TE.contour,0.06011888337225817,0.0601188833722578,3.677613769070831e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[4]",metasens::copas TE.contour,0.0704053048335471,0.0704053048335471,0.0,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[4]",metasens::copas TE.contour,0.08269711022413546,0.0826971102241356,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[4]",metasens::copas TE.contour,0.09630562825983954,0.0963056282598395,4.163336342344337e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[4]",metasens::copas TE.contour,0.11035120365904211,0.110351203659042,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[4]",metasens::copas TE.contour,0.12404190388862094,0.124041903888622,1.0685896612017132e-15,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[4]",metasens::copas TE.contour,0.13674557554747405,0.136745575547474,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[4]",metasens::copas TE.contour,0.14763694979111994,0.14763694979112,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[4]",metasens::copas TE.contour,0.1495230580743392,0.149523058074339,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[4]",metasens::copas TE.contour,0.16343688219897165,0.163436882198972,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[4]",metasens::copas TE.contour,0.17475735112726198,0.174757351127262,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[4]",metasens::copas TE.contour,0.18402498176749707,0.184024981767497,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[4]",metasens::copas TE.contour,0.19192767648400244,0.191927676484001,1.4432899320127035e-15,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[4]",metasens::copas TE.contour,0.19855186720258178,0.198551867202582,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[4]",metasens::copas TE.contour,0.20349877702097297,0.203498777020973,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[4]",metasens::copas TE.contour,0.2071759018966288,0.207175901896629,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[4]",metasens::copas TE.contour,0.20993223171429867,0.209932231714299,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[5]",metasens::copas TE.contour,0.04589042529951489,0.0458904252995149,6.938893903907228e-18,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[5]",metasens::copas TE.contour,0.050542547393753495,0.0505425473937536,1.0408340855860843e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[5]",metasens::copas TE.contour,0.05672752023158187,0.0567275202315822,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[5]",metasens::copas TE.contour,0.06483755169043415,0.0648375516905983,1.641464741908294e-13,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[5]",metasens::copas TE.contour,0.07506937761254831,0.0750693776125486,2.914335439641036e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[5]",metasens::copas TE.contour,0.08717736312687782,0.0871773631268777,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[5]",metasens::copas TE.contour,0.10048636349862265,0.100486363498623,3.469446951953614e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[5]",metasens::copas TE.contour,0.11414205837320163,0.114142058373202,3.7470027081099033e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[5]",metasens::copas TE.contour,0.1273647125065105,0.12736471250651,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[5]",metasens::copas TE.contour,0.13948075573775076,0.139480755737751,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[5]",metasens::copas TE.contour,0.1368779579760562,0.136877957976056,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[5]",metasens::copas TE.contour,0.15303972812754335,0.153039728127543,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[5]",metasens::copas TE.contour,0.16634766017665886,0.166347660176659,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[5]",metasens::copas TE.contour,0.17712307447780126,0.177123074477801,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[5]",metasens::copas TE.contour,0.18587076904966976,0.18587076904967,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[5]",metasens::copas TE.contour,0.19318642192081512,0.193186421920815,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[5]",metasens::copas TE.contour,0.1992706744462483,0.199270674446249,6.938893903907228e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[5]",metasens::copas TE.contour,0.20402175796516447,0.204021757965164,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[5]",metasens::copas TE.contour,0.20758818110082516,0.207588181100825,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[5]",metasens::copas TE.contour,0.2102526397336469,0.210252639733647,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[6]",metasens::copas TE.contour,0.05015729692135573,0.0501572969213557,3.469446951953614e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[6]",metasens::copas TE.contour,0.05497401268655062,0.0549740126865506,2.0816681711721685e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[6]",metasens::copas TE.contour,0.06127973912468793,0.061279739124688,6.938893903907228e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[6]",metasens::copas TE.contour,0.06943612329023174,0.0694361232902317,4.163336342344337e-17,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[6]",metasens::copas TE.contour,0.07960252184255211,0.0796025218408899,1.6622120346809766e-12,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[6]",metasens::copas TE.contour,0.09152795706096095,0.091527957060961,4.163336342344337e-17,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[6]",metasens::copas TE.contour,0.10454504213664606,0.104545042136646,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[6]",metasens::copas TE.contour,0.11781996015628078,0.117819960156281,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[6]",metasens::copas TE.contour,0.13058159223030477,0.130581592230305,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[6]",metasens::copas TE.contour,0.14207330157026113,0.142073301570261,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[6]",metasens::copas TE.contour,0.14086742174436329,0.140867421744363,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[6]",metasens::copas TE.contour,0.15637332046844193,0.156373320468442,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[6]",metasens::copas TE.contour,0.1690949850477255,0.169094985047725,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[6]",metasens::copas TE.contour,0.17935213214565826,0.179352132145658,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[6]",metasens::copas TE.contour,0.187624254786131,0.187624254786131,0.0,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[6]",metasens::copas TE.contour,0.19447769632692505,0.194477696326925,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[6]",metasens::copas TE.contour,0.20012363742039305,0.200123637420393,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[6]",metasens::copas TE.contour,0.20460178209908836,0.204601782099088,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[6]",metasens::copas TE.contour,0.20801735564364984,0.20801735564365,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[6]",metasens::copas TE.contour,0.21057672394676227,0.210576723946762,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[7]",metasens::copas TE.contour,0.0543370339828919,0.0543370339828922,2.983724378680108e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[7]",metasens::copas TE.contour,0.05930514964238793,0.0593051496423879,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[7]",metasens::copas TE.contour,0.0657182709928302,0.0657182709928296,5.967448757360216e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[7]",metasens::copas TE.contour,0.07390797849055335,0.0739079784905535,1.5265566588595902e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[7]",metasens::copas TE.contour,0.08400721528717572,0.0840072152871762,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[7]",metasens::copas TE.contour,0.09575085013698262,0.0957508501369822,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[7]",metasens::copas TE.contour,0.10848125274116288,0.108481252741163,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[7]",metasens::copas TE.contour,0.12138237495185722,0.121382374951857,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[7]",metasens::copas TE.contour,0.13368642474924594,0.133686424749246,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[7]",metasens::copas TE.contour,0.14448179553172177,0.144481795531722,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[7]",metasens::copas TE.contour,0.14466216695695783,0.144662166956958,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[7]",metasens::copas TE.contour,0.15953021020968436,0.159530210209684,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[7]",metasens::copas TE.contour,0.17168685685606824,0.171686856856068,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[7]",metasens::copas TE.contour,0.18144962546899057,0.18144962546899,5.828670879282072e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[7]",metasens::copas TE.contour,0.18928190570745068,0.189281905707505,5.4317661479785784e-14,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[7]",metasens::copas TE.contour,0.19573592404333268,0.195735924043331,1.6653345369377348e-15,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[7]",metasens::copas TE.contour,0.20101358820388135,0.201013588203883,1.6375789613221059e-15,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[7]",metasens::copas TE.contour,0.20521830578814576,0.205218305788146,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[7]",metasens::copas TE.contour,0.20846549202577094,0.20846549202577,9.43689570931383e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[7]",metasens::copas TE.contour,0.21090409198847246,0.210904091988472,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[8]",metasens::copas TE.contour,0.05842967288587438,0.0584296728858745,1.1796119636642288e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[8]",metasens::copas TE.contour,0.06353586591247505,0.0635358659124751,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[8]",metasens::copas TE.contour,0.07004340451666367,0.0700434045166635,1.8041124150158794e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[8]",metasens::copas TE.contour,0.07825722193175104,0.0782572219317506,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[8]",metasens::copas TE.contour,0.08828348097271553,0.0882834809727155,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[8]",metasens::copas TE.contour,0.09984537183059815,0.0998453718305979,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[8]",metasens::copas TE.contour,0.11229348040488932,0.112293480404889,3.191891195797325e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[8]",metasens::copas TE.contour,0.12482791049818548,0.124827910498185,4.85722573273506e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[8]",metasens::copas TE.contour,0.13667430706362949,0.136674307063629,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[8]",metasens::copas TE.contour,0.14660782699956582,0.146607826999036,5.298261829267403e-13,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[8]",metasens::copas TE.contour,0.14826699557382605,0.148266995573826,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[8]",metasens::copas TE.contour,0.1625187206989364,0.162518720698936,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[8]",metasens::copas TE.contour,0.17413110859707656,0.174131108597076,5.551115123125783e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[8]",metasens::copas TE.contour,0.18341689445995757,0.183416894459957,5.828670879282072e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[8]",metasens::copas TE.contour,0.1908419943459363,0.190841994345936,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[8]",metasens::copas TE.contour,0.19693011496738025,0.19693011496738,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[8]",metasens::copas TE.contour,0.20189617706588553,0.201896177065792,9.353628982466944e-14,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[8]",metasens::copas TE.contour,0.20584500535661,0.205845005355424,1.1859957460558235e-12,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[8]",metasens::copas TE.contour,0.2089108062228249,0.208910806222825,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[8]",metasens::copas TE.contour,0.21123125710020374,0.211231257100204,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[9]",metasens::copas TE.contour,0.06243542630128987,0.0624354263012899,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[9]",metasens::copas TE.contour,0.06766615532771574,0.0676661553277162,4.579669976578771e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[9]",metasens::copas TE.contour,0.07425607788017446,0.0742560778801745,4.163336342344337e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[9]",metasens::copas TE.contour,0.08248424221902308,0.0824842422190232,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[9]",metasens::copas TE.contour,0.09243253166433214,0.0924325316643317,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[9]",metasens::copas TE.contour,0.10381305949884712,0.103813059498847,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[9]",metasens::copas TE.contour,0.11598273638815483,0.115982736388155,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[9]",metasens::copas TE.contour,0.1281551200020283,0.128155120002028,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[9]",metasens::copas TE.contour,0.13953982759985845,0.139539827599858,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[9]",metasens::copas TE.contour,0.14786038639044308,0.147860386390446,2.914335439641036e-15,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[9]",metasens::copas TE.contour,0.15169114831610356,0.151691148316104,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[9]",metasens::copas TE.contour,0.16534646689418056,0.165346466894181,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[9]",metasens::copas TE.contour,0.1764351812536449,0.176435181253645,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[9]",metasens::copas TE.contour,0.18527604853819307,0.185276048538193,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[9]",metasens::copas TE.contour,0.19231110658890208,0.192311106589682,7.799316747991725e-13,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[9]",metasens::copas TE.contour,0.19806590123181,0.19806590123181,0.0,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[9]",metasens::copas TE.contour,0.202739088179951,0.202739088179951,0.0,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[9]",metasens::copas TE.contour,0.20646186262643876,0.206461862626439,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[9]",metasens::copas TE.contour,0.20935702100958578,0.209357021009251,3.3478775307571595e-13,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[9]",metasens::copas TE.contour,0.2115547926685146,0.211554792668515,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[10]",metasens::copas TE.contour,0.06635329312935967,0.0663532931293594,2.636779683484747e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[10]",metasens::copas TE.contour,0.07169647180277817,0.0716964718027779,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[10]",metasens::copas TE.contour,0.07835752149969433,0.0783575214996945,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[10]",metasens::copas TE.contour,0.08659076204477466,0.0865907620447744,2.636779683484747e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[10]",metasens::copas TE.contour,0.09645634690622175,0.096456346906222,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[10]",metasens::copas TE.contour,0.10765461404564299,0.107654614045643,1.3877787807814457e-17,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[10]",metasens::copas TE.contour,0.11954843237993312,0.119548432379933,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[10]",metasens::copas TE.contour,0.1313633478458182,0.131363347845819,7.771561172376096e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[10]",metasens::copas TE.contour,0.14227622634169604,0.142276226341696,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[10]",metasens::copas TE.contour,0.13893970013838733,0.138939700138387,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[10]",metasens::copas TE.contour,0.15494107370778157,0.154941073707782,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[10]",metasens::copas TE.contour,0.1680211704568774,0.168021170456877,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[10]",metasens::copas TE.contour,0.17860704642253275,0.178607046422533,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[10]",metasens::copas TE.contour,0.1870195555672112,0.187019555567211,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[10]",metasens::copas TE.contour,0.19369138325407487,0.193691383254075,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[10]",metasens::copas TE.contour,0.19913843527637431,0.199138435276374,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[10]",metasens::copas TE.contour,0.2035486880226962,0.203548688022696,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[10]",metasens::copas TE.contour,0.20705930182106452,0.207059301821065,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[10]",metasens::copas TE.contour,0.2097908170080876,0.209790817008088,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[10]",metasens::copas TE.contour,0.2118705769709156,0.211870576970916,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[11]",metasens::copas TE.contour,0.07018410462210563,0.0701841046221058,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[11]",metasens::copas TE.contour,0.07562756506748973,0.0756275650674902,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[11]",metasens::copas TE.contour,0.08234797598433705,0.0823479759843375,4.579669976578771e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[11]",metasens::copas TE.contour,0.09057845272211389,0.0905784527221139,1.3877787807814457e-17,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[11]",metasens::copas TE.contour,0.10035679651887593,0.100356796518875,9.298117831235686e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[11]",metasens::copas TE.contour,0.11137237814687018,0.11137237814687,1.8041124150158794e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[11]",metasens::copas TE.contour,0.12299277025376612,0.122992770253766,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[11]",metasens::copas TE.contour,0.13445210034599014,0.13445210034599,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[11]",metasens::copas TE.contour,0.14487379858760266,0.144873798587603,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[11]",metasens::copas TE.contour,0.14265067972471118,0.142650679724711,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[11]",metasens::copas TE.contour,0.15802591272185118,0.158025912721851,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[11]",metasens::copas TE.contour,0.17055103282464,0.17055103282464,0.0,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[11]",metasens::copas TE.contour,0.1806538626755862,0.180653862675586,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[11]",metasens::copas TE.contour,0.18865468887853257,0.188654688878532,5.551115123125783e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[11]",metasens::copas TE.contour,0.19498921597152835,0.194989215971528,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[11]",metasens::copas TE.contour,0.20014897315631272,0.200148973156313,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[11]",metasens::copas TE.contour,0.20431788437639156,0.204317884376392,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[11]",metasens::copas TE.contour,0.2076313903477124,0.207631390347712,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[11]",metasens::copas TE.contour,0.21021179597961792,0.210211795979618,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[11]",metasens::copas TE.contour,0.2121747966274934,0.212174796627493,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[12]",metasens::copas TE.contour,0.07392735104167202,0.0739273510416721,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[12]",metasens::copas TE.contour,0.07945986635448915,0.0794598663544892,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[12]",metasens::copas TE.contour,0.08622977782409094,0.0862297778240909,4.163336342344337e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[12]",metasens::copas TE.contour,0.09444915787586346,0.094449157875863,4.579669976578771e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[12]",metasens::copas TE.contour,0.10413504318797048,0.10413504318797,4.85722573273506e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[12]",metasens::copas TE.contour,0.11496764053979536,0.114967640539796,6.38378239159465e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[12]",metasens::copas TE.contour,0.12631725681321818,0.126317256813218,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[12]",metasens::copas TE.contour,0.13742334540980622,0.137423345409807,7.771561172376096e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[12]",metasens::copas TE.contour,0.14731585964857913,0.147315859648579,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[12]",metasens::copas TE.contour,0.14618287573850902,0.146182875738509,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[12]",metasens::copas TE.contour,0.16095314769018557,0.160953147690186,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[12]",metasens::copas TE.contour,0.17294311939930462,0.172943119399305,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[12]",metasens::copas TE.contour,0.18258335314877383,0.182583353148774,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[12]",metasens::copas TE.contour,0.19019340210614916,0.190193402106149,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[12]",metasens::copas TE.contour,0.19620884702171865,0.196208847021719,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[12]",metasens::copas TE.contour,0.20110106528608923,0.201101065286089,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[12]",metasens::copas TE.contour,0.20504476778234698,0.205044767782347,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[12]",metasens::copas TE.contour,0.20817606146325837,0.208176061463258,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[12]",metasens::copas TE.contour,0.2106131316324392,0.210613131632439,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[12]",metasens::copas TE.contour,0.21246952702724675,0.212469527027247,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[13]",metasens::copas TE.contour,0.07758354311139254,0.0775835431113926,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[13]",metasens::copas TE.contour,0.08319448261385391,0.0831944826138539,1.3877787807814457e-17,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[13]",metasens::copas TE.contour,0.09000400687473252,0.0900040068747326,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[13]",metasens::copas TE.contour,0.09820458500206442,0.0982045850020648,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[13]",metasens::copas TE.contour,0.10779451474159933,0.107794514741599,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[13]",metasens::copas TE.contour,0.11844250222361653,0.118442502223616,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[13]",metasens::copas TE.contour,0.12952247875014425,0.129522478750144,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[13]",metasens::copas TE.contour,0.14027465841997314,0.140274658419973,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[13]",metasens::copas TE.contour,0.14957036753487477,0.149570367534875,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[13]",metasens::copas TE.contour,0.149547451102682,0.149547451102682,0.0,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[13]",metasens::copas TE.contour,0.16372955748841522,0.163729557488415,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[13]",metasens::copas TE.contour,0.17520460675708419,0.175204606757084,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[13]",metasens::copas TE.contour,0.18440221164961795,0.184402211649618,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[13]",metasens::copas TE.contour,0.1916392897147029,0.191639289714703,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[13]",metasens::copas TE.contour,0.19735459831566418,0.19735459831593,2.658151476708781e-13,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[13]",metasens::copas TE.contour,0.20199697005173345,0.201996970051733,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[13]",metasens::copas TE.contour,0.20573337128885108,0.205733371288851,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[13]",metasens::copas TE.contour,0.2086926614146236,0.208692661414624,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[13]",metasens::copas TE.contour,0.21099594589632048,0.210995945896321,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[13]",metasens::copas TE.contour,0.21274880345782599,0.212748803458986,1.1600165272795948e-12,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[14]",metasens::copas TE.contour,0.08115312023071945,0.0811531202307194,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[14]",metasens::copas TE.contour,0.08683235387738254,0.0868323538773822,3.469446951953614e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[14]",metasens::copas TE.contour,0.09367249704846511,0.093672497048465,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[14]",metasens::copas TE.contour,0.10184750925867644,0.101847509258676,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[14]",metasens::copas TE.contour,0.11133690111415169,0.111336901114152,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[14]",metasens::copas TE.contour,0.12179927543029946,0.121799275430299,4.579669976578771e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[14]",metasens::copas TE.contour,0.13261053841191903,0.132610538411919,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[14]",metasens::copas TE.contour,0.1430055246630819,0.143005524663082,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[14]",metasens::copas TE.contour,0.15155654054067919,0.151556540540679,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[14]",metasens::copas TE.contour,0.15274841375060594,0.152748413750606,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[14]",metasens::copas TE.contour,0.16636316461782608,0.166363164617826,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[14]",metasens::copas TE.contour,0.1773431799507647,0.177343179950765,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[14]",metasens::copas TE.contour,0.1861174271159363,0.186117427115936,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[14]",metasens::copas TE.contour,0.19300024852605321,0.193000248526053,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[14]",metasens::copas TE.contour,0.19843394904560524,0.198433949045806,2.0075607842784393e-13,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[14]",metasens::copas TE.contour,0.20284026909563105,0.202840269095631,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[14]",metasens::copas TE.contour,0.20638180357536554,0.206381803575365,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[14]",metasens::copas TE.contour,0.2091808972063354,0.209180897206335,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[14]",metasens::copas TE.contour,0.21135890584166916,0.211358905841669,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[14]",metasens::copas TE.contour,0.21301485300406234,0.213014853004062,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[15]",metasens::copas TE.contour,0.08463670099158317,0.0846367009915833,1.249000902703301e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[15]",metasens::copas TE.contour,0.09037480500811208,0.0903748050081124,3.191891195797325e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[15]",metasens::copas TE.contour,0.09723772155020616,0.0972377215502064,2.3592239273284576e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[15]",metasens::copas TE.contour,0.10537990004655765,0.105379900046558,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[15]",metasens::copas TE.contour,0.11476488078816531,0.114764880788165,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[15]",metasens::copas TE.contour,0.12504035543122177,0.125040355431222,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[15]",metasens::copas TE.contour,0.13558327375451623,0.135583273754516,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[15]",metasens::copas TE.contour,0.14561638465162946,0.14561638465163,5.273559366969494e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[15]",metasens::copas TE.contour,0.15289240279156405,0.152892402791564,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[15]",metasens::copas TE.contour,0.15579490954798758,0.155794909547988,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[15]",metasens::copas TE.contour,0.1688615162605311,0.168861516260531,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[15]",metasens::copas TE.contour,0.1793657398257037,0.179365739825704,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[15]",metasens::copas TE.contour,0.18773536834350504,0.187735368343505,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[15]",metasens::copas TE.contour,0.19428129028400043,0.194281290284,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[15]",metasens::copas TE.contour,0.19944955119794722,0.199449551197947,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[15]",metasens::copas TE.contour,0.2036347825696565,0.203634782569656,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[15]",metasens::copas TE.contour,0.2069918867012563,0.206991886701256,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[15]",metasens::copas TE.contour,0.20964360209927327,0.209643602099273,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[15]",metasens::copas TE.contour,0.21170269346822904,0.211702693468243,1.3961054534661343e-14,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[15]",metasens::copas TE.contour,0.2132670184279857,0.213267018427986,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[16]",metasens::copas TE.contour,0.08803512138147385,0.0880351213814739,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[16]",metasens::copas TE.contour,0.09382377576783602,0.0938237757678362,1.8041124150158794e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[16]",metasens::copas TE.contour,0.10069992331439191,0.100699923314392,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[16]",metasens::copas TE.contour,0.1088044009023723,0.108804400902372,2.914335439641036e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[16]",metasens::copas TE.contour,0.11808097708836751,0.118080977088367,5.134781488891349e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[16]",metasens::copas TE.contour,0.12816822004149617,0.128168220041496,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[16]",metasens::copas TE.contour,0.1384425528887923,0.138442552888792,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[16]",metasens::copas TE.contour,0.14810469762640383,0.148104697626404,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[16]",metasens::copas TE.contour,0.14321198413259528,0.143211984132595,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[16]",metasens::copas TE.contour,0.1586936801264442,0.158693680126444,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[16]",metasens::copas TE.contour,0.1712313172964314,0.171231317296431,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[16]",metasens::copas TE.contour,0.18127907162880255,0.181279071628802,5.551115123125783e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[16]",metasens::copas TE.contour,0.18926252814073194,0.189262528140732,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[16]",metasens::copas TE.contour,0.1954881839048498,0.19548818390485,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[16]",metasens::copas TE.contour,0.20040579125906735,0.200405791259067,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[16]",metasens::copas TE.contour,0.20438243456868746,0.204382434568687,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[16]",metasens::copas TE.contour,0.20757033119851134,0.207570331198511,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[16]",metasens::copas TE.contour,0.21007956213261317,0.210079562132613,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[16]",metasens::copas TE.contour,0.21202688650964274,0.212026886506125,3.5177416535248085e-12,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[16]",metasens::copas TE.contour,0.21350505073457615,0.213505050734576,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[17]",metasens::copas TE.contour,0.09134912153659837,0.0913491215416936,5.095229793639078e-12,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[17]",metasens::copas TE.contour,0.09717908521641196,0.0971790852164124,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[17]",metasens::copas TE.contour,0.10406269570918152,0.104062695709182,4.85722573273506e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[17]",metasens::copas TE.contour,0.11212337985334053,0.112123379853341,4.718447854656915e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[17]",metasens::copas TE.contour,0.12128781314206039,0.12128781314206,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[17]",metasens::copas TE.contour,0.13118539771996815,0.131185397719968,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[17]",metasens::copas TE.contour,0.1411902704536715,0.141190270453672,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[17]",metasens::copas TE.contour,0.15046680285262934,0.150466802852629,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[17]",metasens::copas TE.contour,0.14654727887524985,0.14654727887525,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[17]",metasens::copas TE.contour,0.16145212964253755,0.161452129642538,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[17]",metasens::copas TE.contour,0.17347978520517357,0.173479785205174,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[17]",metasens::copas TE.contour,0.18308972145551697,0.183089721455517,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[17]",metasens::copas TE.contour,0.19070481633294312,0.190704816332943,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[17]",metasens::copas TE.contour,0.19662615250755466,0.196626152507555,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[17]",metasens::copas TE.contour,0.20130702483474058,0.201307024834741,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[17]",metasens::copas TE.contour,0.20508701306984561,0.205087013069846,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[17]",metasens::copas TE.contour,0.20811781570032178,0.208117815700144,1.777744618181032e-13,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[17]",metasens::copas TE.contour,0.21049103719536782,0.210491037195368,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[17]",metasens::copas TE.contour,0.21233423874989008,0.21233423874989,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[17]",metasens::copas TE.contour,0.21373002439895072,0.213730024398951,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[18]",metasens::copas TE.contour,0.09458020357485486,0.0945802035748548,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[18]",metasens::copas TE.contour,0.1004442927350585,0.100444292735058,4.996003610813204e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[18]",metasens::copas TE.contour,0.10732813687571749,0.107328136875717,4.85722573273506e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[18]",metasens::copas TE.contour,0.1153395250677824,0.115339525067782,4.0245584642661925e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[18]",metasens::copas TE.contour,0.12438859257489128,0.124388592574891,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[18]",metasens::copas TE.contour,0.13409443540284519,0.134094435402845,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[18]",metasens::copas TE.contour,0.14382821997249365,0.143828219972494,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[18]",metasens::copas TE.contour,0.15269583503330672,0.152695835033306,7.216449660063518e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[18]",metasens::copas TE.contour,0.14973141420868763,0.149731414208688,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[18]",metasens::copas TE.contour,0.1640773071397981,0.164077307139798,8.326672684688674e-17,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[18]",metasens::copas TE.contour,0.1756137123666533,0.175613712366653,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[18]",metasens::copas TE.contour,0.18480388638339446,0.184803886383394,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[18]",metasens::copas TE.contour,0.19206781999280076,0.192067819992801,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[18]",metasens::copas TE.contour,0.19769975016179603,0.197699750161796,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[18]",metasens::copas TE.contour,0.2021570265194872,0.202157026519487,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[18]",metasens::copas TE.contour,0.20575151314034545,0.205751513140345,4.440892098500626e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[18]",metasens::copas TE.contour,0.20862089642818438,0.208620896428089,9.536815781530095e-14,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[18]",metasens::copas TE.contour,0.21087893877120087,0.210878938771201,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[18]",metasens::copas TE.contour,0.2126231519683886,0.212623151968389,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[18]",metasens::copas TE.contour,0.21394263947897796,0.213942639478978,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[19]",metasens::copas TE.contour,0.09772930657514674,0.0977293065751471,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[19]",metasens::copas TE.contour,0.10362057802099373,0.103620578020994,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[19]",metasens::copas TE.contour,0.11049833316097865,0.110498333160979,3.469446951953614e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[19]",metasens::copas TE.contour,0.11845535618125283,0.118455356181253,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[19]",metasens::copas TE.contour,0.12738582528557257,0.127385825285573,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[19]",metasens::copas TE.contour,0.1368976934519744,0.136897693451974,3.885780586188048e-16,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[19]",metasens::copas TE.contour,0.14635788524167703,0.146357885241677,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[19]",metasens::copas TE.contour,0.15477775787262177,0.154777757872622,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[19]",metasens::copas TE.contour,0.15277130102104886,0.152771301021049,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[19]",metasens::copas TE.contour,0.16657606174980788,0.166576061749808,1.1102230246251565e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[19]",metasens::copas TE.contour,0.17763947075399528,0.177639470753995,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[19]",metasens::copas TE.contour,0.186427618732683,0.186427618732683,0.0,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[19]",metasens::copas TE.contour,0.19335686208798514,0.193356862087985,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[19]",metasens::copas TE.contour,0.19871400223815178,0.198714002238152,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[19]",metasens::copas TE.contour,0.20295917082568785,0.202959170825688,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[19]",metasens::copas TE.contour,0.20637817318820464,0.206378173188205,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[19]",metasens::copas TE.contour,0.20910610186121528,0.209106101861217,1.7208456881689926e-15,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[19]",metasens::copas TE.contour,0.2112444971487923,0.211244497148792,2.7755575615628914e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[19]",metasens::copas TE.contour,0.21289554802773575,0.212895548027736,2.498001805406602e-16,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[19]",metasens::copas TE.contour,0.21414106787978565,0.214141067879786,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[1], gamma1[20]",metasens::copas TE.contour,0.10079802105028457,0.100798021050285,4.3021142204224816e-16,0.0001,True
+copas_grid,"TE at gamma0[2], gamma1[20]",metasens::copas TE.contour,0.1067095182778048,0.106709518277805,2.0816681711721685e-16,0.0001,True
+copas_grid,"TE at gamma0[3], gamma1[20]",metasens::copas TE.contour,0.11357566954713955,0.113575669547139,5.412337245047638e-16,0.0001,True
+copas_grid,"TE at gamma0[4], gamma1[20]",metasens::copas TE.contour,0.12147360758242784,0.121473607582428,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[5], gamma1[20]",metasens::copas TE.contour,0.13028173740031967,0.13028173740032,3.3306690738754696e-16,0.0001,True
+copas_grid,"TE at gamma0[6], gamma1[20]",metasens::copas TE.contour,0.13959793979437496,0.139597939794375,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[7], gamma1[20]",metasens::copas TE.contour,0.14878023814814256,0.148780238148142,5.551115123125783e-16,0.0001,True
+copas_grid,"TE at gamma0[8], gamma1[20]",metasens::copas TE.contour,0.15668339611966198,0.156683396119662,2.7755575615628914e-17,0.0001,True
+copas_grid,"TE at gamma0[9], gamma1[20]",metasens::copas TE.contour,0.1556744158785077,0.155674415878508,3.0531133177191805e-16,0.0001,True
+copas_grid,"TE at gamma0[10], gamma1[20]",metasens::copas TE.contour,0.16895504405048914,0.168955044050489,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[11], gamma1[20]",metasens::copas TE.contour,0.17956341345319887,0.179563413453199,1.3877787807814457e-16,0.0001,True
+copas_grid,"TE at gamma0[12], gamma1[20]",metasens::copas TE.contour,0.1879665277822368,0.187966527782237,1.942890293094024e-16,0.0001,True
+copas_grid,"TE at gamma0[13], gamma1[20]",metasens::copas TE.contour,0.19457685211050477,0.194576852110505,2.220446049250313e-16,0.0001,True
+copas_grid,"TE at gamma0[14], gamma1[20]",metasens::copas TE.contour,0.19967236641657884,0.199672366416579,1.6653345369377348e-16,0.0001,True
+copas_grid,"TE at gamma0[15], gamma1[20]",metasens::copas TE.contour,0.20372154790497354,0.203721547904973,5.551115123125783e-16,0.0001,True
+copas_grid,"TE at gamma0[16], gamma1[20]",metasens::copas TE.contour,0.20696929668359165,0.206969296683592,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[17], gamma1[20]",metasens::copas TE.contour,0.20955813953531963,0.20955813953532,3.608224830031759e-16,0.0001,True
+copas_grid,"TE at gamma0[18], gamma1[20]",metasens::copas TE.contour,0.21158885403322558,0.211588854033226,4.163336342344337e-16,0.0001,True
+copas_grid,"TE at gamma0[19], gamma1[20]",metasens::copas TE.contour,0.21315208580853195,0.213152085808532,5.551115123125783e-17,0.0001,True
+copas_grid,"TE at gamma0[20], gamma1[20]",metasens::copas TE.contour,0.21432736360028967,0.21432736360029,3.3306690738754696e-16,0.0001,True
+registry_pubbias,reg_case1 pub mu,metafor::rma PM (z); PI t_{k-1},-10.368030816110483,-10.3680308161105,1.5987211554602254e-14,1e-05,True
+registry_pubbias,reg_case1 pub se,metafor::rma PM (z); PI t_{k-1},0.9596920062754045,0.959692006275394,1.0547118733938987e-14,1e-05,True
+registry_pubbias,reg_case1 pub ciLo,metafor::rma PM (z); PI t_{k-1},-12.248992586177712,-12.2489925846612,1.5165113609327818e-09,1e-05,True
+registry_pubbias,reg_case1 pub ciHi,metafor::rma PM (z); PI t_{k-1},-8.487069046043255,-8.48706904755973,1.5164758337959938e-09,1e-05,True
+registry_pubbias,reg_case1 pub tau2,metafor::rma PM (z); PI t_{k-1},5.078938957399604,5.07893895739948,1.2434497875801753e-13,1e-05,True
+registry_pubbias,reg_case1 pub piLo,metafor::rma PM (z); PI t_{k-1},-16.664617214945277,-16.6646172149453,2.1316282072803006e-14,1e-05,True
+registry_pubbias,reg_case1 pub piHi,metafor::rma PM (z); PI t_{k-1},-4.07144441727569,-4.07144441727568,9.769962616701378e-15,1e-05,True
+registry_pubbias,reg_case1 pub I2 (%),metafor::rma PM,95.58957970190919,95.5895797019091,8.526512829121202e-14,0.0001,True
+registry_pubbias,reg_case1 complete mu,metafor::rma PM (z); PI t_{k-1},-10.40964927895178,-10.4096492789518,1.9539925233402755e-14,1e-05,True
+registry_pubbias,reg_case1 complete se,metafor::rma PM (z); PI t_{k-1},0.81061273444968,0.81061273444968,0.0,1e-05,True
+registry_pubbias,reg_case1 complete ciLo,metafor::rma PM (z); PI t_{k-1},-11.998421045163566,-11.9984210438827,1.2808651916884628e-09,1e-05,True
+registry_pubbias,reg_case1 complete ciHi,metafor::rma PM (z); PI t_{k-1},-8.820877512739996,-8.82087751402088,1.2808847316136962e-09,1e-05,True
+registry_pubbias,reg_case1 complete tau2,metafor::rma PM (z); PI t_{k-1},4.150424572994591,4.15042457299459,1.7763568394002505e-15,1e-05,True
+registry_pubbias,reg_case1 complete piLo,metafor::rma PM (z); PI t_{k-1},-15.774760936183855,-15.7747609361839,4.618527782440651e-14,1e-05,True
+registry_pubbias,reg_case1 complete piHi,metafor::rma PM (z); PI t_{k-1},-5.044537621719707,-5.04453762171964,6.661338147750939e-14,1e-05,True
+registry_pubbias,reg_case1 complete I2 (%),metafor::rma PM,94.26561694576297,94.265616945763,2.842170943040401e-14,0.0001,True
+registry_pubbias,reg_case1 measured shift,metafor,-0.04161846284129744,-0.0416184628412921,5.342948306008566e-15,1e-06,True
+registry_pubbias,reg_case1 Egger intercept,stats::lm,6.881057280401734,6.88105728040175,1.5987211554602254e-14,1e-06,True
+registry_pubbias,reg_case1 Egger p,stats::lm,0.016706470517480893,0.0167064705174816,7.077671781985373e-16,1e-06,True
+registry_pubbias,reg_case2 pub mu,metafor::rma PM (z); PI t_{k-1},0.2043903560909127,0.204390356090913,3.0531133177191805e-16,1e-05,True
+registry_pubbias,reg_case2 pub se,metafor::rma PM (z); PI t_{k-1},0.047104473848998345,0.0471044738489984,5.551115123125783e-17,1e-05,True
+registry_pubbias,reg_case2 pub ciLo,metafor::rma PM (z); PI t_{k-1},0.11206728376173541,0.112067283836167,7.443158589470755e-11,1e-05,True
+registry_pubbias,reg_case2 pub ciHi,metafor::rma PM (z); PI t_{k-1},0.29671342842008996,0.296713428345658,7.443196059497836e-11,1e-05,True
+registry_pubbias,reg_case2 pub tau2,metafor::rma PM (z); PI t_{k-1},0.015632783581471056,0.0156327835814711,4.5102810375396984e-17,1e-05,True
+registry_pubbias,reg_case2 pub piLo,metafor::rma PM (z); PI t_{k-1},-0.06810890525962857,-0.0681089052595981,3.046174423815273e-14,1e-05,True
+registry_pubbias,reg_case2 pub piHi,metafor::rma PM (z); PI t_{k-1},0.476889617441454,0.476889617441423,3.097522238704187e-14,1e-05,True
+registry_pubbias,reg_case2 pub I2 (%),metafor::rma PM,25.01806259592953,25.0180625959296,7.105427357601002e-14,0.0001,True
+registry_pubbias,reg_case2 complete mu,metafor::rma PM (z); PI t_{k-1},0.2091708753457665,0.209170875345767,4.996003610813204e-16,1e-05,True
+registry_pubbias,reg_case2 complete se,metafor::rma PM (z); PI t_{k-1},0.04518173953110616,0.0451817395311062,4.163336342344337e-17,1e-05,True
+registry_pubbias,reg_case2 complete ciLo,metafor::rma PM (z); PI t_{k-1},0.12061629303453529,0.120616293105929,7.139371038800135e-11,1e-05,True
+registry_pubbias,reg_case2 complete ciHi,metafor::rma PM (z); PI t_{k-1},0.2977254576569977,0.297725457585604,7.139372426578916e-11,1e-05,True
+registry_pubbias,reg_case2 complete tau2,metafor::rma PM (z); PI t_{k-1},0.012876716804548747,0.0128767168045488,5.377642775528102e-17,1e-05,True
+registry_pubbias,reg_case2 complete piLo,metafor::rma PM (z); PI t_{k-1},-0.038539918132777046,-0.0385399181327417,3.534672554650342e-14,1e-05,True
+registry_pubbias,reg_case2 complete piHi,metafor::rma PM (z); PI t_{k-1},0.45688166882431,0.456881668824275,3.502753642692369e-14,1e-05,True
+registry_pubbias,reg_case2 complete I2 (%),metafor::rma PM,19.446027791868236,19.4460277918683,6.394884621840902e-14,0.0001,True
+registry_pubbias,reg_case2 measured shift,metafor,0.004780519254853816,0.00478051925485401,1.942890293094024e-16,1e-06,True
+registry_pubbias,reg_case2 Egger intercept,stats::lm,0.955766176280458,0.955766176280459,9.992007221626409e-16,1e-06,True
+registry_pubbias,reg_case2 Egger p,stats::lm,0.05157865449270603,0.0515786544926978,8.229528170033973e-15,1e-06,True
+registry_pubbias,reg_case3 pub mu,metafor::rma PM (z); PI t_{k-1},-0.8872606937657691,-0.887260693765769,1.1102230246251565e-16,1e-05,True
+registry_pubbias,reg_case3 pub se,metafor::rma PM (z); PI t_{k-1},0.1931890667914984,0.193189066791498,3.885780586188048e-16,1e-05,True
+registry_pubbias,reg_case3 pub ciLo,metafor::rma PM (z); PI t_{k-1},-1.2659043071892748,-1.26590430688401,3.052649244494887e-10,1e-05,True
+registry_pubbias,reg_case3 pub ciHi,metafor::rma PM (z); PI t_{k-1},-0.5086170803422634,-0.508617080647529,3.052655905833035e-10,1e-05,True
+registry_pubbias,reg_case3 pub tau2,metafor::rma PM (z); PI t_{k-1},0.27415944598566666,0.274159445985667,3.3306690738754696e-16,1e-05,True
+registry_pubbias,reg_case3 pub piLo,metafor::rma PM (z); PI t_{k-1},-2.1497824652921333,-2.14978246529215,1.6431300764452317e-14,1e-05,True
+registry_pubbias,reg_case3 pub piHi,metafor::rma PM (z); PI t_{k-1},0.37526107776059503,0.375261077760612,1.6986412276764895e-14,1e-05,True
+registry_pubbias,reg_case3 pub I2 (%),metafor::rma PM,91.23125968975418,91.2312596897542,1.4210854715202004e-14,0.0001,True
+registry_pubbias,reg_case3 complete mu,metafor::rma PM (z); PI t_{k-1},-0.714968153493444,-0.714968153493444,0.0,1e-05,True
+registry_pubbias,reg_case3 complete se,metafor::rma PM (z); PI t_{k-1},0.1808921915376234,0.180892191537623,3.885780586188048e-16,1e-05,True
+registry_pubbias,reg_case3 complete ciLo,metafor::rma PM (z); PI t_{k-1},-1.0695103342775423,-1.06951033399171,2.8583224676026475e-10,1e-05,True
+registry_pubbias,reg_case3 complete ciHi,metafor::rma PM (z); PI t_{k-1},-0.36042597270934584,-0.360425972995181,2.858351333401288e-10,1e-05,True
+registry_pubbias,reg_case3 complete tau2,metafor::rma PM (z); PI t_{k-1},0.31806845220502356,0.318068452205024,4.440892098500626e-16,1e-05,True
+registry_pubbias,reg_case3 complete piLo,metafor::rma PM (z); PI t_{k-1},-2.0054259229280893,-2.0054259229281,1.0658141036401503e-14,1e-05,True
+registry_pubbias,reg_case3 complete piHi,metafor::rma PM (z); PI t_{k-1},0.5754896159412015,0.575489615941214,1.2434497875801753e-14,1e-05,True
+registry_pubbias,reg_case3 complete I2 (%),metafor::rma PM,92.33033795415324,92.3303379541532,4.263256414560601e-14,0.0001,True
+registry_pubbias,reg_case3 measured shift,metafor,0.1722925402723251,0.172292540272325,1.1102230246251565e-16,1e-06,True
+registry_pubbias,reg_case3 Egger intercept,stats::lm,-3.142664196991465,-3.14266419699146,4.884981308350689e-15,1e-06,True
+registry_pubbias,reg_case3 Egger p,stats::lm,0.11954776588855553,0.119547765888578,2.2468138460851605e-14,1e-06,True
+pcurve_bins,b3_seven bin 1 (%),"independent R (cut, table)",14.285714285714285,14.2857142857143,1.5987211554602254e-14,1e-09,True
+pcurve_bins,b3_seven bin 2 (%),"independent R (cut, table)",28.57142857142857,28.5714285714286,3.197442310920451e-14,1e-09,True
+pcurve_bins,b3_seven bin 3 (%),"independent R (cut, table)",42.857142857142854,42.8571428571429,4.263256414560601e-14,1e-09,True
+pcurve_bins,b3_seven bin 4 (%),"independent R (cut, table)",0,0.0,0.0,1e-09,True
+pcurve_bins,b3_seven bin 5 (%),"independent R (cut, table)",14.285714285714285,14.2857142857143,1.5987211554602254e-14,1e-09,True
+pcurve_tests,b3_seven fisher_chisq,published formulas in R (no package),15.003113376490743,15.0031133764907,4.263256414560601e-14,1e-08,True
+pcurve_tests,b3_seven fisher_p,published formulas in R (no package),0.3779418997774777,0.377941899777476,1.7208456881689926e-15,1e-08,True
+pcurve_tests,b3_seven skew_full_z,published formulas in R (no package),-0.6882165933220346,-0.688216593322035,4.440892098500626e-16,1e-08,True
+pcurve_tests,b3_seven skew_full_p,published formulas in R (no package),0.2456581980567368,0.245658198056737,1.942890293094024e-16,1e-08,True
+pcurve_tests,b3_seven skew_half_z,published formulas in R (no package),-0.024945168309060364,-0.0249451683090604,3.469446951953614e-17,1e-08,True
+pcurve_tests,b3_seven skew_half_p,published formulas in R (no package),0.4900493496647914,0.490049349664791,3.885780586188048e-16,1e-08,True
+pcurve_tests,b3_seven ncp33,published formulas in R (no package),1.5285687127125556,1.52856871271256,4.440892098500626e-15,1e-08,True
+pcurve_tests,b3_seven flat_full_z,published formulas in R (no package),-0.9167447492427908,-0.91674474924279,7.771561172376096e-16,1e-08,True
+pcurve_tests,b3_seven flat_full_p,published formulas in R (no package),0.1796382054414696,0.17963820544147,3.885780586188048e-16,1e-08,True
+pcurve_tests,b3_seven flat_half_z,published formulas in R (no package),-1.0234663819561993,-1.0234663819562,6.661338147750939e-16,1e-08,True
+pcurve_tests,b3_seven flat_half_p,published formulas in R (no package),0.1530436935424863,0.153043693542487,7.216449660063518e-16,1e-08,True
+pcurve_puniform,b3_seven pu_est,puniform 0.2.8,0.7382847436590239,0.738369379363208,8.4635704184155e-05,0.0005,True
+pcurve_puniform,b3_seven pu_ci_lb,puniform 0.2.8,-1.466452259811097,-1.46647672832878,2.4468517683118307e-05,0.0005,True
+pcurve_puniform,b3_seven pu_ci_ub,puniform 0.2.8,2.1121122062954085,2.11214647831693,3.427202152161968e-05,0.0005,True
+pcurve_puniform,b3_seven pu_L0,puniform 0.2.8,-0.8070763668265566,-0.807076366826559,2.4424906541753444e-15,0.0005,True
+pcurve_puniform,b3_seven pu_pval0,puniform 0.2.8,0.20981124350952038,0.20981124350952,3.885780586188048e-16,0.0005,True
+pcurve_bins,page_default12 bin 1 (%),"independent R (cut, table)",83.33333333333334,83.3333333333333,4.263256414560601e-14,1e-09,True
+pcurve_bins,page_default12 bin 2 (%),"independent R (cut, table)",16.666666666666664,16.6666666666667,3.552713678800501e-14,1e-09,True
+pcurve_bins,page_default12 bin 3 (%),"independent R (cut, table)",0,0.0,0.0,1e-09,True
+pcurve_bins,page_default12 bin 4 (%),"independent R (cut, table)",0,0.0,0.0,1e-09,True
+pcurve_bins,page_default12 bin 5 (%),"independent R (cut, table)",0,0.0,0.0,1e-09,True
+pcurve_tests,page_default12 fisher_chisq,published formulas in R (no package),60.154183119414874,60.1541831194149,2.842170943040401e-14,1e-08,True
+pcurve_tests,page_default12 fisher_p,published formulas in R (no package),6.0752484099799103e-05,6.07524840997991e-05,6.776263578034403e-21,1e-08,True
+pcurve_tests,page_default12 skew_full_z,published formulas in R (no package),-4.634345040418458,-4.63434504041846,2.6645352591003757e-15,1e-08,True
+pcurve_tests,page_default12 skew_full_p,published formulas in R (no package),1.790346675442869e-06,1.79034667544287e-06,1.0587911840678754e-21,1e-08,True
+pcurve_tests,page_default12 skew_half_z,published formulas in R (no package),-3.01304559482829,-3.01304559482829,0.0,1e-08,True
+pcurve_tests,page_default12 skew_half_p,published formulas in R (no package),0.001293200277419741,0.00129320027741974,1.0842021724855044e-18,1e-08,True
+pcurve_tests,page_default12 ncp33,published formulas in R (no package),1.5285687127125556,1.52856871271256,4.440892098500626e-15,1e-08,True
+pcurve_tests,page_default12 flat_full_z,published formulas in R (no package),1.9775691870444583,1.97756918704446,1.7763568394002505e-15,1e-08,True
+pcurve_tests,page_default12 flat_full_p,published formulas in R (no package),0.9760113358982668,0.976011335898267,2.220446049250313e-16,1e-08,True
+pcurve_tests,page_default12 flat_half_z,published formulas in R (no package),0.7688421639323025,0.768842163932304,1.4432899320127035e-15,1e-08,True
+pcurve_tests,page_default12 flat_half_p,published formulas in R (no package),0.7790064925038442,0.779006492503845,7.771561172376096e-16,1e-08,True
+pcurve_puniform,page_default12 pu_est,puniform 0.2.8,2.435346329401014,2.43535934257588,1.3013174866127741e-05,0.0005,True
+pcurve_puniform,page_default12 pu_ci_lb,puniform 0.2.8,1.7245995253870614,1.72461074494558,1.1219558518682504e-05,0.0005,True
+pcurve_puniform,page_default12 pu_ci_ub,puniform 0.2.8,3.0456883788768696,3.0456706472024,1.7731674469612102e-05,0.0005,True
+pcurve_puniform,page_default12 pu_L0,puniform 0.2.8,-4.6,-4.6,0.0,0.0005,True
+pcurve_puniform,page_default12 pu_pval0,puniform 0.2.8,2.1124547025028537e-06,2.11245470250284e-06,1.3552527156068805e-20,0.0005,True
+pcurve_bins,boundaries bin 1 (%),"independent R (cut, table)",25,25.0,0.0,1e-09,True
+pcurve_bins,boundaries bin 2 (%),"independent R (cut, table)",25,25.0,0.0,1e-09,True
+pcurve_bins,boundaries bin 3 (%),"independent R (cut, table)",12.5,12.5,0.0,1e-09,True
+pcurve_bins,boundaries bin 4 (%),"independent R (cut, table)",25,25.0,0.0,1e-09,True
+pcurve_bins,boundaries bin 5 (%),"independent R (cut, table)",12.5,12.5,0.0,1e-09,True
+pcurve_tests,boundaries fisher_chisq,published formulas in R (no package),22.073911337491975,22.073911337492,2.4868995751603507e-14,1e-08,True
+pcurve_tests,boundaries fisher_p,published formulas in R (no package),0.1408210372399231,0.140821037239924,9.159339953157541e-16,1e-08,True
+pcurve_tests,boundaries skew_full_z,published formulas in R (no package),3.14018491736755e-16,2.35513868802566e-16,7.850462293418899e-17,1e-08,True
+pcurve_tests,boundaries skew_full_p,published formulas in R (no package),0.5000000000000001,0.5,1.1102230246251565e-16,1e-08,True
+pcurve_tests,boundaries skew_half_z,published formulas in R (no package),-0.9052242871646405,-0.905224287164641,4.440892098500626e-16,1e-08,True
+pcurve_tests,boundaries skew_half_p,published formulas in R (no package),0.1826732888164374,0.182673288816437,4.163336342344337e-16,1e-08,True
+pcurve_tests,boundaries ncp33,published formulas in R (no package),1.5285687127125556,1.52856871271256,4.440892098500626e-15,1e-08,True
+pcurve_tests,boundaries flat_full_z,published formulas in R (no package),-1.621673414508788,-1.62167341450879,1.9984014443252818e-15,1e-08,True
+pcurve_tests,boundaries flat_full_p,published formulas in R (no package),0.052436647058020175,0.0524366470580201,7.632783294297951e-17,1e-08,True
+pcurve_tests,boundaries flat_half_z,published formulas in R (no package),-0.2550752084431317,-0.255075208443131,7.216449660063518e-16,1e-08,True
+pcurve_tests,boundaries flat_half_p,published formulas in R (no package),0.39933250587830144,0.399332505878302,5.551115123125783e-16,1e-08,True
+pcurve_puniform,boundaries pu_est,puniform 0.2.8,1.0545585465014415e-12,0.000119474303719016,0.00011947430266445746,0.0005,True
+pcurve_puniform,boundaries pu_ci_lb,puniform 0.2.8,-3.9380423499071604,-3.93775720004291,0.0002851498642502115,0.0005,True
+pcurve_puniform,boundaries pu_ci_ub,puniform 0.2.8,1.9696536438942274,1.96960691973269,4.672416153739256e-05,0.0005,True
+pcurve_puniform,boundaries pu_L0,puniform 0.2.8,-1.0877919644084146e-15,-4.35116785763366e-15,3.2633758932252453e-15,0.0005,True
+pcurve_puniform,boundaries pu_pval0,puniform 0.2.8,0.49999999999999956,0.499999999999998,1.5543122344752192e-15,0.0005,True
+lfk,hackshaw LFK vs metasens::lfkindex,metasens::lfkindex,2.224437791104868,2.22443779067391,4.309579360040061e-10,1e-06,True
+lfk,hackshaw LFK vs independent R recipe,"independent R implementation, not a package",2.224437791104868,2.2244377906739,4.309677059666228e-10,1e-06,True
+lfk,bcg_logrr LFK vs metasens::lfkindex,metasens::lfkindex,-4.102396857436505,-4.10239685594785,1.488654532977307e-09,1e-06,True
+lfk,bcg_logrr LFK vs independent R recipe,"independent R implementation, not a package",-4.102396857436505,-4.10239685594784,1.4886643029399238e-09,1e-06,True
+lfk,hackshaw_first12 LFK vs metasens::lfkindex,metasens::lfkindex,1.1689509577141206,1.16895095870646,9.923393218258525e-10,1e-06,True
+lfk,hackshaw_first12 LFK vs independent R recipe,"independent R implementation, not a package",1.1689509577141206,1.16895095870647,9.923493138330741e-10,1e-06,True
+petpeese_loo,full FE,metafor FE / stats::lm weighted,0.18576020364678647,0.185760203646786,4.718447854656915e-16,1e-08,True
+petpeese_loo,full FE SE,metafor FE / stats::lm weighted,0.03730330081467205,0.037303300814672,4.85722573273506e-17,1e-08,True
+petpeese_loo,full PET intercept,metafor FE / stats::lm weighted,0.005037323075463562,0.00503732307546352,4.2500725161431774e-17,1e-08,True
+petpeese_loo,full PET SE,metafor FE / stats::lm weighted,0.08590232660686473,0.0859023266068647,2.7755575615628914e-17,1e-08,True
+petpeese_loo,full PEESE intercept,metafor FE / stats::lm weighted,0.1200807646643106,0.12008076466431,5.967448757360216e-16,1e-08,True
+petpeese_loo,full PEESE SE,metafor FE / stats::lm weighted,0.05190339891999782,0.0519033989199978,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 1 FE,metafor FE / stats::lm weighted,0.18738068971223948,0.187380689712239,4.718447854656915e-16,1e-08,True
+petpeese_loo,drop 1 FE SE,metafor FE / stats::lm weighted,0.03876745859224462,0.0387674585922446,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 1 PET intercept,metafor FE / stats::lm weighted,-0.0014027700707000545,-0.00140277007069997,8.456776945386935e-17,1e-08,True
+petpeese_loo,drop 1 PET SE,metafor FE / stats::lm weighted,0.0905485697100969,0.0905485697100969,0.0,1e-08,True
+petpeese_loo,drop 1 PEESE intercept,metafor FE / stats::lm weighted,0.11765848398844132,0.117658483988441,3.191891195797325e-16,1e-08,True
+petpeese_loo,drop 1 PEESE SE,metafor FE / stats::lm weighted,0.055146894408736075,0.0551468944087361,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 2 FE,metafor FE / stats::lm weighted,0.17759174682969267,0.177591746829693,3.3306690738754696e-16,1e-08,True
+petpeese_loo,drop 2 FE SE,metafor FE / stats::lm weighted,0.03811446234977568,0.0381144623497757,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 2 PET intercept,metafor FE / stats::lm weighted,-0.00681062856127318,-0.00681062856127321,3.0357660829594124e-17,1e-08,True
+petpeese_loo,drop 2 PET SE,metafor FE / stats::lm weighted,0.0864916877895493,0.0864916877895493,0.0,1e-08,True
+petpeese_loo,drop 2 PEESE intercept,metafor FE / stats::lm weighted,0.10886043299347811,0.108860432993478,1.1102230246251565e-16,1e-08,True
+petpeese_loo,drop 2 PEESE SE,metafor FE / stats::lm weighted,0.05283327054559443,0.0528332705455945,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 3 FE,metafor FE / stats::lm weighted,0.18442410892885247,0.184424108928853,5.273559366969494e-16,1e-08,True
+petpeese_loo,drop 3 FE SE,metafor FE / stats::lm weighted,0.03735144020436747,0.0373514402043675,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 3 PET intercept,metafor FE / stats::lm weighted,0.005857845645883569,0.00585784564588349,7.892991815694472e-17,1e-08,True
+petpeese_loo,drop 3 PET SE,metafor FE / stats::lm weighted,0.08902572503921283,0.0890257250392128,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 3 PEESE intercept,metafor FE / stats::lm weighted,0.11858387729521863,0.118583877295219,3.7470027081099033e-16,1e-08,True
+petpeese_loo,drop 3 PEESE SE,metafor FE / stats::lm weighted,0.05372567559222863,0.0537256755922286,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 4 FE,metafor FE / stats::lm weighted,0.18592036528896883,0.185920365288969,1.6653345369377348e-16,1e-08,True
+petpeese_loo,drop 4 FE SE,metafor FE / stats::lm weighted,0.03816215074859666,0.0381621507485967,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 4 PET intercept,metafor FE / stats::lm weighted,0.0038606502405234278,0.00386065024052349,6.245004513516506e-17,1e-08,True
+petpeese_loo,drop 4 PET SE,metafor FE / stats::lm weighted,0.08803880759328367,0.0880388075932836,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 4 PEESE intercept,metafor FE / stats::lm weighted,0.118788466781399,0.118788466781399,0.0,1e-08,True
+petpeese_loo,drop 4 PEESE SE,metafor FE / stats::lm weighted,0.05381298269870246,0.0538129826987025,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 5 FE,metafor FE / stats::lm weighted,0.19417800874521063,0.194178008745211,3.608224830031759e-16,1e-08,True
+petpeese_loo,drop 5 FE SE,metafor FE / stats::lm weighted,0.0376334660963597,0.0376334660963597,0.0,1e-08,True
+petpeese_loo,drop 5 PET intercept,metafor FE / stats::lm weighted,0.0006440029733819352,0.000644002973381925,1.0191500421363742e-17,1e-08,True
+petpeese_loo,drop 5 PET SE,metafor FE / stats::lm weighted,0.08296288785675265,0.0829628878567527,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 5 PEESE intercept,metafor FE / stats::lm weighted,0.12618143969226994,0.12618143969227,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 5 PEESE SE,metafor FE / stats::lm weighted,0.05067717206609865,0.0506771720660987,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 6 FE,metafor FE / stats::lm weighted,0.18242323486696907,0.182423234866969,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 6 FE SE,metafor FE / stats::lm weighted,0.03741800321876512,0.0374180032187651,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 6 PET intercept,metafor FE / stats::lm weighted,0.012339274977756082,0.012339274977756,8.153200337090993e-17,1e-08,True
+petpeese_loo,drop 6 PET SE,metafor FE / stats::lm weighted,0.0876555249317735,0.0876555249317735,0.0,1e-08,True
+petpeese_loo,drop 6 PEESE intercept,metafor FE / stats::lm weighted,0.12222822307034005,0.12222822307034,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 6 PEESE SE,metafor FE / stats::lm weighted,0.05248651914770504,0.0524865191477051,6.245004513516506e-17,1e-08,True
+petpeese_loo,drop 7 FE,metafor FE / stats::lm weighted,0.17669269709942137,0.176692697099421,3.608224830031759e-16,1e-08,True
+petpeese_loo,drop 7 FE SE,metafor FE / stats::lm weighted,0.037598652088902985,0.037598652088903,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 7 PET intercept,metafor FE / stats::lm weighted,0.01070011717475755,0.0107001171747576,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 7 PET SE,metafor FE / stats::lm weighted,0.08431677870121947,0.0843167787012195,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 7 PEESE intercept,metafor FE / stats::lm weighted,0.11537624620461584,0.115376246204616,1.6653345369377348e-16,1e-08,True
+petpeese_loo,drop 7 PEESE SE,metafor FE / stats::lm weighted,0.05075334615542624,0.0507533461554262,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 8 FE,metafor FE / stats::lm weighted,0.18873479797353304,0.188734797973533,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 8 FE SE,metafor FE / stats::lm weighted,0.03743873747437386,0.0374387374743738,6.245004513516506e-17,1e-08,True
+petpeese_loo,drop 8 PET intercept,metafor FE / stats::lm weighted,-0.010119087495448598,-0.0101190874954485,9.71445146547012e-17,1e-08,True
+petpeese_loo,drop 8 PET SE,metafor FE / stats::lm weighted,0.08560005878525827,0.0856000587852582,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 8 PEESE intercept,metafor FE / stats::lm weighted,0.1172152442801637,0.117215244280164,3.0531133177191805e-16,1e-08,True
+petpeese_loo,drop 8 PEESE SE,metafor FE / stats::lm weighted,0.051532173306589706,0.0515321733065897,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 9 FE,metafor FE / stats::lm weighted,0.18749736338833298,0.187497363388333,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 9 FE SE,metafor FE / stats::lm weighted,0.0373800954064341,0.0373800954064341,0.0,1e-08,True
+petpeese_loo,drop 9 PET intercept,metafor FE / stats::lm weighted,-0.014127027435101691,-0.0141270274351016,9.194034422677078e-17,1e-08,True
+petpeese_loo,drop 9 PET SE,metafor FE / stats::lm weighted,0.08651619468359012,0.0865161946835901,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 9 PEESE intercept,metafor FE / stats::lm weighted,0.11179466028011292,0.111794660280113,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 9 PEESE SE,metafor FE / stats::lm weighted,0.051801584001267754,0.0518015840012678,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 10 FE,metafor FE / stats::lm weighted,0.17838507896376612,0.178385078963766,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 10 FE SE,metafor FE / stats::lm weighted,0.0375708136777003,0.0375708136777003,0.0,1e-08,True
+petpeese_loo,drop 10 PET intercept,metafor FE / stats::lm weighted,0.011004719014548775,0.0110047190145487,7.45931094670027e-17,1e-08,True
+petpeese_loo,drop 10 PET SE,metafor FE / stats::lm weighted,0.08538036630354334,0.0853803663035433,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 10 PEESE intercept,metafor FE / stats::lm weighted,0.11708176488321045,0.11708176488321,4.579669976578771e-16,1e-08,True
+petpeese_loo,drop 10 PEESE SE,metafor FE / stats::lm weighted,0.05136305203634644,0.0513630520363465,6.245004513516506e-17,1e-08,True
+petpeese_loo,drop 11 FE,metafor FE / stats::lm weighted,0.18509052572899873,0.185090525728999,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 11 FE SE,metafor FE / stats::lm weighted,0.037886426294813,0.037886426294813,0.0,1e-08,True
+petpeese_loo,drop 11 PET intercept,metafor FE / stats::lm weighted,0.004807709940792021,0.00480770994079216,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 11 PET SE,metafor FE / stats::lm weighted,0.0873330221935771,0.087333022193577,9.71445146547012e-17,1e-08,True
+petpeese_loo,drop 11 PEESE intercept,metafor FE / stats::lm weighted,0.11910962156618453,0.119109621566184,5.273559366969494e-16,1e-08,True
+petpeese_loo,drop 11 PEESE SE,metafor FE / stats::lm weighted,0.05323872548289029,0.0532387254828903,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 12 FE,metafor FE / stats::lm weighted,0.1857809756310459,0.185780975631046,1.1102230246251565e-16,1e-08,True
+petpeese_loo,drop 12 FE SE,metafor FE / stats::lm weighted,0.0374158010136618,0.0374158010136618,0.0,1e-08,True
+petpeese_loo,drop 12 PET intercept,metafor FE / stats::lm weighted,-0.0013892656180962693,-0.0013892656180962,6.917209860457518e-17,1e-08,True
+petpeese_loo,drop 12 PET SE,metafor FE / stats::lm weighted,0.08778051420277425,0.0877805142027742,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 12 PEESE intercept,metafor FE / stats::lm weighted,0.11845408465455458,0.118454084654555,4.163336342344337e-16,1e-08,True
+petpeese_loo,drop 12 PEESE SE,metafor FE / stats::lm weighted,0.05263290494461564,0.0526329049446157,6.245004513516506e-17,1e-08,True
+petpeese_loo,drop 13 FE,metafor FE / stats::lm weighted,0.18161767570006426,0.181617675700064,2.498001805406602e-16,1e-08,True
+petpeese_loo,drop 13 FE SE,metafor FE / stats::lm weighted,0.03763351958102071,0.0376335195810207,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 13 PET intercept,metafor FE / stats::lm weighted,0.0063138856955905764,0.00631388569559059,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 13 PET SE,metafor FE / stats::lm weighted,0.08684121257701506,0.086841212577015,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 13 PEESE intercept,metafor FE / stats::lm weighted,0.11772005054117692,0.117720050541177,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 13 PEESE SE,metafor FE / stats::lm weighted,0.05248212367389237,0.0524821236738923,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 14 FE,metafor FE / stats::lm weighted,0.18676648328701848,0.186766483287018,4.718447854656915e-16,1e-08,True
+petpeese_loo,drop 14 FE SE,metafor FE / stats::lm weighted,0.03742326545550588,0.0374232654555059,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 14 PET intercept,metafor FE / stats::lm weighted,-0.0047945944732516455,-0.0047945944732516,4.5102810375396984e-17,1e-08,True
+petpeese_loo,drop 14 PET SE,metafor FE / stats::lm weighted,0.08721486321462432,0.0872148632146243,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 14 PEESE intercept,metafor FE / stats::lm weighted,0.11777221899363895,0.117772218993639,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 14 PEESE SE,metafor FE / stats::lm weighted,0.052349378741548276,0.0523493787415483,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 15 FE,metafor FE / stats::lm weighted,0.18111057906924596,0.181110579069246,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 15 FE SE,metafor FE / stats::lm weighted,0.03764519928185759,0.0376451992818576,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 15 PET intercept,metafor FE / stats::lm weighted,0.006267672874011615,0.00626767287401171,9.540979117872439e-17,1e-08,True
+petpeese_loo,drop 15 PET SE,metafor FE / stats::lm weighted,0.08670113331588085,0.0867011333158808,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 15 PEESE intercept,metafor FE / stats::lm weighted,0.11722530708525158,0.117225307085252,4.163336342344337e-16,1e-08,True
+petpeese_loo,drop 15 PEESE SE,metafor FE / stats::lm weighted,0.05240891839062186,0.0524089183906219,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 16 FE,metafor FE / stats::lm weighted,0.18886046335308077,0.188860463353081,2.220446049250313e-16,1e-08,True
+petpeese_loo,drop 16 FE SE,metafor FE / stats::lm weighted,0.037671676816457146,0.0376716768164571,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 16 PET intercept,metafor FE / stats::lm weighted,0.004237385802300958,0.00423738580230107,1.1188966420050406e-16,1e-08,True
+petpeese_loo,drop 16 PET SE,metafor FE / stats::lm weighted,0.08644041073913325,0.0864404107391332,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 16 PEESE intercept,metafor FE / stats::lm weighted,0.12285074137512508,0.122850741375125,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 16 PEESE SE,metafor FE / stats::lm weighted,0.05255761152519307,0.0525576115251931,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 17 FE,metafor FE / stats::lm weighted,0.18258504710337883,0.182585047103379,1.6653345369377348e-16,1e-08,True
+petpeese_loo,drop 17 FE SE,metafor FE / stats::lm weighted,0.03739233174180303,0.037392331741803,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 17 PET intercept,metafor FE / stats::lm weighted,0.014045545899208728,0.0140455458992089,1.717376241217039e-16,1e-08,True
+petpeese_loo,drop 17 PET SE,metafor FE / stats::lm weighted,0.08786265646859512,0.0878626564685951,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 17 PEESE intercept,metafor FE / stats::lm weighted,0.12337815118900362,0.123378151189004,3.7470027081099033e-16,1e-08,True
+petpeese_loo,drop 17 PEESE SE,metafor FE / stats::lm weighted,0.052643250765607295,0.0526432507656073,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 18 FE,metafor FE / stats::lm weighted,0.17164066114439683,0.171640661144397,1.6653345369377348e-16,1e-08,True
+petpeese_loo,drop 18 FE SE,metafor FE / stats::lm weighted,0.03813013779909197,0.038130137799092,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 18 PET intercept,metafor FE / stats::lm weighted,-0.015286015682120457,-0.0152860156821204,5.724587470723463e-17,1e-08,True
+petpeese_loo,drop 18 PET SE,metafor FE / stats::lm weighted,0.08400302221496476,0.0840030222149648,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 18 PEESE intercept,metafor FE / stats::lm weighted,0.10142421939518163,0.101424219395182,3.608224830031759e-16,1e-08,True
+petpeese_loo,drop 18 PEESE SE,metafor FE / stats::lm weighted,0.051337795664040765,0.0513377956640408,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 19 FE,metafor FE / stats::lm weighted,0.18623121488009614,0.186231214880096,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 19 FE SE,metafor FE / stats::lm weighted,0.03804009273591303,0.038040092735913,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 19 PET intercept,metafor FE / stats::lm weighted,0.005171562266309271,0.00517156226630917,1.0061396160665481e-16,1e-08,True
+petpeese_loo,drop 19 PET SE,metafor FE / stats::lm weighted,0.08768354422144074,0.0876835442214408,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 19 PEESE intercept,metafor FE / stats::lm weighted,0.11972302000473185,0.119723020004732,1.5265566588595902e-16,1e-08,True
+petpeese_loo,drop 19 PEESE SE,metafor FE / stats::lm weighted,0.05356411246935869,0.0535641124693587,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 20 FE,metafor FE / stats::lm weighted,0.1850883163395793,0.185088316339579,3.0531133177191805e-16,1e-08,True
+petpeese_loo,drop 20 FE SE,metafor FE / stats::lm weighted,0.03735705817416262,0.0373570581741626,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 20 PET intercept,metafor FE / stats::lm weighted,-5.898619005564876e-05,-5.89861900555209e-05,1.278545411903531e-16,1e-08,True
+petpeese_loo,drop 20 PET SE,metafor FE / stats::lm weighted,0.08880287801965689,0.0888028780196569,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 20 PEESE intercept,metafor FE / stats::lm weighted,0.11584883987450538,0.115848839874505,3.7470027081099033e-16,1e-08,True
+petpeese_loo,drop 20 PEESE SE,metafor FE / stats::lm weighted,0.05338556480350592,0.0533855648035059,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 21 FE,metafor FE / stats::lm weighted,0.17911822961111498,0.179118229611115,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 21 FE SE,metafor FE / stats::lm weighted,0.037514705200724946,0.0375147052007249,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 21 PET intercept,metafor FE / stats::lm weighted,0.01377518654012616,0.0137751865401262,3.9898639947466563e-17,1e-08,True
+petpeese_loo,drop 21 PET SE,metafor FE / stats::lm weighted,0.08565802384933374,0.0856580238493337,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 21 PEESE intercept,metafor FE / stats::lm weighted,0.1191940771267348,0.119194077126735,2.0816681711721685e-16,1e-08,True
+petpeese_loo,drop 21 PEESE SE,metafor FE / stats::lm weighted,0.05140360787108999,0.05140360787109,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 22 FE,metafor FE / stats::lm weighted,0.18793253881507307,0.187932538815073,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 22 FE SE,metafor FE / stats::lm weighted,0.03767386783838842,0.0376738678383884,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 22 PET intercept,metafor FE / stats::lm weighted,0.00445812749398769,0.00445812749398767,1.9949319973733282e-17,1e-08,True
+petpeese_loo,drop 22 PET SE,metafor FE / stats::lm weighted,0.08672292601871454,0.0867229260187146,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 22 PEESE intercept,metafor FE / stats::lm weighted,0.12214519931706204,0.122145199317062,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 22 PEESE SE,metafor FE / stats::lm weighted,0.05269572214114071,0.0526957221411407,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 23 FE,metafor FE / stats::lm weighted,0.18312888930142573,0.183128889301426,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 23 FE SE,metafor FE / stats::lm weighted,0.037368652322138915,0.0373686523221389,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 23 PET intercept,metafor FE / stats::lm weighted,0.013938643707146259,0.0139386437071463,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 23 PET SE,metafor FE / stats::lm weighted,0.08832223604300958,0.0883222360430096,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 23 PEESE intercept,metafor FE / stats::lm weighted,0.12371613442668089,0.123716134426681,1.1102230246251565e-16,1e-08,True
+petpeese_loo,drop 23 PEESE SE,metafor FE / stats::lm weighted,0.0530822724053164,0.0530822724053164,0.0,1e-08,True
+petpeese_loo,drop 24 FE,metafor FE / stats::lm weighted,0.18108136437677574,0.181081364376776,2.498001805406602e-16,1e-08,True
+petpeese_loo,drop 24 FE SE,metafor FE / stats::lm weighted,0.03759631279495746,0.0375963127949575,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 24 PET intercept,metafor FE / stats::lm weighted,0.007522986849711921,0.00752298684971193,8.673617379884035e-18,1e-08,True
+petpeese_loo,drop 24 PET SE,metafor FE / stats::lm weighted,0.08671360892753589,0.0867136089275359,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 24 PEESE intercept,metafor FE / stats::lm weighted,0.1178977073873933,0.117897707387393,3.0531133177191805e-16,1e-08,True
+petpeese_loo,drop 24 PEESE SE,metafor FE / stats::lm weighted,0.05230313191313335,0.0523031319131333,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 25 FE,metafor FE / stats::lm weighted,0.19124791793078413,0.191247917930784,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 25 FE SE,metafor FE / stats::lm weighted,0.03809768114249265,0.0380976811424926,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 25 PET intercept,metafor FE / stats::lm weighted,0.011313221377555749,0.0113132213775558,5.0306980803327406e-17,1e-08,True
+petpeese_loo,drop 25 PET SE,metafor FE / stats::lm weighted,0.08742672362126348,0.0874267236212635,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 25 PEESE intercept,metafor FE / stats::lm weighted,0.12554475131027754,0.125544751310278,4.718447854656915e-16,1e-08,True
+petpeese_loo,drop 25 PEESE SE,metafor FE / stats::lm weighted,0.053469755013050686,0.0534697550130507,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 26 FE,metafor FE / stats::lm weighted,0.22555597200255928,0.225555972002559,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 26 FE SE,metafor FE / stats::lm weighted,0.03902464710108857,0.0390246471010886,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 26 PET intercept,metafor FE / stats::lm weighted,0.08570291964041915,0.085702919640419,1.5265566588595902e-16,1e-08,True
+petpeese_loo,drop 26 PET SE,metafor FE / stats::lm weighted,0.08130350310390067,0.0813035031039006,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 26 PEESE intercept,metafor FE / stats::lm weighted,0.1716519168039187,0.171651916803919,3.0531133177191805e-16,1e-08,True
+petpeese_loo,drop 26 PEESE SE,metafor FE / stats::lm weighted,0.0488196781346678,0.0488196781346678,0.0,1e-08,True
+petpeese_loo,drop 27 FE,metafor FE / stats::lm weighted,0.1895484130585786,0.189548413058579,3.885780586188048e-16,1e-08,True
+petpeese_loo,drop 27 FE SE,metafor FE / stats::lm weighted,0.03744814467439487,0.0374481446743949,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 27 PET intercept,metafor FE / stats::lm weighted,-0.011409021433664374,-0.0114090214336643,7.28583859910259e-17,1e-08,True
+petpeese_loo,drop 27 PET SE,metafor FE / stats::lm weighted,0.0848262145356954,0.0848262145356954,0.0,1e-08,True
+petpeese_loo,drop 27 PEESE intercept,metafor FE / stats::lm weighted,0.11746300582314248,0.117463005823143,5.134781488891349e-16,1e-08,True
+petpeese_loo,drop 27 PEESE SE,metafor FE / stats::lm weighted,0.05115214022656914,0.0511521402265691,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 28 FE,metafor FE / stats::lm weighted,0.18296608168235828,0.182966081682358,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 28 FE SE,metafor FE / stats::lm weighted,0.037385408201144,0.037385408201144,0.0,1e-08,True
+petpeese_loo,drop 28 PET intercept,metafor FE / stats::lm weighted,0.012749046246762763,0.0127490462467629,1.3704315460216776e-16,1e-08,True
+petpeese_loo,drop 28 PET SE,metafor FE / stats::lm weighted,0.08811143925994973,0.0881114392599497,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 28 PEESE intercept,metafor FE / stats::lm weighted,0.12301702717046878,0.123017027170469,2.220446049250313e-16,1e-08,True
+petpeese_loo,drop 28 PEESE SE,metafor FE / stats::lm weighted,0.05281742284361462,0.0528174228436146,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 29 FE,metafor FE / stats::lm weighted,0.21273185917624227,0.212731859176242,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 29 FE SE,metafor FE / stats::lm weighted,0.03956158939226612,0.0395615893922661,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 29 PET intercept,metafor FE / stats::lm weighted,0.05276242411269544,0.0527624241126953,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 29 PET SE,metafor FE / stats::lm weighted,0.09320615795431228,0.0932061579543123,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 29 PEESE intercept,metafor FE / stats::lm weighted,0.15164395389587576,0.151643953895876,2.498001805406602e-16,1e-08,True
+petpeese_loo,drop 29 PEESE SE,metafor FE / stats::lm weighted,0.055238049612636744,0.0552380496126367,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 30 FE,metafor FE / stats::lm weighted,0.182238224304522,0.182238224304522,0.0,1e-08,True
+petpeese_loo,drop 30 FE SE,metafor FE / stats::lm weighted,0.037533696608447076,0.0375336966084471,2.0816681711721685e-17,1e-08,True
+petpeese_loo,drop 30 PET intercept,metafor FE / stats::lm weighted,0.007922398759969224,0.00792239875996923,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 30 PET SE,metafor FE / stats::lm weighted,0.08714835100927729,0.0871483510092773,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 30 PEESE intercept,metafor FE / stats::lm weighted,0.11937643379291607,0.119376433792916,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 30 PEESE SE,metafor FE / stats::lm weighted,0.052441044812381175,0.0524410448123812,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 31 FE,metafor FE / stats::lm weighted,0.185947021304614,0.185947021304614,0.0,1e-08,True
+petpeese_loo,drop 31 FE SE,metafor FE / stats::lm weighted,0.03759726309208719,0.0375972630920872,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 31 PET intercept,metafor FE / stats::lm weighted,0.003840563732981833,0.00384056373298202,1.8691645453650096e-16,1e-08,True
+petpeese_loo,drop 31 PET SE,metafor FE / stats::lm weighted,0.08711619979661347,0.0871161997966134,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 31 PEESE intercept,metafor FE / stats::lm weighted,0.12061456368453123,0.120614563684531,2.3592239273284576e-16,1e-08,True
+petpeese_loo,drop 31 PEESE SE,metafor FE / stats::lm weighted,0.052717002137094536,0.0527170021370945,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 32 FE,metafor FE / stats::lm weighted,0.18320133644979494,0.183201336449795,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 32 FE SE,metafor FE / stats::lm weighted,0.037451661749394786,0.0374516617493948,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 32 PET intercept,metafor FE / stats::lm weighted,0.007961833785329359,0.00796183378532945,9.194034422677078e-17,1e-08,True
+petpeese_loo,drop 32 PET SE,metafor FE / stats::lm weighted,0.08771024168651603,0.087710241686516,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 32 PEESE intercept,metafor FE / stats::lm weighted,0.12068216596928731,0.120682165969287,3.0531133177191805e-16,1e-08,True
+petpeese_loo,drop 32 PEESE SE,metafor FE / stats::lm weighted,0.052592111232154404,0.0525921112321544,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 33 FE,metafor FE / stats::lm weighted,0.17845389988634142,0.178453899886341,4.163336342344337e-16,1e-08,True
+petpeese_loo,drop 33 FE SE,metafor FE / stats::lm weighted,0.040195995951803,0.040195995951803,0.0,1e-08,True
+petpeese_loo,drop 33 PET intercept,metafor FE / stats::lm weighted,-0.06566455932004905,-0.0656645593200487,3.608224830031759e-16,1e-08,True
+petpeese_loo,drop 33 PET SE,metafor FE / stats::lm weighted,0.09695893585319944,0.0969589358531993,1.3877787807814457e-16,1e-08,True
+petpeese_loo,drop 33 PEESE intercept,metafor FE / stats::lm weighted,0.09503034976354256,0.0950303497635426,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 33 PEESE SE,metafor FE / stats::lm weighted,0.05772463947285809,0.0577246394728581,1.3877787807814457e-17,1e-08,True
+petpeese_loo,drop 34 FE,metafor FE / stats::lm weighted,0.1872440553706849,0.187244055370685,1.1102230246251565e-16,1e-08,True
+petpeese_loo,drop 34 FE SE,metafor FE / stats::lm weighted,0.037608040329947794,0.0376080403299478,6.938893903907228e-18,1e-08,True
+petpeese_loo,drop 34 PET intercept,metafor FE / stats::lm weighted,0.003157928470419402,0.00315792847041931,9.237402509576498e-17,1e-08,True
+petpeese_loo,drop 34 PET SE,metafor FE / stats::lm weighted,0.08683430885117945,0.0868343088511794,4.163336342344337e-17,1e-08,True
+petpeese_loo,drop 34 PEESE intercept,metafor FE / stats::lm weighted,0.12140190687898607,0.121401906878986,6.938893903907228e-17,1e-08,True
+petpeese_loo,drop 34 PEESE SE,metafor FE / stats::lm weighted,0.05262287836296617,0.0526228783629662,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 35 FE,metafor FE / stats::lm weighted,0.17415097353947565,0.174150973539476,3.608224830031759e-16,1e-08,True
+petpeese_loo,drop 35 FE SE,metafor FE / stats::lm weighted,0.03797174360162623,0.0379717436016262,2.7755575615628914e-17,1e-08,True
+petpeese_loo,drop 35 PET intercept,metafor FE / stats::lm weighted,-0.006735258158772295,-0.00673525815877226,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 35 PET SE,metafor FE / stats::lm weighted,0.0845835283051873,0.0845835283051873,0.0,1e-08,True
+petpeese_loo,drop 35 PEESE intercept,metafor FE / stats::lm weighted,0.10627584300190392,0.106275843001904,8.326672684688674e-17,1e-08,True
+petpeese_loo,drop 35 PEESE SE,metafor FE / stats::lm weighted,0.05153856016773303,0.051538560167733,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 36 FE,metafor FE / stats::lm weighted,0.1872444333765266,0.187244433376526,6.106226635438361e-16,1e-08,True
+petpeese_loo,drop 36 FE SE,metafor FE / stats::lm weighted,0.03803745797484845,0.0380374579748484,4.85722573273506e-17,1e-08,True
+petpeese_loo,drop 36 PET intercept,metafor FE / stats::lm weighted,0.006371554451288675,0.00637155445128867,4.336808689942018e-18,1e-08,True
+petpeese_loo,drop 36 PET SE,metafor FE / stats::lm weighted,0.08765143460288734,0.0876514346028874,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 36 PEESE intercept,metafor FE / stats::lm weighted,0.12092828864615528,0.120928288646155,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 36 PEESE SE,metafor FE / stats::lm weighted,0.05355372417041136,0.0535537241704114,3.469446951953614e-17,1e-08,True
+petpeese_loo,drop 37 FE,metafor FE / stats::lm weighted,0.18750208967365373,0.187502089673654,2.7755575615628914e-16,1e-08,True
+petpeese_loo,drop 37 FE SE,metafor FE / stats::lm weighted,0.037700315568842555,0.0377003155688425,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 37 PET intercept,metafor FE / stats::lm weighted,0.004998580905604205,0.00499858090560433,1.249000902703301e-16,1e-08,True
+petpeese_loo,drop 37 PET SE,metafor FE / stats::lm weighted,0.08686358829888126,0.0868635882988812,5.551115123125783e-17,1e-08,True
+petpeese_loo,drop 37 PEESE intercept,metafor FE / stats::lm weighted,0.12185782861794658,0.121857828617947,4.163336342344337e-16,1e-08,True
+petpeese_loo,drop 37 PEESE SE,metafor FE / stats::lm weighted,0.052803823102412925,0.0528038231024129,2.7755575615628914e-17,1e-08,True
+limit_loo,full limit est,metasens::limitmeta beta0 (DL),0.08814145457780052,0.0881414545778005,2.7755575615628914e-17,1e-06,True
+limit_loo,full limit SE,metasens::limitmeta beta0 (DL),0.07801516036582838,0.0780151603658284,1.3877787807814457e-17,1e-06,True
+limit_loo,full limit CI low,metasens::limitmeta beta0 (DL),-0.06476544998733978,-0.0647654499873397,8.326672684688674e-17,1e-06,True
+limit_loo,full limit CI high,metasens::limitmeta beta0 (DL),0.24104835914294082,0.241048359142941,1.942890293094024e-16,1e-06,True
+limit_loo,full RE est,metasens::limitmeta beta0 (DL),0.2138889356839221,0.213888935683922,8.326672684688674e-17,1e-06,True
+limit_loo,full tau2 DL,metasens::limitmeta beta0 (DL),0.017036444317852832,0.0170364443178528,3.122502256758253e-17,1e-06,True
+limit_loo,drop 1 limit_est,metasens::limitmeta beta0 (DL),0.09028225318701927,0.0902822531870192,6.938893903907228e-17,1e-06,True
+limit_loo,drop 1 limit_se,metasens::limitmeta beta0 (DL),0.08333898564978284,0.0833389856497829,5.551115123125783e-17,1e-06,True
+limit_loo,drop 1 ci_low,metasens::limitmeta beta0 (DL),-0.0730591571946555,-0.0730591571946555,0.0,1e-06,True
+limit_loo,drop 1 ci_high,metasens::limitmeta beta0 (DL),0.25362366356869404,0.253623663568694,5.551115123125783e-17,1e-06,True
+limit_loo,drop 1 re_est,metasens::limitmeta beta0 (DL),0.2201178777563798,0.22011787775638,1.942890293094024e-16,1e-06,True
+limit_loo,drop 1 tau2,metasens::limitmeta beta0 (DL),0.020042086512676232,0.0200420865126763,6.938893903907228e-17,1e-06,True
+limit_loo,drop 2 limit_est,metasens::limitmeta beta0 (DL),0.07494111857853375,0.0749411185785338,5.551115123125783e-17,1e-06,True
+limit_loo,drop 2 limit_se,metasens::limitmeta beta0 (DL),0.07996638654672122,0.0799663865467213,6.938893903907228e-17,1e-06,True
+limit_loo,drop 2 ci_low,metasens::limitmeta beta0 (DL),-0.08179011902684816,-0.0817901190268482,4.163336342344337e-17,1e-06,True
+limit_loo,drop 2 ci_high,metasens::limitmeta beta0 (DL),0.23167235618391566,0.231672356183916,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 2 re_est,metasens::limitmeta beta0 (DL),0.20730044908262532,0.207300449082625,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 2 tau2,metasens::limitmeta beta0 (DL),0.017711810217707163,0.0177118102177072,3.8163916471489756e-17,1e-06,True
+limit_loo,drop 3 limit_est,metasens::limitmeta beta0 (DL),0.09064000603637165,0.0906400060363716,5.551115123125783e-17,1e-06,True
+limit_loo,drop 3 limit_se,metasens::limitmeta beta0 (DL),0.08003349442131039,0.0800334944213104,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 3 ci_low,metasens::limitmeta beta0 (DL),-0.06622276058628404,-0.066222760586284,4.163336342344337e-17,1e-06,True
+limit_loo,drop 3 ci_high,metasens::limitmeta beta0 (DL),0.24750277265902734,0.247502772659027,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 3 re_est,metasens::limitmeta beta0 (DL),0.2127203900741296,0.21272039007413,3.885780586188048e-16,1e-06,True
+limit_loo,drop 3 tau2,metasens::limitmeta beta0 (DL),0.017833917515114116,0.0178339175151141,1.734723475976807e-17,1e-06,True
+limit_loo,drop 4 limit_est,metasens::limitmeta beta0 (DL),0.09132812732290523,0.0913281273229053,6.938893903907228e-17,1e-06,True
+limit_loo,drop 4 limit_se,metasens::limitmeta beta0 (DL),0.08106126351344674,0.0810612635134468,5.551115123125783e-17,1e-06,True
+limit_loo,drop 4 ci_low,metasens::limitmeta beta0 (DL),-0.06754902970476113,-0.0675490297047611,4.163336342344337e-17,1e-06,True
+limit_loo,drop 4 ci_high,metasens::limitmeta beta0 (DL),0.2502052843505716,0.250205284350572,3.885780586188048e-16,1e-06,True
+limit_loo,drop 4 re_est,metasens::limitmeta beta0 (DL),0.21790221598534823,0.217902215985348,2.220446049250313e-16,1e-06,True
+limit_loo,drop 4 tau2,metasens::limitmeta beta0 (DL),0.019455258945588062,0.0194552589455881,3.8163916471489756e-17,1e-06,True
+limit_loo,drop 5 limit_est,metasens::limitmeta beta0 (DL),0.08834192077407307,0.0883419207740731,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 5 limit_se,metasens::limitmeta beta0 (DL),0.07681028602805352,0.0768102860280535,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 5 ci_low,metasens::limitmeta beta0 (DL),-0.06220347348313196,-0.0622034734831319,6.245004513516506e-17,1e-06,True
+limit_loo,drop 5 ci_high,metasens::limitmeta beta0 (DL),0.2388873150312781,0.238887315031278,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 5 re_est,metasens::limitmeta beta0 (DL),0.222638126557659,0.222638126557659,0.0,1e-06,True
+limit_loo,drop 5 tau2,metasens::limitmeta beta0 (DL),0.01455732102787523,0.0145573210278752,2.949029909160572e-17,1e-06,True
+limit_loo,drop 6 limit_est,metasens::limitmeta beta0 (DL),0.0930835355657405,0.0930835355657405,0.0,1e-06,True
+limit_loo,drop 6 limit_se,metasens::limitmeta beta0 (DL),0.07833829035172277,0.0783382903517228,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 6 ci_low,metasens::limitmeta beta0 (DL),-0.06045669213407773,-0.0604566921340777,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 6 ci_high,metasens::limitmeta beta0 (DL),0.24662376326555874,0.246623763265559,2.498001805406602e-16,1e-06,True
+limit_loo,drop 6 re_est,metasens::limitmeta beta0 (DL),0.20885612870527837,0.208856128705278,3.608224830031759e-16,1e-06,True
+limit_loo,drop 6 tau2,metasens::limitmeta beta0 (DL),0.016707971763798866,0.0167079717637989,3.469446951953614e-17,1e-06,True
+limit_loo,drop 7 limit_est,metasens::limitmeta beta0 (DL),0.07893027647909145,0.0789302764790916,1.3877787807814457e-16,1e-06,True
+limit_loo,drop 7 limit_se,metasens::limitmeta beta0 (DL),0.07609963896356596,0.076099638963566,4.163336342344337e-17,1e-06,True
+limit_loo,drop 7 ci_low,metasens::limitmeta beta0 (DL),-0.07022227512599882,-0.0702222751259986,2.220446049250313e-16,1e-06,True
+limit_loo,drop 7 ci_high,metasens::limitmeta beta0 (DL),0.22808282808418173,0.228082828084182,2.7755575615628914e-16,1e-06,True
+limit_loo,drop 7 re_est,metasens::limitmeta beta0 (DL),0.19838926060258683,0.198389260602587,1.6653345369377348e-16,1e-06,True
+limit_loo,drop 7 tau2,metasens::limitmeta beta0 (DL),0.013242082658542556,0.0132420826585426,4.336808689942018e-17,1e-06,True
+limit_loo,drop 8 limit_est,metasens::limitmeta beta0 (DL),0.07903649718664059,0.0790364971866405,8.326672684688674e-17,1e-06,True
+limit_loo,drop 8 limit_se,metasens::limitmeta beta0 (DL),0.07849915130297527,0.0784991513029753,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 8 ci_low,metasens::limitmeta beta0 (DL),-0.07481901218415139,-0.0748190121841514,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 8 ci_high,metasens::limitmeta beta0 (DL),0.23289200655743258,0.232892006557433,4.163336342344337e-16,1e-06,True
+limit_loo,drop 8 re_est,metasens::limitmeta beta0 (DL),0.2189278722030334,0.218927872203033,3.885780586188048e-16,1e-06,True
+limit_loo,drop 8 tau2,metasens::limitmeta beta0 (DL),0.017363748720915728,0.0173637487209157,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 9 limit_est,metasens::limitmeta beta0 (DL),0.07336448267591485,0.0733644826759148,4.163336342344337e-17,1e-06,True
+limit_loo,drop 9 limit_se,metasens::limitmeta beta0 (DL),0.07937819816795487,0.0793781981679549,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 9 ci_low,metasens::limitmeta beta0 (DL),-0.08221392689096,-0.0822139268909601,9.71445146547012e-17,1e-06,True
+limit_loo,drop 9 ci_high,metasens::limitmeta beta0 (DL),0.2289428922427897,0.22894289224279,3.0531133177191805e-16,1e-06,True
+limit_loo,drop 9 re_est,metasens::limitmeta beta0 (DL),0.21755030268879993,0.2175503026888,5.551115123125783e-17,1e-06,True
+limit_loo,drop 9 tau2,metasens::limitmeta beta0 (DL),0.017820842999098228,0.0178208429990983,7.28583859910259e-17,1e-06,True
+limit_loo,drop 10 limit_est,metasens::limitmeta beta0 (DL),0.08353922400346216,0.0835392240034621,5.551115123125783e-17,1e-06,True
+limit_loo,drop 10 limit_se,metasens::limitmeta beta0 (DL),0.076848057108278,0.076848057108278,0.0,1e-06,True
+limit_loo,drop 10 ci_low,metasens::limitmeta beta0 (DL),-0.06708020021064,-0.0670802002106401,9.71445146547012e-17,1e-06,True
+limit_loo,drop 10 ci_high,metasens::limitmeta beta0 (DL),0.23415864821756432,0.234158648217564,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 10 re_est,metasens::limitmeta beta0 (DL),0.2020438490395264,0.202043849039526,4.163336342344337e-16,1e-06,True
+limit_loo,drop 10 tau2,metasens::limitmeta beta0 (DL),0.014727532885453415,0.0147275328854534,1.5612511283791264e-17,1e-06,True
+limit_loo,drop 11 limit_est,metasens::limitmeta beta0 (DL),0.09131921634669485,0.0913192163466949,5.551115123125783e-17,1e-06,True
+limit_loo,drop 11 limit_se,metasens::limitmeta beta0 (DL),0.07989381576153984,0.0798938157615399,5.551115123125783e-17,1e-06,True
+limit_loo,drop 11 ci_low,metasens::limitmeta beta0 (DL),-0.06526978513340176,-0.0652697851334017,5.551115123125783e-17,1e-06,True
+limit_loo,drop 11 ci_high,metasens::limitmeta beta0 (DL),0.24790821782679145,0.247908217826792,5.551115123125783e-16,1e-06,True
+limit_loo,drop 11 re_est,metasens::limitmeta beta0 (DL),0.2163126835643679,0.216312683564368,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 11 tau2,metasens::limitmeta beta0 (DL),0.019145142982006137,0.0191451429820061,3.8163916471489756e-17,1e-06,True
+limit_loo,drop 12 limit_est,metasens::limitmeta beta0 (DL),0.08644226020227536,0.0864422602022753,5.551115123125783e-17,1e-06,True
+limit_loo,drop 12 limit_se,metasens::limitmeta beta0 (DL),0.07931913914022037,0.0793191391402204,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 12 ci_low,metasens::limitmeta beta0 (DL),-0.06902039579727792,-0.069020395797278,8.326672684688674e-17,1e-06,True
+limit_loo,drop 12 ci_high,metasens::limitmeta beta0 (DL),0.24190491620182863,0.241904916201829,3.608224830031759e-16,1e-06,True
+limit_loo,drop 12 re_est,metasens::limitmeta beta0 (DL),0.21580536549994903,0.215805365499949,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 12 tau2,metasens::limitmeta beta0 (DL),0.01864383918547877,0.0186438391854788,3.122502256758253e-17,1e-06,True
+limit_loo,drop 13 limit_est,metasens::limitmeta beta0 (DL),0.08774299481658755,0.0877429948165876,4.163336342344337e-17,1e-06,True
+limit_loo,drop 13 limit_se,metasens::limitmeta beta0 (DL),0.07848800092629717,0.0784880009262972,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 13 ci_low,metasens::limitmeta beta0 (DL),-0.0660906602175013,-0.0660906602175012,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 13 ci_high,metasens::limitmeta beta0 (DL),0.2415766498506764,0.241576649850676,3.885780586188048e-16,1e-06,True
+limit_loo,drop 13 re_est,metasens::limitmeta beta0 (DL),0.2098753150742356,0.209875315074236,4.163336342344337e-16,1e-06,True
+limit_loo,drop 13 tau2,metasens::limitmeta beta0 (DL),0.017837109116456938,0.017837109116457,6.245004513516506e-17,1e-06,True
+limit_loo,drop 14 limit_est,metasens::limitmeta beta0 (DL),0.0839369237181081,0.083936923718108,9.71445146547012e-17,1e-06,True
+limit_loo,drop 14 limit_se,metasens::limitmeta beta0 (DL),0.07917132276820017,0.0791713227682002,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 14 ci_low,metasens::limitmeta beta0 (DL),-0.0712360175159602,-0.0712360175159603,9.71445146547012e-17,1e-06,True
+limit_loo,drop 14 ci_high,metasens::limitmeta beta0 (DL),0.2391098649521764,0.239109864952176,3.885780586188048e-16,1e-06,True
+limit_loo,drop 14 re_est,metasens::limitmeta beta0 (DL),0.21715764827538753,0.217157648275387,5.273559366969494e-16,1e-06,True
+limit_loo,drop 14 tau2,metasens::limitmeta beta0 (DL),0.0184836547402843,0.0184836547402843,0.0,1e-06,True
+limit_loo,drop 15 limit_est,metasens::limitmeta beta0 (DL),0.08682743548556059,0.0868274354855605,8.326672684688674e-17,1e-06,True
+limit_loo,drop 15 limit_se,metasens::limitmeta beta0 (DL),0.0783995776313486,0.0783995776313486,0.0,1e-06,True
+limit_loo,drop 15 ci_low,metasens::limitmeta beta0 (DL),-0.06683291307503471,-0.0668329130750347,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 15 ci_high,metasens::limitmeta beta0 (DL),0.2404877840461559,0.240487784046156,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 15 re_est,metasens::limitmeta beta0 (DL),0.20904716400870788,0.209047164008708,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 15 tau2,metasens::limitmeta beta0 (DL),0.017622130021717655,0.0176221300217177,4.5102810375396984e-17,1e-06,True
+limit_loo,drop 16 limit_est,metasens::limitmeta beta0 (DL),0.09401024885202441,0.0940102488520244,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 16 limit_se,metasens::limitmeta beta0 (DL),0.078849522795777,0.078849522795777,0.0,1e-06,True
+limit_loo,drop 16 ci_low,metasens::limitmeta beta0 (DL),-0.06053197602586852,-0.0605319760258685,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 16 ci_high,metasens::limitmeta beta0 (DL),0.24855247372991734,0.248552473729917,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 16 re_est,metasens::limitmeta beta0 (DL),0.22008828841817793,0.220088288418178,8.326672684688674e-17,1e-06,True
+limit_loo,drop 16 tau2,metasens::limitmeta beta0 (DL),0.018399883200200508,0.0183998832002005,6.938893903907228e-18,1e-06,True
+limit_loo,drop 17 limit_est,metasens::limitmeta beta0 (DL),0.09449672671429549,0.0944967267142955,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 17 limit_se,metasens::limitmeta beta0 (DL),0.07845413206229447,0.0784541320622945,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 17 ci_low,metasens::limitmeta beta0 (DL),-0.0592705465661508,-0.0592705465661507,9.71445146547012e-17,1e-06,True
+limit_loo,drop 17 ci_high,metasens::limitmeta beta0 (DL),0.24826399999474177,0.248263999994742,2.220446049250313e-16,1e-06,True
+limit_loo,drop 17 re_est,metasens::limitmeta beta0 (DL),0.20862619342233163,0.208626193422332,3.608224830031759e-16,1e-06,True
+limit_loo,drop 17 tau2,metasens::limitmeta beta0 (DL),0.016359437516531666,0.0163594375165317,3.469446951953614e-17,1e-06,True
+limit_loo,drop 18 limit_est,metasens::limitmeta beta0 (DL),0.05898784587412412,0.058987845874124,1.1796119636642288e-16,1e-06,True
+limit_loo,drop 18 limit_se,metasens::limitmeta beta0 (DL),0.07826372719418288,0.0782637271941829,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 18 ci_low,metasens::limitmeta beta0 (DL),-0.09440624072234235,-0.0944062407223425,1.3877787807814457e-16,1e-06,True
+limit_loo,drop 18 ci_high,metasens::limitmeta beta0 (DL),0.2123819324705906,0.21238193247059,5.828670879282072e-16,1e-06,True
+limit_loo,drop 18 re_est,metasens::limitmeta beta0 (DL),0.19741091979278325,0.197410919792783,2.498001805406602e-16,1e-06,True
+limit_loo,drop 18 tau2,metasens::limitmeta beta0 (DL),0.01445474283930833,0.0144547428393083,3.122502256758253e-17,1e-06,True
+limit_loo,drop 19 limit_est,metasens::limitmeta beta0 (DL),0.09245330109651229,0.0924533010965122,8.326672684688674e-17,1e-06,True
+limit_loo,drop 19 limit_se,metasens::limitmeta beta0 (DL),0.08054394364930406,0.080543943649304,5.551115123125783e-17,1e-06,True
+limit_loo,drop 19 ci_low,metasens::limitmeta beta0 (DL),-0.06540992762894729,-0.0654099276289473,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 19 ci_high,metasens::limitmeta beta0 (DL),0.25031652982197183,0.250316529821972,1.6653345369377348e-16,1e-06,True
+limit_loo,drop 19 re_est,metasens::limitmeta beta0 (DL),0.21798022294562625,0.217980222945626,2.498001805406602e-16,1e-06,True
+limit_loo,drop 19 tau2,metasens::limitmeta beta0 (DL),0.0193198481765467,0.0193198481765467,0.0,1e-06,True
+limit_loo,drop 20 limit_est,metasens::limitmeta beta0 (DL),0.08601995686257505,0.0860199568625752,1.5265566588595902e-16,1e-06,True
+limit_loo,drop 20 limit_se,metasens::limitmeta beta0 (DL),0.08017224361269822,0.0801722436126982,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 20 ci_low,metasens::limitmeta beta0 (DL),-0.07111475317808486,-0.0711147531780847,1.5265566588595902e-16,1e-06,True
+limit_loo,drop 20 ci_high,metasens::limitmeta beta0 (DL),0.24315466690323495,0.243154666903235,5.551115123125783e-17,1e-06,True
+limit_loo,drop 20 re_est,metasens::limitmeta beta0 (DL),0.2143458579982261,0.214345857998226,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 20 tau2,metasens::limitmeta beta0 (DL),0.018411140163154337,0.0184111401631544,6.245004513516506e-17,1e-06,True
+limit_loo,drop 21 limit_est,metasens::limitmeta beta0 (DL),0.0866404320877309,0.0866404320877308,9.71445146547012e-17,1e-06,True
+limit_loo,drop 21 limit_se,metasens::limitmeta beta0 (DL),0.07680966285295941,0.0768096628529594,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 21 ci_low,metasens::limitmeta beta0 (DL),-0.06390374076873362,-0.0639037407687337,8.326672684688674e-17,1e-06,True
+limit_loo,drop 21 ci_high,metasens::limitmeta beta0 (DL),0.2371846049441954,0.237184604944195,4.163336342344337e-16,1e-06,True
+limit_loo,drop 21 re_est,metasens::limitmeta beta0 (DL),0.20251927073900083,0.202519270739001,1.6653345369377348e-16,1e-06,True
+limit_loo,drop 21 tau2,metasens::limitmeta beta0 (DL),0.014568535251836974,0.014568535251837,2.6020852139652106e-17,1e-06,True
+limit_loo,drop 22 limit_est,metasens::limitmeta beta0 (DL),0.0937378631706196,0.0937378631706196,0.0,1e-06,True
+limit_loo,drop 22 limit_se,metasens::limitmeta beta0 (DL),0.07899270263800144,0.0789927026380015,5.551115123125783e-17,1e-06,True
+limit_loo,drop 22 ci_low,metasens::limitmeta beta0 (DL),-0.06108498904134535,-0.0610849890413453,4.85722573273506e-17,1e-06,True
+limit_loo,drop 22 ci_high,metasens::limitmeta beta0 (DL),0.24856071538258456,0.248560715382585,4.440892098500626e-16,1e-06,True
+limit_loo,drop 22 re_est,metasens::limitmeta beta0 (DL),0.21915253804243195,0.219152538042432,5.551115123125783e-17,1e-06,True
+limit_loo,drop 22 tau2,metasens::limitmeta beta0 (DL),0.018672060600521956,0.018672060600522,4.5102810375396984e-17,1e-06,True
+limit_loo,drop 23 limit_est,metasens::limitmeta beta0 (DL),0.0953613098190707,0.0953613098190706,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 23 limit_se,metasens::limitmeta beta0 (DL),0.07891303102199844,0.0789130310219984,4.163336342344337e-17,1e-06,True
+limit_loo,drop 23 ci_low,metasens::limitmeta beta0 (DL),-0.05930538889493825,-0.0593053888949383,4.85722573273506e-17,1e-06,True
+limit_loo,drop 23 ci_high,metasens::limitmeta beta0 (DL),0.25002800853307966,0.25002800853308,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 23 re_est,metasens::limitmeta beta0 (DL),0.2094569551336144,0.209456955133614,3.885780586188048e-16,1e-06,True
+limit_loo,drop 23 tau2,metasens::limitmeta beta0 (DL),0.016480711224630934,0.0164807112246309,3.469446951953614e-17,1e-06,True
+limit_loo,drop 24 limit_est,metasens::limitmeta beta0 (DL),0.08752602237532106,0.0875260223753211,4.163336342344337e-17,1e-06,True
+limit_loo,drop 24 limit_se,metasens::limitmeta beta0 (DL),0.07818673710186447,0.0781867371018645,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 24 ci_low,metasens::limitmeta beta0 (DL),-0.0657171664130349,-0.0657171664130349,0.0,1e-06,True
+limit_loo,drop 24 ci_high,metasens::limitmeta beta0 (DL),0.24076921116367703,0.240769211163677,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 24 re_est,metasens::limitmeta beta0 (DL),0.20848154036421446,0.208481540364214,4.440892098500626e-16,1e-06,True
+limit_loo,drop 24 tau2,metasens::limitmeta beta0 (DL),0.017340025493446588,0.0173400254934466,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 25 limit_est,metasens::limitmeta beta0 (DL),0.09920333596410891,0.0992033359641089,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 25 limit_se,metasens::limitmeta beta0 (DL),0.08038037882158362,0.0803803788215836,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 25 ci_low,metasens::limitmeta beta0 (DL),-0.05833931158988109,-0.058339311589881,9.020562075079397e-17,1e-06,True
+limit_loo,drop 25 ci_high,metasens::limitmeta beta0 (DL),0.2567459835180989,0.256745983518099,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 25 re_est,metasens::limitmeta beta0 (DL),0.22264533779485912,0.222645337794859,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 25 tau2,metasens::limitmeta beta0 (DL),0.018607509892526762,0.0186075098925267,6.245004513516506e-17,1e-06,True
+limit_loo,drop 26 limit_est,metasens::limitmeta beta0 (DL),0.10227990211388852,0.102279902113889,4.85722573273506e-16,1e-06,True
+limit_loo,drop 26 limit_se,metasens::limitmeta beta0 (DL),0.07803369206028131,0.0780336920602813,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 26 ci_low,metasens::limitmeta beta0 (DL),-0.05066332390495201,-0.0506633239049516,4.0939474033052647e-16,1e-06,True
+limit_loo,drop 26 ci_high,metasens::limitmeta beta0 (DL),0.25522312813272907,0.255223128132729,5.551115123125783e-17,1e-06,True
+limit_loo,drop 26 re_est,metasens::limitmeta beta0 (DL),0.22704179121029944,0.227041791210299,4.440892098500626e-16,1e-06,True
+limit_loo,drop 26 tau2,metasens::limitmeta beta0 (DL),0.0007227147352464053,0.000722714735246429,2.3744027577432547e-17,1e-06,True
+limit_loo,drop 27 limit_est,metasens::limitmeta beta0 (DL),0.07750086625875585,0.0775008662587559,4.163336342344337e-17,1e-06,True
+limit_loo,drop 27 limit_se,metasens::limitmeta beta0 (DL),0.07810994429020468,0.0781099442902047,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 27 ci_low,metasens::limitmeta beta0 (DL),-0.07559181138447535,-0.0755918113844754,5.551115123125783e-17,1e-06,True
+limit_loo,drop 27 ci_high,metasens::limitmeta beta0 (DL),0.23059354390198705,0.230593543901987,5.551115123125783e-17,1e-06,True
+limit_loo,drop 27 re_est,metasens::limitmeta beta0 (DL),0.2193682123786261,0.219368212378626,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 27 tau2,metasens::limitmeta beta0 (DL),0.016698926567778615,0.0166989265677786,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 28 limit_est,metasens::limitmeta beta0 (DL),0.09428815337795925,0.0942881533779594,1.5265566588595902e-16,1e-06,True
+limit_loo,drop 28 limit_se,metasens::limitmeta beta0 (DL),0.07873389059103594,0.078733890591036,5.551115123125783e-17,1e-06,True
+limit_loo,drop 28 ci_low,metasens::limitmeta beta0 (DL),-0.06002743654318822,-0.0600274365431881,1.1796119636642288e-16,1e-06,True
+limit_loo,drop 28 ci_high,metasens::limitmeta beta0 (DL),0.24860374329910673,0.248603743299107,2.7755575615628914e-16,1e-06,True
+limit_loo,drop 28 re_est,metasens::limitmeta beta0 (DL),0.20951917331072256,0.209519173310723,4.440892098500626e-16,1e-06,True
+limit_loo,drop 28 tau2,metasens::limitmeta beta0 (DL),0.01671434927500213,0.0167143492750022,7.28583859910259e-17,1e-06,True
+limit_loo,drop 29 limit_est,metasens::limitmeta beta0 (DL),0.1134866399944616,0.113486639994462,4.0245584642661925e-16,1e-06,True
+limit_loo,drop 29 limit_se,metasens::limitmeta beta0 (DL),0.08239231612709856,0.0823923161270986,4.163336342344337e-17,1e-06,True
+limit_loo,drop 29 ci_low,metasens::limitmeta beta0 (DL),-0.047999332217490254,-0.0479993322174902,5.551115123125783e-17,1e-06,True
+limit_loo,drop 29 ci_high,metasens::limitmeta beta0 (DL),0.27497261220641345,0.274972612206413,4.440892098500626e-16,1e-06,True
+limit_loo,drop 29 re_est,metasens::limitmeta beta0 (DL),0.2309999739846961,0.230999973984696,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 29 tau2,metasens::limitmeta beta0 (DL),0.013852247419703848,0.0138522474197038,4.85722573273506e-17,1e-06,True
+limit_loo,drop 30 limit_est,metasens::limitmeta beta0 (DL),0.08984952493256183,0.0898495249325619,6.938893903907228e-17,1e-06,True
+limit_loo,drop 30 limit_se,metasens::limitmeta beta0 (DL),0.07835339852503109,0.0783533985250311,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 30 ci_low,metasens::limitmeta beta0 (DL),-0.0637203142428129,-0.0637203142428129,0.0,1e-06,True
+limit_loo,drop 30 ci_high,metasens::limitmeta beta0 (DL),0.24341936410793658,0.243419364107937,4.163336342344337e-16,1e-06,True
+limit_loo,drop 30 re_est,metasens::limitmeta beta0 (DL),0.21011388086916927,0.210113880869169,2.7755575615628914e-16,1e-06,True
+limit_loo,drop 30 tau2,metasens::limitmeta beta0 (DL),0.017694115794742303,0.0176941157947423,3.469446951953614e-18,1e-06,True
+limit_loo,drop 31 limit_est,metasens::limitmeta beta0 (DL),0.09180519954490254,0.0918051995449026,5.551115123125783e-17,1e-06,True
+limit_loo,drop 31 limit_se,metasens::limitmeta beta0 (DL),0.07894227773371433,0.0789422777337144,6.938893903907228e-17,1e-06,True
+limit_loo,drop 31 ci_low,metasens::limitmeta beta0 (DL),-0.06291882167073579,-0.0629188216707358,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 31 ci_high,metasens::limitmeta beta0 (DL),0.24652922076054087,0.246529220760541,1.3877787807814457e-16,1e-06,True
+limit_loo,drop 31 re_est,metasens::limitmeta beta0 (DL),0.21659654002350207,0.216596540023502,5.551115123125783e-17,1e-06,True
+limit_loo,drop 31 tau2,metasens::limitmeta beta0 (DL),0.01884267739099933,0.0188426773909993,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 32 limit_est,metasens::limitmeta beta0 (DL),0.09139639892026923,0.0913963989202692,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 32 limit_se,metasens::limitmeta beta0 (DL),0.07863615078836003,0.07863615078836,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 32 ci_low,metasens::limitmeta beta0 (DL),-0.06272762450777743,-0.0627276245077774,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 32 ci_high,metasens::limitmeta beta0 (DL),0.2455204223483159,0.245520422348316,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 32 re_est,metasens::limitmeta beta0 (DL),0.21123244610369632,0.211232446103696,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 32 tau2,metasens::limitmeta beta0 (DL),0.01780124121745428,0.0178012412174543,2.0816681711721685e-17,1e-06,True
+limit_loo,drop 33 limit_est,metasens::limitmeta beta0 (DL),0.07216842028714023,0.0721684202871401,1.249000902703301e-16,1e-06,True
+limit_loo,drop 33 limit_se,metasens::limitmeta beta0 (DL),0.08676571970909194,0.0867657197090919,4.163336342344337e-17,1e-06,True
+limit_loo,drop 33 ci_low,metasens::limitmeta beta0 (DL),-0.09788926543537711,-0.0978892654353771,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 33 ci_high,metasens::limitmeta beta0 (DL),0.24222610600965755,0.242226106009657,5.551115123125783e-16,1e-06,True
+limit_loo,drop 33 re_est,metasens::limitmeta beta0 (DL),0.21655203986542668,0.216552039865427,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 33 tau2,metasens::limitmeta beta0 (DL),0.020985248736981873,0.0209852487369819,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 34 limit_est,metasens::limitmeta beta0 (DL),0.09230223591670994,0.0923022359167099,4.163336342344337e-17,1e-06,True
+limit_loo,drop 34 limit_se,metasens::limitmeta beta0 (DL),0.07888982449051289,0.0788898244905129,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 34 ci_low,metasens::limitmeta beta0 (DL),-0.06231897883138124,-0.0623189788313813,6.245004513516506e-17,1e-06,True
+limit_loo,drop 34 ci_high,metasens::limitmeta beta0 (DL),0.24692345066480112,0.246923450664801,1.1102230246251565e-16,1e-06,True
+limit_loo,drop 34 re_est,metasens::limitmeta beta0 (DL),0.21824843638558217,0.218248436385582,1.6653345369377348e-16,1e-06,True
+limit_loo,drop 34 tau2,metasens::limitmeta beta0 (DL),0.018711419185049594,0.0187114191850496,6.938893903907228e-18,1e-06,True
+limit_loo,drop 35 limit_est,metasens::limitmeta beta0 (DL),0.06711168257277955,0.0671116825727796,4.163336342344337e-17,1e-06,True
+limit_loo,drop 35 limit_se,metasens::limitmeta beta0 (DL),0.07806339438927545,0.0780633943892755,4.163336342344337e-17,1e-06,True
+limit_loo,drop 35 ci_low,metasens::limitmeta beta0 (DL),-0.08588975894114648,-0.0858897589411464,8.326672684688674e-17,1e-06,True
+limit_loo,drop 35 ci_high,metasens::limitmeta beta0 (DL),0.22011312408670558,0.220113124086706,4.163336342344337e-16,1e-06,True
+limit_loo,drop 35 re_est,metasens::limitmeta beta0 (DL),0.19989142665076715,0.199891426650767,1.3877787807814457e-16,1e-06,True
+limit_loo,drop 35 tau2,metasens::limitmeta beta0 (DL),0.015126617065309924,0.0151266170653099,2.42861286636753e-17,1e-06,True
+limit_loo,drop 36 limit_est,metasens::limitmeta beta0 (DL),0.09401841308368689,0.0940184130836869,1.3877787807814457e-17,1e-06,True
+limit_loo,drop 36 limit_se,metasens::limitmeta beta0 (DL),0.08050375743329036,0.0805037574332904,4.163336342344337e-17,1e-06,True
+limit_loo,drop 36 ci_low,metasens::limitmeta beta0 (DL),-0.06376605210571087,-0.0637660521057108,6.938893903907228e-17,1e-06,True
+limit_loo,drop 36 ci_high,metasens::limitmeta beta0 (DL),0.2518028782730847,0.251802878273085,3.3306690738754696e-16,1e-06,True
+limit_loo,drop 36 re_est,metasens::limitmeta beta0 (DL),0.21902549753880077,0.219025497538801,2.220446049250313e-16,1e-06,True
+limit_loo,drop 36 tau2,metasens::limitmeta beta0 (DL),0.019261633687463652,0.0192616336874637,4.85722573273506e-17,1e-06,True
+limit_loo,drop 37 limit_est,metasens::limitmeta beta0 (DL),0.09385168973617977,0.0938516897361798,2.7755575615628914e-17,1e-06,True
+limit_loo,drop 37 limit_se,metasens::limitmeta beta0 (DL),0.07912479261989487,0.0791247926198948,6.938893903907228e-17,1e-06,True
+limit_loo,drop 37 ci_low,metasens::limitmeta beta0 (DL),-0.06123005408301485,-0.0612300540830147,1.5265566588595902e-16,1e-06,True
+limit_loo,drop 37 ci_high,metasens::limitmeta beta0 (DL),0.2489334335553744,0.248933433555374,3.885780586188048e-16,1e-06,True
+limit_loo,drop 37 re_est,metasens::limitmeta beta0 (DL),0.21873289609079738,0.218732896090797,3.885780586188048e-16,1e-06,True
+limit_loo,drop 37 tau2,metasens::limitmeta beta0 (DL),0.01880373259555679,0.0188037325955568,6.938893903907228e-18,1e-06,True
