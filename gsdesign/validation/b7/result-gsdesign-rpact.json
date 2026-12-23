@@ -1,0 +1,31 @@
+{
+  "tolerances": {
+    "bound_abs": 5e-05,
+    "inflation_abs": 5e-05
+  },
+  "planted": false,
+  "versions": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "gsDesign": "4.0.0",
+    "rpact": "5.0.0"
+  },
+  "n_designs": 384,
+  "gsDesign": {
+    "n_total": 2176,
+    "n_match": 2176,
+    "mismatches": [],
+    "max_diff": {
+      "bound": 1.071465221614e-05,
+      "inflation": 3.552713678801e-15
+    }
+  },
+  "rpact": {
+    "n_total": 2048,
+    "n_match": 2048,
+    "mismatches": [],
+    "max_diff": {
+      "bound": 4.570071469479e-05,
+      "inflation": 2.184402103622e-05
+    }
+  }
+}
