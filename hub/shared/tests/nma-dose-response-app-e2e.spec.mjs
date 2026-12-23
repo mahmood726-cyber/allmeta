@@ -36,8 +36,12 @@ const DRUGS = ['DrugA', 'DrugB', 'DrugC'];
 // LOGLIN: coefficients, per-treatment weighted residual sum of squares, slope * log(10 + shift)
 const LOGLIN = { slope: { DrugA: 0.224959, DrugB: 0.219162, DrugC: 0.234546 }, q: { Placebo: 1.261113, DrugA: 0.296562, DrugB: 0.411719, DrugC: 0.314631 },
   target10: { DrugA: 0.5682, DrugB: 0.5935, DrugC: 0.6713 } };
-// FP: coefficient * (10 + shift), per-treatment weighted residual sum of squares
-const FP = { target10: { DrugA: 0.4193, DrugB: 0.3663, DrugC: 0.3943 }, q: { Placebo: 0.1349, DrugA: 0.0883, DrugB: 0.0155, DrugC: 0.0176 } };
+// FP: coefficient * (10 + shift) / highest dose, per-treatment weighted residual sum of squares.
+// Recomputed with the joint least-squares design #918 fits (study indicators + one FP(1) term per drug, the Placebo
+// arms are the reference with no column, as in dosresmeta / MBNMAdose contrasts): global Q 0.40157, residual df 6.
+// The earlier values (0.4193 / 0.3663 / 0.3943, Q 0.1349 / 0.0883 / 0.0155 / 0.0176) came from a design with an extra
+// free Placebo level column; they are not what the page fits any more.
+const FP = { target10: { DrugA: 0.4879, DrugB: 0.4169, DrugC: 0.4421 }, q: { Placebo: 0.2261, DrugA: 0.0868, DrugB: 0.0307, DrugC: 0.0580 } };
 // The page's number format (app.js formatNumber)
 const fmt = (v) => Math.abs(v) >= 1000 ? v.toFixed(1) : Math.abs(v) >= 10 ? v.toFixed(2) : v.toFixed(3);
 const COL = { treatment: 0, model: 1, detail: 2, n: 3, slope: 5, aic: 8, aicc: 9, bic: 10, q: 11, df: 12, qdf: 13, tau2: 14, rmse: 16, r2: 17, auc: 18, aucMa: 19, target: 20, targetMa: 21, targetCi: 23, sucra: 24, pbest: 25 };
@@ -75,7 +79,8 @@ test('sample data on load: data-quality counts, one summary row per treatment, t
   await expect(page.locator('#csvInput')).toHaveValue(SAMPLE);
   for (const [id, v] of [['qualityRows', '13'], ['qualityUsed', '13'], ['qualityStudies', '4'], ['qualityTreatments', '4'], ['qualityMissingSe', '0'], ['qualityMissingBaseline', '0']])
     await expect(page.locator('#' + id)).toHaveText(v);
-  await expect(page.locator('#qualityWarnings')).toHaveText('No warnings detected.');
+  // the only notice on the sample is #918's: Auto withholds the model averages
+  await expect(page.locator('#qualityWarnings')).toHaveText(/^Auto: Target MA, AUC MA and model weights are withheld[^]*selected joint fit\.$/);
   await tab(page, 'model');
   await expect(page.locator('#modelSelect')).toHaveValue('auto');
   await expect(page.locator('#referenceSelect option')).toHaveText(['None', 'Placebo', 'DrugA', 'DrugB', 'DrugC']);
@@ -97,9 +102,9 @@ test('Log-linear and Fractional polynomial (fixed effect): slopes, Q and target 
     await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(LOGLIN.target10[t]));
   }
   await expect(cells(page, 'Placebo').nth(COL.q)).toHaveText(fmt(LOGLIN.q.Placebo));
-  // Global Q is the sum of the per-treatment Q, on 13 rows - 4 study offsets = 9 df
+  // Global Q is the sum of the per-treatment Q; its df are those of R's lm: 13 rows - 4 study offsets - 3 slopes = 6
   await expect(page.locator('#diagQ')).toHaveText(fmt(Object.values(LOGLIN.q).reduce((a, b) => a + b, 0)));
-  await expect(page.locator('#diagDf')).toHaveText('9.000');
+  await expect(page.locator('#diagDf')).toHaveText('6.000');
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('fp');
   await tab(page, 'advanced');
@@ -111,19 +116,25 @@ test('Log-linear and Fractional polynomial (fixed effect): slopes, Q and target 
   expect(Math.abs(Number(await cells(page, 'Placebo').nth(COL.q).textContent()) - FP.q.Placebo)).toBeLessThan(0.00051);
 });
 
-// OPEN FAULT, not fixed in this PR (needs an engine change in app.js, whose minified build cannot be regenerated
-// without terser, and it changes default numbers: owner's decision). Outside the exact path above (Auto, Emax, Hill,
-// random effects, covariate) the page reports the state after 3 backfitting sweeps between study offsets and curves,
-// not the least-squares fit: on the sample, Auto selects the same FP(-2)/FP(1) structure as "Fractional polynomial"
-// but shows a target effect at dose 10 of 0.484 / 0.413 / 0.439 (R: 0.419 / 0.366 / 0.394) and a global Q of 0.376
-// (R: 0.256); ticking "Random effects" with tau² = 0.000 moves Log-linear slopes from 0.225 to 0.226.
-test.fixme('Auto (default) and random effects with tau² = 0 report the same least-squares fit as the explicit model', async ({ page }) => {
+// Was an open fault: with Auto, and with "Random effects" ticked at tau² = 0, the page reported the state after 3
+// backfitting sweeps between study offsets and curves, not the least-squares fit. On the sample, Auto selects the
+// same FP(-2)/FP(1) structure as "Fractional polynomial" but showed a target effect at dose 10 of 0.484 / 0.413 /
+// 0.439 (R lm.wfit: 0.419 / 0.366 / 0.394) and a global Q of 0.376 (R: 0.256); ticking "Random effects" with
+// tau² = 0.000 moved Log-linear slopes from 0.225 to 0.226. Both now use the joint least-squares solution.
+// STILL OPEN (not tested here): Emax, Hill, random effects with tau² > 0 and the covariate option still report the
+// 3-sweep state.
+test('Auto (default) and random effects with tau² = 0 report the same least-squares fit as the explicit model', async ({ page }) => {
   await open(page);
   await tab(page, 'advanced');
   for (const t of DRUGS) {
     await expect(cells(page, t).nth(COL.detail)).toHaveText('FP(1)');
     await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
   }
+  // Auto reports the same fit as the explicit model of the structure it selected
+  await tab(page, 'model');
+  await page.locator('#modelSelect').selectOption('fp');
+  await tab(page, 'advanced');
+  for (const t of DRUGS) await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('log_linear');
   await page.locator('#randomEffectsToggle').check();
@@ -224,7 +235,9 @@ test('refused data: the row is named, the summary is emptied and no earlier numb
 
 test('file upload: a CSV with a covariate column is read, and the covariate toggle fits a common slope', async ({ page }) => {
   await open(page);
-  const csv = 'study,treatment,dose,effect,se,covariate\nT1,Pbo,0,0,0.1,50\nT1,X,10,0.5,0.1,50\nT1,X,20,0.8,0.1,50\nT2,Pbo,0,0,0.1,60\nT2,X,5,0.2,0.1,60\nT2,X,40,1.0,0.1,60\nT3,Pbo,0,0,0.1,70\nT3,X,15,0.5,0.12,70\nT3,X,30,0.9,0.1,70\n';
+  // The covariate varies between the arms of a study (a covariate that is constant within every study is absorbed by the study
+  // offsets and has no slope: R's lm gives NA, and #918 reports it as not estimable).
+  const csv = 'study,treatment,dose,effect,se,covariate\nT1,Pbo,0,0,0.1,50\nT1,X,10,0.5,0.1,55\nT1,X,20,0.8,0.1,45\nT2,Pbo,0,0,0.1,60\nT2,X,5,0.2,0.1,65\nT2,X,40,1.0,0.1,55\nT3,Pbo,0,0,0.1,70\nT3,X,15,0.5,0.12,75\nT3,X,30,0.9,0.1,65\n';
   await page.locator('#fileInput').setInputFiles({ name: 'trial-doses.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await expect(page.locator('#status')).toHaveText('Loaded trial-doses.csv.');
   await expect(page.locator('#csvInput')).toHaveValue(csv);
@@ -235,36 +248,37 @@ test('file upload: a CSV with a covariate column is read, and the covariate togg
   await expect(page.locator('#covariateToggle')).toBeEnabled();
   await page.locator('#covariateToggle').check();
   await tab(page, 'advanced');
-  await expect(page.locator('#diagCovMean')).toHaveText('59.65');     // precision-weighted mean of the covariate column
-  await expect(page.locator('#diagCovBeta')).not.toHaveText('-');
+  await expect(page.locator('#diagCovMean')).toHaveText('59.47');     // precision-weighted mean of the covariate column
+  await expect(page.locator('#diagCovBeta')).toHaveText('-0.028');  // lm.wfit (numpy): study indicators + log(dose + 2.5) + centred covariate
 });
 
 test('treatments with too few doses for a curve are named, not silently left out of the summary', async ({ page }) => {
   await open(page);
   // FAULT (before the fix): 5 treatments parsed, 3 rows in the Model Summary, "No warnings detected."
-  await parse(page, SAMPLE.replace('S4,DrugC,35', 'S4,drugc,35'));
-  await expect(page.locator('#qualityTreatments')).toHaveText('5');
+  // DrugC, drugc and drugd keep one row each: a single dose has no curve. (Renaming only S4's row, as this test used to,
+  // leaves DrugC at two doses, which #918 fits: within-study contrasts with the Placebo arms identify a log-linear slope.)
+  await parse(page, SAMPLE.replace('S4,DrugC,35', 'S4,drugc,35').replace('S3,DrugC,25', 'S3,drugd,25'));
+  await expect(page.locator('#qualityTreatments')).toHaveText('6');
   await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(['Placebo', 'DrugA', 'DrugB']);
-  await expect(page.locator('#qualityWarnings')).toContainText('No curve was fitted for 2 of 5 treatments: DrugC, drugc');
+  await expect(page.locator('#qualityWarnings')).toContainText('No curve was fitted for 3 of 6 treatments');
+  for (const name of ['DrugC', 'drugc', 'drugd']) await expect(page.locator('#qualityWarnings')).toContainText(name);
   await expect(page.locator('#qualityWarnings')).not.toContainText('No warnings detected');
   await tab(page, 'advanced');
-  await expect(page.locator('#wf-unfitted')).toContainText('DrugC, drugc');
+  for (const name of ['DrugC', 'drugc', 'drugd']) await expect(page.locator('#wf-unfitted')).toContainText(name);
   await expect(page.locator('#wf-unfitted')).toContainText('not in the Model Summary');
-  // the sample fits all four; with "Free baseline" ticked the default Auto model fits nothing at all and Fractional polynomial
-  // drops Placebo. The summary used to shrink or empty with no word of explanation.
+  // With "Free baseline" the drug curves are identified through the Placebo reference (#918), so Auto and FP fit all four.
+  // Sigmoid Emax needs 4 different doses per drug with a free baseline (the sample has 2-3): its drug curves are refused.
   await parse(page, SAMPLE);
-  await expect(page.locator('#qualityWarnings')).toHaveText('No warnings detected.');
   await tab(page, 'model');
   await page.locator('#baselineToggle').check();
   await tab(page, 'advanced');
-  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
-  await expect(page.locator('#wf-unfitted')).toContainText('No curve was fitted for 4 of 4 treatments: Placebo, DrugA, DrugB, DrugC');
+  await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(['Placebo', 'DrugA', 'DrugB', 'DrugC']);
   await tab(page, 'model');
-  await page.locator('#modelSelect').selectOption('fp');
+  await page.locator('#modelSelect').selectOption('hill');
   await tab(page, 'advanced');
-  await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(DRUGS);
-  await expect(page.locator('#wf-unfitted')).toContainText('No curve was fitted for 1 of 4 treatments: Placebo');
-  await expect(page.locator('#qualityWarnings')).toContainText('No curve was fitted for 1 of 4 treatments: Placebo');
+  await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(['Placebo']);
+  await expect(page.locator('#wf-unfitted')).toContainText('No curve was fitted for 3 of 4 treatments: DrugA, DrugB, DrugC');
+  await expect(page.locator('#qualityWarnings')).toContainText('No curve for DrugA, DrugB, DrugC');
   await tab(page, 'model');
   await page.locator('#baselineToggle').uncheck();
   await tab(page, 'advanced');
@@ -278,7 +292,8 @@ test('results are marked as out of date when the data box no longer holds the da
   // the previous dataset with nothing on the results to say so; the same after editing the box without parsing.
   await parse(page, 'study,treatment,dose,effect,se');
   await expect(page.locator('#status')).toHaveText('CSV parse failed. Check headers.');
-  await expect(page.locator('#summaryBody tr')).toHaveCount(4);
+  // #918: refused input clears the earlier results from the page (they used to stay, marked out of date)
+  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
   await expect(page.locator('.wf-stale').first()).toBeVisible();
   await expect(page.locator('.wf-stale').first()).toContainText('data box has changed');
   await tab(page, 'advanced');
@@ -335,7 +350,7 @@ test('LaTeX, Word, chart PNG and template downloads: report values, archive/XML,
   const tex = (await download(page, page.locator('#exportLatex'))).buf.toString('utf8');
   expect(tex).toContain('Treatment & Model & Emax / slope & ED50 & AICc & SUCRA & P(best)');
   for (const t of DRUGS) expect(tex).toContain(`${t} & Log-linear & ${fmt(LOGLIN.slope[t])} & N/A`);
-  expect(tex).toContain(`Global Q (sum of the per-treatment residual Q): ${fmt(Object.values(LOGLIN.q).reduce((a, b) => a + b, 0))} (df = 9`);
+  expect(tex).toContain(`Global Q (sum of the per-treatment residual Q): ${fmt(Object.values(LOGLIN.q).reduce((a, b) => a + b, 0))} (df = 6`);
   const docx = await download(page, page.locator('#exportDocx'));
   expect(docx.name).toBe('nma-analysis.docx');
   const shown = await page.locator('#summaryBody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim())));
@@ -438,7 +453,7 @@ test('bootstrap: a seed reproduces the intervals and ranks, and a changed option
   expect((await table(page))[1][COL.targetCi]).toBe('-');
 });
 
-test('bias and heterogeneity buttons that disagree with metafor are refused, the one that agrees still answers', async ({ page }) => {
+test('bias and heterogeneity buttons that disagree with metafor are refused, and the arm-pooling ones refuse on multi-arm studies', async ({ page }) => {
   await open(page);
   await tab(page, 'bias');
   // FAULT (before the fix), on the sample rows: Rosenthal 458 (metafor::fsn 656: the page used 1.96, not the one-sided
@@ -451,9 +466,10 @@ test('bias and heterogeneity buttons that disagree with metafor are refused, the
   }
   await expect(page.locator('#runRosenthal-refusal')).toContainText('656');
   await expect(page.locator('#runRosenberg-refusal')).toContainText('374');
-  // Orwin's fail-safe N agrees with metafor::fsn(type = "Orwin", target = 0.1) = 38 and stays available
+  // Orwin's N (metafor::fsn(type = "Orwin") = 38 on the 13 rows) treats every dose arm as a study; #918 refuses it, like
+  // every other method that pools one effect per study, when studies have several arms
   await page.locator('#runOrwin').click();
-  await expect(page.locator('#failsafeResult')).toContainText('Orwin N=38');
+  await expect(page.locator('#failsafeResult')).toContainText('Not run: this method pools one effect per study');
   await tab(page, 'advanced');
   await expect(page.locator('#runQProfile')).toBeDisabled();
   await expect(page.locator('#runQProfile-refusal')).toContainText('77.1');
@@ -520,9 +536,14 @@ test('worked examples: each one loads its rows, says what was not fitted, and th
   // say they are illustrative, and three examples loaded into an empty or one-row summary with no explanation.
   await expect(page.locator('#examplesNote')).toContainText('illustrative');
   await expect(page.locator('#examplesNote')).toContainText('not extracted from the named publications');
-  // with the default Auto model: four examples fit no curve at all and three fit a single treatment
-  const expected = [['antidepressants', '12', 4, []], ['diabetes', '9', 4, ['Metformin']], ['vaccine', '8', 5, []], ['diagnostic', '5', 2, ['RapidAg']],
-    ['ipd', '7', 2, ['DrugA']], ['pubBias', '10', 1, []], ['component', '9', 6, []]];
+  // Fitted rows per example under #918's joint model (summary order). Checked with numpy on each example's rows (log-linear
+  // design, study indicators + one log(dose + shift) column per drug): the antidepressant, diabetes, vaccine, IPD and
+  // component networks are full column rank, the diagnostic and publication-bias networks are rank deficient (their arms
+  // have no other arm in the same study), so those two fit no curve. A drug with one dose level (the vaccines, most
+  // component arms, Glyburide) still gets no per-treatment curve: "too few different doses".
+  const expected = [['antidepressants', '12', 4, ['Fluoxetine', 'Placebo', 'Sertraline', 'Paroxetine']],
+    ['diabetes', '9', 4, ['Metformin', 'Placebo', 'Rosiglitazone']], ['vaccine', '8', 5, ['Placebo']], ['diagnostic', '5', 2, []],
+    ['ipd', '7', 2, ['DrugA', 'Placebo']], ['pubBias', '10', 1, []], ['component', '9', 6, ['A+B', 'Placebo']]];
   for (const [key, rows, treatments, fitted] of expected) {
     if (!(await page.locator('#examplesPanel.open').count())) await page.locator('#examplesToggle').click();
     await page.locator(`.example-card[onclick*="'${key}'"]`).click();
@@ -530,7 +551,10 @@ test('worked examples: each one loads its rows, says what was not fitted, and th
     await expect(page.locator('#qualityRows')).toHaveText(rows);
     await expect(page.locator('#qualityTreatments')).toHaveText(String(treatments));
     await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(fitted);
-    await expect(page.locator('#qualityWarnings')).toContainText(`No curve was fitted for ${treatments - fitted.length} of ${treatments} treatment`);
+    const notFitted = treatments - fitted.length;
+    if (notFitted > 0) await expect(page.locator('#qualityWarnings')).toContainText(`No curve was fitted for ${notFitted} of ${treatments} treatment`);
+    else await expect(page.locator('#qualityWarnings')).not.toContainText('No curve was fitted');
+    if (key === 'diagnostic' || key === 'pubBias') await expect(page.locator('#qualityWarnings')).toContainText('the data do not identify it');
     await expect(page.locator('.wf-stale').first()).toBeHidden();
   }
 });
@@ -641,4 +665,21 @@ test('no page errors while every enabled button on every tab is pressed', async 
   await page.locator('#examplesToggle').click();
   await expect(page.locator('#status')).not.toHaveText('WASM load failed.');
   expect(errors).toEqual([]);
+});
+
+// #918 and #1170 disagreed here. #1170 kept Target MA / AUC MA as AICc-weighted averages over per-curve candidate fits
+// refitted at the joint offsets; #918 withholds them, because those candidates are not one jointly fitted, identified and
+// jointly scored ensemble (the averaged curves were not the reported joint network fit). The consolidated page follows
+// #918: Target and AUC describe the selected joint least-squares fit, the averages and model weights show '-'.
+test('Auto withholds Target MA, AUC MA and model weights; Target and AUC are the selected joint fit', async ({ page }) => {
+  await open(page);
+  await tab(page, 'advanced');
+  for (const t of DRUGS) {
+    await expect(cells(page, t).nth(COL.target)).toHaveText(fmt(FP.target10[t]));
+    await expect(cells(page, t).nth(COL.targetMa)).toHaveText('-');
+    await expect(cells(page, t).nth(COL.aucMa)).toHaveText('-');
+  }
+  await expect(page.locator('#qualityWarnings')).toContainText('Target MA, AUC MA and model weights are withheld');
+  const actual = await page.evaluate(() => window._nmaState.lastStats.map(s => [s.treatment, s.targetAvg]));
+  for (const [, value] of actual) expect(Number.isFinite(value)).toBe(false);
 });
