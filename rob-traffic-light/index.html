@@ -135,18 +135,24 @@
       </fieldset>
 
       <fieldset>
-        <legend>GRADE suggestion thresholds (editable)</legend>
+        <legend>RoB prompt thresholds (editable)</legend>
         <div class="thr-grid">
-          <label><span class="lbl">Serious at share &ge;</span><input type="number" id="f-t-serious" min="0" max="1" step="0.05" aria-label="Serious concerns at High-risk weight share at or above"></label>
-          <label><span class="lbl">Very serious at share &ge;</span><input type="number" id="f-t-very" min="0" max="1" step="0.05" aria-label="Very serious concerns at High-risk weight share at or above"></label>
-          <label><span class="lbl">Escalate on change if share &ge;</span><input type="number" id="f-t-esc" min="0" max="1" step="0.05" aria-label="Escalate one level when exclusion changes the conclusion and share is at or above"></label>
-          <label><span class="lbl">Share counts</span>
-            <select id="f-t-some" aria-label="Which ratings count toward the share">
+          <label><span class="lbl">Minimum High&minus;ref difference</span><input type="number" id="f-t-diff" min="0" step="0.05" aria-label="Smallest High-risk minus reference difference, on the analysis scale, that counts"></label>
+          <label><span class="lbl">Significance level (p &lt;)</span><input type="number" id="f-t-alpha" min="0.001" max="0.5" step="0.01" aria-label="Two-sided p-value below which the difference counts as supported"></label>
+          <label><span class="lbl">Reference studies</span>
+            <select id="f-t-ref" aria-label="Which studies High-risk studies are compared with">
+              <option value="rest">All other studies</option>
+              <option value="low">Low-risk only</option>
+            </select></label>
+          <label><span class="lbl">Exposure &ge; (context)</span><input type="number" id="f-t-serious" min="0" max="1" step="0.05" aria-label="High-risk weight share reported as high exposure at or above (context only)"></label>
+          <label><span class="lbl">Very high exposure &ge;</span><input type="number" id="f-t-very" min="0" max="1" step="0.05" aria-label="High-risk weight share reported as very high exposure at or above (context only)"></label>
+          <label><span class="lbl">Exposure counts</span>
+            <select id="f-t-some" aria-label="Which ratings count toward the exposure share">
               <option value="no">High only</option>
               <option value="yes">High + Some concerns</option>
             </select></label>
         </div>
-        <span class="hint" style="display:block;color:var(--muted);font-size:0.75rem">These are this tool&rsquo;s defaults, not Cochrane or GRADE cut-offs. Shares are fractions (0.25 = 25%).</span>
+        <span class="hint" style="display:block;color:var(--muted);font-size:0.75rem">These are this tool&rsquo;s defaults, not Cochrane or GRADE cut-offs. The prompt fires on the High&minus;reference difference (Knapp-Hartung t test, common tau&sup2;); exposure shares are context only and never change it. Differences are on the analysis scale (log ratio / SMD / MD); shares are fractions.</span>
       </fieldset>
 
       <fieldset>
@@ -194,7 +200,7 @@
 
     <section class="panel" id="rw-panel" aria-label="Risk of bias and meta-analysis weights">
       <h2>Risk of bias &times; weights</h2>
-      <div id="rw-host"><p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a GRADE risk-of-bias suggestion.</p></div>
+      <div id="rw-host"><p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a prompt for the GRADE risk-of-bias judgement.</p></div>
     </section>
     </div>
   </main>
@@ -211,9 +217,9 @@
     const fields = {
       domains: "f-domains", data: "f-data", title: "f-title", view: "f-view",
       effects: "f-effects", method: "f-method", scale: "f-scale",
-      tSerious: "f-t-serious", tVery: "f-t-very", tEsc: "f-t-esc", tSome: "f-t-some"
+      tSerious: "f-t-serious", tVery: "f-t-very", tDiff: "f-t-diff", tAlpha: "f-t-alpha", tRef: "f-t-ref", tSome: "f-t-some"
     };
-    const RW_DEFAULTS = { method: "DL", scale: "linear", tSerious: "0.25", tVery: "0.5", tEsc: "0.1", tSome: "no" };
+    const RW_DEFAULTS = { method: "DL", scale: "linear", tSerious: "0.25", tVery: "0.5", tDiff: "0.2", tAlpha: "0.05", tRef: "rest", tSome: "no" };
     const EXAMPLE_EFFECTS = "# label, effect (log RR), SE\nSmith 2018, -0.35, 0.18\nJones 2019, -0.70, 0.20\nLee 2020, -0.25, 0.15\nPatel 2021, -0.60, 0.25\nKhan 2022, -0.20, 0.12\nOkafor 2023, -0.30, 0.30\nTanaka 2024, -0.95, 0.22";
 
     const EXAMPLE = "# Example RoB 2 ratings\nSmith 2018, low, low, low, some, low, some\nJones 2019, low, high, low, low, low, high\nLee 2020, some, some, low, low, low, some\nPatel 2021, low, low, high, low, some, high\nKhan 2022, low, low, low, low, low, low\nOkafor 2023, some, low, unclear, low, low, some\nTanaka 2024, high, high, low, low, low, high";
@@ -468,9 +474,11 @@
 
     function thresholdsFrom(state) {
       const num = function (v, d) { const x = Number(v); return (String(v).trim() !== "" && isFinite(x) && x >= 0) ? x : Number(d); };
+      const al = num(state.tAlpha, RW_DEFAULTS.tAlpha);
       return {
         shareSerious: num(state.tSerious, RW_DEFAULTS.tSerious), shareVerySerious: num(state.tVery, RW_DEFAULTS.tVery),
-        escalateMinShare: num(state.tEsc, RW_DEFAULTS.tEsc), includeSome: state.tSome === "yes"
+        minDiff: num(state.tDiff, RW_DEFAULTS.tDiff), alpha: (al > 0 && al < 1) ? al : Number(RW_DEFAULTS.tAlpha),
+        contrast: state.tRef === "low" ? "low" : "rest", includeSome: state.tSome === "yes"
       };
     }
     // Weighted analysis when effects are pasted; null otherwise.
@@ -494,7 +502,7 @@
     function pct(x) { return (x * 100).toFixed(1) + "%"; }
     function renderWeighted(a, state, domains) {
       const host = document.getElementById("rw-host");
-      if (!a) { host.innerHTML = '<p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a GRADE risk-of-bias suggestion.</p>'; return; }
+      if (!a) { host.innerHTML = '<p class="rw-note">Paste <code>label, effect, SE</code> lines to see the weighted summary, the RoB-stratified sensitivity analysis and a prompt for the GRADE risk-of-bias judgement.</p>'; return; }
       let h = "";
       if (a.notes.length) h += '<div class="warn-banner is-visible" role="status"><strong>Effects notes</strong><ul>' + a.notes.map(function (w) { return "<li>" + escapeXml(w) + "</li>"; }).join("") + "</ul></div>";
       if (!a.ok) { host.innerHTML = h; return; }
@@ -522,14 +530,20 @@
         (S.qBetween ? "Random-effects subgroup test (separate tau\u00b2 per subgroup): Q-between = " + S.qBetween.Q.toFixed(2) + ", df = " + S.qBetween.df + ", p = " + (S.qBetween.p < 0.001 ? "<0.001" : S.qBetween.p.toFixed(3)) + "." : "Subgroup test needs at least two non-empty subgroups.") + "</p>";
       if (S.overallDerived) h += '<p class="rw-note">Overall rating taken from the worst domain where no Overall column is given or it is blank.</p>';
       S.warnings.forEach(function (w) { h += '<p class="rw-note">' + escapeXml(w) + "</p>"; });
-      // 3 GRADE suggestion
-      h += '<div class="grade-box" role="region" aria-label="Suggested GRADE risk-of-bias rating" aria-live="polite"><div>Suggested GRADE risk of bias: <strong class="lvl">' + escapeXml(G.label) + '</strong> <span class="rw-note">(advisory; not a GRADE judgement)</span></div><ul>' +
-        G.reasons.map(function (r) { return "<li>" + escapeXml(r) + "</li>"; }).join("") + '</ul><button type="button" id="btn-copy-grade">Copy suggestion text</button></div>';
-      h += '<p class="rw-note">Weights are 1/(v + tau\u00b2) from the all-studies fit; each subset refits its own tau\u00b2. The share rule measures exposure to High-risk studies, not bias itself.</p>';
+      // 3 High-vs-reference contrast + RoB prompt
+      const bi = G.bias, cal = G.calibration;
+      if (bi) {
+        const cs = function (v) { return (ratio ? Math.exp(v) : v).toFixed(3); };
+        h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="High-risk versus reference contrast"><table class="rw"><caption>High-risk vs ' + (bi.contrast === "low" ? "Low-risk" : "all other") + ' studies (meta-regression, one common tau\u00b2, Knapp-Hartung t, df = ' + bi.df + ')</caption><thead><tr><th scope="col">n High / n ref</th><th scope="col">' + (ratio ? "Ratio of effects" : "Difference") + ' [95% CI]</th><th scope="col">p</th><th scope="col">tau\u00b2</th></tr></thead><tbody><tr><td>' + bi.nHigh + " / " + bi.nRef + "</td><td>" + cs(bi.delta) + " [" + cs(bi.ciLo) + ", " + cs(bi.ciHi) + "]</td><td>" + (bi.p < 0.001 ? "<0.001" : bi.p.toFixed(3)) + "</td><td>" + bi.tau2.toFixed(4) + "</td></tr></tbody></table></div>";
+      }
+      const calTxt = cal ? "Simulation (" + cal.rule + "): false alarms \u2264 " + cal.maxFalseAlarmPct + "% with no bias; with a bias of 0.4 on High-risk studies it fires in " + cal.powerBias04.k10tau01 + "% of reviews at k = 10 and " + cal.powerBias04.k20tau01 + "% at k = 20 (tau 0.1), " + cal.powerBias04.k20tau02 + "% at tau 0.2, and only " + cal.powerBias02K20Tau01Pct + "% for a bias of 0.2 at k = 20. Absence of a flag is weak evidence." : "";
+      h += '<div class="grade-box" role="region" aria-label="Prompt for the GRADE risk-of-bias judgement" aria-live="polite"><div><strong class="lvl">' + escapeXml(G.label) + '</strong> <span class="rw-note">(advisory; not a GRADE judgement, not a rating)</span></div><ul>' +
+        G.reasons.map(function (r) { return "<li>" + escapeXml(r) + "</li>"; }).join("") + '</ul><p class="rw-note">' + escapeXml(calTxt) + '</p><button type="button" id="btn-copy-grade">Copy suggestion text</button></div>';
+      h += '<p class="rw-note">Weights are 1/(v + tau\u00b2) from the all-studies fit; each subset refits its own tau\u00b2. Exposure to High-risk studies is not bias, and \u201cexcluding High-risk changes the conclusion\u201d did not track bias in simulation.</p>';
       host.innerHTML = h;
       const cb = document.getElementById("btn-copy-grade");
       if (cb) cb.addEventListener("click", function () {
-        const txt = "Risk of bias: " + G.label + " (suggested). " + G.reasons.join(" ") + " Thresholds: serious >= " + G.thresholds.shareSerious + ", very serious >= " + G.thresholds.shareVerySerious + ", escalate if share >= " + G.thresholds.escalateMinShare + ".";
+        const txt = "Risk of bias prompt (not a rating): " + G.label + ". " + G.reasons.join(" ") + " Thresholds: minimum difference " + G.thresholds.minDiff + ", p < " + G.thresholds.alpha + ", reference = " + (G.thresholds.contrast === "low" ? "Low-risk only" : "all other studies") + ". " + calTxt;
         const done = function () { if (window.Toast) Toast.show("Suggestion text copied.", "info"); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { if (window.Toast) Toast.show("Copy failed; select the text manually.", "warn"); });
         else if (window.Toast) Toast.show("Clipboard not available here.", "warn");

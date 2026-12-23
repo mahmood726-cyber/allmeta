@@ -271,3 +271,34 @@ test("edge cases: no high-risk, single low study, no low study", () => {
   const s3 = RW.stratify(one, d, { method: "DL" });
   assert.ok(s3.lowOnly.single); assert.ok(s3.warnings.some(w => /one study/.test(w)));
 });
+
+// ---------- calibration: the numbers the page quotes are the numbers the simulation produced ----------
+test("embedded CALIBRATION equals validation/b12-rob-weighted/sim-results.json summary", () => {
+  const sim = require("../validation/b12-rob-weighted/sim-results.json").summary, c = RW.CALIBRATION;
+  assert.strictEqual(c.rule, sim.rule); assert.strictEqual(c.maxFalseAlarmPct, sim.maxFalseAlarmPct);
+  assert.deepStrictEqual(c.powerBias04, sim.powerBias04);
+  assert.strictEqual(c.powerBias02K20Tau01Pct, sim.powerBias02K20Tau01Pct);
+  assert.strictEqual(c.minPowerBias04K20Tau02Pct, sim.minPowerBias04K20Tau02Pct);
+  assert.strictEqual(c.lowPower, sim.lowPower);
+  assert.strictEqual(sim.lowPower, !(sim.maxFalseAlarmPctK20 <= 10 && sim.minPowerBias04K20Tau02Pct >= 80));
+});
+
+test("calibration (small seeded re-run): Knapp-Hartung contrast keeps type I near 5% where separate-tau2 Q-between does not", () => {
+  function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const r = rng(424242), norm = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  const REPS = 1500, k = 10, tau = 0.2; let kh = 0, qb = 0, n = 0;
+  for (let it = 0; it < REPS; it++) {
+    const st = [];
+    for (let i = 0; i < k; i++) { const u = r(), cat = u < 0.3 ? "high" : u < 0.6 ? "some" : "low", se = 0.08 + 0.25 * r(); st.push({ label: "s" + i, ratings: [cat], yi: 0.3 + tau * norm() + se * norm(), vi: se * se }); }
+    const s = RW.stratify(st, ["Overall"], { method: "DL" });
+    n++; if (s.bias.rest && s.bias.rest.p < 0.05) kh++; if (s.qBetween && s.qBetween.p < 0.05) qb++;
+  }
+  assert.ok(kh / n < 0.075, "KH type I " + kh / n);
+  assert.ok(qb / n > 0.10, "Q-between type I " + qb / n);          // the documented anti-conservatism
+});
+
+test("a Knapp-Hartung contrast is conservative in the right direction: floor never narrows the interval", () => {
+  const a = RW.biasContrast(S, domains, { contrast: "rest" }), b = RW.biasContrast(S, domains, { contrast: "rest", knhaFloor: true });
+  assert.ok(b.ciHi - b.ciLo >= a.ciHi - a.ciLo - 1e-12);
+  assert.strictEqual(RW.DEFAULT_THRESHOLDS.contrast, "rest");
+});

@@ -6,11 +6,16 @@
  *   2. stratify         — pooled estimate: all studies / excluding high-risk-overall / low-risk only,
  *                         differences from "all", and a random-effects subgroup Q-between test
  *                         (Low vs Some concerns vs High overall; separate tau2 per subgroup).
- *   3. gradeSuggestion  — a SUGGESTION for the GRADE risk-of-bias domain (no / serious / very serious
- *                         concerns) from the high-risk share of weight and whether excluding the
- *                         high-risk studies changes the conclusion. Thresholds are visible and editable
- *                         (DEFAULT_THRESHOLDS). They are this tool's defaults, NOT Cochrane/GRADE
- *                         numbers. The output is advisory; nothing here sets a GRADE rating.
+ *   3. biasContrast     — the quantity that tracks bias: High-risk minus Low-risk (or minus all other)
+ *                         studies, from a random-effects meta-regression with ONE common tau2 and a
+ *                         Knapp-Hartung variance and t interval (df = n - 2). The separate-tau2 subgroup
+ *                         Q-between in stratify() is anti-conservative at tau >= 0.2 (see
+ *                         validation/b12-rob-weighted/RESULTS.md); this contrast is the calibrated replacement.
+ *   4. gradeSuggestion  — a PROMPT for the reviewer's GRADE risk-of-bias judgement: "do High-risk studies differ
+ *                         from Low-risk ones by at least X, with evidence (p < alpha)?" X and alpha are editable
+ *                         (DEFAULT_THRESHOLDS) and are this tool's defaults, NOT Cochrane/GRADE numbers. Exposure
+ *                         (High-risk share of weight) is reported as context only and does not drive the flag.
+ *                         It is NOT a rating: simulation shows low power at k <= 20 (CALIBRATION below).
  *
  * Pooling is delegated to shared/ma-core.js (AlmMaCore.pool; DL / REML / PM ... validated vs metafor).
  * Effects are on the analysis scale (log RR / log OR / log HR / SMD / MD); null value 0.
@@ -24,12 +29,22 @@
 
   var CATS = ["low", "some", "high", "unclear", "na"];
   var DEFAULT_THRESHOLDS = {
-    shareSerious: 0.25,        // high-risk share of weight at or above which -> "serious"
-    shareVerySerious: 0.50,    // ... at or above which -> "very serious"
-    escalateMinShare: 0.10,    // a conclusion change on exclusion escalates one level only if share >= this
-    includeSome: false         // true: count Some-concerns weight together with High in the share
+    minDiff: 0.20,             // |High - reference| on the analysis scale at or above which the difference counts
+    alpha: 0.05,               // two-sided Knapp-Hartung t-test level for the High-vs-reference contrast
+    contrast: "rest",          // "rest": High vs every other study (more power); "low": High vs Low only
+    shareSerious: 0.25,        // exposure context only: High-risk share of weight reported as "high exposure" at/above
+    shareVerySerious: 0.50,    // ... "very high exposure" at/above
+    includeSome: false         // true: count Some-concerns weight together with High in the exposure share
   };
-  var LEVELS = ["no serious concerns", "serious concerns", "very serious concerns"];
+  // Filled from validation/b12-rob-weighted/sim-results.json by sim.cjs; checked against it in the tests.
+  var CALIBRATION = {
+    rule: "KH DL+floor vs rest: p<.05 & |d|>=0.2",
+    maxFalseAlarmPct: 5.2,                                   // worst null scenario, k 6-30, tau 0-0.4
+    powerBias04: { k10tau01: 55.7, k20tau01: 91.3, k20tau02: 74.2 },   // % flagged, bias 0.4 on High studies
+    powerBias02K20Tau01Pct: 38.9,                            // bias 0.2, k 20, tau 0.1
+    minPowerBias04K20Tau02Pct: 16.9,                         // worst k <= 20, tau <= 0.2, bias 0.4
+    lowPower: true                                           // false alarms OK (<= 10%) but power < 80% at k <= 20
+  };
 
   // ---- parsing -------------------------------------------------------------------------------
   // "label, effect, SE" per line (# comments, blank lines ignored). SE must be > 0.
@@ -170,6 +185,84 @@
     return { Q: Q, df: df, p: _chi2sf(Q, df), groups: g.length };
   }
 
+  // Regularised incomplete beta (Numerical Recipes) -> two-sided Student-t p-value.
+  function _lgam(z) {
+    var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 1.208650973866179e-3, -5.395239384953e-6];
+    var y = z, t = z + 5.5; t -= (z + 0.5) * Math.log(t);
+    var s = 1.000000000190015; for (var j = 0; j < 6; j++) { y++; s += c[j] / y; }
+    return -t + Math.log(2.5066282746310005 * s / z);
+  }
+  function _betacf(a, b, x) {
+    var F = 1e-300, qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < F) d = F; d = 1 / d; var h = d;
+    for (var m = 1; m <= 300; m++) {
+      var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d;
+      var del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+    }
+    return h;
+  }
+  function _betai(a, b, x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var bt = Math.exp(_lgam(a + b) - _lgam(a) - _lgam(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * _betacf(a, b, x) / a : 1 - bt * _betacf(b, a, 1 - x) / b;
+  }
+  function _pt2(t, df) { // two-sided p of |T| >= |t|, T ~ t(df)
+    if (!(df > 0) || t !== t) return NaN;
+    if (!isFinite(t)) return 0;
+    return _betai(df / 2, 0.5, df / (df + t * t));
+  }
+  var _qtMemo = {};
+  function _qt975(df, level) {
+    var key = df + ":" + level;
+    if (!(key in _qtMemo)) _qtMemo[key] = core._qt(1 - (1 - level) / 2, df);
+    return _qtMemo[key];
+  }
+
+  // High-risk vs reference contrast: y_i = a + d*High_i + u_i + e_i, one common tau2 (DL-regression moment
+  // estimator or REML), Knapp-Hartung variance q * (1/S_high + 1/S_ref), q = RSS/(n-2), t interval on n-2 df.
+  // opts: { method: "DL"|"REML", contrast: "low"|"rest", level: 0.95, knhaFloor: false }.
+  // Returns null when not estimable (no High study, no reference study, or n < 3).
+  function biasContrast(studies, domains, opts) {
+    opts = opts || {};
+    var ov = overallRatings(studies, domains), rest = opts.contrast === "rest";
+    var yH = [], vH = [], yR = [], vR = [];
+    studies.forEach(function (s, i) {
+      var o = ov[i].overall;
+      if (o === "high") { yH.push(s.yi); vH.push(s.vi); }
+      else if (rest || o === "low") { yR.push(s.yi); vR.push(s.vi); }
+    });
+    var n = yH.length + yR.length;
+    if (!yH.length || !yR.length || n < 3) return null;
+    function grp(y, v, t) {
+      var S = 0, Sy = 0, S2 = 0, i;
+      for (i = 0; i < y.length; i++) { var w = 1 / (v[i] + t); S += w; Sy += w * y[i]; S2 += w * w; }
+      var m = Sy / S, rss = 0, w2r2 = 0;
+      for (i = 0; i < y.length; i++) { var w2 = 1 / (v[i] + t), r = y[i] - m; rss += w2 * r * r; w2r2 += w2 * w2 * r * r; }
+      return { S: S, m: m, rss: rss, w2r2: w2r2, tr: S2 / S, Sw: S };
+    }
+    function all(t) {
+      var h = grp(yH, vH, t), r = grp(yR, vR, t);
+      return { h: h, r: r, rss: h.rss + r.rss, w2r2: h.w2r2 + r.w2r2, trP: h.Sw + r.Sw - h.tr - r.tr };
+    }
+    var t2;
+    if (opts.method === "REML") {
+      var f = function (t) { var a = all(t); return a.w2r2 - a.trP; };
+      if (f(0) <= 0) t2 = 0;
+      else { var lo = 0, hi = 1; while (f(hi) > 0 && hi < 1e12) hi *= 2; for (var it = 0; it < 200; it++) { var mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; } t2 = (lo + hi) / 2; }
+    } else {
+      var a0 = all(0); t2 = Math.max(0, (a0.rss - (n - 2)) / a0.trP);
+    }
+    var fit = all(t2), df = n - 2, level = opts.level || 0.95;
+    var q = fit.rss / df; if (opts.knhaFloor) q = Math.max(1, q);
+    var delta = fit.h.m - fit.r.m, se = Math.sqrt(q * (1 / fit.h.S + 1 / fit.r.S));
+    var crit = _qt975(df, level), tstat = se > 0 ? delta / se : (delta === 0 ? 0 : Infinity * Math.sign(delta));
+    return { contrast: rest ? "rest" : "low", method: opts.method === "REML" ? "REML" : "DL", nHigh: yH.length, nRef: yR.length, n: n, df: df,
+      tau2: t2, delta: delta, se: se, seModel: Math.sqrt(1 / fit.h.S + 1 / fit.r.S), q: q, t: tstat, p: _pt2(tstat, df), ciLo: delta - crit * se, ciHi: delta + crit * se, level: level, knhaFloor: !!opts.knhaFloor };
+  }
+
   function stratify(studies, domains, opts) {
     opts = opts || {};
     var ov = overallRatings(studies, domains);
@@ -191,40 +284,59 @@
     }
     var strata = { low: sub(function (o) { return o === "low"; }), some: sub(function (o) { return o === "some"; }), high: sub(function (o) { return o === "high"; }) };
     var qb = qBetween([strata.low, strata.some, strata.high]);
+    // Knapp-Hartung scale floored at 1 by default here: without the floor, k = 6-10 with a tiny residual
+    // scale gives p-values that are too small (see RESULTS.md); with it type I error is about 5%.
+    var bo = { method: opts.method, level: opts.level, knhaFloor: opts.knhaFloor !== undefined ? opts.knhaFloor : true };
+    var bias = { low: biasContrast(studies, domains, Object.assign({ contrast: "low" }, bo)), rest: biasContrast(studies, domains, Object.assign({ contrast: "rest" }, bo)) };
     var warn = [];
     if (exclHigh && exclHigh.single) warn.push("Excluding high-risk leaves one study; its CI is not a pooled interval.");
     if (lowOnly && lowOnly.single) warn.push("Low-risk-only has one study; its CI is not a pooled interval.");
     if (!lowOnly) warn.push("No study is rated Low overall; low-risk-only estimate unavailable.");
     if (!exclHigh) warn.push("Every study is High overall; nothing remains after excluding them.");
-    if (qb && qb.groups >= 2) warn.push("Subgroup Q-between has low power with few studies per stratum; a non-significant test is not evidence of no bias.");
-    return { nullValue: nullValue, all: all, exclHigh: exclHigh, lowOnly: lowOnly, diffExclHigh: diff(exclHigh), diffLowOnly: diff(lowOnly), strata: strata, qBetween: qb, warnings: warn, overallDerived: ov.some(function (o) { return o.derived; }) };
+    if (qb && qb.groups >= 2) warn.push("Subgroup Q-between (separate tau\u00b2 per subgroup) is anti-conservative under heterogeneity and has low power with few studies per stratum; prefer the High-vs-Low contrast below. A non-significant test is not evidence of no bias.");
+    return { nullValue: nullValue, all: all, exclHigh: exclHigh, lowOnly: lowOnly, diffExclHigh: diff(exclHigh), diffLowOnly: diff(lowOnly), strata: strata, qBetween: qb, bias: bias, warnings: warn, overallDerived: ov.some(function (o) { return o.derived; }) };
   }
 
-  // ---- 3. GRADE risk-of-bias suggestion --------------------------------------------------------
+  // ---- 4. GRADE risk-of-bias prompt -------------------------------------------------------------
+  // flagged = High-vs-reference contrast has p < alpha AND |difference| >= minDiff. Exposure and the
+  // "exclusion changes the conclusion" flag do not enter (they did not track bias in simulation).
   function gradeSuggestion(summary, strat, thresholds) {
     var t = {}, k;
     for (k in DEFAULT_THRESHOLDS) t[k] = DEFAULT_THRESHOLDS[k];
     if (thresholds) for (k in thresholds) if (thresholds[k] !== undefined) t[k] = thresholds[k];
-    var sh = summary.overall.share;
-    var share = sh.high + (t.includeSome ? sh.some : 0);
-    var level = share >= t.shareVerySerious ? 2 : share >= t.shareSerious ? 1 : 0;
-    var reasons = ["Share of random-effects weight from " + (t.includeSome ? "High + Some-concerns" : "High-risk") + " studies = " + (share * 100).toFixed(1) + "% (serious at \u2265 " + (t.shareSerious * 100) + "%, very serious at \u2265 " + (t.shareVerySerious * 100) + "%)."];
+    var sh = summary.overall.share, share = sh.high + (t.includeSome ? sh.some : 0), reasons = [];
+    var ref = t.contrast === "low" ? "Low-risk studies" : "all other studies";
+    var b = strat && strat.bias ? strat.bias[t.contrast === "low" ? "low" : "rest"] : null;
+    var flagged = false, status;
+    if (!b) {
+      status = "not estimable";
+      reasons.push("High-risk vs " + ref + " cannot be estimated (needs at least one High-risk and one reference study, and 3 studies in total). No prompt is raised, which is not evidence of no bias.");
+    } else {
+      var fmt = function (x) { return x.toFixed(3); };
+      var pTxt = b.p < 0.001 ? "<0.001" : b.p.toFixed(3);
+      reasons.push("High-risk (n = " + b.nHigh + ") minus " + ref + " (n = " + b.nRef + "): difference " + fmt(b.delta) + ", " + (b.level * 100) + "% CI " + fmt(b.ciLo) + " to " + fmt(b.ciHi) + " (Knapp-Hartung t, df = " + b.df + (b.knhaFloor ? ", scale floored at 1" : "") + "), p = " + pTxt + ", common tau\u00b2 = " + b.tau2.toFixed(4) + ".");
+      var evid = b.p < t.alpha, big = Math.abs(b.delta) >= t.minDiff;
+      flagged = evid && big;
+      if (flagged) { status = "difference with evidence"; reasons.push("High-risk studies differ from " + ref + " by at least " + t.minDiff + " (analysis scale) with evidence (p < " + t.alpha + "). Consider whether this reflects bias, and whether to rate down."); }
+      else if (evid) { status = "evidence, below minimum difference"; reasons.push("There is evidence of a difference (p < " + t.alpha + ") but it is smaller than the minimum of " + t.minDiff + "."); }
+      else if (big) { status = "large difference, no evidence"; reasons.push("The difference is at least " + t.minDiff + " but is not supported (p \u2265 " + t.alpha + "); the interval is wide. This does not show the studies are unbiased."); }
+      else { status = "no evidence of a difference"; reasons.push("No evidence of a difference (p \u2265 " + t.alpha + "). With few studies this test has low power: a null result does not show the studies are unbiased."); }
+    }
+    reasons.push("Exposure (context only; does not drive the prompt): " + (t.includeSome ? "High + Some-concerns" : "High-risk") + " studies carry " + (share * 100).toFixed(1) + "% of the random-effects weight" + (share >= t.shareVerySerious ? " (very high exposure)" : share >= t.shareSerious ? " (high exposure)" : "") + ".");
     var d = strat && strat.diffExclHigh;
-    if (d) {
-      if (d.changes) {
-        reasons.push("Excluding High-risk studies changes the conclusion (" + (d.signFlip ? "direction reverses" : "statistical significance changes") + "; shift " + d.delta.toFixed(3) + ").");
-        if (share >= t.escalateMinShare && level < 2) { level++; reasons.push("Escalated one level (High-risk share \u2265 " + (t.escalateMinShare * 100) + "%)."); }
-        else if (share < t.escalateMinShare) reasons.push("Not escalated: High-risk share is below " + (t.escalateMinShare * 100) + "%, so the change is more likely loss of precision than bias.");
-      } else reasons.push("Excluding High-risk studies does not change the conclusion (shift " + d.delta.toFixed(3) + ").");
-    } else reasons.push("Exclusion sensitivity not available (no High-risk studies, or none left).");
-    return { level: level, label: LEVELS[level], share: share, thresholds: t, reasons: reasons, advisory: "Suggestion only. The GRADE judgement is the reviewer's." };
+    if (d && d.changes) reasons.push("Excluding High-risk studies changes significance or direction (shift " + d.delta.toFixed(3) + "). In simulation this fires as often without bias as with it (loss of precision), so it is not used.");
+    var lowPower = !CALIBRATION || CALIBRATION.lowPower !== false || !b;
+    return { kind: "prompt", isRating: false, level: null, flagged: flagged, status: status, lowPower: lowPower,
+      label: flagged ? "Prompt for judgement, low power: High-risk studies differ from the reference studies" : "Prompt for judgement, low power: no supported High-risk vs reference difference",
+      share: share, bias: b, thresholds: t, reasons: reasons, calibration: CALIBRATION,
+      advisory: "Suggestion only. The GRADE judgement is the reviewer's; this is a prompt, not a rating." };
   }
 
   var api = {
-    CATS: CATS, DEFAULT_THRESHOLDS: DEFAULT_THRESHOLDS, LEVELS: LEVELS,
+    CATS: CATS, DEFAULT_THRESHOLDS: DEFAULT_THRESHOLDS,
     parseEffects: parseEffects, join: join, overallIndex: overallIndex, overallRatings: overallRatings,
-    weightedSummary: weightedSummary, stratify: stratify, qBetween: qBetween, gradeSuggestion: gradeSuggestion,
-    _chi2sf: _chi2sf
+    weightedSummary: weightedSummary, stratify: stratify, qBetween: qBetween, biasContrast: biasContrast, gradeSuggestion: gradeSuggestion, CALIBRATION: CALIBRATION,
+    _chi2sf: _chi2sf, _pt2: _pt2
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.RobWeighted = api;
