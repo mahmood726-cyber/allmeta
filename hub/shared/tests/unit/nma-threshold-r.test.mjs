@@ -245,7 +245,8 @@ test("a four-arm study: arm variances recovered, estimates equal a direct genera
 test("parse contract: one heading, one direction, everything else refused", () => {
   const H = "study,treat1,treat2,TE,seTE\n";
   let p = T.parse(H + "s1, B, A, 0.5, 0.2\n# note\ns2,C,A,0.8,0.25\n");
-  assert.equal(p.error, null); assert.equal(p.rows.length, 2); assert.equal(p.rejected.length, 0);
+  assert.equal(p.error, null); assert.equal(p.rows.length, 2); assert.equal(p.rejected.length, 1);
+  assert.equal(p.rejected[0].line, 3); assert.match(p.rejected[0].reason, /expected 5 values, found 1/);
   assert.deepEqual(p.rows[0], { study: "s1", t1: "B", t2: "A", te: 0.5, se: 0.2 });   // TE is treat1 minus treat2
   p = T.parse("treat1;treat2;TE;seTE;studlab\nB;A;0.5;0.2;Smith, 2001\n");           // any order, other separator, netmeta names
   assert.equal(p.rows[0].study, "Smith, 2001"); assert.equal(p.rows[0].te, 0.5);
