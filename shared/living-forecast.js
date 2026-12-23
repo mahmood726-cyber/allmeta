@@ -2,12 +2,27 @@
  *
  * Predictive probability that a meta-analysis UPDATED with one anticipated new trial is significant (or crosses a
  * decision threshold), the "flip contour" (the smallest new effect that flips the decision, for each precision of
- * the new trial) and the number of average-sized new trials needed to flip it. Idea: Sutton AJ, Cooper NJ, Jones DR
- * 2007 (Evidence-based sample size calculations based upon updated meta-analysis, Stat Med 26:2479-2500) and
- * Roloff V, Higgins JPT, Sutton AJ 2013 (Planning future studies based on the conditional power of a
- * meta-analysis, Stat Med 32:11-24). The formulas below are derived here from the model and are checked
- * numerically and by simulation; they are not copied from those papers (citations to be verified before the
- * paper is written).
+ * the new trial) and the number of average-sized new trials needed to flip it.
+ *
+ * LITERATURE (checked 2026-12 against PubMed/Crossref; full text read for Roloff 2013, abstract only for Sutton 2007):
+ *   Sutton AJ, Cooper NJ, Jones DR, Lambert PC, Thompson JR, Abrams KR. Evidence-based sample size calculations based
+ *   upon updated meta-analysis. Stat Med 2007;26(12):2479-2500. doi:10.1002/sim.2704. Bayesian (MCMC) framework; the
+ *   power of a new trial is judged on the updated meta-analysis and "the prior expectation of the power is averaged over
+ *   the prior distribution for the unknown true treatment effect". Same idea as the probability here (an
+ *   assurance / predictive-power quantity); different machinery: they use MCMC with the full random-effects model, we use a
+ *   closed-form plug-in with a flat prior on mu and fixed tau2. Their criteria and the "series of new trials" extension
+ *   are broader than what is implemented here.
+ *   Roloff V, Higgins JPT, Sutton AJ. Planning future studies based on the conditional power of a meta-analysis.
+ *   Stat Med 2013;32(1):11-24. doi:10.1002/sim.5524. FREQUENTIST conditional power to detect a PRESPECIFIED effect
+ *   (mu = delta) given the existing data, closed-form for m equal-sized new studies; it is NOT a posterior-predictive
+ *   probability and does not average over uncertainty in the true effect (the paper itself contrasts its approach
+ *   with Sutton et al.'s assurance-based one). It supports the "new trials can fail to move a heterogeneous
+ *   random-effects pool" message and the updated-pool significance condition, not our probability.
+ *   Related: Sutton AJ, Cooper NJ, Jones DR. Evidence synthesis as the key to more coherent and efficient research.
+ *   BMC Med Res Methodol 2009;9:29. doi:10.1186/1471-2288-9-29 (new trials can have very low power to change an
+ *   existing meta-analysis, especially with between-study heterogeneity).
+ * The formulas below are derived here from the model and are checked numerically and by simulation; they are not
+ * copied from those papers.
  *
  * MODEL (tau2 treated as known, flat prior on mu):
  *   y_i = mu + u_i + e_i,  u_i ~ N(0, tau2),  e_i ~ N(0, v_i).
