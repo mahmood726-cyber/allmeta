@@ -151,6 +151,11 @@
   function fit(yi, vi, X, Z, opts) {
     opts = opts || {};
     var k = yi.length, q = Z[0].length, i, j;
+    // typeof test: the unary arithmetic below turned null/""/true into 0/1, so a missing effect was fitted as 0.
+    for (i = 0; i < k; i++) {
+      if (typeof yi[i] !== "number" || !isFinite(yi[i]) || typeof vi[i] !== "number" || !isFinite(vi[i]))
+        throw new RangeError("location-scale row " + (i + 1) + ": yi and vi must be numbers (missing or non-numeric value)");
+    }
     _viShared = vi;
     var xm=0, xs=1, scaledX=X[0].length===2 && X.every(function(r){return r[0]===1;});
     if(scaledX){

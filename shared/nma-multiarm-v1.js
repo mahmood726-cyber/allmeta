@@ -481,6 +481,13 @@
   function fitFinite(rows, opts) {
     opts = opts || {};
     if (!Array.isArray(rows) || rows.length === 0) return { ok: false, error: "no contrasts" };
+    // null, "" and booleans are not numbers: arithmetic read a missing effect as 0 and fitted it (est), or
+    // reported a disconnected network (se).
+    for (var ri = 0; ri < rows.length; ri++) {
+      var rw = rows[ri];
+      if (!rw || typeof rw.est !== "number" || !isFinite(rw.est) || typeof rw.se !== "number" || !isFinite(rw.se))
+        return { ok: false, error: "contrast " + (ri + 1) + ": est and se must be numbers (missing or non-numeric value)" };
+    }
     // Refuse, as netmeta's chkmultiarm() does, rather than fitting a network with a study left out
     // or mis-specified: every study must supply each of its m(m-1)/2 comparisons exactly once, a
     // multi-arm study's estimates must be internally consistent (A-C = (A-B) + (B-C), tolerance 0.001,
