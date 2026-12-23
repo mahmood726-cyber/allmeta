@@ -166,3 +166,29 @@ test('side, scale and input checks', () => {
   assert.equal(csv[0], 'quantity,estimate,lower,upper,statistic,p'); assert.equal(csv[1].split(',')[1], String(a.est)); assert.equal(csv[2].split(',')[3], String(a.tau2Upper));
   assert.equal(P.toCSV(fit(exact.get('two/right/0.05'))).split(/\r?\n/)[1].split(',')[2], '-Inf');
 });
+
+// No study significant, so the log-likelihood has a ridge (limit sup = k log(k / gap) - k as the effect and tau2 go to
+// infinity together). With 12 studies at alpha 0.2 the old code reported effect 9,782,997, tau2 774,593: its log-likelihood
+// (18.432735823) lay above the ridge limit (18.432735784) by 3.9e-8, which is rounding of terms of size 1e7, not a maximum.
+test('a log-likelihood above the ridge limit by rounding only is the ridge: no finite maximum, refused', () => {
+  const yi = [0.5022, 0.6598, 0.5472, 0.6718, 0.48, 0.4517, 0.5372, 0.1833, 0.4633, 0.4159, 0.6486, 0.5854];
+  const vi = [0.2217, 0.2943, 0.2344, 0.2893, 0.2465, 0.1655, 0.2197, 0.0407, 0.2275, 0.153, 0.2665, 0.2959];
+  assert.throws(() => P.fit(yi, vi, { side: 'right', alpha: 0.2 }), (e) => e.refusal === true && /no finite maximum-likelihood estimate/.test(e.message));
+});
+
+// A genuine finite maximum close to the ridge (12 studies, none significant at 0.2): its log-likelihood is 7.7e-7 above
+// the ridge limit with terms of size 3e4, far more than rounding, so it is kept.
+test('a maximum far above rounding noise is still reported, even when it is far out and close to the ridge', () => {
+  const yi = [0.6487, 0.4987, 0.1704, 0.1591, 0.2603, 0.1991, 0.2416, 0.1101, 0.0821, 0.0917, 0.5346, 0.1321];
+  const vi = [0.3016, 0.1999, 0.0817, 0.0436, 0.1029, 0.034, 0.0851, 0.1596, 0.1048, 0.0733, 0.1999, 0.0242];
+  const r = P.fit(yi, vi, { side: 'right', alpha: 0.2 });
+  assert.ok(r.est > 800 && r.est < 900, String(r.est)); assert.ok(r.tau2 > 100, String(r.tau2));
+});
+
+// R's puni_star (puniform 0.2.8) prints numbers on such data (effect 9740.04, tau2 1338.5, p 0.0019, NA limits) although
+// no finite maximum exists; the refusal says so, so a user comparing with R is not left wondering.
+test('the refusal tells the user that puni_star prints numbers here although no finite maximum exists', () => {
+  const yi = [0.5022, 0.6598, 0.5472, 0.6718, 0.48, 0.4517, 0.5372, 0.1833, 0.4633, 0.4159, 0.6486, 0.5854];
+  const vi = [0.2217, 0.2943, 0.2344, 0.2893, 0.2465, 0.1655, 0.2197, 0.0407, 0.2275, 0.153, 0.2665, 0.2959];
+  assert.throws(() => P.fit(yi, vi, { side: 'right', alpha: 0.2 }), (e) => e.refusal === true && /puni_star/.test(e.message) && /prints a number/.test(e.message) && /9740/.test(e.message));
+});
