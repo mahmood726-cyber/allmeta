@@ -41,6 +41,12 @@ in R), not R's `heat.colors`.
 statistic gives, instead of using one estimate as netmeta does. No random numbers. Protocol, coverage simulation and
 checks against netmeta, PINMA and brute force: `validation/nma-prediction/`.
 
+## Ranking that allows for uncertain heterogeneity
+
+`ranking-panel.js` gives the probability that each treatment is best, and SUCRA, averaged over the same distribution of
+tau2 as the prediction intervals above; `netmeta::rankogram` takes one estimated tau2 as known. Protocol, simulation and
+checks against netmeta and NMA: `validation/nma-ranking/`.
+
 ## Rare events: Mantel-Haenszel and non-central hypergeometric network models
 
 `netmetabin-panel.js` analyses event counts per arm (study, treatment, events, total) without a continuity
