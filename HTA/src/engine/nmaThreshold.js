@@ -352,6 +352,25 @@
     var Linv = inverse(L), XtLi = mul(tr(X), Linv), post = inverse(mul(XtLi, X));
     var y = points.map(function (p) { return [p.y]; });
     var meanDk = mul(post, mul(XtLi, y)).map(function (r) { return r[0]; });
+    // Refine in study space: forming X' V^-1 y and then multiplying by the
+    // inverse can lose an exactly reference-eligible effect through cancellation.
+    // Correct y - X d instead, so rounding in the normal-equation RHS is not
+    // mistaken for a real MCID gap (especially when a contrast has zero slope).
+    var H = mul(post, XtLi), stable = false;
+    for (var pass = 0; pass < 3; pass++) {
+      var residual = points.map(function (p, r) {
+        return [p.y - (meanDk[idx[p.k] - 2] - (idx[p.b] > 1 ? meanDk[idx[p.b] - 2] : 0))];
+      });
+      var correction = mul(H, residual);
+      stable = true;
+      for (i = 0; i < K - 1; i++) {
+        var next = meanDk[i] + correction[i][0];
+        if (!isFinite(next) || Math.abs(correction[i][0]) > mcidTolerance(Math.abs(next))) stable = false;
+        meanDk[i] = next;
+      }
+    }
+    if (opts.mcid > 0 && (opts.mcidType || "decision") === "decision" && !stable)
+      fail("MCID decision analysis is unavailable: the network fit did not stabilize numerically. No decision thresholds were calculated.");
     return { treatments: trts, K: K, N: N, points: points, lhood: L, X: X, post: post, meanDk: meanDk, tau2: tau2 };
   }
 

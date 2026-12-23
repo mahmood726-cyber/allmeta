@@ -120,6 +120,8 @@ Replace that claim with the following wording; this repository correction does n
 
 > This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries, zero-slope reference eligibility, coincident MCID entry and exit, and positive change margins at rounded treatment ties. For the constructed input B-A=0, SE=0.2, MCID=0.2, largest effect and the change rule, the base engine's infinite upper threshold becomes 0.2, then B. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns and rejects double-quoted fields before calculation. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
 
+> GLS treatment effects now undergo three study-residual refinement passes before threshold analysis; the MCID tolerance is unchanged. This corrects the six-treatment review network's lower shift of -1.671875 to name B and C. Scope is narrowed: positive-MCID decision analyses whose fitted effects do not stabilize in those passes are refused with a clear message and no decision thresholds.
+
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
 study confidence intervals use each study's own standard error and exclude tau2.
@@ -146,17 +148,29 @@ For the constructed studies B-A=0.2 (SE=0.5), C-B=0.5 (SE=0.2), reference A, lar
 tau2=0 and decision-rule MCID=0.2, the C-B lower shift is -0.3, then B and C; it is sensitive.
 B remains eligible against A when its fitted effect rounds to just below 0.2.
 
-The MCID residual tolerance is 64 times machine epsilon times the constraint scale, shared by
-initial eligibility, shift constraints and their propagated boundary errors. This accommodates
-accumulated fitting roundoff when an exactly eligible treatment has zero influence from a study.
+The MCID residual tolerance remains 64 times machine epsilon times the constraint scale, shared by
+initial eligibility, shift constraints and their propagated boundary errors. It is an arithmetic
+tolerance, not a bound on accumulated error from fitting the normal equations.
 In the seven-comparison constructed regression in
 `hub/shared/tests/unit/nma-threshold-mcid-eligibility-1237.test.mjs`, reference D, largest effect,
-rank 1, tau2=0 and decision-rule MCID=0.25 give A=1/4 exactly, while fitting returns
+rank 1, tau2=0 and decision-rule MCID=0.25 give A=1/4 exactly, while the unrefined fit returned
 0.24999999999999645. For a shift x of s0, exact rational weighted least squares gives
 B=160189/181684+(20061/45421)x and A has slope zero. Thus A joins B at
 x=-69347/80244 (-0.864201685), replacing the erroneous -1.430237775 followed by no treatment.
 The tests also check refits around this boundary, both effect directions, rescaled inputs,
 and genuine reference-MCID gaps of 1e-10 that must remain distinct.
+
+The six-treatment constructed regression in
+`hub/shared/tests/unit/nma-threshold-boundary-fit-1237.test.mjs` exposes the same fitting error:
+B=1/4 exactly, but the unrefined fit returned 0.2499999999999929. For a shift x of s3,
+exact rational WLS gives C=221/228+(16/57)x. The lower boundary is x=-107/64 (-1.671875),
+with B and C recommended beyond it; D leaves at the same boundary.
+The fit now applies three corrections H(y-Xd), evaluating residuals directly from study contrasts.
+This addresses cancellation in the fitted effects rather than enlarging the MCID eligibility tolerance.
+Positive-MCID decision analysis fails closed if any final correction is nonfinite or exceeds
+64 times machine epsilon times the absolute updated treatment effect. This is a bounded stability
+check, not a general error certificate for ill-conditioned networks. The regression tests cover
+both directions, rescaling, refits across the boundary, and refusal when s4's SE is reduced to 1e-8.
 
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.
