@@ -43,8 +43,14 @@ test('control P17-CI: exact original adapter reproduces both planted failures', 
       "  const expected = a.studies.map((s,i)=>[s.label,fmt(s.r),String(s.n),fmt(Math.atanh(s.r)),fmt(100*w[i]/sw,1)+'%']);\n" +
       "  expected.push(['Pooled',fmt(a.r),'\u2014',fmt(a.mu_z),'100%']);\n")
     .replace('expectedPageText(rs.pageText)', 'rs.pageText');
-  assert.equal(createHash('sha256').update(original).digest('hex'),
-    'd321c6191c99215a54810466b270080f070b9b376d123e92d3e8a2ad3846318c');
+  // The reversed adapter's hash depends on whether PR #1328's adapter changes are present, so one pin
+  // cannot hold in both trees. Both are exact, recorded values; any other adapter is still refused.
+  const pinnedOriginalAdapter = {
+    'd321c6191c99215a54810466b270080f070b9b376d123e92d3e8a2ad3846318c': 'this branch alone (main + #1339)',
+    'feee5a3acaf387c224c4142f173722e7feeed33cc982f1b09dd2843f5db3ddef': 'with #1328 (claude/correlation-ma-build-fix) merged'
+  };
+  const digest = createHash('sha256').update(original).digest('hex');
+  assert.ok(Object.hasOwn(pinnedOriginalAdapter, digest), `unpinned original-adapter hash ${digest}`);
   const h = setup({ adapterSource: original });
   for (const method of ['REML', 'PM', 'DL', 'FE']) {
     h.run(input, method);
