@@ -30,3 +30,10 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Re-run against R on 169 real data sets (21 Dec 2026)
+
+`validate/petpeese-corpus-reference.R` (webR, R 4.5.1) fits PET `lm(te ~ se, weights = 1/se^2)` and PEESE
+`lm(te ~ I(se^2), weights = 1/se^2)` on the 169 data sets of `limit-ma/validate/corpus/corpus.json`;
+`hub/shared/tests/pet-peese-corpus.spec.mjs` loads each into the page. Worst scaled difference over fixed-effect mean and SE,
+PET and PEESE intercepts, SEs and slopes: 1.2e-13; p-values 1.7e-11 (the page's incomplete-beta series stops at 3e-10).

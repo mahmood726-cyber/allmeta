@@ -5,7 +5,7 @@ const ALM_PORT = new URL(ALM_BASE_URL).port || '80';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['hta-advanced-synthesis.spec.mjs', 'hta-synthesis-plots.spec.mjs'],
+  testMatch: ['hta-advanced-synthesis.spec.mjs', 'hta-synthesis-plots.spec.mjs', 'hta-pubbias-selection.spec.mjs'],
   timeout: 60000,
   expect: { timeout: 10000 },
   workers: 2,
