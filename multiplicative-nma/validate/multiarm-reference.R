@@ -3,7 +3,8 @@
 # - netmeta: common-effect estimates, standard errors, Q, df and DerSimonian-Laird tau2;
 # - lm() on the whitened data (y and X multiplied by the inverse Cholesky factor of V): its standard errors are the
 #   multiplicative-model ones, sqrt(Q / df) times the common-effect ones, without the limit phi >= 1;
-# - Delta AIC of the paper from determinants and inverses of the full covariance matrices.
+# - Delta AIC of the paper from determinants and inverses of the full covariance matrices;
+# - the page's Delta AIC, additive minus multiplicative, with both variance parameters at maximum likelihood (tau2 >= 0).
 # Not used: Dong2013 (a study with unusable contrasts, refused by netmeta) and Franchini2012 (the same data as parkinson).
 suppressMessages({ library(netmeta); library(jsonlite) })
 out <- list(); add <- function(id, d) out[[id]] <<- d
@@ -41,9 +42,11 @@ for (id in names(out)) {
     W <- solve(t(chol(V))); f <- summary(lm(I(W %*% Y) ~ 0 + I(W %*% X)))$coefficients
     m2 <- function(S) { Si <- solve(S); b <- solve(t(X) %*% Si %*% X, t(X) %*% Si %*% Y); r <- Y - X %*% b; as.numeric(determinant(S)$modulus + t(r) %*% Si %*% r) }
     phi <- max(1, m$Q / m$df.Q)
+    g0 <- c(0, mean(diag(V)) * max(1, phi) * 2^seq(-30, 10)); h <- sapply(g0, function(t) m2(V + t * D)); i <- which.min(h)
+    ml <- min(h, optimize(function(t) m2(V + t * D), g0[c(max(1, i - 1), min(length(g0), i + 1))], tol = 1e-10 * g0[min(length(g0), i + 1)])$objective)
     cases[[length(cases) + 1]] <- list(id = id, reference = ref, studies = m$k, multiarm = sum(m$narms > 2),
       rows = unname(lapply(seq_len(nrow(d)), function(i) list(d$study[i], d$a[i], d$b[i], -d$y[i], d$se[i]))),
-      Q = m$Q, df = m$df.Q, tau2 = m$tau2, dAIC = m2(phi * V) - m2(V + m$tau2 * D),
+      Q = m$Q, df = m$df.Q, tau2 = m$tau2, dAIC = m2(phi * V) - m2(V + m$tau2 * D), dAICml = ml - m2(m$Q / length(Y) * V),
       effects = lapply(seq_along(tr[-1]), function(i) list(tr[i + 1], m$TE.common[tr[i + 1], ref], m$seTE.common[tr[i + 1], ref], f[i, 2])))
     cat(id, "k", m$k, "multi-arm", sum(m$narms > 2), "Q", m$Q, "df", m$df.Q, "tau2", m$tau2, "dAIC", cases[[length(cases)]]$dAIC, "\n")
   }, error = function(e) cat(id, "not used:", conditionMessage(e), "\n"))

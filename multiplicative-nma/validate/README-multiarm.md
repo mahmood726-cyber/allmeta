@@ -6,7 +6,8 @@ but applies the model to networks of two-arm studies only. Module: `../multiarm.
 - Estimates are the common-effect ones. Standard errors are the common-effect ones times sqrt(phi).
 - `fit()` follows the paper: phi = max(1, Q / df), and Delta AIC = AIC(multiplicative) - AIC(additive, DerSimonian-Laird tau2)
   at those estimates. The page keeps its own convention for all networks: phi = Q / df without the limit at 1, t intervals,
-  Paule-Mandel tau2, maximum-likelihood phi in the AIC. Both are returned.
+  Paule-Mandel tau2. Its AIC uses the maximum-likelihood phi and the maximum-likelihood tau2, because AIC is defined at the
+  maximum of the likelihood; the Paule-Mandel tau2 is shown but not used there. Both conventions are returned.
 - A multi-arm study must give all its contrasts. Its arm variances follow from the standard errors of all pairs. Contrasts or
   standard errors that do not fit together are refused; small rounding differences are averaged out.
 
@@ -17,27 +18,35 @@ netmeta, with 38 multi-arm studies in total. Compared, with relative tolerance 1
 
 - estimates, standard errors, Q, df and DerSimonian-Laird tau2 from `netmeta()`;
 - multiplicative standard errors from `lm()` on the data whitened with the inverse Cholesky factor of V;
-- Delta AIC from the full covariance matrices.
+- Delta AIC from the full covariance matrices, in the paper's convention and in the page's (`dAICml`).
 
 The unit test is `hub/shared/tests/unit/multiplicative-nma-multiarm.test.mjs`. It also checks that two-arm networks give the
-same result as the page's two-arm engine.
+same result as the page's two-arm engine, and compares the additive AIC with a direct search over tau2. The two-arm engine
+may still take its additive AIC at the Paule-Mandel tau2; the test accepts that until it is changed there.
 
-| Network | Studies | Multi-arm | Q (df) | Delta AIC |
-|---|---|---|---|---|
-| Senn2013 | 26 | 1 | 96.99 (18) | 3.41 |
-| Linde2015 | 59 | 7 | 79.37 (58) | -1.10 |
-| Linde2016 | 93 | 14 | 102.45 (87) | -0.71 |
-| smokingcessation | 24 | 2 | 202.62 (23) | 13.42 |
-| parkinson | 7 | 1 | 2.29 (4) | 0 |
-| dietaryfat | 10 | 1 | 10.12 (9) | -0.36 |
-| Gurusamy2011 | 11 | 1 | 3.79 (7) | 0 |
-| Baker2009 | 38 | 9 | 60.86 (46) | -3.17 |
-| Woods2010 | 3 | 1 | 0.57 (2) | 0 |
-| Stowe2010 | 29 | 1 | 48.15 (27) | -1.42 |
+| Network | Studies | Multi-arm | Q (df) | Delta AIC, paper | Delta AIC, maximum likelihood |
+|---|---|---|---|---|---|
+| Senn2013 | 26 | 1 | 96.99 (18) | 3.41 | 4.13 |
+| Linde2015 | 59 | 7 | 79.37 (58) | -1.10 | -0.72 |
+| Linde2016 | 93 | 14 | 102.45 (87) | -0.71 | -0.15 |
+| smokingcessation | 24 | 2 | 202.62 (23) | 13.42 | 14.55 |
+| parkinson | 7 | 1 | 2.29 (4) | 0 | -4.30 |
+| dietaryfat | 10 | 1 | 10.12 (9) | -0.36 | -0.04 |
+| Gurusamy2011 | 11 | 1 | 3.79 (7) | 0 | -5.61 |
+| Baker2009 | 38 | 9 | 60.86 (46) | -3.17 | -0.53 |
+| Woods2010 | 3 | 1 | 0.57 (2) | 0 | -6.44 |
+| Stowe2010 | 29 | 1 | 48.15 (27) | -1.42 | -1.00 |
 
-Negative favours the multiplicative model. In the three networks with 0 both models are the common-effect model. Of the other
-seven, the multiplicative model fits better in five, by more than 3 only in Baker2009; the additive model fits better by more
-than 3 in Senn2013 and smokingcessation.
+Multiplicative minus additive, so negative favours the multiplicative model. "Paper" uses its plug-in estimates (phi at least 1,
+DerSimonian-Laird tau2). "Maximum likelihood" is what the page's verdict uses, with phi also allowed below 1; the page shows it
+with the opposite sign.
+
+Seven networks have Q above df. In five of them the multiplicative model fits better, but at maximum likelihood by no more than
+1.0, which is no real preference. The 3.17 for Baker2009 in the paper's convention falls to 0.53: it came from the plug-in
+estimates. The additive model fits clearly better in Senn2013 and smokingcessation in both conventions.
+
+In the other three (Q below df) both models are the common-effect model in the paper's convention. At maximum likelihood the
+multiplicative model is ahead by 4.3 to 6.4 only because phi may fall below 1 there, while tau2 cannot be negative.
 
 ## Relation to R
 

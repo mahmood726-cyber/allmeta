@@ -115,6 +115,23 @@
     return (lo + hi) / 2;
   }
 
+  // smallest value of h(t) over t >= 0: doubling grid, then golden section between the neighbours of the best grid point
+  function minimum(h, top) {
+    const g = [0];
+    for (let t = 2 ** -30; t < 2 * top; t *= 2) g.push(t);
+    const v = g.map(h);
+    let i = 0;
+    v.forEach((x, j) => { if (x < v[i]) i = j; });
+    let lo = g[Math.max(0, i - 1)], hi = g[Math.min(g.length - 1, i + 1)], best = v[i];
+    const r = (Math.sqrt(5) - 1) / 2;
+    let a = hi - r * (hi - lo), b = lo + r * (hi - lo), ha = h(a), hb = h(b);
+    for (let k = 0; k < 100 && hi - lo > 1e-9 * hi; k++) {
+      best = Math.min(best, ha, hb);
+      if (ha < hb) { hi = b; b = a; hb = ha; a = hi - r * (hi - lo); ha = h(a); } else { lo = a; a = b; ha = hb; b = lo + r * (hi - lo); hb = h(b); }
+    }
+    return Math.min(best, ha, hb);
+  }
+
   function fit(rows, options) {
     const o = options || {}, B = blocks(rows), all = [...new Set(B.flatMap((s) => s.arms))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     const reference = o.reference === undefined ? all[0] : o.reference;
@@ -131,7 +148,7 @@
     const m2 = (g) => g.logdet + g.Q, dev = (f, t) => m2(gls(S, pos, p, f, t));
     const re = est ? gls(S, pos, p, 1, tau2) : null;
     const phiML = fe.Q / n, cst = n * Math.log(2 * Math.PI) + 2 * n * Math.log(u) + 2 * (p + 1);
-    const aicAdditive = est ? dev(1, tau2PM) + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
+    const aicAdditive = est ? minimum((t) => dev(1, t), 1024 * Math.max(1, tau2PM)) + cst : null, aicMultiplicative = est && phiML > 0 ? dev(phiML, 0) + cst : null;
     const effects = {};
     others.forEach((t, i) => {
       const seCommon = Math.sqrt(fe.cov[i][i]) * u;
@@ -140,13 +157,13 @@
     });
     return { reference, treatments: all, effects, Q: fe.Q, df, n, p, phi, phiRaw, phiML, tau2: est ? tau2 * u * u : null, tau2PM: est ? tau2PM * u * u : null,
       dAIC: est ? dev(phi, 0) - m2(re) : null,
-      // the page's own convention: additive (Paule-Mandel) minus multiplicative (maximum-likelihood phi, not limited to >= 1)
+      // the page's own convention: additive minus multiplicative, both at maximum likelihood (phi not limited to >= 1)
       aicAdditive, aicMultiplicative, dAICpage: aicMultiplicative === null ? null : aicAdditive - aicMultiplicative, studies: B.length, multiarm: B.filter((s) => s.arms.length > 2).map((s) => s.study) };
   }
 
   // ---- page side ----
   // the result in the shape and with the conventions of shared/multiplicative-nma.js: phi = Q/df without the limit at 1, t
-  // intervals on df, Paule-Mandel tau2, maximum-likelihood phi in the AIC
+  // intervals on df, Paule-Mandel tau2 shown; the AIC uses the maximum-likelihood phi and tau2, not the ones shown
   function pageFit(rows, treatments, level) {
     try {
       const f = fit(rows, { reference: treatments[0] }), z = 1.959963984540054, phi = f.df > 0 ? f.phiRaw : 1, lev = level || 0.95;

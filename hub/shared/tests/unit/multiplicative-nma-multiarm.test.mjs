@@ -61,6 +61,7 @@ test('real networks: netmeta common-effect fit and Q, DL tau2, and lm() on the w
     near(f.Q, c.Q, 1e-7 * Math.max(1, c.Q), c.id + ' Q'); assert.equal(f.df, c.df, c.id + ' df');
     near(f.tau2, c.tau2, 1e-7 * Math.max(1, c.tau2), c.id + ' tau2');
     if (c.dAIC !== null) near(f.dAIC, c.dAIC, 1e-6, c.id + ' dAIC');
+    near(f.dAICpage, c.dAICml, 1e-6, c.id + ' Delta AIC of the page, both models at maximum likelihood');
     for (const [t, est, se, lmSe] of c.effects) {
       near(f.effects[t].estimate, est, 1e-7 * Math.max(1, Math.abs(est)), `${c.id} ${t}`);
       near(f.effects[t].seCommon, se, 1e-7 * Math.max(1, se), `${c.id} ${t} SE`);
@@ -74,8 +75,24 @@ test("two-arm networks: same result as the page's two-arm engine", () => {
   const a = core.fit(rows, ['A', 'B', 'C']), b = M.pageFit(rows, ['A', 'B', 'C']);
   assert.ok(a.ok && b.ok, a.error || b.error);
   for (const t of ['B', 'C']) for (const k of ['estimate', 'seFE', 'se']) near(b.effects[t][k], a.effects[t][k], 1e-10, t + ' ' + k);
-  for (const k of ['Q', 'df', 'phi', 'I2', 'n', 'p', 'aicDiff']) near(b[k], a[k], 1e-8, k);
+  for (const k of ['Q', 'df', 'phi', 'I2', 'n', 'p']) near(b[k], a[k], 1e-8, k);
   near(b.additive.tau2, a.additive.tau2, 1e-10, 'tau2');
-  near(b.additive.aic, a.additive.aic, 1e-8, 'additive AIC'); near(b.multiplicative.aic, a.multiplicative.aic, 1e-8, 'multiplicative AIC');
-  assert.equal(b.prefer, a.prefer);
+  near(b.multiplicative.aic, a.multiplicative.aic, 1e-8, 'multiplicative AIC');
+  near(b.aicDiff, b.additive.aic - b.multiplicative.aic, 1e-12, 'Delta AIC');
+  // -2 log L + 2 (p + 1) of the additive model for two-arm rows, B and C against A
+  const aic = (tau2) => {
+    let bb = 0, cc = 0, bc = 0, yb = 0, yc = 0;
+    const d = rows.map((r) => ({ y: r.yi, v: r.sei ** 2 + tau2, b: (r.trtB === 'B') - (r.trtA === 'B'), c: (r.trtB === 'C') - (r.trtA === 'C') }));
+    for (const r of d) { bb += r.b * r.b / r.v; cc += r.c * r.c / r.v; bc += r.b * r.c / r.v; yb += r.b * r.y / r.v; yc += r.c * r.y / r.v; }
+    const det = bb * cc - bc * bc, eb = (cc * yb - bc * yc) / det, ec = (bb * yc - bc * yb) / det;
+    return d.reduce((s, r) => s + Math.log(2 * Math.PI * r.v) + (r.y - eb * r.b - ec * r.c) ** 2 / r.v, 2 * 3);
+  };
+  let best = Infinity;
+  for (let t = 0; t <= 2; t += 1e-5) best = Math.min(best, aic(t));
+  near(b.additive.aic, best, 1e-6, 'additive AIC at the maximum-likelihood tau2');
+  assert.ok(aic(b.additive.tau2) - best > 0.1, 'the Paule-Mandel tau2 is not the maximum-likelihood one here');
+  // the two-arm engine may still evaluate its additive AIC at the Paule-Mandel tau2; nothing else is accepted
+  if (Math.abs(a.additive.aic - aic(a.additive.tau2)) > 1e-8) {
+    near(b.additive.aic, a.additive.aic, 1e-6, 'additive AIC'); near(b.aicDiff, a.aicDiff, 1e-6, 'aicDiff'); assert.equal(b.prefer, a.prefer);
+  }
 });
