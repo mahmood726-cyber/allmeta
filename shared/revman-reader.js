@@ -47,8 +47,8 @@
  *     } ]
  *   }
  *
- * comparisonToBus(comparison) flattens the first compatible outcome into a
- * ma-comparisons-v1 envelope. Mixed-scale outcomes are split into separate
+ * comparisonToBus(comparison, outcomeIdx) flattens ONE outcome (the chosen one, default the first compatible) into a
+ * ma-comparisons-v1 envelope and reports the outcomes it did not carry (planPush). Mixed-scale outcomes are split into separate
  * comparisons in the dropdown — never silently combined.
  */
 (function (global) {
@@ -296,29 +296,49 @@
     });
   }
 
+  var TYPE_WORD = { binary: "binary", continuous: "continuous", o_e_var: "O\u2013E & variance" };
+
+  // Which outcome goes on the bus, and what each other outcome of the comparison does not carry, and why.
+  // The bus holds ONE outcome of ONE data type per push, so every other outcome is not carried over.
+  // `chosen` is an index into comparison.outcomes; it defaults to the first pushable (non-empty, not O-E) outcome.
+  function planPush(comparison, chosen) {
+    var outs = (comparison && comparison.outcomes) || [];
+    var pushable = function (o) { return o && o.studies && o.studies.length > 0 && o.type !== "o_e_var"; };
+    var idx = -1;
+    if (chosen != null && pushable(outs[chosen])) idx = chosen;
+    else for (var i = 0; i < outs.length; i++) if (pushable(outs[i])) { idx = i; break; }
+    var picked = idx >= 0 ? outs[idx] : null;
+    var notCarried = [];
+    outs.forEach(function (o, i) {
+      if (i === idx) return;
+      var reason;
+      if (o.type === "o_e_var") reason = "O\u2013E & variance outcome: a summary effect, not arm-level counts or means";
+      else if (!o.studies || !o.studies.length) reason = "no complete data rows";
+      else if (picked && o.type !== picked.type) reason = "different data type (" + TYPE_WORD[o.type] + ", the push is " + TYPE_WORD[picked.type] + "): the bus holds one outcome of one data type per push";
+      else reason = "not selected: the bus holds one outcome per push";
+      notCarried.push({ index: i, name: o.name, type: o.type, rows: o.studies ? o.studies.length : 0, reason: reason });
+    });
+    return { index: idx, outcome: picked, notCarried: notCarried };
+  }
+
   /**
-   * Pick the first non-empty outcome from a comparison and emit an
-   * ma-comparisons-v1 envelope. Multi-outcome comparisons are NOT silently
-   * merged — the importer UI presents them as separate dropdown entries so
-   * the user picks one outcome at a time.
-   *
+   * Emit an ma-comparisons-v1 envelope for ONE outcome of a comparison: `outcomeIdx` (index into
+   * comparison.outcomes), default the first pushable one. Other outcomes are never merged in; the envelope
+   * carries `_carried` (what was pushed) and `_notCarried` (the rest, with reasons) for the importer to report.
    * Returns a fully-validated envelope ready for MaComparisons.write().
    */
-  function comparisonToBus(comparison) {
+  function comparisonToBus(comparison, outcomeIdx) {
     if (!comparison || !Array.isArray(comparison.outcomes)) return null;
-    // Prefer a non-empty outcome the bus can represent as arm-level counts
-    // (DICH / CONTINUOUS). O-E/Variance outcomes are summary log-HR / Peto effects,
-    // NOT 2x2 counts: the bus carries arm counts and ma-comparisons normalizeStudy
-    // strips any precomputed sidecar, so emitting placeholder 0/1 arms for them
-    // would silently feed a downstream meta-analysis garbage (0/1-vs-0/1). So skip
-    // O-E outcomes here and, if that's all the comparison has, signal "unsupported"
-    // so the caller can refuse the push with a clear message instead of corrupting.
-    var firstOutcome = null, oeOnly = null;
-    for (var i = 0; i < comparison.outcomes.length; i++) {
-      var o = comparison.outcomes[i];
-      if (!o.studies || o.studies.length === 0) continue;
-      if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
-      firstOutcome = o; break;
+    // O-E/Variance outcomes are summary log-HR / Peto effects, NOT 2x2 counts: the bus carries arm counts and
+    // ma-comparisons normalizeStudy strips any precomputed sidecar, so emitting placeholder arms for them would
+    // silently feed a downstream meta-analysis garbage. If that is all the comparison has, signal "unsupported".
+    var plan = planPush(comparison, outcomeIdx);
+    var firstOutcome = plan.outcome, oeOnly = null;
+    if (!firstOutcome) {
+      for (var i = 0; i < comparison.outcomes.length; i++) {
+        var o = comparison.outcomes[i];
+        if (o.studies && o.studies.length && o.type === "o_e_var") { oeOnly = o; break; }
+      }
     }
     if (!firstOutcome) {
       if (oeOnly) return { _unsupported: "o_e_var", name: oeOnly.name, effectMeasure: oeOnly.effectMeasure };
@@ -337,6 +357,8 @@
         _savedAt: new Date().toISOString(),
         effectMeasure: firstOutcome.effectMeasure,
         studies: studies,
+        _carried: { index: plan.index, name: firstOutcome.name, type: firstOutcome.type, effectMeasure: firstOutcome.effectMeasure, rows: studies.length, rowsRead: studies.length },
+        _notCarried: plan.notCarried,
       };
     }
     // buildEnvelope drops studies whose rows are incomplete or impossible
@@ -345,10 +367,12 @@
     var env = global.MaComparisons.buildEnvelope(studies, firstOutcome.effectMeasure);
     var dropped = studies.length - (env.studies ? env.studies.length : 0);
     if (dropped > 0) env._dropped = dropped;
+    env._carried = { index: plan.index, name: firstOutcome.name, type: firstOutcome.type, effectMeasure: firstOutcome.effectMeasure, rows: env.studies ? env.studies.length : 0, rowsRead: studies.length };
+    env._notCarried = plan.notCarried;
     return env;
   }
 
-  var api = { parse: parse, comparisonToBus: comparisonToBus,
+  var api = { parse: parse, comparisonToBus: comparisonToBus, planPush: planPush,
               _parseXmlString: _parseXmlString, _isZip: _isZip };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.RevmanReader = api;

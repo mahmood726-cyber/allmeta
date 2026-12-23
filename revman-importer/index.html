@@ -93,6 +93,12 @@
         <option value="">(load a file first)</option>
       </select>
 
+      <label for="outcome-pick" style="display:block;margin-top:0.6rem;font-size:0.85rem;color:var(--muted)">Outcome to push (the bus takes one outcome per push; default: the first)</label>
+      <select id="outcome-pick" style="width:100%;padding:0.5rem;border-radius:6px;border:1px solid var(--border);background:var(--input-bg);color:var(--ink)" disabled>
+        <option value="">(load a file first)</option>
+      </select>
+      <div class="note" id="carry-note" style="font-size:0.78rem"><strong>Not carried by this importer:</strong> only one outcome per push (the others in the comparison are listed as not carried over). Study names, comparison and outcome names and arm labels are read only when RevMan writes them as attributes; when they are child elements, studies show their IDs and arms show &ldquo;Group 1 / Group 2&rdquo;. Check the preview against RevMan before pooling.</div>
+
       <h2 style="margin-top:1rem">3. Send to bus</h2>
       <button type="button" id="btn-push" class="primary" style="width:100%" disabled>Push selected comparison to ma-comparisons-v1 bus</button>
       <div class="note" id="push-status" style="display:none"></div>
@@ -108,6 +114,7 @@
       <div id="meta" style="font-size:0.88rem;color:var(--muted)">Drop a file to see the review title, version, comparisons, and outcomes.</div>
 
       <h2 style="margin-top:1.2rem">Studies in selected comparison</h2>
+      <div class="note" id="outcome-summary" aria-live="polite"></div>
       <div id="preview-host"></div>
     </section>
   </main>
@@ -122,7 +129,7 @@
   <script>
   (function () {
     "use strict";
-    var STATE = { parsed: null, selectedComparisonIdx: null };
+    var STATE = { parsed: null, selectedComparisonIdx: null, selectedOutcomeIdx: null };
 
     var dropEl = document.getElementById("drop");
     var pickEl = document.getElementById("picker");
@@ -132,6 +139,8 @@
     var previewEl = document.getElementById("preview-host");
     var pushBtn = document.getElementById("btn-push");
     var pushStatus = document.getElementById("push-status");
+    var outcomeSel = document.getElementById("outcome-pick");
+    var outcomeSummary = document.getElementById("outcome-summary");
 
     function setStatus(msg, kind) {
       statusEl.textContent = msg || "";
@@ -155,28 +164,57 @@
         '<div><strong>Total study rows:</strong> ' + totalStudies + '</div>';
     }
 
-    function renderPreview(comparison) {
-      if (!comparison) { previewEl.innerHTML = ""; return; }
+    function plural(n, w) { return n + " " + (n === 1 ? w : (w === "study" ? "studies" : w + "s")); }
+
+    // "Not carried over: 1 outcome: Symptom score (continuous, 2 rows; different data type ...)". Used by the preview and the push status.
+    function notCarriedText(list) {
+      if (!list || !list.length) return "";
+      return "Not carried over: " + plural(list.length, "outcome") + ": " + list.map(function (x) {
+        return escapeHtml(x.name || "Outcome") + " (" + plural(x.rows, "row") + "; " + escapeHtml(x.reason) + ")";
+      }).join("; ") + ".";
+    }
+
+    function renderPreview(comparison, outcomeIdx) {
+      if (!comparison) { previewEl.innerHTML = ""; outcomeSummary.innerHTML = ""; return; }
+      var plan = window.RevmanReader.planPush(comparison, outcomeIdx);
+      var o = plan.outcome;
       var rows = [];
-      for (var i = 0; i < comparison.outcomes.length; i++) {
-        var o = comparison.outcomes[i];
-        for (var j = 0; j < o.studies.length; j++) {
-          var s = o.studies[j];
-          rows.push(
-            "<tr><td>" + escapeHtml(s.id || "") + "</td>" +
-            "<td>" + escapeHtml(o.name || "") + "</td>" +
-            "<td>" + escapeHtml(s.scale || o.type) + "</td>" +
-            "<td>" + (s.arms || []).map(function (a) {
-              if (a.events != null) return escapeHtml(a.treatment) + ": " + a.events + "/" + a.n;
-              if (a.mean != null) return escapeHtml(a.treatment) + ": " + a.mean + "±" + a.sd + " (n=" + a.n + ")";
-              return escapeHtml(a.treatment) + ": (no data)";
-            }).join(" vs ") + "</td></tr>"
-          );
-        }
+      if (o) for (var j = 0; j < o.studies.length; j++) {
+        var s = o.studies[j];
+        rows.push(
+          "<tr><td>" + escapeHtml(s.id || "") + "</td>" +
+          "<td>" + escapeHtml(o.name || "") + "</td>" +
+          "<td>" + escapeHtml(s.scale || o.type) + "</td>" +
+          "<td>" + (s.arms || []).map(function (a) {
+            if (a.events != null) return escapeHtml(a.treatment) + ": " + a.events + "/" + a.n;
+            if (a.mean != null) return escapeHtml(a.treatment) + ": " + a.mean + "±" + a.sd + " (n=" + a.n + ")";
+            return escapeHtml(a.treatment) + ": (no data)";
+          }).join(" vs ") + "</td></tr>"
+        );
       }
+      outcomeSummary.innerHTML = o
+        ? '<strong>Will push: ' + escapeHtml(o.name || "Outcome") + '</strong> (' + escapeHtml(o.type) + ', ' + escapeHtml(o.effectMeasure) + ', ' + plural(o.studies.length, "row") + '). ' + notCarriedText(plan.notCarried)
+        : '<strong class="err">Nothing can be pushed from this comparison.</strong> ' + notCarriedText(plan.notCarried);
       previewEl.innerHTML =
         '<table><thead><tr><th>Study</th><th>Outcome</th><th>Scale</th><th>Arms</th></tr></thead>' +
-        '<tbody>' + (rows.join("") || '<tr><td colspan="4" style="color:var(--muted)">No data rows in this comparison.</td></tr>') + '</tbody></table>';
+        '<tbody>' + (rows.join("") || '<tr><td colspan="4" style="color:var(--muted)">No data rows to push in this comparison.</td></tr>') + '</tbody></table>';
+    }
+
+    function populateOutcomes(comparison) {
+      if (!comparison) { outcomeSel.innerHTML = '<option value="">(no outcomes)</option>'; outcomeSel.disabled = true; STATE.selectedOutcomeIdx = null; return; }
+      var plan = window.RevmanReader.planPush(comparison, null);
+      STATE.selectedOutcomeIdx = plan.index >= 0 ? plan.index : null;
+      outcomeSel.innerHTML = comparison.outcomes.map(function (o, i) {
+        var ok = o.studies.length > 0 && o.type !== "o_e_var";
+        return '<option value="' + i + '"' + (ok ? '' : ' disabled') + '>' + escapeHtml(o.name || "Outcome") + ' (' + escapeHtml(o.type) + ', ' + plural(o.studies.length, "row") + (ok ? '' : ', cannot be pushed') + ')</option>';
+      }).join("") || '<option value="">(no outcomes)</option>';
+      outcomeSel.disabled = !comparison.outcomes.length;
+      if (plan.index >= 0) outcomeSel.value = String(plan.index);
+    }
+
+    function showComparison(comparison) {
+      populateOutcomes(comparison);
+      renderPreview(comparison, STATE.selectedOutcomeIdx);
     }
 
     function populateComparisons(parsed) {
@@ -190,15 +228,25 @@
       if (parsed.comparisons.length) {
         STATE.selectedComparisonIdx = 0;
         comparisonSel.value = "0";
-        renderPreview(parsed.comparisons[0]);
+        showComparison(parsed.comparisons[0]);
       }
     }
 
     comparisonSel.addEventListener("change", function () {
       var idx = parseInt(comparisonSel.value, 10);
       STATE.selectedComparisonIdx = isNaN(idx) ? null : idx;
+      pushStatus.style.display = "none";
       if (STATE.parsed && STATE.selectedComparisonIdx != null) {
-        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
+        showComparison(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
+      }
+    });
+
+    outcomeSel.addEventListener("change", function () {
+      var idx = parseInt(outcomeSel.value, 10);
+      STATE.selectedOutcomeIdx = isNaN(idx) ? null : idx;
+      pushStatus.style.display = "none";
+      if (STATE.parsed && STATE.selectedComparisonIdx != null) {
+        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx], STATE.selectedOutcomeIdx);
       }
     });
 
@@ -210,7 +258,7 @@
         return;
       }
       var comparison = STATE.parsed.comparisons[STATE.selectedComparisonIdx];
-      var env = window.RevmanReader.comparisonToBus(comparison);
+      var env = window.RevmanReader.comparisonToBus(comparison, STATE.selectedOutcomeIdx);
       if (env && env._unsupported === "o_e_var") {
         pushStatus.style.display = "block";
         pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This comparison only has an O&#8211;E &amp; Variance outcome (' + env.effectMeasure + ', e.g. Peto / log&#8209;hazard&#8209;ratio) &#8212; a summary effect, not 2&#215;2 counts, so it cannot go on the counts&#8209;based bus without corrupting the result. Pool it in a dedicated time&#8209;to&#8209;event / HR tool.';
@@ -229,8 +277,10 @@
         var note = skipped > 0
           ? ' <span class="err">' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (incomplete or impossible counts).</span>'
           : '';
-        pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
-          env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
+        var c = env._carried || {};
+        pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> Outcome &ldquo;' + escapeHtml(c.name || "") + '&rdquo; (' + escapeHtml(c.type || "") + '): ' +
+          plural(env.studies.length, "study") + ' pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
+          (env._notCarried && env._notCarried.length ? '<div class="err">' + notCarriedText(env._notCarried) + '</div>' : '') +
           'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';
