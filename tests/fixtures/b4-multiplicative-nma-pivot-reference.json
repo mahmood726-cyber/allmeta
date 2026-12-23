@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "netmeta": "3.6.1",
+    "jsonlite": "2.0.0",
+    "note": "netmeta common effect vs the first (radix) treatment; se_mult = seTE.common * sqrt(Q / df.Q); tau2_pm = Paule-Mandel root of the generalised Q(tau2) = n - p (base R uniroot)."
+  },
+  "networks": {
+    "four": [
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.3,
+        "se": 0.12
+      },
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.25,
+        "se": 0.15
+      },
+      {
+        "A": "A",
+        "B": "C",
+        "te": 0.55,
+        "se": 0.14
+      },
+      {
+        "A": "A",
+        "B": "D",
+        "te": 0.9,
+        "se": 0.13
+      },
+      {
+        "A": "A",
+        "B": "D",
+        "te": 0.7,
+        "se": 0.16
+      },
+      {
+        "A": "B",
+        "B": "C",
+        "te": 0.2,
+        "se": 0.15
+      },
+      {
+        "A": "B",
+        "B": "D",
+        "te": 0,
+        "se": 0.12
+      },
+      {
+        "A": "C",
+        "B": "D",
+        "te": 0.35,
+        "se": 0.18
+      },
+      {
+        "A": "C",
+        "B": "D",
+        "te": 0.15,
+        "se": 0.17
+      }
+    ],
+    "three": [
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.05,
+        "se": 0.1
+      },
+      {
+        "A": "A",
+        "B": "C",
+        "te": 0.95,
+        "se": 0.12
+      },
+      {
+        "A": "B",
+        "B": "C",
+        "te": 0.1,
+        "se": 0.11
+      },
+      {
+        "A": "A",
+        "B": "C",
+        "te": 0.3,
+        "se": 0.13
+      },
+      {
+        "A": "B",
+        "B": "C",
+        "te": 0.7,
+        "se": 0.12
+      },
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.6,
+        "se": 0.1
+      }
+    ],
+    "disconnected": [
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.3,
+        "se": 0.12
+      },
+      {
+        "A": "A",
+        "B": "B",
+        "te": 0.2,
+        "se": 0.15
+      },
+      {
+        "A": "C",
+        "B": "D",
+        "te": 0.5,
+        "se": 0.14
+      },
+      {
+        "A": "C",
+        "B": "D",
+        "te": 0.4,
+        "se": 0.13
+      }
+    ]
+  },
+  "cases": [
+    {
+      "network_name": "four",
+      "scale": 1,
+      "status": "ok",
+      "treatments": ["A", "B", "C", "D"],
+      "Q": 11.4417363034401,
+      "df": 6,
+      "phi": 1.90695605057336,
+      "tau2_pm": 0.015390418815915,
+      "estimate": [0, 0.411378625540769, 0.521822905693513, 0.683355232129887],
+      "se_fe": [0, 0.0748671934764472, 0.0902387646423825, 0.0764794381276299],
+      "se_mult": [0, 0.103386038651282, 0.124613037779976, 0.105612428877529]
+    },
+    {
+      "network_name": "four",
+      "scale": 1e-08,
+      "status": "error",
+      "error": "system is computationally singular: reciprocal condition number = 1.21607e-17"
+    },
+    {
+      "network_name": "four",
+      "scale": 100000000,
+      "status": "ok",
+      "treatments": ["A", "B", "C", "D"],
+      "Q": 11.4417387475463,
+      "df": 6,
+      "phi": 1.90695645792438,
+      "tau2_pm": 153904188159150,
+      "estimate": [0, 41142357.7519374, 52172467.7724813, 68332188.6137979],
+      "se_fe": [0, 7487306.29800913, 9022230.73881561, 7647739.74196376],
+      "se_mult": [0, 10339415.5043444, 12459032.4840173, 10560962.2091027]
+    },
+    {
+      "network_name": "three",
+      "scale": 1,
+      "status": "ok",
+      "treatments": ["A", "B", "C"],
+      "Q": 42.3273957535955,
+      "df": 4,
+      "phi": 10.5818489383989,
+      "tau2_pm": 0.123878332271307,
+      "estimate": [0, 0.312596029583057, 0.670246838598523],
+      "se_fe": [0, 0.0608935297699826, 0.0681980975141583],
+      "se_mult": [0, 0.198085154224211, 0.221846733387249]
+    },
+    {
+      "network_name": "three",
+      "scale": 1e-08,
+      "status": "error",
+      "error": "system is computationally singular: reciprocal condition number = 1.21181e-17"
+    },
+    {
+      "network_name": "three",
+      "scale": 100000000,
+      "status": "ok",
+      "treatments": ["A", "B", "C"],
+      "Q": 42.3273958763515,
+      "df": 4,
+      "phi": 10.5818489690879,
+      "tau2_pm": 1.23878332271307e+15,
+      "estimate": [0, 31257839.8561047, 67024906.1438224],
+      "se_fe": [0, 6089988.45482593, 6820324.43099312],
+      "se_mult": [0, 19810582.6448872, 22186347.6108994]
+    },
+    {
+      "network_name": "disconnected",
+      "scale": 1,
+      "status": "error",
+      "error": "Network consists of 2 separate sub-networks.\n  Use R function 'netconnection' to identify sub-networks."
+    },
+    {
+      "network_name": "disconnected",
+      "scale": 1e-08,
+      "status": "error",
+      "error": "Network consists of 2 separate sub-networks.\n  Use R function 'netconnection' to identify sub-networks."
+    },
+    {
+      "network_name": "disconnected",
+      "scale": 100000000,
+      "status": "error",
+      "error": "Network consists of 2 separate sub-networks.\n  Use R function 'netconnection' to identify sub-networks."
+    }
+  ]
+}

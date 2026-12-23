@@ -120,14 +120,17 @@
     var gap = Infinity;
     if (Inext > Ik) gap = Inext - Ik;
     if (Iprev != null && Ik > Iprev) gap = Math.min(gap, Ik - Iprev);
-    if (!isFinite(gap)) return R_MESH;
+    if (!isFinite(gap)) return { r: R_MESH, cap: 0 };
     var need = Math.ceil(4 * Math.sqrt(Ik / gap));
     // Fail closed rather than return a boundary from an unresolved mesh.
     if (need > R_MESH_MAX) throw new Error("two looks are too close in information (gap " + gap.toExponential(2) + " of " + Ik.toExponential(2) + ") for an accurate boundary; merge them");
-    return Math.max(R_MESH, need);
+    var r = Math.max(R_MESH, need);
+    // cap: the widest interval allowed anywhere between the boundaries - an eighth of the transition SD, and never
+    // finer than the mid-grid spacing 3 / (2 r) that already resolves it.
+    return { r: r, cap: Math.max(1.5 / r, Math.sqrt(gap / Ik) / 8) };
   }
-  function _grid(mu, lo, hi, rIn) {
-    var r = rIn || R_MESH, pts = [], j, n = 6 * r - 1, x;
+  function _grid(mu, lo, hi, mesh) {
+    var r = (mesh && mesh.r) || R_MESH, cap = mesh ? mesh.cap : 0, pts = [], j, n = 6 * r - 1, x;
     if (!(hi > lo)) return { z: [], w: [] };
     if (isFinite(lo)) pts.push(lo);
     for (j = 1; j <= n; j++) {
@@ -138,6 +141,18 @@
     }
     if (isFinite(hi)) pts.push(hi);
     if (pts.length < 2) return { z: [], w: [] };
+    // The J&T points thin out beyond mu +- 3 (spacing 4 / j), but a monitoring boundary often lies there - an
+    // O'Brien-Fleming boundary at an early look is at |z| of 4 to 30 - and then the paths that cross at the next look
+    // leave from that sparse zone. No interval may be wider than cap (see _mesh), anywhere in the continuation region.
+    if (cap > 0) {
+      var dense = [pts[0]], gapk, nsub, q;
+      for (j = 1; j < pts.length; j++) {
+        gapk = pts[j] - pts[j - 1];
+        if (gapk > cap * (1 + 1e-9)) { nsub = Math.ceil(gapk / cap); for (q = 1; q < nsub; q++) dense.push(pts[j - 1] + gapk * q / nsub); }
+        dense.push(pts[j]);
+      }
+      pts = dense;
+    }
     var m = 2 * pts.length - 1, z = new Array(m), w = new Array(m), k;
     for (k = 0; k < pts.length; k++) z[2 * k] = pts[k];
     for (k = 0; k < pts.length - 1; k++) z[2 * k + 1] = (pts[k] + pts[k + 1]) / 2;
@@ -164,12 +179,22 @@
     }
     return p;
   }
-  function _advance(s, Ik, theta, lo, hi, r) { // density of Z_k on (lo, hi) for paths that continued so far
+  var KCUT = 14;
+  function _lowerBound(a, v) {   // first index with a[i] >= v in an ascending array
+    var lo = 0, hi = a.length, mid;
+    while (lo < hi) { mid = (lo + hi) >> 1; if (a[mid] < v) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+  function _advance(s, Ik, theta, lo, hi, r, windowed) { // density of Z_k on (lo, hi) for paths that continued so far
     var d = Ik - s.I, sd = Math.sqrt(d), sq = Math.sqrt(Ik), sp = Math.sqrt(s.I);
     var g = _grid(theta * Math.sqrt(Ik), lo, hi, r), h = new Array(g.z.length);
     for (var i = 0; i < g.z.length; i++) {
       var acc = 0, xs = g.z[i] * sq - theta * d;
-      for (var j = 0; j < s.z.length; j++) acc += s.w[j] * s.h[j] * dnorm((xs - s.z[j] * sp) / sd);
+      // windowed (futility recursion only): old grid points beyond xs +- KCUT * sd (old z-scale; s.z is ascending) are skipped.
+      // At KCUT = 14 SD the kernel is below 1e-42 of its peak; futility boundaries moved by < 1e-12 on the 15-look design.
+      // Not used for the efficacy recursion, whose far-tail boundaries (alpha spent ~1e-60) need every term.
+      var jlo = windowed ? _lowerBound(s.z, (xs - KCUT * sd) / sp) : 0, jhi = windowed ? _lowerBound(s.z, (xs + KCUT * sd) / sp) : s.z.length;
+      for (var j = jlo; j < jhi; j++) acc += s.w[j] * s.h[j] * dnorm((xs - s.z[j] * sp) / sd);
       h[i] = acc * sq / sd;
     }
     return { z: g.z, w: g.w, h: h, I: Ik };
@@ -187,14 +212,37 @@
     return (lo + hi) / 2;
   }
 
+  // Root of fn on [lo, hi] (fn(lo), fn(hi) of opposite sign) by the Illinois variant of regula falsi, to 1e-13 in x. Same root as
+  // _solve to ~1e-12, in about a quarter of the evaluations: used for the information-inflation root, where every evaluation
+  // is a full beta-spending recursion over all looks (the cost that froze the page for over 30 s at 15 looks).
+  function _solveFast(fn, lo, hi) {
+    var flo = fn(lo), fhi = fn(hi), x = lo, fx, side = 0, xprev = Infinity;
+    if (flo === 0) return lo;
+    if (fhi === 0) return hi;
+    if ((flo > 0) === (fhi > 0)) return NaN;
+    for (var it = 0; it < 100; it++) {
+      x = (lo * fhi - hi * flo) / (fhi - flo);
+      if (!(x > Math.min(lo, hi) && x < Math.max(lo, hi))) x = (lo + hi) / 2;
+      if (Math.abs(x - xprev) <= 1e-13 || Math.abs(hi - lo) <= 1e-13) return x;
+      xprev = x; fx = fn(x);
+      if (fx === 0) return x;
+      if ((fx > 0) === (flo > 0)) { lo = x; flo = fx; if (side === 1) fhi /= 2; side = 1; }
+      else { hi = x; fhi = fx; if (side === -1) flo /= 2; side = -1; }
+    }
+    return x;
+  }
+
   // Exact efficacy boundaries. info: information fractions (may exceed 1); incr: per-side α increments.
   function _efficacy(info, incr, sided) {
-    var K = info.length, b = new Array(K), s = null;
+    var K = info.length, b = new Array(K), s = null, open = true;
     for (var k = 0; k < K; k++) {
       var inc = incr[k];
-      if (k === 0) b[0] = inc > 0 ? -qnorm(inc) : Infinity;
+      // open: no look so far has a boundary, so nothing has been excluded and Z_k is simply N(0, 1)
+      if (k === 0 || open) b[k] = inc > 0 ? -qnorm(inc) : Infinity;
       else if (!(inc > 0)) b[k] = Infinity;
       else b[k] = _solve(function (c) { return _cross(s, info[k], c, 0, true) - inc; }, -10, 40);
+      var wasOpen = open; open = open && b[k] === Infinity;
+      if (open) continue;                      // still nothing excluded: no density to carry
       if (k < K - 1) {
         // Once no later look spends alpha (all information past t = 1), every later boundary is Infinity and the
         // density need not be carried further -- so looks there are never refused as "too close" by the mesh check.
@@ -203,7 +251,7 @@
         if (!more) { for (j = k + 1; j < K; j++) b[j] = Infinity; break; }
         var lo = sided === 2 ? -b[k] : -Infinity;
         var rk = _mesh(k > 0 ? info[k - 1] : null, info[k], info[k + 1]);
-        s = k === 0 ? _start(info[0], 0, lo, b[0], rk) : _advance(s, info[k], 0, lo, b[k], rk);
+        s = (k === 0 || wasOpen) ? _start(info[k], 0, lo, b[k], rk) : _advance(s, info[k], 0, lo, b[k], rk);
       }
     }
     return b;
@@ -219,7 +267,7 @@
       if (!(inc > 0)) za[k] = -Infinity;
       else if (k === 0) za[0] = theta * Math.sqrt(Ik) + qnorm(inc);
       else za[k] = _solve(function (c) { return _cross(s, Ik, c, theta, false) - inc; }, -40, 40);
-      if (k < K - 1) { var rk = _mesh(k > 0 ? t[k - 1] * R : null, Ik, t[k + 1] * R); s = k === 0 ? _start(Ik, theta, za[0], eff[0], rk) : _advance(s, Ik, theta, za[k], eff[k], rk); }
+      if (k < K - 1) { var rk = _mesh(k > 0 ? t[k - 1] * R : null, Ik, t[k + 1] * R); s = k === 0 ? _start(Ik, theta, za[0], eff[0], rk) : _advance(s, Ik, theta, za[k], eff[k], rk, true); }
     }
     return za;
   }
@@ -241,7 +289,7 @@
     }
     function bracket(x, gx, y, gy) {                  // x, y finite points with g values gx, gy
       if (gy === 0) return y;
-      if ((gx > 0) !== (gy > 0)) return _solve(g, Math.min(x, y), Math.max(x, y));
+      if ((gx > 0) !== (gy > 0)) return _solveFast(g, Math.min(x, y), Math.max(x, y));
       return NaN;
     }
     function scan(from, to, step) {
@@ -343,21 +391,24 @@
 
   // ---- Convenience: build looks from a list of cumulative pooled effects -
   //
-  // rows: [{ y_cum, se_cum, n_cum }, ...] in chronological order. Returns
-  // looks suitable for computeBoundary; information fraction t_k = n_cum_k
-  // / n_final (or sum of weights, see opts.fractionMode).
-
+  // rows: [{ y_cum, se_cum, n_cum }, ...]: cumulative pooled effect, its SE and the cumulative number of patients
+  // at each look. Returns looks for computeBoundary with z = y_cum / se_cum and the TSA information fraction
+  //   t = cumulative information / required information size  (Wetterslev 2008, 2017)
+  // opts.ris (required): the required information size, in the units of opts.fractionMode:
+  //   "n_cum" (default): patients, t = n_cum / ris;
+  //   "weight_cum": statistical information, t = (weight_cum or 1 / se_cum^2) / ris.
+  // t may exceed 1 (a look past the RIS). Before B7 t was n_cum / (n_cum of the last row): the last row was always at
+  // t = 1 and spent all of alpha, and every boundary moved when a later look was added; a missing RIS is now refused.
   function looksFromRows(rows, opts) {
     opts = opts || {};
     if (!Array.isArray(rows) || !rows.length) return [];
+    var ris = opts.ris;
+    if (!(typeof ris === "number" && isFinite(ris) && ris > 0))
+      throw new Error("a required information size (RIS > 0) is needed to compute the information fraction t = N / RIS");
     var fractionMode = opts.fractionMode || "n_cum";
-    var totals = rows.map(function (r) {
-      if (fractionMode === "weight_cum") return r.weight_cum || 1 / (r.se_cum * r.se_cum);
-      return r.n_cum;
-    });
-    var max = Math.max.apply(null, totals);
-    return rows.map(function (r, i) {
-      return { t: totals[i] / max, z: r.y_cum / r.se_cum };
+    return rows.map(function (r) {
+      var info = fractionMode === "weight_cum" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;
+      return { t: info / ris, z: r.y_cum / r.se_cum };
     });
   }
 
