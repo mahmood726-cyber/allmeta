@@ -33,7 +33,8 @@ python3 evidenceos/scripts/build_report.py \
 ```
 
 This writes `data/report-empagliflozin-in-heart-failure.json` (and its source cache) and the page opens it with
-`?report=empagliflozin-in-heart-failure`. `--openalex-query` sets a different OpenAlex search (default: the same text),
+`?report=empagliflozin-in-heart-failure`. The build also writes `data/report-<slug>-data.js`, the same report as a
+script, which the page reads when it is opened from a local copy (`file://`). `--openalex-query` sets a different OpenAlex search (default: the same text),
 `--condition-term` (repeatable) names the condition words that make a trial core (none: everything the registry query
 returns is core), `--min-meta-ready` and `--topic-file topic.json` do what they say. The query is recorded in the report
 and in its receipt, and the disclosure table calls it user-supplied. The summary rules are the ones the 80 synthetic
