@@ -1,0 +1,83 @@
+/*ENGINE-START*/
+// Two-stage SEM meta-analysis (fixed effects), the metaSEM tssem1(method="FEM") + tssem2() path for a confirmatory factor model.
+// Stage 1: ML pooled correlation matrix across studies (multigroup normal likelihood, n_i - 1 weights, common R, unit diagonal).
+// Stage 2: WLS fit of a CFA to the pooled correlations, weight = inverse stage-1 asymptotic covariance. Error variances are
+// 1 - sum(loading^2) (metaSEM diag.constraints = TRUE); factor variances fixed at 1; all factor correlations free.
+var MASEM = (function () {
+  "use strict";
+  function chol(A) { var n = A.length, L = A.map(function (r) { return r.map(function () { return 0; }); });
+    for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) { var s = A[i][j]; for (var k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      if (i === j) { if (!(s > 0)) return null; L[i][i] = Math.sqrt(s); } else L[i][j] = s / L[j][j]; } return L; }
+  function logdetInv(A) { var L = chol(A); if (!L) return null; var n = A.length, ld = 0, i, j, k;
+    for (i = 0; i < n; i++) ld += 2 * Math.log(L[i][i]);
+    var Linv = A.map(function (r) { return r.map(function () { return 0; }); });
+    for (j = 0; j < n; j++) { Linv[j][j] = 1 / L[j][j]; for (i = j + 1; i < n; i++) { var s = 0; for (k = j; k < i; k++) s -= L[i][k] * Linv[k][j]; Linv[i][j] = s / L[i][i]; } }
+    var inv = A.map(function (r) { return r.map(function () { return 0; }); });
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) { var t = 0; for (k = Math.max(i, j); k < n; k++) t += Linv[k][i] * Linv[k][j]; inv[i][j] = t; }
+    return { logdet: ld, inv: inv }; }
+  function solve(A, b) { var n = b.length, M = A.map(function (r, i) { return r.concat([b[i]]); }), i, j, k;
+    for (i = 0; i < n; i++) { var p = i; for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j;
+      if (Math.abs(M[p][i]) < 1e-300) throw new Error("singular matrix"); var t = M[i]; M[i] = M[p]; M[p] = t;
+      for (j = i + 1; j < n; j++) { var f = M[j][i] / M[i][i]; for (k = i; k <= n; k++) M[j][k] -= f * M[i][k]; } }
+    var x = new Array(n); for (i = n - 1; i >= 0; i--) { var s = M[i][n]; for (j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / M[i][i]; } return x; }
+  function invert(A) { var n = A.length, cols = []; for (var j = 0; j < n; j++) { var e = new Array(n).fill(0); e[j] = 1; cols.push(solve(A, e)); }
+    return A.map(function (_, i) { return cols.map(function (c) { return c[i]; }); }); }
+  function pairs(p) { var out = []; for (var j = 0; j < p; j++) for (var i = j + 1; i < p; i++) out.push([i, j]); return out; } // column-wise lower triangle, as R's vechs
+  function matFromVec(th, p, idx) { var R = []; for (var i = 0; i < p; i++) { R.push(new Array(p).fill(0)); R[i][i] = 1; }
+    idx.forEach(function (ij, k) { R[ij[0]][ij[1]] = th[k]; R[ij[1]][ij[0]] = th[k]; }); return R; }
+  // minimise f by BFGS with numerical gradient
+  function bfgs(f, x0, opts) { opts = opts || {}; var n = x0.length, x = x0.slice(), H = [], i, j, it;
+    for (i = 0; i < n; i++) { H.push(new Array(n).fill(0)); H[i][i] = 1; }
+    function grad(x) { var g = new Array(n), h = 1e-6; for (var i = 0; i < n; i++) { var a = x.slice(), b = x.slice(); a[i] += h; b[i] -= h; var fa = f(a), fb = f(b); g[i] = (fa - fb) / (2 * h); } return g; }
+    var fx = f(x), g = grad(x);
+    for (it = 0; it < (opts.maxit || 500); it++) {
+      var d = H.map(function (r) { var s = 0; for (var k = 0; k < n; k++) s -= r[k] * g[k]; return s; });
+      var slope = 0; for (i = 0; i < n; i++) slope += d[i] * g[i]; if (slope >= 0) { for (i = 0; i < n; i++) { for (j = 0; j < n; j++) H[i][j] = i === j ? 1 : 0; d = g.map(function (v) { return -v; }); } }
+      var t = 1, xn, fn; for (var ls = 0; ls < 60; ls++) { xn = x.map(function (v, k) { return v + t * d[k]; }); fn = f(xn); if (isFinite(fn) && fn <= fx + 1e-4 * t * slope) break; t /= 2; }
+      if (!isFinite(fn) || fn > fx) break;
+      var gn = grad(xn), s = xn.map(function (v, k) { return v - x[k]; }), y = gn.map(function (v, k) { return v - g[k]; }), sy = 0; for (i = 0; i < n; i++) sy += s[i] * y[i];
+      var conv = Math.abs(fx - fn) < 1e-13 * (1 + Math.abs(fx)); x = xn; fx = fn; g = gn; if (conv) break;
+      if (sy > 1e-14) { var Hy = H.map(function (r) { var q = 0; for (var k = 0; k < n; k++) q += r[k] * y[k]; return q; }), yHy = 0; for (i = 0; i < n; i++) yHy += y[i] * Hy[i];
+        for (i = 0; i < n; i++) for (j = 0; j < n; j++) H[i][j] += (1 + yHy / sy) * s[i] * s[j] / sy - (Hy[i] * s[j] + s[i] * Hy[j]) / sy; } }
+    return { x: x, f: fx, iterations: it }; }
+  function numHessian(f, x) { var n = x.length, H = [], h = 1e-4, i, j; for (i = 0; i < n; i++) H.push(new Array(n).fill(0)); var f0 = f(x);
+    for (i = 0; i < n; i++) for (j = i; j < n; j++) { var v; if (i === j) { var a = x.slice(), b = x.slice(); a[i] += h; b[i] -= h; v = (f(a) - 2 * f0 + f(b)) / (h * h); }
+      else { var pp = x.slice(), pm = x.slice(), mp = x.slice(), mm = x.slice(); pp[i] += h; pp[j] += h; pm[i] += h; pm[j] -= h; mp[i] -= h; mp[j] += h; mm[i] -= h; mm[j] -= h; v = (f(pp) - f(pm) - f(mp) + f(mm)) / (4 * h * h); }
+      H[i][j] = H[j][i] = v; } return H; }
+  // studies: [{n, R: p x p}]
+  function stage1(studies) { var p = studies[0].R.length, idx = pairs(p); if (studies.length < 2) throw new Error("need at least two studies");
+    studies.forEach(function (s, i) { if (s.R.length !== p) throw new Error("study " + (i + 1) + " has a different number of variables"); if (!(s.n > 1)) throw new Error("study " + (i + 1) + " needs n > 1"); });
+    var ld = studies.map(function (s) { var r = logdetInv(s.R); if (!r) throw new Error("a study matrix is not positive definite"); return r.logdet; });
+    // metaSEM tssem1 FEM on correlations: Sigma_i = D_i R D_i with free study-specific SDs D_i (starts at 1), common R.
+    var nd = p, K = studies.length;
+    function m2ll(par) { var th = par.slice(0, idx.length), R = matFromVec(th, p, idx), c = logdetInv(R); if (!c) return 1e300; var F = 0;
+      for (var k = 0; k < K; k++) { var s = studies[k], d = par.slice(idx.length + k * nd, idx.length + (k + 1) * nd).map(Math.exp), l2 = 0, tr = 0, i, j;
+        for (i = 0; i < p; i++) l2 += 2 * Math.log(d[i]);
+        for (i = 0; i < p; i++) for (j = 0; j < p; j++) tr += s.R[i][j] * c.inv[j][i] / (d[i] * d[j]);
+        F += (s.n - 1) * (c.logdet + l2 + tr - ld[k] - p); } return F; }
+    var tw = studies.reduce(function (a, s) { return a + s.n - 1; }, 0), th0 = idx.map(function (ij) { return studies.reduce(function (a, s) { return a + (s.n - 1) * s.R[ij[0]][ij[1]]; }, 0) / tw; });
+    var par0 = th0.concat(new Array(K * nd).fill(0)), fit = bfgs(m2ll, par0, { maxit: 3000 });
+    for (var nt = 0; nt < 6; nt++) { // Newton polish: BFGS on a numerical gradient stops about 1e-4 short
+      var Hn = numHessian(m2ll, fit.x), gn = fit.x.map(function (_, i) { var h = 1e-5, a = fit.x.slice(), b = fit.x.slice(); a[i] += h; b[i] -= h; return (m2ll(a) - m2ll(b)) / (2 * h); });
+      var stp; try { stp = solve(Hn, gn); } catch (e) { break; } var xn = fit.x.map(function (v, i) { return v - stp[i]; }), fn = m2ll(xn); if (!(fn <= fit.f + 1e-9)) break; var mv = Math.max.apply(null, stp.map(Math.abs)); fit = { x: xn, f: fn, iterations: fit.iterations }; if (mv < 1e-9) break; }
+    var H = numHessian(m2ll, fit.x), Vfull = invert(H), m = idx.length, V = [];
+    for (var i2 = 0; i2 < m; i2++) { V.push([]); for (var j2 = 0; j2 < m; j2++) V[i2].push(2 * Vfull[i2][j2]); }
+    var rr = fit.x.slice(0, m);
+    return { r: rr, acov: V, R: matFromVec(rr, p, idx), chisq: fit.f, df: (K - 1) * p * (p - 1) / 2, p: p, k: K, N: studies.reduce(function (a, s) { return a + s.n; }, 0), iterations: fit.iterations }; }
+  // factors: [{name, vars:[indices]}] each variable on exactly one factor
+  function stage2(s1, factors) { var p = s1.p, idx = pairs(p), nf = factors.length, owner = new Array(p).fill(-1), q = 0;
+    factors.forEach(function (f, a) { f.vars.forEach(function (v) { if (owner[v] >= 0) throw new Error("variable loads on two factors"); owner[v] = a; }); });
+    if (owner.some(function (o) { return o < 0; })) throw new Error("every variable must load on a factor");
+    var nL = p, nPhi = nf * (nf - 1) / 2, ntheta = nL + nPhi, dfm = p * (p - 1) / 2 - ntheta; if (dfm < 0) throw new Error("model not identified: more parameters than correlations");
+    var phiIdx = pairs(nf);
+    function implied(th) { var Phi = matFromVec(th.slice(nL), nf, phiIdx), R = []; for (var i = 0; i < p; i++) { R.push(new Array(p).fill(0)); }
+      for (i = 0; i < p; i++) for (var j = 0; j < p; j++) R[i][j] = i === j ? 1 : th[i] * th[j] * Phi[owner[i]][owner[j]]; return R; }
+    var W = invert(s1.acov);
+    function F(th) { var R = implied(th), d = idx.map(function (ij, k) { return s1.r[k] - R[ij[0]][ij[1]]; }), v = 0; for (var i = 0; i < d.length; i++) for (var j = 0; j < d.length; j++) v += d[i] * W[i][j] * d[j]; return v; }
+    var th0 = new Array(nL).fill(0.5).concat(new Array(nPhi).fill(0.3)), fit = bfgs(F, th0, { maxit: 1000 });
+    var H = numHessian(F, fit.x), V = invert(H).map(function (r) { return r.map(function (v) { return 2 * v; }); });
+    var names = []; factors.forEach(function (f) { f.vars.forEach(function (v) { names[v] = f.name; }); });
+    return { theta: fit.x, se: fit.x.map(function (_, i) { return Math.sqrt(V[i][i]); }), chisq: fit.f, df: dfm, nLoadings: nL, owner: owner, implied: implied(fit.x) }; }
+  return { stage1: stage1, stage2: stage2, _chol: chol, _bfgs: bfgs };
+})();
+/*ENGINE-END*/
