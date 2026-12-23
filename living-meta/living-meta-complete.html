@@ -5,7 +5,7 @@
 LIVING META-ANALYSIS - CONSOLIDATED SINGLE-FILE APPLICATION
 ================================================================================
 Version: 2.2.0
-Description: CT.gov Registry-Native Evidence Synthesis Platform with Living Review Support
+Description: Re-runs a meta-analysis on studies the user supplies, with dated snapshots (no register search or data extraction)
 Author: Living Meta-Analysis Project
 
 CHECKED AGAINST R METAFOR PACKAGE (4.8.0 and 5.2.1; see the repo's R check fixtures)
@@ -54,8 +54,8 @@ STATISTICAL METHODS (with references):
   <link rel="stylesheet" href="../shared/forced-colors.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Living Meta-Analysis Web App - CT.gov Registry-Native Evidence Synthesis">
-  <title>Living Meta-Analysis | CT.gov Evidence Synthesis</title>
+  <meta name="description" content="Living Meta-Analysis: re-run a meta-analysis on the studies you supply, with dated snapshots">
+  <title>Living Meta-Analysis | Re-run a meta-analysis on dated studies</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
 
   <!-- Signed living-review audit trail (SHA-256 chain + optional HMAC) -->
@@ -1786,6 +1786,12 @@ window.LMA = window.LMA || {};
    * ... and 20+ more
    */
 
+  // True when the standard errors do not differ (relative 1e-7, the rank tolerance of R's lm()): no regression on them exists.
+  LMA.equalVariances = function(vi) {
+    const hi = Math.max(...vi);
+    return !(1 - Math.sqrt(Math.min(...vi) / hi) > 1e-7);
+  };
+
   /**
    * Egger's regression test (Weighted Least Squares)
    * Reference: Egger M, Davey Smith G, Schneider M, Minder C. Bias in meta-analysis detected by a simple, graphical test. BMJ. 1997;315(7109):629-634.
@@ -1793,10 +1799,19 @@ window.LMA = window.LMA || {};
    * Egger's formulation: ordinary least squares of the standardized effect (yi/sei) on precision (1/sei);
    * the intercept is the asymmetry estimate, tested with t on k-2 df. This equals the sei coefficient of
    * lm(yi ~ sei, weights = 1/vi), i.e. metafor regtest(model = "lm") (tests/test_egger.py pins both).
+   *
+   * Where the intercept or its test does not exist (fewer than 3 studies, equal variances, no residual
+   * variance) the result has estimable: false, a reason, and no numbers. metafor regtest() stops with
+   * "Model matrix no longer of full rank" for equal variances. (Until 2026-12-23: intercept 0, p = 1.)
    */
   LMA.eggerTest = function(yi, vi) {
     const k = yi.length;
-    if (k < 3) return { error: 'Need at least 3 studies for Egger test' };
+    const none = (reason, extra = {}) => ({
+      estimable: false, reason, intercept: null, slope: null, se_intercept: null, t: null, z: null, pvalue: null, df: k - 2,
+      method: 'Egger (WLS)', citation: 'Egger M, et al. BMJ. 1997;315:629-634', interpretation: 'Not estimable: ' + reason, ...extra
+    });
+    if (k < 3) return none('needs at least 3 studies', { error: 'Need at least 3 studies for Egger test' });
+    if (LMA.equalVariances(vi)) return none('all studies have the same variance');
 
     // Standard errors
     const sei = vi.map(v => Math.sqrt(v));
@@ -1809,62 +1824,27 @@ window.LMA = window.LMA || {};
     // (weighting the standardized regression again by 1/vi is not Egger's model)
     const weights = vi.map(() => 1);
 
-    // Weighted regression: standardizedY = intercept + slope * precision
+    // Weighted regression: standardizedY = intercept + slope * precision (sums about the means)
     const n = k;
     const sumW = LMA.sum(weights);
-    const sumWX = weights.reduce((s, w, i) => s + w * precision[i], 0);
-    const sumWY = weights.reduce((s, w, i) => s + w * standardizedY[i], 0);
-    const sumWXY = weights.reduce((s, w, i) => s + w * precision[i] * standardizedY[i], 0);
+    const meanX = weights.reduce((s, w, i) => s + w * precision[i], 0) / sumW;
+    const meanY = weights.reduce((s, w, i) => s + w * standardizedY[i], 0) / sumW;
     const sumWX2 = weights.reduce((s, w, i) => s + w * precision[i] * precision[i], 0);
+    const sumWY2 = weights.reduce((s, w, i) => s + w * standardizedY[i] * standardizedY[i], 0);
+    const Sxx = weights.reduce((s, w, i) => s + w * (precision[i] - meanX) ** 2, 0);
+    const Sxy = weights.reduce((s, w, i) => s + w * (precision[i] - meanX) * (standardizedY[i] - meanY), 0);
 
-    const meanX = sumWX / sumW;
-    const meanY = sumWY / sumW;
-
-    // Check for near-zero denominator (happens with equal variances)
-    const slopeDenom = sumWX2 - sumW * meanX * meanX;
-    if (Math.abs(slopeDenom) < 1e-10) {
-      // All precisions are equal - cannot compute regression
-      return {
-        intercept: 0,
-        slope: 0,
-        se_intercept: Infinity,
-        t: 0,
-        df: n - 2,
-        pvalue: 1,
-        z: 0,
-        method: 'Egger (WLS)',
-        citation: 'Egger M, et al. BMJ. 1997;315:629-634',
-        interpretation: 'No asymmetry detectable (equal variances)'
-      };
-    }
-
-    const slope = (sumWXY - sumW * meanX * meanY) / slopeDenom;
+    const slope = Sxy / Sxx;
     const intercept = meanY - slope * meanX;
 
     // Residuals and MSE
-    const predicted = precision.map(x => intercept + slope * x);
-    const residuals = standardizedY.map((y, i) => y - predicted[i]);
-    const wss = weights.reduce((s, w, i) => s + w * residuals[i] * residuals[i], 0);
+    const wss = weights.reduce((s, w, i) => s + w * (standardizedY[i] - meanY - slope * (precision[i] - meanX)) ** 2, 0);
+    // Effects exactly on the regression line (e.g. all identical): the residuals are rounding noise, so there is no SE.
+    if (!(wss > 1e-24 * sumWY2)) return none('the effects lie exactly on the regression line, so there is no residual variance to test against');
     const mse = wss / (n - 2);
 
-    // Var(intercept) = mse * sum(w x^2) / (sum(w) sum(w x^2) - sum(w x)^2) = mse / (sum(w) - sum(w x)^2 / sum(w x^2))
-    const seInterceptDenom = sumW - sumWX * sumWX / sumWX2;
-    if (Math.abs(seInterceptDenom) < 1e-10 || mse < 0) {
-      return {
-        intercept,
-        slope,
-        se_intercept: Infinity,
-        t: 0,
-        df: n - 2,
-        pvalue: 1,
-        z: 0,
-        method: 'Egger (WLS)',
-        citation: 'Egger M, et al. BMJ. 1997;315:629-634',
-        interpretation: 'No asymmetry detectable (insufficient variance)'
-      };
-    }
-
-    const seIntercept = Math.sqrt(mse / seInterceptDenom);
+    // Var(intercept) = mse * sum(w x^2) / (sum(w) Sxx)
+    const seIntercept = Math.sqrt(mse * sumWX2 / (sumW * Sxx));
 
     // t-test
     const t = intercept / seIntercept;
@@ -1872,6 +1852,7 @@ window.LMA = window.LMA || {};
     const pvalue = LMA.pt2(t, df);
 
     return {
+      estimable: true,
       intercept,
       slope,
       se_intercept: seIntercept,
@@ -1923,7 +1904,7 @@ window.LMA = window.LMA || {};
     const sum = (a, f) => a.reduce((acc, t) => acc + f(t), 0);
     if (tx.length === 1 && tx[0] === k || tv.length === 1 && tv[0] === k) {
       // All variances (or all deviates) equal: no rank correlation exists (R cor.test returns NA).
-      return { tau: 0, z: 0, pvalue: 1, concordant, discordant, n_pairs: n0, method: 'Begg-Mazumdar (normal approximation)',
+      return { estimable: false, reason: 'all variances (or all deviations) are equal', tau: 0, z: 0, pvalue: 1, concordant, discordant, n_pairs: n0, method: 'Begg-Mazumdar (normal approximation)',
         citation: 'Begg CB, Mazumdar M. Biometrics. 1994;50:1088-1101',
         interpretation: 'No asymmetry detectable (all variances or all deviates are equal)' };
     }
@@ -1948,13 +1929,59 @@ window.LMA = window.LMA || {};
   };
 
   /**
+   * Side on which metafor trimfill() imputes when `side` is not given: rma(yi, vi, mods = sqrt(vi)) with the
+   * model's own tau2 estimator; slope < 0 gives 'right', otherwise 'left'. null when the variances are all
+   * equal (no slope; metafor stops). REML and ML use the tau2 with the highest (restricted) likelihood.
+   * Checked in hub/shared/tests/unit/living-meta-trimfill-side.test.mjs.
+   */
+  LMA.trimFillSide = function(yi, vi, method = 'REML') {
+    if (!['FE', 'DL', 'REML', 'ML'].includes(method)) throw new LMA.AppError('Give a trim-and-fill side: it can be chosen only for FE, DL, REML and ML, not ' + method, { category: LMA.ErrorCategory.VALIDATION });
+    if (LMA.equalVariances(vi)) return null;
+    const x = vi.map(v => Math.sqrt(v)), k = yi.length;
+    // Weighted regression on x at a given tau2; `score` is the derivative of the (restricted) log-likelihood `ll`.
+    const at = t => {
+      const w = vi.map(v => 1 / (v + t)), W = LMA.sum(w);
+      const mx = LMA.sum(w.map((a, i) => a * x[i])) / W, my = LMA.sum(w.map((a, i) => a * yi[i])) / W;
+      const Sxx = LMA.sum(w.map((a, i) => a * (x[i] - mx) ** 2));
+      const b = LMA.sum(w.map((a, i) => a * (x[i] - mx) * (yi[i] - my))) / Sxx;
+      const e = yi.map((y, i) => y - my - b * (x[i] - mx));
+      const trP = W - LMA.sum(w.map(a => a * a)) / W - LMA.sum(w.map((a, i) => (a * (x[i] - mx)) ** 2)) / Sxx;
+      const Q = LMA.sum(w.map((a, i) => a * e[i] * e[i]));
+      return { t, b, trP, Q,
+        score: 0.5 * (LMA.sum(w.map((a, i) => (a * e[i]) ** 2)) - (method === 'ML' ? W : trP)),
+        ll: 0.5 * (LMA.sum(w.map(a => Math.log(a))) - Q - (method === 'ML' ? 0 : Math.log(W) + Math.log(Sxx))) };
+    };
+    let best = at(0);
+    if (method === 'DL') best = at(Math.max(0, (best.Q - (k - 2)) / best.trP));
+    if (method === 'REML' || method === 'ML') {
+      // every root of the score where it turns from + to -, on a fine log grid, by bisection
+      const top = 100 * ((Math.max(...yi) - Math.min(...yi)) ** 2 + Math.max(...vi));
+      let a = best;
+      for (let j = 0; j <= 240; j++) {
+        const c = at(top * Math.pow(10, -12 + j / 20));
+        if (a.score > 0 && c.score <= 0) {
+          let lo = a.t, hi = c.t;
+          for (let n = 0; n < 60; n++) { const m = (lo + hi) / 2; if (at(m).score > 0) lo = m; else hi = m; }
+          const root = at((lo + hi) / 2);
+          if (root.ll > best.ll) best = root;
+        }
+        a = c;
+      }
+    }
+    // A slope that is zero up to rounding (e.g. identical effects) carries no sign: metafor's "not below 0", i.e. left.
+    const noise = 1e-12 * Math.max(...yi.map(Math.abs)) / (Math.max(...x) - Math.min(...x));
+    return best.b < -noise ? 'right' : 'left';
+  };
+
+  /**
    * Trim and Fill
    * Reference: Duval S, Tweedie R. Trim and fill: A simple funnel-plot-based method of testing and adjusting for publication bias in meta-analysis. Biometrics. 2000;56(2):455-463.
    *
    * Supports the L0 (default) and R0 estimators, either side, any tau2 estimator.
    * Matches metafor trimfill(rma(yi, vi, method), estimator, side) in k0 and the filled estimate
-   * (hub/shared/tests/unit/living-meta-r-audit5.test.mjs, 13 cases). metafor chooses the side
-   * from the sign of a regression test when `side` is not given; here the default is 'right'.
+   * (hub/shared/tests/unit/living-meta-r-audit5.test.mjs, 13 cases). When `side` is not
+   * given it is chosen as metafor chooses it (LMA.trimFillSide); if it cannot be chosen the result has
+   * estimable: false and no numbers, where metafor stops with an error. (Until 2026-12-23 the default was 'right'.)
    */
   LMA.trimAndFill = function(yi, vi, options = {}) {
     // metafor trimfill.rma.uni (Duval & Tweedie 2000): the k0 most extreme studies on the side
@@ -1965,11 +1992,13 @@ window.LMA = window.LMA || {};
     // `side` is where the missing studies are imputed; `method` is the tau2 estimator of every fit
     // (DL by default, as before). (Until 2026-11-15 "L0" was the count of positive minus negative
     // deviations and "R0" used the L0 formula: dat.bcg k0 = 0, metafor 1.)
-    const { side = 'right', maxiter = 100, estimator = 'L0', method = 'DL' } = options;
+    const { maxiter = 100, estimator = 'L0', method = 'DL' } = options;
     const k = yi.length;
     if (k < 3) return { error: 'Need at least 3 studies for trim and fill', k0: 0 };
     if (estimator !== 'L0' && estimator !== 'R0') throw new LMA.AppError('Unknown trim-and-fill estimator: ' + estimator, { category: LMA.ErrorCategory.VALIDATION });
     const fit = (y, v) => LMA.metaAnalysis(y, v, { method });
+    const side = options.side || LMA.trimFillSide(yi, vi, method);
+    if (side === null) return { estimable: false, reason: 'all studies have the same variance, so the side cannot be chosen', side: null, k0: null, k_original: k, estimate_adjusted: null };
 
     // Work on the scale where the missing studies are on the LEFT: flip for side = 'right'.
     const flip = side === 'right' ? -1 : 1;
@@ -2011,6 +2040,7 @@ window.LMA = window.LMA || {};
     const adjustedResult = k0 > 0 ? fit(yi_filled, vi_filled) : original;
 
     return {
+      estimable: true,
       k0,
       k_original: k,
       k_filled: yi_filled.length,
@@ -2516,11 +2546,11 @@ window.LMA = window.LMA || {};
     // ========================
     // PUBLICATION BIAS TESTS
     // ========================
-    test('Egger: Symmetric data', () => {
+    test('Egger: Equal variances are not estimable', () => {
       const yi = [-0.5, -0.3, 0, 0.3, 0.5];
       const vi = [0.04, 0.04, 0.04, 0.04, 0.04];
       const r = LMA.eggerTest(yi, vi);
-      return { passed: r.pvalue > 0.05, message: `intercept=${r.intercept.toFixed(4)}, p=${r.pvalue.toFixed(4)}` };
+      return { passed: r.estimable === false && r.pvalue === null, message: r.interpretation };
     });
 
     test('Begg: Symmetric data', () => {
@@ -2533,7 +2563,7 @@ window.LMA = window.LMA || {};
     test('Trim and Fill: No missing', () => {
       const yi = [-0.3, -0.1, 0.1, 0.3];
       const vi = [0.04, 0.04, 0.04, 0.04];
-      const r = LMA.trimAndFill(yi, vi);
+      const r = LMA.trimAndFill(yi, vi, { side: 'right' }); // equal variances: metafor cannot choose a side either
       return { passed: r.k0 <= 1, message: `k0=${r.k0}` };
     });
 
@@ -2964,10 +2994,15 @@ window.LMA = window.LMA || {};
   // REML run on supplied studies, plus (when dated) a cumulative snapshot per distinct date with >= 2 studies.
   LMA.analyseSuppliedStudies = function(studies) {
     const yi = studies.map(s => s.yi), vi = studies.map(s => s.vi);
+    const trimfill = () => {
+      try { return LMA.trimAndFill(yi, vi, { method: 'REML', estimator: 'L0' }); }
+      catch (e) { if (e instanceof LMA.AppError) return { estimable: false, reason: e.message }; throw e; } // e.g. no convergence, as in metafor
+    };
     const out = {
       reml: LMA.metaAnalysis(yi, vi, { method: 'REML' }),
       egger: LMA.eggerTest(yi, vi), begg: LMA.beggTest(yi, vi),
-      trimfill: LMA.trimAndFill(yi, vi, { method: 'REML', side: 'right', estimator: 'L0' }),
+      // no side: chosen from the data as metafor trimfill(rma(yi, vi, method = "REML")) does
+      trimfill: trimfill(),
       snapshots: []
     };
     if (studies.every(s => s.date)) {
@@ -2990,15 +3025,17 @@ window.LMA = window.LMA || {};
       return;
     }
     const r = LMA.analyseSuppliedStudies(p.studies), f = x => (x == null || !Number.isFinite(x)) ? '&mdash;' : x.toFixed(4);
+    const no = t => 'not estimable (' + LMA.escapeHtml(t.reason || t.error || 'no result') + ')';
+    const ok = t => t.estimable !== false && !t.error;
     box.innerHTML = `
       <table class="table validation-table">
         <tr><td>Studies</td><td>${p.studies.length}</td></tr>
         <tr><td>REML pooled estimate (yi scale)</td><td><strong>${f(r.reml.estimate)}</strong> [${f(r.reml.ci_lower)}, ${f(r.reml.ci_upper)}]</td></tr>
         <tr><td>τ², I²</td><td>${f(r.reml.tau2)}, ${r.reml.I2.toFixed(1)}%</td></tr>
         <tr><td>Q (df=${r.reml.df})</td><td>${r.reml.Q.toFixed(2)}, p = ${r.reml.pvalue_Q.toFixed(3)}</td></tr>
-        <tr><td>Egger intercept</td><td>${f(r.egger.intercept)} (p=${f(r.egger.pvalue)})</td></tr>
-        <tr><td>Begg tau</td><td>${f(r.begg.tau)} (p=${f(r.begg.pvalue)})</td></tr>
-        <tr><td>Trim &amp; Fill k₀ (L0, right, REML)</td><td>${r.trimfill.k0}; adjusted ${f(r.trimfill.estimate_adjusted)}</td></tr>
+        <tr><td>Egger intercept</td><td>${ok(r.egger) ? `${f(r.egger.intercept)} (p=${f(r.egger.pvalue)})` : no(r.egger)}</td></tr>
+        <tr><td>Begg tau</td><td>${ok(r.begg) ? `${f(r.begg.tau)} (p=${f(r.begg.pvalue)})` : no(r.begg)}</td></tr>
+        <tr><td>Trim &amp; Fill k₀ (L0, REML${ok(r.trimfill) ? `; ${r.trimfill.side} side, chosen from the data as metafor does` : ''})</td><td>${ok(r.trimfill) ? `${r.trimfill.k0}; adjusted ${f(r.trimfill.estimate_adjusted)}` : no(r.trimfill)}</td></tr>
       </table>
       ${r.snapshots.length ? `<h4 class="font-semibold mt-4">Snapshots (studies dated up to each date, REML)</h4>
       <table class="table validation-table"><tr><th>Date</th><th>k</th><th>Estimate</th><th>95% CI</th><th>I²</th></tr>

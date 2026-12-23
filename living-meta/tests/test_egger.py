@@ -67,7 +67,7 @@ def test_egger_matches_r(yi, vi, ref):
 
 def test_equal_variances_still_refused_as_degenerate():
     r = egger([-0.5, -0.3, 0, 0.3, 0.5], [0.04] * 5)
-    assert r["pvalue"] == 1 and r["se_intercept"] is None  # Infinity serialises as null
+    assert r["estimable"] is False and r["pvalue"] is None and r["intercept"] is None  # metafor regtest() stops here
 
 
 def test_fewer_than_three_studies_refused():
