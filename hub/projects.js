@@ -167,6 +167,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["prediction-model", "c-statistic", "calibration", "valmeta", "metamisc", "prognosis", "validation"]
   },
   {
+    name: "Robust meta-analysis (t and mixture random effects)",
+    folder: "allmeta/metaplus-ma",
+    path: "./metaplus-ma/",
+    added: "2026-12-19",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Random-effects meta-analysis and meta-regression with a t-distribution or a two-component normal mixture for the between-study effects, so one extreme study no longer drives the summary. Maximum likelihood, profile-likelihood intervals and likelihood-ratio p values, the posterior probability that each study is an outlier, and a seeded bootstrap test against the normal model.",
+    note: "Reference: Beath 2014 (Res Synth Methods 5:12-24); Lee & Thompson 2008 (Stat Med 27:2705-21). Checked against CRAN metaplus 1.0-10 on saved runs (normal, t and mixture on each data set); several starting values are tried, so the likelihood is never below R's.",
+    tags: ["robust-meta-analysis", "metaplus", "t-distribution", "mixture", "outliers", "profile-likelihood", "meta-regression"]
+  },
+  {
     name: "Incidence rates (Poisson-normal GLMM)",
     folder: "allmeta/rate-glmm",
     path: "./rate-glmm/",
