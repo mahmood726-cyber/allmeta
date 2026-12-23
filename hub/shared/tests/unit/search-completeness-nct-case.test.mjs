@@ -53,3 +53,10 @@ test('unchanged behaviour: PMIDs, exact-case ids and categories', () => {
   assert.equal(r.found, 1);
   assert.equal(M.assess({ cohort: [] }).ok, false);
 });
+
+test('an id that is not an NCT id keeps the case it was typed in', () => {
+  const ids = ['ChiCTR2000029308', 'EudraCT2019-001234-56', 'Smith 2020'];
+  const r = M.assess({ cohort: ids, searchHits: ['100001'], linkage: { 'Smith 2020': ['100001'] }, ghosts: [] });
+  assert.deepEqual(r.perTrial.map(t => t.nct), ids);
+  assert.equal(cat(r, 'Smith 2020'), 'found');
+});
