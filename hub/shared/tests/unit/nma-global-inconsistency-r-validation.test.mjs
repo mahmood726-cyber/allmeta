@@ -11,7 +11,7 @@ import { loadPage, text } from './helpers/page-vm.mjs';
 const FX = JSON.parse(readFileSync(new URL('./nma-global-inconsistency-r-validation.json', import.meta.url), 'utf8'));
 const page = () => loadPage('nma-global-inconsistency/index.html', { pick: s => s.includes('function pchi(') });
 const src = c => c.t1.map((a, i) => `${a},${c.t2[i]},${c.te[i]},${c.se[i]}`).join('\n');
-const stats = { est: 0, Q: 0, tau2: 0, I2: 0, dQ: 0, p: 0, resid: 0, netmeta: 0 };
+const stats = { est: 0, Q: 0, tau2: 0, I2: 0, dQ: 0, p: 0, resid: 0, residFull: 0, netmeta: 0 };
 const bump = (k, v) => { if (v > stats[k]) stats[k] = v; };
 const rel = (a, b, floor) => Math.abs(a - b) / Math.max(Math.abs(b), floor);
 
@@ -50,6 +50,16 @@ test('nma-global-inconsistency: Q, df, tau2, I2 of both models, the between-desi
       assert.ok(d < 1e-6, `${c.id} vs netmeta decomp.design: ${JSON.stringify(r)} vs ${JSON.stringify(N)}`);
       assert.equal(r.cons.df, N.df_total); assert.equal(r.full.df, N.df_within); assert.equal(r.dDf, N.df_between);
     }
+    // Per-design residual at full precision (the 5e-4 below is only the page printing 3 decimals): the page reports,
+    // for each design, the inverse-variance-weighted mean of that design's observed contrasts minus the consistency
+    // model's fitted contrast. Equal to R's sum(te/se^2)/sum(1/se^2) - mean(pred) per design to 1e-9 of the scale.
+    assert.ok(Array.isArray(r.designResiduals) && r.designResiduals.length === c.designs.length, `${c.id}: designResiduals not exposed`);
+    c.designs.forEach((g, i) => {
+      const e = r.designResiduals.find(x => x.design === g);
+      assert.ok(e, `${c.id}: design ${g} missing from designResiduals`);
+      const d = Math.abs(e.res - c.resid[i]) / s; bump('residFull', d);
+      assert.ok(d < 1e-9, `${c.id} ${g} residual ${e.res} vs R ${c.resid[i]}`);
+    });
     if (s === 1) {   // per-design table: observed minus predicted, printed to 3 decimals
       const per = text(p.el('per-body').innerHTML);
       c.designs.forEach((g, i) => {
