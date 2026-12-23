@@ -96,6 +96,8 @@ Trial 5, -0.38, 0.022</textarea>
         <tbody id="per-model"></tbody>
       </table>
     </section>
+
+    <section class="panel" id="alm-emp" aria-labelledby="emp-h"></section>
   
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
@@ -211,6 +213,7 @@ Trial 5, -0.38, 0.022</textarea>
       _rcheck = { rows: rows.map(function (r) { return { label: r.label, yi: r.yi, vi: r.vi }; }), page: result };
     }
 
+    window.__almBmaParse = parse;   // the empirical-prior panel reads the same rows, by the same rules
     document.getElementById("btn-run").addEventListener("click", run);
 
     // What Continue-with hands the next app (incl. the WebR validator): the studies on
@@ -232,7 +235,10 @@ Trial 5, -0.38, 0.022</textarea>
       var lines = studies.map(function (s) {
         return [s.label || "Study", s.est, s.se * s.se].join(", ");
       });
-      document.getElementById("src").value = lines.join("\n");
+      var srcBox = document.getElementById("src");
+      srcBox.value = lines.join("\n");
+      // a script-set value fires no input event: tell the panels that read the box (the empirical-prior panel clears its old result on it)
+      srcBox.dispatchEvent(new Event("input", { bubbles: true }));
       run();
     });
 
@@ -264,6 +270,8 @@ Trial 5, -0.38, 0.022</textarea>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="empirical-priors.js"></script>
+<script src="empirical-priors-ui.js"></script>
 <script src="../shared/parity-badge.js"></script>
 
 <script>
@@ -325,7 +333,9 @@ Trial 5, -0.38, 0.022</textarea>
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'bma-tau-priors' });
+      // The empirical-prior panel is left out: its controls are not part of the saved analysis, and the saved keys are positional.
+      AlmAutosave.install({ appKey: 'bma-tau-priors', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (q) { return q + ':not(#alm-emp *)'; }) });
     }
   });
 })();

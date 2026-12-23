@@ -40,3 +40,14 @@ engine is unchanged; these fixtures extend validation coverage.
 
 Run `node --test hub/shared/tests/unit/bma-tau-priors-r-validation.test.mjs`
 from the repository root to compare the engine with the committed references.
+
+## Empirical-prior accuracy and R export
+
+The empirical panel uses numerical quadrature; its JavaScript calculation and R
+reference both stop at `log(τ) = 340`. Their agreement is not an unqualified 12-digit accuracy guarantee
+for the untruncated posterior. A three-study Rhodes counterexample has a relative
+τ SD error of `2.43e-10` when the omitted upper tail is included.
+Rhodes R exports use `rel.tol.integrate = 1e-5`; the 52 stored Rhodes comparisons use `1e-6`
+and do not validate the exported tolerance. The exported setting was separately
+executed on one five-study example, not validated across those 52 comparisons.
+See [validation details and limitations](validate/README-empirical-priors.md).
