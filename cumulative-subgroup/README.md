@@ -6,6 +6,12 @@ Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/
 
+Input and diagnostic safeguards:
+
+- Decimal-comma patterns separated by comma plus whitespace (including whitespace before the separator and non-breaking spaces), tabs or semicolons produce line-specific warnings, including scientific notation. These notes accompany results and R exports. The positional reading is retained; correct the decimals to points before using the analysis.
+- Import JSON requires `_schema: "cumulative-subgroup-v1"`, a string `data` field, and `view` equal to `cumulative` or `subgroup`. Invalid files leave the current data, view, title and undo history unchanged.
+- ML/REML likelihood diagnostics run from two studies onward. Scores use centered effects and a scale-relative roundoff tolerance. The boundary is counted only when its score is nonpositive and the first positive grid point with a score distinguishable from roundoff has negative score, excluding stationary boundary minima. Detected multiple maxima are flagged in the panel, counted in CSV `lik_maxima`, and accompanied by R restart code; the panel and R wording use “multiple maxima” when any flagged step has more than two. Detection uses a finite log-grid scan, not a guarantee of finding every possible maximum.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use

@@ -180,24 +180,15 @@ describe('IPDMetaAnalysis', () => {
         expect(Object.keys(X[0])).toHaveLength(3);
     });
 
-    test('_fitLinearMixedModel returns fixedEffects and sigma2_u0', () => {
+    test('_fitStudyInterceptModel: effect within studies, as R lm(outcome ~ treatment + factor(study))', () => {
         const data = createSmallIPDData();
         const X = ipd._buildDesignMatrix(data, 'treatment', []);
-        const y = data.map(d => d.outcome);
-        const Z = ipd._buildRandomEffectsMatrix(data, 'study', 'treatment', false);
-        const studies = ['S1', 'S2'];
+        const result = ipd._fitStudyInterceptModel(data.map(d => d.outcome), X, data.map(d => d.study), false);
 
-        const result = ipd._fitLinearMixedModel(y, X, Z, studies);
-
-        expect(result.fixedEffects).toBeDefined();
-        expect(result.fixedEffects.treatment).toBeDefined();
-        expect(typeof result.fixedEffects.treatment.estimate).toBe('number');
-        expect(typeof result.fixedEffects.treatment.se).toBe('number');
+        // Each study: one treated patient 2.5 above the mean of its two controls.
+        expect(result.fixedEffects.treatment.estimate).toBeCloseTo(2.5, 10);
         expect(result.fixedEffects.treatment.se).toBeGreaterThan(0);
-        expect(typeof result.sigma2_u0).toBe('number');
-        expect(result.sigma2_u0).toBeGreaterThanOrEqual(0);
-        expect(typeof result.sigma2_e).toBe('number');
-        expect(result.sigma2_e).toBeGreaterThan(0);
+        expect(result.df).toBe(3);
     });
 });
 
@@ -302,64 +293,104 @@ describe('AdvancedPublicationBias', () => {
         pb = new AdvancedPublicationBias();
     });
 
-    test('copasModel returns adjusted and unadjusted effects', () => {
-        const data = createPubBiasData();
-        // Use small grid to keep runtime reasonable
-        const result = pb.copasModel(data, { nGrid: 5 });
+    // copasModel and andrewsKasy run the shared, R-checked engines
+    // (shared/copas-core.js, shared/andrews-kasy.js). The numbers pinned here
+    // are R's: metasens::copas 1.5-3 and the Andrews-Kasy authors' code, from
+    // the 'hta_unit' cases of hub/shared/tests/unit/hta-copas-r-validation.json
+    // and andrews-kasy-r-validation.json.
+
+    test('copasModel: start is metagen REML and the line equals metasens', () => {
+        const result = pb.copasModel(createPubBiasData());
 
         expect(result.method).toBe('copas');
-        expect(typeof result.adjustedEstimate.effect).toBe('number');
-        expect(Number.isFinite(result.adjustedEstimate.effect)).toBe(true);
-        expect(typeof result.unadjustedEstimate.effect).toBe('number');
-        expect(Number.isFinite(result.unadjustedEstimate.effect)).toBe(true);
-        expect(result.unadjustedEstimate.se).toBeGreaterThan(0);
+        expect(result.refused).toBeNull();
         expect(result.nStudies).toBe(8);
+        expect(result.unadjustedEstimate.method).toBe('REML');
+        expect(result.unadjustedEstimate.effect).toBeCloseTo(0.5188377914687675, 10);
+        expect(result.unadjustedEstimate.se).toBeCloseTo(0.07413307228402329, 10);
+        expect(result.unadjustedEstimate.tau).toBeCloseTo(0.13454462180066115, 10);
+        // six points on the orthogonal line, the first with every study published
+        expect(result.sensitivityAnalysis).toHaveLength(6);
+        expect(result.sensitivityAnalysis[0].publicationProbability).toBe(1);
+        expect(result.sensitivityAnalysis[0].mu).toBeCloseTo(0.52644649, 6);
+        expect(result.sensitivityAnalysis[5].publicationProbability).toBeCloseTo(0.32641681, 6);
+        expect(result.sensitivityAnalysis[5].mu).toBeCloseTo(0.74610326, 6);
+        expect(result.sensitivityAnalysis[5].nUnpublished).toBeCloseTo(10.4140965, 5);
     });
 
-    test('copasModel returns selection probabilities for each study', () => {
-        const data = createPubBiasData();
-        const result = pb.copasModel(data, { nGrid: 5 });
+    test('copasModel: residual selection bias at every point means no adjusted estimate, as in metasens', () => {
+        const result = pb.copasModel(createPubBiasData());
 
-        expect(result.selectionProbabilities).toHaveLength(8);
-        result.selectionProbabilities.forEach(p => {
-            expect(p).toBeGreaterThanOrEqual(0);
-            expect(p).toBeLessThanOrEqual(1);
-        });
-    });
-
-    test('copasModel returns sensitivity analysis curve', () => {
-        const data = createPubBiasData();
-        const result = pb.copasModel(data, { nGrid: 5 });
-
-        expect(result.sensitivityAnalysis.length).toBeGreaterThan(0);
         result.sensitivityAnalysis.forEach(point => {
-            expect(typeof point.severity).toBe('number');
-            expect(typeof point.mu).toBe('number');
+            expect(point.pValueResidualSelectionBias).toBeLessThan(0.1);
         });
+        expect(result.adjustedEstimate.available).toBe(false);
+        expect(Number.isNaN(result.adjustedEstimate.effect)).toBe(true);
+        expect(result.interpretation).toMatch(/No adjusted estimate/);
+        // with a laxer threshold the first point qualifies
+        const lax = pb.copasModel(createPubBiasData(), { signRsb: 0.001 });
+        expect(lax.adjustedEstimate.available).toBe(true);
+        expect(lax.adjustedEstimate.effect).toBeCloseTo(0.52644649, 6);
+        expect(lax.adjustedEstimate.ci[0]).toBeLessThan(lax.adjustedEstimate.ci[1]);
     });
 
-    test('andrewsKasy returns bias-corrected estimate', () => {
-        const data = createPubBiasData();
-        const result = pb.andrewsKasy(data);
+    test('copasModel refuses equal standard errors and fewer than 3 studies', () => {
+        const equal = [0.2, 0.4, 0.1, 0.5].map(effect => ({ effect, se: 0.2 }));
+        const refused = pb.copasModel(equal);
+        expect(refused.refused).toBe('seTE.min==seTE.max');
+        expect(refused.adjustedEstimate).toBeUndefined();
+        expect(pb.copasModel(equal.slice(0, 2)).refused).toBe('k<3');
+    });
+
+    test('andrewsKasy: symmetric cutoff at p = 0.05 agrees with the authors\' code', () => {
+        const result = pb.andrewsKasy(createPubBiasData());
 
         expect(result.method).toBe('andrews-kasy');
-        expect(typeof result.adjustedEstimate).toBe('number');
-        expect(Number.isFinite(result.adjustedEstimate)).toBe(true);
-        expect(typeof result.adjustedSE).toBe('number');
+        expect(result.refused).toBe(false);
+        expect(result.symmetric).toBe(true);
+        expect(result.zCutoffs[0]).toBeCloseTo(1.959963984540054, 12);
+        // metastudies_estimation(X, sigma, 1.96, TRUE) returns 0.6273106, 0.0244769, 13.56646. The
+        // page takes the cutoff from p = 0.05 exactly (1.959964, not 1.96), hence the last digits;
+        // with the cutoff 1.96 the engine returns R's values (andrews-kasy-r-validation.test.mjs)
+        expect(result.adjustedEstimate).toBeCloseTo(0.6273128, 5);
+        expect(Math.abs(result.adjustedEstimate - 0.6273106181789844)).toBeLessThan(1e-5);
+        expect(result.tau).toBeCloseTo(0.0244719, 4);
+        expect(result.relativePublicationProbabilities).toHaveLength(2);
+        expect(result.relativePublicationProbabilities[0].relativeWeight).toBeCloseTo(13.56798, 3);
+        expect(result.relativePublicationProbabilities[0].studies).toBe(3);
+        expect(result.relativePublicationProbabilities[1].reference).toBe(true);
+        expect(result.relativePublicationProbabilities[1].relativeWeight).toBe(1);
         expect(result.adjustedSE).toBeGreaterThan(0);
-        expect(result.adjustedCI95).toHaveLength(2);
-        expect(result.adjustedCI95[0]).toBeLessThan(result.adjustedCI95[1]);
+        expect(result.adjustedCI[0]).toBeLessThan(result.adjustedEstimate);
+        expect(result.adjustedCI[1]).toBeGreaterThan(result.adjustedEstimate);
+        expect(result.selectionTest.df).toBe(1);
+        expect(result.converged).toBe(true);
     });
 
-    test('andrewsKasy returns relative publication probabilities', () => {
-        const data = createPubBiasData();
-        const result = pb.andrewsKasy(data, { cutoffs: [0.05, 0.10] });
+    test('andrewsKasy: cells without studies keep their degree of freedom in the test of no selection', () => {
+        // asymmetric cutoffs: no study has z below 0, so two of the three relative probabilities are 0.
+        // metafor::selmodel(type = "stepfun", steps = c(0.025, 0.5, 0.975)) on the same data: LRT 3.9975 on 3 df, p 0.2617
+        const result = pb.andrewsKasy(createPubBiasData(), { symmetric: false });
+        expect(result.refused).toBe(false);
+        expect(result.relativePublicationProbabilities.filter(cell => cell.boundary)).toHaveLength(2);
+        expect(result.selectionTest.df).toBe(3);
+        expect(result.selectionTest.statistic).toBeCloseTo(4.0014, 3);
+        expect(Math.abs(result.selectionTest.p - 0.26173183788870247)).toBeLessThan(1e-3);
+    });
 
-        expect(result.relativePublicationProbabilities.length).toBeGreaterThan(0);
-        result.relativePublicationProbabilities.forEach(rp => {
-            expect(typeof rp.pValueCutoff).toBe('number');
-            expect(typeof rp.relativeWeight).toBe('number');
-        });
+    test('andrewsKasy refuses instead of guessing', () => {
+        const data = createPubBiasData();
+        // eight studies cannot carry the nine parameters of three asymmetric cutoffs
+        const tooMany = pb.andrewsKasy(data, { cutoffs: [0.01, 0.05, 0.10], symmetric: false });
+        expect(tooMany.refused).toBe(true);
+        expect(tooMany.message).toMatch(/9 parameters/);
+        expect(pb.andrewsKasy(data, { cutoffs: [1.5] }).message).toMatch(/between 0 and 1/);
+        // nothing significant: no study in the reference cell
+        const quiet = data.map(d => ({ effect: d.effect / 10, se: d.se }));
+        const refused = pb.andrewsKasy(quiet);
+        expect(refused.refused).toBe(true);
+        expect(refused.message).toMatch(/reference cell/);
+        expect(refused.adjustedEstimate).toBeUndefined();
     });
 });
 

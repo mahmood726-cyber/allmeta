@@ -165,21 +165,19 @@ const PLOT_APPS: PlotApp[] = [
     runBtn: "#runAnalysis",
     plotSelector: "canvas, .js-plotly-plot, svg",
   },
+  // /dosehtml/dose-response-pro-v19.0.html is not here: its model ignored each
+  // study's reference dose, so it is switched off and must draw NO plot. It is
+  // checked in SWITCHED_OFF_APPS below instead.
+];
+
+// SWITCHED-OFF apps: pages whose analysis gave wrong numbers and is now
+// refused. Requirement: only a notice is visible, it links to the app to use
+// instead (and that app exists), and no plot is visible.
+const SWITCHED_OFF_APPS: { path: string; notice: string; useInstead: string }[] = [
   {
     path: "/dosehtml/dose-response-pro-v19.0.html",
-    setup: async (page) => {
-      // 1. Load demo data via the in-page API.
-      await page.evaluate(() => {
-        const w = window as unknown as { app?: { loadDemoData?: (s: string) => unknown } };
-        if (w.app?.loadDemoData) w.app.loadDemoData("linear");
-      });
-      // 2. Click the GLS tab button (switchTab needs a real click — it
-      //    reads event.target). Force-click in case it's overlapped.
-      await page.click('button.tab[onclick="app.switchTab(\'gls\')"]', { force: true });
-      // 3. Click Run GLS Analysis inside #tab-gls.
-      await page.click('button[onclick="app.runGLS()"]', { force: true });
-    },
-    plotSelector: ".js-plotly-plot, canvas, svg",
+    notice: "#fit-notice",
+    useInstead: "../dose-response-ma/",
   },
 ];
 
@@ -223,6 +221,29 @@ for (const a of LOAD_ONLY_APPS) {
     const hasContent = await page.locator("main, .panel, section, .page, body > div").first().count();
     expect(hasContent, `no rendered content found at ${a.path}`).toBeGreaterThan(0);
     expect(probes.consoleErrors, `console errors for ${a.path}`).toEqual([]);
+  });
+}
+
+// ---- SWITCHED-OFF apps ----------------------------------------------------
+
+for (const a of SWITCHED_OFF_APPS) {
+  test(`switched off, no plot: ${a.path}`, async ({ page }) => {
+    await page.goto(a.path, { waitUntil: "load" });
+    const notice = page.locator(a.notice);
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(/switched off/i);
+    const link = notice.locator(`a[href="${a.useInstead}"]`);
+    await expect(link).toBeVisible();
+    const target = new URL(a.useInstead, page.url()).href;
+    expect((await page.request.get(target)).status(), `${target} must exist`).toBe(200);
+    // Nothing else on the page is shown: no controls, no plot.
+    const visibleOutside = await page.evaluate((sel) =>
+      [...document.body.children].filter(el => !el.matches(sel) && el.tagName !== "SCRIPT" && el.tagName !== "STYLE")
+        .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).display !== "none").length, a.notice);
+    expect(visibleOutside, `only ${a.notice} may be visible at ${a.path}`).toBe(0);
+    const visiblePlots = await page.locator(".js-plotly-plot, canvas, svg.main-svg").evaluateAll(els =>
+      els.filter(el => el.getClientRects().length > 0).length);
+    expect(visiblePlots, `no plot may be visible at ${a.path}`).toBe(0);
   });
 }
 
