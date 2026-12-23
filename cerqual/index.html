@@ -44,6 +44,7 @@
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .tbl-scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -78,20 +79,22 @@
   <main>
     <section class="panel">
       <h2>Review findings</h2>
-      <table id="tbl">
-        <thead>
-          <tr>
-            <th>Finding</th>
-            <th>Methodological limitations</th>
-            <th>Coherence</th>
-            <th>Adequacy</th>
-            <th>Relevance</th>
-            <th>Confidence</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="body"></tbody>
-      </table>
+      <div class="tbl-scroll" role="region" tabindex="0" aria-label="Review findings table (scrolls sideways on narrow screens)">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Finding</th>
+              <th>Methodological limitations</th>
+              <th>Coherence</th>
+              <th>Adequacy</th>
+              <th>Relevance</th>
+              <th>Confidence</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
       <div style="display:flex; gap:0.5rem; margin-top:0.7rem">
         <button type="button" id="btn-add" class="primary">+ Add finding</button>
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
