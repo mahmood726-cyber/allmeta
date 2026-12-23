@@ -1,0 +1,87 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "netmeta": "3.9.0",
+  "NMA": "3.1.1",
+  "largestDifference": [
+    {
+      "network": "Senn2013",
+      "smaller": true,
+      "netmeta": 0.00299,
+      "netmetaSucra": 0.000622,
+      "NMA": 0.0014,
+      "script": "MATCH : largest difference from the page, 0.0039 "
+    },
+    {
+      "network": "Senn2013",
+      "smaller": false,
+      "netmeta": 0.00148,
+      "netmetaSucra": 0.001818,
+      "NMA": 0.00145,
+      "script": "MATCH : largest difference from the page, 0.0015 "
+    },
+    {
+      "network": "6 trials, 2-arm",
+      "smaller": true,
+      "netmeta": 0.00289,
+      "netmetaSucra": 0.003687,
+      "NMA": 0.0028,
+      "script": "MATCH : largest difference from the page, 0.0027 "
+    },
+    {
+      "network": "6 trials, 2-arm",
+      "smaller": false,
+      "netmeta": 0.00256,
+      "netmetaSucra": 0.00106,
+      "NMA": 0.00097,
+      "script": "MATCH : largest difference from the page, 0.0019 "
+    },
+    {
+      "network": "6 trials, some 3-arm",
+      "smaller": true,
+      "netmeta": 0.00214,
+      "netmetaSucra": 0.000763,
+      "NMA": 0.00105,
+      "script": "MATCH : largest difference from the page, 0.0015 "
+    },
+    {
+      "network": "6 trials, some 3-arm",
+      "smaller": false,
+      "netmeta": 0.00183,
+      "netmetaSucra": 0.000763,
+      "NMA": 0.0012,
+      "script": "MATCH : largest difference from the page, 0.0018 "
+    },
+    {
+      "network": "10 trials, some 3-arm",
+      "smaller": true,
+      "netmeta": 0.00042,
+      "netmetaSucra": 0.001857,
+      "NMA": 0.00132,
+      "script": "MATCH : largest difference from the page, 0.0019 "
+    },
+    {
+      "network": "10 trials, some 3-arm",
+      "smaller": false,
+      "netmeta": 0.00313,
+      "netmetaSucra": 0.001857,
+      "NMA": 0.00349,
+      "script": "MATCH : largest difference from the page, 0.0025 "
+    },
+    {
+      "network": "20 trials, some 3-arm",
+      "smaller": true,
+      "netmeta": 0.0011,
+      "netmetaSucra": 0.001287,
+      "NMA": 0.00144,
+      "script": "MATCH : largest difference from the page, 0.0018 "
+    },
+    {
+      "network": "20 trials, some 3-arm",
+      "smaller": false,
+      "netmeta": 0.00264,
+      "netmetaSucra": 0.001287,
+      "NMA": 0.00094,
+      "script": "MATCH : largest difference from the page, 0.0029 "
+    }
+  ]
+}
