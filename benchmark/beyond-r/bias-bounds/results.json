@@ -1,0 +1,550 @@
+{
+ "N": 10000,
+ "limit": 0.2,
+ "scenarios": [
+  {
+   "id": "A",
+   "label": "none",
+   "seed": 8201,
+   "rejected": 0,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": 0.0007032689875298692,
+     "rmse": 0.09758601041121354,
+     "coverage": 0.9602,
+     "length": 0.41960900554898745
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": 0.0007032689875298692,
+     "rmse": 0.09758601041121354,
+     "coverage": 0.9956,
+     "length": 0.6011934626689848
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": 0.0007991320340127356,
+     "rmse": 0.09680862481004045,
+     "coverage": 0.9472,
+     "length": 0.3762875690384773
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": -0.00001959562813985591,
+     "rmse": 0.03817578648819228,
+     "coverage": 0.9592,
+     "length": 0.15977539970463941
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.00008504939185926162,
+     "rmse": 0.04323357652834963,
+     "coverage": 0.99,
+     "length": 0.21542147486539953
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.0003716120192679011,
+     "rmse": 0.05765649273115027,
+     "coverage": 0.9886,
+     "length": 0.3138877758967005
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.000051932529244981665,
+     "rmse": 0.03697624449624701,
+     "coverage": 1,
+     "length": 0.46005384756879203
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.0006126231384711784,
+     "rmse": 0.07717851518660421,
+     "coverage": 0.9702,
+     "length": 0.3383438346706425
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "label": "all +0.1",
+   "seed": 8202,
+   "rejected": 0,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": 0.0015006201842355507,
+     "rmse": 0.09778440146816629,
+     "coverage": 0.9621,
+     "length": 0.4206058857588817
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": 0.0015006201842355507,
+     "rmse": 0.09778440146816629,
+     "coverage": 0.9957,
+     "length": 0.6021889781028681
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": 0.0015496883440682702,
+     "rmse": 0.09680245119809111,
+     "coverage": 0.949,
+     "length": 0.3759951579832162
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.07999624315347859,
+     "rmse": 0.08954023589758696,
+     "coverage": 0.4778,
+     "length": 0.16499051992154432
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.06469402645081947,
+     "rmse": 0.08037268622325035,
+     "coverage": 0.7733,
+     "length": 0.22427795294224903
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.04427106495737783,
+     "rmse": 0.07321300888922162,
+     "coverage": 0.9694,
+     "length": 0.31442684713714175
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.08491489480652949,
+     "rmse": 0.09296739859274537,
+     "coverage": 0.9999,
+     "length": 0.4599594439784679
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.02129551811904176,
+     "rmse": 0.08029703391698743,
+     "coverage": 0.966,
+     "length": 0.3381204905093642
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "label": "all +0.2 (at the limit)",
+   "seed": 8203,
+   "rejected": 0,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": 0.0008786071238828164,
+     "rmse": 0.09808891662533308,
+     "coverage": 0.9605,
+     "length": 0.42300602705252865
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": 0.0008786071238828164,
+     "rmse": 0.09808891662533308,
+     "coverage": 0.9949,
+     "length": 0.6060192254069244
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": 0.0009128620196772576,
+     "rmse": 0.09716020900048154,
+     "coverage": 0.9483,
+     "length": 0.37643582953992133
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.15424466285729818,
+     "rmse": 0.16089349047744098,
+     "coverage": 0.1664,
+     "length": 0.18435583598536306
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.1201809734252236,
+     "rmse": 0.1330505456920064,
+     "coverage": 0.4855,
+     "length": 0.2540702529753873
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.08774848033716066,
+     "rmse": 0.10551295869722063,
+     "coverage": 0.87,
+     "length": 0.3159890783144052
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.17024722553833002,
+     "rmse": 0.17445884586808624,
+     "coverage": 0.9512,
+     "length": 0.4601259894725778
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.04115054260344152,
+     "rmse": 0.08799737105349809,
+     "coverage": 0.9504,
+     "length": 0.3384404366076457
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "label": "+0.2 or -0.2 at random",
+   "seed": 8204,
+   "rejected": 0.0248,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": 0.0012752643903819368,
+     "rmse": 0.0965744577106619,
+     "coverage": 0.9633,
+     "length": 0.4219186071865787
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": 0.0012752643903819368,
+     "rmse": 0.0965744577106619,
+     "coverage": 0.9968,
+     "length": 0.6039883605706425
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": 0.001088481098675644,
+     "rmse": 0.09576543891957157,
+     "coverage": 0.9508,
+     "length": 0.37721022359083745
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": -0.0006913072334843471,
+     "rmse": 0.07860473935406859,
+     "coverage": 0.8791,
+     "length": 0.27909315075467855
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": -0.00013128786610371943,
+     "rmse": 0.0746240834409942,
+     "coverage": 0.9322,
+     "length": 0.3346462887544466
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": -0.000010591210273561854,
+     "rmse": 0.07365355217250082,
+     "coverage": 0.97,
+     "length": 0.3351467369102322
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": -0.0009748834502025827,
+     "rmse": 0.09492331320094413,
+     "coverage": 0.9955,
+     "length": 0.46035807111042004
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.000588484412497416,
+     "rmse": 0.07927073357234167,
+     "coverage": 0.9666,
+     "length": 0.3390061385557779
+    }
+   ]
+  },
+  {
+   "id": "E",
+   "label": "all +0.3 (limit broken)",
+   "seed": 8205,
+   "rejected": 0.0009,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": -0.0013184459108075781,
+     "rmse": 0.09863751978401125,
+     "coverage": 0.9607,
+     "length": 0.42247194290986717
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": -0.0013184459108075781,
+     "rmse": 0.09863751978401125,
+     "coverage": 0.9963,
+     "length": 0.6050568151245035
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": -0.001103118641026638,
+     "rmse": 0.09771227942396793,
+     "coverage": 0.9469,
+     "length": 0.3767650768541459
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.2149658965032432,
+     "rmse": 0.2220640936632424,
+     "coverage": 0.1296,
+     "length": 0.22695995138163116
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.16122355781633096,
+     "rmse": 0.1746611883786264,
+     "coverage": 0.4534,
+     "length": 0.3024185709659214
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.13008352038525414,
+     "rmse": 0.14326000211417356,
+     "coverage": 0.6692,
+     "length": 0.31543388088319324
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.2549682605154677,
+     "rmse": 0.2580617574494025,
+     "coverage": 0.2528,
+     "length": 0.4602242528448279
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.059781172305398374,
+     "rmse": 0.09880148501192576,
+     "coverage": 0.9198,
+     "length": 0.3386666601736842
+    }
+   ]
+  },
+  {
+   "id": "F",
+   "label": "all +0.2, tau 0.1",
+   "seed": 8206,
+   "rejected": 0.002,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": -0.0006302901549200994,
+     "rmse": 0.10836821355816481,
+     "coverage": 0.9494,
+     "length": 0.44417282763640586
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": -0.0006302901549200994,
+     "rmse": 0.10836821355816481,
+     "coverage": 0.9922,
+     "length": 0.6369791096958151
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": -0.0007637614432536681,
+     "rmse": 0.10761606209472908,
+     "coverage": 0.9506,
+     "length": 0.41867614990456786
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.14086667413568038,
+     "rmse": 0.1525900666206626,
+     "coverage": 0.3624,
+     "length": 0.23363501818444574
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.10743884800661727,
+     "rmse": 0.12685789575954948,
+     "coverage": 0.6554,
+     "length": 0.29678116298165885
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.08438673764973818,
+     "rmse": 0.10923220464231471,
+     "coverage": 0.8694,
+     "length": 0.33463821156223
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.14928179297198557,
+     "rmse": 0.15885335020932118,
+     "coverage": 0.9479,
+     "length": 0.47416734358636675
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.04538740160043261,
+     "rmse": 0.0957895318184394,
+     "coverage": 0.9486,
+     "length": 0.3706215901289056
+    }
+   ]
+  },
+  {
+   "id": "G",
+   "label": "none, tau 0.1",
+   "seed": 8207,
+   "rejected": 0,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": 0.00021370099606020387,
+     "rmse": 0.1078556734593459,
+     "coverage": 0.9481,
+     "length": 0.4458621142948258
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": 0.00021370099606020387,
+     "rmse": 0.1078556734593459,
+     "coverage": 0.9932,
+     "length": 0.6389543839201289
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": 0.00021575595573336765,
+     "rmse": 0.10711755040851781,
+     "coverage": 0.9511,
+     "length": 0.41975244873490136
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.0008538059908090581,
+     "rmse": 0.05450601759641082,
+     "coverage": 0.9107,
+     "length": 0.2043446545148052
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.0006683560095670968,
+     "rmse": 0.05849416326182139,
+     "coverage": 0.963,
+     "length": 0.25918064015357634
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.0006398928340281378,
+     "rmse": 0.06689838652719049,
+     "coverage": 0.9793,
+     "length": 0.3354304352838331
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.0008881228842007502,
+     "rmse": 0.05341504317167006,
+     "coverage": 1,
+     "length": 0.4746804455459543
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.00044828040483216764,
+     "rmse": 0.08297964498663142,
+     "coverage": 0.9752,
+     "length": 0.37134287332900157
+    }
+   ]
+  },
+  {
+   "id": "H",
+   "label": "all +0.2, tau 0.2 (method given 0.1)",
+   "seed": 8208,
+   "rejected": 0.1085,
+   "methods": [
+    {
+     "method": "Trials only (REML, Wald)",
+     "bias": -0.0011963791766300214,
+     "rmse": 0.13532486573946612,
+     "coverage": 0.9153,
+     "length": 0.5166732363619302
+    },
+    {
+     "method": "Trials only (REML, Hartung-Knapp)",
+     "bias": -0.0011963791766300214,
+     "rmse": 0.13532486573946612,
+     "coverage": 0.9799,
+     "length": 0.741209808365169
+    },
+    {
+     "method": "Trials only (same tau as the method)",
+     "bias": -0.0009518371740309092,
+     "rmse": 0.1354144052193749,
+     "coverage": 0.8764,
+     "length": 0.4196768178630681
+    },
+    {
+     "method": "Naive pool of all studies (REML)",
+     "bias": 0.12366201006249425,
+     "rmse": 0.14896718452261964,
+     "coverage": 0.6461,
+     "length": 0.3253795570030011
+    },
+    {
+     "method": "Power prior, alpha 0.5",
+     "bias": 0.09043118843310204,
+     "rmse": 0.12766669376791287,
+     "coverage": 0.8261,
+     "length": 0.3917855048862819
+    },
+    {
+     "method": "Design-bias, normal prior",
+     "bias": 0.07949317523825725,
+     "rmse": 0.12275772908502476,
+     "coverage": 0.8719,
+     "length": 0.39163929750953075
+    },
+    {
+     "method": "Bias limit, inverse-variance weights",
+     "bias": 0.14771338302279036,
+     "rmse": 0.17005164689138846,
+     "coverage": 0.8544,
+     "length": 0.4746119707920476
+    },
+    {
+     "method": "Bias limit, chosen weights",
+     "bias": 0.045005009604548875,
+     "rmse": 0.1164092697178887,
+     "coverage": 0.8863,
+     "length": 0.3713058206722847
+    }
+   ]
+  }
+ ],
+ "lengths": [
+  {
+   "limit": 0.05,
+   "ratio": 0.5363278051248237,
+   "ivRatio": 0.5502364773556864,
+   "share": 0.7434420417194059
+  },
+  {
+   "limit": 0.1,
+   "ratio": 0.7143916076556868,
+   "ivRatio": 0.7768101554602409,
+   "share": 0.5930563974996498
+  },
+  {
+   "limit": 0.2,
+   "ratio": 0.9007649894353341,
+   "ivRatio": 1.2303806119087162,
+   "share": 0.20107032458761073
+  },
+  {
+   "limit": 0.4,
+   "ratio": 0.9722432165407948,
+   "ivRatio": 2.1375219044554092,
+   "share": 0.055287825866817186
+  },
+  {
+   "limit": 0.8,
+   "ratio": 0.9928274034880012,
+   "ivRatio": 3.951804489548813,
+   "share": 0.014323920164849112
+  }
+ ]
+}

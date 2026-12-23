@@ -23,7 +23,7 @@ for (const [id, label, bias, tau, given, seed] of SCEN) {
   const r = B.rng(seed), acc = METHODS.map(() => ({ e: 0, s: 0, c: 0, l: 0 })); let rejected = 0;
   for (let n = 0; n < N; n++) {
     const rows = variances(r); rows.forEach((s) => { s.yi = (s.design === 'obs' ? bias(r) : 0) + Math.sqrt(s.vi + tau * tau) * r.normal(); });
-    const rct = rows.filter((s) => s.design === 'rct'), f = B.fit(rows, { boundObs: LIMIT, tau: given }), pp = CD.fit_powerPrior(rows, 0.5), dp = CD.fit_designBiasPrior(rows, { mean: 0, sd: LIMIT / 1.96 });
+    const rct = rows.filter((s) => s.design === 'rct'), f = B.fit(rows, { boundObs: LIMIT, tau: given, tipping: false }), pp = CD.fit_powerPrior(rows, 0.5), dp = CD.fit_designBiasPrior(rows, { mean: 0, sd: LIMIT / 1.96 });
     if (f.compatP < 0.05) rejected++;
     [reml(rct), reml(rct, true), [f.rctOnly.mu, f.rctOnly.lo, f.rctOnly.hi], reml(rows), [pp.mu, pp.ci_lo, pp.ci_hi], [dp.mu, dp.ci_lo, dp.ci_hi], [f.ivWeights.mu, f.ivWeights.lo, f.ivWeights.hi], [f.mu, f.lo, f.hi]]
       .forEach(([m, lo, hi], i) => { const a = acc[i]; a.e += m; a.s += m * m; a.l += hi - lo; if (lo <= 0 && hi >= 0) a.c++; });
@@ -31,7 +31,7 @@ for (const [id, label, bias, tau, given, seed] of SCEN) {
   out.push({ id, label, seed, rejected: rejected / N, methods: acc.map((a, i) => ({ method: METHODS[i], bias: a.e / N, rmse: Math.sqrt(a.s / N), coverage: a.c / N, length: a.l / N })) });
 }
 const r9 = B.rng(8209), lens = [0.05, 0.1, 0.2, 0.4, 0.8].map((b) => ({ limit: b, ratio: 0, ivRatio: 0, share: 0 })), M = Math.min(N, 2000);
-for (let n = 0; n < M; n++) { const rows = variances(r9).map((s) => ({ ...s, yi: 0 })); for (const x of lens) { const f = B.fit(rows, { boundObs: x.limit }), b = f.rctOnly.half; x.ratio += f.half / b / M; x.ivRatio += f.ivWeights.half / b / M; x.share += f.shareObs / M; } }
+for (let n = 0; n < M; n++) { const rows = variances(r9).map((s) => ({ ...s, yi: 0 })); for (const x of lens) { const f = B.fit(rows, { boundObs: x.limit, tipping: false }), b = f.rctOnly.half; x.ratio += f.half / b / M; x.ivRatio += f.ivWeights.half / b / M; x.share += f.shareObs / M; } }
 fs.writeFileSync(new URL('results.json', here), JSON.stringify({ N, limit: LIMIT, scenarios: out, lengths: lens }, null, 1) + '\n');
 const p = (x) => (100 * x).toFixed(1) + '%';
 let md = `${N} simulated reviews per scenario, limit on observational bias ${LIMIT}. Largest Monte Carlo standard error of a coverage: ${(100 * Math.max(...out.flatMap((s) => s.methods.map((m) => Math.sqrt(m.coverage * (1 - m.coverage) / N))))).toFixed(2)} points.\n`;

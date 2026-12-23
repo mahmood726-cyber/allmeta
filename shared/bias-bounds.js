@@ -137,6 +137,8 @@
     }
     // Tipping limit: the smallest observational limit at which the interval reaches the no-effect value.
     function gap(lim) { var f = at(best(lim), lim); return Math.max(f.lo - null0, null0 - f.hi); }   // > 0: excludes it
+    out.level = level;
+    if (opts.tipping === false) return out;
     out.tipping = Infinity;
     if (g.obs.k) {
       if (gap(0) <= 0) out.tipping = 0;
@@ -145,7 +147,6 @@
         for (var i = 1; i <= 400; i++) { var x = span * i * i / 160000; if (gap(x) <= 0) { out.tipping = bisect(function (b) { return -gap(b); }, prev, x); break; } prev = x; }
       }
     }
-    out.level = level;
     return out;
   }
 

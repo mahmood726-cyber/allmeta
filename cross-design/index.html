@@ -29,8 +29,8 @@
     @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     main > section { min-width: 0; }
     .table-scroll { overflow-x: auto; }
-    #bias-detail { font-size: 0.85rem; margin-top: 0.6rem; }
-    #bias-detail p { margin: 0.25rem 0; }
+    #bias-detail, #bias-limit { font-size: 0.85rem; margin-top: 0.6rem; }
+    #bias-detail p, #bias-limit p { margin: 0.25rem 0; }
     #r-code { margin-top: 1rem; font-size: 0.85rem; }
     #r-code summary { cursor: pointer; font-weight: 600; }
     #r-script { max-height: 22rem; overflow: auto; background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: 0.78rem/1.4 "SF Mono", Consolas, monospace; white-space: pre; }
@@ -60,6 +60,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-design.js"></script>
+  <script src="../shared/bias-bounds.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -108,6 +109,13 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         <label>SD of the bias s (0 = known exactly)<input id="f-bias-sd" type="text" inputmode="decimal" value="" aria-label="Prior SD of the bias"></label>
         <label>Between-study variance of the bias σ²_bias (blank = estimate it from the observational studies)<input id="f-bias-var" type="text" inputmode="decimal" value="" aria-label="Bias variance"></label>
       </fieldset>
+      <fieldset style="border:1px solid var(--border);border-radius:6px;margin:0.7rem 0;padding:0.5rem 0.7rem">
+        <legend style="font-size:0.8rem;color:var(--muted)">Optional: limits on the bias</legend>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.4rem">State the largest bias you think a study could have, in either direction, on the scale of yi. The interval then covers the true effect 95% of the time for any bias inside the limits. Fix the limits before looking at the results.</p>
+        <label>Largest bias of an observational study (blank = off)<input id="f-lim-obs" type="text" inputmode="decimal" value="" aria-label="Largest bias of an observational study"></label>
+        <label>Largest bias of an RCT (blank = 0)<input id="f-lim-rct" type="text" inputmode="decimal" value="" aria-label="Largest bias of an RCT"></label>
+        <label>Between-study SD allowed for, τ (blank = 0)<input id="f-lim-tau" type="text" inputmode="decimal" value="" aria-label="Between-study SD allowed for"></label>
+      </fieldset>
       <div class="note">
         <strong>When to use what:</strong> If RCT and observational estimates agree, all three methods give similar μ̂ — use the most efficient. If they disagree, the design-bias RE explicitly quantifies δ_obs (the size of the gap) and σ²_bias (how reliable the obs studies are amongst themselves); naive pooling buries both. Power prior is a middle ground when you trust obs studies partially.
       </div>
@@ -121,6 +129,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       </table>
       </div>
       <div id="bias-detail" aria-live="polite"></div>
+      <div id="bias-limit" aria-live="polite"></div>
       <h2 style="margin-top:1rem">Forest preview</h2>
       <div class="forest" id="forest-host"></div>
       <details id="r-code">
@@ -135,7 +144,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
   </main>
 
   <footer>
-    Methods: power prior (Ibrahim &amp; Chen 2000, <em>Stat Sci</em>); Welton design-bias RE (Welton, Cooper, Ades, Lu &amp; Sutton 2009, <em>Stat Med</em>; Schmitz, Adams &amp; Walsh 2013, <em>Res Synth Methods</em>). Engine: <code>shared/cross-design.js</code>. τ² estimated by DerSimonian-Laird; in the power prior by the moment estimator with each observational study weighted by α (DerSimonian-Laird at α = 1, RCT-only at α = 0); bias variance σ²_bias by the DerSimonian-Laird moment estimator on the observational studies (within-study variance v + τ²); δ_obs is the observational pool at weights 1/(v + τ² + σ²_bias) minus the RCT pool. Checked against R (metafor) in <code>hub/shared/tests/unit/cross-design-r-validation.R</code>. The numbers this page shows are compared with R, through the page's own R code, in <code>hub/shared/tests/cross-design-e2e.spec.mjs</code>.
+    Methods: power prior (Ibrahim &amp; Chen 2000, <em>Stat Sci</em>); Welton design-bias RE (Welton, Cooper, Ades, Lu &amp; Sutton 2009, <em>Stat Med</em>; Schmitz, Adams &amp; Walsh 2013, <em>Res Synth Methods</em>). Bias limits: model and critical value from Zou &amp; Ding 2026 (<a href="https://arxiv.org/abs/2610.32183">arXiv 2610.32183</a>); separate limits by design and the choice of weights are our extension. Engine: <code>shared/cross-design.js</code>. τ² estimated by DerSimonian-Laird; in the power prior by the moment estimator with each observational study weighted by α (DerSimonian-Laird at α = 1, RCT-only at α = 0); bias variance σ²_bias by the DerSimonian-Laird moment estimator on the observational studies (within-study variance v + τ²); δ_obs is the observational pool at weights 1/(v + τ² + σ²_bias) minus the RCT pool. Checked against R (metafor) in <code>hub/shared/tests/unit/cross-design-r-validation.R</code>. The numbers this page shows are compared with R, through the page's own R code, in <code>hub/shared/tests/cross-design-e2e.spec.mjs</code>.
   </footer>
 
   <script>
@@ -402,11 +411,32 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       return { prior: out };
     }
 
+    // Optional bias limits (shared/bias-bounds.js). A blank first box turns the method off.
+    function readLimits() {
+      function box(id) { return String(document.getElementById(id).value || "").trim(); }
+      var o = box("f-lim-obs"), t = box("f-lim-rct"), s = box("f-lim-tau");
+      if (o === "") return (t === "" && s === "") ? { none: true } : { error: "the bias limit for observational studies is blank. Fill it in, or clear the other two limit boxes." };
+      var out = { boundObs: strictNum(o), boundRct: t === "" ? 0 : strictNum(t), tau: s === "" ? 0 : strictNum(s) };
+      if (![out.boundObs, out.boundRct, out.tau].every(function (x) { return isFinite(x) && x >= 0; })) return { error: "each bias limit, and the SD beside it, must be a number of 0 or more with a decimal point (0.2, not 0,2)." };
+      return { limits: out };
+    }
+    function limitHtml(f, lim) {
+      function ci(x) { return fmt(x.lo, 3) + ", " + fmt(x.hi, 3); }
+      var out = ['<strong>Within your bias limits.</strong> Estimate <span id="bl-mu">' + fmt(f.mu, 4) + '</span>, 95% interval <span id="bl-ci">' + ci(f) + "</span>. Observational studies carry " + (100 * f.shareObs).toFixed(0) + "% of the weight; the bias left in the estimate is at most " + fmt(f.maxBias, 3) + "."];
+      if (f.rctOnly && f.k_obs) out.push("Trials alone, same τ: " + ci(f.rctOnly) + ". The interval above is " + (100 * (1 - f.half / f.rctOnly.half)).toFixed(0) + "% shorter.");
+      if (f.compatP < 0.05) out.push('<span style="color:var(--warn);font-weight:600">The data contradict these limits (p = ' + (f.compatP < 0.001 ? "below 0.001" : f.compatP.toFixed(3)) + ").</span>" + (f.minBoundObs != null ? " An observational limit of at least " + fmt(f.minBoundObs, 3) + " is needed to fit them." : "") + " Do not rely on this interval.");
+      else out.push("Model check: the data are compatible with these limits (p = " + f.compatP.toFixed(3) + "). This cannot show that the limits are right.");
+      if (f.k_obs) out.push(f.tipping === 0 ? "The interval includes no effect (0) even if no bias is allowed." : isFinite(f.tipping) ? "The interval excludes no effect (0) until the observational limit reaches " + fmt(f.tipping, 3) + "." : "The interval excludes no effect (0) whatever the observational limit.");
+      if (lim.tau === 0) out.push("τ is taken as 0. If the true effect differs between studies, enter an SD, or the interval may be too short.");
+      return out.map(function (t) { return "<p>" + t + "</p>"; }).join("");
+    }
+
     function refuse(message) {
       window.__almLastCrossDesign = function () { return null; };
       document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">' + message + '</td></tr>';
       document.getElementById("forest-host").innerHTML = "";
       document.getElementById("bias-detail").innerHTML = "";
+      document.getElementById("bias-limit").innerHTML = "";
       document.getElementById("r-script").textContent = "";
     }
 
@@ -425,6 +455,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       var alpha = a.alpha;
       var bp = readBiasPrior();
       if (bp.error) { refuse("Nothing was calculated: " + esc(bp.error)); return; }
+      var bl = readLimits();
+      if (bl.error) { refuse("Nothing was calculated: " + esc(bl.error)); return; }
       var scale = 0;
       rows.forEach(function (r) { scale = Math.max(scale, Math.abs(r.yi), Math.sqrt(r.vi)); });
       SCI = !(scale >= 0.01 && scale < 1e5);
@@ -435,8 +467,9 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         rowHtml(fits.designBias, "Design-bias RE") +
         (fits.designBiasPrior ? rowHtml(fits.designBiasPrior, "Design-bias RE + bias prior (m = " + fmt(bp.prior.mean, 3) + ", s = " + fmt(bp.prior.sd, 3) + ")" + (fits.designBiasPrior.obs_share != null ? "<br><small>observational studies carry " + (100 * fits.designBiasPrior.obs_share).toFixed(0) + "% of the information</small>" : "")) : "");
       document.getElementById("bias-detail").innerHTML = biasDetailHtml(fits.designBias);
+      document.getElementById("bias-limit").innerHTML = bl.limits ? limitHtml(AlmBiasBounds.fit(rows, bl.limits), bl.limits) : "";
       drawForest(rows, fits);
-      document.getElementById("r-script").textContent = rScript(rows, alpha, bp.prior);
+      document.getElementById("r-script").textContent = rScript(rows, alpha, bp.prior) + (bl.limits ? "\n" + AlmBiasBounds.rScript(rows, bl.limits) : "");
       // A skipped first line that did not name the columns, or an empty α box, is said, never silent.
       document.querySelector("#results tbody").innerHTML += rows.warns.concat(a.note ? [a.note] : []).map(function (w) { return '<tr><td colspan="8" style="color:var(--warn)">' + esc(w) + "</td></tr>"; }).join("");
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
@@ -489,7 +522,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       run();
     });
     document.getElementById("f-alpha").addEventListener("input", run);
-    ["f-bias-mean", "f-bias-sd", "f-bias-var"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
+    ["f-bias-mean", "f-bias-sd", "f-bias-var", "f-lim-obs", "f-lim-rct", "f-lim-tau"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
     // Studies typed, pasted or loaded (benchmark example, restored draft): the table always belongs to the studies on screen.
     document.getElementById("src").addEventListener("input", run);
     document.getElementById("btn-copy-r").addEventListener("click", function () {

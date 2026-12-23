@@ -1,6 +1,7 @@
 // Cross-design interval under stated bias limits (shared/bias-bounds.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const B = require('../../../../shared/bias-bounds.js');
@@ -66,4 +67,15 @@ test('unusable input is refused', () => {
   assert.throws(() => B.fit(rows, {}), /limit/i);
   assert.throws(() => B.fit(rows, { boundObs: 0.1, tau: -1 }), /SD/);
   assert.throws(() => B.fit([], { boundObs: 0.1 }), /stud/i);
+});
+
+test('matches an independent base R optimiser over all study weights', () => {
+  const cases = JSON.parse(fs.readFileSync(new URL('./bias-bounds-r-validation.json', import.meta.url)));
+  assert.equal(cases.length, 4);
+  for (const c of cases) {
+    const f = B.fit(c.yi.map((yi, i) => ({ yi, vi: c.vi[i], design: c.obs[i] ? 'obs' : 'rct' })), { boundRct: c.br[0], boundObs: c.bo[0], tau: c.tau[0] });
+    near(f.half, c.half[0], 1e-8, 'half'); near(f.mu, c.mu[0], 1e-4, 'mu'); near(f.shareObs, c.share[0], 1e-4, 'share'); near(f.Q, c.Q[0], 1e-8, 'Q');
+    // Exact when trials have no allowed bias; otherwise the page uses a larger noncentrality, so its p is never smaller.
+    if (c.br[0] === 0) near(f.compatP, c.compatP[0], 1e-7, 'p'); else assert.ok(f.compatP >= c.compatP[0] - 1e-9);
+  }
 });
