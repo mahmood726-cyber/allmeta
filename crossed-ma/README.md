@@ -121,8 +121,10 @@ rational-quadratic or spherical. Parameters are tau2 and the range rho > 0. Rows
 studies are independent; rows of one study at the same location are fully correlated. The mean is
 common (no moderators). Engine: `struct.js`.
 Kernel and distance combinations are not guaranteed to produce a positive-semidefinite
-random-effects covariance. The engine checks the fitted spatial G on the supplied locations
-using its correlation scale, allowing singular boundaries within numerical tolerance.
+random-effects covariance. The engine checks the fitted spatial G within each independent
+study block using its correlation scale, allowing singular boundaries within numerical tolerance.
+Cross-study distances do not affect this check because random effects in different studies
+are independent.
 An indefinite G is flagged in the fit, the panel warning and the status message. Comparison
 rows preserve this flag in the table and CSV export, and an invalid comparison triggers a
 warning even when the selected model is valid. Invalid rows retain diagnostic fit statistics
@@ -142,7 +144,14 @@ from the same unbounded variance/range ridge: the cubic covariance correction re
 linear term is at most `(max within-study distance / rho)^2 / 3`, and the guard triggers at
 1e-8 or below. Finite optimizer termination on this limit does not determine the mean's SE,
 interval or p-value. This check runs even with profile intervals disabled and is independent
-of distance units. These guards do not guarantee identifiability for every spatial design.
+of distance units. Single-study `SPEXP` REML fits with positive tau2 and range beyond the
+largest within-study distance are also refused if the nonlinear correction relative to the
+linear term is at most 1e-8 (`max within-study distance / (2*rho)`), or if the covariance
+calculation exceeds the existing roundoff budget (`Number.EPSILON * block size *
+normInfinity(V+G) * normInfinity(inverse(V+G)) >= 1e-8`). Such fits cannot reliably
+distinguish a finite optimum from the unbounded variance/range ridge; mean inference is
+withheld even with profiles disabled. These guards do not guarantee identifiability for
+every spatial design.
 Engine distance matrices must be symmetric within 1e-10 times the larger of each pair of
 transposed distances, without an absolute tolerance floor for small distance units.
 Spatial R exports use safe internal coordinate names and an explicit mapping to original

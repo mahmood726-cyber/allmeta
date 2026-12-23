@@ -573,6 +573,14 @@
     if (S.struct === "SPSPH" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
         Math.pow(S.maxDistance / th[1], 2) / 3 <= 1e-8)
       fail("The single-study SPSPH REML fit is numerically indistinguishable from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
+    // SPEXP has the same limit: G = tau2*11' - (tau2/rho)*D + O(tau2*D^2/rho^2).
+    // The remainder relative to the linear term is at most max(d)/(2*rho).
+    // Refuse both an unresolved correction and a long-range fit whose covariance
+    // calculation already exceeds the roundoff budget; a small gradient there is
+    // not evidence of a finite optimum. These checks use no outcome or distance units.
+    if (S.struct === "SPEXP" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
+        th[1] > S.maxDistance && (S.maxDistance / th[1] / 2 <= 1e-8 || e.reliable === false))
+      fail("The single-study SPEXP REML fit cannot reliably distinguish a finite optimum from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
@@ -636,9 +644,17 @@
       // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
       var active = [];
       for (a = 0; a < m; a++) if (S.spatial ? d.tau2[0] > 0 : d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
-      var na = active.length, checkR = new Float64Array(na * na);
-      for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
-      out.indefiniteG = isNaN(chol(checkR, na));
+      // Spatial random effects in different studies are independent. Only each
+      // observed study block must be PSD; cross-study distances never enter G's
+      // contribution to the likelihood. Keep the reported UN matrix check intact.
+      var checkLevels = S.spatial ? P.blocks.map(function (block) {
+        return active.filter(function (lv) { return block.rows.some(function (r) { return P.innerIdx[r] === lv; }); });
+      }) : [active];
+      out.indefiniteG = checkLevels.some(function (levels) {
+        var na = levels.length, checkR = new Float64Array(na * na);
+        for (var a = 0; a < na; a++) for (var b = 0; b < na; b++) checkR[a * na + b] = d.R[levels[a]][levels[b]] + (a === b ? 1e-12 * na : 0);
+        return isNaN(chol(checkR, na));
+      });
     }
     // metafor counts the variance and correlation parameters that are not fixed
     var nFixed = 0; opt.fixed.forEach(function (v) { if (v != null) nFixed++; });
