@@ -23,3 +23,16 @@ def test_back_to_hub_navigation():
     html = INDEX.read_text(encoding="utf-8")
     has_hub_back = 'id="hub-back"' in html or 'href="../"' in html or 'href="..\"' in html
     assert has_hub_back, "no back-to-hub navigation found"
+
+
+def test_displayed_webr_version_matches_bundled_webr():
+    """The version string shown on the page must be the bundled webR's own version."""
+    import re
+    root = Path(__file__).parent.parent.parent
+    mjs = (root / "r-shiny" / "shinylive" / "webr" / "webr.mjs").read_text(encoding="utf-8", errors="replace")
+    bundled = re.search(r"webr\.r-wasm\.org/v(\d+\.\d+\.\d+)/", mjs).group(1)
+    html = INDEX.read_text(encoding="utf-8")
+    shown = set(re.findall(r"WebR v(\d+\.\d+\.\d+) bundled", html))
+    cdn = set(re.findall(r"webr\.r-wasm\.org/v(\d+\.\d+\.\d+)/webr\.mjs", html))
+    assert shown == {bundled}, f"page says {shown}, bundled webR is {bundled}"
+    assert cdn == {bundled}, f"CDN example says {cdn}, bundled webR is {bundled}"
