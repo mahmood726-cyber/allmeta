@@ -1408,7 +1408,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
                 threeLevel: jest.fn().mockReturnValue(mockResults)
             }));
 
-            ui.synthesis = { pairwiseData: () => [0, 1, 2].map(i => ({ study: `Study${i}`, effect: .3+i*.1, se: .1 })) };
+            ui.synthesis = { pairwiseData: () => [0, 0, 1].map((s, i) => ({ study: `Study${s}`, effect: .3+i*.1, se: .1 })) };
 
             await ui.runThreeLevelMA();
             expect(mockApp.showToast).toHaveBeenCalledWith(
@@ -1448,11 +1448,13 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             );
         });
 
-        test('shows warning with fewer than 3 rows', async () => {
-            ui.advancedMetaEngine = { doseResponse: jest.fn() };
+        test('refuses: the data table has no doses', async () => {
+            const doseResponse = jest.fn();
+            ui.advancedMetaEngine = { doseResponse };
             await ui.runDoseResponseMA();
+            expect(doseResponse).not.toHaveBeenCalled();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('at least 3 rows'), 'warning'
+                expect.stringContaining('has no doses'), 'error'
             );
         });
     });
@@ -1719,7 +1721,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             );
         });
 
-        test('runs MAP prior when method is map', async () => {
+        test('refuses MAP: the page holds one historical study', async () => {
             const mockEngine = {
                 mapPrior: jest.fn().mockReturnValue({
                     posteriorEstimate: { mean: 5.4 },
@@ -1735,7 +1737,10 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             sel.value = 'map';
 
             await ui.runHistoricalMA();
-            expect(mockEngine.mapPrior).toHaveBeenCalled();
+            expect(mockEngine.mapPrior).not.toHaveBeenCalled();
+            expect(mockApp.showToast).toHaveBeenCalledWith(
+                expect.stringContaining('at least two historical studies'), 'error'
+            );
         });
 
         test('runs commensurate prior when method is commensurate', async () => {
@@ -1816,13 +1821,21 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
                 })
             };
             ui.thresholdEngine = mockEngine;
+            // the simplified calculation is its own option; "nma" is the threshold analysis of Phillippo et al.
+            const sel = document.getElementById('threshold-context');
+            const opt = document.createElement('option');
+            opt.value = 'nma-distance';
+            sel.appendChild(opt);
+            sel.value = 'nma-distance';
             document.getElementById('threshold-data-input').value =
                 'treatment,effect,se\nDrugA,0.5,0.1\nDrugB,0.3,0.12';
 
             await ui.runThresholdAnalysis();
             expect(mockEngine.nmaThreshold).toHaveBeenCalled();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('NMA threshold'), 'success'
+                // the option is a simplified ranking-distance calculation, not Phillippo's
+                // threshold analysis, and the toast says so (HTA/src/ui/methodLabels.js)
+                'NMA ranking distance analysis (simplified) completed', 'success'
             );
         });
 
