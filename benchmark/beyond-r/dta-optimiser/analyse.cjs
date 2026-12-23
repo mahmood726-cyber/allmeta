@@ -11,10 +11,11 @@ const rows=corpus.map((c,i)=>{const r=byId[c.id]||{missing:true},pf=page[i];
     o.rWorse=o.rGap>TOL; o.pageWorse=o.pageGap!==null&&o.pageGap>TOL; o.rWarned=!!r.warn&&!/very few primary studies/i.test(r.warn)||false; o.rNotConverged=!o.rConverged;}
   o.pageErr=pf.ok?null:pf.err; o.pageConverged=pf.ok?pf.converged:null; o.pageNiter=pf.ok?pf.niter:null; return o;});
 // effect of the optimum on the pooled estimate: GLS beta at R's Psi vs at the oracle's Psi (same data, same corrections)
+// pp is the between-study covariance itself, (Psi11, Psi22, Psi12), as raw-r-output.txt holds it; it is not a Cholesky factor.
 function beta(c,pp){const any=c.rows.some(r=>r.some(v=>v===0)),cc=any?0.5:0;let A=[[0,0],[0,0]],b=[0,0];
   for(const r of c.rows){const tp=r[0]+cc,fp=r[1]+cc,fn=r[2]+cc,tn=r[3]+cc,se=tp/(tp+fn),fr=fp/(fp+tn),y=[Math.log(se/(1-se)),Math.log(fr/(1-fr))];
     const s1=se*(1-se)/(tp+fn)*Math.pow(1/se+1/(1-se),2),s2=fr*(1-fr)/(fp+tn)*Math.pow(1/fr+1/(1-fr),2);
-    const l11=pp[0],l21=pp[1],l22=pp[2],V=[[s1+l11*l11,l11*l21],[l11*l21,s2+l21*l21+l22*l22]],d=V[0][0]*V[1][1]-V[0][1]*V[1][0],W=[[V[1][1]/d,-V[0][1]/d],[-V[1][0]/d,V[0][0]/d]];
+    const V=[[s1+pp[0],pp[2]],[pp[2],s2+pp[1]]],d=V[0][0]*V[1][1]-V[0][1]*V[1][0],W=[[V[1][1]/d,-V[0][1]/d],[-V[1][0]/d,V[0][0]/d]];
     for(let i=0;i<2;i++){b[i]+=W[i][0]*y[0]+W[i][1]*y[1];for(let j=0;j<2;j++)A[i][j]+=W[i][j];}}
   const d=A[0][0]*A[1][1]-A[0][1]*A[1][0];return [(A[1][1]*b[0]-A[0][1]*b[1])/d,(-A[1][0]*b[0]+A[0][0]*b[1])/d];}
 rows.forEach((r,i)=>{if(r.psiR){const a=beta(corpus[i],r.psiR),b=beta(corpus[i],r.psiOracle);r.dLogitSens=Math.abs(a[0]-b[0]);r.dLogitFpr=Math.abs(a[1]-b[1]);}});
