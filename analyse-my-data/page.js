@@ -128,11 +128,18 @@
     var script = A.rScript(table, det, fx, an), p7 = panel("R script and check against R", 7);
     var pre = el("pre", null, script); pre.tabIndex = 0; pre.setAttribute("aria-label", "R script"); p7.appendChild(pre);
     var row = el("div", "row"), dl = el("button", null, "Download R script"), cp = el("button", null, "Copy script"), chk = el("button", "primary", "Check in R (in your browser)");
-    [dl, cp, chk].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
+    var rep = el("button", null, "Download report (HTML)"); rep.id = "report";
+    [dl, cp, chk, rep].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
     var st = el("div", "hint"); st.id = "rcheck-status"; st.setAttribute("role", "status"); var ro = el("pre"); ro.id = "rcheck-out"; ro.hidden = true; ro.tabIndex = 0; ro.setAttribute("aria-label", "R comparison output");
     p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7);
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
+    rep.addEventListener("click", function () {
+      if (!window.AlmReport) { st.textContent = "The report writer did not load."; return; }
+      var mp = $("methods");
+      download(window.AlmReport.build({ title: "Meta-analysis report", fx: fx, an: an, findings: findings, interpretation: A.interpret(fx, an), methods: mp ? mp.textContent : "", script: script,
+        measureName: A.shortName(fx), rcheck: state && state.rcheck && state.rcheck.fresh === state ? state.rcheck : null }), "meta-analysis-report.html", "text/html;charset=utf-8");
+    });
     cp.addEventListener("click", function () { copy(script, cp); });
     chk.addEventListener("click", function () {
       if (!window.AlmWebR || typeof window.AlmWebR.runR !== "function") { st.textContent = "The R runner did not load; download the script and run it in R."; return; }
@@ -144,6 +151,7 @@
         if (!r.ok) { st.textContent = "WebR failed: " + r.error; ro.textContent = "WebR error: " + r.error; return; }
         var last = r.stdout.trim().split(/\r?\n/).pop(), v = r.versions || {};
         st.textContent = "R (WebR " + (v.webR || "?") + ", metafor " + (v.metafor || "?") + "): " + last; ro.textContent = r.stdout;
+        me.rcheck = { line: last, versions: "WebR " + (v.webR || "?") + ", metafor " + (v.metafor || "?"), fresh: me };
         if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes")); }
       });
     });
