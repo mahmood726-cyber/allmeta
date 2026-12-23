@@ -5,7 +5,7 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 1. recognises the kind of data (binary events/totals, mean/SD/n, effect + SE, effect + confidence limits for OR/RR/HR, correlations, single proportions, diagnostic TP/FP/FN/TN, network arms, dose-response),
 2. checks it (duplicates, events above totals, non-numeric cells, SD or SE of zero, correlation of 1, CI not around the estimate, percent signs, decimal commas, robust outliers, zero cells),
 3. recommends the page to use and says why (rare events go to the exact method; DTA, network and dose-response data go to the page that can fit them),
-4. pools the pairwise types itself (random effects, REML, Hartung-Knapp CI, t(k-1) prediction interval; the engine is `shared/ma-core.js`),
+4. pools the pairwise types itself (random effects, REML, Hartung-Knapp CI with the variance scale floored at 1 (metafor test = adhoc), t(k-1) prediction interval; the engine is `shared/ma-core.js`),
 5. explains the result in plain English, writes the methods paragraph, and writes the metafor script,
 6. checks pooled estimate, interval, tau-squared and I-squared against R metafor in the browser (WebR) and shows the parity badge.
 
