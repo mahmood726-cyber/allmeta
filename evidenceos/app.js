@@ -188,7 +188,12 @@ function attachControls() {
 }
 
 async function loadReport() {
-  const response = await fetch("./data/report.json", { cache: "no-store" });
+  // ?report=<slug> opens data/report-<slug>.json (a topic built with --title/--ctgov-query); no parameter: the demo topic.
+  const slug = new URLSearchParams(window.location.search).get("report");
+  if (slug !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    throw new Error("The report name may only contain lower-case letters, digits and hyphens.");
+  }
+  const response = await fetch(slug ? `./data/report-${slug}.json` : "./data/report.json", { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Unable to load report: ${response.status}`);
   }

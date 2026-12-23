@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -47,6 +48,51 @@ TOPIC_CONFIG: dict[str, Any] = {
 }
 
 
+def make_topic(
+    title: str,
+    ctgov_query: str,
+    openalex_query: str | None = None,
+    condition_terms: list[str] | None = None,
+    clinical_question: str | None = None,
+    surveillance_anchor: str | None = None,
+    minimum_meta_ready_trials: int = 2,
+) -> dict[str, Any]:
+    """Build the configuration of any topic from its query strings.
+
+    ctgov_query goes to ClinicalTrials.gov's query.term and openalex_query (default: the same text) to OpenAlex's
+    search. condition_terms are the words that make a registered trial "core" (a condition containing one of them);
+    with none given every trial the registry query returns is core, because nothing narrower was asked for.
+    surveillance_anchor (yyyy-mm-dd) is the date after which a registry update or a publication counts as new
+    (default: today's date minus one year).
+    """
+    title = str(title).strip()
+    query = str(ctgov_query).strip()
+    if not title or not query:
+        raise ValueError("a topic needs a title and a ClinicalTrials.gov query")
+    if minimum_meta_ready_trials < 1:
+        raise ValueError("minimum_meta_ready_trials must be at least 1")
+    anchor = surveillance_anchor
+    if anchor is None:
+        today = date.today()
+        anchor = today.replace(year=today.year - 1, day=min(today.day, 28)).isoformat()
+    elif parse_date(anchor) is None:
+        raise ValueError(f"surveillance_anchor {anchor!r} is not a date (yyyy-mm-dd)")
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "topic"
+    return {
+        "slug": slug,
+        "title": title,
+        "clinical_question": clinical_question
+        or f"Does new open trial or publication evidence require a living meta-analysis update for: {title}?",
+        "ctgov_query": query,
+        "openalex_query": str(openalex_query).strip() if openalex_query else query,
+        "surveillance_anchor": anchor,
+        "minimum_meta_ready_trials": int(minimum_meta_ready_trials),
+        "source_policy": TOPIC_CONFIG["source_policy"],
+        "included_condition_terms": normalize_text_list(condition_terms),
+        "user_supplied": True,
+    }
+
+
 def fetch_json(url: str, params: dict[str, Any], timeout: int = 40) -> dict[str, Any]:
     target = f"{url}?{urlencode(params)}"
     request = Request(target, headers={"User-Agent": "EvidenceOS/0.1 (open evidence dashboard)"})
@@ -54,11 +100,12 @@ def fetch_json(url: str, params: dict[str, Any], timeout: int = 40) -> dict[str,
         return json.loads(response.read().decode("utf-8"))
 
 
-def fetch_sources(page_size: int = 100, works_per_page: int = 12) -> dict[str, Any]:
+def fetch_sources(page_size: int = 100, works_per_page: int = 12, topic: dict[str, Any] | None = None) -> dict[str, Any]:
+    topic = topic or TOPIC_CONFIG
     ctgov = fetch_json(
         CTGOV_STUDIES_URL,
         {
-            "query.term": TOPIC_CONFIG["ctgov_query"],
+            "query.term": topic["ctgov_query"],
             "pageSize": page_size,
             "format": "json",
         },
@@ -66,7 +113,7 @@ def fetch_sources(page_size: int = 100, works_per_page: int = 12) -> dict[str, A
     openalex = fetch_json(
         OPENALEX_WORKS_URL,
         {
-            "search": TOPIC_CONFIG["openalex_query"],
+            "search": topic["openalex_query"],
             "per-page": works_per_page,
             "select": ",".join(
                 [
@@ -130,9 +177,12 @@ def normalize_text_list(values: list[Any] | None) -> list[str]:
     return [str(item).strip() for item in values if str(item).strip()]
 
 
-def is_relevant_condition(conditions: list[str]) -> bool:
+def is_relevant_condition(conditions: list[str], topic: dict[str, Any] | None = None) -> bool:
+    terms = (topic or TOPIC_CONFIG)["included_condition_terms"]
+    if not terms:
+        return True   # no narrowing terms were given: everything the registry query returned is core
     joined = " ".join(conditions).lower()
-    return any(term in joined for term in TOPIC_CONFIG["included_condition_terms"])
+    return any(term.lower() in joined for term in terms)
 
 
 @dataclass(frozen=True)
@@ -180,7 +230,7 @@ class Trial:
         }
 
 
-def extract_trial(study: dict[str, Any]) -> Trial:
+def extract_trial(study: dict[str, Any], topic: dict[str, Any] | None = None) -> Trial:
     protocol = study.get("protocolSection", {})
     identification = protocol.get("identificationModule", {})
     status_module = protocol.get("statusModule", {})
@@ -210,7 +260,7 @@ def extract_trial(study: dict[str, Any]) -> Trial:
             references.append({"pmid": pmid, "citation": citation, "type": str(ref.get("type") or "")})
 
     allocation = str(design_info.get("allocation") or "").upper()
-    relevance = "core" if is_relevant_condition(conditions) else "adjacent"
+    relevance = "core" if is_relevant_condition(conditions, topic) else "adjacent"
 
     return Trial(
         nct_id=nct_id,
@@ -234,8 +284,8 @@ def extract_trial(study: dict[str, Any]) -> Trial:
     )
 
 
-def extract_trials(ctgov_payload: dict[str, Any]) -> list[dict[str, Any]]:
-    trials = [extract_trial(study).as_dict() for study in ctgov_payload.get("studies", [])]
+def extract_trials(ctgov_payload: dict[str, Any], topic: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    trials = [extract_trial(study, topic).as_dict() for study in ctgov_payload.get("studies", [])]
     return sorted(trials, key=lambda row: (row["relevance"] != "core", row["nct_id"]))
 
 
@@ -274,8 +324,9 @@ def count_recent(items: list[dict[str, Any]], field: str, anchor: str) -> int:
     return count
 
 
-def summarize(trials: list[dict[str, Any]], publications: list[dict[str, Any]]) -> dict[str, Any]:
-    anchor = TOPIC_CONFIG["surveillance_anchor"]
+def summarize(trials: list[dict[str, Any]], publications: list[dict[str, Any]], topic: dict[str, Any] | None = None) -> dict[str, Any]:
+    topic = topic or TOPIC_CONFIG
+    anchor = topic["surveillance_anchor"]
     core_trials = [trial for trial in trials if trial["relevance"] == "core"]
     randomized_trials = [trial for trial in core_trials if trial["is_randomized"]]
     completed = [trial for trial in randomized_trials if trial["status"] == "COMPLETED"]
@@ -290,7 +341,7 @@ def summarize(trials: list[dict[str, Any]], publications: list[dict[str, Any]]) 
     oa_publications = [pub for pub in publications if pub["is_oa"]]
     new_trial_updates = count_recent(core_trials, "last_update_posted", anchor)
     new_publications = count_recent(publications, "publication_date", anchor)
-    meta_ready = len(completed_with_results) >= int(TOPIC_CONFIG["minimum_meta_ready_trials"])
+    meta_ready = len(completed_with_results) >= int(topic["minimum_meta_ready_trials"])
 
     if new_trial_updates or new_publications:
         verdict = "Update watch triggered"
@@ -323,10 +374,12 @@ def summarize(trials: list[dict[str, Any]], publications: list[dict[str, Any]]) 
     }
 
 
-def build_report(sources: dict[str, Any]) -> dict[str, Any]:
-    trials = extract_trials(sources["ctgov"])
+def build_report(sources: dict[str, Any], topic: dict[str, Any] | None = None) -> dict[str, Any]:
+    topic = topic or TOPIC_CONFIG
+    custom = bool(topic.get("user_supplied"))
+    trials = extract_trials(sources["ctgov"], topic)
     publications = extract_publications(sources["openalex"])
-    summary = summarize(trials, publications)
+    summary = summarize(trials, publications, topic)
     source_hashes = {
         "ctgov": canonical_hash(sources["ctgov"]),
         "openalex": canonical_hash(sources["openalex"]),
@@ -334,20 +387,24 @@ def build_report(sources: dict[str, Any]) -> dict[str, Any]:
     report = {
         "schema": CURRENT_REPORT_SCHEMA,
         "generated_at": iso_today(),
-        "topic": TOPIC_CONFIG,
+        "topic": topic,
         "summary": summary,
         "trials": trials,
         "publications": publications,
         "source_hashes": source_hashes,
         "source_urls": {
-            "ctgov": f"{CTGOV_STUDIES_URL}?{urlencode({'query.term': TOPIC_CONFIG['ctgov_query'], 'format': 'json'})}",
-            "openalex": f"{OPENALEX_WORKS_URL}?{urlencode({'search': TOPIC_CONFIG['openalex_query']})}",
+            "ctgov": f"{CTGOV_STUDIES_URL}?{urlencode({'query.term': topic['ctgov_query'], 'format': 'json'})}",
+            "openalex": f"{OPENALEX_WORKS_URL}?{urlencode({'search': topic['openalex_query']})}",
         },
         "hardcode_disclosure": [
             {
                 "item": "Topic query",
-                "status": "static",
-                "reason": "MVP locks a single demo topic so changes in evidence state are auditable.",
+                "status": "user-supplied" if custom else "static",
+                "reason": (
+                    "The query was given when the report was built; it is recorded in the report and in the receipt."
+                    if custom
+                    else "MVP locks a single demo topic so changes in evidence state are auditable."
+                ),
             },
             {
                 "item": "Trial and publication records",
