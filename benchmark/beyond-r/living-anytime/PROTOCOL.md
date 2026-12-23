@@ -45,6 +45,6 @@ Monte Carlo standard error of a rate near 5% with 10,000 paths: 0.22 percentage 
 
 Six placebo-controlled JAK-inhibitor trials in atopic dermatitis (2020 to 2021), counts as stored in the rapidmeta-finerenone page `JAKI_AD_REVIEW.html` (commit bf7531236). It has fewer than 8 studies, so it is an illustration and is not counted in Part 1. The counts were not re-checked against the publications here.
 
-## Changes after the first run
+## Changes
 
-None yet.
+1. Before any replay was run: `dat.anand1999` has 34 rows from 31 trials (its help page says some trials are multi-arm and share a control group), which breaks rule B. The first comparison of each trial is kept, so k = 31. The other datasets with a repeated author and year (6 of them) are separate studies by the same authors.

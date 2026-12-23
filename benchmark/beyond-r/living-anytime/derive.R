@@ -12,7 +12,7 @@ or <- function(d, a, n1, c, n2) escalc(measure = "OR", ai = d[[a]], n1i = d[[n1]
 smd <- function(d, m1, s1, n1, m2, s2, n2) escalc(measure = "SMD", m1i = d[[m1]], sd1i = d[[s1]], n1i = d[[n1]], m2i = d[[m2]], sd2i = d[[s2]], n2i = d[[n2]])
 giv <- function(y, v) data.frame(yi = y, vi = v)
 E <- list(
-  dat.anand1999 = list("logratio", "study", "year", function(d) or(d, "ai", "n1i", "ci", "n2i")),
+  dat.anand1999 = list("logratio", "study", "year", function(d) { x <- or(d, "ai", "n1i", "ci", "n2i"); x$yi[duplicated(paste(d$study, d$year))] <- NA; x }), # multi-arm trials share a control group: first comparison kept
   dat.bangertdrowns2004 = list("smd", "author", "year", function(d) giv(d$yi, d$vi)),
   dat.baskerville2012 = list("smd", "author", "year", function(d) giv(d$smd, d$se^2)),
   dat.bcg = list("logratio", "author", "year", function(d) escalc(measure = "OR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = d)),

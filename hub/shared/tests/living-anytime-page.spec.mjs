@@ -9,7 +9,7 @@ async function open(page) {
   return errors;
 }
 
-test('opens from the header with the BCG example replayed, numbers equal to the engine', async ({ page }) => {
+test('opens from the home page with the BCG example replayed, numbers equal to the engine', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/living-meta/living-meta-complete.html');
