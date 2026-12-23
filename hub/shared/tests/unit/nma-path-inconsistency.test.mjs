@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { harness } from '../../../../nma-inconsistency/tests/numerics-harness.mjs';
 const require = createRequire(import.meta.url);
 const P = require('../../../../nma-inconsistency/path-inconsistency.js');
@@ -15,6 +16,12 @@ const find = (out, a, b) => out.comparisons.find((c) => (c.a === a && c.b === b)
 
 // Section 3 of the paper: four treatments, every direct estimate with variance 0.3^2.
 const TOY = net([['1', '3', 2, 0.3], ['1', '2', 0.5, 0.3], ['2', '3', 0.5, 0.3], ['1', '4', 1.5, 0.3], ['4', '3', 1.5, 0.3]]);
+
+// Senn 2013 diabetes network as shipped with netmeta (one three-arm study).
+const SENN = (() => {
+  const c = JSON.parse(readFileSync(new URL('../../../../nma-inconsistency/validate/netimpact-reference.json', import.meta.url), 'utf8')).cases.find((x) => /senn/i.test(x.id)).input;
+  return c.studlab.map((s, i) => row(c.treat1[i], c.treat2[i], c.TE[i], c.seTE[i], s));
+})();
 
 function solve(A, b) {
   const n = b.length, M = A.map((r, i) => [...r, b[i]]);
@@ -59,7 +66,11 @@ const randomNet = (n, extra) => {
 
 test('worked example of the paper: published p-values', () => {
   const out = P.analyse(E, TOY, 0), c13 = find(out, '1', '3'), c23 = find(out, '2', '3');
-  assert.equal(c13.p.toFixed(3), '0.003'); assert.equal(c23.p.toFixed(3), '0.003');
+  // The paper cuts its p-values off instead of rounding them: it prints 0.003 here for exp(-50/9) = 0.00387, and 0.0008
+  // for the loop p-value 0.00086. The exact values are pinned, and the printed ones are compared after the same cut.
+  near(c13.Q, 100 / 9, 1e-9, 'Q of 1:3'); near(c13.p, Math.exp(-50 / 9), 1e-9, 'p of 1:3');
+  const cut = (p) => Math.floor(p * 1000) / 1000;
+  assert.equal(cut(c13.p), 0.003); assert.equal(cut(c23.p), 0.003);
   assert.equal(c13.independentPaths, 3); assert.equal(c13.df, 2);
   // side-splitting of 1:3 sees nothing (published p = 1): the indirect paths 1 and 3 average to the direct 2
   const split = page.nodeSplit(TOY, undefined, 0).find((s) => s.comparison === '1 vs 3');
@@ -117,4 +128,18 @@ test('multi-arm studies: a loop inside one study is not a loop; order and direct
   const x = P.analyse(E, more, 0.02), y = P.analyse(E, flip, 0.02);
   for (const c of x.comparisons) { const d = find(y, c.a, c.b); near(c.Q, d.Q, 1e-8, `${c.a}:${c.b}`); assert.equal(c.df, d.df); }
   assert.ok(x.comparisons.some((c) => c.df > 0));
+});
+
+test('published real-data example (Senn 2013, metformin vs placebo): 7 paths, Q, largest conflict', () => {
+  const c = find(P.analyse(E, SENN, 0), 'metf', 'plac');
+  assert.equal(c.paths, 7); assert.equal(c.df, 6); assert.equal(c.p.toFixed(3), '0.001');
+  // printed Q 22.45; the paper takes the direct comparisons as independent, the module keeps the covariance within the
+  // three-arm study, which moves Q to 22.48
+  near(c.Q, 22.45, 0.05, 'Q'); near(c.Q, 22.484959545, 1e-8, 'Q with the multi-arm covariance'); near(c.network, -1.11, 0.005, 'network');
+  const l = P.paths(E, SENN, 0, 'metf', 'plac');
+  // Table 1 of the paper (two routes through acarbose also touch the three-arm study and differ by up to 0.015)
+  const T1 = { 'metf-plac': -1.15, 'metf-piog-plac': -1.46, 'metf-rosi-plac': -1.07, 'metf-sulf-rosi-plac': -0.32, 'metf-piog-rosi-plac': -1.21, 'metf-acar-plac': -1.02, 'metf-sulf-acar-plac': -0.79 };
+  for (const [k, v] of Object.entries(T1)) near(l.items.find((x) => x.nodes.join('-') === k).estimate, v, 0.0151, k);
+  let worst = [0]; l.items.forEach((p) => l.items.forEach((q) => { const z = l.conflict(p, q); if (z > worst[0]) worst = [z, p.nodes.join('-'), q.nodes.join('-')]; }));
+  near(worst[0], 4.64, 0.005, 'largest conflict'); assert.deepEqual(worst.slice(1).sort(), ['metf-piog-plac', 'metf-sulf-rosi-plac']);
 });
