@@ -50,11 +50,14 @@ class MiniClassifier:
     def __init__(self, path):
         with zipfile.ZipFile(path) as z:
             c = _npy(z.read("coef.npy")).item(); self.intercept = float(np.asarray(_npy(z.read("intercept.npy"))).item())
-        shape = getattr(c, "_shape", None) or c.shape
-        self.coef = csr_matrix((c.data, c.indices, c.indptr), shape=shape)  # kept sparse: same dot product, less memory
+        o = np.argsort(c.indices); self.ix, self.w = np.asarray(c.indices)[o], np.asarray(c.data, float)[o]
 
     def decision_function(self, X):
-        return np.asarray((X @ self.coef.T).todense()).ravel() + self.intercept
+        """X . coef + intercept, looking coefficients up by feature index instead of building a 2^26 dense vector."""
+        j = np.minimum(np.searchsorted(self.ix, X.indices), len(self.ix) - 1)
+        v = np.where(self.ix[j] == X.indices, self.w[j], 0.0) * X.data
+        row = np.repeat(np.arange(X.shape[0]), np.diff(X.indptr))
+        return np.bincount(row, weights=v, minlength=X.shape[0]) + self.intercept
 
 
 class Vec:
