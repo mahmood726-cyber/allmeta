@@ -46,3 +46,17 @@ Reported: recall at stop, relevant records missed, share of runs reaching 95% re
 
 **Secondary runs** (only if CPU time allows): the 15 Cohen sets as an external collection; ELAS-heavy and ELAS-lang on
 the smallest sets.
+
+## Amendments (dated; the text above is unchanged)
+
+**2026-12-23, before any candidate was chosen and before any page-vs-ASReview comparison on a test dataset.**
+
+1. *Competitor.* ASReview 3.3 (21 Dec 2026) made ELAS-u5 its default (same method as u4; C 0.024, ratio 9.242, max_df 1.0;
+   optimised on SYNERGY+ according to its source). u5 becomes the main competitor. u4 (default of v2 and of v3 before 3.3) and
+   u3 (v1-style Naive Bayes) stay.
+2. *Tuning cadence.* Tuning runs refit every max(1, 0.5% of labelled) records and use 4 prior sets, for reference and candidates
+   alike. Test runs keep one record per query and 10 prior sets.
+3. *What was seen of the test half.* While checking the harness against ASReview, the number of records screened by ASReview until
+   the last relevant one was printed for Donners, Meijboom and Oud (u3, u4), and the u4 loss for one Meijboom run. No page or
+   candidate result on a test set was seen, and nothing was chosen from these.
+4. *Several machines.* Datasets may be divided over machines. All tools for one dataset run on the same machine.
