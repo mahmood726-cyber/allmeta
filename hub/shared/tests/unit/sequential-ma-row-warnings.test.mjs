@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { loadPage, text } from './helpers/page-vm.mjs';
 
 // f-ris: the required information size field of PR #889 (ignored on main), so the test also runs once combined.
-function page() { const p = loadPage('sequential-ma/index.html', { shared: ['shared/sequential-ma.js'] }); p.el('f-ris').value = '4011'; return p; }
+function page() { const p = loadPage('sequential-ma/index.html', { shared: ['shared/sequential-ma.js'] }); p.el('f-ris').value = '4011'; p.el('f-alpha').value = '0.05'; return p; }
 function runWith(p, src) { p.el('src').value = src; p.fire('btn-run'); return text(p.el('row-warn').textContent || p.el('row-warn').innerHTML); }
 
 test('sequential-ma: a thousands separator in N is kept as read and the row is named', () => {
