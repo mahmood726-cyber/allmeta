@@ -11519,7 +11519,7 @@ const MATHEMATICAL_FORMULAE = {
 
         formula: "\\hat{\\theta} \\pm t_{k-1, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
 
-        where: "t = critical value from t-distribution with k-1 df (main analysis; the Enhanced and HKSJ prediction-interval panels use k-2, Riley et al. 2011)",
+        where: "t = critical value from t-distribution with k-1 df (main analysis; metafor predict(test = \"t\"), meta method.predict = \"V\"). The Enhanced panel (Higgins, Thompson & Spiegelhalter 2009) and the HKSJ panel (Partlett & Riley 2017) use k-2 df, as meta method.predict = \"HTS\" and \"HK-PR\" do; the Enhanced Hartung-Knapp row uses k-1",
 
         citation: "Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. BMJ. 2011;342:d549."
 
