@@ -129,7 +129,9 @@ var MASEM = (function () {
     function undetermined(which) { return new Error("this model cannot be estimated from these data: no usable standard error for " + which + ". A factor with two indicators needs a clearly non-zero correlation with another factor; add indicators or simplify the model"); }
     var H = numHessian(F, fit.x); if (!(fit.f < 1e299) || fit.iterations >= (opts.maxit || 1000)) throw noFit("stage 2"); if (!chol(H)) throw undetermined("one or more parameters (the information matrix is singular)");
     if (!atMinimum(F, fit.x, H)) throw noFit("stage 2");
-    var V = invert(H).map(function (r) { return r.map(function (v) { return 2 * v; }); }), bad = label.filter(function (_, i) { return !(V[i][i] > 0 && V[i][i] < 1); }); if (bad.length) throw undetermined(bad.join(", "));
+    var V = invert(H).map(function (r) { return r.map(function (v) { return 2 * v; }); }), big = [], none = []; label.forEach(function (l, i) { var v = V[i][i]; if (v >= 1) big.push(l + " (SE " + Math.sqrt(v).toFixed(2) + ")"); else if (!(v > 0)) none.push(l); });
+    if (big.length) throw new Error("refused because a standard error is >= 1 for " + big.concat(none).join(", ") + ", so the estimate carries no information (every parameter here is a standardised loading or correlation). This is a stricter rule than metaSEM, which would print the estimate anyway. A factor with two indicators needs a clearly non-zero correlation with another factor; add indicators or simplify the model");
+    if (none.length) throw undetermined(none.join(", "));
     var warnings = []; fit.x.forEach(function (v, i) { if (Math.abs(v) <= 1) return;
       warnings.push(i < nL ? label[i] + ": loading " + v.toFixed(3) + " is beyond 1, which means a negative residual variance (" + (1 - v * v).toFixed(3) + ")" : label[i] + ": factor correlation " + v.toFixed(3) + " is outside -1 to 1"); });
     if (nf > 2 && !fit.x.slice(nL).some(function (v) { return Math.abs(v) > 1; }) && !chol(matFromVec(fit.x.slice(nL), nf, phiIdx))) warnings.push("the factor correlations together are impossible (their matrix is not positive definite)");

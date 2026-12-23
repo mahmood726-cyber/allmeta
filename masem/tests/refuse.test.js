@@ -34,6 +34,11 @@ const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),js=html.slice(htm
 const page=(studies,vars,model,re)=>{const els={},el=id=>els[id]||(els[id]={onclick:null,value:'',innerHTML:'',textContent:'',checked:false});
   const c={Math,console,setTimeout:f=>f(),document:{getElementById:el}};vm.createContext(c);vm.runInContext(js,c);
   el('data').value=studies.map(s=>'n='+s.n+'\n'+s.R.map(r=>r.join(' ')).join('\n')).join('\n\n');el('vars').value=vars;el('model').value=model;el('re').checked=!!re;el('run').onclick();return el('out').innerHTML;};
+const faint=make([.7,.6,.7,.8],[0,0,1,1],.01);
+test('SE >= 1 refusal states the rule and that it is stricter than metaSEM',()=>{let m='';try{M.stage2(M.stage1(faint),two);}catch(e){m=e.message;}
+  assert.match(m,/^refused because a standard error is >= 1 for variable 1 on A \(SE \d/);assert.match(m,/so the estimate carries no information/);assert.match(m,/stricter rule than metaSEM, which would print the estimate anyway/);});
+test('page: SE >= 1 refusal shows the rule, the metaSEM departure and no table; help text and README say so too',()=>{const h=page(faint,'x1,x2,x3,x4','A: x1,x2\nB: x3,x4');assert.match(h,/class="err"/);assert.match(h,/refused because a standard error is &gt;= 1/);assert.match(h,/stricter rule than metaSEM/);assert.doesNotMatch(h,/<table|NaN/);
+  assert.match(html,/Departure from metaSEM:<\/strong> refusing on a standard error of 1 or more is a stricter rule than metaSEM/);assert.match(fs.readFileSync(path.join(dir,'README.md'),'utf8'),/Departure from metaSEM:\*\* refusing on a standard error of 1 or more is a stricter rule than metaSEM/);});
 test('page: one-indicator factor gives a message and no table',()=>{const h=page(one,'x1,x2,x3,x4,x5','A: x1\nB: x2,x3,x4,x5');assert.match(h,/class="err"/);assert.match(h,/only one indicator/);assert.doesNotMatch(h,/<table/);});
 test('page: undetermined model gives a message and no table',()=>{const h=page(zero,'x1,x2,x3,x4','A: x1,x2\nB: x3,x4');assert.match(h,/cannot be estimated/);assert.doesNotMatch(h,/<table|NaN/);});
 test('page: loading above 1 carries a visible warning; 0 df shows no p-value (was NaN)',()=>{const h=page(hey,'x1,x2,x3','F: x1,x2,x3');assert.match(h,/class="err"[^>]*>[^<]*Improper solution/);assert.match(h,/1\.058/);assert.doesNotMatch(h,/NaN/);assert.match(h,/0 df/);});
