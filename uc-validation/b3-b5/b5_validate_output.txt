@@ -1,0 +1,191 @@
+Warning messages:
+1: package 'IPDfromKM' was built under R version 4.6.1 
+2: package 'gridExtra' was built under R version 4.6.1 
+3: package 'readbitmap' was built under R version 4.6.1 
+4: package 'survRM2' was built under R version 4.6.2 
+5: package 'metafor' was built under R version 4.6.1 
+R version 4.6.0 (2026-04-24 ucrt) | IPDfromKM 0.1.10 | survival 3.8.6 | survRM2 1.0.5 | metafor 5.2.1 
+R reconstructed N: 213 211  events: 134 110 
+arm 1: rows R 213 page 213; max |time diff| 0; status mismatches 0
+arm 2: rows R 211 page 211; max |time diff| 0; status mismatches 0
+   records      n.max    n.start     events      rmean  se(rmean)     median 
+213.000000 213.000000 213.000000 134.000000  25.358460   1.596741  14.800000 
+   0.95LCL    0.95UCL 
+ 11.700000  23.100000 
+   records      n.max    n.start     events      rmean  se(rmean)     median 
+211.000000 211.000000 211.000000 110.000000  30.432612   1.580149  25.400000 
+   0.95LCL    0.95UCL 
+ 15.600000         NA 
+arm2 median UCL in R: NA (page: not reached)
+tau 24 (page IPD): arm0 RMST 14.7349 SE 0.6143 | arm1 RMST 16.6335 SE 0.5708 | diff 1.8986 SE 0.8386 p 0.0236
+tau 24 (R IPD): arm0 RMST 14.7349 SE 0.6143 | arm1 RMST 16.6335 SE 0.5708 | diff 1.8986 SE 0.8386 p 0.0236
+tau 36 (page IPD): arm0 RMST 19.1899 SE 0.9742 | arm1 RMST 22.4881 SE 0.9612 | diff 3.2982 SE 1.3685 p 0.0159
+tau 36 (R IPD): arm0 RMST 19.1899 SE 0.9742 | arm1 RMST 22.4881 SE 0.9612 | diff 3.2982 SE 1.3685 p 0.0159
+tau 40 (page IPD): arm0 RMST 20.5390 SE 1.0957 | arm1 RMST 24.3610 SE 1.0935 | diff 3.8220 SE 1.5480 p 0.0136
+tau 40 (R IPD): arm0 RMST 20.5390 SE 1.0957 | arm1 RMST 24.3610 SE 1.0935 | diff 3.8220 SE 1.5480 p 0.0136
+REML: est 1.083049 SE 0.175732 CI 0.738621 1.427478 tau2 0.000006 I2 0.00 | PI t_{k-1} 0.6313 1.5348 | PI t_{k-2} 0.5951 1.5710
+FE: est 1.083047 SE 0.175728 CI 0.738626 1.427468 tau2 0.000000 I2 10.85 | PI t_{k-1} 0.6313 1.5348 | PI t_{k-2} 0.5951 1.5709
+DL: est 1.091061 SE 0.189104 CI 0.720424 1.461698 tau2 0.023835 I2 10.85 | PI t_{k-1} 0.4635 1.7186 | PI t_{k-2} 0.4133 1.7689
+PM: est 1.093767 SE 0.193833 CI 0.713860 1.473673 tau2 0.033003 I2 14.43 | PI t_{k-1} 0.4109 1.7767 | PI t_{k-2} 0.3562 1.8314
+                                   claim                pkg         page
+ arm 1 max |time diff| page vs IPDfromKM          IPDfromKM   0.00000000
+ arm 2 max |time diff| page vs IPDfromKM          IPDfromKM   0.00000000
+                                  arm1 N          IPDfromKM 213.00000000
+                             arm1 events          IPDfromKM 134.00000000
+                                  arm2 N          IPDfromKM 211.00000000
+                             arm2 events          IPDfromKM 110.00000000
+                             arm1 median  survival::survfit  14.80000000
+                         arm1 median lcl  survival::survfit  11.70000000
+                         arm1 median ucl  survival::survfit  23.10000000
+                             arm2 median  survival::survfit  25.40000000
+                         arm2 median lcl  survival::survfit  15.60000000
+      arm2 median ucl not reached (NA=1)  survival::survfit   1.00000000
+       arm1 median (survfit on page IPD)  survival::survfit  14.80000000
+       arm2 median (survfit on page IPD)  survival::survfit  25.40000000
+              arm1 median lcl (page IPD)  survival::survfit  11.70000000
+              arm1 median ucl (page IPD)  survival::survfit  23.10000000
+              arm2 median lcl (page IPD)  survival::survfit  15.60000000
+                              HR (R IPD)    survival::coxph   0.71700000
+                          HR lcl (R IPD)              coxph   0.55700000
+                          HR ucl (R IPD)              coxph   0.92300000
+                          log HR (R IPD)              coxph  -0.33300000
+                       SE log HR (R IPD)              coxph   0.12900000
+                          Wald p (R IPD)              coxph   0.00970000
+                         score p (R IPD)              coxph   0.00940000
+                   logrank chisq (R IPD) survival::survdiff   6.74800000
+                       logrank p (R IPD)           survdiff   0.00940000
+                   observed arm1 (R IPD)           survdiff 134.00000000
+                   observed arm2 (R IPD)           survdiff 110.00000000
+                   expected arm1 (R IPD)           survdiff 113.80000000
+                   expected arm2 (R IPD)           survdiff 130.20000000
+                           HR (page IPD)    survival::coxph   0.71700000
+                       HR lcl (page IPD)              coxph   0.55700000
+                       HR ucl (page IPD)              coxph   0.92300000
+                       log HR (page IPD)              coxph  -0.33300000
+                    SE log HR (page IPD)              coxph   0.12900000
+                       Wald p (page IPD)              coxph   0.00970000
+                      score p (page IPD)              coxph   0.00940000
+                logrank chisq (page IPD) survival::survdiff   6.74800000
+                    logrank p (page IPD)           survdiff   0.00940000
+                observed arm1 (page IPD)           survdiff 134.00000000
+                observed arm2 (page IPD)           survdiff 110.00000000
+                expected arm1 (page IPD)           survdiff 113.80000000
+                expected arm2 (page IPD)           survdiff 130.20000000
+                        RMST diff tau=24     survRM2::rmst2   1.89900000
+                     RMST diff SE tau=24     survRM2::rmst2   0.83900000
+                        RMST diff tau=36     survRM2::rmst2   3.29800000
+                     RMST diff SE tau=36     survRM2::rmst2   1.36900000
+                        RMST diff tau=40     survRM2::rmst2   3.82200000
+                     RMST diff SE tau=40     survRM2::rmst2   1.54800000
+                        arm1 RMST tau=40     survRM2::rmst2  20.53900000
+                     arm1 RMST SE tau=40              rmst2   1.09600000
+                        arm2 RMST tau=40              rmst2  24.36100000
+                     arm2 RMST SE tau=40              rmst2   1.09400000
+                     rmst-ma REML pooled       metafor::rma   1.08300000
+                      rmst-ma REML CI lb            metafor   0.73900000
+                      rmst-ma REML CI ub            metafor   1.42700000
+                       rmst-ma REML tau2            metafor   0.00000000
+            rmst-ma REML PI lb (t_{k-1})     manual t_{k-1}   0.63100000
+            rmst-ma REML PI ub (t_{k-1})     manual t_{k-1}   1.53500000
+                       rmst-ma FE pooled       metafor::rma   1.08300000
+                        rmst-ma FE CI lb            metafor   0.73900000
+                        rmst-ma FE CI ub            metafor   1.42700000
+                       rmst-ma FE I2 (%)            metafor  10.90000000
+                       rmst-ma DL pooled       metafor::rma   1.09100000
+                        rmst-ma DL CI lb            metafor   0.72000000
+                        rmst-ma DL CI ub            metafor   1.46200000
+                         rmst-ma DL tau2            metafor   0.02380000
+              rmst-ma DL PI lb (t_{k-1})     manual t_{k-1}   0.46400000
+              rmst-ma DL PI ub (t_{k-1})     manual t_{k-1}   1.71900000
+                       rmst-ma PM pooled       metafor::rma   1.09400000
+                        rmst-ma PM CI lb            metafor   0.71400000
+                        rmst-ma PM CI ub            metafor   1.47400000
+                         rmst-ma PM tau2            metafor   0.03300000
+              rmst-ma PM PI lb (t_{k-1})     manual t_{k-1}   0.41100000
+              rmst-ma PM PI ub (t_{k-1})     manual t_{k-1}   1.77700000
+                       rmst-ma PM I2 (%)            metafor  14.40000000
+    rmst-ma REML pooled (full precision)            metafor   1.08304718
+                  rmst-ma REML SE (full)            metafor   0.17572835
+      rmst-ma REML stored-comment pooled            metafor   1.08304945
+              R   tol          diff agree
+  0.0000000e+00 1e-09 0.0000000e+00  TRUE
+  0.0000000e+00 1e-09 0.0000000e+00  TRUE
+  2.1300000e+02 0e+00 0.0000000e+00  TRUE
+  1.3400000e+02 0e+00 0.0000000e+00  TRUE
+  2.1100000e+02 0e+00 0.0000000e+00  TRUE
+  1.1000000e+02 0e+00 0.0000000e+00  TRUE
+  1.4800000e+01 5e-02 0.0000000e+00  TRUE
+  1.1700000e+01 5e-02 0.0000000e+00  TRUE
+  2.3100000e+01 5e-02 0.0000000e+00  TRUE
+  2.5400000e+01 5e-02 0.0000000e+00  TRUE
+  1.5600000e+01 5e-02 0.0000000e+00  TRUE
+  1.0000000e+00 0e+00 0.0000000e+00  TRUE
+  1.4800000e+01 5e-02 0.0000000e+00  TRUE
+  2.5400000e+01 5e-02 0.0000000e+00  TRUE
+  1.1700000e+01 5e-02 0.0000000e+00  TRUE
+  2.3100000e+01 5e-02 0.0000000e+00  TRUE
+  1.5600000e+01 5e-02 0.0000000e+00  TRUE
+  7.1693952e-01 5e-04 6.0480332e-05  TRUE
+  5.5705672e-01 5e-04 5.6724633e-05  TRUE
+  9.2271083e-01 5e-04 2.8916620e-04  TRUE
+ -3.3276379e-01 5e-04 2.3620613e-04  TRUE
+  1.2873931e-01 5e-04 2.6069009e-04  TRUE
+  9.7438954e-03 5e-05 4.3895410e-05  TRUE
+  9.4127936e-03 5e-05 1.2793551e-05  TRUE
+  6.7483280e+00 5e-04 3.2802452e-04  TRUE
+  9.3835577e-03 5e-05 1.6442274e-05  TRUE
+  1.3400000e+02 0e+00 0.0000000e+00  TRUE
+  1.1000000e+02 0e+00 0.0000000e+00  TRUE
+  1.1383217e+02 5e-02 3.2170613e-02  TRUE
+  1.3016783e+02 5e-02 3.2170613e-02  TRUE
+  7.1693952e-01 5e-04 6.0480332e-05  TRUE
+  5.5705672e-01 5e-04 5.6724633e-05  TRUE
+  9.2271083e-01 5e-04 2.8916620e-04  TRUE
+ -3.3276379e-01 5e-04 2.3620613e-04  TRUE
+  1.2873931e-01 5e-04 2.6069009e-04  TRUE
+  9.7438954e-03 5e-05 4.3895410e-05  TRUE
+  9.4127936e-03 5e-05 1.2793551e-05  TRUE
+  6.7483280e+00 5e-04 3.2802452e-04  TRUE
+  9.3835577e-03 5e-05 1.6442274e-05  TRUE
+  1.3400000e+02 0e+00 0.0000000e+00  TRUE
+  1.1000000e+02 0e+00 0.0000000e+00  TRUE
+  1.1383217e+02 5e-02 3.2170613e-02  TRUE
+  1.3016783e+02 5e-02 3.2170613e-02  TRUE
+  1.8986010e+00 5e-04 3.9896047e-04  TRUE
+  8.3855907e-01 5e-04 4.4092734e-04  TRUE
+  3.2982275e+00 5e-04 2.2746322e-04  TRUE
+  1.3685241e+00 5e-04 4.7585300e-04  TRUE
+  3.8219756e+00 5e-04 2.4408622e-05  TRUE
+  1.5480483e+00 5e-04 4.8295679e-05  TRUE
+  2.0538990e+01 5e-04 9.6723845e-06  TRUE
+  1.0957219e+00 5e-04 2.7812523e-04  TRUE
+  2.4360966e+01 5e-04 3.4081007e-05  TRUE
+  1.0935479e+00 5e-04 4.5205916e-04  TRUE
+  1.0830494e+00 5e-04 4.9448449e-05  TRUE
+  7.3862102e-01 5e-04 3.7897891e-04  TRUE
+  1.4274779e+00 5e-04 4.7787581e-04  TRUE
+  6.1073333e-06 5e-05 6.1073333e-06  TRUE
+  6.3127125e-01 5e-04 2.7124715e-04  TRUE
+  1.5348276e+00 5e-04 1.7235025e-04  TRUE
+  1.0830472e+00 5e-04 4.7180044e-05  TRUE
+  7.3862595e-01 5e-04 3.7405186e-04  TRUE
+  1.4274684e+00 5e-04 4.6841195e-04  TRUE
+  1.0854141e+01 5e-02 4.5858930e-02  TRUE
+  1.0910612e+00 5e-04 6.1228091e-05  TRUE
+  7.2042417e-01 5e-04 4.2417378e-04  TRUE
+  1.4616983e+00 5e-04 3.0171760e-04  TRUE
+  2.3835263e-02 5e-05 3.5263179e-05  TRUE
+  4.6352544e-01 5e-04 4.7456103e-04  TRUE
+  1.7185970e+00 5e-04 4.0298279e-04  TRUE
+  1.0937666e+00 5e-04 2.3342003e-04  TRUE
+  7.1386013e-01 5e-04 1.3987107e-04  TRUE
+  1.4736730e+00 5e-04 3.2696899e-04  TRUE
+  3.3003123e-02 5e-05 3.1228689e-06  TRUE
+  4.1086935e-01 5e-04 1.3064852e-04  TRUE
+  1.7766638e+00 5e-04 3.3619154e-04  TRUE
+  1.4426719e+01 5e-02 2.6718533e-02  TRUE
+  1.0830472e+00 1e-05 4.3912207e-11  TRUE
+  1.7572835e-01 1e-05 3.1242564e-11  TRUE
+  1.0830472e+00 1e-05 2.2699561e-06  TRUE
+
+AGREE 79 of 79 
