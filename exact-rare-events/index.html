@@ -215,10 +215,12 @@
     function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }
     document.addEventListener("input", staleDownloads, true);
     document.addEventListener("change", staleDownloads, true);
-    window.__almExactExports = { csv: csv, rScript: rScript };
+    window.__almExactExports = { csv: csv, rScript: rScript, readInputs: readInputs };
     if (!$("f-data").value.trim()) { $("f-data").value = EXAMPLES.rosi8; schedule(); }
   })();
   </script>
+<script src="../shared/exact-optimal.js"></script>
+<script src="optimal-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>
