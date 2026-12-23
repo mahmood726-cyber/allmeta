@@ -1,0 +1,330 @@
+{
+ "checks": 996,
+ "compared": 83,
+ "oracle": [
+  "bin-k1-p0.05-s1.5",
+  "probe-P2"
+ ],
+ "detail": [
+  {
+   "id": "pkg-AS",
+   "what": "robust Morita ESS ratio",
+   "page": 0.631892541022723,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 3.6810745897727704
+  },
+  {
+   "id": "pkg-colitis",
+   "what": "robust Morita ESS ratio",
+   "page": 1.1044727368935245,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.0447273689352454
+  },
+  {
+   "id": "pkg-crohn",
+   "what": "robust Morita ESS ratio",
+   "page": 0.7841586209350518,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 2.1584137906494814
+  },
+  {
+   "id": "bin-k1-p0.5-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8870677203937261,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.1293227960627394
+  },
+  {
+   "id": "bin-k1-p0.5-s0.3",
+   "what": "robust Morita ESS ratio",
+   "page": 0.857875444341286,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.4212455565871396
+  },
+  {
+   "id": "bin-k1-p0.5-s1.5",
+   "what": "robust Morita ESS ratio",
+   "page": 0.6626298496923614,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 3.373701503076386
+  },
+  {
+   "id": "bin-k2-p0.05-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 1.100495148970632,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.0049514897063205
+  },
+  {
+   "id": "bin-k2-p0.5-s0.3",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8748514246299821,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.251485753700179
+  },
+  {
+   "id": "bin-k3-p0.05-s0",
+   "what": "mixture sd ratio",
+   "page": 1.11891732293678,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 2.3783464587355985
+  },
+  {
+   "id": "bin-k3-p0.2-s0",
+   "what": "mixture sd ratio",
+   "page": 1.0695816452463307,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 1.391632904926614
+  },
+  {
+   "id": "bin-k3-p0.5-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8710882383292371,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.289117616707629
+  },
+  {
+   "id": "bin-k5-p0.05-s0",
+   "what": "mixture sd ratio",
+   "page": 1.1291079412507625,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 2.5821588250152505
+  },
+  {
+   "id": "bin-k5-p0.05-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 1.196053188377173,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.96053188377173
+  },
+  {
+   "id": "bin-k5-p0.05-s0.3",
+   "what": "mixture sd ratio",
+   "page": 0.9338582077871985,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 1.3228358442560295
+  },
+  {
+   "id": "bin-k5-p0.2-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 1.4146069646618462,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 4.146069646618462
+  },
+  {
+   "id": "bin-k5-p0.5-s0.3",
+   "what": "robust Morita ESS ratio",
+   "page": 0.7688760396214391,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 2.3112396037856087
+  },
+  {
+   "id": "bin-k10-p0.05-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.851357536891539,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.4864246310846096
+  },
+  {
+   "id": "bin-k10-p0.2-s0",
+   "what": "mixture mean",
+   "page": 0.2006413841497233,
+   "R": 0.199934488021002,
+   "tol": 0.0004955344729210106,
+   "bands": 1.4265326982285995
+  },
+  {
+   "id": "bin-k10-p0.2-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8567882437103829,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.4321175628961713
+  },
+  {
+   "id": "bin-k10-p0.2-s0.3",
+   "what": "robust Morita ESS ratio",
+   "page": 1.5848907735479496,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 5.848907735479496
+  },
+  {
+   "id": "bin-k10-p0.5-s1.5",
+   "what": "mixture mean",
+   "page": 0.49999999999995776,
+   "R": 0.507669523861018,
+   "tol": 0.006506144676251496,
+   "bands": 1.1788123754848736
+  },
+  {
+   "id": "cont-k1-m0-s0",
+   "what": "mixture sd ratio",
+   "page": 0.942589540855254,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 1.1482091828949192
+  },
+  {
+   "id": "cont-k1-m0-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8110276452200916,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.8897235477990837
+  },
+  {
+   "id": "cont-k1-m0-s0.2",
+   "what": "robust Morita ESS ratio",
+   "page": 1.1173074068946474,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.1730740689464736
+  },
+  {
+   "id": "cont-k1-m0-s1",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8351717638918299,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.648282361081701
+  },
+  {
+   "id": "cont-k1-m5-s1",
+   "what": "robust Morita ESS ratio",
+   "page": 0.7614490406879328,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 2.3855095931206716
+  },
+  {
+   "id": "cont-k2-m0-s0.2",
+   "what": "mixture mean",
+   "page": 4.7547766521718267e-14,
+   "R": -0.0198668698063722,
+   "tol": 0.0118981538665292,
+   "bands": 1.669743897186219
+  },
+  {
+   "id": "cont-k2-m5-s0.2",
+   "what": "mixture mean",
+   "page": 4.995707171577941,
+   "R": 4.98185312355154,
+   "tol": 0.01197510034486064,
+   "bands": 1.1569045458852156
+  },
+  {
+   "id": "cont-k3-m0-s0",
+   "what": "mixture sd ratio",
+   "page": 0.9069268764647073,
+   "R": 1,
+   "tol": 0.05,
+   "bands": 1.8614624707058547
+  },
+  {
+   "id": "cont-k3-m0-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8436286508139508,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.5637134918604922
+  },
+  {
+   "id": "cont-k3-m5-s0",
+   "what": "mixture mean",
+   "page": 4.998839608960736,
+   "R": 5.00803847054186,
+   "tol": 0.0065270786137109835,
+   "bands": 1.4093382546059674
+  },
+  {
+   "id": "cont-k3-m5-s0",
+   "what": "robust Morita ESS ratio",
+   "page": 0.7792986644752571,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 2.207013355247429
+  },
+  {
+   "id": "cont-k3-m5-s1",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8310223167899453,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.6897768321005469
+  },
+  {
+   "id": "cont-k5-m0-s0",
+   "what": "mixture mean",
+   "page": -2.42480753551811e-13,
+   "R": -0.00415630056545941,
+   "tol": 0.0034304407854923143,
+   "bands": 1.2115937353573776
+  },
+  {
+   "id": "cont-k10-m0-s0.2",
+   "what": "robust Morita ESS ratio",
+   "page": 1.1507727789697315,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.5077277896973151
+  },
+  {
+   "id": "cont-k10-m0-s1",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8580955312026727,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.4190446879732732
+  },
+  {
+   "id": "cont-k10-m5-s0.2",
+   "what": "mixture mean",
+   "page": 4.999750966840667,
+   "R": 4.9934712572689,
+   "tol": 0.004511122522607598,
+   "bands": 1.3920503245690865
+  },
+  {
+   "id": "cont-k10-m5-s0.2",
+   "what": "robust Morita ESS ratio",
+   "page": 0.8883723062112747,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 1.1162769378872528
+  },
+  {
+   "id": "cont-k10-m5-s1",
+   "what": "robust Morita ESS ratio",
+   "page": 0.7863999670288878,
+   "R": 1,
+   "tol": 0.1,
+   "bands": 2.1360003297111216
+  },
+  {
+   "id": "probe-P4",
+   "what": "mixture mean",
+   "page": 0.26685237612042184,
+   "R": 0.273565994422222,
+   "tol": 0.004842664882072013,
+   "bands": 1.3863479025060355
+  }
+ ]
+}
