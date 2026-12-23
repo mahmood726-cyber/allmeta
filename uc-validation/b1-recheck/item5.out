@@ -1,0 +1,40 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R 4.6.0 metafor 5.2.1 
+
+=== ITEM 5: proportions, vaccinated arm, logit, PM ===
+
+-- PM test=z: mu -4.88963443 se 0.34155054 tau2 1.42474759 QE 1552.665520 I2(model) 98.86353
+pooled p   0.007468   CI( z ): 0.003838 0.014483 
+PI normal  q=1.95996  0.000660 to 0.078981  (0.066% to 7.898%)
+PI t(k-1)  q=2.17881  0.000503 to 0.101145  (0.050% to 10.115%)
+PI t(k-2)  q=2.20099  0.000489 to 0.103675  (0.049% to 10.368%)
+
+-- PM test=knha: mu -4.88963443 se 0.34155054 tau2 1.42474759 QE 1552.665520 I2(model) 98.86353
+pooled p   0.007468   CI( knha ): 0.003562 0.015589 
+PI normal  q=1.95996  0.000660 to 0.078981  (0.066% to 7.898%)
+PI t(k-1)  q=2.17881  0.000503 to 0.101145  (0.050% to 10.115%)
+PI t(k-2)  q=2.20099  0.000489 to 0.103675  (0.049% to 10.368%)
+
+Q-based I2 =  99.22713554 
+metafor predict() default:
+
+   pred  ci.lb  ci.ub  pi.lb  pi.ub 
+ 0.0075 0.0038 0.0145 0.0007 0.0790 
+
+predict with knha:
+
+   pred  ci.lb  ci.ub  pi.lb  pi.ub 
+ 0.0075 0.0036 0.0156 0.0005 0.1011 
+
+
+PAGE JSON export: pooled 0.007467982177531846 CI 0.0038376073991586456 0.014482759544355742 PI 0.0005028565634437737 0.10114503114962828 mu -4.889634432646667 SE 0.3415505399256094 tau2 1.4247475853019607
+implied PI quantile from page upper bound: 2.17881283  qt(.975,11)= 2.20098516  qt(.975,12)= 2.17881283  qt(.975,10)= 2.228138852 
+implied from lower bound: 2.17881283 
+df 8 qt 2.306004135 
+df 9 qt 2.262157163 
+df 10 qt 2.228138852 
+df 11 qt 2.20098516 
+df 12 qt 2.17881283 
+df 13 qt 2.160368656 
+df 14 qt 2.144786688 

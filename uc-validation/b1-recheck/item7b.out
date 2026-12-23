@@ -1,0 +1,12 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+MD scale HN(10), flat mu (independent integrate):
+       tau_mean          tau_sd         mu_mean           mu_sd       mu_median 
+ 21.28248801748   4.17836153102 -14.72806388723   7.49562443041 -14.66632755783 
+             lo              hi 
+-29.76924448934  -0.01608146488 
+SMD scale HN(1), flat mu (independent integrate):
+     tau_mean        tau_sd       mu_mean         mu_sd     mu_median 
+ 0.9630899529  0.2629258490 -0.5370077107  0.3437952776 -0.5352786939 
+           lo            hi 
+-1.2286001416  0.1456118580 

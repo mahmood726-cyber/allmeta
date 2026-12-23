@@ -1,0 +1,63 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R 4.6.0 metafor 5.2.1 
+
+=== ITEM 3: tau2 CIs (data = page's log RR / SE, as in page's own R call) ===
+REML tau2 0.3132432581 
+PL 
+        estimate     ci.lb     ci.ub
+tau^2   0.313243  0.115266  0.964695
+tau     0.559681  0.339509  0.982189
+I^2(%) 92.221385 81.352463 97.334199
+H^2    12.855758  5.362638 37.512181
+tau2 lb/ub 8dp: 0.11526611 0.96469533 
+QP 
+        estimate     ci.lb     ci.ub
+tau^2   0.313243  0.119718  1.111479
+tau     0.559681  0.346003  1.054267
+I^2(%) 92.221385 81.920575 97.678075
+H^2    12.855758  5.531149 43.067712
+tau2 lb/ub 8dp: 0.11971836 1.11147908 
+default-control confint PL:
+            estimate         ci.lb         ci.ub
+tau^2   0.3132433260  0.1152393997  0.9646664254
+tau     0.5596814505  0.3394692912  0.9821743355
+I^2(%) 92.2213860750 81.3489473384 97.3341215244
+H^2    12.8557608031  5.3616276686 37.5110872133
+confint default (Q-profile):
+            estimate         ci.lb        ci.ub
+tau^2   0.3132433260  0.1196953128  1.111486262
+tau     0.5596814505  0.3459701039  1.054270488
+I^2(%) 92.2213860750 81.9177227215 97.678089605
+H^2    12.8557608031  5.5302768816 43.067984113
+independent uniroot PL-REML: 0.11526611 0.96469533 
+stored reference (page README): PL-REML 0.1152661 to 0.9646953
+            estimate         ci.lb         ci.ub
+tau^2   0.3132432581  0.1152661057  0.9646953265
+tau     0.5596813898  0.3395086240  0.9821890483
+I^2(%) 92.2213845213 81.3524628011 97.3341992619
+H^2    12.8557582353  5.3626384510 37.5121810759
+
+=== ITEM 4: subgroup test candidates ===
+         alternate        random    systematic
+mu   -0.5407929618 -0.9578196709 -0.4226424726
+se    0.2816016131  0.2552778363  0.3647669316
+tau2  0.1325770399  0.3208990345  0.4139597150
+(a) page construction: Qbetween 1.917288968 df 2 p 0.3834122553 
+   manual sum w(mu-m)^2 = 1.917288968 
+(b) mods=~factor(alloc) REML  QM 1.76751 df 2 p 0.41323  tau2 0.36150
+(b) mods=~factor(alloc) PM    QM 1.84719 df 2 p 0.39709  tau2 0.32364
+(b) mods=~factor(alloc) DL    QM 1.43491 df 2 p 0.48799  tau2 0.55957
+(b) mods=~factor(alloc) ML    QM 2.00005 df 2 p 0.36787  tau2 0.25740
+(b) mods=~factor(alloc) EB    QM 1.84713 df 2 p 0.39710  tau2 0.32367
+(b) mods=~factor(alloc) HE    QM 1.97384 df 2 p 0.37272  tau2 0.26829
+(b) mods=~factor(alloc) FE    QM 19.86537 df 2 p 0.00005  tau2 0.00000
+(b') knha REML  QM(F) 0.96622 p 0.41338
+(b') knha PM    QM(F) 0.92353 p 0.42850
+(b') knha DL    QM(F) 1.12909 p 0.36130
+(c) FE: Qtotal 152.2330081 Qwithin 132.3676383 Qbetween 19.86536982 
+(d) separate REML fits + FE comparison: Q 1.86145 p 0.39427
+(d) separate DL fits + FE comparison: Q 1.53677 p 0.46376
+(d) separate PM fits + FE comparison: Q 1.91728 p 0.38341
+(e) default-control PM: 1.917282885 
+stored: Q_bw 1.9172890 p 0.3834123
