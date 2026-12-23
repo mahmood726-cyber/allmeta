@@ -230,6 +230,7 @@
   }
   function csv() {
     var f = last.fit, rows = [["section", "name", "estimate", "se", "statistic", "p_value", "lower", "upper", "note"]];
+    rows.push(["fit", "indefiniteG", f.indefiniteG ? "true" : "false", "", "", "", "", "", f.indefiniteG ? "invalid covariance: not positive semidefinite; do not use for inference or model selection" : ""]);
     f.beta.forEach(function (b, i) { rows.push(["mean effect", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], ""]); });
     f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : pm.kind === "range" ? "range" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", pm.note + (c && c.unreliable ? (pm.note ? "; " : "") + "a profile fit failed or did not converge: limit not reliable" : "")]); });
     f.levels.forEach(function (a, i) { f.levels.forEach(function (b, j) { if (j <= i) rows.push(["covariance of true effects", a + " : " + b, f.G[i][j], "", "", "", "", "", ""]); }); });

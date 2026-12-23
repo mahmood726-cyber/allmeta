@@ -125,8 +125,11 @@ random-effects covariance. The engine checks the fitted spatial G within each in
 study block using its correlation scale, allowing singular boundaries within numerical tolerance.
 Cross-study distances do not affect this check because random effects in different studies
 are independent.
-An indefinite G is flagged in the fit, the panel warning and the status message. Comparison
-rows preserve this flag in the table and CSV export, and an invalid comparison triggers a
+An indefinite G is flagged in the fit, the panel warning and the status message. The CSV always
+exports the selected fit's `indefiniteG` flag, independently of profiles and comparison. When
+true, it warns that the covariance is not positive semidefinite and the fit must not be used
+for inference or model selection. Comparison rows also preserve their flags in the table and
+CSV export, and an invalid comparison triggers a
 warning even when the selected model is valid. Invalid rows retain diagnostic fit statistics
 but must not be used for model selection. Optimizer
 convergence and agreement with metafor do not establish that G is a valid covariance matrix.
