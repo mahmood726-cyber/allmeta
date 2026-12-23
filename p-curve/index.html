@@ -148,6 +148,88 @@
       <p id="rcheck-status" class="hint" aria-live="polite"></p>
       <pre id="rcheck-out" style="white-space:pre-wrap;font-size:0.75rem;overflow-x:auto"></pre>
     </section>
+    <section id="alm-comb" class="panel" aria-labelledby="comb-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-comb .comb-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-comb .comb-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:0.8rem; }
+        #alm-comb button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-comb button.primary { background:var(--accent); color:#fff; }
+        #alm-comb button:focus-visible, #alm-comb select:focus-visible, #alm-comb input:focus-visible, #alm-comb textarea:focus-visible, #alm-comb [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-comb button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-comb [hidden] { display:none !important; }
+        #alm-comb table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-comb caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-comb tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-comb td, #alm-comb thead th { text-align:right; } #alm-comb thead th:first-child { text-align:left; }
+        #alm-comb td.comb-text, #alm-comb thead th.comb-text { text-align:left; }
+        #alm-comb pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-comb textarea { min-height:9rem; }
+        #alm-comb .comb-warn { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; margin:0.4rem 0; border-radius:4px; }
+        #alm-comb .comb-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="comb-title">Combining p-values (<code>metap</code>, <code>poolr</code>)</h2>
+      <p id="comb-note" class="hint">Separate from the p-curve above, with its own data: one overall p-value from the p-values of several tests of the same hypothesis. The methods of the R packages <code>metap</code> 1.14 (independent tests: Fisher, Stouffer, logit, mean of p, mean of z, Edgington, Tippett, Wilkinson, vote counting, truncated product, Lancaster, inverse t) and <code>poolr</code> 1.2-0 (tests that are correlated: effective number of tests, or the generalized methods of Brown and Strube). All values and all significance levels here are proportions (0.05, not 5).</p>
+      <div class="comb-two">
+        <label for="comb-data"><span>p-values, one test per line</span>
+          <textarea id="comb-data" spellcheck="false" aria-describedby="comb-data-hint">p weight df
+0.016 40 38
+0.067 22 20
+0.25 35 33
+0.405 18 16
+0.871 60 58
+0.004 90 88
+0.03 25 23
+0.11 48 46</textarea>
+          <span class="hint" id="comb-data-hint">Each line: the p-value, then optionally a weight (weighted Stouffer) and the degrees of freedom (Lancaster, inverse t). A first line may name the columns instead: <code>p</code>, <code>weight</code>, <code>df</code>, <code>sign</code> (+ or &minus;, the direction of each effect, for two-sided p-values).</span></label>
+        <label for="comb-R"><span>Correlation matrix of the tests (optional)</span>
+          <textarea id="comb-R" spellcheck="false" aria-describedby="comb-R-hint" placeholder="1 0.3 0.1&#10;0.3 1 0.2&#10;0.1 0.2 1"></textarea>
+          <span class="hint" id="comb-R-hint">Only for correlated tests: one row per p-value, in the same order, with 1 on the diagonal. Used by the <code>poolr</code> table when an adjustment is chosen below.</span></label>
+      </div>
+      <div class="comb-controls">
+        <label for="comb-sided"><span>p-values are</span>
+          <select id="comb-sided"><option value="one" selected>One-sided, as entered</option><option value="two">Two-sided: convert with two2one()</option></select></label>
+        <label for="comb-alpha"><span>Significance level (critical p, binomial test)</span>
+          <input id="comb-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label for="comb-rank"><span>Wilkinson: use the r-th smallest p, r =</span>
+          <input id="comb-rank" type="text" value="2" inputmode="numeric" autocomplete="off"></label>
+        <label for="comb-vote"><span>Vote counting: p below this counts as positive</span>
+          <input id="comb-vote" type="text" value="0.5" inputmode="decimal" autocomplete="off"></label>
+        <label for="comb-trunc"><span>Truncated product: keep p up to</span>
+          <input id="comb-trunc" type="text" value="0.5" inputmode="decimal" autocomplete="off"></label>
+        <label for="comb-adjust"><span>Correlated tests: adjustment (poolr)</span>
+          <select id="comb-adjust"><option value="none" selected>None (independent tests)</option><option value="nyholt">Effective number of tests: Nyholt</option><option value="liji">Effective number of tests: Li &amp; Ji</option><option value="gao">Effective number of tests: Gao</option><option value="galwey">Effective number of tests: Galwey</option><option value="generalized">Generalized (Brown, Strube)</option></select></label>
+        <label for="comb-side"><span>Generalized: the correlations are those of</span>
+          <select id="comb-side"><option value="2" selected>Two-sided tests (poolr default)</option><option value="1">One-sided tests</option></select></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="comb-run">Combine p-values</button>
+        <button type="button" id="comb-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="comb-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="comb-warnings"></div>
+      <div id="comb-out" hidden>
+        <div class="comb-scroll" tabindex="0" role="region" aria-label="Combined p-values, independent tests">
+        <table id="comb-metap">
+          <caption>Independent tests (as <code>metap</code>)</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col" class="comb-text">R function</th><th scope="col">Statistic</th><th scope="col">df</th><th scope="col">Combined p</th><th scope="col">k used</th><th scope="col" class="comb-text">Notes</th></tr></thead>
+          <tbody id="comb-metap-body"></tbody>
+        </table>
+        </div>
+        <div class="comb-scroll" tabindex="0" role="region" aria-label="Combined p-values, poolr functions">
+        <table id="comb-poolr">
+          <caption>As <code>poolr</code>, with the adjustment for correlated tests chosen above</caption>
+          <thead><tr><th scope="col">Function</th><th scope="col" class="comb-text">R function</th><th scope="col">Adjustment</th><th scope="col">Statistic</th><th scope="col">df</th><th scope="col">Combined p</th><th scope="col">k used</th><th scope="col" class="comb-text">Notes</th></tr></thead>
+          <tbody id="comb-poolr-body"></tbody>
+        </table>
+        </div>
+        <p id="comb-used" class="hint"></p>
+        <p class="hint">Where this differs from R on purpose: Edgington&rsquo;s sum of p is computed exactly (R&rsquo;s series cancels for a large sum, and R warns that it is &ldquo;likely to be unreliable&rdquo;); the truncated product keeps its far tail (R returns 0 or rounding noise below about 1e-16); the generalized methods compute the covariances of the transformed statistics at the correlations given, where <code>poolr</code> looks them up in a table with 4 decimals at correlations rounded to 3 decimals; when all p-values are equal the mean of z has no answer (R prints p = 0). Not included: <code>adjust = "empirical"</code> (simulation) and the rank-truncated product.</p>
+        <h3 style="font-size:0.85rem;margin:0.6rem 0 0.3rem">R code for the same analysis</h3>
+        <pre id="comb-rcall" tabindex="0" aria-label="R code for the combined p-values"></pre>
+      </div>
+    </section>
+    <!-- Albatross and Schweder-Spjotvoll plots of p-values: metap albatros(), schweder(). -->
+    <section id="alm-pplots" class="panel" style="grid-column:1/-1;min-width:0"></section>
   </main>
   <footer>
     <abbr data-gloss="p-curve">p-curve</abbr>: Simonsohn U, Nelson LD, Simmons JP. p-curve: a key to the file-drawer. <em>J Exp Psychol Gen</em> 2014;143:534-547. Simonsohn U, Simmons JP, Nelson LD. Better p-curves. <em>J Exp Psychol Gen</em> 2015;144:1146-1152. <strong>Methods:</strong> inputs are two-sided <em>p</em>-values; 0&nbsp;&lt;&nbsp;<em>p</em>&nbsp;&lt;&nbsp;.05 are used. Right skew is tested by <abbr data-gloss="Fisher">Fisher's method</abbr> on pp&nbsp;=&nbsp;<em>p</em>/.05 (the 2014 paper) and by <abbr data-gloss="Stouffer">Stouffer's method</abbr> <code>Z = &Sigma;&Phi;&#8315;&sup1;(pp)/&radic;k</code> on pp&nbsp;=&nbsp;20<em>p</em> (full) and 40<em>p</em> (half, <em>p</em>&lt;.025), as in the p-curve app 4.x. Flatness is the 33%-power test of the app 4.x: the non-centrality giving 1/3 two-sided power at &alpha;=.05 (normal for <em>z</em>; non-central <em>t</em> at the common df), pp33 conditional on <em>p</em>&lt;.05 (full) or <em>p</em>&lt;.025 (half), combined by Stouffer; a small flatness <em>p</em> means the curve is <em>flatter</em> than 33% power. pp-values are bounded to [2.2&times;10&#8315;&sup1;&#8310;, 1&minus;2.2&times;10&#8315;&sup1;&#8310;] as in the app 4.x. Binomial tests and the power estimate of the app 4.x are not computed. <abbr data-gloss="p-uniform">p-uniform</abbr>: van Assen MALM, van Aert RCM, Wicherts JM. <em>Psychol Methods</em> 2015;20:293-309 &mdash; computed as puniform 0.2.8 <code>puniform(yi = z, vi = 1, side = "right", method = "P")</code> with z = &Phi;&#8315;&sup1;(1 &minus; <em>p</em>/2) (estimate, Irwin-Hall 95% CI, test of no effect; &delta; in z-units). Normal, <em>t</em> and non-central <em>t</em> distributions are ports of the R nmath algorithms. (A legacy binomial pp&le;0.5 screen is retained in the exported JSON only, for schema back-compat, and is not shown.)
@@ -884,12 +966,18 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'p-curve' });
+      AlmAutosave.install({ appKey: 'p-curve', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (x) { return x + ':not(#alm-pplots *)'; }) });
     }
   });
 })();
 </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="rcheck.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="combine-p.js"></script>
+<script src="combine-p-ui.js"></script>
+<script src="p-plots.js"></script>
+<script src="p-plots-ui.js"></script>
 </body>
 </html>
