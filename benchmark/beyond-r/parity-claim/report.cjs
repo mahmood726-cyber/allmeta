@@ -12,20 +12,21 @@ const out = [];
 for (const cfg of led.pages) {
   const name = id(cfg.html), f = path.join(RAW, name + ".json");
   if (!fs.existsSync(f)) { out.push({ page: name, html: cfg.html, state: "not-run", verdict: "the runner has no record for this page", comparisons: 0, seconds: null }); continue; }
-  const r = JSON.parse(fs.readFileSync(f, "utf8")), rows = [], said = []; let green = [];
+  const r = JSON.parse(fs.readFileSync(f, "utf8")), rows = [], said = []; let green = [], partial = false;
   for (const c of r.checks) {
     const calls = c.calls || [], script = calls.map(k => k.script).join("\n");
     let R = cfg.kind === "validate" ? c.rows || [] : calls.flatMap(k => fromStdout(k.stdout)); if (c.grids) R = R.concat(c.grids.flatMap(fromGrid));
-    R = R.map(x => ({ ...x, tol: toleranceOf(x, script) })); rows.push(...R); green.push(...recheck(c.state, R));
+    const extra = /not in (?:this site's|the) pinned|not installed|optional [^.]*skipped|did not run/i.exec((c.verdict || "") + "\n" + calls.map(k => k.stdout).join("\n")); if (extra) partial = true;
+    R = R.map(x => ({ ...x, tol: toleranceOf(x, script) ?? (/\(tol ([\d.e-]+)\)/.exec(c.verdict) || [])[1] * 1 })); rows.push(...R); green.push(...recheck(c.state, R));
     const m = /(?:MATCH |^|: )(\d+)\/(\d+)/.exec(c.verdict || ""); if (m) said.push(+m[2]);
   }
-  const state = r.checks.map(c => c.state === "amber" && !/MATCH [1-9]|incomplete/i.test(c.verdict) ? "not-run" : c.state).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b))[0], ran = ["agree", "amber", "disagree"].includes(state);
+  const state = r.checks.map(c => c.state === "amber" && !/MATCH [1-9]|incomplete/i.test(c.verdict) ? "not-run" : c.state === "agree" && /are not checked|Not this page's model/.test(c.verdict + (c.text || "")) ? "amber" : c.state).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b))[0], ran = ["agree", "amber", "disagree"].includes(state);
   const pk = [...new Set(r.checks.flatMap(c => (c.calls || []).flatMap(k => k.packages)))], stated = said.reduce((a, b) => a + b, 0);
-  const ds = rows.map(x => x.diff).filter(Number.isFinite), ts = [...new Set(rows.map(x => x.tol).filter(t => t !== null))].sort((a, b) => a - b), ratio = rows.filter(x => Number.isFinite(x.diff) && x.tol > 0).map(x => x.diff / x.tol);
+  const ds = rows.map(x => x.diff).filter(Number.isFinite), ts = [...new Set(rows.map(x => x.tol).filter(Number.isFinite))].sort((a, b) => a - b), ratio = rows.filter(x => Number.isFinite(x.diff) && x.tol > 0).map(x => x.diff / x.tol);
   out.push({ page: name, html: cfg.html, state, panels: r.checks.length, comparisons: ran ? Math.max(stated, rows.length) : 0, rowsRead: rows.length, stated,
     maxAbsDiff: ds.length ? Math.max(...ds) : null, tolMin: ts[0] ?? null, tolMax: ts[ts.length - 1] ?? null, maxShareOfTolerance: ratio.length ? Math.max(...ratio) : null,
     seconds: ran ? r.checks.reduce((a, c) => a + (c.seconds || 0), 0) : null, cpuBusy: r.checks[0].cpuBusy ?? null, packages: pk, ranAt: r.ranAt, note: r.note,
-    steps: { allmeta: 1 + (r.setup ? r.setup.actions : 0) + r.checks.length, r: rSteps(pk.length) }, greenButFails: green.map(g => g.label), verdict: r.checks.map(c => c.verdict).join(" || ").slice(0, 300) });
+    steps: { allmeta: 1 + (r.setup ? r.setup.actions : 0) + r.checks.length, r: rSteps(pk.length) }, extraCheckNotRun: partial, greenButFails: green.map(g => g.label), verdict: r.checks.map(c => c.verdict).join(" || ").slice(0, 300) });
 }
 const is = s => out.filter(x => x.state === s), ran = out.filter(x => x.seconds !== null), K = ran.reduce((a, x) => a + x.comparisons, 0), secs = ran.map(x => x.seconds), notRun = out.filter(x => x.seconds === null);
 const S = { pagesWithCheck: out.length, excluded: led.excluded.length, ran: ran.length, agree: is("agree").length, amber: is("amber").length, disagree: is("disagree").length, notRun: notRun.length, comparisons: K, medianSeconds: Math.round(10 * med(secs)) / 10, minSeconds: Math.min(...secs), maxSeconds: Math.max(...secs), greenButFails: out.filter(x => x.greenButFails && x.greenButFails.length).length,
@@ -39,10 +40,12 @@ const L = ["# In-page R check: every page that has one", "",
   "Each page was opened in real Chromium with its built-in example, the check was pressed, and the verdict was read from the page's own status element. R ran in the page (webR). One page at a time, nothing cached between pages.", "",
   "| Page | Verdict | Comparisons | Largest absolute difference | Tolerance | Largest share of tolerance | Seconds | CPU busy % |", "|---|---|---|---|---|---|---|---|",
   ...ran.map(x => `| ${x.page} | ${x.state} | ${x.comparisons} | ${e(x.maxAbsDiff)} | ${x.tolMin === null ? "see script" : x.tolMin === x.tolMax ? e(x.tolMin) : e(x.tolMin) + " to " + e(x.tolMax)} | ${x.maxShareOfTolerance === null ? "" : e(x.maxShareOfTolerance)} | ${x.seconds} | ${x.cpuBusy ?? ""} |`), "",
+  "IPD-Meta-Pro starts R and runs its reference data by itself when the panel opens, so its seconds do not include starting R.", "",
   "\"See script\" means the check rounds to the displayed digits or states its tolerance in words, so no single number was read.", "",
   ...(short.length ? ["The largest difference is taken over the numeric rows R printed one by one. These pages also compare words or print a summary per block, which the check counts but we did not re-read: " + short.map(x => `${x.page} (${x.rowsRead} of ${x.comparisons} re-read)`).join(", ") + ".", ""] : []),
   "## No verdict", "", ...(notRun.length ? notRun.map(x => `- **${x.page}** (${x.state}): ${cell(x.verdict) || "no status text appeared"}`) : ["None."]), "",
   "## Agree only in part", "", ...(is("amber").length ? is("amber").map(x => `- **${x.page}**: ${cell(x.verdict)}`) : ["None."]), "",
+  "## Agree, but an extra cross-check with another R package did not run in the browser", "", out.filter(x => x.state === "agree" && x.extraCheckNotRun).map(x => x.page).join(", ") || "None.", "", "Their verdict covers the comparisons counted above; the extra package is only used by the downloaded script.", "",
   "## Pages that call the R runner but were not counted", "", ...led.excluded.map(x => `- \`${x.html}\`: ${x.reason}`), "",
   "## Steps to verify one result", "",
   "Rule, the same for both: one step is one thing the person does (open, click, choose, type or paste one block, issue one command, compare by eye). For R we count the fewest steps that could work: open R, install and load each package the check used, enter the data, **one** call for everything, and compare with the reported numbers by eye.", "",
