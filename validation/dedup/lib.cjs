@@ -4,36 +4,52 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const SETS = ["Diabetes", "NeuroImaging", "Cardiac", "SRSR", "Depression"];
 const SEED = 20261223;
 
-function parseCSV(t) {
-  const rows = []; let row = [], cur = "", q = false;
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
-    else if (c === '"') q = true;
-    else if (c === ",") { row.push(cur); cur = ""; }
-    else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
-    else if (c !== "\r") cur += c;
+// RFC 4180 rows, one at a time. Fields are cut out with slice(), not built character by character: the character-by-character
+// reader ran out of memory (3 GB heap) on the 114 MB Depression file.
+function* csvRows(t) {
+  const n = t.length; let i = 0, row = [];
+  while (i < n) {
+    let v = "";
+    for (;;) {   // a field: any mix of quoted and unquoted runs, as in the benchmark reader
+      if (t[i] === '"') {
+        let from = i + 1, e = t.indexOf('"', from);
+        while (e >= 0 && t[e + 1] === '"') { v += t.slice(from, e + 1); from = e + 2; e = t.indexOf('"', from); }
+        if (e < 0) e = n;
+        v += t.slice(from, e); i = e + 1;
+      } else { let e = i; while (e < n && t[e] !== "," && t[e] !== "\n" && t[e] !== '"') e++; v += t.slice(i, e).replace(/\r/g, ""); i = e; }
+      if (i >= n || t[i] === "," || t[i] === "\n") break;
+    }
+    row.push(v);
+    if (i >= n || t[i] === "\n") { yield row; row = []; } else if (i === n - 1) { row.push(""); yield row; row = []; }
+    i++;
   }
-  if (cur.length || row.length) { row.push(cur); rows.push(row); }
-  return rows;
 }
+const parseCSV = t => [...csvRows(t)];
+const own = s => Buffer.from(s, "utf8").toString("utf8");   // a copy, so that a field does not keep the whole file text alive
 function readRecords(dir, set) {
   const buf = fs.readFileSync(path.join(dir, set + "_duplicates_labelled.csv"));
   let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { text = new TextDecoder("windows-1252").decode(buf); }
-  const rows = parseCSV(text), h = rows.shift().map(x => x.trim()), ix = k => h.indexOf(k);
-  return rows.filter(r => r.length > 5).map((r, i) => {
-    const f = k => r[ix(k)] || "";
-    return { id: String(i), rid: f("record_id"), g: f("duplicateid"), title: f("title"), authors: f("author"), year: f("year"), journal: f("journal"),
-      doi: f("doi"), pages: f("pages"), volume: f("volume"), number: f("number"), abstract: f("abstract"), isbn: f("isbn") };
-  });
+  const recs = []; let h = null;
+  for (const r of csvRows(text)) {
+    if (!h) { h = r.map(x => x.trim()); continue; }
+    if (r.length <= 5) continue;
+    const f = k => own(r[h.indexOf(k)] || ""), i = recs.length;
+    recs.push({ id: String(i), rid: f("record_id"), g: f("duplicateid"), title: f("title"), authors: f("author"), year: f("year"), journal: f("journal"),
+      doi: f("doi"), pages: f("pages"), volume: f("volume"), number: f("number"), abstract: f("abstract"), isbn: f("isbn") });
+  }
+  return recs;
 }
 
 // ---- normalisation (the first block mirrors learnedEdges() in citation-dedup/index.html)
 const fold = s => String(s == null ? "" : s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const normT = s => fold(s).replace(/<[^>]*>/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(a|an|the|of|in|on|for|and|or|to|with|at|by)\b/g, " ").replace(/\s+/g, " ").trim();
-const tri = s => { const o = new Set(), t = "  " + s + "  "; for (let i = 0; i + 3 <= t.length; i++) o.add(t.slice(i, i + 3)); return o; };
-const jac = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; const s = a.size < b.size ? a : b, l = a.size < b.size ? b : a; for (const x of s) if (l.has(x)) i++; return i / (a.size + b.size - i); };
-const contain = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; const s = a.size < b.size ? a : b, l = a.size < b.size ? b : a; for (const x of s) if (l.has(x)) i++; return i / s.size; };
+// Trigram sets as sorted integer codes. Normalised text uses only space, 0-9 and a-z, so the code is exact (no collisions) and
+// sorts like the string; memory is a small fraction of a Set of strings and the Jaccard values are the same.
+const chr = c => (c === 32 ? 0 : c < 58 ? c - 47 : c - 86);   // space 0, digits 1-10, letters 11-36
+const tri = s => { const t = "  " + s + "  ", a = new Uint16Array(t.length - 2); for (let i = 0; i + 3 <= t.length; i++) a[i] = (chr(t.charCodeAt(i)) * 37 + chr(t.charCodeAt(i + 1))) * 37 + chr(t.charCodeAt(i + 2)); a.sort(); let n = 0; for (let i = 0; i < a.length; i++) if (!i || a[i] !== a[i - 1]) a[n++] = a[i]; return a.slice(0, n); };
+const common = (a, b) => { let i = 0, j = 0, n = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { n++; i++; j++; } else if (a[i] < b[j]) i++; else j++; } return n; };
+const jac = (a, b) => { if (!a.length || !b.length) return 0; const i = common(a, b); return i / (a.length + b.length - i); };
+const contain = (a, b) => (a.length && b.length ? common(a, b) / Math.min(a.length, b.length) : 0);
 function lDOI(s) {
   s = fold(s).trim(); try { s = decodeURIComponent(s); } catch (e) { /* keep */ }
   s = s.replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//, "").replace(/^doi:?\s*/, "").replace(/%2f/g, "/").replace(/\s*\[.*$/, "").replace(/[.,;]+$/, "");
@@ -46,7 +62,8 @@ function prep(records) {
     const pg = String(r.pages || "").trim(), p0 = (pg.match(/[a-z]?\d+/i) || [""])[0].toLowerCase(), p1 = (pg.match(/\d+\s*[-\u2013]\s*(\d+)/) || [])[1] || "";
     const d0 = p0.replace(/\D/g, ""), pEndFull = p1 ? (p1.length < d0.length ? d0.slice(0, d0.length - p1.length) + p1 : p1) : "";   // 221-8 -> 228
     const jn = fold(r.journal).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(), jw = jn.split(" ").filter(w => w && !/^(of|the|and|in|for|on|de|la|der|und)$/.test(w));
-    return { i, title, tri: tri(title), nums: (title.match(/\d+/g) || []).join(" "), notice: NOTICE.test(fold(r.title)) ? 1 : 0, ab, abT: ab ? tri(ab.slice(0, 400)) : new Set(),
+    return { i, title, tri: tri(title), nums: (title.match(/\d+/g) || []).join(" "), notice: NOTICE.test(fold(r.title)) ? 1 : 0, ab: ab.slice(0, 400), abLen: ab.length,   // abstract trigrams are built per candidate pair, not held for every record
+     
       doi: lDOI(r.doi), snSet: new Set(sn), s1: sn[0] || "", s1s: (sn[0] || "").replace(/[^a-z]/g, "").slice(0, 6), year: parseInt(r.year, 10) || NaN,
       jn, jT: tri(jn), jw, p0, p1, pEndFull, vol: String(r.volume || "").trim().toLowerCase(), num: String(r.number || "").trim().toLowerCase(),
       isbn: (String(r.isbn || "").toLowerCase().match(/[\dx]{4}-?[\dx]{4}/g) || []).map(x => x.replace("-", "")) };
@@ -59,11 +76,12 @@ function candidates(R) {
   block(r => r.doi, 1000);
   block(r => r.p0 && r.vol && !isNaN(r.year) ? [r.year, r.p0, r.vol].join("|") : "", 40);
   block(r => r.p0 && r.s1 && !isNaN(r.year) ? [r.year, r.p0, r.s1].join("|") : "", 40);
-  block(r => r.ab.length > 60 ? r.ab.slice(0, 80) : "", 40);
+  block(r => r.abLen > 60 ? r.ab.slice(0, 80) : "", 40);
   block(r => r.title.length > 30 ? r.title : "", 60);
-  const T = 0.6, DFCAP = 150, tf = new Map(); R.forEach(r => { if (r.title) for (const g of r.tri) tf.set(g, (tf.get(g) || 0) + 1); });
+  // Title trigram prefix filter: Jaccard >= 0.6, rarest trigrams first, lists longer than 150 not extended or read.
+  const T = 0.6, DFCAP = 150, tf = new Int32Array(37 ** 3); R.forEach(r => { if (r.title) for (const g of r.tri) tf[g]++; });
   const inv = new Map();
-  R.forEach(r => { if (!r.title) return; const gs = [...r.tri].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : 1)); const p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1), s = new Set();
+  R.forEach(r => { if (!r.title) return; const gs = Array.from(r.tri).sort((a, b) => tf[a] - tf[b] || a - b), p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1), s = new Set();
     for (let k = 0; k < p; k++) { let l = inv.get(gs[k]); if (!l) inv.set(gs[k], l = []); if (l.length > DFCAP) continue; for (const j of l) if (!s.has(j)) { s.add(j); if (jac(R[j].tri, r.tri) >= T) add(j, r.i); } l.push(r.i); } });
   return pairs;
 }
@@ -79,7 +97,7 @@ function feats(a, b) {   // 27 page features, then 14 extra
   if (jb) { jj = jac(a.jT, b.jT); const x = a.jn.length < b.jn.length ? a.jn : b.jn, y = a.jn.length < b.jn.length ? b.jn : a.jn; if (y.startsWith(x.slice(0, 5))) jj = Math.max(jj, 0.7); }
   const pb = a.p0 && b.p0, pEq = pb && a.p0 === b.p0 ? 1 : 0, pEnd = a.p1 && b.p1 ? (a.p1 === b.p1 ? 1 : 0) : 0;
   const vb = a.vol && b.vol, vEq = vb && a.vol === b.vol ? 1 : 0, nb = a.num && b.num, nEq = nb && a.num === b.num ? 1 : 0;
-  const ab = a.abT.size && b.abT.size, aab = ab ? jac(a.abT, b.abT) : 0;
+  const ab = a.ab && b.ab, aab = ab ? jac(tri(a.ab), tri(b.ab)) : 0;
   const peB = a.pEndFull && b.pEndFull, peEq = peB && a.pEndFull === b.pEndFull ? 1 : 0;
   const ib = a.isbn.length && b.isbn.length, iEq = ib && a.isbn.some(x => b.isbn.includes(x)) ? 1 : 0;
   const nSmall = Math.min(a.snSet.size, b.snSet.size), nBig = Math.max(a.snSet.size, b.snSet.size);
@@ -90,6 +108,15 @@ function feats(a, b) {   // 27 page features, then 14 extra
     bothT ? contain(a.tri, b.tri) : 0, bothT && a.nums !== b.nums ? 1 : 0, a.notice !== b.notice ? 1 : 0, peEq, peB && !peEq ? 1 : 0, pb && !pEq ? 1 : 0, iEq, ib && !iEq ? 1 : 0,
     a.s1s && a.s1s === b.s1s ? 1 : 0, nBig ? nSmall / nBig : 0, jb ? acronym(a.jw, b.jw) : 0, ab && aab < 0.3 ? 1 : 0, agree, conf];
 }
+
+// Per-set cache of everything the models need, so that no process holds more than one set's records.
+function buildSet(dir, set, work) {
+  const recs = readRecords(dir, set), R = prep(recs), C = candidates(R), t = recs.map(r => r.g);
+  const o = { dois: R.map(r => r.doi), truth: t, C, X: C.map(([i, j]) => feats(R[i], R[j])), y: C.map(([i, j]) => (t[i] === t[j] ? 1 : 0)) };
+  fs.writeFileSync(path.join(work, "set_" + set + ".json"), JSON.stringify(o));
+  return { set, n: recs.length, candidates: C.length, truePairsCovered: o.y.reduce((a, b) => a + b, 0) };
+}
+const loadSet = (work, set) => { const o = JSON.parse(fs.readFileSync(path.join(work, "set_" + set + ".json"), "utf8")); o.R = o.dois.map(doi => ({ doi })); return o; };
 
 // ---- models (deterministic). X: array of feature arrays; nf: how many leading features to use
 const sig = z => 1 / (1 + Math.exp(-z));
@@ -185,8 +212,8 @@ function loadPage(html, model) {
   vm.runInContext(script, vm.createContext({ document, window, console, setTimeout, clearTimeout, URL: { createObjectURL() { return ""; }, revokeObjectURL() {} }, Blob: function () {} }));
   return window;
 }
-function runPage(window, records, engine) {
-  const clean = records.map(({ g, rid, ...r }) => r), out = window.__almDedup(clean, { threshold: 0.85, yearTol: 0, requireAuthor: "no", engine });
+function runPage(window, records, engine, yearTol = 0) {   // the page form defaults to yearTol 1; earlier benchmarks used 0
+  const clean = records.map(({ g, rid, ...r }) => r), out = window.__almDedup(clean, { threshold: 0.85, yearTol, requireAuthor: "no", engine });
   const lab = new Array(records.length); out.clusters.forEach((c, k) => c.forEach(id => { lab[+id] = k; })); return lab;
 }
 function readGroups(file, records) {   // ASySD groups (record_id, cluster); records not listed are singletons
@@ -194,4 +221,4 @@ function readGroups(file, records) {   // ASySD groups (record_id, cluster); rec
   const seen = new Set(records.map(r => r.rid)); for (const r of m.keys()) if (!seen.has(r)) throw new Error("ASySD record_id " + r + " is not in the data");
   return records.map(r => m.get(r.rid) || "s" + r.id);
 }
-module.exports = { SETS, SEED, parseCSV, readRecords, prep, candidates, feats, trainLR, trainGBT, predict, cluster, score, pairedBootstrap, loadPage, runPage, readGroups };
+module.exports = { SETS, SEED, parseCSV, readRecords, prep, candidates, feats, buildSet, loadSet, trainLR, trainGBT, predict, cluster, score, pairedBootstrap, loadPage, runPage, readGroups };
