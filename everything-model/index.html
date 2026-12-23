@@ -148,10 +148,25 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       var rows = parse(document.getElementById("src").value);
       document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
-      var bs = parseFloat(document.getElementById("f-bias-scale").value);
+      var bsEl = document.getElementById("f-bias-scale"), bsRaw = String(bsEl.value == null ? "" : bsEl.value).trim();
+      var bs = bsRaw === "" ? 0 : parseFloat(bsRaw);
+      // The box is labelled 0 to 1: a value outside it (or text in a number box) was silently applied, and -1 flipped the shift.
+      if ((bsEl.validity && bsEl.validity.badInput === true) || !isFinite(bs) || bs < 0 || bs > 1) {
+        document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Nothing was fitted: the RoB bias scale must be a number from 0 to 1 (0 = ignore RoB).</div>';
+        return;
+      }
       // Default bias map applies only when biasScale > 0. Override here:
       var biasMap = { low: 0, "some-concerns": 0.1, "some": 0.1, high: 0.2, critical: 0.3 };
       var sep = !!document.getElementById("f-outcome-var").checked;
+      // With a scale above 0 a RoB label missing from the map shifts nothing: say which ones, never leave it silent.
+      if (bs > 0) {
+        var unk = [];
+        rows.forEach(function (w) { if (w.rob && !Object.prototype.hasOwnProperty.call(biasMap, w.rob.toLowerCase().trim()) && unk.indexOf(w.rob) < 0) unk.push(w.rob); });
+        if (unk.length) {
+          var note = "RoB label" + (unk.length > 1 ? "s" : "") + " not in the map (low, some, some-concerns, high, critical), treated as no bias: " + unk.join(", ") + ".";
+          document.getElementById("input-issues").textContent = (document.getElementById("input-issues").textContent ? document.getElementById("input-issues").textContent + " " : "") + note;
+        }
+      }
       var r = sep ? AlmEverythingModel.fitOutcomeVar(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 })
                   : AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
