@@ -20,7 +20,7 @@ const finite = x => typeof x === 'number' && Number.isFinite(x);
 function pageText() {
   const out = [];
   function visit(el, path) {
-    if (el.matches('#alm-validate,#headline,#res-body,#forest-host,#alm-plus,#f-tools,#f-notice,script,style')) return;
+    if (el.matches('#alm-validate,#headline,#res-body,#forest-host,#alm-plus,#alm-hs,#alm-mod,#alm-conv,#alm-dep,#f-tools,#f-notice,script,style')) return;
     const attrs = ['aria-label','title','href','type','data-action'].map(a => el.getAttribute(a));
     out.push([path, attrs]);
     if (el.tagName === 'TEXTAREA') return;
@@ -125,7 +125,7 @@ async function verified(files) {
   return [cs,rs];
 }
 async function replay(files,progress=()=>{}) {
-  const [cs,rs]=await verified(files), snap=window.__almCorrValidationSnapshot();
+  const [cs,rs]=await verified(files), snap=window.__almCorrValidationBegin();
   const controlsSaved=[$('f-data'),$('f-method')].map(e=>[e,e.disabled]);
   const result={checks:0,passed:0,failed:[],maxima:{},refusals:[]};
   try {
