@@ -50,6 +50,7 @@
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
+      @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.6 shared UX modules — wired per RETROFIT_AUDIT.md:
