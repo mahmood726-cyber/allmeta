@@ -1,5 +1,5 @@
 /* copas/copas-advanced.js -- the advanced arguments of metasens::copas() (metasens 1.5-3) that the
- * page did not offer: nlevels, levels, slope, left and rho.bound, plus an R script of the displayed fit.
+ * page did not offer: nlevels, levels, slope, left and rho.bound, plus an R reference analysis using the displayed inputs.
  *
  * Pure functions, no DOM; Node-testable (copas/tests/copas-advanced.test.cjs). The page reads its
  * controls into parseSettings(), forwards engineArgs() to AlmCopasCore.copas() and renders the
@@ -136,10 +136,10 @@
     var t = snap.titles || {};
     ['title', 'complab', 'outclab'].forEach(function (k) { if (t[k]) args.push(k + ' = ' + rString(t[k])); });
     return [
-      '# Copas selection model: the fit shown on the allmeta copas page, as an R script.',
-      '# Page engine: shared/copas-core.js, a port of metasens::copas() 1.5-3. Inputs and settings below are',
-      '# exactly those of the displayed fit. The two optimisers differ (L-BFGS-B in R, projected gradient on',
-      '# the page), so iterative results can differ in their last digits; see the page footer.',
+      '# Copas selection model: a different reference analysis using the displayed inputs and settings.',
+      '# This script runs unmodified metasens::copas(); it does not reproduce the displayed fit.',
+      '# Both engines use L-BFGS-B, but the page also uses a second start for the stage-5 residual-bias fit.',
+      '# The second start can lower residual-bias p-values and change the selected adjusted estimate or cause it to be withheld.',
       'for (p in c("meta", "metasens"))',
       '  if (!requireNamespace(p, quietly = TRUE)) stop("this script needs the R package ", p)',
       'if (as.character(packageVersion("metasens")) != "1.5.3" || as.character(packageVersion("meta")) != "8.5.0")',

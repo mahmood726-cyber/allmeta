@@ -33,7 +33,8 @@
           <a href="https://github.com/mahmood726-cyber/allmeta">GitHub</a>.
         </p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#catalog">Browse the catalog</a>
+          <a class="button button-primary" href="./analyse-my-data/">Analyse my data</a>
+          <a class="button button-secondary" href="#catalog">Browse the catalog</a>
           <a class="button button-secondary" href="./workflow/">Pick a workflow</a>
           <a class="button button-secondary" href="./courses/">Browse courses</a>
         </div>
@@ -68,6 +69,18 @@
     </header>
 
     <main>
+      <section class="front-door" id="front-door" aria-label="Start here">
+        <div>
+          <p class="eyebrow">Start here</p>
+          <h2><a href="./analyse-my-data/">Analyse my data</a></h2>
+          <p>Paste or drop a spreadsheet of study results. The page recognises the data, checks it, recommends the right analysis page, runs the pairwise analyses, and explains the result in plain English.</p>
+        </div>
+        <div class="front-door-actions">
+          <a class="button button-primary" href="./analyse-my-data/">Open Analyse my data</a>
+          <a class="button button-secondary" href="#search-input" id="front-door-search">Or search all tools</a>
+        </div>
+      </section>
+
       <section class="controls-panel" id="catalog">
         <div class="controls-row">
           <label class="search-field" for="search-input">
@@ -79,7 +92,7 @@
           <a class="status-badge" href="./diff/" style="text-decoration:none;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;padding:6px 12px;border-radius:999px;font-weight:600;" title="Compare two analysis JSON exports — see what changed between runs">&#9670; Snapshot diff &rarr;</a>
           <div class="status-badge" id="results-summary" aria-live="polite">0 projects shown</div>
         </div>
-        <nav class="filters" id="filter-bar" aria-label="Tool category filter"></nav>
+        <nav class="filters" id="filter-bar" aria-label="Tool group filter"></nav>
       </section>
 
       <section class="featured-panel" id="about">
@@ -154,6 +167,7 @@
   </div>
 
   <script src="./hub/projects.js"></script>
+  <script src="./hub/groups.js"></script>
   <!-- 2026-05-25: load app-flow + citation registries so hub search can
        match method-paper authors, method names, and short app-flow blurbs.
        Both modules expose globals (AlmFlow.CATALOG, AlmCite.CITATIONS) that
