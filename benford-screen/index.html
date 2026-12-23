@@ -41,10 +41,17 @@
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
     svg{max-width:100%;height:auto}
+    .tbl-wrap{overflow-x:auto;max-width:100%}
+    table.extra{border-collapse:collapse;width:100%;font-size:.78rem;font-variant-numeric:tabular-nums}
+    table.extra caption{text-align:left;color:var(--muted);font-size:.74rem;padding-bottom:.3rem}
+    table.extra th,table.extra td{border-bottom:1px solid var(--border);padding:.3rem .4rem;text-align:left;overflow-wrap:anywhere}
+    .gate{padding:.55rem .8rem;border-radius:6px;font-size:.82rem;margin-bottom:.5rem;border-left:3px solid var(--warn);background:var(--warn-soft)}
+    .gate.ok{border-left-color:var(--ok);background:var(--ok-soft)} .gate.fail{border-left-color:var(--err);background:var(--err-soft)}
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/benford-v1.js"></script>
+  <script src="../shared/benford-extra.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
@@ -79,6 +86,12 @@
       <section class="panel">
         <h2>Conformity</h2>
         <div id="result" role="status" aria-live="polite"><p class="hint">Paste a column of numbers, then <strong>Screen</strong> — or <strong>Load example</strong>.</p></div>
+      </section>
+      <section class="panel" aria-labelledby="extra-h">
+        <h2 id="extra-h">Applicability, exact p-values &amp; extra digit screens</h2>
+        <div id="extra-gate" role="status" aria-live="polite"><p class="hint">Run a screen to see the applicability gate.</p></div>
+        <div id="extra-tests" class="tbl-wrap"></div>
+        <p id="extra-calib" class="hint" style="margin-top:.5rem"></p>
       </section>
       <section class="panel">
         <h2>First-digit distribution (observed bars vs Benford ○)</h2>
@@ -141,7 +154,7 @@
       var parsed = parse($("f-data").value, $("f-comma").value);
       var vals = parsed.values;
       var host = $("result");
-      if (parsed.error) { host.innerHTML = '<div class="verdict flag">' + esc(parsed.error) + "</div>"; $("plot").innerHTML = ""; return; }
+      if (parsed.error) { $("extra-tests").innerHTML = ""; $("extra-calib").textContent = ""; host.innerHTML = '<div class="verdict flag">' + esc(parsed.error) + "</div>"; $("plot").innerHTML = ""; return; }
       var r = window.AlmBenford.analyze(vals);
       if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; $("plot").innerHTML = ""; return; }
       window.__lastBenford = r;
@@ -153,6 +166,26 @@
         + stat("p", fmtP(r.chi2p))
         + "</div>";
       drawBars(r);
+      renderExtra(vals);
+    }
+
+    function renderExtra(vals) {
+      var X = window.AlmBenfordExtra; if (!X) return;
+      var x = X.screen(vals), g = x.gate, rows = "";
+      window.__lastBenfordExtra = x;
+      $("extra-gate").innerHTML = '<div class="gate ' + (g.level === "ok" ? "ok" : g.level === "fail" ? "fail" : "") + '"><strong>Gate: '
+        + (g.pass ? "applicable" : g.level === "warn" ? "usable with caution" : "Benford not applicable") + "</strong> — n = " + g.n
+        + ", range " + g.orders.toFixed(1) + " orders of magnitude (need ≥ " + g.minOrders + ", n ≥ " + g.minN + "). "
+        + esc(g.messages.join(" ")) + "</div>";
+      x.tests.forEach(function (t) {
+        if (!t.evaluable) { rows += "<tr><th scope=\"row\">" + esc(t.label) + "</th><td colspan=\"4\">too few usable digits (n = " + t.n + ")</td></tr>"; return; }
+        rows += "<tr><th scope=\"row\">" + esc(t.label) + "</th><td>" + t.n + "</td><td>" + fmtP(t.p) + " (" + esc(t.method === "mc" ? "Monte Carlo" : t.method) + ")</td><td>" + fmtP(t.pAsymptotic)
+          + "</td><td>" + (t.interpretable ? fmtP(t.pHolm) + (t.flag ? " — flag" : "") : "not interpretable (gate)") + "</td></tr>";
+      });
+      $("extra-tests").innerHTML = '<table class="extra"><caption>p-values: exact or Monte-Carlo where n is small (asymptotic chi-square shown for comparison); Holm-adjusted across the interpretable tests.</caption>'
+        + '<thead><tr><th scope="col">Test</th><th scope="col">n</th><th scope="col">p (calibrated)</th><th scope="col">p (asymptotic)</th><th scope="col">Holm p</th></tr></thead><tbody>' + rows + "</tbody></table>"
+        + '<p class="hint">' + esc(x.verdict) + "</p>";
+      $("extra-calib").textContent = "Detection limit: " + x.calibration.statement;
     }
 
     function drawBars(r) {

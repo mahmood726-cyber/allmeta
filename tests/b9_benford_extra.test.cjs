@@ -16,7 +16,9 @@ test("second-digit Benford probabilities: sum 1, known values", () => {
 
 test("digit extraction", () => {
   assert.strictEqual(X.secondDigit(1234), 2);
-  assert.strictEqual(X.secondDigit(5), 0);
+  assert.strictEqual(X.secondDigit(5), null);   // a bare single digit has no second digit
+  assert.strictEqual(X.secondDigit(50), 0);
+  assert.strictEqual(X.secondDigit(0.5), null);
   assert.strictEqual(X.secondDigit(0.0345), 4);
   assert.strictEqual(X.secondDigit(-1999), 9);
   assert.strictEqual(X.secondDigit(0), null);
@@ -26,6 +28,9 @@ test("digit extraction", () => {
   assert.strictEqual(X.lastDigit(12, 2), 2);
   assert.strictEqual(X.lastDigit(0.0345), 5);
   assert.strictEqual(X.lastDigit(NaN), null);
+  assert.strictEqual(X.lastDigit(1200, 3, true), null);  // dropZeros: "12" has 2 digits
+  assert.strictEqual(X.lastDigit(12000, 3, true), null); // "12"
+  assert.strictEqual(X.lastDigit(1230, 3, true), 3);
 });
 
 test("exact p: hand enumeration k=2, n=2, p=(.5,.5)", () => {
@@ -135,12 +140,19 @@ test("screen: rounded-to-5 fabrication is caught by the last-digit test, not the
   assert.ok(r.flagged.indexOf("first") < 0);
 });
 
+test("screen: decimal data uses last NON-ZERO digit (uniform 1-9); trailing zeros are not a signal", () => {
+  const v = []; for (let i = 0; i < 400; i++) v.push((100 + ((i * 37) % 900)) / 100); // 1.00..9.99, 2dp, parsed
+  const r = X.screen(v, { seed: 4 }), last = r.tests[2];
+  assert.strictEqual(last.probs.length, 9); assert.strictEqual(last.counts.length, 9);
+  assert.ok(last.p > 0.05, "last-digit p on uniform decimals should not flag, got " + last.p);
+});
+
 test("screen: uniform invented first digits are caught", () => {
-  const v = []; for (let d = 1; d <= 9; d++) for (let i = 0; i < 20; i++) v.push(d * 100 + 7 * i + 3);
+  const v = []; for (let d = 1; d <= 9; d++) for (let e = 1; e <= 4; e++) for (let i = 0; i < 6; i++) v.push(d * Math.pow(10, e) + 7 * i * Math.pow(10, e - 1) + 3);
   assert.ok(X.screen(v, { seed: 2 }).flagged.indexOf("first") >= 0);
 });
 
-test("asymptotic chi-square is off at small n (true size by full enumeration, n=10, k=9)", () => {
+test("asymptotic chi-square is mildly liberal at small n (true size by full enumeration, n=10, k=9: 0.0574)", () => {
   // size of the nominal 5% asymptotic test = P(chi2 >= 15.507) under Benford, summed over all C(18,8) tables
   const n = 10, p = X.BENFORD_FIRST, crit = X.chi2Crit(0.05, 8); let size = 0;
   (function rec(cell, rem, c, w) {
@@ -149,7 +161,8 @@ test("asymptotic chi-square is off at small n (true size by full enumeration, n=
       if (X.chiSq(cc, p) >= crit) size += ww * f; return; }
     for (let k = 0; k <= rem; k++) { c[cell] = k; rec(cell + 1, rem - k, c, w); }
   })(0, n, new Array(9).fill(0), 1);
-  assert.ok(Math.abs(size - 0.05) > 0.01, "size " + size + " should be visibly off 0.05");
+  close(size, 0.0574, 5e-4, "enumerated size of the nominal 5% test");
+  assert.ok(size > 0.055, "liberal");
 });
 
 test("page wiring: benford-screen loads the module and has the new regions", () => {
