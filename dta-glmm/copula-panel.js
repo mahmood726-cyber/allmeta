@@ -67,9 +67,10 @@
               throw new Error("Inputs or analysis changed. Fit the copula model again.");
             if (event.data.error) throw new Error(event.data.error);
             var fit = event.data.fit, rows = fit.names.map(function (n, i) { return "<tr><th scope=\"row\">" + esc(n) + "</th><td>" + f4(fit.par[i]) + "</td><td>" + (fit.se && fit.se[i] != null ? f4(fit.se[i]) : "n/a") + "</td></tr>"; }).join("");
-            out.innerHTML = '<table id="cop-table"><caption>' + esc(fam.label) + " copula, " + (m === "beta" ? "beta" : "logit-normal") + " margins, " + fit.k + " studies</caption><thead><tr><th scope=\"col\">Parameter</th><th scope=\"col\">Estimate</th><th scope=\"col\">SE (Hessian)</th></tr></thead><tbody>" + rows +
+            out.innerHTML = (fit.warning ? '<p class="msg warn" id="cop-quadrature">' + esc(fit.warning) + '</p>' : '') +
+              '<table id="cop-table"><caption>' + (fit.warning ? 'Approximate fit: ' : '') + esc(fam.label) + " copula, " + (m === "beta" ? "beta" : "logit-normal") + " margins, " + fit.k + " studies</caption><thead><tr><th scope=\"col\">Parameter</th><th scope=\"col\">Estimate</th><th scope=\"col\">SE (Hessian)</th></tr></thead><tbody>" + rows +
               "<tr><th scope=\"row\">Copula parameter</th><td>" + f4(fit.copulaParameter) + "</td><td></td></tr></tbody></table>" +
-              '<p class="hint" id="cop-fit">Log-likelihood ' + f4(fit.logLik) + "; AIC " + f4(fit.AIC) + "; BIC " + f4(fit.BIC) + ". " + (m === "norm" ? "With logit-normal margins the first two rows are medians of the study sensitivity and specificity. " : "") + "A different copula can be compared by AIC.</p>" +
+              '<p class="hint" id="cop-fit">' + (fit.warning ? 'Approximate log-likelihood ' : 'Log-likelihood ') + f4(fit.logLik) + "; AIC " + (fit.AIC == null ? "n/a" : f4(fit.AIC)) + "; BIC " + (fit.BIC == null ? "n/a" : f4(fit.BIC)) + ". " + (m === "norm" ? "With logit-normal margins the first two rows are medians of the study sensitivity and specificity. " : "") + (fit.warning ? "AIC and BIC are withheld while the quadrature has not stabilized.</p>" : "A different copula can be compared by AIC.</p>") +
               (fit.signMismatch ? '<p class="msg warn" id="cop-warn">The fitted Kendall tau (' + f4(fit.par[4]) + ') has the opposite sign to the dependence this copula is built for (' + esc(fam.label) + '). R allows it and so does this page, but the fit is not a Clayton-type fit in the usual sense: choose a copula of matching sign.</p>' : "") +
               (fit.atLimit ? '<p class="msg warn" id="cop-limit">An estimate is at the limit of its range (a probability or variance factor near 0 or 1, or Kendall tau near plus or minus 0.95), so standard errors are not given.</p>' : "");
             last = { fit: fit, data: d }; window.__almDtaCopula = last; rbtn.disabled = false;
@@ -86,6 +87,7 @@
       var t = { bvn: "tau2par.bvn", cln: "tau2par.cln", cln90: "tau2par.cln90", cln180: "tau2par.cln180", cln270: "tau2par.cln270", frk: "tau2par.frk" }[fm];
       var v = function (a) { return "c(" + a.join(", ") + ")"; };
       var txt = ["# Original CopulaREMADA comparator (Nikoloulopoulos 2015); not a reproduction of the page analysis.",
+        last.fit.warning ? "# WARNING: " + last.fit.warning.replace(/\s+/g, " ") + " (15-node rule, as in the package)." : "# Quadrature check: 30 and 60 nodes agree with the package's 15-node rule at the fitted parameters.",
         "# Omits the page's one-outcome marginal-integration correction and Frank conditional-quantile stabilization.",
         "# The likelihood can differ even at identical parameters, before optimization.",
         "# Page estimates and NLL below are for context only, not expected matching output.", "library(CopulaREMADA)", "gl <- gauss.quad.prob(15, \"uniform\"); mgrid <- meshgrid(gl$n, gl$n)",

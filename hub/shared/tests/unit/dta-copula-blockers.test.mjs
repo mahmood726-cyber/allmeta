@@ -43,9 +43,18 @@ for (const margin of ['beta', 'norm']) {
     const fit = C.fit(ref.data.OGT, margin, 'frk');
     assert.ok(Math.abs(fit.negLogLik - expected.nll) < 1e-6, `NLL ${fit.negLogLik} vs ${expected.nll}`);
     assert.ok(Math.abs(fit.par[4] - expected.tau) < 1e-4, `tau ${fit.par[4]}`);
-    assert.ok(fit.se && Math.abs(fit.se[4] - expected.seTau) < .001, `tau SE ${fit.se?.[4]}`);
-    assert.ok(Math.abs(fit.AIC - (2 * expected.nll + 10)) < 2e-6);
-    assert.ok(Math.abs(fit.BIC - (2 * expected.nll + 5 * Math.log(ref.data.OGT.TP.length))) < 2e-6);
+    // SEs of the package's own 15-node rule (withheld from the page when the rule has not converged: fit.se is null then)
+    const se15 = fit.se || fit.seRule15;
+    assert.ok(se15 && Math.abs(se15[4] - expected.seTau) < .001, `tau SE ${se15?.[4]}`);
+    // The 15-node rule has not converged for this data set (30 nodes move the log-likelihood by more than 1e-3), so the
+    // information criteria are withheld; the package's own values are 2 * nll + 10 and 2 * nll + 5 * log(k).
+    if (fit.quadrature.converged) {
+      assert.ok(Math.abs(fit.AIC - (2 * expected.nll + 10)) < 2e-6);
+      assert.ok(Math.abs(fit.BIC - (2 * expected.nll + 5 * Math.log(ref.data.OGT.TP.length))) < 2e-6);
+    } else {
+      assert.equal(fit.AIC, null); assert.equal(fit.BIC, null); assert.equal(fit.se, null);
+      assert.match(fit.warning, /quadrature/i);
+    }
   });
   test(`${margin} copula fits reject dependence when no study observes both margins`, () => {
     // Synthetic review input; each study supplies just one binomial margin.

@@ -27,11 +27,19 @@ async function withPage(fn) {
   } finally { await browser.close(); }
 }
 
+
+// The copula fit runs in a worker: click, then wait until the button is enabled again and the progress text is gone.
+async function fitCopula(page) {
+  await page.locator('#cop-run').click();
+  await page.waitForFunction(() => !document.getElementById('cop-run').disabled && !/^Fitting/.test(document.getElementById('cop-result').textContent), null, { timeout: 60000 });
+}
+
 test('heterogeneous beta/Gaussian copula input produces a result table', () => withPage(async page => {
   await page.locator('#f-data').fill('study,TP,FN,FP,TN\nA,0,10,1,9\nB,1,9,10,0\nC,9,1,0,10\nD,10,0,9,1');
+  await page.locator('#btn-run').click();
   await page.locator('#cop-margin').selectOption('beta');
   await page.locator('#cop-family').selectOption('bvn');
-  await page.locator('#cop-run').click();
+  await fitCopula(page);
   const result = await page.evaluate(() => window.__almDtaCopula);
   assert.ok(result, await page.locator('#cop-result').innerText());
   assert.equal(result.fit.k, 4);
@@ -105,7 +113,7 @@ test('latent headerless numeric data are not mistaken for numeric header aliases
 }));
 
 test('changing the main example invalidates the copula display and download', () => withPage(async page => {
-  await page.locator('#cop-run').click();
+  await fitCopula(page);
   assert.equal(await page.evaluate(() => window.__almDtaCopula.fit.k), 14);
   await page.locator('#f-example').selectOption('sparse');
   assert.equal(await page.evaluate(() => window.__almDtaGlmm.fit.k), 9);
@@ -115,7 +123,7 @@ test('changing the main example invalidates the copula display and download', ()
 }));
 
 test('default copula fit visibly warns about quadrature and withholds unreliable SEs', () => withPage(async page => {
-  await page.locator('#cop-run').click();
+  await fitCopula(page);
   const fit = await page.evaluate(() => window.__almDtaCopula.fit);
   assert.equal(fit.se, null);
   assert.match(await page.locator('#cop-quadrature').innerText(), /quadrature.*approximate/i);
@@ -130,16 +138,20 @@ test('default copula fit visibly warns about quadrature and withholds unreliable
   assert.match(script, /quadrature.*approximate/i);
 }));
 
-test('copula fits the displayed rows and rejects invalid edits without a main-analysis rerun', () => withPage(async page => {
+test('copula fits the rows of the analysis just run and refuses after an invalid edit', () => withPage(async page => {
   await page.locator('#f-example').selectOption('sparse');
   await page.locator('#f-data').fill(rows);
-  await page.locator('#cop-run').click();
+  await page.locator('#btn-run').click();
+  await fitCopula(page);
   const result = await page.evaluate(() => window.__almDtaCopula);
   assert.equal(result.fit.k, 4);
   assert.deepEqual(result.data, { TP: [20, 15, 30, 12], FN: [3, 6, 2, 5], FP: [4, 5, 8, 6], TN: [70, 80, 60, 90] });
   await page.locator('#f-data').fill(rows + '\nBad,x,1,2,3');
-  await page.locator('#cop-run').click();
+  await fitCopula(page);             // the edit invalidated the copula result; the page asks for a rerun
   assert.equal(await page.evaluate(() => window.__almDtaCopula), null);
   assert.equal(await page.locator('#cop-r').isDisabled(), true);
-  assert.match(await page.locator('#cop-result').innerText(), /line 5.*not a number/);
+  await page.locator('#btn-run').click();             // the main analysis names the bad line and the copula stays unfitted
+  assert.match(await page.locator('#input-issues').innerText(), /line 5.*not a number/);
+  await fitCopula(page);
+  assert.equal(await page.evaluate(() => window.__almDtaCopula), null);
 }));

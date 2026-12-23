@@ -44,7 +44,10 @@ numerical artifacts, not evidence of improvement over R. Independent base R eval
 optimization of the same 15 x 15 likelihood gives NLL 51.32260511 for beta margins
 (Kendall tau about 0.84141, Hessian SE about 0.50952) and NLL 51.25207098 for logit-normal
 margins (tau about 0.94359, SE about 0.28145). Regression tests check both fitted results
-and likelihoods at the former, inaccurate optima. **Download R comparator** calls the package's
+and likelihoods at the former, inaccurate optima. These Hessian SEs are those of the package's 15-node rule
+(`fit.seRule15`). After each fit the page recomputes the likelihood and Hessian with 30 and 60 nodes; when they
+do not agree (the OGT and AUDIT-C data sets do not) the table shows the estimates as an approximate fit, with a
+visible warning, and withholds the SEs, AIC and BIC (`fit.se`, `fit.AIC`, `fit.BIC` are null). **Download R comparator** calls the package's
 original conditional quantile and `nlm`; it does not include this numerical stabilization,
 so its Frank results at strong dependence may differ.
 

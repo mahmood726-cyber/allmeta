@@ -327,6 +327,32 @@
     return A.map(function (r) { return r.slice(n); });
   }
 
+  var QUADRATURE_TIMEOUT = { quadratureTimeout: true };
+  // Bounded local accuracy check, not a refit or a guarantee of a global optimum.
+  // Compare both likelihood and curvature: a stable likelihood alone does not validate SEs.
+  function checkQuadrature(margin, family, data, par, nll, H, se, deadline) {
+    var result = { nodes: 15, checkedNodes: 15, converged: false, nllDifference: null };
+    var sizes = [30, 60];
+    try { for (var k = 0; k < sizes.length; k++) {
+      var g = legendre01(sizes[k]);
+      var f = function (x) { if (performance.now() >= deadline) throw QUADRATURE_TIMEOUT; return negLogLik(margin, family, x, data, g); };
+      result.checkedNodes = sizes[k];
+      result.nllDifference = Math.abs(f(par) - nll);
+      if (!(result.nllDifference < 1e-5)) return result;
+      var refinedH = hessian(f, par), V = invert(refinedH);
+      if (!refinedH.every(function (row, i) { return row.every(function (z, j) {
+        return Number.isFinite(z) && Math.abs(z - H[i][j]) < 1e-3 * Math.max(1, Math.sqrt(Math.abs(refinedH[i][i] * refinedH[j][j])));
+      }); })) return result;
+      if (se && !se.every(function (s, i) {
+        var refinedSE = V && V[i][i] > 0 ? Math.sqrt(V[i][i]) : null;
+        return s != null && Number.isFinite(s) && refinedSE != null && Number.isFinite(refinedSE) && Math.abs(s - refinedSE) < 1e-6 + 0.005 * Math.abs(refinedSE);
+      })) return result;
+    }
+    result.converged = true;
+    } catch (e) { if (e !== QUADRATURE_TIMEOUT) throw e; result.timedOut = true; }   // out of time: keep the fit, withhold the uncertainty
+    return result;
+  }
+
   function fit(data, margin, family, options) {
     var maxTimeMs = options && options.maxTimeMs !== undefined ? options.maxTimeMs : 30000;
     if (!(Number.isFinite(maxTimeMs) && maxTimeMs > 0)) throw new Error('maxTimeMs must be positive and finite.');
@@ -388,8 +414,16 @@
       (margin === 'beta' ? [par[2], par[3]].some(function (g) { return g < 1e-3 || g > 1 - 1e-3; }) : [par[2], par[3]].some(function (g) { return g < 1e-3; })) ||
       (se || []).some(function (x) { return x != null && x < 1e-6; });
     if (atLimit) se = null;                                                      // Hessian SEs are meaningless at a limit of the parameter space
+    var quadrature = checkQuadrature(margin, family, data, par, best.f, H, se, deadline), warning = null;
+    var seRule15 = se;                                   // the package's own 15-node Hessian SEs, kept for the parity checks only
+    if (!quadrature.converged) {
+      se = null; H = null;
+      warning = quadrature.timedOut
+        ? 'The quadrature check ran out of time. Estimates and log-likelihood are approximate; standard errors and information criteria are withheld.'
+        : 'Quadrature did not stabilize under refinement. Estimates and log-likelihood are approximate; standard errors and information criteria are withheld. Refit with finer quadrature before inference or AIC comparison.';
+    }
     var names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
-    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: quadrature.converged ? 2 * best.f + 10 : null, BIC: quadrature.converged ? 2 * best.f + 5 * Math.log(n) : null, se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, quadrature: quadrature, seRule15: seRule15, warning: warning, copulaParameter: FAMILIES[family].par(par[4]) };
   }
 
   var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };

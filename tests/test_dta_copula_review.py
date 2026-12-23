@@ -98,9 +98,12 @@ def test_frank_panel_matches_stable_base_r(page, margin, nll, se_tau):
     expect(page.locator("#cop-table")).to_be_visible()
     fit = page.evaluate("window.__almDtaCopula.fit")
     assert abs(fit["negLogLik"] - nll) < 1e-6
-    assert abs(fit["se"][4] - se_tau) < .001
+    # The package's own 15-node rule has not converged on this data set (30 nodes move the log-likelihood by > 1e-3):
+    # the page withholds the SE from the table and keeps the package-rule value for this comparison only.
+    assert fit["se"] is None and fit["quadrature"]["converged"] is False
+    assert abs(fit["seRule15"][4] - se_tau) < .001
     tau_row = page.locator("#cop-table tbody tr").filter(has=page.get_by_role("rowheader", name="Kendall tau", exact=True))
-    assert abs(float(tau_row.locator("td").nth(1).inner_text()) - se_tau) < .001
+    assert tau_row.locator("td").nth(1).inner_text() == "n/a"
 
 
 @pytest.mark.parametrize("margin", ["beta", "norm"])
