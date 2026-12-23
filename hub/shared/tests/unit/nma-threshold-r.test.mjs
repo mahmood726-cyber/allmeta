@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
 const T0 = require(path.join(root, "nma/threshold.js"));
-// Exercise the parser's supported t2-t1 mode explicitly (both threshold panels use t1-t2).
+// Both threshold panels use the single parser convention: TE = treat1 minus treat2.
 const T = T0;
 const ref = JSON.parse(fs.readFileSync(path.join(root, "nma/validate/threshold-reference.json"), "utf8"));
 const val = (x) => (x === "Inf" ? Infinity : x === "-Inf" ? -Infinity : x);

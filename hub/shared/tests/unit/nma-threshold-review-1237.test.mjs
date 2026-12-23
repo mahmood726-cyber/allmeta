@@ -55,6 +55,22 @@ test('1237: PR correction discloses numerical engine, interval and study CI chan
   assert.match(correction, /infinite upper threshold.*0\.2.*B/s);
 });
 
+test('1237: PR replacement explicitly retracts untouched-engine claim with base/head evidence', () => {
+  const correction = doc.split('## PR description correction')[1]?.split('\n## ')[0] || '';
+  assert.match(correction, /The original PR description incorrectly states that the numerical engine is untouched/);
+  // Constructed review input; the base value was reproduced from the local merge-base engine.
+  const table = correction.split('\n').filter(line => line.startsWith('|'))
+    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+  assert.deepEqual(table.find(row => row[0] === 'Base'), ['Base', '+Infinity', 'none']);
+  for (const file of ['nma/threshold.js', 'HTA/src/engine/nmaThreshold.js']) {
+    const T = require(fileURLToPath(new URL(file, root)));
+    const p = T.analyse([{ study: 's1', t1: 'B', t2: 'A', te: 0, se: 0.2 }],
+      { optMax: true, trtRank: 1, tau2: 0, mcid: 0.2, mcidType: 'change' }).points[0];
+    assert.deepEqual(table.find(row => row[0] === 'This PR'), ['This PR', String(p.hi), p.hiNewKstar.join(', ')]);
+  }
+  assert.match(correction, /No fresh nmathresh execution is claimed/);
+});
+
 test('1237: input documentation requires the heading', () => {
   assert.doesNotMatch(doc, /with or without.*\n.*header/);
   assert.match(doc, /requires a heading line/i);
