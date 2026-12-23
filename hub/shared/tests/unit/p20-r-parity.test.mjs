@@ -75,12 +75,7 @@ for (const c of ref.convert) {
 }
 
 for (const inputCase of input.evalue) {
-  // P20-R1: observed FAIL against native R when both CI bounds are missing.
-  // CXTASK requires retaining the assertion as TODO without changing the app or oracle.
-  const options = inputCase.id === 'rr-missing-ci'
-    ? { todo: 'P20-R1: shared/evalue.js defaults missing-CI E-value to 1; EValue returns NA (JSON null)' }
-    : {};
-  test(`P20 EValue: ${inputCase.id} point, nearest-null CI and RR endpoints match R`, options, () => {
+  test(`P20 EValue: ${inputCase.id} point, nearest-null CI and RR endpoints match R`, () => {
     const c = readEvalue().cases.find(c => c.id === inputCase.id);
     assert.ok(c, `Missing EValue oracle case ${inputCase.id}`);
     assert.deepEqual(c.input, inputCase);
