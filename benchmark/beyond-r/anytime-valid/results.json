@@ -1,0 +1,263 @@
+{
+ "meta": {
+  "paths": 20000,
+  "trials": 30,
+  "seTrial": 0.2,
+  "alpha": 0.05,
+  "note": "peek after every trial; reject = stop at first look the rule fires; expectedTrialsUsed counts K when it never fires"
+ },
+ "scenarios": [
+  {
+   "id": "null, no heterogeneity",
+   "theta": 0,
+   "tau2": 0,
+   "seed": 101,
+   "rules": {
+    "naive": {
+     "rejectProb": 0.2831,
+     "expectedTrialsUsed": 23.89105,
+     "mcse": 0.003185548539890736
+    },
+    "ld_plan30": {
+     "rejectProb": 0.0514,
+     "expectedTrialsUsed": 29.61815,
+     "mcse": 0.0015613782373275222
+    },
+    "ld_plan15_engine": {
+     "rejectProb": 0.0515,
+     "expectedTrialsUsed": 29.0573,
+     "mcse": 0.0015628139684556188
+    },
+    "ld_plan60": {
+     "rejectProb": 0.0059,
+     "expectedTrialsUsed": 29.9707,
+     "mcse": 0.0005415343941062285
+    },
+    "ld_plan15_continue": {
+     "rejectProb": 0.09305,
+     "expectedTrialsUsed": 28.729,
+     "mcse": 0.002054162816088345
+    },
+    "ld_ris_from_observed": {
+     "rejectProb": 0.0921,
+     "expectedTrialsUsed": 28.22365,
+     "mcse": 0.0020447199074689914
+    },
+    "anytime_30": {
+     "rejectProb": 0.0128,
+     "expectedTrialsUsed": 29.81425,
+     "mcse": 0.0007948635102959502
+    },
+    "anytime_15": {
+     "rejectProb": 0.01555,
+     "expectedTrialsUsed": 29.74425,
+     "mcse": 0.0008748770627922531
+    },
+    "anytime_60": {
+     "rejectProb": 0.00825,
+     "expectedTrialsUsed": 29.90785,
+     "mcse": 0.0006396068128154984
+    },
+    "anytime_tau_known": {
+     "rejectProb": 0.0128,
+     "expectedTrialsUsed": 29.81425,
+     "mcse": 0.0007948635102959502
+    },
+    "fixed_end": {
+     "rejectProb": 0.05225,
+     "expectedTrialsUsed": 30,
+     "mcse": 0.0015735300680317487
+    }
+   }
+  },
+  {
+   "id": "null, tau2 = 0.01 (heterogeneity present)",
+   "theta": 0,
+   "tau2": 0.01,
+   "seed": 102,
+   "rules": {
+    "naive": {
+     "rejectProb": 0.39705,
+     "expectedTrialsUsed": 21.2855,
+     "mcse": 0.003459778154015081
+    },
+    "ld_plan30": {
+     "rejectProb": 0.09155,
+     "expectedTrialsUsed": 29.23425,
+     "mcse": 0.0020392228605525197
+    },
+    "ld_plan15_engine": {
+     "rejectProb": 0.08965,
+     "expectedTrialsUsed": 28.31685,
+     "mcse": 0.0020200603641970702
+    },
+    "ld_plan60": {
+     "rejectProb": 0.0162,
+     "expectedTrialsUsed": 29.91725,
+     "mcse": 0.0008926802339023756
+    },
+    "ld_plan15_continue": {
+     "rejectProb": 0.15625,
+     "expectedTrialsUsed": 27.7844,
+     "mcse": 0.0025674494883054662
+    },
+    "ld_ris_from_observed": {
+     "rejectProb": 0.16225,
+     "expectedTrialsUsed": 26.79565,
+     "mcse": 0.002606961233888989
+    },
+    "anytime_30": {
+     "rejectProb": 0.0323,
+     "expectedTrialsUsed": 29.5233,
+     "mcse": 0.0012501341927969173
+    },
+    "anytime_15": {
+     "rejectProb": 0.041,
+     "expectedTrialsUsed": 29.29005,
+     "mcse": 0.0014021233897200346
+    },
+    "anytime_60": {
+     "rejectProb": 0.02185,
+     "expectedTrialsUsed": 29.74725,
+     "mcse": 0.001033745072539647
+    },
+    "anytime_tau_known": {
+     "rejectProb": 0.0126,
+     "expectedTrialsUsed": 29.835,
+     "mcse": 0.0007887090718382793
+    },
+    "fixed_end": {
+     "rejectProb": 0.08055,
+     "expectedTrialsUsed": 30,
+     "mcse": 0.0019243401141690103
+    }
+   }
+  },
+  {
+   "id": "effect 0.10, no heterogeneity",
+   "theta": 0.1,
+   "tau2": 0,
+   "seed": 103,
+   "rules": {
+    "naive": {
+     "rejectProb": 0.88095,
+     "expectedTrialsUsed": 12.7644,
+     "mcse": 0.002289946478632197
+    },
+    "ld_plan30": {
+     "rejectProb": 0.75445,
+     "expectedTrialsUsed": 22.25855,
+     "mcse": 0.0030434782527562114
+    },
+    "ld_plan15_engine": {
+     "rejectProb": 0.46795,
+     "expectedTrialsUsed": 21.09675,
+     "mcse": 0.0035282630110296483
+    },
+    "ld_plan60": {
+     "rejectProb": 0.4694,
+     "expectedTrialsUsed": 27.0243,
+     "mcse": 0.00352890662953839
+    },
+    "ld_plan15_continue": {
+     "rejectProb": 0.7875,
+     "expectedTrialsUsed": 18.52215,
+     "mcse": 0.002892609116351534
+    },
+    "ld_ris_from_observed": {
+     "rejectProb": 0.7275,
+     "expectedTrialsUsed": 18.4224,
+     "mcse": 0.0031483626697062714
+    },
+    "anytime_30": {
+     "rejectProb": 0.4835,
+     "expectedTrialsUsed": 24.46165,
+     "mcse": 0.0035336082833273977
+    },
+    "anytime_15": {
+     "rejectProb": 0.48275,
+     "expectedTrialsUsed": 24.01755,
+     "mcse": 0.003533429194847408
+    },
+    "anytime_60": {
+     "rejectProb": 0.45015,
+     "expectedTrialsUsed": 25.4839,
+     "mcse": 0.0035179182587149463
+    },
+    "anytime_tau_known": {
+     "rejectProb": 0.4835,
+     "expectedTrialsUsed": 24.46165,
+     "mcse": 0.0035336082833273977
+    },
+    "fixed_end": {
+     "rejectProb": 0.78365,
+     "expectedTrialsUsed": 30,
+     "mcse": 0.002911551798440138
+    }
+   }
+  },
+  {
+   "id": "effect 0.20, no heterogeneity",
+   "theta": 0.2,
+   "tau2": 0,
+   "seed": 104,
+   "rules": {
+    "naive": {
+     "rejectProb": 1,
+     "expectedTrialsUsed": 4.59095,
+     "mcse": 0
+    },
+    "ld_plan30": {
+     "rejectProb": 0.9998,
+     "expectedTrialsUsed": 11.84165,
+     "mcse": 0.00009998999949994449
+    },
+    "ld_plan15_engine": {
+     "rejectProb": 0.96425,
+     "expectedTrialsUsed": 9.13055,
+     "mcse": 0.0013128582844313386
+    },
+    "ld_plan60": {
+     "rejectProb": 0.99575,
+     "expectedTrialsUsed": 16.2699,
+     "mcse": 0.00045999660324832706
+    },
+    "ld_plan15_continue": {
+     "rejectProb": 0.99985,
+     "expectedTrialsUsed": 8.7269,
+     "mcse": 0.0000865960449443228
+    },
+    "ld_ris_from_observed": {
+     "rejectProb": 0.99945,
+     "expectedTrialsUsed": 6.82315,
+     "mcse": 0.00016578562965469148
+    },
+    "anytime_30": {
+     "rejectProb": 0.9956,
+     "expectedTrialsUsed": 10.90875,
+     "mcse": 0.0004680085469305
+    },
+    "anytime_15": {
+     "rejectProb": 0.99545,
+     "expectedTrialsUsed": 10.1477,
+     "mcse": 0.00047588325774290766
+    },
+    "anytime_60": {
+     "rejectProb": 0.9946,
+     "expectedTrialsUsed": 12.3428,
+     "mcse": 0.0005182103819878545
+    },
+    "anytime_tau_known": {
+     "rejectProb": 0.9956,
+     "expectedTrialsUsed": 10.90875,
+     "mcse": 0.0004680085469305
+    },
+    "fixed_end": {
+     "rejectProb": 0.9998,
+     "expectedTrialsUsed": 30,
+     "mcse": 0.00009998999949994449
+    }
+   }
+  }
+ ]
+}
