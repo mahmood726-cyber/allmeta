@@ -23,15 +23,17 @@ const NOT = /verify in r|validate|run in r|RIS|report|csv/i, SAFE = /clear|reset
         const buttons = () => p.evaluate(() => [...document.querySelectorAll("button,a[role=button],a[download]")].map((b, i) => { b.dataset.xi = i; return { i, id: b.id, text: b.textContent.trim().replace(/\s+/g, " ").slice(0, 90), disabled: !!b.disabled }; }));
         const dom = i => p.evaluate(i => document.querySelector(`[data-xi="${i}"]`).click(), i);
         const press = async (re, all) => { for (const b of await buttons()) if (re.test(b.text) && !b.disabled && !SAFE.test(b.text)) { await dom(b.i); rec.pressed.push(b.text); await p.waitForTimeout(1500); if (!all) return; } };
+        // the browser may never answer a clipboard request from an unfocused page, so give it two seconds
+        const clip = how => p.evaluate(how => Promise.race([(how === "write" ? navigator.clipboard.writeText("").then(() => "") : navigator.clipboard.readText()).catch(() => ""), new Promise(ok => setTimeout(() => ok(""), 2000))]), how);
         const seen = new Set(), complete = () => expected.every(f => rec.files.some(x => x.file === f));
         const sweep = async () => {
           for (const b of await buttons()) {
             if (!(EXPORT.test(b.text) || IDS.test(b.id)) || NOT.test(b.text) || b.disabled || seen.has(b.id + b.text)) continue;
-            last = null; await p.evaluate(() => navigator.clipboard.writeText("").catch(() => {})); await dom(b.i);
+            last = null; await clip("write"); await dom(b.i);
             for (let w = 0; w < 24 && !last; w++) await p.waitForTimeout(250);
             let name, text, via = "download";
             if (last) { name = last.suggestedFilename(); text = fs.readFileSync(await last.path()); }
-            else { text = Buffer.from(await p.evaluate(() => navigator.clipboard.readText().catch(() => ""))); name = app + "-copied-" + (b.id || "script") + ".R"; via = "clipboard"; }
+            else { text = Buffer.from(await clip("read")); name = app + "-copied-" + (b.id || "script") + ".R"; via = "clipboard"; }
             if (!text.length || !/\.r$/i.test(name) || !looksLikeRScript(text.toString("utf8"))) continue;
             seen.add(b.id + b.text); fs.mkdirSync(path.join(OUT, app), { recursive: true }); fs.writeFileSync(path.join(OUT, app, name), text);
             if (!rec.files.some(f => f.file === name)) rec.files.push({ file: name, button: b.text, id: b.id, via, bytes: text.length });

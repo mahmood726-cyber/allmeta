@@ -38,7 +38,7 @@ Without Edge, leave `PW_CHANNEL` unset and run `node "$PW_PACKAGE/cli.js" instal
 
 **Resume:** run `node start.cjs` again. Finished apps (in `collected/index.json`) and finished scripts (in `raw/`) are skipped. To redo one app, remove its entry from the index or its files from `raw/`.
 
-**Time:** the full run is not measured. A script that takes longer than 900 s is stopped and recorded as timed out; change that with `node start.cjs --timeout <seconds>`. Some scripts fit Bayesian models and can be slow.
+**Time:** the full run is not measured. The smoke run took 4 min 35 s on a very busy 4-core machine; the R script itself took 9 s. A script that takes longer than 900 s is stopped and recorded as timed out; change that with `node start.cjs --timeout <seconds>`. Some scripts fit Bayesian models and can be slow.
 
 **Parallel jobs:** one. Do not start two copies: they share the same files.
 
