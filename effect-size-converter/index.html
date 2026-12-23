@@ -34,7 +34,9 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 28rem) 1fr; align-items: start; }
-    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -223,12 +225,14 @@
       <h2>Conversions</h2>
       <div id="warn-slot" role="status" aria-live="polite"></div>
       <p id="results-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="table-scroll">
       <table>
         <thead>
           <tr><th>Scale</th><th>Point</th><th>SE</th><th>95% CI</th><th scope="col">Notes</th></tr>
         </thead>
         <tbody id="results-body"></tbody>
       </table>
+      </div>
       <div class="plot-wrap">
         <h2 style="margin-top:1rem">Alternative representations of one estimate (SMD scale)</h2>
         <svg id="forest-plot" viewBox="0 0 600 260" role="img" aria-label="Forest plot of converted effect sizes on SMD scale">
