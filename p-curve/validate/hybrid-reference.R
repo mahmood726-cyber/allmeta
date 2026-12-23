@@ -13,7 +13,11 @@ options(digits = 17, warn = 1)
 src <- Sys.getenv("PUNIFORM_SRC")
 if (nzchar(src)) {
   for (f in setdiff(list.files(src, pattern = "[.]R$"), c("RcppExports.R", "zzz.R", "data.R"))) source(file.path(src, f))
-} else suppressMessages(library(puniform))
+} else {
+  suppressMessages(library(puniform))
+  # get_cv_P() is internal to puniform (not exported), so an installed copy needs it from the namespace
+  if (!exists("get_cv_P", mode = "function")) get_cv_P <- getFromNamespace("get_cv_P", "puniform")
+}
 J <- function(x) {
   f <- function(v) {
     if (is.null(v)) return("null")
