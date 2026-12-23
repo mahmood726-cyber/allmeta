@@ -33,7 +33,7 @@ var OmanGuidanceRef = (function resolveOmanGuidance() {
 const NR_MAX_ITER = 200;
 const NR_TOLERANCE = 1e-8;
 const NR_STEP_SHRINK = 0.5;
-const NORMAL_Z_975 = 1.959964;
+const NORMAL_Z_975 = 1.959963984540054;
 
 class ModelAveragingEngine {
     constructor(options = {}) {
@@ -280,552 +280,125 @@ class ModelAveragingEngine {
     }
 
     /**
-     * Weibull distribution MLE. S(t) = exp(-(t/scale)^shape)
-     * h(t) = (shape/scale) * (t/scale)^(shape-1)
-     * Newton-Raphson on (log_shape, log_scale) for positivity.
+     * Censored maximum likelihood for the two-parameter families. Each log-likelihood is
+     *   sum over events of log f(t) + sum over censored of log S(t),
+     * maximised by Nelder-Mead on an unconstrained scale (logs of the positive parameters) from
+     * several starts, restarted until it stops improving. Checked against R (optim on the same
+     * likelihoods) in hub/shared/tests/unit/hta-modelaveraging-r-validation.*.
+     *
+     * (The previous fitters were fixed-step gradient or damped Newton iterations that left the
+     * maximum on ordinary data: Weibull shape 0.055 where the estimate is 1.60, log-normal sigma
+     * 3.2e6, a gamma survival of 1.9e28.)
      */
-    _fitWeibull(data) {
-        // Initial estimates
-        const totalEvents = data.reduce((s, d) => s + d.event, 0);
-        const totalTime = data.reduce((s, d) => s + d.time, 0);
-        const meanTime = totalTime / data.length;
-        let shape = 1.0;
-        let scale = meanTime;
-
-        // Newton-Raphson on log-parameterization
-        let logShape = Math.log(shape);
-        let logScale = Math.log(scale);
-
-        for (let iter = 0; iter < NR_MAX_ITER; iter++) {
-            shape = Math.exp(logShape);
-            scale = Math.exp(logScale);
-
-            let dll_dshape = 0, dll_dscale = 0;
-            let d2ll_dshape2 = 0, d2ll_dscale2 = 0, d2ll_dshapescale = 0;
-
-            for (const d of data) {
-                const t = d.time;
-                const e = d.event;
-                if (t <= 0) continue;
-
-                const logT = Math.log(t);
-                const z = t / scale;
-                const zk = Math.pow(z, shape);
-                const logZ = logT - logScale;
-
-                dll_dshape += e * (1 / shape + logZ) - zk * logZ;
-                dll_dscale += (-e * shape / scale) + shape * zk / scale;
-
-                d2ll_dshape2 += -e / (shape * shape) - zk * logZ * logZ;
-                d2ll_dscale2 += e * shape / (scale * scale) - shape * (shape + 1) * zk / (scale * scale);
-                d2ll_dshapescale += -e / scale + zk * (1 + shape * logZ) / scale;
-            }
-
-            // Chain rule for log-parameterization: gradients
-            const gShape = dll_dshape * shape;
-            const gScale = dll_dscale * scale;
-
-            const norm = Math.abs(gShape) + Math.abs(gScale);
-            if (norm < NR_TOLERANCE) break;
-
-            // Hessian in log-parameterization (approximate using original Hessian + chain rule)
-            const H11 = d2ll_dshape2 * shape * shape + dll_dshape * shape;
-            const H22 = d2ll_dscale2 * scale * scale + dll_dscale * scale;
-            const H12 = d2ll_dshapescale * shape * scale;
-
-            // Newton-Raphson: step = -H_inv * g
-            const det = H11 * H22 - H12 * H12;
-            if (Math.abs(det) > 1e-20) {
-                var dLogShape = -(H22 * gShape - H12 * gScale) / det;
-                var dLogScale = -(-H12 * gShape + H11 * gScale) / det;
-                // Dampen if step too large
-                var maxStep = Math.max(Math.abs(dLogShape), Math.abs(dLogScale));
-                if (maxStep > 2) { var damping = 2 / maxStep; dLogShape *= damping; dLogScale *= damping; }
-                logShape += dLogShape;
-                logScale += dLogScale;
-            } else {
-                // Fallback to gradient ascent
-                logShape += 0.01 * gShape / (Math.abs(gShape) + 1);
-                logScale += 0.01 * gScale / (Math.abs(gScale) + 1);
-            }
-
-            // Clamp for numerical stability
-            logShape = Math.max(-5, Math.min(5, logShape));
-            logScale = Math.max(-10, Math.min(20, logScale));
-        }
-
-        shape = Math.exp(logShape);
-        scale = Math.exp(logScale);
-
-        // Compute log-likelihood
-        let logLik = 0;
+    _censoredLogLik(dist, data, p) {
+        let ll = 0;
         for (const d of data) {
-            if (d.time <= 0) continue;
-            const z = d.time / scale;
-            const zk = Math.pow(z, shape);
-            logLik += d.event * (Math.log(shape) - Math.log(scale) + (shape - 1) * Math.log(z)) - zk;
+            const t = d.time;
+            if (!(t > 0)) {              // time 0: S = 1; only the Gompertz density is finite and positive there
+                if (d.event === 1) { if (dist !== 'gompertz') return -Infinity; ll += Math.log(p[0]); }
+                continue;
+            }
+            const lt = Math.log(t);
+            let logf, logS;
+            switch (dist) {
+                case 'weibull': {            // p = [shape, scale]
+                    const z = Math.pow(t / p[1], p[0]);
+                    logS = -z; logf = Math.log(p[0] / p[1]) + (p[0] - 1) * (lt - Math.log(p[1])) - z; break;
+                }
+                case 'lognormal': {          // p = [mu, sigma]
+                    const z = (lt - p[0]) / p[1];
+                    logf = -0.5 * Math.log(2 * Math.PI) - Math.log(p[1]) - lt - 0.5 * z * z;
+                    logS = d.event === 1 ? 0 : Math.log(AlmTail.pnormUpper(z)); break;
+                }
+                case 'loglogistic': {        // p = [alpha, beta]
+                    const lz = p[1] * (lt - Math.log(p[0]));
+                    const l1p = lz > 30 ? lz : Math.log1p(Math.exp(lz));
+                    logS = -l1p; logf = Math.log(p[1] / p[0]) + (p[1] - 1) * (lt - Math.log(p[0])) - 2 * l1p; break;
+                }
+                case 'gamma': {              // p = [shape, rate]
+                    logf = p[0] * Math.log(p[1]) + (p[0] - 1) * lt - p[1] * t - AlmTail._lgamma(p[0]);
+                    logS = d.event === 1 ? 0 : Math.log(AlmTail.pgammaUpper(p[1] * t, p[0])); break;
+                }
+                case 'gompertz': {           // p = [b, eta]: h(t) = b exp(eta t)
+                    const H = Math.abs(p[1] * t) < 1e-8 ? p[0] * t * (1 + 0.5 * p[1] * t) : (p[0] / p[1]) * Math.expm1(p[1] * t);
+                    logS = -H; logf = Math.log(p[0]) + p[1] * t - H; break;
+                }
+                default: throw new Error(`Unknown distribution: ${dist}`);
+            }
+            ll += d.event === 1 ? logf : logS;
+            if (!Number.isFinite(ll)) return -Infinity;
         }
-
-        return { params: { shape, scale }, logLik };
+        return ll;
     }
 
-    /**
-     * Lognormal distribution MLE. log(T) ~ N(mu, sigma^2)
-     * Closed-form for uncensored; iterative with censoring.
-     */
-    _fitLognormal(data) {
-        // For simplicity, use closed-form on uncensored observations
-        // and EM-style adjustment for censored
-        const logTimes = data.filter(d => d.time > 0).map(d => ({
-            logT: Math.log(d.time),
-            event: d.event
-        }));
-
-        const events = logTimes.filter(d => d.event === 1);
-        if (events.length === 0) {
-            return { params: { mu: 0, sigma: 1 }, logLik: -Infinity };
-        }
-
-        // Initial: MLE from uncensored only
-        let mu = events.reduce((s, d) => s + d.logT, 0) / events.length;
-        let sigma2 = events.reduce((s, d) => s + (d.logT - mu) ** 2, 0) / events.length;
-        let sigma = Math.sqrt(Math.max(sigma2, 0.01));
-
-        // Refine with censored data using gradient ascent
-        for (let iter = 0; iter < NR_MAX_ITER; iter++) {
-            let g_mu = 0, g_sigma = 0;
-
-            for (const d of logTimes) {
-                const z = (d.logT - mu) / sigma;
-                if (d.event === 1) {
-                    g_mu += z / sigma;
-                    g_sigma += (z * z - 1) / sigma;
-                } else {
-                    // Censored: contribution from survival function
-                    const phi = this._normalPDF(z);
-                    const Phi = this._normalCDF(z);
-                    const survProb = 1 - Phi;
-                    if (survProb > 1e-15) {
-                        const ratio = phi / survProb;
-                        g_mu += -ratio / sigma;
-                        g_sigma += -ratio * z / sigma;
-                    }
-                }
-            }
-
-            const norm = Math.abs(g_mu) + Math.abs(g_sigma);
-            if (norm < NR_TOLERANCE) break;
-
-            const step = 0.01;
-            mu += step * g_mu;
-            sigma += step * g_sigma;
-            sigma = Math.max(sigma, 0.01);
-        }
-
-        // Log-likelihood
-        let logLik = 0;
-        for (const d of logTimes) {
-            const z = (d.logT - mu) / sigma;
-            if (d.event === 1) {
-                logLik += -0.5 * Math.log(2 * Math.PI) - Math.log(sigma) - d.logT - 0.5 * z * z;
-            } else {
-                const survProb = AlmTail.pnormUpper(z);
-                logLik += Math.log(Math.max(survProb, 1e-300));
+    _nelderMead(f, x0) {
+        const n = x0.length;
+        let s = [x0.slice()];
+        for (let i = 0; i < n; i++) { const x = x0.slice(); x[i] += (Math.abs(x[i]) > 0.5 ? 0.25 * Math.abs(x[i]) : 0.25); s.push(x); }
+        s = s.map(x => ({ x, v: f(x) }));
+        for (let it = 0; it < 4000; it++) {
+            s.sort((a, b) => a.v - b.v);
+            if (Math.abs(s[n].v - s[0].v) <= 1e-14 * (Math.abs(s[0].v) + 1e-14) && it > 20) break;
+            const c = new Array(n).fill(0);
+            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) c[j] += s[i].x[j] / n;
+            const along = (k) => c.map((cj, j) => cj + k * (s[n].x[j] - cj));
+            const xr = along(-1), vr = f(xr);
+            if (vr < s[0].v) { const xe = along(-2), ve = f(xe); s[n] = ve < vr ? { x: xe, v: ve } : { x: xr, v: vr }; }
+            else if (vr < s[n - 1].v) s[n] = { x: xr, v: vr };
+            else {
+                const xc = vr < s[n].v ? along(-0.5) : along(0.5), vc = f(xc);
+                if (vc < Math.min(vr, s[n].v)) s[n] = { x: xc, v: vc };
+                else for (let i = 1; i <= n; i++) { s[i].x = s[i].x.map((xj, j) => s[0].x[j] + 0.5 * (xj - s[0].x[j])); s[i].v = f(s[i].x); }
             }
         }
-
-        return { params: { mu, sigma }, logLik };
+        s.sort((a, b) => a.v - b.v);
+        return s[0];
     }
 
-    /**
-     * Log-logistic distribution MLE. S(t) = 1 / (1 + (t/alpha)^beta)
-     */
-    _fitLoglogistic(data) {
-        const events = data.filter(d => d.event === 1 && d.time > 0);
-        if (events.length === 0) {
-            return { params: { alpha: 1, beta: 1 }, logLik: -Infinity };
+    _fitCensored(dist, names, data) {
+        const pos = data.filter(d => d.time > 0);
+        const events = pos.reduce((a, d) => a + d.event, 0);
+        if (events === 0) throw new Error('No events: the ' + dist + ' model cannot be fitted');
+        // An event at time 0 has density zero or infinity under these models (only the exponential and
+        // the Gompertz have a finite positive density there), so there is no maximum likelihood
+        // estimate. R refuses the same data (survreg: "Invalid survival times for this distribution").
+        const zeroEvents = data.filter(d => !(d.time > 0) && d.event === 1).length;
+        if (zeroEvents > 0 && dist !== 'gompertz') {
+            throw new Error('The ' + dist + ' model cannot be fitted: ' + zeroEvents + ' event' + (zeroEvents === 1 ? '' : 's') +
+                ' at time 0 (the density there is zero or unbounded, so there is no maximum likelihood estimate)');
         }
-
-        // Initial estimates from log-logistic relationship
-        const logTimes = events.map(d => Math.log(d.time));
-        const meanLogT = logTimes.reduce((a, b) => a + b, 0) / logTimes.length;
-        let alpha = Math.exp(meanLogT);
-        let beta = 1.0;
-
-        let logAlpha = Math.log(alpha);
-        let logBeta = Math.log(beta);
-
-        for (let iter = 0; iter < NR_MAX_ITER; iter++) {
-            alpha = Math.exp(logAlpha);
-            beta = Math.exp(logBeta);
-
-            let g_alpha = 0, g_beta = 0;
-
-            for (const d of data) {
-                if (d.time <= 0) continue;
-                const z = Math.pow(d.time / alpha, beta);
-                const logZ = beta * (Math.log(d.time) - logAlpha);
-
-                if (d.event === 1) {
-                    // f(t) = (beta/alpha)(t/alpha)^(beta-1) / (1+(t/alpha)^beta)^2
-                    g_alpha += -beta / alpha + 2 * beta * z / (alpha * (1 + z));
-                    g_beta += 1 / beta + Math.log(d.time / alpha) - 2 * z * Math.log(d.time / alpha) / (1 + z);
-                } else {
-                    // S(t) = 1/(1+z)
-                    g_alpha += beta * z / (alpha * (1 + z));
-                    g_beta += -z * Math.log(d.time / alpha) / (1 + z);
-                }
-            }
-
-            // Gradients in log-parameterization
-            const gAlpha = g_alpha * alpha;
-            const gBeta = g_beta * beta;
-
-            const norm = Math.abs(gAlpha) + Math.abs(gBeta);
-            if (norm < NR_TOLERANCE) break;
-
-            // Compute Hessian elements via numerical approximation
-            // Use finite differences on the log-parameter gradients
-            const eps = 1e-5;
-            // Perturb logAlpha
-            var alphaP = Math.exp(logAlpha + eps), betaP = beta;
-            var g_alpha_p = 0, g_beta_p = 0;
-            for (const d2 of data) {
-                if (d2.time <= 0) continue;
-                const z2 = Math.pow(d2.time / alphaP, betaP);
-                if (d2.event === 1) {
-                    g_alpha_p += -betaP / alphaP + 2 * betaP * z2 / (alphaP * (1 + z2));
-                    g_beta_p += 1 / betaP + Math.log(d2.time / alphaP) - 2 * z2 * Math.log(d2.time / alphaP) / (1 + z2);
-                } else {
-                    g_alpha_p += betaP * z2 / (alphaP * (1 + z2));
-                    g_beta_p += -z2 * Math.log(d2.time / alphaP) / (1 + z2);
-                }
-            }
-            var gAlphaP = g_alpha_p * alphaP;
-            var gBetaP = g_beta_p * betaP;
-            var H11 = (gAlphaP - gAlpha) / eps;
-            var H12_a = (gBetaP - gBeta) / eps;
-
-            // Perturb logBeta
-            alphaP = alpha; betaP = Math.exp(logBeta + eps);
-            g_alpha_p = 0; g_beta_p = 0;
-            for (const d2 of data) {
-                if (d2.time <= 0) continue;
-                const z2 = Math.pow(d2.time / alphaP, betaP);
-                if (d2.event === 1) {
-                    g_alpha_p += -betaP / alphaP + 2 * betaP * z2 / (alphaP * (1 + z2));
-                    g_beta_p += 1 / betaP + Math.log(d2.time / alphaP) - 2 * z2 * Math.log(d2.time / alphaP) / (1 + z2);
-                } else {
-                    g_alpha_p += betaP * z2 / (alphaP * (1 + z2));
-                    g_beta_p += -z2 * Math.log(d2.time / alphaP) / (1 + z2);
-                }
-            }
-            gAlphaP = g_alpha_p * alphaP;
-            gBetaP = g_beta_p * betaP;
-            var H12_b = (gAlphaP - gAlpha) / eps;
-            var H22 = (gBetaP - gBeta) / eps;
-            var H12 = 0.5 * (H12_a + H12_b);
-
-            // Newton-Raphson step
-            var det = H11 * H22 - H12 * H12;
-            if (Math.abs(det) > 1e-20) {
-                var dLogAlpha = -(H22 * gAlpha - H12 * gBeta) / det;
-                var dLogBeta = -(-H12 * gAlpha + H11 * gBeta) / det;
-                var maxStep = Math.max(Math.abs(dLogAlpha), Math.abs(dLogBeta));
-                if (maxStep > 2) { var damping = 2 / maxStep; dLogAlpha *= damping; dLogBeta *= damping; }
-                logAlpha += dLogAlpha;
-                logBeta += dLogBeta;
-            } else {
-                // Fallback to gradient ascent
-                logAlpha += 0.01 * gAlpha / (Math.abs(gAlpha) + 1);
-                logBeta += 0.01 * gBeta / (Math.abs(gBeta) + 1);
-            }
-
-            logAlpha = Math.max(-10, Math.min(20, logAlpha));
-            logBeta = Math.max(-5, Math.min(5, logBeta));
+        const rate = events / pos.reduce((a, d) => a + d.time, 0);
+        const logs = pos.map(d => Math.log(d.time));
+        const m = logs.reduce((a, b) => a + b, 0) / logs.length;
+        const sdl = Math.sqrt(logs.reduce((a, b) => a + (b - m) * (b - m), 0) / Math.max(1, logs.length - 1)) || 1;
+        // unconstrained scale: logs of the positive parameters (log-normal mu and Gompertz eta are free)
+        const free = dist === 'lognormal' ? [true, false] : dist === 'gompertz' ? [false, true] : [false, false];
+        const back = (x) => x.map((v, i) => free[i] ? v : Math.exp(v));
+        const start = {
+            weibull: [[0, -Math.log(rate)], [Math.log(1.5), -Math.log(rate)], [Math.log(0.6), -Math.log(rate)]],
+            lognormal: [[m, Math.log(sdl)], [m + 0.5 * sdl, Math.log(1.5 * sdl)]],
+            loglogistic: [[m, Math.log(1.5 / sdl)], [m + 0.5 * sdl, Math.log(1 / sdl)]],
+            gamma: [[0, Math.log(rate)], [Math.log(2), Math.log(2 * rate)], [Math.log(0.6), Math.log(0.6 * rate)]],
+            gompertz: [[Math.log(rate), 0], [Math.log(rate / 2), 0.5 * rate], [Math.log(rate * 2), -0.5 * rate]]
+        }[dist];
+        const obj = (x) => { const v = -this._censoredLogLik(dist, data, back(x)); return Number.isFinite(v) ? v : 1e300; };
+        let best = null;
+        for (const x0 of start) {
+            let r = this._nelderMead(obj, x0);
+            for (let k = 0; k < 20; k++) { const again = this._nelderMead(obj, r.x); const gain = r.v - again.v; if (again.v < r.v) r = again; if (!(gain > 1e-12 * (Math.abs(r.v) + 1))) break; }
+            if (!best || r.v < best.v) best = r;
         }
-
-        alpha = Math.exp(logAlpha);
-        beta = Math.exp(logBeta);
-
-        // Log-likelihood
-        let logLik = 0;
-        for (const d of data) {
-            if (d.time <= 0) continue;
-            const z = Math.pow(d.time / alpha, beta);
-            if (d.event === 1) {
-                logLik += Math.log(beta) - Math.log(alpha) + (beta - 1) * Math.log(d.time / alpha)
-                          - 2 * Math.log(1 + z);
-            } else {
-                logLik += -Math.log(1 + z);
-            }
-        }
-
-        return { params: { alpha, beta }, logLik };
+        if (!best || best.v >= 1e300) throw new Error('The ' + dist + ' likelihood could not be evaluated');
+        const p = back(best.x);
+        return { params: { [names[0]]: p[0], [names[1]]: p[1] }, logLik: -best.v };
     }
 
-    /**
-     * Gamma distribution MLE. f(t) = (lambda^k / Gamma(k)) * t^(k-1) * exp(-lambda*t)
-     * Uses method of moments for initial values + gradient ascent.
-     */
-    _fitGamma(data) {
-        const events = data.filter(d => d.event === 1 && d.time > 0);
-        if (events.length === 0) {
-            return { params: { shape: 1, rate: 1 }, logLik: -Infinity };
-        }
+    _fitWeibull(data) { return this._fitCensored('weibull', ['shape', 'scale'], data); }
+    _fitLognormal(data) { return this._fitCensored('lognormal', ['mu', 'sigma'], data); }
+    _fitLoglogistic(data) { return this._fitCensored('loglogistic', ['alpha', 'beta'], data); }
+    _fitGamma(data) { return this._fitCensored('gamma', ['shape', 'rate'], data); }
+    _fitGompertz(data) { return this._fitCensored('gompertz', ['b', 'eta'], data); }
 
-        const times = events.map(d => d.time);
-        const mean = times.reduce((a, b) => a + b, 0) / times.length;
-        const variance = times.reduce((a, b) => a + (b - mean) ** 2, 0) / times.length;
-
-        let shape = variance > 0 ? (mean * mean) / variance : 1;
-        let rate = variance > 0 ? mean / variance : 1;
-
-        // Gradient ascent on (log_shape, log_rate)
-        let logShape = Math.log(Math.max(shape, 0.01));
-        let logRate = Math.log(Math.max(rate, 0.01));
-
-        for (let iter = 0; iter < NR_MAX_ITER; iter++) {
-            shape = Math.exp(logShape);
-            rate = Math.exp(logRate);
-
-            let g_shape = 0, g_rate = 0;
-
-            for (const d of data) {
-                if (d.time <= 0) continue;
-                if (d.event === 1) {
-                    g_shape += Math.log(rate) + Math.log(d.time) - this._digamma(shape);
-                    g_rate += shape / rate - d.time;
-                } else {
-                    // Censored: use survival function gradient (approximate)
-                    const gammaVal = this._upperIncompleteGammaRatio(shape, rate * d.time);
-                    if (gammaVal > 1e-15) {
-                        // Simplified gradient for censored observations
-                        g_rate += -d.time * Math.exp(-rate * d.time) * Math.pow(rate * d.time, shape - 1)
-                                  / (this._gammaFn(shape) * gammaVal);
-                    }
-                }
-            }
-
-            // Gradients in log-parameterization
-            const gShape = g_shape * shape;
-            const gRate = g_rate * rate;
-
-            const norm = Math.abs(gShape) + Math.abs(gRate);
-            if (norm < NR_TOLERANCE) break;
-
-            // Numerical Hessian via finite differences on log-parameter gradients
-            const eps = 1e-5;
-
-            // Perturb logShape
-            var shapeP = Math.exp(logShape + eps), rateP = rate;
-            var gs_p = 0, gr_p = 0;
-            for (const d2 of data) {
-                if (d2.time <= 0) continue;
-                if (d2.event === 1) {
-                    gs_p += Math.log(rateP) + Math.log(d2.time) - this._digamma(shapeP);
-                    gr_p += shapeP / rateP - d2.time;
-                } else {
-                    const gv = this._upperIncompleteGammaRatio(shapeP, rateP * d2.time);
-                    if (gv > 1e-15) {
-                        gr_p += -d2.time * Math.exp(-rateP * d2.time) * Math.pow(rateP * d2.time, shapeP - 1)
-                                / (this._gammaFn(shapeP) * gv);
-                    }
-                }
-            }
-            var gShapeP = gs_p * shapeP;
-            var gRateP = gr_p * rateP;
-            var H11 = (gShapeP - gShape) / eps;
-            var H12_a = (gRateP - gRate) / eps;
-
-            // Perturb logRate
-            shapeP = shape; rateP = Math.exp(logRate + eps);
-            gs_p = 0; gr_p = 0;
-            for (const d2 of data) {
-                if (d2.time <= 0) continue;
-                if (d2.event === 1) {
-                    gs_p += Math.log(rateP) + Math.log(d2.time) - this._digamma(shapeP);
-                    gr_p += shapeP / rateP - d2.time;
-                } else {
-                    const gv = this._upperIncompleteGammaRatio(shapeP, rateP * d2.time);
-                    if (gv > 1e-15) {
-                        gr_p += -d2.time * Math.exp(-rateP * d2.time) * Math.pow(rateP * d2.time, shapeP - 1)
-                                / (this._gammaFn(shapeP) * gv);
-                    }
-                }
-            }
-            gShapeP = gs_p * shapeP;
-            gRateP = gr_p * rateP;
-            var H12_b = (gShapeP - gShape) / eps;
-            var H22 = (gRateP - gRate) / eps;
-            var H12 = 0.5 * (H12_a + H12_b);
-
-            // Newton-Raphson step
-            var det = H11 * H22 - H12 * H12;
-            if (Math.abs(det) > 1e-20) {
-                var dLogShape = -(H22 * gShape - H12 * gRate) / det;
-                var dLogRate = -(-H12 * gShape + H11 * gRate) / det;
-                var maxStep = Math.max(Math.abs(dLogShape), Math.abs(dLogRate));
-                if (maxStep > 2) { var damping = 2 / maxStep; dLogShape *= damping; dLogRate *= damping; }
-                logShape += dLogShape;
-                logRate += dLogRate;
-            } else {
-                // Fallback to gradient ascent
-                logShape += 0.005 * gShape / (Math.abs(gShape) + 1);
-                logRate += 0.005 * gRate / (Math.abs(gRate) + 1);
-            }
-
-            logShape = Math.max(-5, Math.min(10, logShape));
-            logRate = Math.max(-10, Math.min(10, logRate));
-        }
-
-        shape = Math.exp(logShape);
-        rate = Math.exp(logRate);
-
-        // Log-likelihood
-        let logLik = 0;
-        for (const d of data) {
-            if (d.time <= 0) continue;
-            if (d.event === 1) {
-                logLik += shape * Math.log(rate) - this._logGamma(shape)
-                          + (shape - 1) * Math.log(d.time) - rate * d.time;
-            } else {
-                const gammaRatio = this._upperIncompleteGammaRatio(shape, rate * d.time);
-                logLik += Math.log(Math.max(gammaRatio, 1e-300));
-            }
-        }
-
-        return { params: { shape, rate }, logLik };
-    }
-
-    /**
-     * Gompertz distribution MLE. h(t) = b * exp(eta * t)
-     * S(t) = exp(-cumHaz(t))
-     * cumHaz(t):
-     *   |eta| >= 1e-10: (b/eta)*(exp(eta*t) - 1)
-     *   |eta| < 1e-10:  b*t + 0.5*b*eta*t^2  (Taylor expansion)
-     * eta < 0 is clinically valid (decreasing hazard in HTA).
-     */
-    _fitGompertz(data) {
-        const events = data.filter(d => d.event === 1 && d.time > 0);
-        if (events.length === 0) {
-            return { params: { b: 0.01, eta: 0.01 }, logLik: -Infinity };
-        }
-
-        let b = 0.01;
-        let eta = 0.01;
-
-        for (let iter = 0; iter < NR_MAX_ITER; iter++) {
-            let g_b = 0, g_eta = 0;
-
-            for (const d of data) {
-                if (d.time <= 0) continue;
-                var etat = Math.min(Math.max(eta * d.time, -500), 500);
-                var expEtaT = Math.exp(etat);
-
-                if (Math.abs(eta) < 1e-10) {
-                    // Taylor expansion gradients
-                    var t = d.time;
-                    if (d.event === 1) {
-                        g_b += 1 / b - t;
-                        g_eta += t - b * t * t * 0.5;
-                    } else {
-                        g_b += -t;
-                        g_eta += -b * t * t * 0.5;
-                    }
-                } else {
-                    if (d.event === 1) {
-                        g_b += 1 / b - (expEtaT - 1) / eta;
-                        g_eta += d.time - b * (d.time * expEtaT * eta - expEtaT + 1) / (eta * eta);
-                    } else {
-                        g_b += -(expEtaT - 1) / eta;
-                        g_eta += -b * (d.time * expEtaT * eta - expEtaT + 1) / (eta * eta);
-                    }
-                }
-            }
-
-            const norm = Math.abs(g_b) + Math.abs(g_eta);
-            if (norm < NR_TOLERANCE) break;
-
-            // Numerical Hessian via finite differences
-            const eps_b = Math.max(1e-7, Math.abs(b) * 1e-5);
-            const eps_eta = Math.max(1e-7, Math.abs(eta) * 1e-5);
-
-            // Helper to compute gradients at perturbed (b_p, eta_p)
-            var computeGrad = (b_p, eta_p) => {
-                var gb = 0, ge = 0;
-                for (const d2 of data) {
-                    if (d2.time <= 0) continue;
-                    var et2 = Math.min(Math.max(eta_p * d2.time, -500), 500);
-                    var expET2 = Math.exp(et2);
-                    if (Math.abs(eta_p) < 1e-10) {
-                        var t2 = d2.time;
-                        if (d2.event === 1) { gb += 1 / b_p - t2; ge += t2 - b_p * t2 * t2 * 0.5; }
-                        else { gb += -t2; ge += -b_p * t2 * t2 * 0.5; }
-                    } else {
-                        if (d2.event === 1) {
-                            gb += 1 / b_p - (expET2 - 1) / eta_p;
-                            ge += d2.time - b_p * (d2.time * expET2 * eta_p - expET2 + 1) / (eta_p * eta_p);
-                        } else {
-                            gb += -(expET2 - 1) / eta_p;
-                            ge += -b_p * (d2.time * expET2 * eta_p - expET2 + 1) / (eta_p * eta_p);
-                        }
-                    }
-                }
-                return [gb, ge];
-            };
-
-            var [gb_pb, ge_pb] = computeGrad(b + eps_b, eta);
-            var H11 = (gb_pb - g_b) / eps_b;
-            var H12_a = (ge_pb - g_eta) / eps_b;
-
-            var [gb_pe, ge_pe] = computeGrad(b, eta + eps_eta);
-            var H12_b2 = (gb_pe - g_b) / eps_eta;
-            var H22 = (ge_pe - g_eta) / eps_eta;
-            var H12 = 0.5 * (H12_a + H12_b2);
-
-            var det = H11 * H22 - H12 * H12;
-            if (Math.abs(det) > 1e-20) {
-                var dB = -(H22 * g_b - H12 * g_eta) / det;
-                var dEta = -(-H12 * g_b + H11 * g_eta) / det;
-                var maxStep = Math.max(Math.abs(dB), Math.abs(dEta));
-                if (maxStep > 2) { var damping = 2 / maxStep; dB *= damping; dEta *= damping; }
-                b += dB;
-                eta += dEta;
-            } else {
-                // Fallback to gradient ascent
-                b += 0.0005 * g_b;
-                eta += 0.0005 * g_eta;
-            }
-
-            b = Math.max(1e-10, b);
-            // eta is allowed to be negative (decreasing hazard)
-        }
-
-        // Log-likelihood (P2-11: cap eta*t to prevent overflow)
-        let logLik = 0;
-        for (const d of data) {
-            if (d.time <= 0) continue;
-            var etat = Math.min(Math.max(eta * d.time, -500), 500);
-            var expEtaT = Math.exp(etat);
-            var cumHaz;
-            if (Math.abs(eta) < 1e-10) {
-                cumHaz = b * d.time + 0.5 * b * eta * d.time * d.time;
-            } else {
-                cumHaz = (b / eta) * (expEtaT - 1);
-            }
-            // Cap cumHaz to prevent -Infinity contributions
-            cumHaz = Math.min(cumHaz, 700);
-
-            if (d.event === 1) {
-                logLik += Math.log(b) + Math.min(eta * d.time, 500) - cumHaz;
-            } else {
-                logLik += -cumHaz;
-            }
-        }
-
-        return { params: { b, eta }, logLik };
-    }
 
     /**
      * Model-averaged survival prediction.
@@ -894,7 +467,7 @@ class ModelAveragingEngine {
                 return 1 / (1 + z);
             }
             case 'gamma': {
-                return this._upperIncompleteGammaRatio(params.shape, params.rate * t);
+                return AlmTail.pgammaUpper(params.rate * t, params.shape);   // == pgamma(t, shape, rate, lower.tail = FALSE)
             }
             case 'gompertz': {
                 // P2-11: Cap eta*t to prevent exp() overflow

@@ -1295,7 +1295,13 @@
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
         studies:c.included,reports:c.included,title:S.title || "Screen"};
       try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
-      catch(e){workflowMessage("Could not save PRISMA counts: "+e.message);}
+      catch(e){
+        // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
+        // so the small counts-only write fails. sessionStorage has its own quota and PRISMA Flow reads it
+        // when opened in this tab; say so plainly instead of showing the raw DOMException text.
+        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
+        catch(e2){workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");}
+      }
     }
 
     // ================= collaboration (serverless reviewer exchange) =================
