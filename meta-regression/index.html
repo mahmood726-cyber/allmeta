@@ -200,23 +200,86 @@
       const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
+      // B2/B5: split on ',' or tab outside double quotes; a line with ';' is split on ';' and its
+      // numeric fields may use a decimal comma. A quoted label may contain commas and numbers.
+      function splitFields(line) {
+        // ';' decides the separator only outside double quotes ("Smith; Jones", 0.1, ... is a comma line).
+        let semi = false;
+        for (let c = 0, inQ = false, atStart = true; c < line.length && !semi; c++) {
+          const ch = line[c];
+          if (inQ) { if (ch === '"') { if (line[c + 1] === '"') c++; else inQ = false; } continue; }
+          if (ch === '"' && atStart) { inQ = true; continue; }
+          if (ch === ";") semi = true;
+          atStart = ch === "," || ch === "\t" || (atStart && /\s/.test(ch));
+        }
+        // A tab-separated line (a spreadsheet paste) whose tab split gives exactly label, estimate, SE and
+        // moderator is read on tabs only, so "Smith, 2001<TAB>0.1<TAB>0.1<TAB>1" keeps its label as main
+        // read it, with or without ';' in it (agy #782); a comma line with tab padding ("A,<TAB>0.1,...") still splits on commas.
+        if (line.indexOf("\t") >= 0) {
+          const t = splitOn(line, /\t/);
+          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text))) return Object.assign(t, { semi: false });
+        }
+        // A ';' line whose comma split already gives estimate, SE and moderator as numbers is a comma
+        // line with ';' inside its label ("Smith; Jones, 0.1, 0.1, 1", as main reads it; Codex #782).
+        if (semi) { const c = splitOn(line, /[,\t]/); if (c.fields.length >= 4 && !c.unbalanced && !c.badQuote && c.fields.slice(-3).every(f => decimal.test(f.text))) return { fields: c.fields, semi: false, unbalanced: false, badQuote: false }; }
+        return Object.assign(splitOn(line, semi ? /;/ : /[,\t]/), { semi });
+      }
+      function splitOn(line, sep) {
+        // badQuote: text other than spaces between a closing quote and the next separator ('"0.1"2'); it was
+        // appended, so '"0.1"2' read as 0.12 without a message (Codex #782). Such a line is refused.
+        const out = []; let cur = "", quoted = false, inQ = false, closed = false, badQuote = false;
+        // CSV rule: a double quote opens quoting only at the start of a field ("" inside is one
+        // quote); anywhere else it is a literal character, so labels such as Smith "A" keep it.
+        for (let c = 0; c < line.length; c++) {
+          const ch = line[c];
+          if (inQ) {
+            if (ch === '"') { if (line[c + 1] === '"') { cur += '"'; c++; } else { inQ = false; closed = true; } }
+            else cur += ch;
+            continue;
+          }
+          if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; cur = ""; continue; }
+          if (sep.test(ch)) { out.push({ text: cur.trim(), quoted }); cur = ""; quoted = false; closed = false; continue; }
+          if (closed && !/\s/.test(ch)) badQuote = true;
+          cur += ch;
+        }
+        out.push({ text: cur.trim(), quoted });
+        return { fields: out, unbalanced: inQ, badQuote };
+      }
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = raw.split(/\s*[,\t]\s*/);
+        const split = splitFields(raw);
+        const parts = split.fields.map(f => f.text);
         // Only the documented header may be skipped, before any data record.
         const isHeader = firstRecord && parts.length === 4 &&
           parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
         firstRecord = false;
         if (isHeader) continue;
+        if (split.unbalanced) { warnings.push("Line "+(i+1)+": unbalanced double quote"); continue; }
+        if (split.badQuote) { warnings.push("Line "+(i+1)+": text after a closing double quote (e.g. \"0.1\"2); put the whole field inside the quotes"); continue; }
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
-        const values = parts.slice(-3);
+        // More than 4 fields: the extra ones belong to the label only if none of them is an unquoted
+        // number; otherwise the line is ambiguous (decimal comma, extra column, or a comma inside an
+        // unquoted label) and is refused rather than shifted into estimate, SE and moderator.
+        // A quoted number is still a number ("S1", "0.3", "0.1", "5", "2020" is refused as on main), and
+        // on a ';' line a decimal-comma field counts (Codex #782).
+        const numeric = t => decimal.test(split.semi ? t.replace(",", ".") : t);
+        if (split.fields.slice(0, -3).some((f, j) => j > 0 && numeric(f.text)) ||
+            (parts.length > 4 && !split.fields[0].quoted && numeric(parts[0]))) {
+          warnings.push("Line "+(i+1)+": "+parts.length+" columns with a number before the estimate (decimal comma, extra column, or a comma in an unquoted label?). Use '.' for decimals, or put the label in double quotes."); continue;
+        }
+        // A blank or a missing-value word among the extra fields is a missing number, not part of a label:
+        // '"A", NA, 0.1, 0.2, 1' read est 0.1, SE 0.2, x 1 under the label "A, NA" (Codex #782).
+        if (parts.slice(1, -3).some(t => /^(|na|n\/a|nan|nr|null|none|nil|missing|\.|-|\?)$/i.test(t))) {
+          warnings.push("Line "+(i+1)+": "+parts.length+" columns with a missing value before the estimate; a study needs label, estimate, SE and moderator."); continue;
+        }
+        const values = parts.slice(-3).map(v => split.semi ? v.replace(",", ".") : v);
         const [est, se, x] = values.map(Number);
         if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
-        const label = parts.slice(0, parts.length-3).join(", ") || ("Study "+(studies.length+1));
+        const label = parts.slice(0, parts.length-3).join(split.semi ? "; " : ", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, x, v: se*se });
       }
       return { studies, warnings };
@@ -338,6 +401,27 @@
       return 1 - h * Math.exp(-x + a * Math.log(x) - lnGamma(a));
     }
     function chiSqCDF(x, df) { return gammaP(df / 2, x / 2); }
+    // Upper tail Q(a, x) = 1 - P(a, x), from the continued fraction directly when x >= a + 1, so a small
+    // p-value is not 1 - CDF rounded to a multiple of 2^-53 (metafor: pchisq(QE, df, lower.tail = FALSE)).
+    function chiSqUpper(x, df) {
+      const a = df / 2, h = x / 2;
+      if (!(h > 0) || h < a + 1) return 1 - chiSqCDF(x, df);
+      return Number.isFinite(h) ? gammaQcf(a, h) : 0;
+    }
+    function gammaQcf(a, x) {
+      let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+      for (let i = 1; i < 1000; i++) {
+        const an = -i * (i - a);
+        b += 2;
+        d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+        c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+        d = 1 / d;
+        const delta = d * c;
+        h *= delta;
+        if (Math.abs(delta - 1) < 1e-15) break;
+      }
+      return h * Math.exp(-x + a * Math.log(x) - lnGamma(a));
+    }
 
     // --- t-CDF via incomplete beta ---
     function lnGamma(x) {
@@ -401,12 +485,34 @@
       const r=hi-lo, s0=r/Math.max(1,n);
       const m=Math.pow(10,Math.floor(Math.log10(s0))), nm=s0/m;
       let step = nm<1.5?m:(nm<3?2*m:(nm<7?5*m:10*m));
-      const start=Math.ceil(lo/step)*step; const t=[];
-      for (let v=start;v<=hi+1e-9;v+=step) t.push(v);
-      return t;
+      if (!(step>0) || !Number.isFinite(step)) return [lo,hi];
+      const first=Math.ceil(lo/step); const t=[];
+      // B2/C16: integer indices bound the loop even when adding step cannot advance v (after #312/#379).
+      const count=Math.ceil(r/step)+1;
+      for (let i=0;i<=count;i++) {
+        const v=(first+i)*step;
+        if (!Number.isFinite(v) || v>hi+step*1e-9) break;
+        if (!t.length || v>t[t.length-1]) t.push(v);
+      }
+      return t.length ? t : [lo,hi];
     }
 
-    function buildSvg(state, studies, fitted) {
+    // Enough decimals that adjacent ticks print differently (at least `min`, at most 12).
+    function tickDecimals(ticks, min) {
+      const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 0;
+      if (!(step > 0) || !Number.isFinite(step)) return min;
+      return Math.min(12, Math.max(min, Math.ceil(-Math.log10(step) - 1e-9)));
+    }
+
+    // Very small or very large axes print in scientific notation, with enough digits that the labels differ.
+    function tickLabel(t, ticks, min) {
+      const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 0, big = Math.max(...ticks.map(Math.abs));
+      if (!(step > 0) || !Number.isFinite(step) || (step >= 1e-6 && big < 1e7)) return fmt(t, tickDecimals(ticks, min));
+      if (t === 0) return "0";
+      return t.toExponential(Math.min(15, Math.max(0, Math.ceil(Math.log10(Math.abs(t) / step) - 1e-9))));
+    }
+
+    function buildSvg(state, studies, fitted, axis) {
       const W=720, H=520, L=70, R=30, T=state.title?60:40, B=80;
       const plotW=W-L-R, plotH=H-T-B;
 
@@ -421,6 +527,17 @@
       const xPad=(xHi-xLo)*0.08, yPad=(yHi-yLo)*0.1;
       xLo -= xPad; xHi += xPad; yLo -= yPad; yHi += yPad;
 
+      // B2/C16: user axis limits set the domain (after #312). A blank edge keeps the padded data
+      // bound; an invalid or reversed range is ignored.
+      function axisRange(range, lo, hi) {
+        if (!Array.isArray(range) || range.length !== 2) return [lo, hi];
+        const min = range[0] == null ? lo : range[0], max = range[1] == null ? hi : range[1];
+        return Number.isFinite(min) && Number.isFinite(max) && max > min && Number.isFinite(max - min) ? [min, max] : [lo, hi];
+      }
+      const xR = axisRange(axis && axis.x, xLo, xHi), yR = axisRange(axis && axis.y, yLo, yHi);
+      const customDomain = xR[0] !== xLo || xR[1] !== xHi || yR[0] !== yLo || yR[1] !== yHi;
+      xLo = xR[0]; xHi = xR[1]; yLo = yR[0]; yHi = yR[1];
+
       function x(v) { return L + (v-xLo)/(xHi-xLo) * plotW; }
       function y(v) { return T + plotH - (v-yLo)/(yHi-yLo) * plotH; }
 
@@ -432,6 +549,11 @@
 
       // Frame
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
+      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped.
+      if (customDomain) {
+        p.push("<defs><clipPath id=\"metareg-plot-clip\"><rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\"/></clipPath></defs>");
+        p.push("<g clip-path=\"url(#metareg-plot-clip)\">");
+      }
 
       // Zero line
       if (yLo < 0 && yHi > 0) p.push("<line x1=\""+L+"\" y1=\""+y(0)+"\" x2=\""+(L+plotW)+"\" y2=\""+y(0)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
@@ -445,8 +567,10 @@
         const tCrit = tQuantile975(hk.df);
 
         const linePts = [], upperPts = [], lowerPts = [];
-        const STEP = (xHi - xLo) / 200;
-        for (let xv = xLo; xv <= xHi + 1e-9; xv += STEP) {
+        // B2/C16: sample by index; adding a step smaller than one ULP never advances xv (after #379).
+        const intervals = 200;
+        for (let i = 0; i <= intervals; i++) {
+          const xv = i === intervals ? xHi : xLo + (xHi - xLo) * (i / intervals);
           const yHat = f.b0 + f.b1 * xv;
           // Var(β0 + β1·x) = Var(β0) + x²·Var(β1) + 2x·Cov(β0, β1)
           // Cov(β0, β1) = -q·Σwx/det
@@ -464,26 +588,35 @@
         p.push("<polyline points=\""+linePts.join(" ")+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
       }
 
-      // Bubbles
-      let maxW = 0;
-      for (const s of studies) { const w = 1/s.v; if (w > maxW) maxW = w; }
-      for (const s of studies) {
-        const rel = maxW > 0 ? (1/s.v)/maxW : 0.5;
-        const r = 4 + rel * 10;
+      // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
+      // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
+      const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
+      // metafor regplot takes sqrt(weights(x)), the weights in percent (summing to 100), so the sizes and its
+      // equal-weight test (range <= sqrt(eps)) do not depend on the outcome's units; raw 1/(vi + tau2) made every
+      // bubble cex 1 for SEs of 1e8 despite a 100-fold weight ratio (agy #782).
+      const w0 = studies.map(s => 1/(s.v + tau2W)), wMax = Math.max(...w0), wSum = w0.reduce((a, b) => a + b / wMax, 0);
+      const sw = w0.map(w => Math.sqrt(100 * (w / wMax) / wSum));
+      const swMin = Math.min(...sw), swRng = Math.max(...sw) - swMin;
+      for (let i = 0; i < studies.length; i++) {
+        const s = studies[i];
+        const cex = swRng > Math.sqrt(Number.EPSILON) ? 0.5 + 2.5 * (sw[i] - swMin) / swRng : 1;
+        const r = 4.5 * cex;
         p.push("<circle cx=\""+x(s.x)+"\" cy=\""+y(s.est)+"\" r=\""+r+"\" fill=\"#2c5e8a\" fill-opacity=\"0.55\" stroke=\"#15181d\" stroke-width=\"0.8\"/>");
       }
+
+      if (customDomain) p.push("</g>");
 
       // Axes
       const axisY = T + plotH;
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,1)+"</text>");
+        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+tickLabel(t,xTicks,1)+"</text>");
       }
       const yTicks = niceTicks(yLo, yHi, 6);
       for (const t of yTicks) {
         p.push("<line x1=\""+L+"\" y1=\""+y(t)+"\" x2=\""+(L-4)+"\" y2=\""+y(t)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+3)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        p.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+3)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">"+tickLabel(t,yTicks,2)+"</text>");
       }
       p.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+36)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">"+escapeXml(state.modlabel || "Moderator")+"</text>");
       p.push("<text transform=\"translate("+(L-46)+","+(T+plotH/2)+") rotate(-90)\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">"+escapeXml(state.effectlabel || "Effect")+"</text>");
@@ -571,7 +704,7 @@
           const feFit = fit(parsed.studies, 0);
           const qE = feFit ? feFit.rss : 0;
           const dfE = parsed.studies.length - 2;
-          const pQE = 1 - chiSqCDF(qE, dfE);
+          const pQE = chiSqUpper(qE, dfE);
           _lastQE = { qE, dfE, pQE };
           parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
         }
@@ -608,7 +741,7 @@
       else { warnEl.innerHTML = "<strong>Notes</strong><ul>"+all.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>"; warnEl.classList.add("is-visible"); }
 
       const svg = parsed.studies.length >= 3
-        ? buildSvg(state, parsed.studies, fitted)
+        ? buildSvg(state, parsed.studies, fitted, window.__almAxis)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Need ≥3 studies.</text></svg>";
       svgHost.innerHTML = svg;
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
@@ -670,7 +803,7 @@
       const parsed = parseStudies(state.data);
       if (parsed.studies.length < 3) return null;
       const fitted = fitPM(parsed.studies);
-      return { state, studies: parsed.studies, fitted: fitted, svg: buildSvg(state, parsed.studies, fitted) };
+      return { state, studies: parsed.studies, fitted: fitted, svg: buildSvg(state, parsed.studies, fitted, window.__almAxis) };
     }
     // TruthCert on export — bound to the CURRENT studies + fitted model.
     function exportReceiptInput(r) {
@@ -742,6 +875,14 @@
       render();
     }
 
+    // A label written back into the text box is quoted when it holds a separator or a quote, so
+    // parseStudies reads it as one field (e.g. "Smith, 2001" is not a decimal comma or an extra column).
+    function csvLabel(label) {
+      const t = String(label == null ? "" : label);
+      return /[,;\t"]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }
+    window.__almCsvLabel = csvLabel;
+
     // ---- Shared MA bus (ma-studies-v1) — delegated to shared/ma-studies-v1.js ----
     function onBusLoad() {
       try {
@@ -749,7 +890,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [s.label, s.est, s.se, mod].join(", ");
+          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();
@@ -856,7 +997,8 @@
             if (v != null && v !== '') { modVal = v; break; }
           }
         }
-        return r.study + ', ' + r.yi + ', ' + se + (modVal !== '' ? ', ' + modVal : '');
+        var label = window.__almCsvLabel ? window.__almCsvLabel(r.study) : r.study;
+        return label + ', ' + r.yi + ', ' + se + (modVal !== '' ? ', ' + modVal : '');
       });
       var ta = document.getElementById('f-data');
       if (!ta) return;
@@ -983,6 +1125,7 @@
       ],
       onChange: function (state) {
         window.__almAxis = state;
+        document.getElementById('btn-run').click();
       },
     });
 
@@ -1027,7 +1170,10 @@
     } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
-      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "meta-regression", textarea: "#f-data", format: "label-est-se" });
+      // B2/C13: sign the studies this page analysed (the set "Verify in R" re-fits; [] when the
+      // page refused the input), never a re-read of the textarea by the shared reader (after #586).
+      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "meta-regression",
+        getStudies: function () { try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (e) { return []; } } });
     }
   });
 })();

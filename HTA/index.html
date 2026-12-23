@@ -1645,7 +1645,8 @@
                         <div class="result-highlight">
                             <label>Incremental Cost-Effectiveness Ratio (ICER)</label>
                             <div class="value" id="result-icer">-</div>
-                            <div class="unit">per QALY gained</div>
+                            <div class="unit" id="result-icer-unit">per QALY gained</div>
+                            <p id="result-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 8px 0 0;"></p>
                         </div>
 
                         <div class="summary-grid">
@@ -1720,6 +1721,8 @@
                                 <div class="summary-card-value" id="psa-prob-ce">-</div>
                             </div>
                         </div>
+
+                        <p id="psa-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 0 0 16px;"></p>
 
                         <div id="psa-progress" style="display: none; margin: 20px 0;">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
@@ -5024,6 +5027,16 @@
             failed: 0,
 
             runAllTests: async function() {
+                // Each asynchronous run owns its counters and result array.
+                const run = Object.create(this);
+                const summary = await run._runAllTests();
+                this.results = run.results;
+                this.passed = run.passed;
+                this.failed = run.failed;
+                return summary;
+            },
+
+            _runAllTests: async function() {
                 this.results = [];
                 this.passed = 0;
                 this.failed = 0;

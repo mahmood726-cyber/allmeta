@@ -483,7 +483,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Exposures: 7 domains with signaling questions and algorithmic judgments, plus traffic-light chart.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-E domains (Low / Some concerns / High / Very high), plus traffic-light chart. Does not implement the official ROBINS-E signalling questions or algorithm.",
     note: "Higgins, Morgan, Rooney et al. Environ Int 2024;186:108602. For exposure epidemiology.",
     tags: ["robins-e", "exposure", "environmental", "risk-of-bias"]
   },
@@ -912,8 +912,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Interventions: 7 domains with signaling questions and algorithmic Low/Moderate/Serious/Critical judgments, plus traffic-light chart.",
-    note: "Sterne 2016 decision rules. For non-randomized intervention studies.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-I domains, with suggested Low/Moderate/Serious/Critical judgments and a traffic-light chart. Does not implement the full official ROBINS-I signalling questions or algorithm.",
+    note: "Domains from Sterne et al. BMJ 2016;355:i4919; the rules are the page's own. For non-randomized intervention studies.",
     tags: ["robins-i", "non-randomized", "risk-of-bias", "appraisal"]
   },
   {
@@ -1413,7 +1413,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 29 base items (27 PRISMA 2009 + 2 NMA inline at items 18 and 19) plus 5 supplementary NMA items (S1-S5). Fillable, autosaves, exports a Markdown supplement.",
+    summary: "PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 32 items: the 27 PRISMA 2009 items (1-27) plus 5 NMA items (S1-S5), with the published numbering. Fillable, autosaves, exports a Markdown supplement.",
     note: "Single file, offline, localStorage-backed; covers network geometry, transitivity, inconsistency, ranking metrics, and confidence assessment. Note: the PRISMA-NMA 2015 (Hutton) checklist predates CINeMA — for confidence/certainty rating of NMA estimates, use CINeMA (Confidence in Network Meta-Analysis) or GRADE-NMA, which it does not itself prescribe.",
     tags: ["prisma", "nma", "reporting", "hutton-2015", "cinema"]
   },
