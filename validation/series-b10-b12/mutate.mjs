@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, accessSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 const SEED = 20261219;
 const T = {
   'bucher': ['bucher/contrast-engine.js', 60],
@@ -43,12 +44,29 @@ const ops = [
   [/Math\.min\(/, 'Math.max('], [/Math\.max\(/, 'Math.min('],
 ];
 const sites = [];
-// Mask literals and comments across lines before looking for operators/constants.
-// Preserve offsets; non-whitespace masking cannot create an operator match that
-// was not in the source. Templates (including interpolations) stay out of scope.
-const codeLines = lines.map((l, i) => inScript[i] ? l : '').join('\n')
-  .replace(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    token => token.replace(/[^\n]/g, '\0')).split('\n');
+// Use Playwright's bundled Babel parser from the existing test installation.
+// Parsing distinguishes regexp literals from division in their JS context; a
+// quote or comment delimiter inside a regexp cannot swallow executable code.
+const { babelParse } = createRequire(new URL('../../hub/shared/tests/package.json', import.meta.url))('playwright/lib/transform/babelBundle');
+const codeSource = lines.map((l, i) => inScript[i] ? l : '').join('\n')
+  .replace(/<\/?script\b[^>]*>/gi, tag => tag.replace(/[^\n]/g, ' '));
+const masked = codeSource.split('');
+function maskLiterals(node) {
+  if (!node || typeof node.type !== 'string') return;
+  if (['StringLiteral', 'DirectiveLiteral', 'RegExpLiteral', 'TemplateLiteral', 'CommentLine', 'CommentBlock'].includes(node.type)) {
+    // Preserve UTF-16 offsets and line breaks. Mask whole templates, including
+    // nested interpolations, and use non-whitespace to avoid new operator sites.
+    for (let i = node.start; i < node.end; i++) if (masked[i] !== '\n') masked[i] = '\0';
+    return;
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) value.forEach(maskLiterals);
+    else if (value && typeof value === 'object') maskLiterals(value);
+  }
+}
+// Malformed or unsupported JavaScript aborts before any mutation/result write.
+maskLiterals(babelParse(codeSource, file, true));
+const codeLines = masked.join('').split('\n');
 lines.forEach((l, i) => {
   if (!inScript[i] || skip.test(l) || /['"].*[+*<>-].*['"]/.test(l) && !/[=(,]\s*[\w.]+\s*[+*<>-]/.test(l)) return;
   const code = codeLines[i];
