@@ -46,6 +46,36 @@ test('CRLF trailing comments supply no mutation sites', () => {
   assert.equal(writes[0].replace(/\r\n/g, '\n'), 'const answer = 3; // 42 + 99\n');
 });
 
+test('mutation sites exclude literal contents but retain arithmetic outside strings', () => {
+  const source = [
+    'const message = "applies to ratio / SMD measures";',
+    "const single = 'ratio / SMD 42';",
+    String.raw`const escaped = "a \"quoted / 42\" message";`,
+    'const url = "https://example.invalid"; const answer = 8 / 2;',
+    '/* multi-line comment',
+    '42 / 99',
+    '*/',
+    'const template = `multi-line',
+    '42 / 99',
+    '`;',
+    '',
+  ].join('\n');
+  const { result, writes } = sample('nmi', source);
+  assert.equal(result.candidateSites, 3, 'only the division and two numeric operands');
+  assert.ok(result.mutants.every(m => m.line === 4));
+  assert.ok(writes.includes(source.replace('8 / 2', '8 * 2')), 'real division must still be sampled');
+});
+
+test('grade-sof sampling never mutates the ratio/SMD message or other literal contents', () => {
+  const source = read('shared/integrity-panel-v1.js');
+  const { result, writes } = sample('grade-sof', source);
+  assert.ok(result.mutants.length > 0);
+  assert.ok(writes.every(s => s.includes('applies to ratio / SMD measures')),
+    'a slash in message text is not a computation');
+  assert.ok(writes.every(s => s.includes('needs ≥3 studies') && s.includes('needs ≥4 studies') && s.includes('low power (k<10)')),
+    'numeric text must not be sampled as code constants');
+});
+
 test('triage separates original and supplemented runs in both summaries and coverage', () => {
   const files = readdirSync(new URL('../../../../' + dir + 'results/', import.meta.url));
   const archive = new Map(files.map(f => [dir + 'results/' + f, read(dir + 'results/' + f)]));

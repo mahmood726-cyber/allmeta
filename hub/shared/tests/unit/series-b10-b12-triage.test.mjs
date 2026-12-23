@@ -84,3 +84,20 @@ test('triage accepts an empty uncovered-lines cell as full line coverage', () =>
   assert.equal(result.coverageKnown, true);
   assert.ok(result.mutants.every(m => m.reached === true));
 });
+
+test('triage identifies the historical grade-sof text mutation even on a reached line', () => {
+  const source = fs.readFileSync(join(root, 'shared/integrity-panel-v1.js'), 'utf8');
+  const original = JSON.parse(fs.readFileSync(join(root, dir, 'results/mutation-grade-sof.json'), 'utf8'));
+  let saved = JSON.stringify({ ...original,
+    sourceSha256: createHash('sha256').update(source.replace(/\r\n?/g, '\n')).digest('hex') });
+  runInNewContext(script.replace(/^import .*;\r?\n/gm, ''), {
+    readFileSync: path => path === original.file ? source : saved,
+    readdirSync: () => ['mutation-grade-sof.json'], accessSync() {}, createHash,
+    writeFileSync: (_path, value) => { saved = value; },
+    spawnSync: () => ({ status: 0, stdout: report('# integrity-panel-v1.js | 100 | 100 | 100 |') }),
+    console: { table() {}, log() {} },
+  });
+  const mutant = JSON.parse(saved).mutants.find(m => m.change === '/ -> *');
+  assert.equal(mutant.reached, true);
+  assert.equal(mutant.kind, 'text of a message (string literal)');
+});

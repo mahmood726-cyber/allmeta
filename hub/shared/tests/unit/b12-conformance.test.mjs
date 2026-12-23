@@ -21,6 +21,7 @@ const checks = {
   colours: ['Traffic light (robvis)', 'colours green / yellow / red'],
   lowSymbol: ['Traffic light (robvis)', 'symbol for low (robvis: +)'],
   robinsE: ['ROBINS-E', 'judgement names Low / Some concerns / High / Very high'],
+  robinsI: ['ROBINS-I', 'judgement names Low / Moderate / Serious / Critical'],
 };
 let browser, scratch;
 
@@ -244,4 +245,17 @@ for (const [name, mutation] of [
     const result = await run('rob2', s => s.replace('</body>', `<script>${mutation}</script></body>`));
     assert.equal(result.check('responses').pass, false, JSON.stringify(result.check('responses')));
   });
+}
+
+for (const [app, key, selectors] of [
+  ['rob2', 'responses', ['fieldset.q label', 'fieldset.q .opts']],
+  ['quadas-2', 'applicability', ['select[data-judge="app"]', 'body']],
+  ['robins-i', 'robinsI', ['#summary .chip', '#summary', '#traffic circle[r="7"] + text', '#traffic']],
+]) {
+  for (const selector of selectors) {
+    test(`opacity: ${app} rejects transparent evidence (${selector})`, async () => {
+      const result = await run(app, s => s.replace('</style>', `${selector} { opacity: 0 !important; }\n</style>`));
+      assert.equal(result.check(key).pass, false, JSON.stringify(result.check(key)));
+    });
+  }
 }
