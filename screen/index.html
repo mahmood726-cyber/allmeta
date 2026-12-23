@@ -2241,7 +2241,11 @@
         if (e.action !== "decision" || e.stage !== S.stage || e.actor !== who || !e.recordId) return;
         var d = e.after && e.after[who] && e.after[who].d;
         if (!live[e.recordId]) return;
-        if (d !== "include" && d !== "exclude") { if (last[e.recordId] != null && d === "") delete last[e.recordId]; return; }
+        if (d !== "include" && d !== "exclude") {
+          // a cleared decision also leaves the order, or deciding the record again would count it twice
+          if (last[e.recordId] != null && d === "") { delete last[e.recordId]; order.splice(order.indexOf(e.recordId), 1); }
+          return;
+        }
         if (last[e.recordId] == null) order.push(e.recordId);
         last[e.recordId] = d === "include" ? 1 : 0;
       });
