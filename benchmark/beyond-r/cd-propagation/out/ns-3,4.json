@@ -1,0 +1,311 @@
+{
+ "args": {
+  "DESIGN": "ns",
+  "NSIM": 600,
+  "B": 1500,
+  "NODES": 80,
+  "EDG": 0
+ },
+ "rows": [
+  {
+   "design": "ns",
+   "k": 3,
+   "tau2": 0.02,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 1,
+     "meanWidth": 6.8027,
+     "missLow": 0,
+     "missHigh": 0,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.885,
+     "meanWidth": 2.0442,
+     "missLow": 0.045,
+     "missHigh": 0.07,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.8267,
+     "meanWidth": 1.0493,
+     "missLow": 0.0683,
+     "missHigh": 0.105,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.9633,
+     "meanWidth": 3.4463,
+     "missLow": 0.015,
+     "missHigh": 0.0217,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.9717,
+     "meanWidth": 3.2991,
+     "missLow": 0.0083,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 3,
+   "tau2": 0.1,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 1,
+     "meanWidth": 9.4415,
+     "missLow": 0,
+     "missHigh": 0,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.845,
+     "meanWidth": 3.012,
+     "missLow": 0.08,
+     "missHigh": 0.075,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.75,
+     "meanWidth": 1.4564,
+     "missLow": 0.1283,
+     "missHigh": 0.1217,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.955,
+     "meanWidth": 4.4875,
+     "missLow": 0.02,
+     "missHigh": 0.025,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.9683,
+     "meanWidth": 4.382,
+     "missLow": 0.015,
+     "missHigh": 0.0167,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 3,
+   "tau2": 0.2,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.995,
+     "meanWidth": 12.2085,
+     "missLow": 0.0033,
+     "missHigh": 0.0017,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.8267,
+     "meanWidth": 3.9754,
+     "missLow": 0.0783,
+     "missHigh": 0.095,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.7167,
+     "meanWidth": 1.8832,
+     "missLow": 0.14,
+     "missHigh": 0.1433,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.945,
+     "meanWidth": 5.562,
+     "missLow": 0.03,
+     "missHigh": 0.025,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.9483,
+     "meanWidth": 5.3325,
+     "missLow": 0.0317,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 4,
+   "tau2": 0.02,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.9817,
+     "meanWidth": 2.0348,
+     "missLow": 0.0067,
+     "missHigh": 0.0117,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.8717,
+     "meanWidth": 1.4008,
+     "missLow": 0.05,
+     "missHigh": 0.0783,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.8167,
+     "meanWidth": 0.9269,
+     "missLow": 0.0817,
+     "missHigh": 0.1017,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.96,
+     "meanWidth": 2.2361,
+     "missLow": 0.0133,
+     "missHigh": 0.0267,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.97,
+     "meanWidth": 2.2519,
+     "missLow": 0.01,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 4,
+   "tau2": 0.1,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.915,
+     "meanWidth": 2.9602,
+     "missLow": 0.0433,
+     "missHigh": 0.0417,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.835,
+     "meanWidth": 2.1052,
+     "missLow": 0.08,
+     "missHigh": 0.085,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.7733,
+     "meanWidth": 1.3484,
+     "missLow": 0.1183,
+     "missHigh": 0.1083,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.945,
+     "meanWidth": 3.0054,
+     "missLow": 0.0267,
+     "missHigh": 0.0283,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.9567,
+     "meanWidth": 3.0451,
+     "missLow": 0.0233,
+     "missHigh": 0.02,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  },
+  {
+   "design": "ns",
+   "k": 4,
+   "tau2": 0.2,
+   "nSim": 600,
+   "B": 1500,
+   "nodes": 80,
+   "pi": {
+    "hts": {
+     "coverage": 0.9,
+     "meanWidth": 4.0567,
+     "missLow": 0.0567,
+     "missHigh": 0.0433,
+     "infinite": 0,
+     "n": 600
+    },
+    "hk": {
+     "coverage": 0.8217,
+     "meanWidth": 2.9443,
+     "missLow": 0.0883,
+     "missHigh": 0.09,
+     "infinite": 0,
+     "n": 600
+    },
+    "z": {
+     "coverage": 0.745,
+     "meanWidth": 1.8479,
+     "missLow": 0.1267,
+     "missHigh": 0.1283,
+     "infinite": 0,
+     "n": 600
+    },
+    "nnf": {
+     "coverage": 0.93,
+     "meanWidth": 3.8847,
+     "missLow": 0.0317,
+     "missHigh": 0.0383,
+     "infinite": 0,
+     "n": 600
+    },
+    "cdprop": {
+     "coverage": 0.93,
+     "meanWidth": 3.9259,
+     "missLow": 0.0317,
+     "missHigh": 0.0383,
+     "infinite": 0,
+     "n": 600
+    }
+   }
+  }
+ ]
+}
