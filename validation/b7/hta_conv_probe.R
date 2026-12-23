@@ -1,0 +1,6 @@
+a<-0.9^(0:10); r<-.035; t<-0:10; w<-c(.5,rep(1,9),.5)
+cat("A page-like: trapezoid weights, df(t) t=0..10:", 1000*sum(w*a/(1+r)^t), "\n")
+cat("B avg of cycle-end memberships, df at end (t=1..10):", 1000*sum((a[1:10]+a[2:11])/2/(1+r)^(1:10)), "\n")
+cat("C avg of cycle-end memberships, df at start (t=0..9):", 1000*sum((a[1:10]+a[2:11])/2/(1+r)^(0:9)), "\n")
+cat("D avg of cycle-end memberships, df at mid (t-0.5):", 1000*sum((a[1:10]+a[2:11])/2/(1+r)^(0:9+.5)), "\n")
+cat("undiscounted trapezoid:", sum(w*a), "\n")

@@ -1,0 +1,17 @@
+R version 4.6.0 (2026-04-24 ucrt) | gsDesign 4.0.0 | rpact 5.0.0 | jsonlite 2.0.0 
+obf4                   tt=1 | gsDesign: dZ=2.05e-12 dInfl=2.22e-16 dEN=6.66e-15 dPeffH1=2.15e-14 dZfut=- | rpact: dZ=7.57e-07 dInfl=4.33e-07 dZfut=-
+   page Z: 4.332634 2.963131 2.359044 2.014090 | R Z: 4.332634 2.963131 2.359044 2.014090 | page infl 1.01827958 R infl 1.01827958
+pocock4                tt=1 | gsDesign: dZ=4.44e-16 dInfl=0.00e+00 dEN=0.00e+00 dPeffH1=1.67e-16 dZfut=- | rpact: dZ=3.02e-07 dInfl=4.33e-07 dZfut=-
+   page Z: 2.368328 2.367524 2.358168 2.350036 | R Z: 2.368328 2.367524 2.358168 2.350036 | page infl 1.17758654 R infl 1.17758654
+obf4_twosided          tt=2 | gsDesign: dZ=2.05e-12 dInfl=4.44e-16 dEN=6.88e-15 dPeffH1=2.15e-14 dZfut=- | rpact: dZ=7.57e-07 dInfl=4.33e-07 dZfut=-
+   page Z: 4.332634 2.963131 2.359044 2.014090 | R Z: 4.332634 2.963131 2.359044 2.014090 | page infl 1.01827958 R infl 1.01827958
+obf3_uneven            tt=1 | gsDesign: dZ=5.72e-13 dInfl=1.33e-15 dEN=1.89e-15 dPeffH1=1.53e-14 dZfut=- | rpact: dZ=6.15e-07 dInfl=1.07e-07 dZfut=-
+   page Z: 3.928573 2.669971 1.981025 | R Z: 3.928573 2.669971 1.981025 | page infl 1.00857705 R infl 1.00857705
+hsd_m4_k5              tt=1 | gsDesign: dZ=4.44e-16 dInfl=2.00e-15 dEN=2.00e-15 dPeffH1=3.33e-16 dZfut=- | rpact: dZ=8.03e-07 dInfl=7.14e-07 dZfut=-
+   page Z: 3.252668 2.986046 2.691657 2.373666 2.025321 | R Z: 3.252668 2.986046 2.691657 2.373666 2.025321 | page infl 1.02343922 R infl 1.02343922
+power2_k3              tt=1 | gsDesign: dZ=1.33e-15 dInfl=1.55e-15 dEN=1.55e-15 dPeffH1=6.11e-16 dZfut=- | rpact: dZ=9.38e-07 dInfl=8.81e-07 dZfut=-
+   page Z: 2.772921 2.347272 2.061913 | R Z: 2.772921 2.347272 2.061913 | page infl 1.04114692 R infl 1.04114692
+obf4_futOBF_nonbind    tt=4 | gsDesign: dZ=2.05e-12 dInfl=1.11e-15 dEN=8.66e-15 dPeffH1=2.46e-14 dZfut=2.07e-14 | rpact: dZ=7.57e-07 dInfl=4.12e-07 dZfut=9.21e-07
+   page Z: 4.332634 2.963131 2.359044 2.014090 | R Z: 4.332634 2.963131 2.359044 2.014090 | page infl 1.08302870 R infl 1.08302870
+obf3_futHSD_bind       tt=3 | gsDesign: dZ=1.30e-13 dInfl=2.44e-15 dEN=1.78e-15 dPeffH1=1.05e-14 dZfut=3.89e-15 | rpact: dZ=1.73e-05 dInfl=1.04e-05 dZfut=1.35e-05
+   page Z: 3.710303 2.511094 1.958052 | R Z: 3.710303 2.511094 1.958052 | page infl 1.04537760 R infl 1.04537760
