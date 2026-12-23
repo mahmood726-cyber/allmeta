@@ -18,3 +18,15 @@ test('a row with SE = 0 is reported when the other rows are analysed', async ({ 
   await run(page, '-0.5, 0.2, 100\n-0.4, 0, 200');
   await expect(page.locator('#skipped-rows')).toContainText('Line 2');
 });
+
+test('decimal commas beside a whole-number N are reported, not read as y = 0, SE = 5, N = 12', async ({ page }) => {
+  await run(page, '-0,5 0,12 300\n-0,4 0,1 600');
+  await expect(page.locator('#skipped-rows')).toContainText('Line 1: decimal comma');
+  await expect(page.locator('#overall')).toContainText('No looks to analyse');
+});
+
+test('ordinary comma-separated whole numbers are still read', async ({ page }) => {
+  await run(page, '-1, 1, 100\n-2,1,200');
+  await expect(page.locator('#skipped-rows')).toHaveText('');
+  await expect(page.locator('#looks tbody tr')).toHaveCount(2);
+});
