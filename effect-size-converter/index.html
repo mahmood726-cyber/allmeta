@@ -338,6 +338,7 @@
     </section>
     <section id="corr-escalc" class="panel results" style="grid-column:1/-1" aria-label="Correlation-type effect sizes"></section>
     <section id="parity-b3" class="panel results" style="grid-column:1/-1" aria-label="Single-group means and paired changes"></section>
+    <section id="alm-reliability" class="panel results" style="grid-column:1/-1" aria-labelledby="rel-title"></section>
     <section id="prepost-escalc" class="panel results" style="grid-column:1/-1" aria-label="Pre-post change measures"></section>
   </main>
   <footer>
@@ -1191,6 +1192,9 @@
 <script src="prepost-escalc.js"></script>
 <script src="es-plus.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/ma-core.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="reliability.js"></script>
 <script src="../shared/parity-badge.js"></script>
 <script src="correlation-escalc.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
@@ -1205,6 +1209,10 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       AlmAutosave.install({
         appKey: 'effect-size-converter',
+        // The reliability panel keeps its own inputs out of the autosave, so the saved keys and the
+        // positional idx:N indices of the converter stay exactly as before the panel was added.
+        selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]', 'input[type=checkbox]',
+          'input[type=radio]', 'input[type=range]'].map(function (q) { return q + ':not(#alm-reliability *)'; }),
         onRestore: function () {
           // Select events can convert before the numeric fields are restored.
           if (typeof runConvert === 'function') runConvert();
