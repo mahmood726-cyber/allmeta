@@ -12,7 +12,7 @@ PROMPT = "You assess risk of bias in a randomised trial with the Cochrane risk o
 def sample():
     R = json.load(open(f"{W}/data/nc_held.page.json", encoding="utf-8")); rng = random.Random(20261223); out = []
     for d in DOMS: out += rng.sample(sorted((r for r in R if r["dom"] == d), key=lambda r: r["id"]), 20)
-    return out
+    return [out[d * 20 + i] for i in range(20) for d in range(6)]  # round-robin, so a time-capped run stays balanced
 def ask(r):
     ev = "\n".join("- " + s[:500] for s in r["ev"][:12]) or "- (none found)"
     body = dict(messages=[dict(role="user", content=PROMPT.format(*Q[r["dom"]], ev))], temperature=0, seed=1, max_tokens=8)
@@ -20,9 +20,10 @@ def ask(r):
     return json.load(urllib.request.urlopen(q, timeout=900))["choices"][0]["message"]["content"]
 if __name__ == "__main__":
     p = f"{W}/llm_raw.json"; raw = json.load(open(p)) if os.path.exists(p) else {}
-    S = sample()
+    S = sample(); T0 = time.time(); CAP = 60 * float(os.environ.get("LLM_CAP_MIN", "75"))
     for i, r in enumerate(S):
         if r["id"] in raw: continue
+        if i % 6 == 0 and time.time() - T0 > CAP: print("time cap reached after", i, "records"); S = S[:i]; break
         t = time.time(); a = ask(r); raw[r["id"]] = dict(answer=a, sec=round(time.time() - t, 1)); json.dump(raw, open(p, "w"))
         if i % 10 == 9: print(i + 1, "/", len(S), "last %.1fs" % raw[r["id"]]["sec"], flush=True)
     out, bad = {}, 0
