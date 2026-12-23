@@ -18,6 +18,8 @@ test("verdict comes from the status line; help text and other words do not count
 test("rows are read from each script layout used by the pages", () => {
   const a = fromStdout("x page=1.5 R=1.5000001 |diff|=1.0e-07 ok");
   assert.equal(a.length, 1); assert.equal(a[0].page, 1.5); assert.ok(Math.abs(a[0].diff - 1e-7) < 1e-12);
+  const c = fromStdout("tau2                   R = 0.33     page = 0.34     |diff| = 1.0e-02   <-- MISMATCH");
+  assert.deepEqual([c[0].label, c[0].page, c[0].r, c[0].pass], ["tau2", 0.34, 0.33, false]);
   const b = fromStdout(" quantity page R tol abs_diff ok\n  FE estimate -0.4303 -0.4303 1e-09 1.1e-16 TRUE\n");
   assert.equal(b.length, 1); assert.equal(b[0].tol, 1e-9); assert.equal(b[0].pass, true); assert.equal(b[0].label, "FE estimate");
 });

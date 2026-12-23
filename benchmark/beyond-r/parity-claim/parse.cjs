@@ -1,0 +1,47 @@
+/* Reads verdicts and comparison rows. Pure; tested in tests/parse.test.cjs. */
+const HELP = /\bn\/n\b|MATCH\s+or\s+MISMATCH|or MISMATCH\./;
+// agree | amber (agrees on what it compared, but part was not checked) | disagree | not-run | no-verdict
+function classify(text) {
+  const lines = String(text || "").split(/\r?\n/).filter(l => !HELP.test(l)), t = lines.join("\n");
+  if (!t.trim()) return "no-verdict";
+  let m;
+  if ((m = /(\d+)\/(\d+) live R quantities passed/.exec(t))) return m[1] === m[2] && +m[2] > 0 && !/FAIL/.test(t) ? "agree" : "disagree";
+  if (/\bMISMATCH\b|✗ Divergence|DISCREPANCIES|^Mismatch$/m.test(t)) return "disagree";
+  if ((m = /\bMATCH (\d+)\/(\d+)/.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|PARTIAL|partial/.test(t) ? "amber" : "agree";
+  if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^Match$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return "agree";
+  if (/Comparison incomplete or mismatched|^Incomplete: /m.test(t)) return "amber";
+  if ((m = /^(\d+)\/(\d+) (PASS|MATCH)/m.exec(t))) return m[1] === m[2] ? "agree" : "disagree";
+  if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "amber";
+  if (/cannot run in this browser|was not run|could not run|did not (run|complete)|WebR failed|WebR error|Validation refused|Nothing to check|Load error|^Error|^Failed$|Unavailable|No data available|^R stopped|no MATCH|discarded|Run the analysis first/im.test(t)) return "not-run";
+  return "no-verdict";
+}
+const NUM = "(-?(?:\\d+\\.?\\d*(?:[eE][-+]?\\d+)?|Inf)|NA|NaN)";
+const num = s => s === undefined || s === null ? null : /^(NA|NaN|null)$/.test(s) ? null : /^-?Inf(inity)?$/.test(s) ? (s[0] === "-" ? -Infinity : Infinity) : Number.isNaN(Number(s)) ? null : Number(s);
+const mk = (label, page, r, diff, tol, pass) => ({ label: label.trim(), page: num(page), r: num(r), diff: num(diff), tol: num(tol), pass });
+const REST = "(?:.*?\\|?diff[a-z]*\\|?\\s*=?\\s*" + NUM + ")?(?:.*?tol[a-z]*\\s*=?\\s*" + NUM + ")?";
+const LINE = new RegExp("^(.*?)\\s*page\\s*=?\\s*" + NUM + "\\s+R\\s*=?\\s*" + NUM + REST), SWAP = new RegExp("^(.*?)\\s+R\\s*=\\s*" + NUM + "\\s+page\\s*=\\s*" + NUM + REST);
+function fromStdout(out) {
+  const rows = []; let head = null;
+  for (const l of String(out || "").split(/\r?\n/)) {
+    if (/^\s*quantity\s+/.test(l) && /page/.test(l)) { head = l.trim().split(/\s+/); continue; }
+    let m = LINE.exec(l);
+    if (!m && (m = SWAP.exec(l))) m = [m[0], m[1], m[3], m[2], m[4], m[5]];      // some scripts print R first
+    if (m) {
+      const a = num(m[2]), b = num(m[3]);
+      rows.push(mk(m[1], m[2], m[3], m[4] !== undefined ? m[4] : a !== null && b !== null ? String(a === b ? 0 : Math.abs(a - b)) : undefined, m[5], !/MISMATCH|DIFFERS|FAIL|\bNO\b|FALSE/.test(l)));
+      continue;
+    }
+    if (!head) continue;
+    const cols = head.length - 1, tok = l.trim().split(/\s+/);
+    if (tok.length < cols + 1) { if (!l.trim()) head = null; continue; }
+    const v = tok.slice(-cols), pick = (...n) => { for (const x of n) { const i = head.indexOf(x) - 1; if (i >= 0) return v[i]; } return undefined; };
+    if (num(v[0]) === null && v[0] !== "NA") { head = null; continue; }
+    rows.push(mk(tok.slice(0, -cols).join(" "), pick("page", "page_value"), pick("R", "r", "R_value"), pick("abs_diff", "diff", "difference", "absdiff"), pick("tol", "tolerance"), /^(TRUE|ok|yes)$/i.test(v[cols - 1])));
+  }
+  return rows;
+}
+// rows of the shared validation widget: Quantity, App, Live R, Difference, Tolerance, PASS/FAIL
+const fromTable = cells => cells.filter(c => c.length === 6).map(c => mk(c[0], c[1], c[2], c[3], c[4], c[5].startsWith("PASS")));
+// rows of a green verdict that do not hold up when the difference is compared with the stated tolerance again
+const recheck = (state, rows) => state !== "agree" && state !== "amber" ? [] : rows.filter(r => !r.pass || (r.diff !== null && r.tol !== null && r.diff > r.tol));
+module.exports = { classify, fromStdout, fromTable, recheck };
