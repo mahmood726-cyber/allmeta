@@ -1,0 +1,26 @@
+Headless run — 3 seed(s): 42, 7, 2024 | cadence=continuous(nq=1) tf=raw model=nb alpha=2 ratio=2
+[cohen] Cohen ACEInhibitors                N=  2544 prev= 1.6%  WSS@95 0.763 (±0.000)
+[cohen] Cohen ADHD                         N=   851 prev= 2.4%  WSS@95 0.531 (±0.001)
+[cohen] Cohen Antihistamines               N=   310 prev= 5.2%  WSS@95 0.011 (±0.000)
+[cohen] Cohen Atypical Antipsychotics      N=  1120 prev=13.0%  WSS@95 0.231 (±0.001)
+[cohen] Cohen Beta Blockers                N=  2072 prev= 2.0%  WSS@95 0.500 (±0.000)
+[cohen] Cohen Calcium Channel Blockers     N=  1218 prev= 8.2%  WSS@95 0.323 (±0.003)
+[cohen] Cohen Estrogens                    N=   368 prev=21.7%  WSS@95 0.274 (±0.003)
+[cohen] Cohen NSAIDS                       N=   393 prev=10.4%  WSS@95 0.704 (±0.002)
+[cohen] Cohen Opiods                       N=  1915 prev= 0.8%  WSS@95 0.176 (±0.000)
+[cohen] Cohen Oral Hypoglycemics           N=   503 prev=27.0%  WSS@95 0.169 (±0.005)
+[cohen] Cohen Proton Pump Inhibitors       N=  1333 prev= 3.8%  WSS@95 0.483 (±0.099)
+[cohen] Cohen Skeletal Muscle Relaxants    N=  1643 prev= 0.5%  WSS@95 0.117 (±0.001)
+[cohen] Cohen Statins                      N=  3465 prev= 2.5%  WSS@95 0.478 (±0.000)
+[cohen] Cohen Triptans                     N=   671 prev= 3.6%  WSS@95 0.509 (±0.003)
+[cohen] Cohen Urinary Incontinence         N=   327 prev=12.2%  WSS@95 0.519 (±0.000)
+[syn  ] Appenzeller-Herzog 2020 (Wilson disease) N=  3453 prev= 0.8%  WSS@95 0.601 (±0.000)
+[syn  ] Kwok 2020 (virus metagenomics)     N=  2481 prev= 4.8%  WSS@95 0.646 (±0.007)
+[syn  ] Wolters 2018 (CHD & dementia)      N=  5019 prev= 0.4%  WSS@95 0.777 (±0.001)
+[syn  ] Bos 2018 (small-vessel disease & dementia) N=  5746 prev= 0.2%  WSS@95 0.835 (±0.000)
+
+[AGG] Cohen-15  WSS@95 mean 0.3859  median 0.4776  range 0.0113–0.7633  (n=15)
+[AGG] SYNERGY   WSS@95 mean 0.7147  median 0.7117  range 0.6006–0.8346  (n=4)
+[AGG] ALL 19   WSS@95 mean 0.4551  median 0.5005  range 0.0113–0.8346
+
+Wrote F:\allmeta-b9pc2\benchmark\results_headless.json

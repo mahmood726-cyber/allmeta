@@ -394,7 +394,8 @@ test('multilevel-ma-plus the extras stay out of the original autosave', async ({
     }, selectors);
   };
   const withDefaults = await measure(PLUS_SELECTORS);
-  const withExclusion = await measure(PLUS_SELECTORS.map(s => s + ':not(#alm-plus *)'));
+  // The page's own selector set: #alm-plus and the #alm-lik likelihood panel are both excluded.
+  const withExclusion = await measure(PLUS_SELECTORS.map(s => s + ':not(#alm-plus *):not(#alm-lik *)'));
   expect(withExclusion).toEqual(MAIN_AUTOSAVE_KEYS);
   expect(withDefaults).toContain('plus-data');
   expect(withDefaults).toContain('plus-interaction');
