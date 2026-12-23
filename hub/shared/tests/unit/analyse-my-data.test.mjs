@@ -99,3 +99,9 @@ test('R script is runnable-looking metafor code for each pairwise type and the c
 test('studies handed to other pages use the log scale for ratios (ma-studies-v1)',()=>{
   const {fx}=run('binary-bcg',{measure:'OR'}), b=A.busStudies(fx); assert.equal(b.length,13); assert.ok(Math.abs(b[0].est-fx.studies[0].yi)<1e-15&&Math.abs(b[0].se-Math.sqrt(fx.studies[0].vi))<1e-15);
 });
+test('studies handed to other pages name their measure, so the next page does not guess (ma-studies-v1)',()=>{
+  assert.ok(A.busStudies(run('binary-bcg',{measure:'OR'}).fx).every(s=>s.measure==='OR'));
+  assert.ok(A.busStudies(run('binary-bcg',{measure:'RR'}).fx).every(s=>s.measure==='RR'));
+  assert.ok(A.busStudies(run('continuous',{measure:'SMD'}).fx).every(s=>s.measure==='SMD'));
+  assert.ok(A.busStudies(run('effect-se').fx).every(s=>!('measure' in s)), 'a generic effect/SE set names no measure');
+});
