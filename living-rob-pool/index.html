@@ -78,6 +78,10 @@
         <input id="f-snaps" type="text" value="" aria-label="F snaps">
       </label>
       <label>
+        <span>α-spending convention for the sequential boundaries (total two-sided α is the default; per-side is what gsDesign, rpact and RTSA use, and gives larger early boundaries)</span>
+        <select id="f-spend" aria-label="Alpha-spending convention"><option value="total">Total two-sided α (Lan-DeMets 1983, default)</option><option value="per-side">Per-side α/2 (gsDesign, rpact, RTSA)</option></select>
+      </label>
+      <label>
         <span>Target effect δ for the sequential boundaries (smallest effect worth detecting, on the scale of yi; blank = no target)</span>
         <input id="f-delta" type="number" step="any" min="0" value="" aria-label="Target effect delta">
       </label>
@@ -227,7 +231,7 @@
       tb.innerHTML = ""; note.textContent = ""; svg.innerHTML = "";
       var d = parseFloat(document.getElementById("f-delta").value);
       var ov;
-      try { ov = AlmLivingRoB.sequentialOverlay(series, isFinite(d) && d > 0 ? { delta: d } : {}); }
+      try { ov = AlmLivingRoB.sequentialOverlay(series, Object.assign({ spendingConvention: document.getElementById("f-spend").value }, isFinite(d) && d > 0 ? { delta: d } : {})); }
       catch (e) { note.textContent = "No boundaries: " + e.message; return; }
       if (!ov.looks.length) { note.textContent = ov.message; return; }
       var html = "";
@@ -240,6 +244,7 @@
       var msg = [];
       if (ov.warning) msg.push(ov.warning);
       if (ov.skipped.length) msg.push("Left out (no added information or no estimate): " + ov.skipped.map(function (s) { return s.date; }).join(", ") + ".");
+      msg.push("Spending convention: " + (ov.spending_convention === "per-side" ? "per-side (the spending function of α/2 on each side, as gsDesign, rpact and RTSA)." : "total two-sided α (Lan-DeMets 1983); gsDesign, rpact and RTSA use the per-side convention, whose boundaries are larger at early looks (choose it above to compare)."));
       msg.push(ov.approximation);
       note.textContent = msg.join(" ");
       // plot |z| and the boundary against information fraction

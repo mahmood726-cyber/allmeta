@@ -314,7 +314,7 @@
       l.decision = r.decision;
     });
     return {
-      looks: looks, skipped: skipped, required_info: req, source: source, alpha: alpha, family: res.family,
+      looks: looks, skipped: skipped, required_info: req, source: source, alpha: alpha, family: res.family, spending_convention: res.spendingConvention,
       info_fraction_last: looks[looks.length - 1].t,
       approximation: "Boundaries assume independent increments of information. RoB re-weighting and a tau2 re-estimated at each snapshot depart from that, so treat the boundary as guidance, not an exact type-I error guarantee.",
       warning: source === "last-snapshot"
