@@ -1293,14 +1293,18 @@
       var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates flagged in Screen",
         screened:c.screened,excludedScreen:c.excludedScreen,sought:c.sought,notRetrieved:c.notRetrieved,assessed:c.assessed,
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
-        studies:c.included,reports:c.included,title:S.title || "Screen"};
+        studies:c.included,reports:c.included,title:S.title || "Screen",_source:"screen",_pushedAt:new Date().toISOString()};
       try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
       catch(e){
         // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
         // so the small counts-only write fails. sessionStorage has its own quota and PRISMA Flow reads it
-        // when opened in this tab; say so plainly instead of showing the raw DOMException text.
-        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts were passed for this tab only. Open PRISMA Flow in this tab now, then export a JSON backup of this Screen project and free browser storage.");}
-        catch(e2){workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");}
+        // when opened in this tab. It is invisible to any other tab or window, so a counts-only JSON file
+        // (PRISMA Flow's own import format) is also downloaded; it stays on this device.
+        var file=false, tab=false;
+        try{downloadBlob(new Blob([JSON.stringify(Object.assign({_schema:"prisma-flow-v1"},payload),null,2)],{type:"application/json"}),"screen-prisma-counts.json");file=true;}catch(e3){}
+        try{sessionStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));tab=true;}catch(e2){}
+        if(file||tab) workflowMessage("Browser storage is full (the saved Screen records use most of it), so the PRISMA counts could not be saved for other tabs."+(tab?" They were passed to PRISMA Flow in this tab only.":"")+(file?" A counts-only file, screen-prisma-counts.json, was downloaded: in PRISMA Flow in any tab, use Import JSON and choose it.":"")+" Export a JSON backup of this Screen project and free browser storage.");
+        else workflowMessage("Browser storage is full, so the PRISMA counts could not be passed. Export a JSON backup of this Screen project, free browser storage, and push again. ("+e.name+")");
       }
     }
 
