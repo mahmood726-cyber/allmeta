@@ -1,0 +1,19 @@
+#alm-phmpanel { margin:2rem auto; padding:1rem 1.5rem; max-width:960px; border:1px solid #aaa; border-radius:8px; }
+#alm-phmpanel label { margin-right:.3rem; }
+#alm-phmpanel select, #alm-phmpanel input[type=number] { margin-right:1rem; margin-bottom:.4rem; }
+#alm-phmpanel input[type=number] { width:5.5rem; }
+#alm-phmpanel .dtaphm-row { margin:.6rem 0; }
+#alm-phmpanel button { margin:.3rem .5rem .3rem 0; }
+#alm-phmpanel table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.6rem 0; }
+#alm-phmpanel caption { text-align:left; font-weight:600; margin-bottom:.3rem; }
+#alm-phmpanel th, #alm-phmpanel td { padding:.35rem; border-bottom:1px solid #ccc; text-align:left; }
+#alm-phmpanel pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+#alm-phmpanel figure { margin:.8rem 0; }
+#alm-phmpanel figcaption { font-size:.85rem; }
+#alm-phmpanel svg { max-width:100%; height:auto; color:inherit; }
+#alm-phmpanel svg text { fill:currentColor; font-size:12px; }
+#alm-phmpanel .dtaphm-scroll { overflow-x:auto; }
+#alm-phmpanel .dtaphm-warn { border-left:4px solid #b05a1c; padding:.3rem .6rem; background:rgba(176,90,28,.1); }
+#dtaphm-out { overflow-x:auto; }
+#dtaphm-status.dtaphm-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
+@media (prefers-color-scheme: dark) { #dtaphm-status.dtaphm-refused { color:#ff8a80; border-left-color:#ff8a80; } }

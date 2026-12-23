@@ -2135,7 +2135,7 @@ describe('frontierMeta.js branches', () => {
         expect(result.nStudies).toBe(3);
     });
 
-    test('IPDMetaAnalysis twoStage with binary data', () => {
+    test('IPDMetaAnalysis twoStage with binary data names a study with an empty cell', () => {
         const ipd = new fm.IPDMetaAnalysis();
         const data = [
             { study: 'A', treatment: 1, outcome: 1 },
@@ -2147,9 +2147,7 @@ describe('frontierMeta.js branches', () => {
             { study: 'B', treatment: 0, outcome: 0 },
             { study: 'B', treatment: 0, outcome: 1 },
         ];
-        const result = ipd.twoStage(data, { outcome: 'binary' });
-        expect(result.method).toBe('two-stage-ipd');
-        expect(result.nStudies).toBe(2);
+        expect(() => ipd.twoStage(data, { outcome: 'binary' })).toThrow(/Study "A" has no usable effect/); // 0 of 2 control events
     });
 
     test('IPDMetaAnalysis oneStage with continuous data', () => {
