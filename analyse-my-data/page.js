@@ -63,6 +63,38 @@
     box.hidden = false;
   }
 
+  // ---- multiverse view (shared/multiverse-view.js): the same studies under every reasonable analysis choice ----
+  function multiversePanel(fx) {
+    var MV = window.AlmMultiverse, p = panel("How much do the analysis choices matter?"), specs, S;
+    try { specs = MV.enumerate(fx.studies); S = MV.summarise(specs, { nullValue: 0 }); } catch (e) { p.appendChild(msg("warn", "Could not run the choice comparison: " + e.message)); return p; }
+    var sc = fx.scale, b = function (x) { return MV.back(x, sc); }, f = function (x) { return (Math.round(b(x) * 1000) / 1000).toFixed(3); }, pc = function (x) { return Math.round(100 * x) + "%"; };
+    p.appendChild(el("p", null, "The same " + fx.studies.length + " studies analysed " + S.n + " ways (common-effect or random-effects with six tau-squared estimators, Wald or Hartung-Knapp intervals, and each study left out in turn). The estimate ranged from " + f(S.min) + " to " + f(S.max) + "; the main analysis is " + f(S.main.est) + ". " +
+      pc(S.sameDirectionShare) + " of the analyses point the same way as the main one and " + pc(S.significantShare) + " have an interval that excludes no effect."));
+    if (S.janus) p.appendChild(msg("warn", "Some analyses are clearly beneficial and others clearly harmful (a 'Janus effect'). The conclusion depends on analysis choices."));
+    else if (S.mainSignificanceFlipsIn > 0) p.appendChild(msg("warn", S.mainSignificanceFlipsIn + " of " + S.n + " analyses reach a different statistical conclusion from the main analysis. Check which choice does it before you rely on the main result."));
+    else p.appendChild(msg("ok", "Every analysis reaches the same statistical conclusion as the main one."));
+    // specification curve
+    var sorted = specs.slice().sort(function (a, c) { return a.est - c.est; }), W = 640, H = 220, L = 46, R = 10, T = 10, B = 28, ns = "http://www.w3.org/2000/svg";
+    var lo = Math.min.apply(null, sorted.map(function (s) { return s.lo; })), hi = Math.max.apply(null, sorted.map(function (s) { return s.hi; }));
+    lo = Math.min(lo, 0); hi = Math.max(hi, 0);
+    var X = function (i) { return L + (W - L - R) * (sorted.length === 1 ? 0.5 : i / (sorted.length - 1)); }, Y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1)); };
+    var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Specification curve: the pooled estimate and interval under each of " + S.n + " analyses, sorted by estimate");
+    function sv(tag, attrs, text) { var e = document.createElementNS(ns, tag); Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; }
+    sv("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "currentColor", "stroke-dasharray": "4 3", opacity: ".55" });
+    sv("text", { x: L - 4, y: Y(0) + 4, "text-anchor": "end", "font-size": "11" }, sc === "log" ? "1" : "0");
+    sorted.forEach(function (s, i) { var main = s === S.main, c = main ? "#c2410c" : "#4a6fa5"; sv("line", { x1: X(i), x2: X(i), y1: Y(s.lo), y2: Y(s.hi), stroke: c, "stroke-width": main ? 2.2 : 1, opacity: main ? 1 : .45 }); sv("circle", { cx: X(i), cy: Y(s.est), r: main ? 3.6 : 1.8, fill: c }); });
+    if (Math.abs(hi) > 1e-9) sv("text", { x: L - 4, y: T + 10, "text-anchor": "end", "font-size": "10" }, f(hi)); if (Math.abs(lo) > 1e-9) sv("text", { x: L - 4, y: H - B, "text-anchor": "end", "font-size": "10" }, f(lo));
+    p.appendChild(svg);
+    p.appendChild(el("p", "hint", "Each vertical line is one analysis (its confidence interval) and the dot is its estimate, sorted from lowest to highest. Orange: the main analysis. Dashed line: no effect. " + (sc === "log" ? "Axis on the log scale, labelled as ratios." : "")));
+    // which choice moves it
+    var tb = el("table"), th = el("thead"), tr = el("tr"); ["Choice", "Lowest estimate", "Highest estimate"].forEach(function (h) { tr.appendChild(el("th", null, h)); }); th.appendChild(tr); tb.appendChild(th);
+    var tbody = el("tbody");
+    Object.keys(S.factors).forEach(function (k) { S.factors[k].forEach(function (lv) { var r = el("tr"); r.appendChild(el("td", null, lv.level)); r.appendChild(el("td", null, f(lv.r.min))); r.appendChild(el("td", null, f(lv.r.max))); tbody.appendChild(r); }); });
+    tb.appendChild(tbody); var wrap = el("div", "tablewrap"); wrap.appendChild(tb); p.appendChild(wrap);
+    p.appendChild(el("p", "hint", "These analyses use the same studies, so they are not independent. Do not average them or read the share above as a probability. This is a way to see whether the result is fragile, not a second estimate."));
+    return p;
+  }
   function run() {
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
@@ -119,6 +151,8 @@
     out.appendChild(p4);
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
+    // 5b how much do the analysis choices matter (multiverse view, descriptive)
+    if (an && window.AlmMultiverse && fx.studies.length >= 3 && fx.studies.length <= 60) out.appendChild(multiversePanel(fx));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
