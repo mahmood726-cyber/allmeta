@@ -1,0 +1,214 @@
+{
+ "seed": 20261223,
+ "synergy_version": "1.0",
+ "datasets": {
+  "Appenzeller-Herzog_2019": {
+   "N": 2873,
+   "relevant": 26,
+   "labels_without_work_record": 0,
+   "no_abstract": 676,
+   "no_title": 5,
+   "split": "tune"
+  },
+  "Bos_2018": {
+   "N": 4878,
+   "relevant": 10,
+   "labels_without_work_record": 0,
+   "no_abstract": 62,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "Brouwer_2019": {
+   "N": 38114,
+   "relevant": 62,
+   "labels_without_work_record": 0,
+   "no_abstract": 426,
+   "no_title": 38,
+   "split": "not_run"
+  },
+  "Chou_2003": {
+   "N": 1908,
+   "relevant": 15,
+   "labels_without_work_record": 0,
+   "no_abstract": 110,
+   "no_title": 2,
+   "split": "test"
+  },
+  "Chou_2004": {
+   "N": 1630,
+   "relevant": 9,
+   "labels_without_work_record": 0,
+   "no_abstract": 189,
+   "no_title": 8,
+   "split": "test"
+  },
+  "Donners_2021": {
+   "N": 258,
+   "relevant": 15,
+   "labels_without_work_record": 0,
+   "no_abstract": 8,
+   "no_title": 1,
+   "split": "test"
+  },
+  "Hall_2012": {
+   "N": 8793,
+   "relevant": 104,
+   "labels_without_work_record": 0,
+   "no_abstract": 0,
+   "no_title": 0,
+   "split": "test"
+  },
+  "Jeyaraman_2020": {
+   "N": 1175,
+   "relevant": 96,
+   "labels_without_work_record": 0,
+   "no_abstract": 2,
+   "no_title": 2,
+   "split": "test"
+  },
+  "Leenaars_2019": {
+   "N": 5812,
+   "relevant": 17,
+   "labels_without_work_record": 0,
+   "no_abstract": 49,
+   "no_title": 45,
+   "split": "tune"
+  },
+  "Leenaars_2020": {
+   "N": 7216,
+   "relevant": 583,
+   "labels_without_work_record": 0,
+   "no_abstract": 376,
+   "no_title": 47,
+   "split": "test"
+  },
+  "Meijboom_2021": {
+   "N": 882,
+   "relevant": 37,
+   "labels_without_work_record": 0,
+   "no_abstract": 57,
+   "no_title": 0,
+   "split": "test"
+  },
+  "Menon_2022": {
+   "N": 975,
+   "relevant": 74,
+   "labels_without_work_record": 0,
+   "no_abstract": 6,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "Moran_2021": {
+   "N": 5214,
+   "relevant": 111,
+   "labels_without_work_record": 0,
+   "no_abstract": 43,
+   "no_title": 15,
+   "split": "tune"
+  },
+  "Muthu_2021": {
+   "N": 2719,
+   "relevant": 336,
+   "labels_without_work_record": 0,
+   "no_abstract": 24,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "Nelson_2002": {
+   "N": 366,
+   "relevant": 80,
+   "labels_without_work_record": 0,
+   "no_abstract": 8,
+   "no_title": 1,
+   "split": "test"
+  },
+  "Oud_2018": {
+   "N": 952,
+   "relevant": 20,
+   "labels_without_work_record": 0,
+   "no_abstract": 15,
+   "no_title": 2,
+   "split": "test"
+  },
+  "Radjenovic_2013": {
+   "N": 5935,
+   "relevant": 48,
+   "labels_without_work_record": 0,
+   "no_abstract": 0,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "Sep_2021": {
+   "N": 271,
+   "relevant": 40,
+   "labels_without_work_record": 0,
+   "no_abstract": 1,
+   "no_title": 0,
+   "split": "test"
+  },
+  "Smid_2020": {
+   "N": 2627,
+   "relevant": 27,
+   "labels_without_work_record": 0,
+   "no_abstract": 110,
+   "no_title": 5,
+   "split": "test"
+  },
+  "van_de_Schoot_2018": {
+   "N": 4544,
+   "relevant": 38,
+   "labels_without_work_record": 0,
+   "no_abstract": 71,
+   "no_title": 6,
+   "split": "tune"
+  },
+  "van_der_Valk_2021": {
+   "N": 725,
+   "relevant": 89,
+   "labels_without_work_record": 0,
+   "no_abstract": 10,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "van_der_Waal_2022": {
+   "N": 1970,
+   "relevant": 33,
+   "labels_without_work_record": 0,
+   "no_abstract": 13,
+   "no_title": 0,
+   "split": "tune"
+  },
+  "van_Dis_2020": {
+   "N": 9128,
+   "relevant": 72,
+   "labels_without_work_record": 0,
+   "no_abstract": 166,
+   "no_title": 14,
+   "split": "test"
+  },
+  "Walker_2018": {
+   "N": 48375,
+   "relevant": 762,
+   "labels_without_work_record": 0,
+   "no_abstract": 1533,
+   "no_title": 222,
+   "split": "not_run"
+  },
+  "Wassenaar_2017": {
+   "N": 7668,
+   "relevant": 111,
+   "labels_without_work_record": 0,
+   "no_abstract": 429,
+   "no_title": 11,
+   "split": "tune"
+  },
+  "Wolters_2018": {
+   "N": 4280,
+   "relevant": 19,
+   "labels_without_work_record": 0,
+   "no_abstract": 381,
+   "no_title": 8,
+   "split": "tune"
+  }
+ }
+}
