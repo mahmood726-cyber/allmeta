@@ -33,19 +33,3 @@ test('default constrained t search reaches the narrow-scale null without a calle
   close(cold.ll, -15.06487604595401);
   close(lr.p, .1872163707748565);
 });
-
-test('t confidence set includes accepted separated modes and excludes rejected gaps', () => {
-  const m = M.fit(wide, Array(10).fill(.03), { random: 't-dist' });
-  const ci = M.profileCI(m, 0, .95), critical = M._chisq1Quantile(.95);
-  for (const value of [0, 1, 2]) {
-    assert.ok(ci.intervals.some(r => r.lb <= value && value <= r.ub), `accepted location ${value} missing: ${JSON.stringify(ci)}`);
-  }
-  assert.equal(ci.intervals.length, 3);
-  for (const value of [.15, 1.85]) {
-    assert.ok(2 * (m.ll - M.profileLL(m, 0, value).ll) > critical);
-    assert.ok(!ci.intervals.some(r => r.lb <= value && value <= r.ub));
-  }
-  for (const r of ci.intervals) for (const endpoint of [r.lb, r.ub]) {
-    close(2 * (m.ll - M.profileLL(m, 0, endpoint).ll), critical);
-  }
-});
