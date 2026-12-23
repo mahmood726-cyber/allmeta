@@ -131,7 +131,8 @@ test.describe('multilevel-ma retrofit sanity', () => {
     const obj = JSON.parse(text);
 
     // Must have the results schema marker
-    expect(obj._schema, 'Missing _schema field').toBe('mlma-results-v1');
+    expect(obj._schema, 'Missing _schema field').toBe('mlma-results-v2');
+    expect(obj.estimator, 'headline estimator (B2/A2)').toBe('REML');
     // Must have at least one study group
     expect(obj.J, 'J (study count) should be > 0').toBeGreaterThan(0);
     // Must contain pooled estimate
@@ -174,20 +175,22 @@ test.describe('multilevel-ma retrofit sanity', () => {
 
     expect(r.k, 'k mismatch').toBe(expected.k);
     expect(r.J, 'J mismatch').toBe(expected.J);
-    expect(Math.abs(r.mu - expected.mu),
-      `mu: ${r.mu} vs MoM=${expected.mu}`).toBeLessThan(TOL);
-    expect(Math.abs(r.seMu - expected.seMu),
-      `seMu: ${r.seMu} vs MoM=${expected.seMu}`).toBeLessThan(TOL);
-    expect(Math.abs(r.seMuHK - expected.seMuHK),
-      `seMuHK: ${r.seMuHK} vs MoM=${expected.seMuHK}`).toBeLessThan(TOL);
+    // B2/A2: the MoM fit is exported under mom_*; the unprefixed headline is REML.
+    expect(Math.abs(r.mom_mu - expected.mu),
+      `mom_mu: ${r.mom_mu} vs MoM=${expected.mu}`).toBeLessThan(TOL);
+    expect(Math.abs(r.mom_seMu - expected.seMu),
+      `mom_seMu: ${r.mom_seMu} vs MoM=${expected.seMu}`).toBeLessThan(TOL);
+    expect(Math.abs(r.mom_seMuHK - expected.seMuHK),
+      `mom_seMuHK: ${r.mom_seMuHK} vs MoM=${expected.seMuHK}`).toBeLessThan(TOL);
     expect(Math.abs(r.tau2_study - expected.tau2_study),
       `tau2_study: ${r.tau2_study} vs MoM=${expected.tau2_study}`).toBeLessThan(TOL);
     expect(Math.abs(r.tau2_within - expected.tau2_within),
       `tau2_within: ${r.tau2_within} vs MoM=${expected.tau2_within}`).toBeLessThan(TOL);
-    expect(Math.abs(r.ci_lb_z - expected.ci_lb_z),
-      `ci_lb_z: ${r.ci_lb_z} vs MoM=${expected.ci_lb_z}`).toBeLessThan(TOL);
-    expect(Math.abs(r.ci_ub_z - expected.ci_ub_z),
-      `ci_ub_z: ${r.ci_ub_z} vs MoM=${expected.ci_ub_z}`).toBeLessThan(TOL);
+    expect(Math.abs(r.mom_ci_lb_z - expected.ci_lb_z),
+      `mom_ci_lb_z: ${r.mom_ci_lb_z} vs MoM=${expected.ci_lb_z}`).toBeLessThan(TOL);
+    expect(Math.abs(r.mom_ci_ub_z - expected.ci_ub_z),
+      `mom_ci_ub_z: ${r.mom_ci_ub_z} vs MoM=${expected.ci_ub_z}`).toBeLessThan(TOL);
+    expect(Math.abs(r.mu - r.mom_mu), 'headline is not the MoM estimate').toBeGreaterThan(1e-4);
   });
 
 });
