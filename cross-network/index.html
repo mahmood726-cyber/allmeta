@@ -90,10 +90,10 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         </div>
       </fieldset>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run bias-corrected synthesis</button>
-      <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem">
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-top:0.5rem">
         <button type="button" id="btn-bus-load" style="flex:1;border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit" title="Fill the evidence box from the shared study list (ma-comparisons-v1): two-arm studies, one row each, marked with the design you choose.">Load from shared study list</button>
-        <label for="bus-design" style="font-size:0.84rem;white-space:nowrap">Design of the shared studies</label>
-        <select id="bus-design" aria-label="Design of the shared studies"><option value="">choose&hellip;</option><option value="rct">rct</option><option value="ipd">ipd</option><option value="obs">obs</option></select>
+        <label for="bus-design" style="font-size:0.84rem;white-space:normal">Design of the shared studies</label>
+        <select id="bus-design" style="max-width:100%;min-width:0" aria-label="Design of the shared studies"><option value="">choose&hellip;</option><option value="rct">rct</option><option value="ipd">ipd</option><option value="obs">obs</option></select>
       </div>
       <div id="bus-status" role="status" aria-live="polite" style="margin-top:0.4rem;font-size:0.85rem"></div>
       <div class="note">
