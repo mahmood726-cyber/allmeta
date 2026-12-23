@@ -10,7 +10,7 @@ allmeta `screen` page vs ASReview LAB v2 on SYNERGY 1.0. The rules are in `valid
 | `validation/screen/priors.json` | 10 prior sets per dataset (1 relevant + 1 irrelevant), same for every tool |
 | `validation/screen/config_grid.jsonl` | the tuning configurations |
 | `validation/screen/*.py, *.mjs` | harness |
-| `screen/index.html` | the current page (Naive Bayes ranker) |
+| `screen/index.html` | the candidate page; it still contains the old Naive Bayes ranker, which the baseline step selects |
 | `data/*.json.gz` | the 24 datasets (title, abstract, label), CC0. Rebuild instead with `make_data.py` |
 
 ## Install
@@ -35,10 +35,10 @@ Everything resumes: repeat the same command after an interruption. Set `--procs`
 4. A comparison uses only runs from the same machine: run baselines and candidate for a dataset on the same machine.
 
 ## BASEIMAGE
-Test half, sets 1-6. The baselines can start now:
+Test half, 7 sets:
 
 ```
-python validation/screen/run_half.py --machine BASEIMAGE --half test --step baselines --sets Chou_2003,Chou_2004,Donners_2021,Hall_2012,Jeyaraman_2020,Leenaars_2020 --procs 2
+python validation/screen/run_half.py --machine BASEIMAGE --half test --step baselines --sets Chou_2003,Chou_2004,Donners_2021,Hall_2012,Jeyaraman_2020,Leenaars_2020,van_Dis_2020 --procs 2
 ```
 
 Tuning leftovers, taken from the end of the grid (pc2 works from the start). Always all 12 tuning sets per configuration,
@@ -48,21 +48,21 @@ with `c_u4` run on the same machine as the reference:
 python validation/screen/run_half.py --machine BASEIMAGE --half tune --configs c_u4,c_stem,c_lsa05,c_pseudo50 --procs 2
 ```
 
-After the freeze (copy in the new `screen/index.html` and `FINAL_CONFIG.json` first):
+The configuration is frozen (`FINAL_CONFIG.json`; `screen/index.html` here is now the candidate page). Candidate run:
 
 ```
-python validation/screen/run_half.py --machine BASEIMAGE --half test --step candidate --sets Chou_2003,Chou_2004,Donners_2021,Hall_2012,Jeyaraman_2020,Leenaars_2020 --procs 2
+python validation/screen/run_half.py --machine BASEIMAGE --half test --step candidate --sets Chou_2003,Chou_2004,Donners_2021,Hall_2012,Jeyaraman_2020,Leenaars_2020,van_Dis_2020 --procs 2
 ```
 
 ## Laptop
-Test half, sets 7-12:
+Test half, 5 sets:
 
 ```
-python validation/screen/run_half.py --machine laptop --half test --step baselines --sets Meijboom_2021,Nelson_2002,Oud_2018,Sep_2021,Smid_2020,van_Dis_2020 --procs 2
+python validation/screen/run_half.py --machine laptop --half test --step baselines --sets Meijboom_2021,Nelson_2002,Oud_2018,Sep_2021,Smid_2020 --procs 2
 ```
 
-After the freeze: the same command with `--step candidate`. Note that `van_Dis_2020` (9,128 records) is the largest of all
-24 sets. If the laptop is short of memory, leave it out there and run it on BASEIMAGE, baselines and candidate both.
+The configuration is frozen: now run the same command with `--step candidate`. `van_Dis_2020`, the largest set, runs on
+BASEIMAGE, baselines and candidate both.
 
 ## Results
 Written to `results/<machine>/<run>/<dataset>.json`, plus `info_*.json` with versions and coverage. Runs are `elas_u5`, `elas_u4`,
