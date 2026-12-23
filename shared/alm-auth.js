@@ -267,6 +267,8 @@
     var s = document.createElement("style"); s.id = "alm-auth-style";
     s.textContent = [
       "#alm-auth{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99998;font:600 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif}",
+      // Narrow windows (a phone, or 400% zoom): the centred pill ran under the fixed "← allmeta" back link at the top left.
+      "@media(max-width:420px){#alm-auth{left:auto;right:8px;transform:none}}",
       "#alm-auth .alm-auth-btn{display:inline-flex;align-items:center;gap:.4rem;padding:6px 12px;border-radius:14px;border:1px solid #cbd5e1;background:rgba(255,255,255,.95);color:#1e293b;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}",
       "#alm-auth .alm-auth-btn.in{background:#0f2e1d;color:#bbf7d0;border-color:#16a34a}",
       "#alm-auth .alm-auth-btn.local{background:#fff7ed;color:#b45309;border-color:#fed7aa}",
