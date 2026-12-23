@@ -54,3 +54,5 @@ hub/shared/tests/fixtures/hero-bcg-input.csv text eol=lf
 # p04-design-labels-reference.R from the LF bytes), so a CRLF checkout
 # (core.autocrlf=true) failed the provenance check on Windows.
 nma/tests/fixtures/*.json text eol=lf
+# GOSH R-parity fixtures are md5-pinned from their LF bytes.
+hub/shared/tests/fixtures/gosh-r-parity-*.json text eol=lf
