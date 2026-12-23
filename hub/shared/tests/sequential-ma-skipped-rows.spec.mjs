@@ -38,3 +38,16 @@ test('valid rows, exponents and signs are still read', async ({ page }) => {
   await expect(page.locator('#looks tbody tr')).toHaveCount(2);
   await expect(page.locator('#looks tbody tr').first()).toContainText('1.500');
 });
+
+// Decimal commas with comma separators give four or more fields: "0,5, 1,2" was analysed as y = 0, se = 5, n = 1.
+for (const text of ['0,5, 1,2', '0,5, 1,2, 100', '0.5, 0.2, 100, 7']) test(`more than three fields (${text}): reported and not analysed`, async ({ page }) => {
+  await run(page, text);
+  await expect(page.locator('#skipped-rows')).toContainText('Line 1: ');
+  await expect(page.locator('#overall')).toContainText('No looks to analyse');
+  await expect(page.locator('#looks tbody tr')).toHaveCount(0);
+});
+
+test('a trailing comma after three fields is still read', async ({ page }) => {
+  await run(page, '0.5, 0.2, 100,');
+  await expect(page.locator('#skipped-rows')).toBeEmpty();
+});
