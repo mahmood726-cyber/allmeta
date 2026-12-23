@@ -1,0 +1,28 @@
+const test = require("node:test"), assert = require("node:assert");
+const { fromStdout, classify, recheck } = require("../parse.cjs");
+
+test("verdict comes from the status line; help text and other words do not count", () => {
+  assert.equal(classify("R says: MATCH 7/7"), "agree");
+  assert.equal(classify("18/18 live R quantities passed."), "agree");
+  assert.equal(classify("17/18 live R quantities passed. FAIL: discrepancies exceed tolerance or quantities are unavailable."), "disagree");
+  assert.equal(classify("MISMATCH 6/7"), "disagree");
+  assert.equal(classify("MATCH 6/7"), "disagree");
+  assert.equal(classify("MATCH 13/13 (2 more NOT CHECKED: see above)"), "amber");
+  assert.equal(classify("PARTIAL MATCH 13/13"), "amber");
+  assert.equal(classify("Downloaded x.R: it ends with MATCH n/n or MISMATCH."), "no-verdict");
+  assert.equal(classify("Verify in R cannot run in this browser: package EValue"), "not-run");
+  assert.equal(classify("R was not run: package x is not available"), "not-run");
+  assert.equal(classify("Running R..."), "no-verdict");
+  assert.equal(classify(""), "no-verdict");
+});
+test("rows are read from each script layout used by the pages", () => {
+  const a = fromStdout("x page=1.5 R=1.5000001 |diff|=1.0e-07 ok");
+  assert.equal(a.length, 1); assert.equal(a[0].page, 1.5); assert.ok(Math.abs(a[0].diff - 1e-7) < 1e-12);
+  const b = fromStdout(" quantity page R tol abs_diff ok\n  FE estimate -0.4303 -0.4303 1e-09 1.1e-16 TRUE\n");
+  assert.equal(b.length, 1); assert.equal(b[0].tol, 1e-9); assert.equal(b[0].pass, true); assert.equal(b[0].label, "FE estimate");
+});
+test("a green verdict whose own rows fail is reported", () => {
+  const rows = [{ label: "a", page: 1, r: 2, diff: 1, tol: 0.1, pass: true }];
+  assert.equal(recheck("agree", rows).length, 1);
+  assert.equal(recheck("agree", [{ label: "a", page: 1, r: 1, diff: 0, tol: 0.1, pass: true }]).length, 0);
+});
