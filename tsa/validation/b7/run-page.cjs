@@ -23,7 +23,8 @@ const out = { boundaries: [], cumulative: [] };
     t = t.map(x => Math.round(x * 1000) / 1000); for (let k = 1; k < K - 1; k++) if (t[k] <= t[k - 1]) t[k] = Math.round((t[k - 1] + 0.001) * 1000) / 1000; t.push(1);
     const alpha = B.alphas[i % 3], sided = B.sided[Math.floor(i / 3) % 2], family = B.families[Math.floor(i / 6) % 2];
     const c = { id: `bnd-${i + 1}`, t, alpha, sided, family };
-    try { const o = SM.computeBoundary(t.map(x => ({ t: x, z: 0 })), { alpha, sided, family, spendingConvention: 'total' }); c.page = o.looks.map(l => l.alpha_boundary); }
+    try { const o = SM.computeBoundary(t.map(x => ({ t: x, z: 0 })), { alpha, sided, family, spendingConvention: 'total' }); c.page = o.looks.map(l => l.alpha_boundary);
+      c.page_perside = SM.computeBoundary(t.map(x => ({ t: x, z: 0 })), { alpha, sided, family, spendingConvention: 'per-side' }).looks.map(l => l.alpha_boundary); }
     catch (e) { c.error = String(e.message); }
     out.boundaries.push(c);
   } }
