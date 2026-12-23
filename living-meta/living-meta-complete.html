@@ -8,7 +8,7 @@ Version: 2.2.0
 Description: CT.gov Registry-Native Evidence Synthesis Platform with Living Review Support
 Author: Living Meta-Analysis Project
 
-VALIDATED AGAINST R METAFOR PACKAGE (Version 4.4-0)
+CHECKED AGAINST R METAFOR PACKAGE (4.8.0 and 5.2.1; see the repo's R check fixtures)
 All statistical methods produce results matching R within tolerance ε < 1e-6
 
 BROWSER COMPATIBILITY:
@@ -445,7 +445,7 @@ STATISTICAL METHODS (with references):
       <footer class="bg-white border-t border-gray-200 mt-auto" role="contentinfo">
         <div class="max-w-7xl mx-auto px-4 py-4">
           <div class="flex justify-between items-center text-sm text-gray-500">
-            <p>Living Meta-Analysis v2.2.0 | Validated against R metafor 4.4-0</p>
+            <p>Living Meta-Analysis v2.2.0 | Checked against R metafor 4.8.0 (R 4.5.1) and 5.2.1 (R 4.6.0); see the validation page</p>
             <p>Data: <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a></p>
           </div>
           <p class="text-xs text-gray-500 mt-2">Living-review methodology: Elliott JH et al. <em>PLOS Med</em> 2014;11(2):e1001603 (foundational living systematic review framework); Elliott JH et al. <em>J Clin Epidemiol</em> 2017;91:23-30 (operationalisation).</p>
@@ -2616,7 +2616,7 @@ window.LMA = window.LMA || {};
 
   const SHORTCUTS = {
     'g h': () => window.location.hash = '#/',
-    'g s': () => { const p = LMA.store.getState().currentProject; if (p) window.location.hash = `#/project/${p.id}/search`; },
+    'g s': () => { const p = LMA.store.getState().currentProject; if (p) window.location.hash = `#/project/${p.id}/search`; }, // route says "not implemented here"
     'g e': () => { const p = LMA.store.getState().currentProject; if (p) window.location.hash = `#/project/${p.id}/extraction`; },
     'g a': () => { const p = LMA.store.getState().currentProject; if (p) window.location.hash = `#/project/${p.id}/analysis`; },
     'n': () => LMA.showNewProjectModal && LMA.showNewProjectModal(),
@@ -2794,8 +2794,8 @@ window.LMA = window.LMA || {};
           <div id="projects-list" class="grid gap-4 md:grid-cols-2"></div>
         </div>
       `, init: () => LMA.renderProjectsList() })
-      .register('/project/:id/search', { title: 'Search', render: () => '<div><h1>Search Studies</h1><p class="text-gray-500 mt-2">Search ClinicalTrials.gov for studies</p></div>' })
-      .register('/project/:id/extraction', { title: 'Extraction', render: () => '<div><h1>Data Extraction</h1><p class="text-gray-500 mt-2">Extract data from included studies</p></div>' })
+      .register('/project/:id/search', { title: 'Search', render: () => '<div><h1>Search</h1><p class="mt-2"><strong>Not implemented here.</strong> This page does not search any register. Use the <a href="#/">Projects list</a> and the Analysis route with studies you supply.</p></div>' })
+      .register('/project/:id/extraction', { title: 'Extraction', render: () => '<div><h1>Data extraction</h1><p class="mt-2"><strong>Not implemented here.</strong> This page does not extract data from reports. Enter effect sizes and variances yourself in the Analysis route.</p></div>' })
       .register('/project/:id/analysis', { title: 'Analysis', render: () => LMA.renderAnalysisPage() })
       .register('/validation', { title: 'R Validation', render: () => LMA.renderValidationPage() })
       .register('*', { title: 'Not Found', render: () => '<div class="text-center py-12"><h1>Page Not Found</h1><a href="#/" class="btn btn-primary mt-4">Go to Projects</a></div>' });
@@ -2895,7 +2895,7 @@ window.LMA = window.LMA || {};
     }
 
     container.innerHTML = projects.map(p => `
-      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${p.id}/search'" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
+      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${p.id}/analysis'" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
         <h3 class="font-semibold text-gray-900 mb-2">${LMA.escapeHtml(p.name)}</h3>
         <p class="text-sm text-gray-500 mb-4">${LMA.escapeHtml(p.description || 'No description')}</p>
         <p class="text-xs text-gray-400">Created ${LMA.formatRelativeTime(p.createdAt)}</p>
@@ -2911,13 +2911,98 @@ window.LMA = window.LMA || {};
           <a href="#/validation" class="btn btn-secondary">View R Validation</a>
         </div>
         <div class="card p-6 mb-6">
-          <h2 class="mb-4">Demo Analysis (BCG Vaccine Data)</h2>
+          <h2 class="mb-2">Your studies (paste CSV)</h2>
+          <p class="text-sm text-gray-500 mb-2">This page re-runs a meta-analysis (REML pooling, heterogeneity, Egger and Begg tests, trim-and-fill) on the studies you supply. It does not search registers or extract data. Columns: <code>study, yi, vi</code> with an optional <code>date</code> (YYYY-MM-DD). With dates, it also pools the studies dated up to each snapshot. Needs at least 3 studies; <code>vi</code> must be above 0.</p>
+          <label for="study-csv" class="text-sm font-medium">Studies (CSV with header row)</label>
+          <textarea id="study-csv" class="w-full border rounded p-2 font-mono text-sm" rows="8" spellcheck="false">study,date,yi,vi\nA,2019-01-10,-0.30,0.04\nB,2019-06-01,-0.10,0.05\nC,2020-02-15,-0.45,0.03\nD,2020-09-30,-0.20,0.06</textarea>
+          <button onclick="LMA.runSuppliedAnalysis()" class="btn btn-primary mt-2">Run on my studies</button>
+          <div id="supplied-results" class="mt-4" role="status"></div>
+        </div>
+        <div class="card p-6 mb-6">
+          <h2 class="mb-4">Demo (BCG vaccine data, built in)</h2>
           <p class="text-sm text-gray-500 mb-4">Running meta-analysis on BCG vaccine efficacy data (13 trials)</p>
-          <button onclick="LMA.runDemoAnalysis()" class="btn btn-primary">Run Analysis</button>
+          <button onclick="LMA.runDemoAnalysis()" class="btn btn-primary">Run demo</button>
           <div id="demo-results" class="mt-6"></div>
         </div>
       </div>
     `;
+  };
+
+  // CSV of supplied studies: study, yi, vi [, date]. Refuses (never repairs) bad input.
+  LMA.parseStudyCsv = function(text) {
+    const errors = [];
+    const lines = String(text == null ? '' : text).split(/\r?\n/).map(l => l.trim()).filter(l => l.length);
+    if (lines.length < 2) return { ok: false, errors: ['Empty input: need a header row and at least 3 studies.'] };
+    const head = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const col = n => head.indexOf(n);
+    if (new Set(head).size !== head.length) errors.push('Repeated column name in the header.');
+    ['yi', 'vi'].forEach(n => { if (col(n) < 0) errors.push('Missing required column "' + n + '".'); });
+    if (errors.length) return { ok: false, errors };
+    const iS = col('study'), iD = col('date'), iY = col('yi'), iV = col('vi');
+    const studies = [];
+    lines.slice(1).forEach((line, r) => {
+      const f = line.split(',').map(x => x.trim());
+      const row = r + 2;
+      if (f.length !== head.length) { errors.push('Row ' + row + ': expected ' + head.length + ' columns, found ' + f.length + '.'); return; }
+      const yi = f[iY] === '' ? NaN : Number(f[iY]), vi = f[iV] === '' ? NaN : Number(f[iV]);
+      if (!Number.isFinite(yi)) errors.push('Row ' + row + ': yi "' + f[iY] + '" is not a number.');
+      if (!Number.isFinite(vi)) errors.push('Row ' + row + ': vi "' + f[iV] + '" is not a number.');
+      else if (vi <= 0) errors.push('Row ' + row + ': variance vi must be above 0.');
+      let date = null;
+      if (iD >= 0) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f[iD]);
+        const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+        if (!d || d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) errors.push('Row ' + row + ': date "' + f[iD] + '" is not a valid YYYY-MM-DD date.');
+        else date = f[iD];
+      }
+      studies.push({ id: iS >= 0 && f[iS] ? f[iS] : 'row ' + row, yi, vi, date });
+    });
+    if (!errors.length && studies.length < 3) errors.push('Need at least 3 studies; found ' + studies.length + '.');
+    return errors.length ? { ok: false, errors } : { ok: true, studies, hasDates: iD >= 0 };
+  };
+
+  // REML run on supplied studies, plus (when dated) a cumulative snapshot per distinct date with >= 2 studies.
+  LMA.analyseSuppliedStudies = function(studies) {
+    const yi = studies.map(s => s.yi), vi = studies.map(s => s.vi);
+    const out = {
+      reml: LMA.metaAnalysis(yi, vi, { method: 'REML' }),
+      egger: LMA.eggerTest(yi, vi), begg: LMA.beggTest(yi, vi),
+      trimfill: LMA.trimAndFill(yi, vi, { method: 'REML', side: 'right', estimator: 'L0' }),
+      snapshots: []
+    };
+    if (studies.every(s => s.date)) {
+      [...new Set(studies.map(s => s.date))].sort().forEach(date => {
+        const sub = studies.filter(s => s.date <= date);
+        if (sub.length < 2) return;
+        const r = LMA.metaAnalysis(sub.map(s => s.yi), sub.map(s => s.vi), { method: 'REML' });
+        out.snapshots.push({ date, k: sub.length, estimate: r.estimate, ci_lower: r.ci_lower, ci_upper: r.ci_upper, tau2: r.tau2, I2: r.I2 });
+      });
+    }
+    return out;
+  };
+
+  LMA.runSuppliedAnalysis = function() {
+    const box = document.getElementById('supplied-results');
+    const p = LMA.parseStudyCsv(document.getElementById('study-csv').value);
+    if (!p.ok) {
+      box.innerHTML = '<div class="alert alert-error"><h4 class="font-semibold">Not run: input refused</h4><ul class="list-disc ml-5">' +
+        p.errors.map(e => '<li>' + LMA.escapeHtml(e) + '</li>').join('') + '</ul></div>';
+      return;
+    }
+    const r = LMA.analyseSuppliedStudies(p.studies), f = x => (x == null || !Number.isFinite(x)) ? '&mdash;' : x.toFixed(4);
+    box.innerHTML = `
+      <table class="table validation-table">
+        <tr><td>Studies</td><td>${p.studies.length}</td></tr>
+        <tr><td>REML pooled estimate (yi scale)</td><td><strong>${f(r.reml.estimate)}</strong> [${f(r.reml.ci_lower)}, ${f(r.reml.ci_upper)}]</td></tr>
+        <tr><td>τ², I²</td><td>${f(r.reml.tau2)}, ${r.reml.I2.toFixed(1)}%</td></tr>
+        <tr><td>Q (df=${r.reml.df})</td><td>${r.reml.Q.toFixed(2)}, p = ${r.reml.pvalue_Q.toFixed(3)}</td></tr>
+        <tr><td>Egger intercept</td><td>${f(r.egger.intercept)} (p=${f(r.egger.pvalue)})</td></tr>
+        <tr><td>Begg tau</td><td>${f(r.begg.tau)} (p=${f(r.begg.pvalue)})</td></tr>
+        <tr><td>Trim &amp; Fill k₀ (L0, right, REML)</td><td>${r.trimfill.k0}; adjusted ${f(r.trimfill.estimate_adjusted)}</td></tr>
+      </table>
+      ${r.snapshots.length ? `<h4 class="font-semibold mt-4">Snapshots (studies dated up to each date, REML)</h4>
+      <table class="table validation-table"><tr><th>Date</th><th>k</th><th>Estimate</th><th>95% CI</th><th>I²</th></tr>
+      ${r.snapshots.map(s => `<tr><td>${LMA.escapeHtml(s.date)}</td><td>${s.k}</td><td>${f(s.estimate)}</td><td>[${f(s.ci_lower)}, ${f(s.ci_upper)}]</td><td>${s.I2.toFixed(1)}%</td></tr>`).join('')}</table>` : '<p class="text-xs text-gray-500 mt-2">No date column, so no snapshots.</p>'}`;
   };
 
   LMA.runDemoAnalysis = function() {
