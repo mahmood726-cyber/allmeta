@@ -62,3 +62,11 @@ test('no sideways scroll on a phone', async ({ page }) => {
   await open(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('the level in the table follows alpha, and the page says the RIS must be fixed in advance', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#anytime-level')).toHaveText('Anytime-valid 95% sequence');
+  await page.locator('#f-alpha').fill('0.01');
+  await expect(page.locator('#anytime-level')).toHaveText('Anytime-valid 99% sequence');
+  await expect(page.locator('#anytime-panel')).toContainText('fixed before the first look');
+});

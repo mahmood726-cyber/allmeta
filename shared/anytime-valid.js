@@ -16,6 +16,9 @@
  * Inverting gives the confidence sequence  est_k +/- u(V_k) / V_k,  u(v) = sqrt((v + rho) ln((v + rho) / (alpha^2 rho))),
  * which covers theta at ALL looks simultaneously with probability >= 1 - alpha.
  *
+ * rho (from the planned information) must be fixed before the first look. Re-tuning it to the information in hand turns the rule into a
+ * constant |z| > 3.04 test, which has no time-uniform guarantee (simulated type I error 6% at 2000 equal looks, 2% at 30).
+ *
  * Assumptions (stated on the page): increments are independent normal with known variance (a common-effect model with the
  * trial variances taken as known). With between-trial variance tau2 the increments' variances are v_i + tau2: valid if
  * tau2 is fixed in advance, NOT if it is estimated from the same data. The rule does not make a random-effects
