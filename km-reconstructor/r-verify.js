@@ -150,7 +150,7 @@
     L.push(pts("digitized", st.digitized));
     L.push(pts("anchors", st.anchors));
     L.push("risk <- data.frame(t = " + rvecN(st.risk.map(function (p) { return p.t; })) + ", n = " + rvecN(st.risk.map(function (p) { return p.n; })) + ")");
-    L.push("totEvents <- " + rnum(st.totEvents) + "   # NA = not supplied");
+    L.push("totEvents <- " + rnum(st.totEvents) + "   # NA = not supplied" + (st.calibration ? "; calibrated: reported total " + rnum(st.calibration.reported) + ", censored number chosen so that events match it, passed to getIPD as tot.events = N - censored" : ""));
     L.push("## ---- values the page displayed, and the page's IPD (Download IPD CSV), tabulated ----");
     var tab = {};
     st.ipd.forEach(function (r) { var k = r.time + "|" + r.event; tab[k] = (tab[k] || 0) + 1; });
