@@ -48,7 +48,7 @@
     "  extra <- if (length(.skipped)) sprintf(\" (%d more NOT CHECKED: see above)\", length(.skipped)) else \"\"",
     "  # LIM-P22 F20: an R error must still end the output with a verdict line, never a bare stop.",
     "  if (!is.null(.err)) cat(sprintf(\"MISMATCH (R stopped with an error after %d of %d checks agreed: %s)%s\\n\", .ok, .n, .err, extra))",
-    "  else if (.n == 0L) cat(sprintf(\"MISMATCH (nothing could be checked)%s\\n\", extra))",
+    "  else if (.n == 0L) cat(sprintf(\"NOT CHECKED (nothing could be checked)%s\\n\", extra))",
     "  else if (.ok == .n) cat(sprintf(\"MATCH %d/%d%s\\n\", .ok, .n, extra))",
     "  else cat(sprintf(\"MISMATCH (%d of %d quantities agree)%s\\n\", .ok, .n, extra))",
     "}",

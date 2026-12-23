@@ -153,7 +153,10 @@ def test_without_evalue_the_script_says_so_and_does_not_match(page, tmp_path):
     f.write_text(script.replace('requireNamespace("EValue", quietly = TRUE)', 'requireNamespace("EValue.absent.for.test", quietly = TRUE)'), encoding="utf-8")
     r = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=120)
     last = [l for l in r.stdout.splitlines() if l.strip()][-1]
-    assert last.startswith("MISMATCH (nothing could be checked)"), last
+    # Zero comparisons were made, so the verdict is NOT CHECKED. It must never read MATCH, and
+    # it must not read MISMATCH either: nothing disagreed, nothing was compared.
+    assert last.startswith("NOT CHECKED"), last
+    assert "MISMATCH" not in last and "MATCH" not in last.replace("MISMATCH", ""), last
     assert "NOT CHECKED (package EValue is not installed)" in r.stdout
 
 
@@ -173,3 +176,4 @@ def test_risk_difference_at_or_below_true_value_writes_no_script(page, cells, tv
     assert page.locator("#tbody").inner_text().startswith("Analysis refused")
     with pytest.raises(Exception, match="nothing to check"):
         page.evaluate("window.__almEValueRScript()")
+
