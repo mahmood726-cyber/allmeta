@@ -291,12 +291,9 @@ describe('AdvancedMetaAnalysis — threeLevel', () => {
         expect(result.I2Level3).toBeLessThanOrEqual(100);
     });
 
-    test('I2Level2 + I2Level3 = 100 (partition of explained heterogeneity)', () => {
+    test('I2Level2 + I2Level3 = I2Total (shares of the total variance)', () => {
         const result = ama.threeLevel(threeLevelData);
-        const totalVar = result.tau2Between + result.tau2Within;
-        if (totalVar > 0) {
-            expect(result.I2Level2 + result.I2Level3).toBeCloseTo(100, 6);
-        }
+        expect(result.I2Level2 + result.I2Level3).toBeCloseTo(result.I2Total, 6);
     });
 
     test('pooled effect mu is finite with valid CI', () => {
@@ -983,35 +980,8 @@ describe('AdvancedMetaAnalysis — multivariate', () => {
         { outcome1: { yi: 0.7, vi: 0.06 }, outcome2: { yi: 0.5, vi: 0.08 } }
     ];
 
-    test('returns effects for each outcome', () => {
-        const result = ama.multivariate(mvData, { outcomes: ['outcome1', 'outcome2'] });
-        expect(result.effects).toHaveLength(2);
-        expect(result.effects[0].outcome).toBe('outcome1');
-        expect(result.effects[1].outcome).toBe('outcome2');
-    });
-
-    test('each effect has finite estimate, se, ci, pValue', () => {
-        const result = ama.multivariate(mvData, { outcomes: ['outcome1', 'outcome2'] });
-        for (const e of result.effects) {
-            expect(Number.isFinite(e.estimate)).toBe(true);
-            expect(e.se).toBeGreaterThan(0);
-            expect(e.ci[0]).toBeLessThan(e.ci[1]);
-            expect(e.pValue).toBeGreaterThanOrEqual(0);
-            expect(e.pValue).toBeLessThanOrEqual(1);
-        }
-    });
-
-    test('I2 structure has overall and byOutcome', () => {
-        const result = ama.multivariate(mvData, { outcomes: ['outcome1', 'outcome2'] });
-        expect(result.I2).toBeDefined();
-        expect(Number.isFinite(result.I2.overall)).toBe(true);
-        expect(result.I2.byOutcome).toHaveLength(2);
-    });
-
-    test('between-study covariance is a square matrix', () => {
-        const result = ama.multivariate(mvData, { outcomes: ['outcome1', 'outcome2'] });
-        expect(result.betweenStudyCovariance).toHaveLength(2);
-        expect(result.betweenStudyCovariance[0]).toHaveLength(2);
+    test('refuses: the former solver was wrong', () => {
+        expect(() => ama.multivariate(mvData, { outcomes: ['outcome1', 'outcome2'] })).toThrow(/not available/);
     });
 
     test('throws on empty outcomes', () => {
