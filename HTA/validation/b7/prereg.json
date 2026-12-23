@@ -1,0 +1,29 @@
+{
+  "_comment": "PRE-DECLARED before any comparison was run. A change to a grid or tolerance after results are seen must be a visible commit with a reason.",
+  "engine": "HTA/src/engine/markov.js (MarkovEngine.run, MarkovEngine.calculateIcers) and HTA/src/engine/psa.js (PSAEngine.computeCEAC, EVPICalculator.calculate), loaded with HTA/tests/lane-harness.cjs",
+  "generator": "mulberry32 seeded in run-page.cjs; the draws/models are written to page.json and read by R, so R never replicates the generator",
+  "dampack": {
+    "comparator": "dampack::calculate_icers",
+    "cases": 200, "seed": 7001, "strategies_per_case": "uniform integer 3..8",
+    "tie_cases": "cases 151..200 have effects rounded to 1 decimal so effect ties occur",
+    "checks": "per strategy: status (exact string); per non-dominated strategy additionally Inc_Cost, Inc_Effect, ICER",
+    "tolerance_rel": 1e-9
+  },
+  "bcea": {
+    "comparator": "BCEA::bcea (ref = intervention, comparator = strategy A)",
+    "cases": 100, "seed": 8001, "draws_per_case": 500, "wtp_grid": [0, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000],
+    "checks": "per case: ICER (mean dC / mean dE); per WTP: CEAC probability, expected incremental net benefit (EIB), EVPI per patient",
+    "tolerance_abs_probability": 1e-9, "tolerance_rel_money": 1e-9,
+    "note": "EVPI/EIB/CEAC are defined on the two-strategy incremental scatter the page works on; the page has no multi-strategy CEAC/EVPI so none is compared"
+  },
+  "heemod": {
+    "comparator": "heemod::run_model (cost, utility; 3-state well/sick/dead cohort; init c(1,0,0))",
+    "models": 120, "seed": 9001, "cycles": [10, 20, 40], "cycle_length": 1,
+    "discount_rates": [0, 0.035],
+    "half_cycle_methods": {"start": "beginning", "end": "end", "trapezoidal": "life-table"},
+    "checks": "per strategy (two per model): total cost and total QALY",
+    "tolerance_rel": 1e-8,
+    "note": "method mapping is the one stated in markov.js comments; if a mapped method disagrees, that is reported as a result, not fixed by changing the mapping after the fact"
+  },
+  "counting_rule": "one check = one number of one case against one comparator; a case the page or the comparator cannot compute counts as FAILED for every number it would have produced and is listed by name."
+}
