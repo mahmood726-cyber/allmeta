@@ -44,7 +44,7 @@
       build: global.AlmBuildInfo || {version: 'unknown', sha: null},
       packageTarget: '0.3-0', rawInput: raw, sourceCSV: sourceCSV || null,
       inputs: parsed.rows.map(function (r) { return {line:r.line, token:r.tok, treatment:r.label, score:r.v}; }),
-      settings: {inputScale:parsed.pct ? 'percent' : 'fraction', formula:'centred at 0.5; clamped to [0,1]', displayDecimals:3, order:'descending score; stable ties', bands:{high:0.75, moderate:0.5}},
+      settings: {inputScale:parsed.pct ? 'percent' : 'fraction', decimalMark:parsed.decimalMark || 'auto', formula:'centred at 0.5; clamped to [0,1]', displayDecimals:3, order:'descending score; stable ties', bands:{high:0.75, moderate:0.5}},
       results: results, warnings: parsed.warn.concat(Math.abs(results.meanSucra - 0.5) > 0.02 ? ['Mean score differs from 0.5; check inputs.'] : []),
       reference: {median:0.671, networks:267, source:'Existing page reference: doi:10.1002/sim.70176'},
       conventionWarning: 'R poth 0.3-0 uses an uncentred formula; off-centre inputs can differ. No package parity is asserted.'

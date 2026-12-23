@@ -48,9 +48,9 @@ for (const label of ['serious', 'high', 'High risk']) {
 }
 
 for (const [what, text, snaps, line] of [
-  ['an unknown RoB rating', H + two + 'some concern', '2022-01-01', /Line 3/],
-  ['a day-first publication date', H + '-0.30,0.010,15/01/2021,2021-01-15|low\n-0.10,0.020,2021-02-01,2021-02-01|low', '', /Line 2/],
-  ['an impossible rating date', H + '-0.30,0.010,2021-01-15,2021-13-15|low\n-0.10,0.020,2021-02-01,2021-02-01|low', '', /Line 2/],
+  ['an unknown RoB rating', H + two + 'some concern', '2022-01-01', /study 2: RoB rating "some concern"/],
+  ['a day-first publication date', H + '-0.30,0.010,15/01/2021,2021-01-15|low\n-0.10,0.020,2021-02-01,2021-02-01|low', '', /study 1: published date "15\/01\/2021"/],
+  ['an impossible rating date', H + '-0.30,0.010,2021-01-15,2021-13-15|low\n-0.10,0.020,2021-02-01,2021-02-01|low', '', /study 1: RoB rating date "2021-13-15"/],
   ['a snapshot that is not a date', H + two + 'low', '2022-01-01, Q3 2022', /Q3 2022/],
 ]) test(what + ' is named and nothing is pooled', () => {
   const run = open();
@@ -80,12 +80,12 @@ for (const [what, text, snaps] of [
   ['an unknown rating after a row without numbers', NA + '-0.30,0.010,2021-01-15,2021-01-15|some concern\n-0.10,0.020,2021-02-01,2021-02-01|low', '2022-01-01'],
   ['an impossible date after a row without numbers', NA + '-0.30,0.010,2021-01-15,2021-13-15|high\n-0.10,0.020,2021-02-01,2021-02-01|low', '2022-01-01'],
   ['an impossible date after a row without numbers (automatic snapshots)', NA + '-0.30,0.010,2021-01-15,2021-13-15|high\n-0.10,0.020,2021-02-01,2021-02-01|low', ''],
-]) test(what + ' is still named on its own line', () => {
+]) test(what + ' is refused at the row without numbers (main refuses non-finite rows)', () => {
   const run = open();
   run(H + two + 'low', '2022-01-01');
   const out = run(text, snaps);
   assert.equal(rows(out.body).length, 1);
-  assert.match(out.body, /Line 3/);
+  assert.match(out.body, /study 1: yi and vi must be finite/);
   assert.doesNotMatch(out.body, /-0\.[12][0-9]{3}/);
   assert.equal(out.svg, '');
 });
