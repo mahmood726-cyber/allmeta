@@ -47,9 +47,9 @@ function checkNma(fit, nma, key, tol, label) {
 }
 
 
-test('nmi authors\' example: fixture present, 13 targets from two examples', () => {
+test('nmi authors\' example: fixture present, 40 targets from two examples', () => {
   assert.match(FX.R, /^R version 4\./);
-  assert.equal(FX.cases.length, 13);
+  assert.equal(FX.cases.length, 40);
   assert.ok(FX.cases.some(c => c.p === 3) && FX.cases.some(c => c.x_target.some(v => v > 1)), 'three modifiers and an extrapolation target');
 });
 

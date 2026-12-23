@@ -83,3 +83,12 @@ linear in the modifier the interval keeps nominal coverage beyond the observed r
 it bends coverage falls (0.75 and 0.57 for A vs B and B vs C at 61% beyond, from 0.93 and 0.90 inside). The warning is therefore
 a flag for reliance on linearity, which two subgroups per study cannot test, not a measure of bias. This feature has not been
 compared with any other implementation."
+
+## pc2 comparison with the authors' R code, 40 targets (23 Dec 2026)
+
+Reference: github.com/oharari/Network-Meta-Interpolation, "Code and Data" (`NMI_Functions.R`, example CSVs), downloaded as a tarball, read first, run in a throwaway folder outside the repository (R 4.6.0). Only the interpolation functions are evaluated (`GLMLOGIT`, `BLUP_impute`, `sigma_hat_vec_to_mat`, `NMI_interpolation`); the authors' network step is an OpenBUGS model and OpenBUGS is not installed on pc2, so the page's network step is compared with netmeta and weighted least squares on the reference's interpolated contrasts, as before.
+
+- Targets: 20 per example (the 7 and 6 already stored, plus 13 and 14 seeded uniform draws on [-0.1, 1.1], so several lie outside the range of the data), 40 cases in all, two and three effect modifiers.
+- Result: interpolated treatment effect equal to the reference to a relative 9.1e-16, its standard error to 3.5e-13; the network step to 3.5e-13 against base-R weighted least squares and 3.5e-13 against netmeta (240 netmeta fits); BLUP imputation exact (0 difference). The page-versus-R curve therefore equals the reference to far better than the 1e-9 criterion.
+- Not checked here: the tipping value and the best-treatment change are page features with no counterpart in the authors' code, so they are not compared with R; they rest on the page's own unit tests.
+- Fixture `nmi-authors-example-r-validation.json` and its generator now hold the 40 cases; the test asserts 40.
