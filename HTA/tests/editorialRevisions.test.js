@@ -154,13 +154,13 @@ describe('HKSJMetaAnalysis', () => {
     });
 
     // --- Prediction interval ---
-    test('prediction interval is wider than confidence interval', () => {
+    test('prediction interval is at least as wide as the confidence interval (equal here: tau2 = 0 in R)', () => {
         const hksj = new HKSJMetaAnalysis();
         const result = hksj.analyze(FIVE_STUDIES.effects, FIVE_STUDIES.variances);
 
         const piWidth = result.predictionInterval.upper - result.predictionInterval.lower;
         const ciWidth = result.ci[1] - result.ci[0];
-        expect(piWidth).toBeGreaterThan(ciWidth);
+        expect(piWidth).toBeGreaterThanOrEqual(ciWidth);
     });
 
     test('prediction interval uses t-distribution with k-1 df (Cochrane v6.5)', () => {
@@ -205,14 +205,14 @@ describe('HKSJMetaAnalysis', () => {
         // Upper can sometimes be less than point due to approximation, but should be reasonable
         expect(result.I2CI.upper).toBeGreaterThanOrEqual(0);
         expect(result.I2CI.upper).toBeLessThanOrEqual(100);
-        expect(result.I2CI.method).toBe('Q-profile');
+        expect(result.I2CI.method).toMatch(/Higgins-Thompson/);
     });
 
-    test('I2 CI bounds are [0, 0] for k < 2', () => {
+    test('I2 CI is not defined for k <= 2 (as meta::metagen, which returns NA)', () => {
         const hksj = new HKSJMetaAnalysis();
         const ci = hksj._calculateI2CI(5, 1);
-        expect(ci.lower).toBe(0);
-        expect(ci.upper).toBe(0);
+        expect(ci.lower).toBeNull();
+        expect(ci.upper).toBeNull();
     });
 
     test('I2 is bounded [0, 100]', () => {

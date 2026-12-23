@@ -13,9 +13,10 @@ test("benefit-risk MCDA computes SMAA rank-acceptability and EVPI", async ({ pag
   const sumP = r.smaa.reduce((a, s) => a + s.pBest, 0);
   expect(Math.abs(sumP - 1)).toBeLessThan(1e-9);
   expect(r.evpi).toBeGreaterThanOrEqual(0);
-  // 3 treatments, tirzepatide (highest weight loss) should win most often
+  // 3 treatments; on the default scale (95% intervals) tirzepatide scores highest and wins most often
   expect(r.smaa.length).toBe(3);
   expect(r.smaa[0].id).toBe("Tirzepatide");
+  expect(r.deterministic[0].id).toBe("Tirzepatide");
 
   // determinism: same seed -> identical EVPI on re-run
   const r2 = await page.evaluate(() => window.__almBenefitRisk.run());
