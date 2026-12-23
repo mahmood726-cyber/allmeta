@@ -171,23 +171,34 @@ const inverse = (A) => {
   }
   return B.map((r) => r.slice(n));
 };
-test('six ordinary networks: every contribution equals netmeta::netcontrib(method = "shortestpath")', () => {
-  let cells = 0;
+// netcontrib takes tied paths in the order of its own path search. Here that is the order of the comparison labels; on
+// Senn2013 the page's default rule splits ties otherwise (8 of 242 cells). Whatever the order, netcontrib's value must lie
+// within the page's range over tie orders.
+test('six ordinary networks: contributions equal netmeta::netcontrib(method = "shortestpath") with ties in label order', () => {
+  let cells = 0, other = 0, moved = 0;
   for (const [name, n] of Object.entries(net.ordinary)) {
     const { X, w, y, comps, studies } = n.design, I = comps.map((_, i) => i);
     const cov = inverse(I.map((a) => I.map((b) => X.reduce((s, x, i) => s + x[a] * w[i] * x[b], 0))));
-    const res = { comps, inactive: n.ref, design: { X, rows: y.map((te, i) => ({ te, study: studies[i] })), cov: { common: cov }, weights: { common: w } } };
-    for (const c of K.contributions(res, { model: 'common' })) {
+    const label = X.map((x) => [comps[x.indexOf(1)] || n.ref, comps[x.indexOf(-1)] || n.ref].sort().join(':'));
+    const ord = X.map((_, i) => i).sort((a, b) => (label[a] < label[b] ? -1 : label[a] > label[b] ? 1 : 0));
+    const res = { comps, inactive: n.ref, design: { X: ord.map((i) => X[i]), rows: ord.map((i) => ({ te: y[i], study: studies[i] })), cov: { common: cov }, weights: { common: ord.map((i) => w[i]) } } };
+    const base = K.contributions(res, { model: 'common' }), range = K.orderRange(res, { model: 'common' });
+    for (const [q, c] of K.contributions(res, { model: 'common', ties: 'input' }).entries()) {
       const row = n.rows.findIndex((x) => { const q = x.split(n.sep); return q.includes(c.component) && q.includes(n.ref); });
       assert.ok(row >= 0, `${name} ${c.component}`);
       n.cols.forEach((x, j) => {
         const e = c.edges.find((q) => canon(q.key) === canon(x.split(n.sep).join(':')));
         near(e ? e.contribution : 0, n.contrib[row][j], 1e-9, `${name} ${c.component} ${x}`); cells++;
+        if (!e) return;
+        const d = Math.abs(base[q].edges.find((z) => z.key === e.key).contribution - n.contrib[row][j]), [lo, hi] = range[q].share.get(e.key);
+        if (d > 1e-9) { other++; moved = Math.max(moved, d); }
+        assert.ok(lo - 1e-9 <= n.contrib[row][j] && n.contrib[row][j] <= hi + 1e-9, `${name} ${c.component} ${x}: outside the tie range`);
       });
     }
   }
   assert.equal(Object.keys(net.ordinary).length, 6);
   assert.equal(cells, 242);
+  assert.equal(other, 8); assert.ok(moved < 0.0035, `default rule: ${moved}`);
 });
 
 test('Linde2016: effects equal netcomb, and the range over 50 random tie orders holds the reported share', () => {

@@ -27,6 +27,7 @@ test('worked example of Yang et al. 2026: the page shows the published shares an
   for (const [row, v] of [[/^b vs placebo$/, 22.1], [/^a vs b$/, 26.2], [/^a\+b vs placebo$/, 38.9]]) expect(Math.abs(await cell(row) - v)).toBeLessThan(0.11);
   await expect(page.locator('#ccn-paths tbody tr')).toHaveCount(5);
   await expect(page.locator('#ccn-summary')).toContainText('22.1% of the weight');
+  await expect(page.locator('#ccn-range-note')).toContainText('50 random orders');
   expect(errors).toEqual([]);
 });
 
@@ -47,6 +48,13 @@ test('CSV and R downloads carry the shown result', async ({ page }) => {
   await page.click('#ccn-run');
   const get = async (id) => { const [d] = await Promise.all([page.waitForEvent('download'), page.click(id)]); return readFileSync(await d.path(), 'utf8'); };
   const csv = (await get('#ccn-csv')).trim().split('\n').map((l) => l.split(','));
+  const low = csv[0].indexOf('lowest_share'), edges = csv.filter((r) => r[2] === 'comparison');
+  expect(edges.length).toBeGreaterThan(3);
+  for (const e of edges) {
+    expect(e[low]).not.toBe('');
+    expect(Number(e[low])).toBeLessThanOrEqual(Number(e[4]) + 1e-12);
+    expect(Number(e[low + 1])).toBeGreaterThanOrEqual(Number(e[4]) - 1e-12);
+  }
   const shares = csv.filter((r) => r[1] === 'drug' && r[2] === 'study').map((r) => Number(r[4]));
   expect(shares.length).toBeGreaterThan(3);
   expect(Math.abs(shares.reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-9);

@@ -154,27 +154,32 @@
     return list.filter((m) => m.flow > REL * top).map((m) => ({ ...m, y: m.y / m.flow }));
   }
 
-  function decompose(edges, t, ties) {
+  // `rank` (optional) is the order in which `input` takes tied paths; `memo` keeps the path searches of earlier calls on the
+  // same comparisons, which do not depend on that order.
+  function decompose(edges, t, ties, rank, memo) {
     if (ties === 'flow') edges.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     const E = edges.map((m) => m.e), flow = edges.map((m) => m.flow), eps = REL * Math.max(...flow);
+    const rk = rank || edges.map((_, j) => j), byRank = (a, b) => rk[a] - rk[b];
     let active = edges.map((_, j) => j), k = 1, given = 0;
     const paths = [];
     while (active.length && 1 - given > 1e-10) {
       let pick = null, shortest = true;
       for (; k <= Math.min(MAX_SEARCH, active.length) && !pick; k++) {
-        const { found, complete } = pathsOfLength(E, active, t, k, { left: MAX_NODES });
+        const id = k + '|' + active.join(','), hit = memo && memo.get(id), got = hit || pathsOfLength(E, active, t, k, { left: MAX_NODES });
+        if (memo && !hit) memo.set(id, got);
+        const { found, complete } = got;
         if (!complete) shortest = false;
         if (!found.length) continue;
-        found.forEach((p) => { p.phi = Math.min(...p.set.map((j, i) => flow[j] / p.b[i])); });
+        found.forEach((p) => { p.order = p.set.map((j) => rk[j]).sort((a, b) => a - b); p.phi = Math.min(...p.set.map((j, i) => flow[j] / p.b[i])); });
         // sets are sorted by index, so comparing them item by item gives row order (`input`) or label order (`flow`)
-        const lex = (a, b) => { for (let i = 0; i < a.set.length; i++) if (a.set[i] !== b.set[i]) return a.set[i] - b.set[i]; return 0; };
+        const lex = (a, b) => { for (let i = 0; i < a.order.length; i++) if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i]; return 0; };
         const best = Math.max(...found.map((p) => p.phi));
         const pool = ties === 'flow' ? found.filter((p) => p.phi >= best * (1 - 1e-9)) : found;
-        pick = pool.sort(lex)[0];
+        pick = { ...pool.reduce((a, b) => (lex(b, a) < 0 ? b : a)) };
         break;                         // the next path cannot be shorter, but may be as long as this one
       }
       if (!pick) {
-        pick = vertexFrom(E, active, flow, t);
+        pick = vertexFrom(E, active.slice().sort(byRank), flow, t);
         if (!pick) break;
         shortest = false;
         pick.phi = Math.min(...pick.set.map((j, i) => flow[j] / pick.b[i]));
@@ -189,26 +194,66 @@
     return { paths, unassigned: Math.max(0, 1 - given) };
   }
 
-  function contributions(res, options) {
-    const opts = options || {}, model = opts.model === 'common' ? 'common' : 'random', ties = opts.ties === 'input' ? 'input' : 'flow';
+  // Oriented comparisons with their flow, and the target vector, for component number c.
+  function flows(res, model, c) {
     const design = res.design;
     if (!design) fail('The fit carries no design; refit the network.');
-    const cov = design.cov[model], w = design.weights[model], X = design.X;
+    const cov = design.cov[model], w = design.weights[model];
+    const h = design.X.map((x, i) => w[i] * x.reduce((s, v, a) => (v ? s + v * cov[c][a] : s), 0));
+    return { edges: orient(design, h, res.comps, res.inactive), t: res.comps.map((_, i) => (i === c ? 1 : 0)) };
+  }
+
+  function shares(paths, n) {
+    const share = Array(n).fill(0);
+    for (const p of paths) {
+      const tot = p.coefficients.reduce((a, b) => a + b, 0);
+      p.set.forEach((j, i) => { share[j] += p.flow * p.coefficients[i] / tot; });
+    }
+    return share;
+  }
+
+  // mulberry32: the same orders on every run
+  function prng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Equally short paths can be taken in more than one order. Lowest and highest share of every comparison over the default
+  // result and `orders` random orders, for all components or for `component` only.
+  function orderRange(res, options) {
+    const opts = options || {}, model = opts.model === 'common' ? 'common' : 'random', orders = opts.orders || 50;
+    const list = res.comps.map((component, c) => ({ component, c })).filter((x) => opts.component === undefined || x.component === opts.component);
+    return list.map(({ component, c }) => {
+      const { edges, t } = flows(res, model, c), rnd = prng(opts.seed || 1), memo = new Map();
+      const first = decompose(edges, t, 'flow', null, memo);      // also puts the comparisons in label order
+      const lo = shares(first.paths, edges.length), hi = lo.slice();
+      for (let k = 0; k < orders; k++) {
+        const rank = edges.map((_, i) => i);
+        for (let i = rank.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rank[i], rank[j]] = [rank[j], rank[i]]; }
+        shares(decompose(edges, t, 'input', rank, memo).paths, edges.length).forEach((x, j) => { lo[j] = Math.min(lo[j], x); hi[j] = Math.max(hi[j], x); });
+      }
+      const share = new Map(edges.map((e, j) => [e.key, [lo[j], hi[j]]]));
+      return { component, orders, share };
+    });
+  }
+
+  function contributions(res, options) {
+    const opts = options || {}, model = opts.model === 'common' ? 'common' : 'random', ties = opts.ties === 'input' ? 'input' : 'flow';
     return res.comps.map((component, c) => {
-      const h = X.map((x, i) => w[i] * x.reduce((s, v, a) => (v ? s + v * cov[c][a] : s), 0));
-      const edges = orient(design, h, res.comps, res.inactive);
-      const t = res.comps.map((_, i) => (i === c ? 1 : 0));
-      const { paths, unassigned } = decompose(edges, t, ties);
-      const share = edges.map(() => 0);
+      const { edges, t } = flows(res, model, c);
+      const { paths, unassigned } = decompose(edges, t, ties), share = shares(paths, edges.length);
       const out = paths.map((p) => {
-        const tot = p.coefficients.reduce((a, b) => a + b, 0);
-        p.set.forEach((j, i) => { share[j] += p.flow * p.coefficients[i] / tot; });
         return { comparisons: p.set.map((j) => edges[j].key), coefficients: p.coefficients, length: p.set.length, flow: p.flow,
           estimate: p.set.reduce((s, j, i) => s + p.coefficients[i] * edges[j].y, 0), shortest: p.shortest };
       });
       const studies = new Map();
       edges.forEach((e, j) => e.rows.forEach((r) => studies.set(r.study, (studies.get(r.study) || 0) + share[j] * r.flow / e.flow)));
-      return { component, paths: out, unassigned,
+      return { component, paths: out, unassigned, notProven: out.filter((p) => !p.shortest).reduce((s, p) => s + p.flow, 0),
         direct: out.filter((p) => p.length === 1).reduce((s, p) => s + p.flow, 0),
         edges: edges.map((e, j) => ({ key: e.key, flow: e.flow, estimate: e.y, contribution: share[j] })).sort((a, b) => b.contribution - a.contribution),
         studies: [...studies].map(([study, contribution]) => ({ study, contribution })).sort((a, b) => b.contribution - a.contribution) };
@@ -216,12 +261,13 @@
   }
 
   const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
-  function csv(all, model) {
-    const lines = ['model,component,type,item,share,estimate,coefficients,shortest'];
+  function csv(all, model, ranges) {
+    const lines = ['model,component,type,item,share,estimate,coefficients,shortest,lowest_share,highest_share'];
     for (const c of all) {
-      for (const e of c.edges) lines.push([model, q(c.component), 'comparison', q(e.key), e.contribution, e.estimate, '', ''].join(','));
-      for (const e of c.studies) lines.push([model, q(c.component), 'study', q(e.study), e.contribution, '', '', ''].join(','));
-      for (const p of c.paths) lines.push([model, q(c.component), 'path', q(p.comparisons.join(' & ')), p.flow, p.estimate, p.coefficients.join(' '), p.shortest ? 'yes' : 'not proven'].join(','));
+      const rg = (ranges || []).find((x) => x.component === c.component);
+      for (const e of c.edges) lines.push([model, q(c.component), 'comparison', q(e.key), e.contribution, e.estimate, '', '', ...(rg ? rg.share.get(e.key) : ['', ''])].join(','));
+      for (const e of c.studies) lines.push([model, q(c.component), 'study', q(e.study), e.contribution, '', '', '', '', ''].join(','));
+      for (const p of c.paths) lines.push([model, q(c.component), 'path', q(p.comparisons.join(' & ')), p.flow, p.estimate, p.coefficients.join(' '), p.shortest ? 'yes' : 'not proven', '', ''].join(','));
     }
     return lines.join('\n') + '\n';
   }
@@ -282,7 +328,7 @@
     ].join('\n') + '\n';
   }
 
-  const api = { contributions, csv, rCode };
+  const api = { contributions, orderRange, csv, rCode };
 
   // ---- panel (browser only) ----
   function mount(doc) {
@@ -307,6 +353,9 @@
       '<label for="ccn-comp">Evidence paths for component</label> <select id="ccn-comp"></select>',
       wrap('ccn-paths', 'aria-label="Evidence paths"'),
       '<p id="ccn-summary" style="font-size:0.85rem"></p>',
+      '<h3 id="ccn-h-range">Does the order of equally short paths matter?</h3>',
+      '<p id="ccn-range-note" class="hint"></p>',
+      wrap('ccn-range', 'aria-labelledby="ccn-h-range"'),
       '</div>',
       '<style>#ccn-panel .ccn-wrap{overflow-x:auto;max-width:100%;contain:inline-size}#ccn-panel button{margin:0.2rem 0}#ccn-panel h3{font-size:0.95rem;margin:0.8rem 0 0.3rem}#ccn-panel td.n{text-align:right;font-variant-numeric:tabular-nums}</style>',
     ].join('');
@@ -350,8 +399,16 @@
       const est = last.res[last.model].components.find((r) => r.name === c.component).est;
       const back = c.paths.reduce((s, p) => s + p.flow * p.estimate, 0);
       $('ccn-summary').textContent = `${c.component}: ${fmt(100 * c.direct, 1)}% of the weight is from comparisons that differ only by ${c.component}. ${c.paths.length} path${c.paths.length > 1 ? 's' : ''}; weighted together they give ${fmt(back, 3)}, the fitted effect is ${fmt(est, 3)}.`
-        + (c.paths.some((p) => !p.shortest) ? ' * A valid path, but not proven to be the shortest one available.' : '')
+        + (c.notProven ? ` * ${c.paths.filter((p) => !p.shortest).length} of the paths, with ${pct(c.notProven).replace('&lt;', '<')}% of the weight: valid, but not proven to be the shortest available.` : '')
         + ' Equally short paths can share the weight in other ways; the one that carries most weight is taken first.';
+      const rg = orderRange(last.res, { model: last.model, component: c.component })[0];
+      const width = Math.max(...[...rg.share.values()].map(([lo, hi]) => hi - lo));
+      $('ccn-range-note').textContent = width < 5e-6 ? `No. Over ${rg.orders} random orders no share of a comparison for ${c.component} changed.`
+        : `Over ${rg.orders} random orders the share of a comparison for ${c.component} changed by at most ${fmt(100 * width, width < 0.0005 ? 3 : 1)} percentage points. Comparisons that changed:`;
+      const moved = c.edges.filter((e) => { const [lo, hi] = rg.share.get(e.key); return hi - lo >= 5e-6; });
+      $('ccn-range').parentNode.hidden = !moved.length;
+      $('ccn-range').innerHTML = '<thead><tr><th scope="col">Comparison</th><th scope="col">Share (%)</th><th scope="col">Lowest to highest (%)</th></tr></thead><tbody>'
+        + moved.map((e) => { const [lo, hi] = rg.share.get(e.key); return `<tr><th scope="row">${esc(canon(e.key))}</th><td class="n">${pct(e.contribution)}</td><td class="n">${pct(lo)} to ${pct(hi)}</td></tr>`; }).join('') + '</tbody>';
     }
     function run() {
       try {
@@ -378,7 +435,7 @@
     }
     $('ccn-run').addEventListener('click', run);
     $('ccn-comp').addEventListener('change', showPaths);
-    $('ccn-csv').addEventListener('click', () => { if (last) download('cnma-contributions.csv', csv(last.all, last.model), 'text/csv'); });
+    $('ccn-csv').addEventListener('click', () => { if (last) download('cnma-contributions.csv', csv(last.all, last.model, orderRange(last.res, { model: last.model })), 'text/csv'); });
     $('ccn-r').addEventListener('click', () => { if (last) download('cnma-contributions.R', rCode(last.rows, last.res, last.all, last.model), 'text/plain'); });
     for (const id of ['cma-src', 'cma-inactive', 'model', 'tau-preset']) {
       const el = $(id);

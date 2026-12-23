@@ -39,6 +39,20 @@ Every component effect is rebuilt from its evidence paths and compared with netm
   add up to the hat-matrix row and that the paths rebuild the estimate. Run on the page's example, Baker2009 and
   Linde2016: all pass.
 
+## Checks taken over from pull request 1446
+
+Reference: `contributions-netcontrib-reference.R` and `.json` (R 4.6.0, netmeta 3.6.1).
+
+- **More ordinary networks.** On Senn2013, Woods2010, parkinson, Stowe2010, Gurusamy2011 and smokingcessation all 242
+  contributions equal `netcontrib(method = "shortestpath")` within 1e-9 when tied paths are taken in label order. With the
+  page's default tie rule 234 are equal and 8 (Senn2013, entered here as reduced weights) differ by up to 0.0034. All 242
+  lie within the page's range over tie orders. Pull request 1446 reports 266 of 266 on seven networks; the seventh,
+  Franchini2012, holds the same data as parkinson and is left out here.
+- **Range over tie orders.** The page repeats the split over 50 random orders of tied paths and shows the lowest and highest
+  share. On Linde2016 the widest range is 1.2 percentage points (common effect) and 1.3 (random effects).
+- **Paths not proven shortest.** The page gives their number and weight. On Linde2016 they are 122 of 378 paths; for one
+  component they carry up to 12.4% of the weight (common effect) or 13.8% (random effects), both for the component `Ind drug`.
+
 ## Limits
 
 - The authors' own R function was run on two networks, not on their heart-failure or adverse-event data. It looks for paths
