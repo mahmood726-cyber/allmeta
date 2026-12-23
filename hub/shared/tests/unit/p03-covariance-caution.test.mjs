@@ -56,6 +56,7 @@ function loadApp(method = 'mm') {
   };
   const urlState = Object.assign(() => {}, { read: () => null, write() {} });
   const context = vm.createContext({
+    location: { hash: '' }, addEventListener() {},
     document, Blob, console, setTimeout() {}, matchMedia: () => ({ matches: false }),
     localStorage: { getItem: () => null, setItem() {} },
     URL: {

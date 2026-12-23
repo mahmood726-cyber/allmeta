@@ -102,7 +102,7 @@
     "  t <- .imul(.xor32(a, a %/% 32768), .or32(1, a))",
     "  t <- .xor32((t + .imul(.xor32(t, t %/% 128), .or32(61, t))) %% 4294967296, t)",
     "  .xor32(t, t %/% 16384) / 4294967296 }",
-    "gibbs <- function(te, se, iter, burn, tauPrior, seed) {",
+    "gibbs <- function(te, se, iter, burn, tauPrior, seed, priorType = \"halfnormal\") {",
     "  k <- length(te); total <- iter + burn; per <- 2 * k + 5   # uniforms per iteration",
     "  u <- mulberry32_n(seed, total * per); dim(u) <- c(per, total)",
     "  i1 <- c(seq(1, 2 * k, by = 2), 2 * k + 1, 2 * k + 3)",
@@ -118,7 +118,7 @@
     "    mu <- mpm + sqrt(mpv) * SQ[k + 1, j] * CS[k + 1, j]                   # mu | theta, tau; prior N(0, 1000^2)",
     "    eps <- 0 + tauStep * SQ[k + 2, j] * CS[k + 2, j]",
     "    tauProp <- tau * exp(eps); logJac <- log(tauProp / tau)",
-    "    lp <- function(t) if (t <= 0) -Inf else Reduce(`+`, -0.5 * ((theta - mu) / t)^2 - log(t), 0) + -0.5 * (t / tauPrior)^2",
+    "    lp <- function(t) if (t <= 0) -Inf else Reduce(`+`, -0.5 * ((theta - mu) / t)^2 - log(t), 0) + (if (priorType == \"halfcauchy\") -log(1 + (t / tauPrior)^2) else if (priorType == \"uniform\") (if (t > tauPrior) -Inf else 0) else -0.5 * (t / tauPrior)^2)",
     "    if (UA[j] < lp(tauProp) - lp(tau) + logJac) { tau <- tauProp; accepted <- accepted + 1 }",
     "    if (it < 500) { if (accepted / (it + 1) > 0.5) tauStep <- tauStep * 1.05 else if (accepted / (it + 1) < 0.2) tauStep <- tauStep * 0.95 }",
     "    if (it >= burn) { muT[it - burn + 1] <- mu; tauT[it - burn + 1] <- tau }",
@@ -146,7 +146,7 @@
     L.push("label <- " + rStrVec(s.map(function (x) { return x.label; })));
     L.push("te    <- " + rVec(s.map(function (x) { return x.te; })));
     L.push("se    <- " + rVec(s.map(function (x) { return x.se; })));
-    L.push("iter <- " + rNum(c.iter) + "; burn <- " + rNum(c.burn) + "; tauPrior <- " + rNum(c.tauPrior) + "; chains <- " + rNum(c.chains));
+    L.push("iter <- " + rNum(c.iter) + "; burn <- " + rNum(c.burn) + "; tauPrior <- " + rNum(c.tauPrior) + "; chains <- " + rNum(c.chains) + "; priorType <- \"" + (c.priorType === "halfcauchy" || c.priorType === "uniform" ? c.priorType : "halfnormal") + "\"");
     L.push("seed <- " + rNum(c.seed) + "   # the clock seed of the run on screen; chain c uses (seed + c * 0x9E3779B1) mod 2^32");
     L.push("## values the page displayed (full precision)");
     L.push("page <- list(mu = " + rVec([p.mu.mean, p.mu.sd, p.mu.lo, p.mu.hi]) + ", tau = " + rVec([p.tau.mean, p.tau.sd, p.tau.lo, p.tau.hi]) +
@@ -155,7 +155,7 @@
     L.push("");
     L.push(SAMPLER_R);
     L.push("t0 <- proc.time()[[3]]");
-    L.push("chs <- lapply(0:(chains - 1), function(ci) gibbs(te, se, iter, burn, tauPrior, (seed + ci * 2654435761) %% 4294967296))");
+    L.push("chs <- lapply(0:(chains - 1), function(ci) gibbs(te, se, iter, burn, tauPrior, (seed + ci * 2654435761) %% 4294967296, priorType))");
     L.push("mu <- unlist(lapply(chs, `[[`, \"mu\")); tau <- unlist(lapply(chs, `[[`, \"tau\"))");
     L.push("## posterior predictive: one N(0, tau_s^2) draw per sample from a PRNG seeded (seed + 0x2545F491) mod 2^32");
     L.push("up <- mulberry32_n((seed + 625341585) %% 4294967296, 2 * length(mu))");
@@ -175,7 +175,7 @@
     L.push("## wrapped: an error inside bayesmeta (e.g. \"the integral is probably divergent\") must not stop the counted check");
     L.push("if (requireNamespace(\"bayesmeta\", quietly = TRUE)) tryCatch({");
     L.push("  bm <- bayesmeta::bayesmeta(y = te, sigma = se, mu.prior.mean = 0, mu.prior.sd = 1000,");
-    L.push("                             tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = tauPrior))");
+    L.push("                             tau.prior = function(t) switch(priorType, halfcauchy = bayesmeta::dhalfcauchy(t, scale = tauPrior), uniform = dunif(t, 0, tauPrior), bayesmeta::dhalfnormal(t, scale = tauPrior)))");
     L.push("  for (q in c(\"mu\", \"tau\")) { ex <- bm$summary[\"mean\", q]; pg <- if (q == \"mu\") page$mu[1] else page$tau[1]");
     L.push("    mcse <- (if (q == \"mu\") page$mu[2] / sqrt(page$essMu) else page$tau[2] / sqrt(page$essTau))");
     L.push("    cat(sprintf(\"bayesmeta %s: exact posterior mean %.6f, page %.6f, difference %.2f Monte-Carlo SEs (descriptive)\\n\", q, ex, pg, (pg - ex) / mcse)) }");
