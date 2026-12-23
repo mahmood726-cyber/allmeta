@@ -642,9 +642,12 @@ print(summary(res))`,
         // captureR owns its graphics device. Display every returned page,
         // including boxplot/barplot/ggplot and plots invoked through functions.
         // A command-name regexp or a second SVG device loses real R output.
+        // Plot capture draws on an OffscreenCanvas; a browser without one (older Safari, some
+        // embedded WebKit builds) would otherwise fail the whole run with an R error.
+        const canCapturePlots = typeof OffscreenCanvas !== "undefined";
         capture = await shelter.captureR(userCode, {
           withAutoprint: true,
-          captureGraphics: { width: 800, height: 600 }
+          captureGraphics: canCapturePlots ? { width: 800, height: 600 } : false
         });
         for (const [index, image] of (capture.images || []).entries()) {
           const figure = document.createElement("figure");
@@ -667,7 +670,7 @@ print(summary(res))`,
         const kept = capture.output.filter(x => ["stdout", "stderr", "message", "warning", "error"].includes(x.type));
         const output = (await Promise.all(kept.map(captureItemText))).join("\n");
         const hasError = capture.output.some(x => x.type === "error");
-        outEl.textContent = (output || "(no textual output)") + (count ? "\n" + count + " plot page(s) displayed." : "\nThis run produced no plots.");
+        outEl.textContent = (output || "(no textual output)") + (count ? "\n" + count + " plot page(s) displayed." : (canCapturePlots ? "\nThis run produced no plots." : "\nThis browser cannot capture R plots (no OffscreenCanvas); text output only."));
         statusEl.textContent = hasError ? "R error" : "ready";
         statusEl.className = "status-badge " + (hasError ? "error" : "ready");
       } catch (err) {

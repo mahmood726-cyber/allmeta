@@ -3,7 +3,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('webr-studio package-install failure', () => {
-  test('unreachable package repo gives a clear install message and a later click retries', async ({ page }) => {
+  test('unreachable package repo gives a clear install message and a later click retries', async ({ page, browserName }) => {
+    // Playwright's WebKit does not route requests made from workers, so WebR's package download
+    // cannot be blocked there; the repo stays reachable and the install-failure path never runs.
+    test.skip(browserName === 'webkit', 'Playwright WebKit cannot intercept worker requests');
     test.setTimeout(150_000);
     let repoHits = 0;
     await page.route(/repo\.r-wasm\.org/, (route) => { repoHits++; route.abort(); });
