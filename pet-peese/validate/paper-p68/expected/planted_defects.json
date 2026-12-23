@@ -1,0 +1,9 @@
+[
+ {"id":"M1","block":"A","what":"PEESE on SE instead of SE^2","from":"const xs2 = rows.map(r => r.se * r.se);","to":"const xs2 = rows.map(r => r.se);"},
+ {"id":"M2","block":"A","what":"residual variance over k, not k-2","from":"const sigma2 = rss / (n - 2);","to":"const sigma2 = rss / n;"},
+ {"id":"M3","block":"A","what":"normal, not t, intercept CI","from":"const tq = qt975(pet.n - 2);","to":"const tq = Z975;"},
+ {"id":"M4","block":"A","what":"two-sided p used for the switch","from":"(pt2(petZ, pet.n - 2) / 2) : 0.5","to":"(pt2(petZ, pet.n - 2)) : 0.5"},
+ {"id":"M5","block":"A","what":"direction forced positive","from":"const direction = fe.mean >= 0 ? 1 : -1;","to":"const direction = 1;"},
+ {"id":"M6","block":"A","what":"inverse-SE weights for PET/PEESE","from":"const ws = rows.map(r => 1 / (r.se * r.se));","to":"const ws = rows.map(r => 1 / r.se);"},
+ {"id":"M7","block":"B","what":"R0 off by one","from":"k0new = (k - maxNeg) - 1;","to":"k0new = (k - maxNeg);"}
+]
