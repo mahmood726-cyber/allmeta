@@ -185,7 +185,7 @@
     // 4b. Significance vs the no-effect line: cannot claim "significant" when the CI crosses null.
     var a = (PS.state && PS.state.analysis) || {};
     var lci = num(a.ciLower), uci = num(a.ciUpper);
-    var isRatio = /^(or|rr|hr)$|odds|risk ratio|hazard/i.test(String(a.effectMeasure || ""));
+    var isRatio = a.effectScale === "ratio" || (a.effectScale !== "linear" && /^(or|rr|hr|irr)$|odds|risk ratio|rate ratio|hazard/i.test(String(a.effectMeasure || "")));
     var nullVal = isRatio ? 1 : 0;
     if (lci != null && uci != null && lci < nullVal && uci > nullVal) {
       var SIG = /\b(statistically\s+significant|significantly|significant|p\s*[<=]\s*0?\.0?5)\b/i;
