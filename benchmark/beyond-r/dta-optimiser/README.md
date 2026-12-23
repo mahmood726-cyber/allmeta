@@ -14,3 +14,7 @@ Result (see RESULTS.md, results.json):
   **No claim that the page beats R is supported by this benchmark.** The finding is a reproducible small R weakness that the page inherits by design.
 - Not changed: the engine, to keep exact mada parity. A polishing option would be a separate decision.
 - Limits: simulated data; oracle shares one likelihood function with all candidates; Chromium/WebR only.
+
+## Opt-in polish (added 23 Dec)
+
+`AlmDTABivariate.fit(rows, {method:'reml', polish:true})`, and the "Optimiser" select on the dta-sroc page, restart the optimiser from nine extra starting points and keep the highest likelihood. **Off by default**, so the default stays an exact port of `mada::reitsma`. When on, the result carries `polish: {logLikBefore, logLikAfter, gain}` and the page notes the gain. Tests: `hub/shared/tests/unit/dta-polish.test.mjs` (fail-first; on the 10 datasets where mada stops short the gain equals the measured gap to 2e-6; on the other 196 datasets polish never lowers the likelihood and never gains more than 1e-4) and `dta-sroc-polish.spec.mjs`. Not yet on hsroc or the plus panel.
