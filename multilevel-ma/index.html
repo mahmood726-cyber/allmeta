@@ -567,6 +567,7 @@
       // The variance shares (tau2_*, I2_*) are the MoM decomposition, as shares_estimator says.
       _lastResults = {
         _schema: 'mlma-results-v2',
+        producedBy: window.AlmBuildInfo || null,
         estimator: 'REML',
         k: rows.length,
         J: f.J,
