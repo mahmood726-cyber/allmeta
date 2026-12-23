@@ -40,3 +40,6 @@ engine is unchanged; these fixtures extend validation coverage.
 
 Run `node --test hub/shared/tests/unit/bma-tau-priors-r-validation.test.mjs`
 from the repository root to compare the engine with the committed references.
+
+## Live prior sensitivity
+A panel under the results (`prior-panel.js`, engine `shared/prior-sensitivity.js`) lets you change the tau prior (half-Cauchy, half-normal, uniform) and its scale, and the effect prior (flat or normal), and shows the posterior mean, SD and 95% CrI instantly (no MCMC; exact quadrature), a sensitivity curve, and the prior scales at which the CrI starts or stops excluding 0. Verified against independent base-R integration in real WebR to 6e-10 (`benchmark/beyond-r/prior-sensitivity/`). bayesmeta itself was not run (not in the WebR bundle).

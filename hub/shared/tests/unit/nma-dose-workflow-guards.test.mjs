@@ -60,7 +60,7 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
     });
   }
 
-  test(`${entry}: rejected numeric CSV keeps warnings beside surviving Orwin results`, async t => {
+  test(`${entry}: rejected numeric CSV keeps warnings beside surviving fail-safe-N results`, async t => {
     const page = await pageFor(t);
     await page.goto(`/nma-dose-response-app/${entry}`);
     await expect(page.locator('#status')).toHaveText('Sample loaded.');
@@ -68,7 +68,8 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
     await tab(page, 'bias');
     await page.locator('#runOrwin').click();
     const orwin = await page.locator('#failsafeResult').textContent();
-    assert.match(orwin, /Orwin N=/);
+    // #918: Orwin's N pools one effect per study, so the page refuses it for dose-response arms; the retained result is that refusal.
+    assert.match(orwin, /Not run: this method pools one effect per study/);
     await tab(page, 'data');
     await page.locator('#csvInput').fill(sample.replace('0.28', 'abc'));
     await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
@@ -93,7 +94,7 @@ test('unfitted reference keeps the Results target explicitly absolute', async t 
   const page = await pageFor(t);
   await open(page);
   const sample = await page.locator('#csvInput').inputValue();
-  await page.locator('#csvInput').fill(sample.replace('S4,DrugC,', 'S4,drugc,'));
+  await page.locator('#csvInput').fill(sample.replace('S4,DrugC,', 'S4,drugc,').replace('S3,DrugC,', 'S3,drugc,'));
   await page.locator('#parseCsv').click();
   await tab(page, 'model');
   await page.locator('#referenceSelect').selectOption('DrugC');
@@ -107,17 +108,19 @@ test('unfitted reference keeps the Results target explicitly absolute', async t 
   await expect(page.locator('#resultSUCRA')).toContainText('relative to DrugA');
 });
 
-test('Results names the fitted nonlinear tau2 estimator, including fixed-residual PM', async t => {
+test('Results names the fitted tau2 estimator for nonlinear curves (one joint tau2, #918)', async t => {
   const page = await pageFor(t);
   await open(page);
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('emax');
   await page.locator('#randomEffectsToggle').check();
   await page.locator('#tau2Method').selectOption('reml');
-  assert.deepEqual(await page.evaluate(() => [...new Set(window._nmaState.lastStats.map(s => s.tau2Estimator))]), ['moment']);
-  await expect(page.locator('#resultTau2Method')).toHaveText('Method: Moment');
+  assert.deepEqual(await page.evaluate(() => [...new Set(window._nmaState.lastStats.map(s => s.tau2Estimator))]), ['reml']);
+  // #918 estimates one tau2 from the joint design for every curve type (Emax and Hill through the curve's Jacobian), with
+  // the selected estimator; the earlier method-of-moments / fixed-residual PM stand-ins for nonlinear curves are gone.
+  await expect(page.locator('#resultTau2Method')).toHaveText('Method: REML');
   await page.locator('#tau2Method').selectOption('pm');
-  await expect(page.locator('#resultTau2Method')).toHaveText('Method: Paule-Mandel (fixed residuals)');
+  await expect(page.locator('#resultTau2Method')).toHaveText('Method: Paule-Mandel');
   await page.locator('#randomEffectsToggle').uncheck();
   await expect(page.locator('#resultTau2Method')).toHaveText('Not estimated (fixed-effect model)');
 });
@@ -168,12 +171,16 @@ test('stale warnings accompany the persistent chart and Results surfaces and cle
   await expect(page.locator('#resultsPanel .wf-stale')).toBeHidden();
 });
 
-test('stale warnings survive an empty fitted summary while the old network remains', async t => {
+test('stale warnings survive an empty fitted summary and a refused input', async t => {
   const page = await pageFor(t);
   await open(page);
   await tab(page, 'model');
+  // #918: free baselines are identified through the Placebo reference, so Auto fits the sample with them; Sigmoid Emax
+  // (4 parameters per drug, 2 doses each) is the case the doses cannot identify: no dosed curve, only the Placebo reference.
   await page.locator('#baselineToggle').check();
-  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await page.locator('#modelSelect').selectOption('hill');
+  await expect(page.locator('#summaryBody tr')).toHaveCount(1);
+  await expect(page.locator('#summaryBody tr td:first-child')).toHaveText(['Placebo']);
   await page.locator('#chartTabs [data-tab-button="network"]').click();
   const network = await page.locator('#networkChart').evaluate(el => el.toDataURL());
   const rows = await page.evaluate(() => window._nmaState.rawData);
@@ -182,8 +189,10 @@ test('stale warnings survive an empty fitted summary while the old network remai
   await page.locator('#csvInput').fill('study,treatment,dose,effect,se');
   await page.locator('#parseCsv').click();
   await expect(page.locator('#status')).toContainText('CSV parse failed');
-  assert.deepEqual(await page.evaluate(() => window._nmaState.rawData), rows);
-  assert.equal(await page.locator('#networkChart').evaluate(el => el.toDataURL()), network);
+  // #918: refused input leaves nothing of the earlier data on the page (it used to keep the old network, marked stale);
+  // the stale markers on the surfaces that still show results are kept.
+  assert.deepEqual(await page.evaluate(() => window._nmaState.rawData), []);
+  assert.notEqual(await page.locator('#networkChart').evaluate(el => el.toDataURL()), network);
   await expect(page.locator('.wf-stale')).toHaveCount(4);
   await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
   await expect(page.locator('#wf-stale-data')).toBeVisible();
@@ -195,13 +204,18 @@ test('Run Analysis accepts changed data even when no curves fit before selecting
   const sample = await page.locator('#csvInput').inputValue();
   await tab(page, 'model');
   await page.locator('#baselineToggle').check();
-  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await page.locator('#modelSelect').selectOption('hill');   // no dosed curve is identified (see the test above)
+  await expect(page.locator('#summaryBody tr')).toHaveCount(1);
   await tab(page, 'data');
   await page.locator('#csvInput').fill(sample.replaceAll('DrugA', 'NewDrug'));
   await page.locator('#runAnalysis').click();
   assert.ok(await page.evaluate(() => window._nmaState.rawData.some(row => row.treatment === 'NewDrug')));
   await tab(page, 'model');
   await page.locator('#modelSelect').selectOption('log_linear');
+  // With the Placebo arms as the reference the free-baseline log-linear curves are identified (#918): the new data
+  // are analysed, and still are with the fixed baseline.
+  await expect(page.locator('#summaryBody')).toContainText('NewDrug');
+  await page.locator('#baselineToggle').uncheck();
   await expect(page.locator('#summaryBody')).toContainText('NewDrug');
   await expect(page.locator('.wf-stale')).toHaveCount(4);
   await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(0);
