@@ -42,6 +42,9 @@ for (const scheme of ['light', 'dark']) {
     // 2.67:1). Grade the ACTIVE state explicitly so that state is always checked.
     test(`nma-dose-response-app: active chart tab passes colour contrast (${scheme})`, async ({ page }) => {
       test.setTimeout(60_000);
+      // The Quick Start overlay (#quickstart-overlay, shown 500 ms after load) covers the tabs; a user
+      // dismisses it once ("Don't show again"). Do the same up front so the click cannot race it.
+      await page.addInitScript(() => { try { localStorage.setItem('nma-quickstart-dismissed', 'true'); } catch (e) {} });
       await page.goto('/nma-dose-response-app/index.html', { waitUntil: 'load' });
       await page.evaluate(() => {
         document.querySelectorAll('.wizard-overlay, .tutorial-overlay').forEach(el => el.remove());
@@ -49,7 +52,7 @@ for (const scheme of ['light', 'dark']) {
       // Wait for app.js init() (it rebinds the tabs and clears the active one), then activate Dose.
       await expect(page.locator('#status')).toHaveText('Sample loaded.', { timeout: 30_000 });
       await page.evaluate(() => {
-        document.querySelectorAll('.wizard-overlay, .tutorial-overlay, .quick-start-overlay').forEach(el => el.remove());
+        document.querySelectorAll('.wizard-overlay, .tutorial-overlay, .quick-start-overlay, #quickstart-overlay').forEach(el => el.remove());
       });
       const dose = page.locator('#chartTabs [data-tab-button="dose"]');
       await dose.click();
