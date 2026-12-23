@@ -40,7 +40,9 @@ vm.runInContext(main, sb, { filename: "webr-validator/index.html" });
 function rOut(method, test) {
   const s = sb.__almValidatorFit(sb.__studies(), method, test), f = x => x.toFixed(10);
   return "estimate=" + f(s.estimate) + "\nse=" + f(s.se) + "\nci.lb=" + f(s.ci_lb) + "\nci.ub=" + f(s.ci_ub) +
-    "\ntau^2=" + f(s.tau2) + "\nI^2=" + f(s.I2) + "\nQE=" + f(s.QE) + "\n";
+    "\ntau^2=" + f(s.tau2) + "\nI^2=" + f(s.I2) + "\nQE=" + f(s.QE) + "\n"
+    // the page also compares the prediction interval whenever it computes one (random effects, k >= 2): R prints it as pi.lb / pi.ub
+    + (s.pi_lb != null ? "pi.lb=" + f(s.pi_lb) + "\npi.ub=" + f(s.pi_ub) + "\n" : "");
 }
 sb.__studies = () => el("f-data").value.split("\n").filter(l => l.trim() && l[0] !== "#").map(l => { const p = l.split(/\s*,\s*/); return { est: +p[1], se: +p[2], v: p[2] * p[2] }; });
 function setSel(id, v) { el(id).value = v; el(id).fire("input"); el(id).fire("change"); }
@@ -86,12 +88,12 @@ const snap = () => ({ status: el("status").textContent, compare: el("compare-hos
   setSel("f-method", "REML"); sb.__toasts.length = 0; el("btn-parse-r").fire("click");
   obs.recompareStale = snap(); sb.__blob = null; await el("btn-cert")._h.click[0](); obs.recompareStaleBlob = sb.__blob;
   setSel("f-method", "PM"); el("btn-parse-r").fire("click"); obs.recompareBack = snap();
-  // Codex review of #845 @c50a4f16: a fresh R run for the new inputs can print the same text (FE and PM with
-  // tau^2 = 0 on the example). Re-pasting it into the box (an input event) after the inputs changed must be accepted.
+  // Codex review of #845 @c50a4f16: a fresh R run for the new inputs can print the same text (REML and PM with
+  // tau^2 = 0 on the example; FE no longer prints the same text because only random-effects fits print a prediction interval). Re-pasting it into the box (an input event) after the inputs changed must be accepted.
   setSel("f-method", "PM"); el("btn-example")._h.click[0](); el("f-r-output").value = rOut("PM", "z"); el("btn-parse-r").fire("click");
-  setSel("f-method", "FE");
-  obs.feSameText = rOut("FE", "z") === el("f-r-output").value;
-  el("f-r-output").value = rOut("FE", "z"); el("f-r-output").fire("paste"); el("f-r-output").fire("input");
+  setSel("f-method", "REML");
+  obs.feSameText = rOut("REML", "z") === el("f-r-output").value;
+  el("f-r-output").value = rOut("REML", "z"); el("f-r-output").fire("paste"); el("f-r-output").fire("input");
   el("btn-parse-r").fire("click"); obs.repastedFresh = snap();
   sb.__blob = null; await el("btn-cert")._h.click[0](); obs.repastedFreshBlob = sb.__blob ? JSON.parse(sb.__blob) : null;
   process.stdout.write(JSON.stringify(obs));
