@@ -63,6 +63,9 @@
   <script src="../shared/analyse-my-data.js"></script>
   <script src="../shared/data-checks.js"></script>
   <script src="../shared/methods-text.js"></script>
+  <script src="../shared/build-info.js"></script>
+  <script src="../shared/analysis-report.js"></script>
+  <script src="../shared/repro-bundle.js"></script>
   <script src="examples.js"></script>
 </head>
 <body>
@@ -83,6 +86,7 @@
           <label class="hint" for="mbin" id="lbin">Effect measure</label><select id="mbin" style="max-width:12rem"></select>
         </div>
         <div class="row"><button type="button" class="primary" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <p class="hint"><label for="bundle-file">Check a reproducibility bundle (.zip from this page):</label> <input type="file" id="bundle-file" accept=".zip,application/zip"></p>
         <p class="hint" id="spec">Nothing is uploaded: the analysis runs in this page. Checking against R downloads R into your browser the first time (a few minutes).</p>
       </div>
     </section>

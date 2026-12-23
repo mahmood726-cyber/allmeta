@@ -21,3 +21,7 @@ Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set
 - Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
 - Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
+
+## Reproducibility bundle
+"Download reproducibility bundle (.zip)" writes one store-only zip (`shared/repro-bundle.js`): `data.txt` (as pasted), `settings.json`, a timestamped `log.txt`, `results.json`, `analysis.R`, `methods.txt`, `report.html` (`shared/analysis-report.js`, an identical copy of the file in PR #1240), `README.txt` and `MANIFEST.json` (SHA-256 of every other file, tool version and build). "Check a reproducibility bundle" on the same page recomputes every hash and re-runs the analysis from `data.txt`, comparing k, pooled estimate, SE, tau-squared, I-squared and Q to 1e-9. Equal inputs give byte-identical zips; Python's `zipfile` reads them and its SHA-256 equals the manifest (unit test).
+What a pass means: the files are unchanged since written and this code reproduces the stored numbers from the stored data. Hashes are not signatures: it does not show who wrote the bundle, and a forger who also edits the manifest is still caught only if the numbers no longer reproduce. It says nothing about whether the data are right. The build stamp in a locally served copy is the all-zero placeholder; a deployed copy carries the real commit.
