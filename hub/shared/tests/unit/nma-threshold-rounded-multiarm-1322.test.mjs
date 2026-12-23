@@ -13,3 +13,12 @@ test('small SEs: 0.9 SE inconsistency is refused', () => {
   const rows = T.parse('study,treat1,treat2,TE,seTE\nS1,B,A,0.5,0.001\nS1,C,A,1.0009,0.001\nS1,C,B,0.5,0.001\nS2,B,A,0.5,0.1\nS3,C,A,1,0.1').rows;
   assert.throws(() => T.analyse(rows, { reference: 'A' }), /not consistent/);
 });
+test('4-arm study with SEs rounded to 3 dp is accepted; a 20% SE mismatch is refused', () => {
+  const mk = (cb) => 'study,treat1,treat2,TE,seTE\nS1,B,A,0,0.158\nS1,C,A,0,0.173\nS1,D,A,0,0.2\nS1,C,B,0,' + cb + '\nS1,D,B,0,0.212\nS1,D,C,0,0.224\nS2,B,A,0.1,0.1\nS3,C,A,0.1,0.1\nS4,D,A,0.1,0.1';
+  assert.doesNotThrow(() => T.analyse(T.parse(mk('0.187')).rows, { reference: 'A' }));
+  assert.throws(() => T.analyse(T.parse(mk('0.25')).rows, { reference: 'A' }), /not consistent/);
+});
+test('2 dp 3-arm study at SE 1 is accepted', () => {
+  const rows = T.parse('study,treat1,treat2,TE,seTE\nS1,B,A,0.33,1\nS1,C,A,0.78,1\nS1,C,B,0.44,1\nS2,B,A,0.4,0.5\nS3,C,A,0.8,0.5').rows;
+  assert.doesNotThrow(() => T.analyse(rows, { reference: 'A' }));
+});
