@@ -66,9 +66,17 @@
       var numericCells = first.filter(function (f) { return parseNumber(f, decimalComma) != null; }).length;
       if (hits >= 2 || (spec.allowExtra && numericCells === 0 && first.length > 1)) {
         map = []; res.header = first.slice(); start = 1;
-        var seen = {};
+        var seen = {}, seenHeaders = Object.create(null);
         first.forEach(function (f, j) {
-          var c = extraColumns.indexOf(f.trim().toLowerCase()) >= 0 ? null : byName[norm(f)];
+          // Extra/grouping/coordinate lookup is trimmed and case-insensitive too.
+          // Reject collisions before row.extra can overwrite a value.
+          var headerKey = f.trim().toLowerCase();
+          if (headerKey in seenHeaders) {
+            res.issues.push("line " + lines[0].n + ': duplicate header "' + f + '" (also "' + seenHeaders[headerKey] + '"); use unique column names');
+            return;
+          }
+          seenHeaders[headerKey] = f;
+          var c = extraColumns.indexOf(headerKey) >= 0 ? null : byName[norm(f)];
           if (c && seen[c.key]) { res.issues.push("line " + lines[0].n + ': two columns are both read as "' + c.key + '" (' + seen[c.key] + " and " + f + ")"); }
           if (c) { seen[c.key] = f; map[j] = { col: c }; }
           else if (spec.allowExtra) { map[j] = { extra: f }; res.extraNames.push(f); }

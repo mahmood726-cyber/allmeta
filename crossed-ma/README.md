@@ -8,6 +8,8 @@ optional numeric moderators. This is `metafor::rma.mv(yi, vi, random = list(~ 1 
   the exact matrix-form gradient, active set for variances on the zero boundary, profile-likelihood
   intervals for variance components when endpoint validation succeeds.
 - Input: a table with a header; `yi` and `vi` (or `sei`), any grouping and moderator columns.
+  Headers must be unique after trimming and case folding, including selected coordinates
+  and other extra columns. Ambiguous headers are rejected before any rows are constructed.
   Random effects are named as `district/school, year` (nested terms with `/`, crossed terms
   separated by commas, `a:b` for a combination).
 - Output: coefficients with tests and intervals, prediction interval, Q test, moderator test,
@@ -87,9 +89,11 @@ The matrix is typed or pasted under the model fields: first line the column name
 then a header with the level names. A blank leading header cell declares a row-label column:
 every row must contain its label and one value per level; truncated rows are rejected.
 Without that leading cell, unlabelled matrix rows remain supported. There must be
-one line per level; the page checks that the matrix is square,
-symmetric within a tolerance of 1e-10 times its largest absolute entry, has every level of the data,
-a positive diagonal, and is positive definite on the levels
+one line per level; the page checks that the matrix is square, has finite numeric entries
+and every level of the data. Each mirrored pair must be symmetric within 1e-10 times the larger
+absolute entry of that pair; unrelated entries cannot relax this check. These checks include
+unused levels, so the supplied matrix also remains valid for export.
+The matrix must have a positive diagonal and be positive definite on the levels
 used (levels of the matrix that the data never use are dropped, as metafor does). The same column can
 appear twice only when one of the two terms has a matrix and the covariance components remain
 distinguishable: copy the column under another name for the ordinary (non-phylogenetic) variance.

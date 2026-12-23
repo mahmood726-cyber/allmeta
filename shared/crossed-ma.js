@@ -400,16 +400,21 @@
     if (ncols !== 1) fail('Known correlation matrix for "' + name + '": only a term on one column can have one.');
     var labels = spec && spec.labels, M = spec && spec.matrix, m = labels ? labels.length : 0, i, j;
     if (!m || !M || M.length !== m) fail('Known correlation matrix for "' + name + '": the labels and the matrix must have the same size.');
-    var pos = Object.create(null), scale = 0;
+    var pos = Object.create(null);
     labels.forEach(function (l, k) { var key = String(l).trim(); if (key in pos) fail('Known correlation matrix for "' + name + '": the label "' + key + '" appears twice.'); pos[key] = k; });
     for (i = 0; i < m; i++) {
       if (!M[i] || M[i].length !== m) fail('Known correlation matrix for "' + name + '" is not square.');
       for (j = 0; j < m; j++) {
         if (typeof M[i][j] !== "number" || !isFinite(M[i][j])) fail('Known correlation matrix for "' + name + '": entry (' + (i + 1) + ", " + (j + 1) + ") is not a number.");
-        scale = Math.max(scale, Math.abs(M[i][j]));
       }
     }
-    for (i = 0; i < m; i++) for (j = 0; j < i; j++) if (scale > 0 && Math.abs(M[i][j] / scale - M[j][i] / scale) > 1e-10) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
+    // No unrelated entry (observed or unused) may inflate a pair's tolerance.
+    // Check the supplied matrix before dropping unused levels, as for its shape
+    // and numeric entries, so exported matrices satisfy the same input contract.
+    for (i = 0; i < m; i++) for (j = 0; j < i; j++) {
+      var a = M[i][j], b = M[j][i], scale = Math.max(Math.abs(a), Math.abs(b));
+      if (scale > 0 && Math.abs(a / scale - b / scale) > 1e-10) fail('Known correlation matrix for "' + name + '" is not symmetric (' + labels[i] + " and " + labels[j] + ").");
+    }
     var r = keys.length, K = new Float64Array(r * r), idx = keys.map(function (k) {
       var key = String(k).trim(); if (!(key in pos)) fail('Known correlation matrix for "' + name + '": the level "' + key + '" of the data is not in the matrix (labels: ' + labels.slice(0, 8).join(", ") + (m > 8 ? ", …" : "") + ").");
       return pos[key];
