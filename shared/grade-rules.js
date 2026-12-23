@@ -18,7 +18,9 @@
     var score = Math.max(1, Math.min(4, start - down + up));
     return { score: score, level: LEVELS[score], start: start, down: down, up: up };
   }
-  function nullValue(type) { return type === "RD" ? 0 : 1; }
+  // RR, OR and HR are ratios (no effect = 1); RD, MD and SMD are differences (no effect = 0).
+  function isRatio(type) { return type === "RR" || type === "OR" || type === "HR"; }
+  function nullValue(type) { return isRatio(type) ? 1 : 0; }
   function suggest(o, aux) {
     aux = aux || {};
     var type = o.effectType || "RR", nv = nullValue(type), est = num(o.effect), lo = num(o.ciLo), hi = num(o.ciHi), out = {};
@@ -67,7 +69,7 @@
       else if (isFinite(p)) out.pub = { level: p < 0.1 ? 1 : 0, rule: "Egger test p = " + p + " with " + k + " studies; p below 0.10 suggests funnel asymmetry (which can have other causes)." };
     }
     // large effect (observational)
-    if (isFinite(est) && ciOk && type !== "RD") {
+    if (isFinite(est) && est > 0 && ciOk && isRatio(type)) {
       var excl = !(lo < nv && hi > nv), r = est < 1 ? 1 / est : est, lg = 0;
       if (excl) lg = r >= 5 ? 2 : r >= 2 ? 1 : 0;
       out.large = { level: lg, rule: "Ratio " + est + " (CI " + lo + " to " + hi + "): " + (excl ? "effect of " + (Math.round(r * 100) / 100) + "-fold; 2-fold or more suggests +1, 5-fold or more +2 for observational evidence" : "the interval includes no effect, so no upgrade") + "." };
