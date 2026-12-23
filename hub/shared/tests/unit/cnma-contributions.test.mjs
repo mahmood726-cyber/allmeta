@@ -156,3 +156,59 @@ test("authors' own R function, Baker2009: same flows with ties in row order, exc
     for (const e of c.edges) near(e.contribution, edges[set([e.key])] || 0, long + 2e-4, `${comp} ${e.key}`);
   }
 });
+
+// Checks taken over from pull request 1446.
+const net = JSON.parse(readFileSync(new URL('../../../../component-nma/validate/contributions-netcontrib-reference.json', import.meta.url), 'utf8'));
+const inverse = (A) => {
+  const n = A.length, B = A.map((r, i) => [...r, ...r.map((_, j) => +(i === j))]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let i = c; i < n; i++) if (Math.abs(B[i][c]) > Math.abs(B[p][c])) p = i;
+    [B[c], B[p]] = [B[p], B[c]];
+    const d = B[c][c];
+    B[c] = B[c].map((x) => x / d);
+    for (let i = 0; i < n; i++) if (i !== c) { const m = B[i][c]; B[i] = B[i].map((x, j) => x - m * B[c][j]); }
+  }
+  return B.map((r) => r.slice(n));
+};
+test('six ordinary networks: every contribution equals netmeta::netcontrib(method = "shortestpath")', () => {
+  let cells = 0;
+  for (const [name, n] of Object.entries(net.ordinary)) {
+    const { X, w, y, comps, studies } = n.design, I = comps.map((_, i) => i);
+    const cov = inverse(I.map((a) => I.map((b) => X.reduce((s, x, i) => s + x[a] * w[i] * x[b], 0))));
+    const res = { comps, inactive: n.ref, design: { X, rows: y.map((te, i) => ({ te, study: studies[i] })), cov: { common: cov }, weights: { common: w } } };
+    for (const c of K.contributions(res, { model: 'common' })) {
+      const row = n.rows.findIndex((x) => { const q = x.split(n.sep); return q.includes(c.component) && q.includes(n.ref); });
+      assert.ok(row >= 0, `${name} ${c.component}`);
+      n.cols.forEach((x, j) => {
+        const e = c.edges.find((q) => canon(q.key) === canon(x.split(n.sep).join(':')));
+        near(e ? e.contribution : 0, n.contrib[row][j], 1e-9, `${name} ${c.component} ${x}`); cells++;
+      });
+    }
+  }
+  assert.equal(Object.keys(net.ordinary).length, 6);
+  assert.equal(cells, 242);
+});
+
+test('Linde2016: effects equal netcomb, and the range over 50 random tie orders holds the reported share', () => {
+  const rows = net.linde.text.split('\n').slice(1).map((l) => l.split('|').map((s) => s.trim())), widest = {};
+  const res = M.fit(net.linde.text, { model: 'random', inactive: 'placebo', interactions: [], stats });
+  assert.ok(rows.length > 90);
+  for (const model of ['common', 'random']) {
+    const all = K.contributions(res, { model }), range = K.orderRange(res, { model, orders: 50 });
+    assert.equal(all.length, 18);
+    widest[model] = 0;
+    all.forEach((c, i) => {
+      near(sum(c.paths.map((p) => p.flow * p.estimate)), net.linde.beta[model][net.linde.comps.findIndex((q) => q.toLowerCase() === c.component.toLowerCase())], 1e-9, `${model} ${c.component}`);
+      assert.equal(range[i].component, c.component); assert.equal(range[i].orders, 50);
+      for (const e of c.edges) {
+        const [lo, hi] = range[i].share.get(e.key);
+        assert.ok(lo <= e.contribution + 1e-12 && e.contribution <= hi + 1e-12, `${model} ${c.component} ${e.key}`);
+        widest[model] = Math.max(widest[model], hi - lo);
+      }
+      near(c.notProven, sum(c.paths.filter((p) => !p.shortest).map((p) => p.flow)), 1e-15, 'weight on paths not proven shortest');
+    });
+    assert.ok(widest[model] > 0.001 && widest[model] < 0.03, `${model}: widest range ${widest[model]}`);
+  }
+  assert.deepEqual(K.orderRange(res, { model: 'common', orders: 50, component: 'ssri' })[0].share, K.orderRange(res, { model: 'common', orders: 50, component: 'ssri' })[0].share);
+});
