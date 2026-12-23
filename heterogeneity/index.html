@@ -92,6 +92,8 @@
 <script src="../shared/heterogeneity-ci.js"></script>
 <script src="tau2-ci-panel.js"></script>
 <script src="tau2-more-panel.js"></script>
+<script src="robust-het-panel.js"></script>
+<script src="het-convert-panel.js"></script>
 <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -198,6 +200,10 @@
       <div id="tau2ci-mount"></div>
       <!-- tau2-more-panel.js: six further tau^2 estimators of metafor (HSk, PMM, DLIT, SJIT, GENQ, GENQM) -->
       <div id="tau2more-mount"></div>
+      <!-- robust-het-panel.js: heterogeneity measures less affected by outliers (altmeta::metahet: Qr, Hr, Ir2, Qm, Hm, Im2) -->
+      <div id="robusthet-mount"></div>
+      <!-- het-convert-panel.js: H and I2 with intervals from a published Q, I2 or p-value (heterometa::higgins) -->
+      <div id="hetconv-mount"></div>
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
