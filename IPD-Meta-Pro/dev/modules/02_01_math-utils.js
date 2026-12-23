@@ -10908,22 +10908,14 @@ function runPatternMixtureModel(data, deltaValues) {
 
 
 
+ // Tipping point: the shift delta at which the combined mean is exactly 0, i.e. the sign of the effect flips.
+ // combinedMean(delta) = observedMean + delta * nMiss / nTotal is linear in delta, so it has a closed form; the previous
+ // scan started at -2 and stopped at the FIRST grid value already on the far side, returning -2 (or +2) whenever the
+ // true tipping point lay anywhere inside (-2, 0) (or (0, 2)). Searched over the same range [-2, 2].
  var tippingPoint = null;
-
- for (var delta = -2; delta <= 2; delta += 0.01) {
-
- var imputedMissing = observedMean + delta;
-
- var combinedMean = (observed.length * observedMean + missing.length * imputedMissing) / data.length;
-
- if (Math.abs(combinedMean) < 0.001 || (tippingPoint === null && combinedMean * observedMean < 0)) {
-
- tippingPoint = delta;
-
- break;
-
- }
-
+ if (missing.length > 0 && observed.length > 0) {
+ var tipDelta = -observedMean * (observed.length + missing.length) / missing.length;
+ if (isFinite(tipDelta) && Math.abs(tipDelta) <= 2) tippingPoint = tipDelta;
  }
 
 
@@ -10942,7 +10934,7 @@ function runPatternMixtureModel(data, deltaValues) {
 
  tippingPoint: tippingPoint,
 
- interpretation: tippingPoint ?
+ interpretation: tippingPoint !== null ?
 
  "Conclusion would change if missing outcomes differ by " + tippingPoint.toFixed(2) + " from observed" :
 

@@ -1980,11 +1980,18 @@ function runPatternMixture() {
 
 
 
-        result.forEach(r => {
+        // runPatternMixtureModel returns an object, not an array: result.forEach threw a TypeError on every call, and its
+        // rows carry pooledEffect and ci, not effect / ci_lower / ci_upper. It also needs rows flagged observed true/false;
+        // the study-level results have no such flag, so refuse with a reason instead of printing NaN.
+        if (!result || !(result.nObserved >= 2) || !(result.nMissing >= 1)) {
+            showNotification('Pattern mixture needs rows with an observed (true/false) flag, at least 2 observed and 1 missing; the study-level results have none.', 'warning');
+            return;
+        }
+        result.sensitivityResults.forEach(r => {
 
-            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.effect.toFixed(4) + '</td>' +
+            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.pooledEffect.toFixed(4) + '</td>' +
 
-                '<td>' + r.ci_lower.toFixed(4) + ' - ' + r.ci_upper.toFixed(4) + '</td></tr>';
+                '<td>' + r.ci[0].toFixed(4) + ' - ' + r.ci[1].toFixed(4) + '</td></tr>';
 
         });
 

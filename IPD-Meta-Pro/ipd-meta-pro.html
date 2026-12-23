@@ -14463,22 +14463,14 @@ function runPatternMixtureModel(data, deltaValues) {
 
 
 
+ // Tipping point: the shift delta at which the combined mean is exactly 0, i.e. the sign of the effect flips.
+ // combinedMean(delta) = observedMean + delta * nMiss / nTotal is linear in delta, so it has a closed form; the previous
+ // scan started at -2 and stopped at the FIRST grid value already on the far side, returning -2 (or +2) whenever the
+ // true tipping point lay anywhere inside (-2, 0) (or (0, 2)). Searched over the same range [-2, 2].
  var tippingPoint = null;
-
- for (var delta = -2; delta <= 2; delta += 0.01) {
-
- var imputedMissing = observedMean + delta;
-
- var combinedMean = (observed.length * observedMean + missing.length * imputedMissing) / data.length;
-
- if (Math.abs(combinedMean) < 0.001 || (tippingPoint === null && combinedMean * observedMean < 0)) {
-
- tippingPoint = delta;
-
- break;
-
- }
-
+ if (missing.length > 0 && observed.length > 0) {
+ var tipDelta = -observedMean * (observed.length + missing.length) / missing.length;
+ if (isFinite(tipDelta) && Math.abs(tipDelta) <= 2) tippingPoint = tipDelta;
  }
 
 
@@ -14497,7 +14489,7 @@ function runPatternMixtureModel(data, deltaValues) {
 
  tippingPoint: tippingPoint,
 
- interpretation: tippingPoint ?
+ interpretation: tippingPoint !== null ?
 
  "Conclusion would change if missing outcomes differ by " + tippingPoint.toFixed(2) + " from observed" :
 
@@ -60737,11 +60729,18 @@ function runPatternMixture() {
 
 
 
-        result.forEach(r => {
+        // runPatternMixtureModel returns an object, not an array: result.forEach threw a TypeError on every call, and its
+        // rows carry pooledEffect and ci, not effect / ci_lower / ci_upper. It also needs rows flagged observed true/false;
+        // the study-level results have no such flag, so refuse with a reason instead of printing NaN.
+        if (!result || !(result.nObserved >= 2) || !(result.nMissing >= 1)) {
+            showNotification('Pattern mixture needs rows with an observed (true/false) flag, at least 2 observed and 1 missing; the study-level results have none.', 'warning');
+            return;
+        }
+        result.sensitivityResults.forEach(r => {
 
-            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.effect.toFixed(4) + '</td>' +
+            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.pooledEffect.toFixed(4) + '</td>' +
 
-                '<td>' + r.ci_lower.toFixed(4) + ' - ' + r.ci_upper.toFixed(4) + '</td></tr>';
+                '<td>' + r.ci[0].toFixed(4) + ' - ' + r.ci[1].toFixed(4) + '</td></tr>';
 
         });
 
