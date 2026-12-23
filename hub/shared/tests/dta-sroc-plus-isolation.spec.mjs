@@ -7,7 +7,8 @@ async function open(page){await page.goto('/dta-sroc/index.html');await expect(p
 
 // Keys the ORIGINAL app's autosave writes on main (74ff0a7; dta-sroc and shared/autosave.js are identical to da66b89),
 // captured by editing only #f-data, the same procedure as below.
-const MAIN_AUTOSAVE_KEYS=['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'f-cc', 'f-cov', 'f-data', 'f-example', 'f-method', 'f-title', 'idx:1', 'idx:11', 'idx:12', 'idx:13', 'idx:14', 'idx:15', 'idx:16', 'idx:17', 'idx:18', 'idx:19', 'idx:9'];
+// 23 Dec: the optional 'Optimiser' select (f-polish) is a new saved control and shifts two positional keys.
+const MAIN_AUTOSAVE_KEYS=['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'f-cc', 'f-cov', 'f-data', 'f-example', 'f-method', 'f-polish', 'f-title', 'idx:1', 'idx:10', 'idx:12', 'idx:13', 'idx:14', 'idx:15', 'idx:16', 'idx:17', 'idx:18', 'idx:19', 'idx:20'];
 test('original autosave keys are exactly those on main; the extras are never saved into them',async({page})=>{
  await open(page);
  const keysOf=appKey=>page.evaluate(k=>Object.keys((JSON.parse(localStorage.getItem('alm-autosave:'+k)||'{}').values)||{}).sort(),appKey);
