@@ -33,13 +33,13 @@
     header p { margin:0; color:var(--muted); font-size:0.9rem; max-width:82ch; }
     .toolbar { display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center; padding:0.6rem clamp(1rem,3vw,3rem); background:var(--panel); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
     .layout { display:grid; grid-template-columns:minmax(300px,23rem) 1fr; gap:1.25rem; padding:1.25rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1000px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:0.9rem 1.1rem; margin-bottom:1rem; }
     .panel h2 { margin:0 0 0.6rem; font-size:0.78rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
     label { display:block; margin-bottom:0.6rem; font-size:0.85rem; }
     label .lbl { display:block; margin-bottom:0.15rem; }
     .hint, label .hint { color:var(--muted); font-size:0.74rem; }
-    input[type="text"],textarea,select { width:100%; padding:0.4rem 0.55rem; border:1px solid var(--border); border-radius:6px; background:var(--input-bg); color:var(--ink); font:inherit; font-size:0.88rem; }
+    input[type="text"],textarea,select { width:100%; max-width:100%; min-width:0; padding:0.4rem 0.55rem; border:1px solid var(--border); border-radius:6px; background:var(--input-bg); color:var(--ink); font:inherit; font-size:0.88rem; }
     textarea { resize:vertical; min-height:4rem; }
     input:focus,textarea:focus,select:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
     button { font:inherit; font-size:0.84rem; padding:0.42rem 0.8rem; border-radius:6px; border:1px solid var(--border-strong); background:var(--panel); color:var(--ink); cursor:pointer; }
