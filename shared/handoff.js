@@ -53,7 +53,9 @@
     nma: function (t, d) { return networkContrasts(t, d); },
     "nma-inconsistency": function (t, d) {
       var r = networkContrasts(t, d); if (!r.ok) return r;
-      return ok(r.text.split("\n").map(function (l) { var p = l.split(", "); return p.slice(1).join(", "); }), r.note + " Study names are not used on this page.");
+      // This page reads "treatment1, treatment2, effect, SE, study": the study ID goes last. It must travel too, because the page
+      // needs it to treat a multi-arm study's contrasts as one study (without it they are counted as independent two-arm studies).
+      return ok(r.text.split("\n").map(function (l) { var p = l.split(", "); return p.slice(1).concat(p[0]).join(", "); }), r.note + " The study name is the last column on this page.");
     },
     "dose-response-ma": function (t, d) {
       var m = d.mapping, se = m.se, lr = null;
