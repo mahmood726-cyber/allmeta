@@ -92,7 +92,7 @@
     </section>
   </main>
   <footer>
-    Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
+    Default suggestion in every domain, once all its signalling questions are answered: all "Yes" &rarr; Low; any "No" answer &rarr; <strong>suggests High</strong>; otherwise Unclear (QUADAS-2 reserves Unclear for when too little is reported to judge). A domain with a question left blank stays Unclear until it is completed. QUADAS-2 treats a "No" as flagging potential bias for the reviewer to judge, so the reviewer can override the suggestion with the "Risk of bias judgment" selector in each domain. Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
   </footer>
   <script>
     const Y = "Y", N = "N", U = "U";  // Yes, No, Unclear
@@ -123,7 +123,7 @@
         appPrompt: "Are there concerns that the index test, its conduct, or interpretation differ from the review question?",
         suggestRoB: a => {
           if (a["2.1"] === Y && a["2.2"] === Y) return "low";
-          if (a["2.1"] === N) return "high";
+          if (a["2.1"] === N || a["2.2"] === N) return "high";
           return "unclear";
         },
       },
@@ -137,7 +137,7 @@
         appPrompt: "Are there concerns that the target condition as defined by the reference standard does not match the review question?",
         suggestRoB: a => {
           if (a["3.1"] === Y && a["3.2"] === Y) return "low";
-          if (a["3.1"] === N) return "high";
+          if (a["3.1"] === N || a["3.2"] === N) return "high";
           return "unclear";
         },
       },
@@ -152,7 +152,7 @@
         ],
         suggestRoB: a => {
           if (a["4.1"] === Y && a["4.2"] === Y && a["4.3"] === Y && a["4.4"] === Y) return "low";
-          if (a["4.2"] === N || a["4.4"] === N) return "high";
+          if (a["4.1"] === N || a["4.2"] === N || a["4.3"] === N || a["4.4"] === N) return "high";
           return "unclear";
         },
       },
