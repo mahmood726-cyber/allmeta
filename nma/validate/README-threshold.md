@@ -118,6 +118,8 @@ MCID decision limitation stated explicitly; it is not a reproduction of the page
 The original PR description incorrectly states that the numerical engine is untouched.
 Replace that claim with the following wording; this repository correction does not edit the GitHub PR description.
 
+> This PR changes the numerical engine in both NMA and HTA: it repairs threshold calculations, interval selection, ties, rank crossings and MCID eligibility, including roundoff at MCID boundaries. Study confidence intervals use each study's own standard error and exclude tau2. The parser refuses extra empty TSV columns. Positive MCID thresholds do not have numerical parity with the saved nmathresh fixtures. No fresh nmathresh execution is claimed.
+
 This PR changes the numerical engine in both `nma/threshold.js` and `HTA/src/engine/nmaThreshold.js`:
 threshold calculations and interval selection repair ties, rank crossings and MCID eligibility;
 study confidence intervals use each study's own standard error and exclude tau2.
@@ -136,6 +138,11 @@ zero-snapped contrast influences as threshold calculations. Persistent ties reta
 For the constructed studies B-A=1 (SE=0.1), C-B=0 (SE=0.2), D-B=-0.5 (SE=0.2), largest effect, rank 1,
 tau2=0 and MCID=0, B is selected, the B-A lower shift is -1, then A, and the upper shift is unlimited.
 The study is not flagged sensitive: its threshold is outside its study 95% interval.
+
+MCID eligibility uses the same scale-relative roundoff tolerance initially and in the shift constraints.
+For the constructed studies B-A=0.2 (SE=0.5), C-B=0.5 (SE=0.2), reference A, largest effect,
+tau2=0 and decision-rule MCID=0.2, the C-B lower shift is -0.3, then B and C; it is sensitive.
+B remains eligible against A when its fitted effect rounds to just below 0.2.
 
 Fitted network effects and standard errors are checked against saved netmeta output.
 Positive MCID thresholds and replacement treatments do not have numerical parity with the saved nmathresh fixtures.

@@ -42,6 +42,11 @@
   function contrasts(K) { var out = []; for (var a = 1; a < K; a++) for (var b = a + 1; b <= K; b++) out.push({ a: a, b: b }); return out; }
   function sign(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
 
+  // Use the same roundoff policy for initial MCID eligibility and its shift constraints.
+  function mcidResidual(value, scale) {
+    return Math.abs(value) <= 32 * Number.EPSILON * scale ? 0 : value;
+  }
+
   // Initial and boundary ranks must agree on ties caused by arithmetic roundoff.
   // A boundary uses its one-sided slope; an initial or persistent tie uses code order.
   function rankCompare(c, scale, tie, p, q, optMax) {
@@ -138,7 +143,9 @@
       for (i = 1; i <= K; i++) if (inSub(i)) best = optMax ? Math.max(best, dSub[i - 1]) : Math.min(best, dSub[i - 1]);
       for (i = 1; i <= K; i++) if (inSub(i)) {
         var dv = dSub[i - 1];
-        if (optMax ? (dv >= mcid && best - dv <= mcid) : (dv <= -mcid && best - dv >= -mcid)) kstar.push(i);
+        var direction = optMax ? 1 : -1;
+        if (mcidResidual(direction * dv - mcid, Math.abs(dv) + mcid) >= 0 &&
+            mcidResidual(mcid - direction * (best - dv), mcid + Math.abs(best) + Math.abs(dv)) >= 0) kstar.push(i);
       }
     } else {
       var ord = subInternal.slice().sort(function (p, q) {
@@ -212,14 +219,16 @@
     cs.forEach(function (c, i) { slopes[c.a - 1][c.b - 1] = dh[i]; slopes[c.b - 1][c.a - 1] = -dh[i]; });
     var ranges = sub.map(function (t) {
       var lo = -Infinity, hi = Infinity;
-      function constrain(value, slope) { // value + slope * shift >= 0
+      function constrain(value, slope, scale) { // value + slope * shift >= 0
+        value = mcidResidual(value, scale);
         if (slope > 0) lo = Math.max(lo, -value / slope);
         else if (slope < 0) hi = Math.min(hi, -value / slope);
         else if (value < 0) { lo = Infinity; hi = -Infinity; }
       }
-      constrain(direction * d[t - 1] - mcid, direction * slopes[0][t - 1]);
+      constrain(direction * d[t - 1] - mcid, direction * slopes[0][t - 1], Math.abs(d[t - 1]) + mcid);
       sub.forEach(function (q) {
-        constrain(mcid - direction * (d[q - 1] - d[t - 1]), -direction * slopes[t - 1][q - 1]);
+        constrain(mcid - direction * (d[q - 1] - d[t - 1]), -direction * slopes[t - 1][q - 1],
+          mcid + Math.abs(d[q - 1]) + Math.abs(d[t - 1]));
       });
       return { t: t, lo: lo, hi: hi };
     });
@@ -367,19 +376,20 @@
       var raw = lines[li], t = raw.trim();
       if (!t) continue;
       if (!cols) {
-        sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
-        var keys = t.split(sep).map(function (h) { return h.toLowerCase().replace(/[ ._]/g, ""); }), seen = {};
+        sep = raw.indexOf("\t") >= 0 ? "\t" : raw.indexOf(";") >= 0 ? ";" : ",";
+        // Split before trimming fields: leading/trailing tabs are empty columns.
+        var keys = raw.split(sep).map(function (h) { return h.trim().toLowerCase().replace(/[ ._]/g, ""); }), seen = {};
         cols = [];
         for (var c = 0; c < keys.length; c++) {
           var k = Object.prototype.hasOwnProperty.call(COLS, keys[c]) ? COLS[keys[c]] : null;
-          if (!k) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE; '" + t.split(sep)[c].trim() + "' is not one of them.");
+          if (!k) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE; '" + raw.split(sep)[c].trim() + "' is not one of them.");
           if (seen[k]) return fail("The heading line names the column '" + k + "' twice.");
           seen[k] = 1; cols.push(k);
         }
         if (cols.length !== 5) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE (found " + cols.length + " columns).");
         continue;
       }
-      var f = t.split(sep).map(function (x) { return x.trim(); });
+      var f = raw.split(sep).map(function (x) { return x.trim(); });
       if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length + (sep === "," && /\d,\d/.test(t) ? " (decimal commas? use a decimal point, or ; between values)" : "") }); continue; }
       var r = {}, bad = null;
       for (var j = 0; j < cols.length && !bad; j++) {
