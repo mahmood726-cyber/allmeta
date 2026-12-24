@@ -359,7 +359,21 @@
         covA.push(row);
       }
     }
-    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged };
+    // The derivatives are numerical, and their rounding error grows with the counts: with a few thousand
+    // participants or events per study the gradient cannot get below 1e-9 although the optimum is reached.
+    // Second rule, used only when the gradient rule has failed: the last Newton step is below 1e-6 of a
+    // standard error for every parameter (shared and nuisance). No estimate changes; convergedBy says which rule held.
+    var convergedBy = converged ? "gradient" : null, scaledStep = null;
+    if (cov) {
+      scaledStep = 0;
+      for (a = 0; a < m; a++) {
+        var stepA = 0; for (b2 = 0; b2 < m; b2++) stepA += cov[a][b2] * A.gs[b2];
+        scaledStep = cov[a][a] > 0 ? Math.max(scaledStep, Math.abs(stepA) / Math.sqrt(cov[a][a])) : NaN;
+      }
+      if (al) for (i = 0; i < nClusters; i++) if (A.Haa[i] < 0 && A.ga[i] !== 0) scaledStep = Math.max(scaledStep, Math.abs(A.ga[i]) / Math.sqrt(-A.Haa[i]));
+      if (!converged && scaledStep < 1e-6) { converged = true; convergedBy = "step"; }
+    }
+    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged, convergedBy: convergedBy, scaledStep: scaledStep };
   }
 
   function isCount(v) { return typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v; }
@@ -419,13 +433,13 @@
     var y = [], v = [];
     for (i = 0; i < k; i++) { var xa = x[i] === 0 ? 0.5 : x[i]; y.push(Math.log(xa / t[i])); v.push(1 / xa); }
     out.yi = y; out.vi = v;
-    if (k === 1) { finish(out, muFE, Math.sqrt(1 / sx), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.note = "One study: no between-study variance."; return out; }
+    if (k === 1) { finish(out, muFE, Math.sqrt(1 / sx), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.convergedBy = "exact"; out.note = "One study: no between-study variance."; return out; }
     var m0 = 0, s0 = 0; y.forEach(function (q) { m0 += q / k; }); y.forEach(function (q) { s0 += (q - m0) * (q - m0) / (k - 1); });
     var Z1 = [[0]];
     var fit = maximise(k, function (c, par) { Z1[0][0] = par[1]; return clusterLogLik("poisson", [x[c]], null, [lt[c] + par[0]], Z1, 1, nq); }, [muFE, Math.max(0.1, Math.sqrt(Math.max(s0 - 1 / (sx / k), 0.01)))], null);
     var tau2 = fit.shared[1] * fit.shared[1];
     finish(out, fit.shared[0], Math.sqrt(fit.cov[0][0]), tau2, opts, k);
-    out.logLik = fit.logLik; out.converged = fit.converged; out.iterations = fit.iterations; out.gradient = fit.gradient;
+    out.logLik = fit.logLik; out.converged = fit.converged; out.convergedBy = fit.convergedBy; out.scaledStep = fit.scaledStep; out.iterations = fit.iterations; out.gradient = fit.gradient;
     out.sigma = Math.abs(fit.shared[1]); out.cov = fit.cov;
     heterogeneity(out, llFE, llSat, y, v, anyZero, tau2, k);
     return out;
@@ -473,7 +487,7 @@
     for (i = 0; i < k; i++) { var ad = (a[i] === 0 || b[i] === 0) ? 0.5 : 0; y.push(Math.log((a[i] + ad) / ta[i]) - Math.log((b[i] + ad) / tb[i])); v.push(1 / (a[i] + ad) + 1 / (b[i] + ad)); }
     out.yi = y; out.vi = v;
     var cond = model === "CM.EL", llFE = cond ? llFEb : llFEp, llSat = cond ? llSatB : llSatP;
-    if (k === 1) { finish(out, th, Math.sqrt(1 / info), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.note = "One study: no between-study variance."; return out; }
+    if (k === 1) { finish(out, th, Math.sqrt(1 / info), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.convergedBy = "exact"; out.note = "One study: no between-study variance."; return out; }
     var m0 = 0, sv = 0; y.forEach(function (q) { m0 += q / k; }); y.forEach(function (q, j) { sv += ((q - m0) * (q - m0) - v[j]) / (k - 1); });
     var sig0 = Math.max(0.1, Math.sqrt(Math.max(sv, 0.01))), fit, tau2, la = ta.map(Math.log), lb = tb.map(Math.log);
     if (cond) {
@@ -520,7 +534,7 @@
       }
     }
     finish(out, fit.shared[0], Math.sqrt(fit.cov[0][0]), tau2, opts, k);
-    out.logLik = fit.logLik; out.converged = fit.converged; out.iterations = fit.iterations; out.gradient = fit.gradient; out.cov = fit.cov;
+    out.logLik = fit.logLik; out.converged = fit.converged; out.convergedBy = fit.convergedBy; out.scaledStep = fit.scaledStep; out.iterations = fit.iterations; out.gradient = fit.gradient; out.cov = fit.cov;
     heterogeneity(out, llFE, llSat, y, v, anyZero, tau2, k);
     if (model === "UM.RS") { out.QE.Wald = out.rsWald; out.QE.pWald = out.rsWald == null ? null : pchisqUpper(out.rsWald, k - 1); delete out.rsWald; }
     return out;

@@ -194,7 +194,8 @@
       catch (e) { $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.message) + "</p>"; clearOutputs("No result."); return false; }
       var pct = Math.round(fit.level * 100) + "%", h = "", f4 = function (x) { return K.fmt(x, 4); };
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
-      if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-9. Treat the numbers with caution.</p>';
+      if (!fit.converged) h += '<p class="msg err">The optimiser did not converge: the gradient is not below 1e-9 and the last step is not below one millionth of a standard error. Treat the numbers with caution.</p>';
+      else if (fit.convergedBy === "step") h += '<p class="hint" id="conv-step">Converged: the last step of the optimiser was below one millionth of a standard error for every parameter. With counts this large the gradient cannot be computed to 1e-9, so that rule was not used.</p>';
       if (!fit.covarianceUsable) h += '<p class="msg warn">The curvature of the likelihood at the estimate does not give usable standard errors, so no intervals are shown.</p>';
       var zeros = S.filter(function (d) { return d.tp === 0 || d.fn === 0 || d.fp === 0 || d.tn === 0; }).length;
       h += "<p><strong>" + fit.k + " studies</strong>, " + (fit.nAGQ === 1 ? "Laplace approximation (1 quadrature point, as R glmer)" : fit.nAGQ + " × " + fit.nAGQ + " quadrature points") + "." + (zeros ? " " + zeros + " stud" + (zeros === 1 ? "y has" : "ies have") + " a zero cell; " + (zeros === 1 ? "it is" : "they are") + " used as observed, without a continuity correction." : "") + "</p>";

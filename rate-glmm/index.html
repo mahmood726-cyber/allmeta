@@ -230,7 +230,8 @@
       if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
       var kept = isRatio ? fit.kept.map(function (i) { return S[i]; }) : S;
       if (isRatio && fit.dropped.length) h += '<p class="msg warn"><strong>Left out:</strong> ' + K.esc(fit.dropped.map(function (i) { return S[i].label; }).join(", ")) + " — no event in either group, so no information on the ratio (metafor does the same).</p>";
-      if (!fit.converged) h += '<p class="msg err">The optimiser did not reach a gradient below 1e-9. Treat the numbers with caution.</p>';
+      if (!fit.converged) h += '<p class="msg err">The optimiser did not converge: the gradient is not below 1e-9 and the last step is not below one millionth of a standard error. Treat the numbers with caution.</p>';
+      else if (fit.convergedBy === "step") h += '<p class="hint" id="conv-step">Converged: the last step of the optimiser was below one millionth of a standard error for every parameter. With counts this large the gradient cannot be computed to 1e-9, so that rule was not used.</p>';
       h += "<p><strong>" + (isRatio ? "Rate ratio, model " + K.esc(fit.model) : "Single rate") + "</strong>: " + fit.k + " stud" + (fit.k === 1 ? "y" : "ies") + ", " + fit.nAGQ + " quadrature point" + (fit.nAGQ === 1 ? " (Laplace approximation)" : "s") + ".</p>";
       var body = [["Random effects (mixed model)", ex(fit.estimate) + " (" + ex(fit.lower) + " to " + ex(fit.upper) + ")", K.fmt(fit.estimate, 5), K.fmt(fit.se, 4), isRatio ? K.fmtP(fit.p) : ""],
         ["Common effect (τ² = 0)", ex(fit.common.estimate) + " (" + ex(fit.common.lower) + " to " + ex(fit.common.upper) + ")", K.fmt(fit.common.estimate, 5), K.fmt(fit.common.se, 4), isRatio ? K.fmtP(fit.common.p) : ""]];
