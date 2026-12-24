@@ -14429,6 +14429,9 @@ async function runFullValidation(){
       }catch(e){}
     }
 
+    // Both R scripts below return their result with jsonlite, which neither netmeta nor metafor brings along.
+    if(!(await webR.evalRBoolean('requireNamespace("jsonlite",quietly=TRUE)')))await webR.installPackages(['jsonlite'],{quiet:true});
+
     /* ── Step 3: Build data and send to R ── */
     showProgress(40,useNetmeta?'Running R netmeta NMA...':'Running R metafor NMA (netmeta unavailable)...');
     // Map estimator — [R9-P0-1] FE must use valid method.tau (DL is ignored when common=TRUE)
