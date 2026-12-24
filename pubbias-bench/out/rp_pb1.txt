@@ -1,0 +1,434 @@
+﻿PublicationBias 2.4.0 metabias 0.1.1 robumeta 2.1 R version 4.6.0 (2026-04-24 ucrt) 
+data: k=30, affirmative: 15 
+
+==================== PASTE ROW 1: values$k overwritten (fixed) ====================
+
+--- fixed small=TRUE ---
+values$k = 2.04523  (true k = 30; qt(.975,29) = 2.04523 )
+      sval_est  sval_ci
+1 Not possible 1879.898
+
+--- fixed small=FALSE ---
+values$k = 1.959964 
+
+--- robust ---
+values$k = 30 
+      sval_est      sval_ci
+1 Not possible Not possible
+
+==================== PASTE ROW 2: alpha_select ignored in robust S-value search ====================
+
+alpha_select = 0.05  k_affirmative = 15 
+
+--- robust, q = 0 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force (pubbias_meta with alpha_select = 0.05 ): sval_est = NA  sval_ci = NA 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = NA 
+
+--- robust, q = 0.1 ---
+      sval_est  sval_ci
+1 Not possible 4.857767
+   brute force (pubbias_meta with alpha_select = 0.05 ): sval_est = NA  sval_ci = 4.857779 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = 4.857779 
+
+--- fixed, q = 0 ---
+      sval_est  sval_ci
+1 Not possible 1879.898
+   brute force fixed: sval_est = NA  sval_ci = NA 
+
+--- fixed, q = 0.1 ---
+      sval_est  sval_ci
+1 Not possible 5.958207
+   brute force fixed: sval_est = NA  sval_ci = 5.958207 
+
+alpha_select = 0.01  k_affirmative = 8 
+
+--- robust, q = 0 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force (pubbias_meta with alpha_select = 0.01 ): sval_est = NA  sval_ci = NA 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = NA 
+
+--- robust, q = 0.1 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force (pubbias_meta with alpha_select = 0.01 ): sval_est = NA  sval_ci = NA 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = 4.857779 
+
+--- fixed, q = 0 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force fixed: sval_est = NA  sval_ci = NA 
+
+--- fixed, q = 0.1 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force fixed: sval_est = NA  sval_ci = NA 
+
+alpha_select = 0.1  k_affirmative = 15 
+
+--- robust, q = 0 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+   brute force (pubbias_meta with alpha_select = 0.1 ): sval_est = NA  sval_ci = NA 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = NA 
+
+--- robust, q = 0.1 ---
+      sval_est  sval_ci
+1 Not possible 4.857767
+   brute force (pubbias_meta with alpha_select = 0.1 ): sval_est = NA  sval_ci = 4.857779 
+   brute force (pubbias_meta with alpha_select = .05)   : sval_est = NA  sval_ci = 4.857779 
+
+--- fixed, q = 0 ---
+      sval_est  sval_ci
+1 Not possible 1879.898
+   brute force fixed: sval_est = NA  sval_ci = NA 
+
+--- fixed, q = 0.1 ---
+      sval_est  sval_ci
+1 Not possible 5.958207
+   brute force fixed: sval_est = NA  sval_ci = 5.958207 
+
+==================== PASTE ROW 3: robust worst-case CI always 95%; 1 nonaffirmative uses z ====================
+
+--- pubbias_meta robust return_worst_meta, ci_level 0.8 ---
+       model  estimate         se    ci_lower  ci_upper     p_value
+1    pubbias 0.2494209 0.05988711 0.167027957 0.3318138 0.002092923
+2 worst_case 0.1457847 0.06237301 0.002534054 0.2890354 0.046898103
+   expected worst-case CI at level 0.8 : 0.05884298 0.2327265  (95%: 0.002534054 0.2890354 )
+
+--- pubbias_meta robust return_worst_meta, ci_level 0.95 ---
+       model  estimate         se    ci_lower  ci_upper     p_value
+1    pubbias 0.2494209 0.05988711 0.115306746 0.3835350 0.002092923
+2 worst_case 0.1457847 0.06237301 0.002534054 0.2890354 0.046898103
+   expected worst-case CI at level 0.95 : 0.002534054 0.2890354  (95%: 0.002534054 0.2890354 )
+
+--- pubbias_meta robust return_worst_meta, ci_level 0.99 ---
+       model  estimate         se    ci_lower  ci_upper     p_value
+1    pubbias 0.2494209 0.05988711 0.058025952 0.4408158 0.002092923
+2 worst_case 0.1457847 0.06237301 0.002534054 0.2890354 0.046898103
+   expected worst-case CI at level 0.99 : -0.06209046 0.35366  (95%: 0.002534054 0.2890354 )
+
+--- fixed worst meta ci_level 0.8 ---
+       model  estimate         se   ci_lower  ci_upper      p_value
+1    pubbias 0.2374749 0.04960566 0.17242039 0.3025295 0.0000458104
+2 worst_case 0.1284241 0.06298438 0.04770637 0.2091418 0.0414516839
+
+--- fixed worst meta ci_level 0.99 ---
+       model  estimate         se    ci_lower  ci_upper      p_value
+1    pubbias 0.2374749 0.04960566  0.10074258 0.3742073 0.0000458104
+2 worst_case 0.1284241 0.06298438 -0.03381291 0.2906611 0.0414516839
+dataset 4: worst-case lower limit 60% = 0.1029 (>0 so CI cannot be shifted to 0: expected 'Not possible'), 95% = -0.1529; pubbias_svalue(ci_level=.60) sval_ci = > 200 ; brute-force scan to 200 of 60% ci_lower: min = 0.1054
+dataset 5: worst-case lower limit 60% = 0.0809 (>0 so CI cannot be shifted to 0: expected 'Not possible'), 95% = -0.1177; pubbias_svalue(ci_level=.60) sval_ci = > 200 ; brute-force scan to 200 of 60% ci_lower: min = 0.0839
+dataset 6: worst-case lower limit 60% = 0.1365 (>0 so CI cannot be shifted to 0: expected 'Not possible'), 95% = -0.1064; pubbias_svalue(ci_level=.60) sval_ci = > 200 ; brute-force scan to 200 of 60% ci_lower: min = 0.1454
+
+--- 1 nonaffirmative, robust small=TRUE worst meta ---
+       model  estimate        se   ci_lower  ci_upper   p_value
+1    pubbias 0.3018335 0.2024403 -0.8742904 1.4779573 0.3083745
+2 worst_case 0.0500000 0.1000000 -0.1459964 0.2459964 0.6170751
+   z-interval: -0.1459964 0.2459964 
+
+--- 1 nonaffirmative svalue robust ---
+      sval_est  sval_ci
+1 Not possible 1.313068
+
+--- 1 nonaffirmative svalue fixed ---
+      sval_est  sval_ci
+1 Not possible 3.306636
+
+==================== PASTE ROW 4: naive-CI-contains-q check vs favor_positive ====================
+
+--- est<0, favor_positive=TRUE, q=-0.1, fixed ---
+    model   estimate         se   ci_lower    ci_upper     p_value
+1 pubbias -0.1847222 0.04082483 -0.2812576 -0.08818684 0.002716683
+  [warning] Favored direction is opposite of the pooled estimate. 
+      sval_est      sval_ci
+1 Not possible Not possible
+   naive CI [ -0.2812576 , -0.08818684 ] contains q=-0.1 ? TRUE ; code tests ci_upper > -q = +0.1 : FALSE 
+
+--- est<0, favor_positive=TRUE, q=-0.1, robust ---
+    model   estimate        se   ci_lower   ci_upper   p_value
+1 pubbias -0.2201609 0.1276403 -0.5220352 0.08171333 0.1282445
+  [warning] Favored direction is opposite of the pooled estimate. 
+  sval_est  sval_ci
+1 1.000066 2.629612
+   naive CI [ -0.5220352 , 0.08171333 ] contains q=-0.1 ? TRUE ; code tests ci_upper > -q = +0.1 : FALSE 
+
+--- est>0, favor_positive=FALSE, q=+0.1, fixed ---
+    model  estimate         se   ci_lower  ci_upper     p_value
+1 pubbias 0.1847222 0.04082483 0.08818684 0.2812576 0.002716683
+  [warning] Favored direction is opposite of the pooled estimate. 
+      sval_est      sval_ci
+1 Not possible Not possible
+
+--- est>0, favor_positive=FALSE, q=+0.1, robust ---
+    model  estimate        se    ci_lower  ci_upper   p_value
+1 pubbias 0.2201609 0.1276403 -0.08171333 0.5220352 0.1282445
+  [warning] Favored direction is opposite of the pooled estimate. 
+  sval_est  sval_ci
+1 1.000066 2.629612
+
+--- wide CI: est<0, favor_positive=TRUE, q=-0.05, fixed ---
+    model   estimate         se   ci_lower  ci_upper   p_value
+1 pubbias 0.03235294 0.05940885 -0.1325925 0.1972984 0.6149794
+  [message] sval_ci is not applicable because the naive confidence interval already contains q
+  sval_est sval_ci
+1 2.076923      --
+
+--- wide CI: est<0, favor_positive=TRUE, q=-0.05, robust ---
+    model    estimate        se   ci_lower  ci_upper   p_value
+1 pubbias -0.03095063 0.1281794 -0.3875155 0.3256142 0.8211238
+  [ERROR] The uncorrected pooled point estimate is -0.0309506326143098. q must be greater than this value (i.e., closer to zero). 
+
+==================== PASTE ROW 5: favor_positive=FALSE scale of results; values$q ====================
+
+--- pubbias_meta mirror fixed ---
+    model  estimate         se ci_lower  ci_upper     p_value
+1 pubbias 0.2374749 0.04960566  0.13602 0.3389299 4.58104e-05
+    model   estimate         se   ci_lower ci_upper     p_value
+1 pubbias -0.2374749 0.04960566 -0.3389299 -0.13602 4.58104e-05
+
+--- pubbias_meta mirror robust ---
+    model  estimate         se  ci_lower ci_upper     p_value
+1 pubbias 0.2494209 0.05988711 0.1153067 0.383535 0.002092923
+    model   estimate         se  ci_lower   ci_upper     p_value
+1 pubbias -0.2494209 0.05988711 -0.383535 -0.1153067 0.002092923
+
+--- svalue mirror fixed q=.1 / -.1 ---
+      sval_est  sval_ci
+1 Not possible 5.958207
+      sval_est  sval_ci
+1 Not possible 5.958207
+   values$q: favor_positive=TRUE: 0.1  favor_positive=FALSE (user passed -0.1): 0.1 
+   data yi head (returned):  0.6559062 0.4243916 0.4332367  original: -0.6559062 -0.4243916 -0.4332367 
+
+--- svalue mirror robust q=.1 / -.1 ---
+      sval_est  sval_ci
+1 Not possible 4.857767
+      sval_est  sval_ci
+1 Not possible 4.857767
+   values$q: favor_positive=TRUE: 0.1  favor_positive=FALSE (user passed -0.1): 0.1 
+   data yi head (returned):  0.6559062 0.4243916 0.4332367  original: -0.6559062 -0.4243916 -0.4332367 
+
+==================== PASTE ROW 6: significance_funnel pooled estimates ====================
+
+--- est_all only supplied ---
+    yi sei
+1   NA   0
+2 0.25   0
+   layers: 6 
+
+--- none supplied ---
+         yi sei
+1 0.1284241   0
+2 0.3811078   0
+   FE all = 0.3811078 
+
+--- plot_pooled=FALSE: layers (is the just-significant line there?) ---
+    geom_point geom_point...2 
+   "GeomPoint"    "GeomPoint" 
+
+--- plot_pooled=TRUE: layers ---
+    geom_point geom_point...2     geom_hline    geom_abline geom_point...5 geom_point...6 
+   "GeomPoint"    "GeomPoint"    "GeomHline"   "GeomAbline"    "GeomPoint"    "GeomPoint" 
+
+--- funnel favor_positive=FALSE with all yi mirrored ---
+
+Non-affirmative     Affirmative 
+             15              15 
+          yi sei
+1 -0.1284241   0
+2 -0.3811078   0
+
+--- funnel: alpha_select .01 ---
+
+Non-affirmative     Affirmative 
+             22               8 
+[1] 8
+
+--- pval_plot data ---
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+8.330e-06 6.102e-03 4.464e-02 1.564e-01 1.916e-01 9.518e-01 
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+8.330e-06 6.102e-03 4.464e-02 1.564e-01 1.916e-01 9.518e-01 
+
+==================== PASTE ROW 7: deprecations / invalid selection_tails ====================
+
+--- selection_tails = 3 ---
+  [ERROR] object 'affirm' not found 
+
+--- robust default (warnings shown) ---
+    model  estimate         se  ci_lower  ci_upper      p_value
+1 pubbias 0.3137454 0.05973865 0.1853983 0.4420926 0.0001299543
+
+==================== NEW: hand formulas / robumeta ====================
+fixed eta=1: pkg est 0.38110784 se 0.04173350 ci [0.299312, 0.462904] p 0 | hand est 0.38110784 se 0.04173350 z-ci [0.299312, 0.462904] | small=TRUE ci [0.295753, 0.466462] hand t(k-1) [0.295753, 0.466462]
+fixed eta=2: pkg est 0.30401602 se 0.04414547 ci [0.217492, 0.390540] p 5.71e-12 | hand est 0.30401602 se 0.04414547 z-ci [0.217492, 0.390540] | small=TRUE ci [0.213728, 0.394304] hand t(k-1) [0.213728, 0.394304]
+fixed eta=10: pkg est 0.17945733 se 0.05620427 ci [0.069299, 0.289616] p 0.00141 | hand est 0.17945733 se 0.05620427 z-ci [0.069299, 0.289616] | small=TRUE ci [0.064507, 0.294408] hand t(k-1) [0.064507, 0.294408]
+fixed eta=200: pkg est 0.13128352 se 0.06258556 ci [0.008618, 0.253949] p 0.0359 | hand est 0.13128352 se 0.06258556 z-ci [0.008618, 0.253949] | small=TRUE ci [0.003282, 0.259285] hand t(k-1) [0.003282, 0.259285]
+fixed eta=1e+06: pkg est 0.12842468 se 0.06298430 ci [0.004978, 0.251872] p 0.0415 | hand est 0.12842468 se 0.06298430 z-ci [0.004978, 0.251872] | small=TRUE ci [-0.000393, 0.257242] hand t(k-1) [-0.000393, 0.257242]
+FE (metafor) : 0.3811078 0.0417335 0.2993117 0.462904 
+robust eta=1: pkg 0.38932547 0.05531887 [0.273744, 0.504907] p=9.168e-07 | robu direct 0.38932547 0.05531887 [0.273744, 0.504907] p=9.168e-07
+robust eta=4: pkg 0.24942090 0.05988711 [0.115307, 0.383535] p=0.002093 | robu direct 0.24942090 0.05988711 [0.115307, 0.383535] p=0.002093
+robust eta=50: pkg 0.15635081 0.06146823 [0.015181, 0.297520] p=0.03388 | robu direct 0.15635081 0.06146823 [0.015181, 0.297520] p=0.03388
+
+--- eta=1 robust vs rma + robust() ---
+metafor RE REML + CR1: 0.3893255 0.05528966 0.2762454 0.5024055 
+    model  estimate         se  ci_lower  ci_upper      p_value
+1 pubbias 0.3893255 0.05531887 0.2737444 0.5049065 9.167761e-07
+
+--- selection_ratio < 1 ---
+  [ERROR] selection_ratio must be at least 1. 
+
+--- sei instead of vi ---
+[1] TRUE
+
+--- svalue with sei only ---
+      sval_est      sval_ci
+1 Not possible Not possible
+
+--- positional: pubbias_meta(yi, sei=) both vi & sei given (vi wins?) ---
+    model  estimate        se  ci_lower  ci_upper      p_value
+1 pubbias 0.2739659 0.0600601 0.1414297 0.4065022 0.0008597109
+
+==================== NEW: invariances ====================
+
+model fixed 
+base sval: Not possible 5.958207  meta eta=5: 0.2201038 0.05143113 0.1149153 0.3252922 
+  c=0.0001: sval_est Not possible sval_ci 5.958207 | meta/c: 0.22010377 0.051431131 0.1149153 0.32529225
+  c=0.01: sval_est Not possible sval_ci 5.958207 | meta/c: 0.22010377 0.051431131 0.1149153 0.32529225
+  c=10: sval_est Not possible sval_ci 5.958207 | meta/c: 0.22010377 0.051431131 0.1149153 0.32529225
+  c=1000: sval_est Not possible sval_ci 5.958207 | meta/c: 0.22010377 0.051431131 0.1149153 0.32529225
+  row-permuted: sval Not possible 5.958207  meta: 0.2201038 0.05143113 0.1149153 0.3252922 
+
+--- fixed NA rows meta ---
+  [warning] 2 studies with NAs omitted from model fitting. 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+--- fixed NA rows svalue ---
+  [warning] 2 studies with NAs omitted from model fitting. 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+model robust 
+base sval: Not possible 4.857767  meta eta=5: 0.2327653 0.05973822 0.09787808 0.3676525 
+  c=0.0001: sval_est Not possible sval_ci 5.169154 | meta/c: 0.23425529 0.058939783 0.10237378 0.3661368
+  c=0.01: sval_est Not possible sval_ci 5.169154 | meta/c: 0.23425529 0.058939783 0.10237378 0.3661368
+  c=10: sval_est Not possible sval_ci 4.857719 | meta/c: 0.232765 0.059738366 0.097877259 0.36765273
+  c=1000: sval_est Not possible sval_ci 4.857719 | meta/c: 0.232765 0.059738364 0.09787727 0.36765273
+  row-permuted: sval Not possible 4.857767  meta: 0.2327653 0.05973822 0.09787808 0.3676525 
+
+--- robust NA rows meta ---
+  [warning] 2 studies with NAs omitted from model fitting. 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+--- robust NA rows svalue ---
+  [warning] 2 studies with NAs omitted from model fitting. 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+==================== NEW: edge cases ====================
+
+--- all affirmative ---
+  [ERROR] There are zero nonaffirmative studies. Model estimation cannot proceed. 
+
+--- none affirmative ---
+  [ERROR] There are zero affirmative studies. Model estimation cannot proceed. 
+
+--- alpha_select=.5 in svalue where at .05 no affirmative (m0 uses .05) ---
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': There are zero affirmative studies. Model estimation cannot proceed. 
+
+--- alpha_select=.001 in svalue where at .05 all are affirmative (m0 uses .05) ---
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': There are zero nonaffirmative studies. Model estimation cannot proceed. 
+
+--- k=2 (1 aff, 1 non) robust ---
+    model estimate        se  ci_lower ci_upper   p_value
+1 pubbias      0.2 0.2371708 -2.813541 3.213541 0.5539993
+
+--- k=2 fixed ---
+    model estimate        se   ci_lower ci_upper   p_value
+1 pubbias      0.2 0.0745356 -0.7470646 1.147065 0.2271035
+
+--- k=2 svalue fixed ---
+  [warning] NaNs produced 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+--- k=2 svalue robust ---
+  [message] sval_ci is not applicable because the naive confidence interval already contains q
+      sval_est sval_ci
+1 Not possible      --
+
+--- z exactly 1.96 (p == alpha?) ---
+# A tibble: 4 Ã— 5
+     yi   yif    vi affirm cluster
+  <dbl> <dbl> <dbl> <lgl>    <int>
+1 0.196 0.196  0.01 FALSE        1
+2 0.5   0.5    0.01 TRUE         2
+3 0.02  0.02   0.01 FALSE        3
+4 0.1   0.1    0.01 FALSE        4
+
+--- huge z: p underflows to 0 ---
+# A tibble: 1 Ã— 6
+  model   estimate     se ci_lower ci_upper  p_value
+  <chr>      <dbl>  <dbl>    <dbl>    <dbl>    <dbl>
+1 pubbias    0.957 0.0527    0.789     1.12 0.000365
+
+--- huge selection ratio 1e8 fixed vs worst ---
+       model  estimate         se     ci_lower  ci_upper    p_value
+1    pubbias 0.1284241 0.06298438 -0.000393408 0.2572416 0.05065850
+2 worst_case 0.1284241 0.06298438  0.004976989 0.2518712 0.04145168
+
+--- huge selection ratio 1e8 robust vs worst ---
+       model  estimate         se    ci_lower  ci_upper   p_value
+1    pubbias 0.1457848 0.06237301 0.002534060 0.2890354 0.0468981
+2 worst_case 0.1457847 0.06237301 0.002534054 0.2890354 0.0468981
+
+--- tiny SE 1e-6 ---
+    model estimate    se  ci_lower  ci_upper      p_value
+1 pubbias      0.3 1e-06 0.2999957 0.3000043 1.111111e-11
+
+--- zero variance ---
+  [warning] There are outcomes with non-positive sampling variances. 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': Division by zero when computing the inverse variance weights. 
+
+--- fixed p-value for huge t (1-pt cancellation) ---
+    model estimate        se ci_lower ci_upper p_value
+1 pubbias 3.811078 0.0417335 3.725724 3.896433       0
+
+--- selection_tails=2 mirror ---
+    model  estimate         se ci_lower  ci_upper     p_value
+1 pubbias 0.2374749 0.04960566  0.13602 0.3389299 4.58104e-05
+    model   estimate         se   ci_lower ci_upper     p_value
+1 pubbias -0.2374749 0.04960566 -0.3389299 -0.13602 4.58104e-05
+
+--- corrected_meta deprecated wrapper ---
+    model  estimate         se ci_lower  ci_upper     p_value
+1 pubbias 0.2374749 0.04960566  0.13602 0.3389299 4.58104e-05
+
+--- svalue deprecated wrapper ---
+      sval_est  sval_ci
+1 Not possible 1879.898
+
+--- clustered robust ---
+    model  estimate         se  ci_lower  ci_upper     p_value
+1 pubbias 0.2494209 0.04648062 0.1295669 0.3692749 0.003119648
+        b.r         SE      dfs      CI.L      CI.U
+1 0.2494209 0.04648062 4.948934 0.1295669 0.3692749
+
+--- clustered robust, cluster as unsorted labels (robu sorts by studynum?) ---
+    model  estimate         se  ci_lower  ci_upper     p_value
+1 pubbias 0.2494209 0.04244656 0.1412902 0.3575516 0.001826468
+    model  estimate         se  ci_lower  ci_upper     p_value
+1 pubbias 0.2494209 0.04244656 0.1412902 0.3575516 0.001826468
+
+--- clustered svalue ---
+      sval_est  sval_ci
+1 Not possible 6.104971
+
+DONE
+Warning messages:
+1: package 'PublicationBias' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'Matrix' was built under R version 4.6.2 
+4: package 'metadat' was built under R version 4.6.2 
+5: package 'numDeriv' was built under R version 4.6.1 
+6: package 'robumeta' was built under R version 4.6.2 
