@@ -1,10 +1,10 @@
 // HTA/src/engine/advancedMeta.js threeLevel(): tau2BetweenCI and tau2WithinCI.
-// TEST ONLY - expected to FAIL until the two fields are computed as real profile-likelihood
-// limits or removed (see LANE_C.md, decision needed). metaSEM 2.0 register classes M5
+// Written as a failing test; green since the fields are computed as real profile-likelihood
+// limits (see LANE_C.md). metaSEM 2.0 register classes M5
 // (intervals for variance components) and M3 (dependence on the unit of the outcome).
 // Run: node --test hub/shared/tests/unit/rbug-msem-c-hta-threelevel-tau2-ci.test.mjs
 //
-// profileLikelihoodCI() is not a profile interval: it returns estimate -/+ 1.96 * se with
+// Before the fix profileLikelihoodCI() was not a profile interval: it returned estimate -/+ 1.96 * se with
 // se = sqrt(max(estimate, 1e-12) * 2 / (n - 1)). That se has the units of the SQUARE ROOT of
 // a variance, so the interval changes shape with the unit of the outcome:
 //   c = 1      between-study variance 0.0380, interval [0, 0.2585]
@@ -42,4 +42,24 @@ test('HTA threeLevel: variance-component intervals are close to the REML profile
   assert.ok(Math.abs(r.tau2BetweenCI[1] - 0.2108638) <= 0.01, `between upper ${r.tau2BetweenCI[1]} vs 0.2108638`);
   assert.ok(Math.abs(r.tau2WithinCI[1] - 0.1111064) <= 0.01, `within upper ${r.tau2WithinCI[1]} vs 0.1111064`);
   assert.equal(r.tau2BetweenCI[0], 0); assert.equal(r.tau2WithinCI[0], 0);
+});
+
+// Added with the fix: two-sided limits on a set with strong heterogeneity (16 effects, 6
+// studies). Reference from the same independent implementation: REML between
+// [0.7501879, 11.2933042], within [0.1193137, 0.7337045]; ML between [0.6620438, 7.9411676].
+test('HTA threeLevel: two-sided REML and ML profile limits equal the independent reference', () => {
+  const S = [['a', 0.1, 0.05], ['a', 0.9, 0.06], ['a', 0.5, 0.05], ['b', 1.6, 0.07], ['b', 2.3, 0.05], ['b', 1.9, 0.06], ['c', -0.7, 0.05], ['c', -0.1, 0.06], ['c', -1.2, 0.07], ['d', 0.8, 0.05], ['d', 1.5, 0.06], ['e', 3.0, 0.05], ['e', 2.2, 0.06], ['e', 3.6, 0.07], ['f', -1.5, 0.05], ['f', -0.8, 0.06]];
+  const data = S.map((r, i) => ({ study: r[0], effect_id: i, yi: r[1], vi: r[2] ** 2 }));
+  const near = (got, want, what) => assert.ok(Math.abs(got - want) <= 1e-5 * want, `${what}: ${got} vs ${want}`);
+  const r = new AdvancedMetaAnalysis({ method: 'REML' }).threeLevel(data, { method: 'REML' });
+  near(r.tau2BetweenCI[0], 0.7501879351, 'REML between lower'); near(r.tau2BetweenCI[1], 11.2933042308, 'REML between upper');
+  near(r.tau2WithinCI[0], 0.1193137465, 'REML within lower'); near(r.tau2WithinCI[1], 0.7337044950, 'REML within upper');
+  const m = new AdvancedMetaAnalysis({ method: 'ML' }).threeLevel(data, { method: 'ML' });
+  near(m.tau2BetweenCI[0], 0.6620437672, 'ML between lower'); near(m.tau2BetweenCI[1], 7.9411675751, 'ML between upper');
+});
+
+test('HTA threeLevel: one effect per study gives no within-study interval', () => {
+  const r = new AdvancedMetaAnalysis({ method: 'REML' }).threeLevel(D.map((x, i) => ({ study: 's' + i, effect_id: i, yi: x[1], vi: x[2] ** 2 })), { method: 'REML' });
+  assert.equal(r.tau2WithinCI, null);
+  assert.ok(r.tau2BetweenCI[0] > 0 && r.tau2BetweenCI[1] > r.tau2Between);
 });
