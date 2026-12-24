@@ -52,7 +52,9 @@ test('Vevea-Hedges sensitivity analysis: favouring significant studies must not 
 
 // ---- every shipped copy against the hub engine ----
 const COPIES = ['Pairwiseai/app.js', 'Pairwiseai/app.min.js', 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html',
-  'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html', 'Truthcert1/app.min.js'];
+  'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html', 'Truthcert1/app.min.js',
+  // second review (reviewer B): this older page is kept as a build beside the others (Pairwiseai/tests list it) and still had the old function
+  'Pairwiseai/pairwise-pro-v2_2_evalue (5).html'];
 // the function with its engine, cut out of the file and run with nothing else: it must be self-contained
 function cut(file) {
   const src = readFileSync(new URL(file, root), 'utf8'), a = src.indexOf('const PwFixedWeights = (function () {'), f = src.indexOf('function veveaHedgesSelection(', a);
@@ -75,7 +77,7 @@ const SPEC = { moderate: { steps: [0.05, 0.10, 1], delta: [1, 0.75, 0.6] }, seve
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
 
 for (const file of COPIES) {
-  const C = cut(file);
+  let cached; const C = { get fn() { return (cached ||= cut(file)).fn; }, get text() { return (cached ||= cut(file)).text; } };   // cut inside the tests, so a copy without the engine fails its own tests only
   test(file + ': moderate / severe = hub fixed-weights.js on four data sets, both directions, and under unit scaling', () => {
     for (const [name, [y0, v0]] of Object.entries(DATA)) for (const sev of ['moderate', 'severe']) for (const sign of [1, -1]) for (const c of [1, 1e-4, 1e3]) {
       const y = y0.map((x) => sign * c * x), v = v0.map((x) => c * c * x), what = `${name}, ${sev}, sign ${sign}, scale ${c}`;
@@ -100,10 +102,29 @@ for (const file of COPIES) {
     assert.equal(m.weights_used.p_05_10, 0.75); assert.equal(s.weights_used.p_gt_10, 0.2);
     assert.match(m.interpretation, /does not test whether selection took place/);
   });
-  test(file + ': no selection (every study significant) leaves the weights equal; too few studies is refused, not guessed', () => {
+  test(file + ': every study significant: each has weight 1, and the estimate still moves towards the null', () => {
+    // all five have two-sided p < .05, so every study is in the first interval (weight 1). The model still lowers the
+    // estimate: the intervals with weight below 1 are empty in the data but not in the likelihood.
+    const y = [0.8, 0.7, 0.9, 0.6, 0.75], v = [0.09, 0.08, 0.1, 0.06, 0.07];
+    y.forEach((e, i) => assert.ok(Math.abs(e) / Math.sqrt(v[i]) > 1.96));
+    for (const sev of ['moderate', 'severe']) {
+      const r = C.fn(y, v, sev), ref = Fixed.fit(y, v, { ...SPEC[sev], alternative: 'two.sided' });
+      assert.equal(r.available, true); assert.deepEqual(Array.from(r.selection_weights), [1, 1, 1, 1, 1]);
+      near(r.adjusted.theta, ref.mu, 1e-8, sev); assert.ok(r.adjusted.theta < r.unadjusted.theta);
+    }
+  });
+  test(file + ': too few studies, or arrays of unequal length, are refused, not guessed', () => {
     const one = C.fn([0.5], [0.01], 'moderate'); assert.equal(one.available, false); assert.match(one.reason, /at least 2 studies/);
     assert.equal(C.fn([0.5, 0.4], [0.01, 0.02, 0.03], 'moderate').available, false);
-    assert.throws(() => C.fn([0.5, NaN, 0.2], [0.01, 0.02, 0.03], 'moderate'), /finite effect/);
+  });
+  // second review (reviewer B): the unadjusted fit stood outside the try, so these inputs THREW instead of returning
+  // { available: false, reason } like every other refusal; in the Bias-tab caller the throw skipped PET-PEESE and the panel.
+  test(file + ': a study with variance 0, a negative variance or a missing effect is refused with a reason, not thrown', () => {
+    for (const [y, v] of [[[0.5, 0.4, 0.3], [0.01, 0, 0.02]], [[0.5, 0.4, 0.3], [0.01, -1, 0.02]], [[0.5, NaN, 0.2], [0.01, 0.02, 0.03]]]) for (const sev of ['moderate', 'severe', 'one_tailed']) {
+      let r; assert.doesNotThrow(() => { r = C.fn(y, v, sev); }, `${sev}, variances ${v}, effects ${y}`);
+      assert.equal(r.available, false); assert.equal(r.severity, sev); assert.equal(r.k, 3);
+      assert.match(r.reason, /Study 2 needs a finite effect and a positive standard error/);
+    }
   });
   test(file + ': the engine inside the file is an unchanged copy of the hub code', () => {
     const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -115,6 +136,22 @@ for (const file of COPIES) {
     assert.deepEqual(lines(t.slice(t.indexOf('\n', x) + 1, z)), want);
   });
 }
+
+// The Bias-tab caller of Pairwiseai/app.js (onTabActivate): with a zero variance among the studies it must still
+// run PET-PEESE and render the panel. Trim-and-fill, PET-PEESE and the renderer are replaced by recorders here.
+test('Pairwiseai/app.js, opening the Bias tab with a zero-variance study: PET-PEESE still runs and the panel is rendered', () => {
+  const out = vm.runInContext(`(() => {
+    const calls = [];
+    trimAndFill = () => ({ ok: true }); petPeese = () => { calls.push('petPeese'); return {}; };
+    safeRender = (fn, id) => { calls.push('render ' + id); };
+    AppState.results = { yi: [0.5, 0.4, 0.3], vi: [0.01, 0, 0.02] };
+    onTabActivate('bias');
+    return { calls, sel: AppState.results.selectionModels };
+  })()`, P);
+  assert.deepEqual(Array.from(out.calls), ['petPeese', 'render panel-bias']);
+  assert.equal(out.sel.moderate.available, false); assert.equal(out.sel.severe.available, false);
+  assert.match(out.sel.moderate.reason, /positive standard error/);
+});
 
 test('"3-Parameter Selection Model": same direction rule', { todo: 'threeParameterSelectionModel() has no caller and was left unchanged; it still multiplies the weights' }, () => {
   const r = P.threeParameterSelectionModel(Y, V, 'moderate');
