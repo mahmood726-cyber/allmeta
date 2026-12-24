@@ -24,7 +24,7 @@ function load(file) {
   vm.runInContext(readFileSync(join(root, 'shared', 'upper-tail.js'), 'utf8'), ctx);
   vm.runInContext('function pnorm(z) { return 1 - AlmTail.pnormUpper(z); } function qnorm(p) { let lo = -40, hi = 40; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (pnorm(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }', ctx);
   vm.runInContext(['metaAnalysisPower', 'requiredStudies', 'powerCurve', 'findDetectableEffect', 'runPowerAnalysis', 'autoRenderPowerAnalysis'].map(fn).join('\n') + '\nfunction renderPowerAnalysis(o, theta) { seen = { o: o, theta: theta, power: metaAnalysisPower(o.k, Math.abs(theta), o.avgN || 100, o.tau2 || 0).power, need: requiredStudies(Math.abs(theta), o.avgN || 100, o.tau2 || 0, .8).requiredK, detect: findDetectableEffect(o.k, o.avgN || 100, o.tau2 || 0) }; }', ctx);
-  return (studies, theta, tau2 = 0, which = 'runPowerAnalysis') => { ctx.AppState.results = { studies, k: studies.length, tau2, pooled: { theta } }; ctx.seen = null; vm.runInContext(which + '()', ctx); return ctx.seen; };
+  return (studies, theta, tau2 = 0, which = 'autoRenderPowerAnalysis') => { ctx.AppState.results = { studies, k: studies.length, tau2, pooled: { theta } }; ctx.seen = null; vm.runInContext(which + '()', ctx); return ctx.seen; };
 }
 const rep = (k, s) => Array.from({ length: k }, () => ({ ...s }));
 
@@ -32,6 +32,9 @@ for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.h
   test(`${file}: log odds ratio, 10 studies of 100 + 100 with variance 0.2, pooled -0.3: power 56%, not 100%`, () => {
     const run = load(file), want = zPower(0.3 / Math.sqrt(0.2 / 10));                    // z = 2.12
     assert.ok(Math.abs(want - 0.564) < 0.001);
+    // autoRenderPowerAnalysis() is what the shipped pages run (it fills the card when the Advanced tab opens).
+    // The first runPowerAnalysis() in each file got the same edit, but on the pages a later script defines
+    // runPowerAnalysis() again and that one answers the button (see the tests at the end of this file).
     for (const which of ['runPowerAnalysis', 'autoRenderPowerAnalysis']) {
       const s = run(rep(10, { yi: -0.3, vi: 0.2, n_t: 100, n_c: 100 }), -0.3, 0, which);
       assert.ok(Math.abs(s.power - want) < 1e-6, `${which}: power ${s.power}, by hand ${want}`);
@@ -60,3 +63,36 @@ for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.h
     assert.ok(Math.abs(s.power - zPower(0.3 / Math.sqrt(v / 8))) < 1e-6); assert.ok(Math.abs(s.power - zPower(0.3 / Math.sqrt(0.04 / 8))) < 0.005);
   });
 }
+
+// ---- second review (reviewer A): which copy runs on the shipped pages ----
+// Each page defines runPowerAnalysis() twice: first in the app script (the copy edited by this PR), then in a later
+// inline script. Function declarations in a later script replace earlier ones, so the button "Run Power Analysis"
+// runs the LAST definition. That one never used 4 / n: it takes the pooled standard error. These tests run the last
+// definition and check its "Current Power" by hand, and pin the fact that it is the last one that differs.
+const lastFn = (src, name) => { const at = src.lastIndexOf('function ' + name + '('); assert.ok(at >= 0, name); let i = src.indexOf('{', src.indexOf(')', at)), d = 0; for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) break; } return { at, code: src.slice(at, i + 1) }; };
+for (const file of ['TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html', 'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-fast.html']) {
+  test(`${file}: the button runs the last runPowerAnalysis() in the page, and its Current Power is the z test with the pooled standard error`, () => {
+    const src = readFileSync(join(root, 'Pairwiseai', file), 'utf8'), last = lastFn(src, 'runPowerAnalysis');
+    // the last definition is not the app-script copy: it comes later in the page, or after the tag that loads app.js
+    const first = src.indexOf('function runPowerAnalysis('), appTag = src.indexOf('<script src="app.js">');
+    assert.ok(last.at > first || (appTag >= 0 && last.at > appTag), 'a later definition exists');
+    assert.match(last.code, /r\.pooled\.se/); assert.doesNotMatch(last.code, /avgN|metaAnalysisPower/);
+    assert.match(src, /onclick="runPowerAnalysis\(\)"/);
+    const els = {}, ctx = { Math, Number, Array, Object, console, document: { getElementById: (id) => (els[id] = els[id] || { innerHTML: '' }) }, showToast: () => {}, renderPowerCurve: () => {}, AppState: {} };
+    vm.createContext(ctx); vm.runInContext(readFileSync(join(root, 'shared', 'upper-tail.js'), 'utf8'), ctx);
+    vm.runInContext('function pnorm(z) { return 1 - AlmTail.pnormUpper(z); }\n' + last.code, ctx);
+    const shown = (studies, theta, se) => { ctx.AppState.results = { studies, k: studies.length, tau2: 0, pooled: { theta, se } }; vm.runInContext('runPowerAnalysis()', ctx); return Number(/([\d.]+)%/.exec(els.powerResults.innerHTML)[1]); };
+    // log odds ratio -0.3, 10 studies with variance 0.2: SE = sqrt(0.02), z = 2.12, power 56.4% (the same example as above)
+    assert.ok(Math.abs(shown(rep(10, { yi: -0.3, vi: 0.2, n_t: 100, n_c: 100 }), -0.3, Math.sqrt(0.02)) - 56.4) < 0.11);
+    // the unit of the outcome does not matter: -5 mmHg, SE sqrt(9 / 5): 96.1%, also when everything is 1,000 times smaller
+    for (const c of [1, 1e-3, 1e3]) assert.ok(Math.abs(shown(rep(5, { yi: -5 * c, vi: 9 * c * c }), -5 * c, Math.sqrt(9 / 5) * c) - 100 * zPower(5 / Math.sqrt(9 / 5))) < 0.11);
+  });
+}
+test('which script copies are loaded: app.js by the -fast page, app.min.js by no shipped page; -bundle, -dist and -min carry the script inline', () => {
+  const rd = (f) => readFileSync(join(root, 'Pairwiseai', f), 'utf8');
+  assert.match(rd('TruthCert-PairwisePro-v1.0-fast.html'), /<script src="app\.js"><\/script>/);
+  for (const f of ['TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html', 'TruthCert-PairwisePro-v1.0-min.html']) {
+    assert.doesNotMatch(rd(f), /src="app(\.min)?\.js"/); assert.ok(rd(f).includes('function autoRenderPowerAnalysis('), f);
+  }
+  assert.doesNotMatch(rd('TruthCert-PairwisePro-v1.0-fast.html'), /src="app\.min\.js"/);
+});
