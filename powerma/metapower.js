@@ -27,7 +27,7 @@
     for (var i = 1; i < 5000; i++) { var a = i / 2; D = x + a * D; if (Math.abs(D) < tiny) D = tiny; D = 1 / D; C = x + a / C; if (Math.abs(C) < tiny) C = tiny; var d = C * D; f *= d; if (Math.abs(d - 1) < 1e-16) break; }
     return Math.exp(-x * x) / Math.sqrt(Math.PI) / f;
   }
-  function pnorm(z) { return 0.5 * erfc(-z / Math.SQRT2); }
+  function pnorm(z) { return z === Infinity ? 1 : z === -Infinity ? 0 : 0.5 * erfc(-z / Math.SQRT2); }
   function qnormUpper(p) {                       // z with P(Z > z) = p
     if (!(p > 0 && p < 1)) return p === 0 ? Infinity : p === 1 ? -Infinity : NaN;
     if (p > 0.5) return -qnormUpper(1 - p);
@@ -170,6 +170,8 @@
     ['r', 'exact'].forEach(function (w) { var a = powerMain(o.k, s[w].es, s[w].v, o.i2, crit, two); out[w] = { effect: s[w].es, variance: s[w].v, ncp: a.ncp, fixed: a.fixed, random: a.random }; });
     if (o.esType === 'r' && s.r.es !== s.exact.es) out.notes.push('metapower rounds Fisher’s z to 2 decimals (' + s.r.es + ' for ' + s.exact.es.toPrecision(6) + ') before computing the power.');
     if (o.esType === 'or') out.notes.push('metapower rounds the odds ratio, its logarithm and the variance to 3 decimals.');
+    // Register row 116: for large studies metapower's rounded variance is 0; the noncentrality is then infinite and R returns 1.
+    if (s.r.v === 0) out.notes.push('metapower rounds the variance (' + s.exact.v.toPrecision(3) + ') to ' + (o.esType === 'or' ? 3 : 5) + ' decimals; here that rounds to 0, so R returns a power of exactly 1 whatever the size of the effect (no value if the rounded effect is 0). Use the column without rounding.');
     out.curve = function (ks) { return ks.map(function (kk) { var a = powerMain(kk, s.exact.es, s.exact.v, o.i2, crit, two); return { k: kk, fixed: a.fixed, random: a.random }; }); };
     return out;
   }
