@@ -1,0 +1,515 @@
+﻿puniform version 0.2.8 R version 4.6.0 (2026-04-24 ucrt) 
+
+==================== PASTE ROW 1: ML cap ====================
+
+--- true 4, sd .2, method ML ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+    3.249954     3.236715     4.700747          Inf     0.000000     8.000000  -103.327900     1.000000     0.000000     0.000000     0.000000     0.000000 
+
+--- true 4, sd .2, method P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 3.963301e+00  3.802653e+00  4.130044e+00 -4.898979e+00  4.816785e-07  8.000000e+00  6.635882e-02  4.735461e-01  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- true 4, sd .2, method LNP ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+   3.9770490    3.8328910    4.1468600 1581.1930000    0.0000000    8.0000000    8.3022970    0.5883815    0.0000000    0.0000000    0.0000000    0.0000000 
+
+--- true 10, method ML ---
+  [ERROR] argument is of length zero 
+
+--- true 10, method P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 9.872331e+00  9.752822e+00  9.990876e+00 -4.898979e+00  4.816785e-07  8.000000e+00 -2.099805e-02  5.083764e-01  0.000000e+00  0.000000e+00  0.000000e+00  1.000000e+00 
+
+-- realistic scales --
+
+--- SMD true 2.5, method ML ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+2.258378e+00 1.965590e+00 2.550938e+00 1.848230e+02 4.289881e-42 6.000000e+00 4.863907e-07 9.994435e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- SMD true 2.5, method P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 2.195371e+00  1.879361e+00  2.546832e+00 -4.242371e+00  1.105854e-05  6.000000e+00  3.944577e-01  3.466216e-01  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- SMD true 3.5, method ML ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 3.249954e+00  2.939517e+00  3.641519e+00  2.978824e+02  9.531024e-67  6.000000e+00 -5.197778e-02  1.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- SMD true 3.5, method P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 3.301933e+00  3.004753e+00  3.610926e+00 -4.242641e+00  1.104525e-05  6.000000e+00 -7.814317e-02  5.311429e-01  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+       [,1]    [,2]     [,3]     [,4]     [,5]     [,6]
+ym 9.108654 7.29932 13.32549 8.412104 11.19907 9.454341
+se 2.000000 2.50000  3.00000 2.200000  2.80000 3.500000
+
+--- raw MD true 8 mmHg, method ML ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 3.249954e+00  2.600387e+00            NA  2.069402e+01  5.388392e-06  6.000000e+00 -1.992312e+01  1.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- raw MD true 8 mmHg, method P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 9.2454690000  7.0392950000 11.4772100000 -3.9422450000  0.0000403612  6.0000000000  0.2081550000  0.4175540000  0.0000000000  0.0000000000  0.0000000000  0.0000000000 
+
+--- raw MD true 8 mmHg, method LNP ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+8.890325e+00 6.537397e+00 1.166172e+01 3.504047e+01 3.093247e-10 6.000000e+00 4.971927e+00 3.791136e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- raw MD: same in units /10 (cmHg) ML ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+9.088907e-01 6.749914e-01 1.126732e+00 4.072437e+01 1.752876e-10 6.000000e+00 1.072232e-01 7.433279e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- raw MD puni_star ML ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+9.088934e+00           NA 1.131730e+01 2.057699e+01 5.728056e-06 6.000000e+00           NA           NA 0.000000e+00           NA           NA 2.757498e+01 7.556056e-08 6.000000e+00 
+
+--- raw MD/10 puni_star ML ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+9.088933e-01 2.788299e-01 1.131738e+00 4.237895e+00 3.953115e-02 6.000000e+00           NA           NA 0.000000e+00 0.000000e+00 3.302374e-01 1.252217e-09 4.999859e-01 6.000000e+00 
+
+==================== PASTE ROW 2: puni_star profile bounds ====================
+
+--- mean 5 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+4.977701e+00 4.787127e+00 5.181491e+00 8.206081e+01 1.319636e-19 1.200000e+01           NA           NA 3.025908e-02           NA           NA 1.856617e+03 0.000000e+00 1.200000e+01 
+
+--- same shifted to mean 0.5 (yi-4.5) ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.24436990 -0.17207000  0.53033790  1.62090900  0.20296510  8.00000000          NA          NA  0.02966965  0.00000000  0.20764560  0.61939230  0.21563660 12.00000000 
+
+--- mean 2.5 (yi-2.5) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+2.477701e+00 2.287119e+00 2.681492e+00 2.686565e+01 2.181008e-07 1.200000e+01           NA           NA 3.025918e-02           NA           NA 4.671425e+01 4.106478e-12 1.200000e+01 
+
+--- mean 1.9 (yi-3.1) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+1.877651e+00 1.685180e+00 2.081550e+00 1.837145e+01 1.817611e-05 1.200000e+01           NA           NA 3.037540e-02 0.000000e+00 2.218914e-01 5.742991e-01 2.242778e-01 1.200000e+01 
+
+--- mean 2.1 (yi-2.9) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+2.077696e+00 1.886738e+00 2.281504e+00 2.135177e+01 3.822667e-06 1.200000e+01           NA           NA 3.027351e-02 0.000000e+00 2.031019e-01 1.546091e+00 1.068567e-01 1.200000e+01 
+
+--- mean 2.1 with control int=c(-10,10) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+2.077696e+00 1.886738e+00 2.281504e+00 2.135177e+01 3.822667e-06 1.200000e+01           NA           NA 3.027351e-02 0.000000e+00 2.171210e-01 5.729240e-01 2.245497e-01 1.200000e+01 
+
+==================== PASTE ROW 3: tr.q in global env ====================
+
+--- run puniform P ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 6.923762e-01  4.693322e-01  8.762261e-01 -3.738977e+00  9.238546e-05  6.000000e+00  2.509414e-01  4.009297e-01  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+tr.q in globalenv after call:
+[1] 0.7046435 0.7937291 0.1375795 0.3294243 0.1587176 0.8759978
+
+==================== PASTE ROW 4: pubbias extreme branch ====================
+
+--- extreme est.fe, method P ---
+  [ERROR] argument "method" is missing, with no default 
+
+--- extreme est.fe, method LNP ---
+  [ERROR] argument "method" is missing, with no default 
+
+--- extreme est.fe, method LN1MINP ---
+  [ERROR] argument "method" is missing, with no default 
+
+--- direct pubbias call ---
+  [ERROR] argument "method" is missing, with no default 
+
+==================== PASTE ROW 5: puni_star P/LNP maxit<=100 ====================
+
+--- method P maxit 300 ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.10440620 -0.03166865  0.25502530          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.06879488 12.94079000  0.68116220 15.00000000 
+
+--- method P maxit 101 ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.10440620 -0.03166865  0.25502530          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.06879488 12.94079000  0.68116220 15.00000000 
+
+--- method P maxit 100 ---
+  [ERROR] object 'tau.old' not found 
+
+--- method P maxit 50 ---
+  [ERROR] object 'tau.old' not found 
+
+--- method LNP maxit 300 ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.08033998 -0.05551201  0.25604040          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.16445510 12.92429000  0.68283710 15.00000000 
+
+--- method LNP maxit 101 ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.08033998 -0.05551201  0.25604040          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.16445510 12.92429000  0.68283710 15.00000000 
+
+--- method LNP maxit 100 ---
+  [ERROR] object 'tau.old' not found 
+
+--- method LNP maxit 50 ---
+  [ERROR] object 'tau.old' not found 
+
+==================== PASTE ROW 6/7: hybrid ====================
+
+--- hybrid two, side right ---
+       est      ci.lb      ci.ub        L.0     pval.0    est.hyr    est.hy0     est.fe 
+ 0.1522560 -0.1374702  0.5638771  0.4881367  0.2382774  0.1522560  0.1522560  0.2333333 
+
+--- hybrid two, side left (mirrored data) ---
+  [ERROR] replacement has 0 rows, data has 1 
+
+--- hybrid two, side left, ri/ni input ---
+  [ERROR] replacement has 0 rows, data has 1 
+
+--- hybrid 3 studies, no conventional ---
+  [ERROR] replacement has 2 rows, data has 3 
+
+--- hybrid 3 studies, no conventional, ri/ni ---
+  [ERROR] replacement has 2 rows, data has 3 
+
+==================== PASTE ROW 8: oscillation rescue ====================
+
+--- P default ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.10440620 -0.03166865  0.25502530          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.06879488 12.94079000  0.68116220 15.00000000 
+
+--- P tol=0 maxit=300 (forces i==maxit with converged, non-oscillating estimates -> rescue branch) ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.10440620 -0.03166865  0.25502530          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.06879488 12.94079000  0.68116220 15.00000000 
+
+--- LNP default ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.08033998 -0.05551201  0.25604040          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.16445510 12.92429000  0.68283710 15.00000000 
+
+--- LNP tol=0 ---
+        est       ci.lb       ci.ub         L.0      pval.0        ksig        L.pb     pval.pb        tau2     tau2.lb     tau2.ub       L.het    pval.het           k 
+ 0.08033998 -0.05551201  0.25604040          NA          NA  2.00000000          NA          NA  0.00000000  0.00000000  0.16445510 12.92429000  0.68283710 15.00000000 
+
+--- direct call as in rescue branch ---
+  [ERROR] argument "ycv" is missing, with no default 
+NA estimates out of 300 (k=10, mu=.3, tau=.3, no selection):
+  P LNP 
+ 15 104 
+
+==================== PASTE ROW 9: hybrid side=left L.0 sign ====================
+
+--- right, type Wald/profile ---
+       est        se1        se2        L.0     pval.0      ci.lb      ci.ub       tau2      L.het   pval.het 
+0.34122300 0.16273820 0.05746888 2.09676100 0.03601476 0.02226206 0.66018400 0.06128093 3.19534300 0.03692413 
+
+--- left mirrored, type Wald/profile ---
+        est         se1         se2         L.0      pval.0       ci.lb       ci.ub        tau2       L.het    pval.het 
+-0.34122300  0.16273820  0.05746888  2.09676100  0.03601476 -0.66018400 -0.02226206  0.06128093  3.19534300  0.03692413 
+
+--- right, type Wald ---
+       est        se1        se2        L.0     pval.0      ci.lb      ci.ub       tau2      L.het   pval.het 
+0.34122300 0.16273820 0.05746888 2.09676100 0.03601476 0.02226206 0.66018400 0.06128093 1.06633200 0.28627340 
+
+--- left mirrored, type Wald ---
+        est         se1         se2         L.0      pval.0       ci.lb       ci.ub        tau2       L.het    pval.het 
+-0.34122300  0.16273820  0.05746888 -2.09676100  0.03601476 -0.66018400 -0.02226206  0.06128093  1.06633200  0.28627340 
+
+--- right, type profile ---
+        est         se1         se2         L.0      pval.0       ci.lb       ci.ub        tau2       L.het    pval.het 
+ 0.34122300  0.16273820  0.05746888  2.75253300  0.09710049 -0.08610100  0.63037010  0.06128093  3.19534300  0.03692413 
+
+--- left mirrored, type profile ---
+        est         se1         se2         L.0      pval.0       ci.lb       ci.ub        tau2       L.het    pval.het 
+-0.34122300  0.16273820  0.05746888  2.75253300  0.09710049 -0.63037010  0.08610100  0.06128093  3.19534300  0.03692413 
+
+==================== PASTE ROW 10: tau.ci roles ====================
+
+--- ML default tau.ci=c(3,1) ---
+      tau2    tau2.lb    tau2.ub 
+0.07594324 0.01453181 0.23884230 
+
+--- ML tau.ci=c(3,0.001) ---
+      tau2    tau2.lb    tau2.ub 
+0.07594324 0.01453181         NA 
+
+--- ML tau.ci=c(0.001,1) ---
+      tau2    tau2.lb    tau2.ub 
+0.07594324         NA 0.23884230 
+
+--- P default tau.ci=c(3,1) ---
+      tau2    tau2.lb    tau2.ub 
+0.13194790 0.02302237 0.48199010 
+
+--- P tau.ci=c(3,0.001) ---
+     tau2   tau2.lb   tau2.ub 
+0.1319479        NA 0.4819901 
+
+--- P tau.ci=c(0.001,1) ---
+      tau2    tau2.lb    tau2.ub 
+0.13194790 0.02302237         NA 
+
+--- LNP default tau.ci=c(3,1) ---
+     tau2   tau2.lb   tau2.ub 
+0.2830016 0.0413935 1.3635460 
+
+--- LNP tau.ci=c(3,0.001) ---
+     tau2   tau2.lb   tau2.ub 
+0.2830016        NA 1.3635460 
+
+--- LNP tau.ci=c(0.001,1) ---
+     tau2   tau2.lb   tau2.ub 
+0.2830016 0.0413935        NA 
+
+==================== PASTE ROW 11: approximation flags, last study only ====================
+
+--- P order A,B ---
+        L.pb      pval.pb    approx.pb approx.0.imp 
+   -2.230594     0.987146     0.000000     0.000000 
+
+--- P order B,A ---
+        L.pb      pval.pb    approx.pb approx.0.imp 
+   -2.230594     0.987146     1.000000     0.000000 
+
+--- LNP order A,B ---
+        L.pb      pval.pb    approx.pb approx.0.imp 
+    215.8295       1.0000       0.0000       0.0000 
+
+--- LNP order B,A ---
+        L.pb      pval.pb    approx.pb approx.0.imp 
+    215.8295       1.0000       1.0000       0.0000 
+
+--- testeffect flag order (z=40, z=2.5) ---
+         L.0       pval.0 approx.0.imp 
+  -1.8410690    0.0328057    0.0000000 
+
+--- testeffect flag order (z=2.5, z=40) ---
+         L.0       pval.0 approx.0.imp 
+  -1.8410690    0.0328057    1.0000000 
+
+--- print output, method P (is the 'p-value approximated with normal distribution' note shown?) ---
+
+Method: P
+
+Effect size estimation p-uniform
+
+       est     ci.lb     ci.ub       L.0      pval      ksig
+    0.3613   -0.0318    0.6469   -1.8366    0.0331         3
+
+===
+
+Publication bias test p-uniform
+
+      L.pb      pval
+    1.0145    0.1552
+
+===
+
+Fixed-effect meta-analysis
+
+    est.fe     se.fe   zval.fe pval.fe  ci.lb.fe  ci.ub.fe     Qstat     Qpval
+    0.5043     0.113     4.463   <.001    0.2828    0.7257    0.2819    0.8685
+
+
+==================== PASTE ROW 12: AD / KS vs brute force ====================
+true mu=0.2: AD returned -0.1462447 | brute-force argmin AD = -0.146 (stat 0.1860; stat at returned = 0.1859618) || KS returned -0.1216122 | brute argmin KS = -0.122 (stat 0.1076; at returned 0.1074484) || P est -0.1363
+true mu=0.5: AD returned 0.3396614 | brute-force argmin AD = 0.340 (stat 0.4139; stat at returned = 0.4139413) || KS returned 0.3694913 | brute argmin KS = 0.370 (stat 0.1330; at returned 0.1328628) || P est 0.3379
+true mu=1.0: AD returned 0.8830036 | brute-force argmin AD = 0.883 (stat 1.0166; stat at returned = 1.016575) || KS returned 0.8877197 | brute argmin KS = 0.888 (stat 0.2412; at returned 0.2406181) || P est 0.8959
+true mu=2.0: AD returned 1.987649 | brute-force argmin AD = 1.988 (stat 0.3840; stat at returned = 0.3840113) || KS returned 1.98293 | brute argmin KS = 1.983 (stat 0.1441; at returned 0.1440829) || P est 1.9866
+
+==================== PASTE ROW 13: boot p-value denominator ====================
+
+--- boot P ---
+      est      tau2     L.het  pval.het 
+3.0330950 0.0000000 7.6244370 0.2281076 
+pval.boot = 0.151 
+est0 = 3.033084 ; replicate of the bootstrap with the same seed: failed (NA) replicates = 0 of 1000; p dividing by all = 0.151 ; p dividing by valid = 0.151 
+
+--- boot LNP ---
+      est      tau2     L.het  pval.het 
+3.1733100 0.1240520 9.1260580 0.1082471 
+pval.boot = 0.081 
+est0 = 3.23821 ; replicate of the bootstrap with the same seed: failed (NA) replicates = 0 of 1000; p dividing by all = 0.081 ; p dividing by valid = 0.081 
+
+==================== PASTE ROW 14: study exactly at critical value; product underflow ====================
+exact equality yi == zcv*sqrt(vi): TRUE 
+trq with one study exactly at cv: [1] 0.00156203 0.29157771 0.00000000 0.22083398 0.84194274 0.28550878 0.11747789 0.49114976
+
+--- ML study 3 at cv exactly ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+6.453044e-01 3.522962e-01 1.174170e+00 2.080576e+01 5.082994e-06 1.000000e+00           NA           NA 0.000000e+00 0.000000e+00 8.791958e-02 4.425335e-09 4.999735e-01 8.000000e+00 
+
+--- ML study 3 at cv + 1e-9 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+4.878964e-01 2.316756e-01 7.981878e-01 1.482633e+01 1.178779e-04 2.000000e+00           NA           NA 0.000000e+00 0.000000e+00 5.099244e-02 1.651708e-08 4.999487e-01 8.000000e+00 
+
+--- ML study 3 at cv - 1e-9 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+6.453044e-01 3.522962e-01 1.174170e+00 2.080576e+01 5.082994e-06 1.000000e+00           NA           NA 0.000000e+00 0.000000e+00 8.791958e-02 4.425335e-09 4.999735e-01 8.000000e+00 
+
+--- P study 3 at cv exactly ---
+      est     ci.lb     ci.ub       L.0    pval.0      ksig      L.pb   pval.pb      tau2   tau2.lb   tau2.ub     L.het  pval.het         k 
+0.6550464 0.3150721 1.5327300        NA        NA 1.0000000        NA        NA 0.0000000 0.0000000 0.1161544       Inf 0.0000000 8.0000000 
+
+--- P study 3 at cv + 1e-9 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+4.294608e-01 1.070386e-01 8.397204e-01           NA           NA 2.000000e+00           NA           NA 0.000000e+00 0.000000e+00 5.427648e-02 2.721192e+01 4.420496e-06 8.000000e+00 
+
+--- P study 3 at cv - 1e-9 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+6.550464e-01 3.150721e-01 1.532730e+00           NA           NA 1.000000e+00           NA           NA 0.000000e+00 0.000000e+00 1.161544e-01 2.742543e+01 3.762374e-06 8.000000e+00 
+
+--- LNP study 3 at cv exactly ---
+     est    ci.lb    ci.ub      L.0   pval.0     ksig     L.pb  pval.pb     tau2  tau2.lb  tau2.ub    L.het pval.het        k 
+      NA       NA       NA       NA       NA        1       NA       NA       NA       NA       NA       NA       NA        8 
+
+--- LNP study 3 at cv + 1e-9 ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb         tau2      tau2.lb      tau2.ub        L.het     pval.het            k 
+6.595198e-01 2.476313e-01 2.614885e+00           NA           NA 2.000000e+00           NA           NA 0.000000e+00 0.000000e+00 2.662233e-01 2.880229e+01 1.318550e-06 8.000000e+00 
+
+--- LNP study 3 at cv - 1e-9 ---
+     est    ci.lb    ci.ub      L.0   pval.0     ksig     L.pb  pval.pb     tau2  tau2.lb  tau2.ub    L.het pval.het        k 
+      NA       NA       NA       NA       NA        1       NA       NA       NA       NA       NA       NA       NA        8 
+
+--- puniform P study exactly at cv (pval<alpha/2 is FALSE?) ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 1.367345e+00  1.237992e+00  1.503490e+00 -4.898975e+00  4.816885e-07  8.000000e+00 -1.644556e-01  5.653138e-01  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- puniform LNP study exactly at cv (pval<alpha/2 is FALSE?) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+1.307009e+00 1.155566e+00 1.484792e+00 1.394242e+02 6.011587e-50 8.000000e+00 6.435337e+00 3.178108e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- puniform ML study exactly at cv (pval<alpha/2 is FALSE?) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+1.356477e+00 1.200620e+00 1.512099e+00 2.332033e+02 1.193384e-52 8.000000e+00 4.780157e-06 9.982555e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- k = 100 default optim ---
+      est     ci.lb     ci.ub      tau2 
+0.4819631 0.1449115 0.9710882 0.6321871 
+
+--- k = 100 proc.ml='prof' ---
+      est     ci.lb     ci.ub      tau2 
+0.4823758 0.1449115 0.9710883 0.6325948 
+  ml_est at truth: -143.6886  ml_star at truth: -143.6886 
+
+--- k = 400 default optim ---
+       est      ci.lb      ci.ub       tau2 
+0.31085500 0.18241380 0.45557920 0.07576144 
+
+--- k = 400 proc.ml='prof' ---
+       est      ci.lb      ci.ub       tau2 
+0.31100030 0.18241380 0.45557900 0.07585139 
+  ml_est at truth: -511.1113  ml_star at truth: -511.1113 
+
+--- k = 800 default optim ---
+      est     ci.lb     ci.ub      tau2 
+0.3729307 0.2702756 0.4851274 0.2634599 
+
+--- k = 800 proc.ml='prof' ---
+  est ci.lb ci.ub  tau2 
+   NA    NA    NA    NA 
+  ml_est at truth: -Inf  ml_star at truth: -1088.438 
+
+--- k = 1500 default optim ---
+      est     ci.lb     ci.ub      tau2 
+0.2522115 0.1821946 0.3265439 0.1892237 
+
+--- k = 1500 proc.ml='prof' ---
+  est ci.lb ci.ub  tau2 
+   NA    NA    NA    NA 
+  ml_est at truth: -Inf  ml_star at truth: -2023.365 
+
+--- k=300 small vi (density>1, product overflow), prof ---
+  est ci.lb ci.ub  tau2 
+   NA    NA    NA    NA 
+
+--- k=300 small vi default ---
+  [warning] Convergence code is non-zero indicating convergence issues. Try changing the control parameters 'fnscale' and 'maxit' to reach convergence. 
+      est     ci.lb     ci.ub      tau2 
+0.2954540 0.2900613 0.3008349 0.0000000 
+  ml_est: 495.656  ml_star: 495.656 
+
+--- puniform ML, k = 50 vi=.001 (densities large) ---
+         est        ci.lb        ci.ub          L.0       pval.0         ksig         L.pb      pval.pb   approx.est approx.ci.lb    approx.pb approx.0.imp 
+9.683379e-02 8.570645e-02 1.073523e-01 1.913099e+02 1.645948e-43 5.000000e+01 2.163836e+00 1.412916e-01 0.000000e+00 0.000000e+00 0.000000e+00 0.000000e+00 
+
+--- puniform P,  k = 50 ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 9.759027e-02  8.628590e-02  1.079742e-01 -9.206882e+00  1.678680e-20  5.000000e+01  1.345172e+00  8.928483e-02  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- puniform ML, k = 200 vi=.001 (densities large) ---
+  [warning] Inf replaced by maximum positive value 
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 9.727011e-02  9.180303e-02  1.025849e-01  7.767503e+02 6.124379e-171  2.000000e+02  8.373222e+00  3.807899e-03  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- puniform P,  k = 200 ---
+          est         ci.lb         ci.ub           L.0        pval.0          ksig          L.pb       pval.pb    approx.est  approx.ci.lb     approx.pb  approx.0.imp 
+ 9.676471e-02  9.099618e-02  1.023279e-01 -1.797395e+01  1.558627e-72  2.000000e+02  2.967735e+00  1.500015e-03  0.000000e+00  0.000000e+00  0.000000e+00  0.000000e+00 
+
+--- puniform ML, k = 400 vi=.001 (densities large) ---
+  [ERROR] argument is of length zero 
+
+--- puniform P,  k = 400 ---
+           est          ci.lb          ci.ub            L.0         pval.0           ksig           L.pb        pval.pb     approx.est   approx.ci.lb      approx.pb   approx.0.imp 
+  1.000265e-01   9.599988e-02   1.038847e-01  -2.601315e+01  1.758227e-149   4.000000e+02   3.477236e+00   2.533061e-04   0.000000e+00   0.000000e+00   0.000000e+00   0.000000e+00 
+
+==================== PASTE ROW 15: snapshot / req_ni_r normal cv vs t ====================
+n=6 per group: orig t=2.273, p(t)=0.0232, z=yi/se=1.862 (z-test NOT sig => truncation point above the observation), zcv(t-based)=1.826, normal cv=1.960
+   snapshot():            0.4837 0.4336 0.0803 0.0024 
+   hand, normal cv:       0.4837 0.4336 0.0803 0.0024 
+   hand, t-based cv:      0.4726 0.4391 0.0856 0.0027 
+n=10 per group: orig t=2.143, p(t)=0.0230, z=yi/se=1.930 (z-test NOT sig => truncation point above the observation), zcv(t-based)=1.893, normal cv=1.960
+   snapshot():            0.4942 0.4298 0.0741 0.0019 
+   hand, normal cv:       0.4942 0.4298 0.0741 0.0019 
+   hand, t-based cv:      0.4867 0.4338 0.0774 0.0021 
+n=20 per group: orig t=2.065, p(t)=0.0229, z=yi/se=1.969 (z-test sig), zcv(t-based)=1.930, normal cv=1.960
+   snapshot():            0.5179 0.4203 0.0606 0.0011 
+   hand, normal cv:       0.5179 0.4203 0.0606 0.0011 
+   hand, t-based cv:      0.5133 0.4231 0.0624 0.0012 
+n=50 per group: orig t=2.024, p(t)=0.0228, z=yi/se=1.988 (z-test sig), zcv(t-based)=1.949, normal cv=1.960
+   snapshot():            0.5725 0.3945 0.0328 1e-04 
+   hand, normal cv:       0.5725 0.3945 0.0328 1e-04 
+   hand, t-based cv:      0.5701 0.3965 0.0333 2e-04 
+
+--- snapshot: original NOT significant (t=1.0): no error/warning? ---
+        p.0      p.sm       p.me         p.la
+1 0.6868846 0.2965121 0.01648636 0.0001169407
+
+--- snapshot example ri ---
+        p.0      p.sm         p.me         p.la
+1 0.7061293 0.2937627 0.0001080248 1.223141e-13
+
+--- snapshot sums to 1 ---
+[1] 1
+[1] 0.706129 0.293763 0.000108 0.000000
+     p.0     p.sm     p.me     p.la 
+0.706129 0.293763 0.000108 0.000000 
+
+--- snapshot_naive vs hand ---
+           p.0      p.sm        p.me        p.la
+pkg  0.2996354 0.6989432 0.001421354 2.07169e-12
+hand 0.2996354 0.6989432 0.001421354 2.07169e-12
+
+--- diffprior ---
+        p.0      p.sm         p.me         p.la
+1 0.8277559 0.1721808 6.331569e-05 7.169096e-14
+         p.0         p.sm         p.me         p.la 
+8.277559e-01 1.721808e-01 6.331569e-05 7.169096e-14 
+  p.0 p.sm p.me p.la
+1   0    0    0    0
+
+--- snapshot mirror: negative original ---
+        p.0      p.sm         p.me         p.la
+1 0.7061293 0.2937627 0.0001080248 1.223141e-13
+       p.0      p.sm        p.me         p.la
+1 0.771357 0.2286015 4.14506e-05 2.086824e-14
+       p.0      p.sm        p.me         p.la
+1 0.771357 0.2286015 4.14506e-05 2.086824e-14
+
+--- req_ni_r example ---
+  ni.r.o ni.r
+0    587  645
+S    709  664
+M    223  215
+L    284  116
+
+--- req_ni_r t-input, n=10/group ---
+  ni.r.o ni.r
+0    601  651
+S    787  764
+M    479  485
+L    351  301
+
+DONE
+Loading 'puniform' package (Version 0.2.8)
+Warning message:
+package 'puniform' was built under R version 4.6.2 
