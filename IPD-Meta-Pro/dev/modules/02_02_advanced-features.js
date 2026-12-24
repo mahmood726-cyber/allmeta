@@ -1114,7 +1114,8 @@ function convertEffectSizes(effect, seEffect, fromType, toType, baseline) {
 
  result.converted = Math.log(OR);
 
- result.convertedSE = seEffect * Math.abs((1 - baseline) / Math.pow(1 - baseline * RR, 2));
+ // log scale in, log scale out: d log(OR) / d log(RR) = 1 / (1 - baseline * RR). (Was dOR/dRR, the natural-scale slope.)
+ result.convertedSE = seEffect / Math.abs(1 - baseline * RR);
 
  }
 
