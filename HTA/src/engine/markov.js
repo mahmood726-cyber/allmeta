@@ -508,6 +508,13 @@ class MarkovEngine {
             }
         }
 
+        // STEP 1b: Numeric strategy overrides replace the base value BEFORE derived base parameters are
+        // evaluated, so a parameter defined as an expression of an overridden one (cost = 2 * a, a: 100 -> 300)
+        // follows the override instead of keeping its base-case value.
+        for (const [id, overrideExpr] of Object.entries(overrideExpressions)) {
+            if (typeof overrideExpr === 'number') context[id] = overrideExpr;
+        }
+
         // STEP 2: Resolve base expression parameters in dependency-aware order.
         if (Object.keys(baseExpressionMap).length) {
             this.evaluateExpressionMap(baseExpressionMap, context, 'base_parameters');
@@ -532,6 +539,10 @@ class MarkovEngine {
         // STEP 4: Resolve override expressions (supports interdependent overrides).
         if (Object.keys(overrideExpressionMap).length) {
             this.evaluateExpressionMap(overrideExpressionMap, context, 'override_parameters');
+            // Derived base parameters that depend on an expression override are re-evaluated now that it exists.
+            if (Object.keys(baseExpressionMap).length) {
+                this.evaluateExpressionMap(baseExpressionMap, context, 'base_parameters');
+            }
         }
 
         return context;
