@@ -1,0 +1,248 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+Warning: Some yi/vi values are NA.
+pkg.lnDOR   formula   metafor 
+ 17.93335  29.51941  29.51941 
+
+>>> [M1] reproduced : madauni MH pooled DOR wrong when any zero cell (corrected ratios, uncorrected weights) | pkg=17.9334 | ref=29.5194 29.5194
+Warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+Warning: Some yi/vi values are NA.
+        pkg         RGB  F_as_FALSE metafor_var 
+0.007151592 0.007544244 0.007151592 0.007544244 
+
+>>> [M2] reproduced : MH DOR variance uses F (=FALSE) where FF intended | pkg=0.00715159 | ref=0.00754424 0.00754424
+Warning: Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs.
+Warning: Some yi/vi values are NA.
+$pkg
+       Q  p-value       df 
+4177.192    0.000   13.000 
+
+$metafor_QE
+[1] 80.10939
+
+$QE_by_hand
+[1] 92.13189
+
+
+>>> [M3] reproduced : MH Cochran Q computed on raw ratio scale with MH weights (AuditC Q~4177, p=0) | pkg=4177.19 | ref=80.1094 92.1319
+$CQ_pkg
+         Q    p-value         df 
+19.6834142  0.1033903 13.0000000 
+
+$Isq_pkg
+[1] 33.95455
+
+$Q_fixed
+[1] 52.33664
+
+$I2_ref
+[1] 75.16081
+
+$metafor
+[1] 52.33664 75.16081
+
+
+>>> [M4] reproduced : madauni DSL: Q and I2 deflated (recomputed with RE weights) | pkg=19.6834 33.9545 | ref=52.3366 75.1608
+$pkg
+DSL estimate        2.5 %       97.5 % 
+   0.3107856    0.0000000    3.7869366 
+
+$by_hand
+[1] 0.1748971 3.6105164
+
+$metafor
+ estimate     ci.lb     ci.ub 
+0.3107856 0.1748971 3.6105237 
+
+
+>>> [M5] reproduced : madauni Q-profile tau2 CI: tau2 added twice (weights already RE), mean not re-estimated; lower=0 | pkg=0.00000 3.78694 | ref=0.174897 3.610516
+      pkg  intended 
+0.4038352 0.8408902 
+
+>>> [M6] partly : Zhou-Dendukuri I2 uses squared SEs of fixed effects (not Psi) and TP+FP / TN+FN as sizes | pkg=40.3835 | ref=84.089
+[1] "tsens.(Intercept)" "tsens.grpSAQ"      "tfpr.(Intercept)"  "tfpr.grpSAQ"      
+
+>>> [M7] reproduced : meta-regression I2 takes tabfixed[1,2],[2,2] = sens intercept and sens covariate rows; still printed | pkg=tsens.(Intercept) / tsens.grpSAQ | ref=tfpr.(Intercept) expected as 2nd row for false-positive-rate intercept
+      full    partial exact_full exact_part 
+  0.989899   0.980000   1.000000   1.000000 
+
+>>> [M8] reproduced : AUC.default divides trapezoid sum by n (not n-1) and ignores grid spacing; constant-1 curve gives 0.99 | pkg=0.989899 0.980000 | ref=1 1
+Warning in ci[] <- cf + ses %o% fac :
+  number of items to replace is not a multiple of replacement length
+$all
+                      2.5 %     97.5 %
+tsens.(Intercept)  1.437566  2.7619181
+tfpr.(Intercept)  -1.605374 -0.9220077
+
+$parm
+                    2.5 %    97.5 %
+tfpr.(Intercept) 1.437566 -1.605374
+
+$ref
+[1] -1.6053742 -0.9220077
+
+
+>>> [M9] reproduced : confint.reitsma(parm=) returns lower limits of both parameters instead of the requested row | pkg=1.43757 -1.60537 | ref=-1.605374 -0.922008
+null device 
+          1 
+$label_drawn
+ [1] "0.65 [0.72, 0.91]" "0.65 [0.64, 0.77]" "0.65 [0.47, 0.79]" "0.65 [0.79, 0.97]" "0.65 [0.81, 0.91]" "0.65 [0.91, 0.99]"
+ [7] "0.65 [0.93, 1.00]" "0.65 [0.99, 1.00]" "0.65 [0.82, 0.96]" "0.65 [0.67, 0.80]" "0.65 [0.79, 0.90]" "0.65 [0.85, 0.98]"
+[13] "0.65 [0.84, 0.99]" "0.65 [0.68, 0.80]"
+
+$study3_true
+[1] "0.65 [0.47, 0.79]"
+
+$study1
+[1] "0.83 [0.72, 0.91]"
+
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/forest.R'
+
+>>> [M10] reproduced : forest(subset=) subsets estimates but not CIs: study 3 labelled with study 1's interval | pkg=0.65 [0.72, 0.91] | ref=0.65 [0.47, 0.79]
+$printed_df
+df 
+ 2 
+
+$p_pkg
+Chi-square 
+ 0.3185177 
+
+$p_k_minus_2
+Chi-square 
+ 0.3185177 
+
+$p_df_as_printed
+ Chi-square 
+0.001045544 
+
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/phm.R'
+
+>>> [M11] partly : phm GOF: printed df=2 but p-value uses k-2 df | pkg=2.000000 0.318518 | ref=0.31851766 0.00104554
+$pkg_ci
+    2.5 %    97.5 % 
+0.9546996 0.8914143 
+
+$theta_ci
+     2.5 %     97.5 % 
+0.04744986 0.12181284 
+
+$exact
+    lower     upper 
+0.8914143 0.9546996 
+
+
+>>> [M12] reproduced : AUC.phm CI limits reversed (AUC decreasing in theta) | pkg=0.954700 0.891414 | ref=0.891414 0.954700
+null device 
+          1 
+      pkg      once 
+0.6198420 0.6386141 
+
+>>> [M13] reproduced : rsSROC lambda: corrected counts rounded then corrected again | pkg=0.619842 | ref=0.638614
+$x0
+[1] 0.3084971 0.2171963
+attr(,"confidence level")
+[1] 0.95
+
+$x10
+[1] 0.7828037 0.6915029
+attr(,"confidence level")
+[1] 0.95
+
+$ref
+[1] 0.0000000 0.3084971
+
+
+>>> [M14] reproduced : modified Jeffreys interval inverted for x=0: (0.308, 0.217) for 0/10 | pkg=0.308497 0.217196 | ref=0.000000 0.308497
+
+>>> [M15] reproduced : madad(suppress=FALSE) returns NULL for equality tests (switch on logical) | pkg=TRUE TRUE | ref=FALSE FALSE
+
+>>> [M16] reproduced : subset accepted and ignored by reitsma and phm | pkg=14 14 | ref=5
+
+>>> [M17] reproduced : reitsma(TP=,FN=,FP=,TN=) without data fails | pkg=object 'X' not found | ref=a fit expected
+
+>>> [M18] reproduced : HSROC parameters computed in summary.reitsma but dropped from the result | pkg=coef_hsroc in summary: FALSE | ref=TRUE expected
+
+>>> [M19] reproduced : reitsma(method='fixed') logLik df=5 instead of 2 (AIC/BIC wrong); summary() crashes | pkg=5                              incorrect number of dimensions | ref=2
+
+>>> [M20] reproduced : meta-regression with one covariate labelled 'meta-analysis' | pkg=Bivariate diagnostic random-effects meta-analysis | ref=...meta-regression
+
+>>> [M21] reproduced : anova.reitsma same-data checks unreachable; compares fits from different datasets | pkg=anova.reitsma/anova.reitsma | ref=an error about different data
+Warning in checkdata(origdata) : There are very few primary studies!
+Warning in cor(as.matrix(data.frame(sens = sens, spec = spec, fpr = fpr))) :
+  the standard deviation is zero
+Warning in cor(sens, fpr) : the standard deviation is zero
+
+>>> [M22] reproduced : print.madad crashes with <=3 studies or all-equal sensitivities | pkg=N > 3 is not TRUE   rho < 1 is not TRUE | ref=no error
+null device 
+          1 
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/forest.R'
+
+>>> [M23] reproduced : forest.madauni breaks with a global 'snames'; snames= cannot be passed | pkg=NULL                                                          length(snames) == length(x) is not TRUE                       formal argument "snames" matched by multiple actual arguments | ref=no errors
+Warning in min(x) : no non-missing arguments to min; returning Inf
+Warning in max(x) : no non-missing arguments to max; returning -Inf
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/phm.R'
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/phm.R'
+
+>>> [M24] partly : phm with custom column names gives NaN partial AUC; plot.phm fails on matrix input and ignores level | pkg=NaN | ref=finite pAUC
+                               seed_changed                                     u_after u_seed123_first_draw_after_witting_internal 
+                                  1.0000000                                   0.7883051                                   0.2875775 
+
+>>> [M25] reproduced : madad(method='witting') resets user's RNG seed | pkg=TRUE | ref=FALSE
+
+>>> [M26a] reproduced : correction.control='single' stores a vector that is printed as 'the correction' | pkg=0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0 | ref=0.5
+
+>>> [M26b] reproduced : mistyped correction.control silently applies no correction | pkg=Inf (study 7 DOR, 'al') | ref=515.73 ('all')
+null device 
+          1 
+
+>>> [M26c] reproduced : plot.reitsma fails when all false positive rates are equal | pkg='breaks' are not unique | ref=a plot
+null device 
+          1 
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/forest.R'
+
+>>> [M26d] reproduced : forestmada rejects subset=c(3,5) because it is not integer | pkg=is.integer(subset) is not TRUE | ref=accepted
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/phm.R'
+
+>>> [M26e] reproduced : phm always reports its data name as 'x' | pkg=x | ref=AuditC / D
+
+>>> [M26f] reproduced : mcsroc generic overwritten by a plain function | pkg={     if (!attr(fit$logLik, "df") == 5) {         stop("SROC | ref=UseMethod("mcsroc")
+
+>>> [M26g] reproduced : predv_d and predv_r fail on matrix input | pkg=Cannot find the object/variable ('x$TP + x$FN') specified for the 'xi' argument. $ operator is invalid for atomic vectors                                         | ref=works
+
+>>> [M26h] partly : predv_d fails with beta error if prevalence SD too large | pkg='x' contains missing values | ref=an informative error
+     ret_se      ret_sp glmer_se.se glmer_sp.sp 
+     0.9220      0.9245      0.9496      0.9519 
+     ret_se      ret_sp glmer_se.se glmer_sp.sp 
+    -0.0306     -0.0281     -0.0029     -0.0006 
+     ret_se      ret_sp glmer_se.se glmer_sp.sp 
+          0           0           0           0 
+
+>>> [M27] reproduced : reitsma fits normal-normal on corrected logits (not binomial-normal): biased for sparse data / near-1 accuracy | pkg=mean pooled sens reitsma 0.922 spec 0.9245 | ref=glmer(binomial-normal) sens 0.9496 spec 0.9519 ; true median-study value plogis(3)= 0.9526
+
+>>> [M28] reproduced : default correction.control='all' adds 0.5 to every study if any cell is zero | pkg=2.1 -1.264 | ref=2.188 -1.267
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/predv_d.R'
+Warning in readLines(file.path(SRC, "mada/R", f)) :
+  incomplete final line found on 'F:/claude-temp/dtabench/src/mada/R/predv_d.R'
+
+>>> [M29] by reading : predv_d/predv_r with zb=FALSE draw sens and spec as independent betas; prevalence uncertainty from CI of mean | pkg=independent rbeta draws for rsens, rspec, rprev | ref=bivariate draw with the fitted correlation; prediction interval for prevalence
+               2.5 %      97.5 %
+theta    0.047449859 0.121812844
+taus_sq -0.001277798 0.008690085
+
+>>> [M30] reproduced : phm Wald interval for the variance goes below zero | pkg=-0.0012778 | ref=>= 0
+
+DONE mada. rows: 37 
