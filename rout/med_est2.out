@@ -1,5 +1,30 @@
-﻿
+WEBR (sourced CRAN R files) R version 4.6.0 (2026-04-24 ucrt) 
+
+== A. MLN: dependence on the unit of measurement ==
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+  [ERROR] could not find function "mln.mean.sd" 
+-- lambda-hat from the package's profile criterion vs the same criterion plus the Box-Cox Jacobian (lambda-1)*sum(log x) --
+
 --- STDERR ---
-Error: unexpected input in "ï»¿"
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+Error in Luo.mean(t, n, "S2") : could not find function "Luo.mean"
+Calls: cat -> sprintf -> prof
 Execution halted
 
+--- EXIT 1 ---
