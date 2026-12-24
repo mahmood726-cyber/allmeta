@@ -63,3 +63,26 @@ for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/
     assert.ok(r.powerCurve[r.powerCurve.length - 1].power > 0.95, 'the curve reaches high power with enough studies');
   });
 }
+
+// Second review (reviewer A), nit 1: with an effect of 0 the corrected formula gives k = Infinity, and the panel showed
+// "Infinity Required Studies ... approximately Infinity studies" (main showed 50, from the floor of 0.001, also wrong).
+for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js']) {
+  test(`${file} Calculate Required Studies: an effect of 0 gives a worded message, not "Infinity" or a number of studies`, () => {
+    const ctx = load(file); set(ctx, { ssDesiredPower: 0.8, ssEffect: 0, ssTau2: 0.1, ssWithinVar: 0.05 });
+    vm.runInContext('calculateSampleSize()', ctx);
+    const html = ctx.els.sampleSizeResult.innerHTML;
+    assert.doesNotMatch(html, /Infinity|NaN/); assert.doesNotMatch(html, /stat-value"[^>]*>\s*\d/, 'no number of studies');
+    assert.match(html, /not possible with an effect of 0/i);
+  });
+  test(`${file} Calculate Required Studies: blank or impossible inputs are refused in words, not shown as NaN studies`, () => {
+    for (const bad of [{ ssEffect: '' }, { ssWithinVar: '' }, { ssTau2: -1 }, { ssWithinVar: 0 }, { ssDesiredPower: 1 }, { ssDesiredPower: 0 }, { ssDesiredPower: '' }]) {
+      const ctx = load(file); set(ctx, Object.assign({ ssDesiredPower: 0.8, ssEffect: -0.3, ssTau2: 0.1, ssWithinVar: 0.05 }, bad));
+      vm.runInContext('calculateSampleSize()', ctx);
+      const html = ctx.els.sampleSizeResult.innerHTML;
+      assert.doesNotMatch(html, /Infinity|NaN/, JSON.stringify(bad)); assert.doesNotMatch(html, /stat-value"[^>]*>\s*\d/, JSON.stringify(bad)); assert.match(html, /Not computed/, JSON.stringify(bad));
+    }
+    // a valid input still gives its number (14, as in the test above)
+    const ctx = load(file); set(ctx, { ssDesiredPower: 0.8, ssEffect: -0.3, ssTau2: 0.1, ssWithinVar: 0.05 }); vm.runInContext('calculateSampleSize()', ctx);
+    assert.equal(shownStudies(ctx), 14);
+  });
+}
