@@ -883,7 +883,9 @@ class DTAMetaAnalysis {
                 auc: this._calculateHSROCAUC(lambda, theta),
                 aucNote: Math.abs(theta) < 1
                     ? 'Area under logit(Se) = Lambda/(1 - Theta) + (1 + Theta)/(1 - Theta) * logit(FPR), FPR 0 to 1.'
-                    : 'No AUC: with Theta outside (-1, 1) the fitted line is not a rising curve in ROC space.'
+                    : (Number.isFinite(lambda) && Number.isFinite(theta)
+                        ? 'No AUC: with Theta outside (-1, 1) the fitted line is not a rising curve in ROC space.'
+                        : 'No AUC: Lambda or Theta is undefined (the studies do not differ in threshold, so no line can be fitted).')
             },
             nStudies: data.length
         };
