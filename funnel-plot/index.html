@@ -216,6 +216,9 @@
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
+        // A decimal comma ("0,5, 0,2") splits into four numeric fields and would read as effect 0, SE 2: warn, keep the row as read.
+        if (parts.length >= 4 && /^[+-]?\d+$/.test(parts[parts.length - 3]) && /^[+-]?\d+$/.test(parts[parts.length - 2]) && /^[+-]?\d+$/.test(parts[parts.length - 1]))
+          warnings.push("Line " + (i+1) + ": looks like a decimal comma (0,25). Commas separate fields here, so this row is read as effect " + est + ", SE " + se + ". Use a decimal point.");
         studies.push({ label: label, est: est, se: se, v: se * se });
       }
       return { studies: studies, warnings: warnings };
