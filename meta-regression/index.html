@@ -135,7 +135,7 @@
         <div id="alm-axis-mount" style="margin-top:.5rem"></div>
         <label style="margin-top:.5rem;display:flex;gap:.4rem;align-items:flex-start">
           <input type="checkbox" id="f-scale" style="margin-top:.25rem">
-          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on eight datasets.</span>
+          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on seven dataset-and-moderator combinations from five datasets (one moderator, maximum likelihood). <strong>Experimental.</strong> On the larger archive replay (1,742 configurations), 82,680 of 91,515 location-scale checks passed the archive&rsquo;s strict comparator; the remaining checks did not, so agreement with metafor is partial and is not claimed beyond that.</span>
         </label>
       </fieldset>
 
