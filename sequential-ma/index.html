@@ -43,6 +43,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/sequential-ma.js"></script>
+  <script src="../shared/anytime-valid.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
   <script src="../shared/hero-examples.js"></script>
@@ -110,6 +111,14 @@
     
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section class="panel" id="anytime-panel" aria-labelledby="anytime-h" hidden>
+      <h2 id="anytime-h">Anytime-valid view: safe to look after every trial</h2>
+      <p id="anytime-lead" style="font-size:0.95rem"></p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Anytime-valid looks table"><table id="anytime-looks"><thead><tr><th>Look</th><th>Trials' information</th><th>Pooled effect</th><th><span id="anytime-level">Anytime-valid 95% sequence</span></th><th>TSA-adjusted interval</th><th>Anytime p</th><th>Anytime-valid</th><th>TSA</th></tr></thead><tbody></tbody></table></div>
+      <p style="font-size:0.85rem;margin:0.4rem 0 0"><span style="color:#2c5e8a">Shaded: anytime-valid sequence.</span> <span style="color:#1f7a44">Dashed: TSA-adjusted interval (estimate ± boundary × SE).</span> Dotted line: no effect.</p>
+      <div class="plot"><svg id="anytime-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Pooled effect with anytime-valid sequence and TSA-adjusted interval"></svg></div>
+      <p style="font-size:0.85rem;color:var(--muted)">The anytime-valid sequence covers the true effect at every look at once with probability at least 1 &minus; &alpha;, however you decide to stop, provided the required information size is fixed before the first look: it sets the mixture width of the rule, so changing it after seeing data (or a clearly uneven information per patient) voids the guarantee (Robbins mixture; Howard et al. 2021; the ALL-IN meta-analysis idea). It assumes a common effect with known trial variances, treats the SE you entered as exact, and is much wider than a single 5% interval: in simulation it holds type I error under optional stopping where TSA with a re-estimated or exceeded information size reaches about 9%, but where a TSA plan is fixed in advance TSA is more powerful (<a href="../benchmark/beyond-r/anytime-valid/RESULTS.md">simulation and limits</a>). There is no R package for this rule to check against; the e-value was checked by numerical integration and in base R.</p>
+    </section>
   </main>
   <footer>
     Engine: <code>shared/sequential-ma.js</code>. Spending functions per Lan & DeMets 1983 (Biometrika 70:659-663); O'Brien-Fleming 1979 (Biometrics 35:549-556); Wetterslev et al. 2008 (Clin Epidemiol 1:215-242) on TSA.
@@ -194,6 +203,7 @@
       document.querySelector("#looks tbody").innerHTML = "";
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("overall").textContent = "";
+      document.getElementById("anytime-panel").hidden = true;
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
       var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
@@ -241,7 +251,37 @@
       }
       document.querySelector("#looks tbody").innerHTML = html;
       drawPlot(r);
+      renderAnytime(rowsParsed, r, ris, alpha);
       window.__almLastSequentialMA = function () { return r; };
+    }
+    function renderAnytime(rows, r, ris, alpha) {
+      var sec = document.getElementById("anytime-panel"), tb = document.querySelector("#anytime-looks tbody"), svg = document.getElementById("anytime-plot");
+      tb.innerHTML = ""; svg.innerHTML = ""; sec.hidden = true;
+      if (!window.AlmAnytime) return;
+      if (!rows.length || rows[0].kind !== "ysn") { return; }
+      var looks = rows.map(function (q) { return { est: q.y_cum, se: q.se_cum }; }), last = looks[looks.length - 1], lastN = rows[rows.length - 1].n_cum;
+      var plannedInfo = (ris && lastN) ? ris * (1 / (last.se * last.se)) / lastN : 1 / (last.se * last.se), seq;
+      try { seq = window.AlmAnytime.sequence(looks, { alpha: alpha, plannedInfo: plannedInfo }); } catch (e) { return; }
+      sec.hidden = false;
+      document.getElementById("anytime-level").textContent = "Anytime-valid " + Number((100 * (1 - alpha)).toFixed(2)) + "% sequence";
+      var any = seq.looks.some(function (l) { return l.reject; });
+      document.getElementById("anytime-lead").textContent = any ? "The anytime-valid sequence excludes 0 at look " + (seq.firstReject + 1) + ": the result can be called significant without an alpha-spending plan (effect scale of your y_cum column)." : "The anytime-valid sequence still includes 0 at every look: no claim of an effect that would hold under unplanned stopping. (It is deliberately wide; this is not evidence of no effect.)";
+      var h = "";
+      seq.looks.forEach(function (l, i) { var tl = r.looks[i], c = tl && isFinite(tl.alpha_boundary) ? tl.alpha_boundary : null, se = looks[i].se;
+        h += "<tr><td>" + l.k + "</td><td>" + fmt(l.information, 1) + "</td><td>" + fmt(l.est, 3) + "</td><td>" + fmt(l.lo, 3) + " to " + fmt(l.hi, 3) + "</td><td>" + (c === null ? "—" : fmt(l.est - c * se, 3) + " to " + fmt(l.est + c * se, 3)) + "</td><td>" + (l.anytimeP < 0.0001 ? "<0.0001" : fmt(l.anytimeP, 4)) + "</td><td><span class=\"badge " + (l.reject ? "reject" : "continue") + "\">" + (l.reject ? "excludes 0" : "includes 0") + "</span></td><td><span class=\"badge " + (tl.decision === "reject-H0" ? "reject" : tl.decision === "futility" ? "futility" : "continue") + "\">" + tl.decision + "</span></td></tr>"; });
+      tb.innerHTML = h;
+      var W = 720, H = 300, pl = 60, pr = 20, pt = 16, pb = 40, n = seq.looks.length, tsaB = seq.looks.map(function (l, i) { var c = r.looks[i].alpha_boundary; return isFinite(c) ? [l.est - c * looks[i].se, l.est + c * looks[i].se] : [l.lo, l.hi]; }), lo = Math.min(0, Math.min.apply(null, seq.looks.map(function (l) { return l.lo; }).concat(tsaB.map(function (b) { return b[0]; })))), hi = Math.max(0, Math.max.apply(null, seq.looks.map(function (l) { return l.hi; }).concat(tsaB.map(function (b) { return b[1]; }))));
+      if (hi === lo) { hi += 1; lo -= 1; }
+      function X(i) { return pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1)); } function Y(v) { return pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)); }
+      var up = seq.looks.map(function (l, i) { return X(i) + "," + Y(l.hi); }), dn = seq.looks.map(function (l, i) { return X(i) + "," + Y(l.lo); }).reverse();
+      var out = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-dasharray="3 3"/><line x1="' + pl + '" x2="' + pl + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="currentColor"/>';
+      out += '<polygon points="' + up.concat(dn).join(" ") + '" fill="#2c5e8a" fill-opacity="0.18" stroke="#2c5e8a"/>';
+      var tsaOk = seq.looks.every(function (l, i) { return isFinite(r.looks[i].alpha_boundary); });
+      if (tsaOk) { var tu = seq.looks.map(function (l, i) { return X(i) + "," + Y(l.est + r.looks[i].alpha_boundary * looks[i].se); }), td = seq.looks.map(function (l, i) { return X(i) + "," + Y(l.est - r.looks[i].alpha_boundary * looks[i].se); }); out += '<polyline points="' + tu.join(" ") + '" fill="none" stroke="#1f7a44" stroke-width="2" stroke-dasharray="6 4"/><polyline points="' + td.join(" ") + '" fill="none" stroke="#1f7a44" stroke-width="2" stroke-dasharray="6 4"/>'; }
+      out += '<polyline points="' + seq.looks.map(function (l, i) { return X(i) + "," + Y(l.est); }).join(" ") + '" fill="none" stroke="currentColor" stroke-width="2"/>';
+      seq.looks.forEach(function (l, i) { out += '<circle cx="' + X(i) + '" cy="' + Y(l.est) + '" r="3.5" fill="currentColor"/><text x="' + X(i) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="11" fill="currentColor">' + l.k + '</text>'; });
+      out += '<text x="' + (W / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="currentColor">Look</text>';
+      svg.innerHTML = out;
     }
     var lastState = null;
     if (window.AlmSeqRCheck) AlmSeqRCheck.attach({ verifyBtn: "#btn-verify-in-r", downloadBtn: "#btn-r-script",
