@@ -3,14 +3,40 @@
 # Run:   Rscript mr_repro.R > mr_repro.out 2>&1
 # Each row is isolated in tryCatch; lines starting "RESULT|" are machine-readable.
 options(width = 200, warn = 1)
-suppressPackageStartupMessages({ library(MendelianRandomization) })
-MR <- asNamespace("MendelianRandomization")
+# MendelianRandomization: installed package, or (MR_SOURCE_DIR set) the package's own R files sourced
+# from an unpacked CRAN source tree. The functions tested here are plain R; the compiled routines
+# (cML, pIVW helpers) are not used by any row. iterpc (used by mr_hetpen only to list subsets) is
+# replaced by combn() when it is not installed.
+mr_src <- Sys.getenv("MR_SOURCE_DIR", "")
+if (nzchar(mr_src)) {
+  suppressPackageStartupMessages({ library(methods); library(stats); library(Matrix); library(ggplot2) })
+  for (p in c("robustbase", "quantreg", "glmnet", "numDeriv", "iterpc")) suppressWarnings(suppressPackageStartupMessages(try(library(p, character.only = TRUE), silent = TRUE)))
+  if (!exists("iterpc")) { iterpc <- function(n, r, labels) list(n = n, r = r); getall <- function(I) t(utils::combn(I$n, I$r)); cat("NOTE iterpc not installed: subsets listed with combn()\n") }
+  rowSums <- Matrix::rowSums; t <- Matrix::t
+  for (d0 in list.files(file.path(mr_src, "data"), full.names = TRUE)) try(load(d0, envir = globalenv()), silent = TRUE)  # example data used as class prototypes
+  ff <- list.files(file.path(mr_src, "R"), full.names = TRUE)
+  first <- c("1Data.R", "AllClasses.R", "AllGenerics.R", "ExtraFunctions.R"); ff <- c(ff[match(first, basename(ff))], ff[!basename(ff) %in% c(first, "RcppExports.R")])
+  for (f0 in ff) { r0 <- try(suppressMessages(source(f0, local = FALSE)), silent = TRUE); if (inherits(r0, "try-error")) cat("NOTE could not source", basename(f0), ":", sub("\n.*", "", as.character(r0)), "\n") }
+  MR <- globalenv(); cat("MendelianRandomization R files sourced from", mr_src, "(DESCRIPTION version", read.dcf(file.path(mr_src, "DESCRIPTION"))[1, "Version"], ")\n")
+  packageVersion <- function(pkg, ...) if (identical(pkg, "MendelianRandomization")) paste(read.dcf(file.path(mr_src, "DESCRIPTION"))[1, "Version"], "(sourced R files)") else utils::packageVersion(pkg, ...)
+} else {
+  suppressPackageStartupMessages({ library(MendelianRandomization) })
+  MR <- asNamespace("MendelianRandomization")
+}
 have_ts <- requireNamespace("TwoSampleMR", quietly = TRUE)
+# TwoSampleMR not installed: TS_SOURCE_DIR may hold the package's R/mr.R and R/mr_mode.R (plain R estimators).
+# Rows that need the rest of the package (TS-1, TS-4, TS-5, TS-7) are then reported as not run.
+ts_src <- Sys.getenv("TS_SOURCE_DIR", ""); ts_src_mode <- !have_ts && nzchar(ts_src)
+if (ts_src_mode) { TS_ENV <- new.env(parent = globalenv()); for (f0 in c("mr.R", "mr_mode.R")) sys.source(file.path(ts_src, "R", f0), envir = TS_ENV)
+  `::` <- function(pkg, name) { pkg <- as.character(substitute(pkg)); name <- as.character(substitute(name)); if (pkg == "TwoSampleMR") get(name, envir = TS_ENV) else getExportedValue(pkg, name) }
+  have_ts <- TRUE; cat("TwoSampleMR 0.7.16 R files mr.R and mr_mode.R sourced from", ts_src, "\n") }
 have_pr <- requireNamespace("MRPRESSO", quietly = TRUE)
+pr_src <- Sys.getenv("MRPRESSO_SOURCE", "")   # path to the package's single R file, when the package is not installed
+if (!have_pr && nzchar(pr_src)) { MRPRESSO <- new.env(); sys.source(pr_src, envir = MRPRESSO); have_pr <- TRUE; cat("MRPRESSO 1.0 R file sourced from", pr_src, "\n") }
 cat("R:", R.version.string, "\n")
 cat("MendelianRandomization", as.character(packageVersion("MendelianRandomization")), "\n")
-if (have_ts) cat("TwoSampleMR", as.character(packageVersion("TwoSampleMR")), "\n")
-if (have_pr) cat("MRPRESSO", as.character(packageVersion("MRPRESSO")), "\n")
+if (have_ts && !ts_src_mode) cat("TwoSampleMR", as.character(packageVersion("TwoSampleMR")), "\n")
+if (have_pr && !nzchar(pr_src)) cat("MRPRESSO", as.character(packageVersion("MRPRESSO")), "\n")
 res <- function(id, ...) cat("RESULT|", id, "|", paste0(..., collapse = ""), "\n", sep = "")
 row <- function(id, expr) {
   cat("\n==================== ", id, " ====================\n", sep = "")
@@ -42,11 +68,12 @@ row("MR-1", {
   if (inherits(m, "error")) cat("half flipped: ERROR", conditionMessage(m), "\n") else
     cat("half flipped: est", f(m@Estimate), "CI", f(m@CILower), "to", f(m@CIUpper), "grid", f(m@CIMin), "to", f(m@CIMax), "\n")
   # extra: many seeds, how often does flipping change the answer or fail
-  chg <- 0; err <- 0
+  chg <- 0; err <- 0; ex <- ""
   for (s in 1:50) { d <- mk(100 + s, 15, 0.2, het = 1.5); a <- mr_conmix(inp(d)); d2 <- d; d2$bx <- -d$bx; d2$by <- -d$by
     b <- tryCatch(mr_conmix(inp(d2)), error = function(e) NULL)
-    if (is.null(b)) err <- err + 1 else if (abs(a@Estimate - b@Estimate) > 0.011 || abs(min(a@CILower) - min(b@CILower)) > 0.011) chg <- chg + 1 }
-  res("MR-1x", "50 data sets, all alleles flipped: ", chg, " changed result, ", err, " errors")
+    if (is.null(b)) err <- err + 1 else if (abs(a@Estimate - b@Estimate) > 0.011 || abs(min(a@CILower) - min(b@CILower)) > 0.011) { chg <- chg + 1
+      if (!nzchar(ex)) ex <- sprintf("seed %d: original est %.3f CI %.3f to %.3f; flipped est %.3f CI %.3f to %.3f, flipped grid %.3f to %.3f", 100 + s, a@Estimate, min(a@CILower), max(a@CIUpper), b@Estimate, min(b@CILower), max(b@CIUpper), b@CIMin, b@CIMax) } }
+  res("MR-1x", "50 data sets (true effect 0.2), all alleles flipped: ", chg, " changed result, ", err, " errors ('wrong sign in by'); first changed example ", ex)
 })
 
 row("MR-2", {
@@ -120,7 +147,7 @@ row("MR-9", {
 
 row("MR-10", {
   out <- character(0)
-  for (h in c(1, 0.5, 0.2)) { d <- mk(10, 30, 1.2, het = h, bxlo = 0.05, bxhi = 0.6); e <- mr_egger(inp(d)); i <- mr_ivw(inp(d))
+  for (h in c(0.3, 0.6, 0.8, 1.2, 2)) { d <- mk(10, 30, h, het = 1); e <- mr_egger(inp(d)); i <- mr_ivw(inp(d))
     out <- c(out, sprintf("[z=%.2f egger p=%.3g (stable form %.3g); ivw z=%.1f p=%.3g]", e@Estimate / e@StdError.Est, e@Causal.pval, 2 * pnorm(-abs(e@Estimate / e@StdError.Est)), i@Estimate / i@StdError, i@Pvalue)) }
   res("MR-10", paste(out, collapse = " "), " ; 2*(1-pnorm(8.2))=", f(2 * (1 - pnorm(8.2))), " 2*(1-pnorm(8.3))=", f(2 * (1 - pnorm(8.3))), " 2*(1-pnorm(8.4))=", f(2 * (1 - pnorm(8.4))))
 })
@@ -147,11 +174,11 @@ row("WM-1", {
 
 # ---------------- TwoSampleMR ----------------
 if (have_ts) {
-T <- asNamespace("TwoSampleMR")
 mkdat <- function(d, idx, idy = "o1", ex = "BMI", ou = "CHD", pre = "rs") data.frame(SNP = paste0(pre, idx, "_", seq_along(d$bx)), beta.exposure = d$bx, se.exposure = d$bxse,
   beta.outcome = d$by, se.outcome = d$byse, id.exposure = idx, id.outcome = idy, exposure = ex, outcome = ou, mr_keep = TRUE, stringsAsFactors = FALSE)
 
 row("TS-1", {
+  if (ts_src_mode) stop("NOT RUN: needs the installed package")
   if (!have_pr) stop("MRPRESSO not installed")
   dat <- rbind(mkdat(mk(31, 25, 0.2), "a"), mkdat(mk(32, 25, 0.8), "b"))
   set.seed(1); p <- suppressMessages(TwoSampleMR::run_mr_presso(dat, NbDistribution = 1000))
@@ -179,6 +206,7 @@ row("TS-3", {
 })
 
 row("TS-4", {
+  if (ts_src_mode) stop("NOT RUN: needs the installed package")
   set.seed(35); n <- 20; d <- mkdat(mk(35, n, 0.3), "a")
   d$samplesize.exposure <- 50000; d$samplesize.outcome <- 50000
   d$pval.exposure <- 2 * pnorm(-abs(d$beta.exposure / d$se.exposure)); d$pval.outcome <- 2 * pnorm(-abs(d$beta.outcome / d$se.outcome))
@@ -192,6 +220,7 @@ row("TS-4", {
 })
 
 row("TS-5", {
+  if (ts_src_mode) stop("NOT RUN: needs the installed package")
   ok <- TwoSampleMR::mr_steiger2(c(.1, .12, .08), c(.02, .03, .01), rep(1e4, 3), rep(1e4, 3))
   cat("complete data: r2_exp", f(ok$r2_exp), "steiger p", f(ok$steiger_test), "\n")
   na <- tryCatch(TwoSampleMR::mr_steiger2(c(.1, .12, NA), c(.02, .03, .01), rep(1e4, 3), rep(1e4, 3)), error = function(e) e)
@@ -206,6 +235,7 @@ row("TS-6", {
 })
 
 row("TS-7", {
+  if (ts_src_mode) stop("NOT RUN: needs the installed package")
   set.seed(37); n <- 8; snp <- paste0("rs", 1:n); bx <- runif(n, .1, .3); by <- .3 * bx + rnorm(n, 0, .02)
   ex <- data.frame(SNP = snp, beta = bx, se = .01, effect_allele = "A", other_allele = "G", eaf = .3, Phenotype = "X")
   ou <- data.frame(SNP = snp, beta = by, se = .02, effect_allele = "A", other_allele = "G", eaf = .3, Phenotype = "Y")
@@ -227,11 +257,12 @@ row("TS-8", {
 }
 
 # ---------------- MR-PRESSO ----------------
+if (have_pr) PRESSO <- if (exists("MRPRESSO", inherits = FALSE) && is.environment(MRPRESSO)) MRPRESSO$mr_presso else getExportedValue("MRPRESSO", "mr_presso")
 if (have_pr) {
 row("PR-1", {
   d <- mk(41, 60, 0.3, het = 1); d$by[1:3] <- d$by[1:3] + 0.25
   df <- data.frame(bx = d$bx, by = d$by, sx = d$bxse, sy = d$byse); set.seed(1); w <- character(0)
-  p <- withCallingHandlers(MRPRESSO::mr_presso(BetaOutcome = "by", BetaExposure = "bx", SdOutcome = "sy", SdExposure = "sx", OUTLIERtest = TRUE, DISTORTIONtest = TRUE, data = df, NbDistribution = 1000, SignifThreshold = 0.05),
+  p <- withCallingHandlers(PRESSO(BetaOutcome = "by", BetaExposure = "bx", SdOutcome = "sy", SdExposure = "sx", OUTLIERtest = TRUE, DISTORTIONtest = TRUE, data = df, NbDistribution = 1000, SignifThreshold = 0.05),
                            warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
   ot <- p$`MR-PRESSO results`$`Outlier Test`; pv <- ot$Pvalue
   cat("global:", format(p$`MR-PRESSO results`$`Global Test`$Pvalue), "\n"); print(head(ot[order(-ot$RSSobs), ], 6)); print(p$`Main MR results`)
@@ -240,7 +271,7 @@ row("PR-1", {
 })
 row("PR-2", {
   d <- mk(42, 25, 0.3, het = 0.3); df <- data.frame(bx = d$bx, by = d$by, sx = d$bxse, sy = d$byse); set.seed(1)
-  p <- suppressWarnings(MRPRESSO::mr_presso(BetaOutcome = "by", BetaExposure = "bx", SdOutcome = "sy", SdExposure = "sx", OUTLIERtest = TRUE, DISTORTIONtest = TRUE, data = df, NbDistribution = 1000, SignifThreshold = 0.05))
+  p <- suppressWarnings(PRESSO(BetaOutcome = "by", BetaExposure = "bx", SdOutcome = "sy", SdExposure = "sx", OUTLIERtest = TRUE, DISTORTIONtest = TRUE, data = df, NbDistribution = 1000, SignifThreshold = 0.05))
   i <- mr_ivw(inp(d)); fx <- mr_ivw(inp(d), model = "fixed"); msg <- ""
   if (have_ts) { t <- TwoSampleMR::mr_ivw(d$bx, d$by, d$bxse, d$byse, TwoSampleMR::default_parameters()); msg <- paste0(" ; TwoSampleMR mr_ivw SE ", f(t$se)) }
   res("PR-2", "under-dispersed data: MR-PRESSO raw estimate ", f(p$`Main MR results`$`Causal Estimate`[1]), " Sd ", f(p$`Main MR results`$Sd[1]), " ; MendelianRandomization mr_ivw default SE ", f(i@StdError), " fixed SE ", f(fx@StdError), msg)
