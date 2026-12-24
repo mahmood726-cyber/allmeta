@@ -1,0 +1,36 @@
+﻿R version 4.6.0 (2026-04-24 ucrt) meta 9.0.0 metasens 1.5.3 metafor 5.2.1 
+  alpha  k tau2 target reps cov.beta0 cov.betalim cov.mulim cov.unadj.RE
+1     0 10 0.05    0.3  945     0.946        0.87     0.458        0.904
+  mcse.beta0 bias.beta0 bias.betalim bias.mulim share.tauhat0 cov.beta0.tauhat0
+1    0.00735   0.000551      0.00586    0.00163          0.12             0.929
+  cov.beta0.tauhat.pos metagen.fail limitmeta.fail formula.check.maxdiff
+1                0.948            6             49              5.55e-17
+  minutes
+1      11
+  alpha  k tau2 target reps cov.beta0 cov.betalim cov.mulim cov.unadj.RE
+2     1 10 0.05  0.524  951      0.95       0.866     0.463        0.774
+  mcse.beta0 bias.beta0 bias.betalim bias.mulim share.tauhat0 cov.beta0.tauhat0
+2     0.0071   -0.00764       -0.015     -0.009        0.0967             0.957
+  cov.beta0.tauhat.pos metagen.fail limitmeta.fail formula.check.maxdiff
+2                0.949            7             42              2.22e-16
+  minutes
+2     9.1
+
+all scenarios:
+  alpha  k tau2 target reps cov.beta0 cov.betalim cov.mulim cov.unadj.RE
+1     0 10 0.05  0.300  945     0.946       0.870     0.458        0.904
+2     1 10 0.05  0.524  951     0.950       0.866     0.463        0.774
+  mcse.beta0 bias.beta0 bias.betalim bias.mulim share.tauhat0 cov.beta0.tauhat0
+1    0.00735   0.000551      0.00586    0.00163        0.1196             0.929
+2    0.00710  -0.007636     -0.01505   -0.00900        0.0967             0.957
+  cov.beta0.tauhat.pos metagen.fail limitmeta.fail formula.check.maxdiff
+1                0.948            6             49              5.55e-17
+2                0.949            7             42              2.22e-16
+  minutes
+1    11.0
+2     9.1
+columns: cov.* = share of 95% CIs containing beta + tau*alpha (expected 0.95); reps = replicates used; share.tauhat0 = share with estimated tau = 0; *.fail = replicates where metagen()/limitmeta() stopped with an error
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
