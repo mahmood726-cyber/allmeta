@@ -120,9 +120,11 @@ test('hybrid() as shipped: agrees to its stopping tolerance on standardised scal
     assert.ok(Math.abs(m.est - h.hybrid.est) < 1e-3 && Math.abs(m['ci.lb'] - h.hybrid.lower) < 1e-3 && Math.abs(m['ci.ub'] - h.hybrid.upper) < 1e-3, `${id} hybrid`);
     assert.equal(m['est.hy0'] === 0, h.hybrid0.setToZero, id); assert.equal(m['est.hyr'] === m['est.repl'], !h.hybridR.usesHybrid, id);
   }
-  // an original with z = 17.5: bisection on (-10, max(yi) + 1) stops at 0.875, the root is 1.39, and the upper limit is NA
+  // an original with z = 17.5: bisection on (-10, max(yi) + 1) stops at 0.875, the root is 1.508, and the upper limit is NA.
+  // (This pin read 1.3896782 until the sum of q was formed without cancellation: in doubles the sum is exactly k/2 from
+  // 1.27 to 1.86, and both the page and the reference script stopped at the same point of that stretch.)
   const huge = ref.two.find((m) => key(m) === 'pair.huge.original/right'), hq = eq.get('pair.huge.original/right');
-  assert.equal(huge.est, 0.875); assert.ok(Math.abs(hq.est - 1.3896782) < 1e-6); assert.equal(huge['ci.ub'], null);
+  assert.equal(huge.est, 0.875); assert.ok(Math.abs(hq.est - 1.5083261) < 1e-6); assert.equal(huge['ci.ub'], null);
   // effects in thousandths: the bisection tolerance (1.2e-4) is as large as the effects
   const th = ref.two.find((m) => key(m) === 'pair.thousandths/right'), tq = eq.get('pair.thousandths/right');
   assert.ok(th['ci.lb'] < 0 && tq.lb > 0);                                 // the interval printed by R includes 0, the exact one does not

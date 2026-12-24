@@ -162,8 +162,18 @@ limits <- function(D, e, level) {
 
 # ---- the hybrid estimating equations, written out independently ----
 qvals <- function(d, D) ifelse(CONV, exp(pnorm(D$yi, d, sqrt(D$vi), lower.tail = FALSE, log.p = TRUE) - pnorm(D$ycv, d, sqrt(D$vi), lower.tail = FALSE, log.p = TRUE)), pnorm(D$yi, d, sqrt(D$vi), lower.tail = FALSE))
+# sum(q) - target without cancellation. With one study far above the others (pair.huge.original, z = 17.5) its q is
+# about 1e-16 where the q of the other is 1 - 1e-16, and sum(qvals) is exactly k/2 over a whole stretch of d (1.27 to
+# 1.86; uniroot then stops anywhere on it: 1.390, where the root is 1.508). A q above 1/2 therefore enters as its
+# complement, and the whole numbers are added apart. Complements: P(Y <= y) for a replication, and
+# -expm1(log Q(y) - log Q(ycv)) for a conventional study (pnorm(log.p = TRUE) keeps the small lower tail far to the left).
+qparts <- function(d, D) {
+  s <- sqrt(D$vi); lq <- pnorm(D$yi, d, s, lower.tail = FALSE, log.p = TRUE) - pnorm(D$ycv, d, s, lower.tail = FALSE, log.p = TRUE)
+  list(q = qvals(d, D), c = ifelse(CONV, -expm1(lq), pnorm(D$yi, d, s)))
+}
 solve.q <- function(target, D) {
-  f <- function(d) sum(qvals(d, D)) - target; w <- max(sqrt(D$vi)); lo <- min(D$yi) - w; hi <- max(D$yi) + w; st <- w
+  f <- function(d) { p <- qparts(d, D); big <- p$q > 0.5; (sum(big) - target) + sum(p$q[!big]) - sum(p$c[big]) }
+  w <- max(sqrt(D$vi)); lo <- min(D$yi) - w; hi <- max(D$yi) + w; st <- w
   for (it in 1:200) { if (f(lo) <= 0) break; lo <- lo - st; st <- 2 * st }
   st <- w; for (it in 1:200) { if (f(hi) >= 0) break; hi <- hi + st; st <- 2 * st }
   uniroot(f, c(lo, hi), tol = 1e-13 * max(abs(c(lo, hi))))$root
