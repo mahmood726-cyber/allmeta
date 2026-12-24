@@ -57,6 +57,8 @@ test('a t, z row with an unreadable z is refused by line too', async ({ page }) 
 test('comment and blank lines are still ignored, and line numbers count them', async ({ page }) => {
   await run(page, ['# cumulative log OR, SE, patients', ''].concat(LOOKS));
   await expect(page.locator('#looks tbody tr')).toHaveCount(4);
+  await run(page, ['y_cum, se_cum, n_cum'].concat(LOOKS));   // a heading line is not a look
+  await expect(page.locator('#looks tbody tr')).toHaveCount(4);
   const rows = ['# cumulative log OR, SE, patients', ''].concat(LOOKS); rows[3] = 'NA, 0.261630, 1344';
   await run(page, rows);
   await expect(page.locator('#overall')).toContainText('line 4');
