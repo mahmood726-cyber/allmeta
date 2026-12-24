@@ -330,6 +330,12 @@
       });
       var random = method !== "fixed" && Psi[0][0] > 0 && Psi[1][1] > 0;
       out.corRandom = random ? Psi[0][1] / Math.sqrt(Psi[0][0] * Psi[1][1]) : null;
+      // A between-study variance of zero comes out of the optimiser as rounding noise (1e-10 .. 1e-19). The SROC
+      // slope sqrt(Psi11/Psi22), the HSROC beta and the AUC are then ratios of noise: the numbers are kept (mada
+      // computes the same ratio) and the fit is flagged so that pages can say the curve is not identified.
+      // "Zero" = below one millionth of the mean within-study variance of that logit.
+      var meanS = [0, 1].map(function (j) { var t = 0; st.forEach(function (q) { t += q.S[j][j]; }); return t / st.length; });
+      out.srocUnidentified = random && (Psi[0][0] < 1e-6 * meanS[0] || Psi[1][1] < 1e-6 * meanS[1]);
       out.hsroc = random ? hsrocCoef(out) : null;
       if (random) { // Rutter–Gatsonis SROC (mada default): logit Se = Λ·exp(−β/2) + exp(−β)·logit FPR
         out.srocSlope = Math.exp(-out.hsroc.beta); out.srocIntercept = out.hsroc.Lambda * Math.exp(-out.hsroc.beta / 2);
