@@ -1,0 +1,54 @@
+﻿meta 9.0.0 
+metasens 1.5.3 
+weightr 2.0.2 
+puniform 0.2.8 
+
+## T3-1 lfkindex with one missing effect / one missing SE vs rows deleted
+  full: 5.13677 
+  TE[4]=NA: 3.914091   deleted: 5.330553 
+  warning: 8 observation(s) dropped due to missing values 
+  seTE[4]=NA: -0.2468134   deleted: 5.330553 
+
+## T3-2 lfkindex sign symmetry
+  te: 5.13677   -te: -5.144439 
+  exactly symmetric data: -0.003734965  (expected 0)
+  scale 0.01 : 5.13677 
+  scale 1 : 5.13677 
+  scale 100 : 5.13677 
+
+## T3-4 weightr v = 0
+  warning: At least one of the p-value intervals contains three or fewer effect sizes, which may lead to estimation problems. Consider re-specifying the cutpoints. 
+  ERROR: L-BFGS-B needs finite values of 'fn' 
+
+## T3-5 weightr steps = 1
+  ERROR: missing value where TRUE/FALSE needed 
+
+## T3-6 weightr fe=TRUE heading
+  ERROR: system is computationally singular: reciprocal condition number = 1.86745e-16 
+
+## T3-7 puni_star misspelled control name
+  est misspelled: 0.3596423  default: 0.3596423  maxiter=5: 0.3596423 
+
+## T3-8 puniform without recognised input
+  ERROR: object 'es' not found 
+
+## T3-9 snapshot non-significant original
+       p.0      p.sm       p.me         p.la
+1 0.420822 0.5213636 0.05776792 4.647976e-05
+
+## T3-10a hybrid two-study, flagged conventional non-significant
+NULL
+
+## T3-10b same, conventional omitted
+  ERROR: Conventional study is not statistically significant 
+
+## T3-3 gm() n.com (code only; check object exists)
+  body mentions n.com: TRUE 
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
+4: package 'weightr' was built under R version 4.6.2 
+5: package 'ggplot2' was built under R version 4.6.2 
+6: package 'scales' was built under R version 4.6.2 
+7: package 'puniform' was built under R version 4.6.2 
