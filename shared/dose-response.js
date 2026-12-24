@@ -817,7 +817,7 @@
         // Two studies and a covariate: the covariate reproduces both studies' coefficients exactly, so nothing is left to
         // estimate the between-study variance from. mixmeta's REML then returns its starting value (0.001 on the diagonal,
         // "converged") and the standard errors follow from that number; method of moments returns sqrt(machine epsilon).
-        if (method !== "fixed" && S.length < 3) throw new DRError("meta-regression with random effects needs at least 3 studies (" + S.length + " usable): with 2 studies the covariate fits the study coefficients exactly, so the between-study variance cannot be estimated (R dosresmeta prints its starting value 0.001 here). Use the fixed-effect method, or fit without the covariate.");
+        if (method !== "fixed" && S.length < 3) throw new DRError("meta-regression with random effects needs at least 3 studies (" + S.length + " usable): with 2 studies the covariate fits the study coefficients exactly, so the between-study variance cannot be estimated (" + (method === "reml" ? "R dosresmeta prints its starting value 0.001 here" : method === "ml" ? "maximum likelihood gives 0 here whatever the data, which is the fixed-effect fit" : "R dosresmeta prints 1.5e-8 here, which is rounding error") + "). Use the fixed-effect method, or fit without the covariate.");
       }
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
@@ -880,6 +880,9 @@
     } else {
       ctx.reml = method === "reml";
       var U0 = cholU(sumCross(ctx.X));
+      // A covariate that differs between studies only in its last digits (1e8 and 1e8 + 0.001) passes the "one value in
+      // every study" check but X'X is still singular in floating point; this was a TypeError in sumLogDiag(null).
+      if (!U0) throw new DRError("the meta-regression design is singular to rounding: the covariate barely differs between studies relative to its size. Subtract its mean from every value (centre it), or untick meta-regression.");
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
       for (var it = 0; it < 10; it++) {
