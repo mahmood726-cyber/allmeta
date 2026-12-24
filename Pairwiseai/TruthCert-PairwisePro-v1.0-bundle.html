@@ -8372,12 +8372,10 @@ function veveaHedgesSelection(e, t, n = "moderate") {
     k: k,
     reason: "The selection model needs at least 2 studies with an effect and a variance."
   };
-  const base = PwFixedWeights.unadjusted(e, t, {}),
-    one = "one_tailed" === n,
+  const one = "one_tailed" === n,
     sev = "severe" === n,
     steps = one ? [.025, .05, 1] : [.05, .1, 1],
     delta = one ? [1, .8, .5] : sev ? [1, .5, .2] : [1, .75, .6],
-    alt = one ? base.mu < 0 ? "less" : "greater" : "two.sided",
     i = one ? {
       p_lt_025_right: 1,
       p_025_05: .8,
@@ -8387,8 +8385,12 @@ function veveaHedgesSelection(e, t, n = "moderate") {
       p_05_10: delta[1],
       p_gt_10: delta[2]
     };
-  let f;
+  // The unadjusted fit is inside the try as well: a study with variance 0 or a missing effect is refused by the
+  // engine, and that must come back as { available: false, reason }, not as a throw that stops the Bias panel.
+  let f, base, alt;
   try {
+    base = PwFixedWeights.unadjusted(e, t, {});
+    alt = one ? base.mu < 0 ? "less" : "greater" : "two.sided";
     f = PwFixedWeights.fit(e, t, {
       steps: steps,
       delta: delta,
