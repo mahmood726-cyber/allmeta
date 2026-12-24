@@ -810,6 +810,15 @@
         }
       });
       if (useMod && S.some(function (s) { return !isFinite(s.mod); })) throw new DRError("every study needs a numeric covariate value for meta-regression");
+      if (useMod) {
+        // A covariate with one value in every study is the intercept again (R stops in chol() with "the leading minor of
+        // order 2 is not positive"; here the REML constant then failed with a TypeError).
+        if (S.every(function (s) { return s.mod === S[0].mod; })) throw new DRError("meta-regression needs a covariate that differs between studies; every study has the value " + S[0].mod + ". Untick meta-regression or give the covariate of each study.");
+        // Two studies and a covariate: the covariate reproduces both studies' coefficients exactly, so nothing is left to
+        // estimate the between-study variance from. mixmeta's REML then returns its starting value (0.001 on the diagonal,
+        // "converged") and the standard errors follow from that number; method of moments returns sqrt(machine epsilon).
+        if (method !== "fixed" && S.length < 3) throw new DRError("meta-regression with random effects needs at least 3 studies (" + S.length + " usable): with 2 studies the covariate fits the study coefficients exactly, so the between-study variance cannot be estimated (R dosresmeta prints its starting value 0.001 here). Use the fixed-effect method, or fit without the covariate.");
+      }
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
@@ -894,7 +903,8 @@
       }
     }
     Q.p = Q.Q.map(function (v, i) { return pchisqUpper(v, Q.df[i]); });
-    var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
+    // No residual degrees of freedom (fixed-effect meta-regression of 2 studies): Q is 0 but for rounding and I² is not defined.
+    var I2 = dfAll < 1 ? null : (Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0);
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,
       qtest: Q, I2: I2, perStudy: per, grad: polGrad == null ? null : polGrad };
