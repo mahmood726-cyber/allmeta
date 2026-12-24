@@ -1,0 +1,157 @@
+ID,Package,Severity,Basis,Where,Problem,Evidence,Suggested fix
+79,esc,Critical,Reproduced,eta_squared(),"Uses d^2/(1+d^2)/2, not d^2/(d^2+4)","d=0.5: 0.100, correct 0.059. Converting back gives d=0.67",d^2/(d^2+4)
+80,esc,Critical,Reproduced,convert_d2etasq(),"Confidence limits are exponentiated, so the interval sits near 1 and excludes the estimate","eta-squared 0.16, CI 0.73 to 1.89",Use limits on the eta-squared scale
+81,esc,Critical,Reproduced,esc_mean_gain() without grp1r/grp2r,"The ""computed"" pre-post correlation cancels algebraically to -(s1^2+s2^2)/(2 s1 s2), always -1 or lower. Variances are badly inflated",SE 0.45; with r=0.7 it is 0.18. The message tells users to rely on this,Require the correlation
+82,esc,Critical,Reproduced,convert_d2f(),f = d/2 but the SE of d is reported unhalved,"d=0.5, se=0.2: SE of f is 0.2, correct 0.1",v/4
+83,esc,Critical,Reproduced,"convert_or2d(es.type=""f"")",Same: SE of d attached to f,"SE 0.165, correct 0.083",v/4
+84,esc,High,Reproduced,"convert_or2d(es.type=""eta"")",SE of d attached to eta-squared; the interval goes negative,"0.064, CI -0.26 to 0.39",Delta method
+85,esc,High,Reproduced,convert_d2etasq(),The variance formula is the one for a correlation,v/(v+1/(p(1-p))),Delta method
+86,esc,High,Reproduced,convert_d2r(),SE and weight are those of Fisher's z but are returned as the SE of r,"r=0.78: SE 0.124, correct 0.030","Report both, clearly named"
+87,esc,High,Reproduced,"esc_t(es.type=""r"")",Same: 1/(n-3) returned as the variance of r,"r=0.89: SE 0.132, correct 0.027",Same
+88,esc,High,Reproduced,esc_t() with totaln and group sizes,Group sizes are ignored and equal groups assumed,"20 against 100: d=0.46, correct 0.61",Prefer grp1n and grp2n when given
+89,esc,High,Reproduced,esc_rpb() with totaln and group sizes,Same,d=0.63 against 0.84,Same
+90,esc,High,Reproduced,esc_mean_se(),SD is rebuilt as SE*sqrt(n-1); it should be SE*sqrt(n),"n=5 per arm, true d=1: returns 1.118",SE*sqrt(n)
+91,esc,High,Reproduced,"esc_mean_sd(r=), esc_mean_se(r=)","""Within-subject"" d is standardised by the SD of differences without rescaling, so its size depends on r","Same means: r=0 gives 0.35, r=0.9 gives 1.12","Divide by sqrt(2(1-r)), or label it d_z"
+92,esc,High,Read in code,"esc_mean_sd(r=), esc_mean_se(r=)",The variance formula is for independent groups even when r is supplied,esc.vd() takes no r,Use the paired variance
+93,esc,High,Reproduced,pearsons_r(),Negative effects come back positive,d=-0.5 gives +0.24,d/sqrt(d^2+4)
+94,esc,High,Reproduced,"esc_2x2(es.type=""f"" or ""eta"")","Accepted options that return nothing, with no message",NULL; esc_bin_prop() inherits this,Implement or remove
+95,esc,High,Reproduced,"Missing input with es.type or, logit, f, eta",The missing-value handler calls itself until R runs out of stack,"""node stack overflow"". One incomplete row stops a whole effect_sizes() run, which is documented to drop it",Return an NA row directly
+96,esc,Medium,Reproduced,esc_mean_sd(totalsd=),Pooled SD divides by N-1 where the sum-of-squares identity needs N-2,"1.220, correct 1.189",Divide by N-2
+97,esc,Medium,Reproduced,"Missing input with es.type cox.or, cox.log",The handler crashes,object 'info.suffix' not found,Same
+98,esc,Medium,Reproduced,"convert_d2r(), esc_t(es.type=""r"") with missing input",The handler crashes,"""missing value where TRUE/FALSE needed""",Same
+99,esc,Medium,Reproduced,esc_chisq(chisq=0),SE is NaN for a perfectly null result,"es 0, SE NaN",Use 4/n at zero
+100,esc,Medium,Reproduced,esc_phi(phi=0),Same,SE NaN,Same
+101,esc,Medium,Reproduced,"Hedges' g, all routes",Variance is not multiplied by the correction factor squared,"0.269, correct 0.241 (n=17)",v*J^2
+102,esc,Medium,Reproduced,esc_B(),abs() hides impossible inputs and returns an effect size,"b=6, sdy=2: d=2.65",Stop when the variance is negative
+103,esc,Medium,Reproduced,esc_beta(),Same: beta above 1 accepted,beta=1.2: d=3.58,Same
+104,esc,Medium,Reproduced,"esc_mean_gain(), sign","Gains computed from means are pre minus post, so improvement in treatment gives a negative effect, opposite to a supplied gain score",-0.75 against +0.77 for matching data,post minus pre
+105,esc,Medium,Reproduced,"esc_mean_gain(), no change in one group","t is 0, so the variance is NaN",SE NaN,Require r
+106,esc,Medium,Reproduced,esc_2x2() with a zero cell,Returns infinite SE with no correction or warning,SE Inf,Offer a 0.5 correction
+107,esc,Medium,Reproduced,"esc_f(), and p-value input",Direction is lost with no sign argument or warning,t=-2.5 gives -0.5; F=6.25 gives +0.5,Add a direction argument
+108,esc,Medium,Reproduced,"as.data.frame() on esc_t(es.type=""r"")",Fisher's z columns are dropped: only class convert_d2r is recognised,"zr is in the object, absent from the table",Test for zr
+109,esc,Medium,Reproduced,"combine_esc() on esc_t(es.type=""r"")",The existing Fisher's z is overwritten with NA,z is NA,Same
+110,esc,Low,Reproduced,as.data.frame() after convert_d2or() without totaln,Crashes,"""differing number of rows: 1, 0""","Store NA, not NULL"
+111,esc,Low,Reproduced,print() with a study name and non-integer n,Crashes,"""invalid format '%i'""",Use %g
+112,metapower,Critical,Reproduced,"homogen_power(), random effects",Var(Q) is wrong: the sums over studies were replaced by single terms that cancel to zero,"30 studies, I2 50%: power 0.987, simulation 0.847",Use the full sums over k
+113,metapower,Critical,Reproduced,"homogen_power(), fixed effects","The noncentrality is a constant (1, 4, 9...) whatever k is, so power falls as studies are added","SD=3: 0.66 with 5 studies, 0.16 with 100",Multiply by k-1
+114,metapower,Critical,Reproduced,homogen_power(),Variance is rounded to 2 decimals before inversion,1000 per study: power is NaN,Remove round()
+115,metapower,Critical,Reproduced,homogen_power() range and plot,The critical value for the user's k is reused for every k on the curve,At 30 studies the curve shows 0.996; a direct call gives 0.297,Recompute the critical value for each k
+116,metapower,High,Reproduced,"mpower(es_type=""or"")",Variance of the log OR is rounded to 3 decimals,"n=20,000: power 0.807, correct 0.885. At n=80,000 the variance rounds to 0 and power is exactly 1",Do not round
+117,metapower,Medium,Reproduced,"mpower(es_type=""r"")",Fisher's z is rounded to 2 decimals,"r=0.0451: power 0.344, correct 0.290",Do not round
+118,metapower,Medium,Read in code,"mod_power(), subgroup_power(), es_type=""or""",OR and variance are rounded to 3 decimals,"round(..., 3) in both",Do not round
+119,metapower,Medium,Reproduced,"mpower(test_type=""one-tailed"") with OR below 1",A protective effect gets zero power without a warning,Power 0.000,Test in the direction of the effect
+120,metapower,Medium,Reproduced,mpower(p=),p is not checked,"p=5: ""non-finite function value""",Require 0 < p < 1
+121,metapower,Medium,Read in code,"mod_power(), OR against d",For OR each study is split between moderator levels; for d and r each study counts whole,Tables must sum to study_size/n_groups,Use one definition
+122,metapower,Low,Reproduced,k in all functions,Non-integer numbers of studies are accepted,k=2.5 returns a power,Require an integer
+123,metapower,Low,Reproduced,i2 check,"0.99995 is rejected as ""cannot be greater than 1""",The limit is 0.9999,Fix the limit or the message
+124,metapower,Low,Reproduced,mod_power() with effect_sizes missing,"The ""need to specify"" message can never appear",Reports a count mismatch,Test for NULL
+125,metapower,Low,Reproduced,plot_mpower(),"class(obj) != ""mpower"" breaks for objects with more than one class","""the condition has length > 1""",Use inherits()
+126,effsize,Critical,Reproduced,cohen.d() single sample,The SE uses the two-group formula (4/n in place of 1/n),"n=20: SE 0.459, correct 0.247. The 95% CI covers 99.9% in simulation",1/n + d^2/(2n)
+127,effsize,Critical,Reproduced,"cliff.delta(), default algorithm","A column index typo ("",2"" for "",1"") corrupts the variance for some tied samples",Variance 0.153; the package's own dominance-matrix route gives 0.216. 103 of 500 random tied samples affected,"partitions[partitions[,1]>n1, 1] <- n1"
+128,effsize,High,Reproduced,"cohen.d(paired=TRUE, noncentral=TRUE)",The interval is for d_z but the estimate is d_av,"Estimate 0.50, CI 1.01 to 2.75",Rescale the limits
+129,effsize,High,Reproduced,cohen.d(paired=TRUE),Uses 2n-2 degrees of freedom for n pairs,"t multiplier 2.048, correct 2.145 (n=15)",df = n-1
+130,effsize,High,Reproduced,"cohen.d(pooled=FALSE, noncentral=TRUE)",The Glass's delta interval uses the SD of both groups combined,"Estimate 3.09, CI 0.13 to 1.63",Use the control SD
+131,effsize,High,Reproduced,cohen.d(pooled=FALSE),The variance of Glass's delta uses the pooled formula,0.29; the unequal-variance formula gives 1.67,Use the Glass variance
+132,effsize,High,Reproduced,cohen.d() with an unused factor level,"Says it uses the two levels present, then returns NaN","NaN, correct -0.66",droplevels()
+133,effsize,High,Reproduced,cliff.delta() with an unused factor level,"Same message, then crashes","""missing value where TRUE/FALSE needed""",droplevels()
+134,effsize,High,Reproduced,VD.A() with missing values,"rank() puts NA last, so missing values count as the largest","A = 0.70, correct 0.50",Remove NA first
+135,effsize,Medium,Reproduced,"cohen.d() single sample, noncentral","Limits are divided by sqrt(n-1), not sqrt(n)","0.169, 1.164 against 0.165, 1.135",sqrt(n)
+136,effsize,Medium,Reproduced,"cohen.d(hedges.correction=TRUE, noncentral=TRUE)",The correction is applied to the estimate but not the interval,Intervals identical with and without,Multiply the limits by J
+137,effsize,Medium,Reproduced,"cohen.d(treatment, control, subject=)",Crashes for any vector of subject IDs,"""the condition has length > 1""",Use any(!is.na())
+138,effsize,Low,Reproduced,"cohen.d() single sample, Hedges",The correction uses the two-group constant,"J 0.9577, correct 0.9600 (n=20)",1-3/(4(n-1)-1)
+139,effsize,Low,Reproduced,"cohen.d(pooled=FALSE, hedges.correction=TRUE)",A corrected Glass's delta is labelled Hedges's g,"method ""Hedges's g""",Label it correctly
+140,effsize,Low,Reproduced,cliff.delta() with NA,"Missing values are dropped without notice, unlike cohen.d()",No warning,Add na.rm
+141,metaLik,Critical,Reproduced,"test.metaLik(), summary()",The statistic is read off a spline fitted within 5 SEs of the estimate. Beyond that it is extrapolated,r 24.6 (p about 1e-133); exact value 6.38 (p about 2e-10),Evaluate the likelihood at the tested value
+142,metaLik,Critical,Reproduced,"metaLik(), tau^2 search","Search range fixed at 0 to 10,000","Outcome in units 1000x smaller: tau^2 10,000, correct 118,650",Scale the range to the data
+143,metaLik,High,Reproduced,logLik.metaLik(),One parameter too many: tau^2 is counted twice,"df 4, correct 3",length(mle)
+144,metaLik,High,Reproduced,residuals() with an offset,"The offset is not removed, so every residual is shifted by it","4.90, correct -0.10",Subtract the offset
+145,metaLik,High,Reproduced,simulate() with an offset,Simulated outcomes omit the offset,Mean -4.4 where the data average about 0.5,Add the offset
+146,metaLik,Medium,Reproduced,logLik.metaLik(),"The constant is omitted, so logLik and AIC cannot be compared with metafor",11.5 against 4.1,Add -n/2 log(2 pi)
+147,metaLik,Medium,Reproduced,"test.metaLik(param=""typo"")","An unknown name tests the intercept instead, with only a warning",p-value returned for the wrong parameter,Stop
+148,metaLik,Medium,Reproduced,metaLik() with tau^2 = 0,"The search never reaches 0, and its error is fixed in absolute terms",7.1e-5 where metafor gives 0,Check the boundary
+149,metatest,Critical,Reproduced,"metareg(), returned variance","The residual variance is overwritten in the loop, so it comes from the model without the last moderator","0.537, correct 0.026. Intercept-only: 0.633, correct 0.552",Save it from the full model
+150,metatest,Critical,Reproduced,"metareg(), heterogeneity test","ifelse(all.equal(...)) gets text, so the p-value is NA whenever there is heterogeneity","NA, correct 0.073",Use isTRUE(all.equal())
+151,metatest,High,Reproduced,"metareg(), convergence and iter","Both describe the last reduced model, not the fitted one",Reports 0 (fine) when the full model was set to zero,Save them from the full model
+152,metatest,High,Reproduced,estim(),Returns 0 as soon as one iteration goes negative,"10 of 200 simulated datasets differ from metafor, e.g. 0 against 0.033",Truncate and continue
+153,metatest,High,Read in code,permute(),"The permutation p-value is one-sided in the observed direction, beside two-sided p-values in the same table",0.262 against 0.49 for the t-test,Compare absolute values
+154,metatest,Medium,Read in code,"metareg(), heterogeneity test","The tau^2=0 model reuses random-effects coefficients, overstating the statistic",b_f is built with wstore; 2.1214 against 2.1158,Refit with 1/v
+155,metatest,Medium,Reproduced,"metareg(), collinearity check","Tests the raw determinant, so a moderator in small units is called collinear","x/10,000 stops with ""Multicolinearity""",Use the QR rank
+156,metavcov,Critical,Reproduced,md_lgor(),A line break drops the treatment arm from the covariance,"0.044, correct 0.084; simulation agrees","Move ""+"" to the end of the line"
+157,metavcov,Critical,Reproduced,md_lgrr(),"""**"" is typed for ""*"", raising n to a power","0.087, correct 0.055; simulation agrees",Single *
+158,metavcov,Critical,Reproduced,lgor_rd(),An extra sqrt(f/s) factor,"0.0134, correct 0.0098; simulation agrees",Remove the factor
+159,metavcov,Critical,Reproduced,lgrr_rd(),The same extra factor,"0.0083, correct 0.0061; simulation agrees",Remove the factor
+160,metavcov,Critical,Reproduced,md_smd(),"Divides by the pooled SD of the wrong outcome, so rescaling the standardised outcome changes the covariance","x10 units: 0.397, correct 0.079 in both",Use sd2t and sd2c
+161,metavcov,Critical,Reproduced,"smd.vcov(), mix.vcov() and the smd_* helpers","""Hedges's g"" divides by the small-sample factor instead of multiplying, moving it away from zero","d=0.5, n=20 per arm: 0.510, correct 0.490",d*J
+162,metavcov,High,Reproduced,"lgOR.vcov(), n_rt or n_rc supplied",Crashes in R 4.2 and later,"""the condition has length > 1""",Use && and is.list()
+163,metavcov,High,Reproduced,"smd.vcov(), n_rt or n_rc supplied",Same,Same,Same
+164,metavcov,High,Reproduced,"md.vcov(), n_rt or n_rc supplied",Same,Same,Same
+165,metavcov,High,Reproduced,"rd.vcov(), n_rt or n_rc supplied",Same,Same,Same
+166,metavcov,High,Reproduced,"lgRR.vcov(), n_rt or n_rc supplied",Same,Same,Same
+167,metavcov,High,Reproduced,metafixed() with missing outcomes,Degrees of freedom ignore missing values,"df 4, correct 3",Count the observed effects
+168,metavcov,Medium,Reproduced,print(summary(metafixed)),I^2 can never be below 1%,1.0% for homogeneous data,"pmax(..., 0)"
+169,metavcov,Medium,Read in code,"metami(), Rubin pooling","Uses normal, not t, critical values, so intervals are too narrow with few imputations",qnorm in maketable(),Use Barnard-Rubin df
+170,metavcov,Medium,Read in code,metami(),Installs packages on the user's machine without asking,"install.packages(""mice"") and three others",Use requireNamespace()
+171,metavcov,Low,Read in code,summary.metafixed(),The confidence level is fixed at 95%,ci.level = 0.95 in the body,Make it an argument
+172,mvmeta,Medium,Reproduced,print(summary(mvmeta)),"I^2 can never be below 1%. mixmeta, from the same author, prints 0.0%",1.0% for homogeneous data,"pmax(..., 0)"
+173,metansue,Critical,Reproduced,".mi_z(), used by zcor_from_r()","""&"" typed for ""OR"", so non-significant results are never kept inside the non-significant range",29% of imputed values are significant (limit 0.378),q <= y_lo OR q >= y_up
+174,metansue,Critical,Reproduced,"meta(), multi-row hypothesis",The p-value uses the residual degrees of freedom,"p = 1.000, correct 0.672","pchisq(hchisq, hdf)"
+175,metansue,Medium,Read in code,.mll_coef(),The lower limit is standardised with the upper limit's SE,unknown.y_up.se appears twice,Use unknown.y_lo.se
+176,metansue,Low,Reproduced,.check.hypothesis(),abs(x != 1) is typed for abs(x) != 1,"Prints ""g2--1*g3=0""",Move the bracket
+177,metansue,Low,Reproduced,nsue() input errors,Prints R's internal function in place of the user's call,"function (name, ...) .Primitive(""call"")",Set call <- match.call()
+178,mada,Critical,Reproduced,AUC.default() with an uneven fpr grid,Spacing is ignored,"The chance line scores 0.0875, correct 0.5",Same
+179,mada,Critical,Reproduced,"binomCI(method=""modified jeffreys"")","The branches for 0 and n successes are swapped, so the interval excludes the estimate",0/10: lower limit 0.31,Swap the special cases
+180,mada,High,Reproduced,AUC.default(),"Divides by the number of points, not intervals, and skips both ends",A perfect test scores 0.990,Trapezoid rule over the fpr values
+181,mada,High,Reproduced,AUC.phm(),The confidence limits are swapped: the column labelled 2.5% holds the upper limit,"2.5% = 0.937, 97.5% = 0.848",rev(ci)
+182,mada,High,Reproduced,"madauni(method=""MH"") with zero cells",Weights use uncorrected counts but the ratios use corrected ones,Pooled DOR 17.9; uncorrected Mantel-Haenszel 29.5,Use the same counts
+183,mada,High,Reproduced,"madauni(method=""MH""), Q","Q is computed on raw ratios with MH weights, so it is not chi-squared",AuditC: Q = 4177 on 13 df,Use log ratios and inverse-variance weights
+184,mada,High,Reproduced,madad(correction.control=),A misspelt value silently switches the correction off,"""sinlge"": infinite odds ratios",Use match.arg()
+185,mada,Medium,Reproduced,"binomCI(method=""arcsine"")",The lower limit for 0 events is above 0,0/10: 0.015,Clip the angle at 0
+186,mada,Medium,Reproduced,"binomCI(method=""logit"")",0 events gives NaN,0 to NaN,Reject or correct
+187,mada,Medium,Reproduced,"binomCI(method=""witting"")",Resets the user's random seed,Next random number changes,Restore the seed
+188,mada,Medium,Reproduced,forest(madauni),Any variable called snames in the workspace is picked up,"""length(snames) == length(x) is not TRUE""","Remove exists(""snames"")"
+189,mada,Medium,Reproduced,print(madad) with 3 studies,Crashes,"""N > 3 is not TRUE""",Skip the correlation CI
+190,weightr,Critical,Reproduced,"weightfunct(steps=, weights=)",Unsorted steps are sorted but their weights are not,Same model: 0.579 against 0.110,Compute order() once
+191,weightr,Critical,Reproduced,weightfunct(pval=) with missing rows,"Rows are dropped from the effects but not from the p-values, so p-values shift to the wrong study","0.346, correct 0.300",Drop the same rows
+192,weightr,High,Reproduced,"weightfunct(), Q test",The p-value uses k degrees of freedom while the printout shows k-1,"1.02e-4, correct 6.5e-5",k - npred - 1
+193,weightr,High,Read in code,density(weightfunct),"The ""adjusted"" curve is drawn with the unadjusted mean and variance",fx2 uses mu1 and vc1,Use mu2 and vc2
+194,weightr,Medium,Reproduced,weightfunct(steps=1),Crashes,"""missing value where TRUE/FALSE needed""",Require 2+ steps
+195,robumeta,High,Reproduced,"predict.robu(), negative predictions","The SE takes the sign of the prediction, so it is negative and the limits are swapped","SE -0.062, lower -0.197, upper -0.465",abs(g_hat)
+196,robumeta,High,Reproduced,"predict.robu(), intercept-only model",Crashes,"""invalid argument to unary operator""",drop=FALSE
+197,robumeta,Medium,Reproduced,"predict.robu(), negative predictions",t is reported as positive,-0.33 with t = +5.4,sign(g_hat)*sqrt(F)
+198,robumeta,Medium,Reproduced,robu() with a moderator named k,The name clashes with an internal column and the fit fails,Cryptic 'names' error,Prefix internal columns
+199,robumeta,Medium,Reproduced,robu() with a moderator named study,Same,"""arguments must have same length""",Same
+200,selectMeta,Critical,Reproduced,rPval(),"Negative draws are reflected about theta instead of zero, so simulated effects have the wrong spread. The selection test is built on them","SD 0.219, correct 0.283","Sample y from N(theta, u^2+sigma^2)"
+201,selectMeta,Medium,Reproduced,IyenGreenMLE(alpha=),alpha is ignored: 0.05 is fixed inside the likelihood,Same estimate for 0.05 and 0.20,Pass alpha through
+202,selectMeta,Medium,Read in code,DearBegg(),"theta is searched only from -10 to 10, so outcomes in larger units are cut off","interval = c(-10, 10)",Scale to the data
+203,selectMeta,Low,Reproduced,effectBias() with 3 studies,Crashes: 2:(k-1) counts backwards,"""a limit is NA or NaN""",Use seq_len()
+204,EValue,High,Reproduced,"confounded_meta(method=""parametric"", muB.toward.null=TRUE)",The SE and CI are computed as if bias were away from the null,"SE 0.173, correct 0.098",Use yr.corr in num.term
+205,EValue,High,Reproduced,"confounded_meta(method=""parametric""), tail against the sign of yr",Same error,"SE 0.027, correct 0.102",Same
+206,EValue,Medium,Reproduced,evalue() on a plain number,"The intended ""must be specified"" message is unreachable",object 'measure' not found,Check inherits() first
+207,EValue,Medium,Reproduced,evalue(RD(x)),"RD() can be created, but evalue() cannot use it",object 'measure' not found,"Add a method, or explain"
+208,EValue,Low,Reproduced,confounded_meta(yr=0),Crashes,object 'yr.corr' not found,Handle zero
+209,EValue,Low,Reproduced,evalues.RR(NA),Crashes,"""missing value where TRUE/FALSE needed""",Return NA
+210,rma.exact,High,Reproduced,plot() on an RMA.Exact object,"x <- rma0 is written backwards, so the plot method always fails",object 'rma0' not found,rma0 <- x
+211,rma.exact,Medium,Reproduced,rma.exact(),"Fails when studies agree closely, instead of returning an interval","""Empty CI"", then stop",Set the upper tau^2 bound to 0
+212,altmeta,Critical,Reproduced,meta.or.smd() with other column names,"Column names passed by the user are ignored; with no match, the prior is returned as the result",d = 12.2 (-181 to 187) from three made-up test studies. Without data= the function stops,Use the evaluated arguments
+213,altmeta,High,Reproduced,"metahet(), I2, Ir2, Im2",Heterogeneity shares are not truncated at 0,"I2 = -183.6 (that is, -18,360%)","max(0, ...)"
+214,altmeta,High,Reproduced,"maprop.twostep(link=""double.arcsine"")","Adds 0.5 to every study when any has 0 events, although this transformation is used to avoid that",0.091 against 0.077 (method ML),Skip the correction
+215,altmeta,High,Reproduced,"maprop.twostep(link=""arcsine"")",Same,0.089 against 0.072,Skip the correction
+216,altmeta,High,Read in code,"maprop.*(), meta.biv() bootstrap","The loop runs until enough refits succeed, so it never ends if they all fail",while(b.idx < b.iter) with no cap,Cap the attempts
+217,altmeta,Medium,Reproduced,metahet() with identical effects,Returns -Inf,I2 -Inf,Handle Q = 0
+218,altmeta,Medium,Reproduced,"metahet.base(), weighted median","Smoothing constant and tolerance are absolute, so results depend on the units",Data x 1e-4: 0.380 against 0.487,Compute the median directly
+219,altmeta,Medium,Reproduced,pb.reg() and related bias tests,An absolute 1e-5 cut-off treats small-unit data as constant and returns p = 1,"Data x 1e-6: p = 1, correct 0.10",Use a relative tolerance
+220,altmeta,Medium,Reproduced,maprop.twostep(),Resets the user's random seed,Later random numbers are identical whatever the seed,Restore the seed
+221,altmeta,Medium,Read in code,"meta.dt(), AUC",Returns AUC = 0 when integration fails,return(0),Return NA
+222,altmeta,Low,Documentation,metapb(),"The signature and help page call ""RE"" the default, yet leaving model out runs a Q-test and may switch to fixed effect. The help page states both","p >= 0.05 gives ""FE""",Make the default NULL
+223,altmeta,Low,Reproduced,maprop.twostep(alpha=0),The logit back-transform overflows,Upper limit NaN,plogis()
+224,compute.es,Critical,Reproduced,tes(),"The sign of the correlation is lost, so r and z contradict d","t=-3: d=-0.77, r=+0.37",sign(t)
+225,compute.es,High,Reproduced,"All functions, dig=2 default","Returned values, not just printed ones, are rounded to 2 decimals",n=2000 per arm: every variance is 0,Round only when printing
+226,compute.es,High,Reproduced,All functions with data= and text IDs,"Crashes, because round() is applied to the ID column","""non-numeric-alike variable(s)""",Round numeric columns
+227,compute.es,Medium,Reproduced,mes() against des(),The same study gives different correlations,"d=1, n=8: r=0.471 or 0.447",Use one formula
+228,compute.es,Medium,Reproduced,All functions with data= and no id,"Crashes, although id defaults to NULL","""differing number of rows: 0, 2""",Drop a NULL id
+229,compute.es,Medium,Read in code,All functions,"P-values use t but confidence limits use normal quantiles, so they can disagree",crit <- qnorm; pval <- 2*pt,Use one distribution
+230,compute.es,Medium,Reproduced,propes() with 0 or 100% events,Returns -Inf without a message,d = -Inf,Correct or warn
+231,compute.es,Medium,Reproduced,level=0.95,"Read as 0.95%, giving a tiny interval",0.496 to 0.504,Reject values below 1
+232,compute.es,Low,Reproduced,NNT when d = 0,Returns a huge negative number,-1.8e16,Return Inf
+233,compute.es,Low,Reproduced,"res(), p-value",Uses n-1 degrees of freedom on Fisher's z,0.217; standard test 0.199 (n=20),"n-2, or a normal test"
+234,compute.es,Low,Reproduced,"pes(tail=""One"")",A misspelt tail gives a cryptic crash,object 'var.d' not found,match.arg()
