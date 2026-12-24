@@ -1,0 +1,4829 @@
+[
+ {
+  "network": "Baker2009 COPD exacerbations, log OR (two-arm subset)",
+  "range": {
+   "lo": -0.2231435513142097,
+   "hi": 0.22314355131420976
+  },
+  "tauMethod": "REML",
+  "tau2": 0.00866330148204941,
+  "nStudies": 29,
+  "comparisons": [
+   {
+    "key": "Fluticasone vs Fluticasone+Salmeterol",
+    "a": "Fluticasone",
+    "b": "Fluticasone+Salmeterol",
+    "evidence": "indirect only",
+    "est": 0.3019781531108472,
+    "se": 0.1951476353943495,
+    "ci": {
+     "lower": -0.08050418393023173,
+     "upper": 0.6844604901519261
+    },
+    "pi": {
+     "lower": -0.14164402782306462,
+     "upper": 0.745600334044759
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.081, 0.684] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.142, 0.746] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.081, 0.684] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone vs Formoterol",
+    "a": "Fluticasone",
+    "b": "Formoterol",
+    "evidence": "indirect only",
+    "est": -0.046303157198740674,
+    "se": 0.22236606469822637,
+    "ci": {
+     "lower": -0.48213263539116785,
+     "upper": 0.3895263209936865
+    },
+    "pi": {
+     "lower": -0.5409176113609862,
+     "upper": 0.44831129696350475
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.482, 0.390] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.541, 0.448] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.482, 0.390] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone vs Placebo",
+    "a": "Fluticasone",
+    "b": "Placebo",
+    "evidence": "direct only",
+    "est": -0.15085208406800588,
+    "se": 0.1566966912868158,
+    "ci": {
+     "lower": -0.4579719554867561,
+     "upper": 0.15626778735074437
+    },
+    "pi": {
+     "lower": -0.5248099719615956,
+     "upper": 0.22310580382558387
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.458, 0.156] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.525, 0.223] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.458, 0.156] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone vs Salmeterol",
+    "a": "Fluticasone",
+    "b": "Salmeterol",
+    "evidence": "indirect only",
+    "est": 0.10204426640112096,
+    "se": 0.17597830481064275,
+    "ci": {
+     "lower": -0.24286687308815058,
+     "upper": 0.4469554058903925
+    },
+    "pi": {
+     "lower": -0.3064280659558975,
+     "upper": 0.5105165987581395
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.243, 0.447] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.306, 0.511] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.243, 0.447] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone vs Tiotropium",
+    "a": "Fluticasone",
+    "b": "Tiotropium",
+    "evidence": "indirect only",
+    "est": 0.2676367219546778,
+    "se": 0.16997950734388756,
+    "ci": {
+     "lower": -0.06551699054920346,
+     "upper": 0.6007904344585591
+    },
+    "pi": {
+     "lower": -0.12999688560384376,
+     "upper": 0.6652703295131994
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.066, 0.601] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.130, 0.665] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.066, 0.601] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone+Salmeterol vs Formoterol",
+    "a": "Fluticasone+Salmeterol",
+    "b": "Formoterol",
+    "evidence": "indirect only",
+    "est": -0.34828131030958787,
+    "se": 0.19510764347430412,
+    "ci": {
+     "lower": -0.7306852646277052,
+     "upper": 0.03412264400852949
+    },
+    "pi": {
+     "lower": -0.7918294289738359,
+     "upper": 0.09526680835466023
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.731, 0.034] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.792, 0.095] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.731, 0.034] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone+Salmeterol vs Placebo",
+    "a": "Fluticasone+Salmeterol",
+    "b": "Placebo",
+    "evidence": "mixed",
+    "est": -0.45283023717885307,
+    "se": 0.11631314001337215,
+    "ci": {
+     "lower": -0.6807998025338271,
+     "upper": -0.224860671823879
+    },
+    "pi": {
+     "lower": -0.7584913405304363,
+     "upper": -0.14716913382726982
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-0.681, -0.225] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "left"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.758, -0.147] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.681, -0.225] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.25796302980333996,
+     "reason": "Node-splitting (SIDE) p = 0.258 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone+Salmeterol vs Salmeterol",
+    "a": "Fluticasone+Salmeterol",
+    "b": "Salmeterol",
+    "evidence": "mixed",
+    "est": -0.19993388670972623,
+    "se": 0.11610358229456047,
+    "ci": {
+     "lower": -0.42749272648314707,
+     "upper": 0.027624953063694585
+    },
+    "pi": {
+     "lower": -0.5052593897819173,
+     "upper": 0.1053916163624648
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.427, 0.028] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.505, 0.105] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.427, 0.028] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.2399729537613755,
+     "reason": "Node-splitting (SIDE) p = 0.240 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Fluticasone+Salmeterol vs Tiotropium",
+    "a": "Fluticasone+Salmeterol",
+    "b": "Tiotropium",
+    "evidence": "mixed",
+    "est": -0.03434143115616939,
+    "se": 0.11263724573667229,
+    "ci": {
+     "lower": -0.2551063761178348,
+     "upper": 0.18642351380549604
+    },
+    "pi": {
+     "lower": -0.33415066695119744,
+     "upper": 0.26546780463885866
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.255, 0.186] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.334, 0.265] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.255, 0.186] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "major",
+     "source": "side",
+     "p": 0.08071139735603555,
+     "agree": 1,
+     "direct": {
+      "lower": -0.15822111792172608,
+      "upper": 0.414253541794551
+     },
+     "indirect": {
+      "lower": -0.6195532791184226,
+      "upper": 0.07411581712063525
+     },
+     "reason": "Node-splitting (SIDE) p = 0.081; direct CI [-0.158, 0.414] in equivalence + right, indirect CI [-0.620, 0.074] in left + equivalence: the two agree on 1 of 3 areas: Major concerns."
+    }
+   },
+   {
+    "key": "Formoterol vs Placebo",
+    "a": "Formoterol",
+    "b": "Placebo",
+    "evidence": "mixed",
+    "est": -0.1045489268692652,
+    "se": 0.15777456597671294,
+    "ci": {
+     "lower": -0.41378139386006113,
+     "upper": 0.20468354012153073
+    },
+    "pi": {
+     "lower": -0.48040997692867604,
+     "upper": 0.27131212319014564
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.414, 0.205] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.480, 0.271] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.414, 0.205] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "major",
+     "source": "side",
+     "p": 0.052664890250978195,
+     "agree": 1,
+     "direct": {
+      "lower": -0.5071757326209368,
+      "upper": 0.1333433670865886
+     },
+     "indirect": {
+      "lower": -0.15853881604925069,
+      "upper": 2.2188035903857246
+     },
+     "reason": "Node-splitting (SIDE) p = 0.053; direct CI [-0.507, 0.133] in left + equivalence, indirect CI [-0.159, 2.219] in equivalence + right: the two agree on 1 of 3 areas: Major concerns."
+    }
+   },
+   {
+    "key": "Formoterol vs Salmeterol",
+    "a": "Formoterol",
+    "b": "Salmeterol",
+    "evidence": "indirect only",
+    "est": 0.14834742359986164,
+    "se": 0.17658996556634962,
+    "ci": {
+     "lower": -0.19776254894135192,
+     "upper": 0.4944573961410752
+    },
+    "pi": {
+     "lower": -0.2612347339496065,
+     "upper": 0.5579295811493298
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.198, 0.494] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.261, 0.558] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.198, 0.494] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.10323769417797028,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.103 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "Formoterol vs Tiotropium",
+    "a": "Formoterol",
+    "b": "Tiotropium",
+    "evidence": "mixed",
+    "est": 0.3139398791534185,
+    "se": 0.1692278183674618,
+    "ci": {
+     "lower": -0.017740550029092528,
+     "upper": 0.6456203083359295
+    },
+    "pi": {
+     "lower": -0.08234161751952546,
+     "upper": 0.7102213758263625
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.018, 0.646] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.082, 0.710] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.018, 0.646] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.05266489025098682,
+     "agree": 2,
+     "direct": {
+      "lower": 0.2535249778316335,
+      "upper": 2.616644072747012
+     },
+     "indirect": {
+      "lower": -0.1275395710400425,
+      "upper": 0.5636114817480404
+     },
+     "reason": "Node-splitting (SIDE) p = 0.053; direct CI [0.254, 2.617] in right, indirect CI [-0.128, 0.564] in equivalence + right: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "Placebo vs Salmeterol",
+    "a": "Placebo",
+    "b": "Salmeterol",
+    "evidence": "mixed",
+    "est": 0.25289635046912684,
+    "se": 0.08009064055051524,
+    "ci": {
+     "lower": 0.09592157949137378,
+     "upper": 0.40987112144687987
+    },
+    "pi": {
+     "lower": 0.000948504701933417,
+     "upper": 0.5048441962363203
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.096, 0.410] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.001, 0.505] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.096, 0.410] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.25613058614427686,
+     "reason": "Node-splitting (SIDE) p = 0.256 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Placebo vs Tiotropium",
+    "a": "Placebo",
+    "b": "Tiotropium",
+    "evidence": "mixed",
+    "est": 0.4184888060226837,
+    "se": 0.06587245142421116,
+    "ci": {
+     "lower": 0.28938117365786564,
+     "upper": 0.5475964383875017
+    },
+    "pi": {
+     "lower": 0.1845218071840628,
+     "upper": 0.6524558048613045
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.289, 0.548] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.185, 0.652] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.289, 0.548] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.03067997955927912,
+     "agree": 2,
+     "direct": {
+      "lower": 0.2224653615454562,
+      "upper": 0.5005842518922019
+     },
+     "indirect": {
+      "lower": 0.4267461656119376,
+      "upper": 1.1218162164995387
+     },
+     "reason": "Node-splitting (SIDE) p = 0.031; direct CI [0.222, 0.501] in equivalence + right, indirect CI [0.427, 1.122] in right: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "Salmeterol vs Tiotropium",
+    "a": "Salmeterol",
+    "b": "Tiotropium",
+    "evidence": "mixed",
+    "est": 0.16559245555355684,
+    "se": 0.094614825838,
+    "ci": {
+     "lower": -0.019849195492452898,
+     "upper": 0.3510341065995666
+    },
+    "pi": {
+     "lower": -0.10673165684124897,
+     "upper": 0.43791656794836264
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.020, 0.351] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.107, 0.438] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.020, 0.351] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.8553942082005545,
+     "reason": "Node-splitting (SIDE) p = 0.855 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   }
+  ]
+ },
+ {
+  "network": "Linde2015 depression remission, log OR (two-arm subset)",
+  "range": {
+   "lo": -0.2231435513142097,
+   "hi": 0.22314355131420976
+  },
+  "tauMethod": "REML",
+  "tau2": 0.020585677342119333,
+  "nStudies": 50,
+  "comparisons": [
+   {
+    "key": "Hypericum vs Low-dose SARI",
+    "a": "Hypericum",
+    "b": "Low-dose SARI",
+    "evidence": "indirect only",
+    "est": -0.19604607518852052,
+    "se": 0.29744845881690907,
+    "ci": {
+     "lower": -0.7790343417266077,
+     "upper": 0.3869421913495667
+    },
+    "pi": {
+     "lower": -0.8600466376804408,
+     "upper": 0.46795448730339967
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.779, 0.387] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.860, 0.468] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.779, 0.387] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs NRI",
+    "a": "Hypericum",
+    "b": "NRI",
+    "evidence": "indirect only",
+    "est": 0.15518077688125947,
+    "se": 0.28731747135243474,
+    "ci": {
+     "lower": -0.4079511190986313,
+     "upper": 0.7183126728611502
+    },
+    "pi": {
+     "lower": -0.4905335869167579,
+     "upper": 0.8008951406792768
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.408, 0.718] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.491, 0.801] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.408, 0.718] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs NaSSa",
+    "a": "Hypericum",
+    "b": "NaSSa",
+    "evidence": "indirect only",
+    "est": 0.09054663586152348,
+    "se": 0.2621877559081505,
+    "ci": {
+     "lower": -0.4233319229058303,
+     "upper": 0.6044251946288772
+    },
+    "pi": {
+     "lower": -0.5103879863942872,
+     "upper": 0.6914812581173341
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.423, 0.604] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.510, 0.691] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.423, 0.604] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs Placebo",
+    "a": "Hypericum",
+    "b": "Placebo",
+    "evidence": "mixed",
+    "est": 0.7227763079733945,
+    "se": 0.15949783952102484,
+    "ci": {
+     "lower": 0.4101662869002366,
+     "upper": 1.0353863290465526
+    },
+    "pi": {
+     "lower": 0.29142491178806734,
+     "upper": 1.1541277041587217
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.410, 1.035] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "right"
+     ],
+     "reason": "Prediction interval [0.291, 1.154] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.410, 1.035] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.09119776155675252,
+     "agree": 2,
+     "direct": {
+      "lower": 0.5573327183967967,
+      "upper": 1.5271661015901363
+     },
+     "indirect": {
+      "lower": 0.08665690666743492,
+      "upper": 0.9045119955861733
+     },
+     "reason": "Node-splitting (SIDE) p = 0.091; direct CI [0.557, 1.527] in right, indirect CI [0.087, 0.905] in equivalence + right: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs SNRI",
+    "a": "Hypericum",
+    "b": "SNRI",
+    "evidence": "indirect only",
+    "est": 0.031141212575904603,
+    "se": 0.18483418474523242,
+    "ci": {
+     "lower": -0.33112713263657356,
+     "upper": 0.3934095577883828
+    },
+    "pi": {
+     "lower": -0.43931876364048583,
+     "upper": 0.501601188792295
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.331, 0.393] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.439, 0.502] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.331, 0.393] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs SSRI",
+    "a": "Hypericum",
+    "b": "SSRI",
+    "evidence": "mixed",
+    "est": 0.15504302634725836,
+    "se": 0.14342813753023764,
+    "ci": {
+     "lower": -0.1260709575816651,
+     "upper": 0.4361570102761818
+    },
+    "pi": {
+     "lower": -0.252859754596146,
+     "upper": 0.5629458072906628
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.126, 0.436] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.253, 0.563] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.126, 0.436] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.6801502423382064,
+     "reason": "Node-splitting (SIDE) p = 0.680 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs TCA",
+    "a": "Hypericum",
+    "b": "TCA",
+    "evidence": "mixed",
+    "est": 0.11767873676706778,
+    "se": 0.15275689505733278,
+    "ci": {
+     "lower": -0.18171927593546908,
+     "upper": 0.4170767494696046
+    },
+    "pi": {
+     "lower": -0.3036936419872247,
+     "upper": 0.5390511155213603
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.182, 0.417] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.304, 0.539] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.182, 0.417] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.12754862052561555,
+     "reason": "Node-splitting (SIDE) p = 0.128 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Hypericum vs rMAO-A",
+    "a": "Hypericum",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": 0.29552467342947897,
+    "se": 0.22322526943068874,
+    "ci": {
+     "lower": -0.14198881509392086,
+     "upper": 0.7330381619528787
+    },
+    "pi": {
+     "lower": -0.2380145951413457,
+     "upper": 0.8290639420003036
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.142, 0.733] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.238, 0.829] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.142, 0.733] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs NRI",
+    "a": "Low-dose SARI",
+    "b": "NRI",
+    "evidence": "indirect only",
+    "est": 0.35122685206978,
+    "se": 0.3643533136881464,
+    "ci": {
+     "lower": -0.36289252040681164,
+     "upper": 1.0653462245463716
+    },
+    "pi": {
+     "lower": -0.4361080788922306,
+     "upper": 1.1385617830317907
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.363, 1.065] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.436, 1.139] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.363, 1.065] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs NaSSa",
+    "a": "Low-dose SARI",
+    "b": "NaSSa",
+    "evidence": "mixed",
+    "est": 0.286592711050044,
+    "se": 0.2701301606695169,
+    "ci": {
+     "lower": -0.24285267500022734,
+     "upper": 0.8160380971003154
+    },
+    "pi": {
+     "lower": -0.3283985782488895,
+     "upper": 0.9015840003489776
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.243, 0.816] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.328, 0.902] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.243, 0.816] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.10093115671023467,
+     "reason": "Node-splitting (SIDE) p = 0.101 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs Placebo",
+    "a": "Low-dose SARI",
+    "b": "Placebo",
+    "evidence": "indirect only",
+    "est": 0.9188223831619151,
+    "se": 0.28298020598022655,
+    "ci": {
+     "lower": 0.3641913711029451,
+     "upper": 1.473453395220885
+    },
+    "pi": {
+     "lower": 0.28089808614577816,
+     "upper": 1.556746680178052
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.364, 1.473] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "right"
+     ],
+     "reason": "Prediction interval [0.281, 1.557] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.364, 1.473] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs SNRI",
+    "a": "Low-dose SARI",
+    "b": "SNRI",
+    "evidence": "indirect only",
+    "est": 0.22718728776442512,
+    "se": 0.28990469369839256,
+    "ci": {
+     "lower": -0.34101547083354034,
+     "upper": 0.7953900463623905
+    },
+    "pi": {
+     "lower": -0.42318517838768177,
+     "upper": 0.877559753916532
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.341, 0.795] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.423, 0.878] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.341, 0.795] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs SSRI",
+    "a": "Low-dose SARI",
+    "b": "SSRI",
+    "evidence": "indirect only",
+    "est": 0.3510891015357789,
+    "se": 0.2660331529839249,
+    "ci": {
+     "lower": -0.17032629700634827,
+     "upper": 0.872504500077906
+    },
+    "pi": {
+     "lower": -0.2566394008394498,
+     "upper": 0.9588176039110076
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.170, 0.873] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.257, 0.959] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.170, 0.873] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs TCA",
+    "a": "Low-dose SARI",
+    "b": "TCA",
+    "evidence": "mixed",
+    "est": 0.3137248119555883,
+    "se": 0.2604440018807595,
+    "ci": {
+     "lower": -0.19673605172018238,
+     "upper": 0.824185675631359
+    },
+    "pi": {
+     "lower": -0.28413653037419484,
+     "upper": 0.9115861542853715
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.197, 0.824] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.284, 0.912] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.197, 0.824] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.10093115671023034,
+     "reason": "Node-splitting (SIDE) p = 0.101 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Low-dose SARI vs rMAO-A",
+    "a": "Low-dose SARI",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": 0.4915707486179995,
+    "se": 0.3002074938457005,
+    "ci": {
+     "lower": -0.09682512720860342,
+     "upper": 1.0799666244446025
+    },
+    "pi": {
+     "lower": -0.1774306663352216,
+     "upper": 1.1605721635712205
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.097, 1.080] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 1,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.177, 1.161] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.097, 1.080] crosses 1: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs NaSSa",
+    "a": "NRI",
+    "b": "NaSSa",
+    "evidence": "indirect only",
+    "est": -0.064634141019736,
+    "se": 0.33560916295779314,
+    "ci": {
+     "lower": -0.7224160132986445,
+     "upper": 0.5931477312591725
+    },
+    "pi": {
+     "lower": -0.7984998183276503,
+     "upper": 0.6692315362881783
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.722, 0.593] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.798, 0.669] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.722, 0.593] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs Placebo",
+    "a": "NRI",
+    "b": "Placebo",
+    "evidence": "indirect only",
+    "est": 0.567595531092135,
+    "se": 0.276515823317383,
+    "ci": {
+     "lower": 0.02563447623462345,
+     "upper": 1.1095565859496466
+    },
+    "pi": {
+     "lower": -0.058763757918766646,
+     "upper": 1.1939548201030368
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.026, 1.110] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.059, 1.194] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.026, 1.110] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs SNRI",
+    "a": "NRI",
+    "b": "SNRI",
+    "evidence": "indirect only",
+    "est": -0.12403956430535487,
+    "se": 0.2752289324354293,
+    "ci": {
+     "lower": -0.6634783593822042,
+     "upper": 0.41539923077149443
+    },
+    "pi": {
+     "lower": -0.7481032896028297,
+     "upper": 0.5000241609921199
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.663, 0.415] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.748, 0.500] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.663, 0.415] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs SSRI",
+    "a": "NRI",
+    "b": "SSRI",
+    "evidence": "direct only",
+    "est": -0.00013775053400111315,
+    "se": 0.2489572226487201,
+    "ci": {
+     "lower": -0.48808494061661195,
+     "upper": 0.4878094395486097
+    },
+    "pi": {
+     "lower": -0.5778773919286526,
+     "upper": 0.5776018908606504
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.488, 0.488] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.578, 0.578] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.488, 0.488] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs TCA",
+    "a": "NRI",
+    "b": "TCA",
+    "evidence": "indirect only",
+    "est": -0.0375020401141917,
+    "se": 0.2606314858330917,
+    "ci": {
+     "lower": -0.5483303655842128,
+     "upper": 0.47332628535582943
+    },
+    "pi": {
+     "lower": -0.6356935852289788,
+     "upper": 0.5606895050005954
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.548, 0.473] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.636, 0.561] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.548, 0.473] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NRI vs rMAO-A",
+    "a": "NRI",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": 0.1403438965482195,
+    "se": 0.30716489883802883,
+    "ci": {
+     "lower": -0.4616882424892061,
+     "upper": 0.742376035585645
+    },
+    "pi": {
+     "lower": -0.5413056268145902,
+     "upper": 0.821993419911029
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.462, 0.742] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.541, 0.822] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.462, 0.742] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NaSSa vs Placebo",
+    "a": "NaSSa",
+    "b": "Placebo",
+    "evidence": "mixed",
+    "est": 0.6322296721118711,
+    "se": 0.24393359142308768,
+    "ci": {
+     "lower": 0.1541286183031106,
+     "upper": 1.1103307259206316
+    },
+    "pi": {
+     "lower": 0.0632190610562956,
+     "upper": 1.2012402831674467
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.154, 1.110] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.063, 1.201] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.154, 1.110] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.6986879019205005,
+     "reason": "Node-splitting (SIDE) p = 0.699 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "NaSSa vs SNRI",
+    "a": "NaSSa",
+    "b": "SNRI",
+    "evidence": "indirect only",
+    "est": -0.059405423285618875,
+    "se": 0.2532422067449199,
+    "ci": {
+     "lower": -0.5557510278711082,
+     "upper": 0.43694018129987044
+    },
+    "pi": {
+     "lower": -0.6446255043946287,
+     "upper": 0.5258146578233909
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.556, 0.437] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.645, 0.526] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.556, 0.437] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NaSSa vs SSRI",
+    "a": "NaSSa",
+    "b": "SSRI",
+    "evidence": "mixed",
+    "est": 0.06449639048573488,
+    "se": 0.22506401656476802,
+    "ci": {
+     "lower": -0.3766209761971365,
+     "upper": 0.5056137571686063
+    },
+    "pi": {
+     "lower": -0.472156636540936,
+     "upper": 0.6011494175124057
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.377, 0.506] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.472, 0.601] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.377, 0.506] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.4503764572698864,
+     "reason": "Node-splitting (SIDE) p = 0.450 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "NaSSa vs TCA",
+    "a": "NaSSa",
+    "b": "TCA",
+    "evidence": "indirect only",
+    "est": 0.0271321009055443,
+    "se": 0.2266847330457811,
+    "ci": {
+     "lower": -0.4171618117092633,
+     "upper": 0.4714260135203519
+    },
+    "pi": {
+     "lower": -0.5122715754179242,
+     "upper": 0.5665357772290128
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.417, 0.471] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.512, 0.567] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.417, 0.471] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "NaSSa vs rMAO-A",
+    "a": "NaSSa",
+    "b": "rMAO-A",
+    "evidence": "mixed",
+    "est": 0.2049780375679555,
+    "se": 0.26034959119958856,
+    "ci": {
+     "lower": -0.3052977845729643,
+     "upper": 0.7152538597088753
+    },
+    "pi": {
+     "lower": -0.39271704656829676,
+     "upper": 0.8026731217042078
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.305, 0.715] vs range of equivalence [-0.223, 0.223]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.393, 0.803] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.305, 0.715] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.2615809952548118,
+     "reason": "Node-splitting (SIDE) p = 0.262 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Placebo vs SNRI",
+    "a": "Placebo",
+    "b": "SNRI",
+    "evidence": "indirect only",
+    "est": -0.6916350953974899,
+    "se": 0.16727897248171145,
+    "ci": {
+     "lower": -1.0194958568325112,
+     "upper": -0.36377433396246867
+    },
+    "pi": {
+     "lower": -1.1347414636495285,
+     "upper": -0.2485287271454512
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-1.019, -0.364] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "left"
+     ],
+     "zonesPI": [
+      "left"
+     ],
+     "reason": "Prediction interval [-1.135, -0.249] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.019, -0.364] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "Placebo vs SSRI",
+    "a": "Placebo",
+    "b": "SSRI",
+    "evidence": "mixed",
+    "est": -0.5677332816261362,
+    "se": 0.12033828084165807,
+    "ci": {
+     "lower": -0.8035919780372525,
+     "upper": -0.33187458521502
+    },
+    "pi": {
+     "lower": -0.944248351731606,
+     "upper": -0.19121821152066643
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-0.804, -0.332] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "left"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.944, -0.191] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.804, -0.332] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.014524852970160235,
+     "agree": 2,
+     "direct": {
+      "lower": -0.6047841560269289,
+      "upper": 0.06866780720814142
+     },
+     "indirect": {
+      "lower": -1.1868496295271336,
+      "upper": -0.5259074170738227
+     },
+     "reason": "Node-splitting (SIDE) p = 0.015; direct CI [-0.605, 0.069] in left + equivalence, indirect CI [-1.187, -0.526] in left: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "Placebo vs TCA",
+    "a": "Placebo",
+    "b": "TCA",
+    "evidence": "mixed",
+    "est": -0.6050975712063268,
+    "se": 0.12499992696317358,
+    "ci": {
+     "lower": -0.8500929261242842,
+     "upper": -0.36010221628836936
+    },
+    "pi": {
+     "lower": -0.987703240294437,
+     "upper": -0.22249190211821662
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-0.850, -0.360] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "left"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.988, -0.222] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.850, -0.360] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.1619447339870803,
+     "reason": "Node-splitting (SIDE) p = 0.162 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "Placebo vs rMAO-A",
+    "a": "Placebo",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": -0.42725163454391557,
+    "se": 0.20484211563817686,
+    "ci": {
+     "lower": -0.8287348037117312,
+     "upper": -0.025768465376099947
+    },
+    "pi": {
+     "lower": -0.9300951464491058,
+     "upper": 0.0755918773612747
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-0.829, -0.026] vs range of equivalence [-0.223, 0.223]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence"
+     ],
+     "reason": "Prediction interval [-0.930, 0.076] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.829, -0.026] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "SNRI vs SSRI",
+    "a": "SNRI",
+    "b": "SSRI",
+    "evidence": "mixed",
+    "est": 0.12390181377135376,
+    "se": 0.11735103979335554,
+    "ci": {
+     "lower": -0.10610199777194981,
+     "upper": 0.3539056253146573
+    },
+    "pi": {
+     "lower": -0.24878192925810386,
+     "upper": 0.4965855568008114
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.106, 0.354] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.249, 0.497] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.106, 0.354] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.5812294153905309,
+     "reason": "Node-splitting (SIDE) p = 0.581 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "SNRI vs TCA",
+    "a": "SNRI",
+    "b": "TCA",
+    "evidence": "mixed",
+    "est": 0.08653752419116317,
+    "se": 0.13802551509352637,
+    "ci": {
+     "lower": -0.18398751433973815,
+     "upper": 0.3570625627220645
+    },
+    "pi": {
+     "lower": -0.3137592046488199,
+     "upper": 0.48683425303114625
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.184, 0.357] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.314, 0.487] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.184, 0.357] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.5812294153905295,
+     "reason": "Node-splitting (SIDE) p = 0.581 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "SNRI vs rMAO-A",
+    "a": "SNRI",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": 0.26438346085357434,
+    "se": 0.2133348514553915,
+    "ci": {
+     "lower": -0.1537451646461953,
+     "upper": 0.682512086353344
+    },
+    "pi": {
+     "lower": -0.25253910694227455,
+     "upper": 0.7813060286494232
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.154, 0.683] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.253, 0.781] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.154, 0.683] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "SSRI vs TCA",
+    "a": "SSRI",
+    "b": "TCA",
+    "evidence": "mixed",
+    "est": -0.037364289580190585,
+    "se": 0.0771302320662961,
+    "ci": {
+     "lower": -0.18853676654934734,
+     "upper": 0.11380818738896617
+    },
+    "pi": {
+     "lower": -0.36488644720177976,
+     "upper": 0.29015786804139865
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.189, 0.114] vs range of equivalence [-0.223, 0.223]: entirely inside the range of equivalence: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.365, 0.290] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.189, 0.114] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.020020616411922345,
+     "agree": 2,
+     "direct": {
+      "lower": -0.12093241386475556,
+      "upper": 0.21220140047133257
+     },
+     "indirect": {
+      "lower": -0.7851762052321596,
+      "upper": -0.06510720840309814
+     },
+     "reason": "Node-splitting (SIDE) p = 0.020; direct CI [-0.121, 0.212] in equivalence, indirect CI [-0.785, -0.065] in left + equivalence: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "SSRI vs rMAO-A",
+    "a": "SSRI",
+    "b": "rMAO-A",
+    "evidence": "indirect only",
+    "est": 0.1404816470822206,
+    "se": 0.17991824912779716,
+    "ci": {
+     "lower": -0.21215164136976683,
+     "upper": 0.49311493553420804
+    },
+    "pi": {
+     "lower": -0.3222101637238819,
+     "upper": 0.6031734578883231
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.212, 0.493] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.322, 0.603] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.212, 0.493] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "global",
+     "p": 0.08179437015121065,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.082 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): Some concerns."
+    }
+   },
+   {
+    "key": "TCA vs rMAO-A",
+    "a": "TCA",
+    "b": "rMAO-A",
+    "evidence": "mixed",
+    "est": 0.1778459366624112,
+    "se": 0.16467721592446558,
+    "ci": {
+     "lower": -0.14491547562386722,
+     "upper": 0.5006073489486896
+    },
+    "pi": {
+     "lower": -0.261302944124695,
+     "upper": 0.6169948174495173
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.145, 0.501] vs range of equivalence [-0.223, 0.223]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.261, 0.617] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.145, 0.501] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.2615809952548114,
+     "reason": "Node-splitting (SIDE) p = 0.262 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   }
+  ]
+ },
+ {
+  "network": "Senn2013 diabetes HbA1c, MD %",
+  "range": {
+   "lo": -0.2,
+   "hi": 0.2
+  },
+  "tauMethod": "REML",
+  "tau2": 0.09991745855342593,
+  "nStudies": 26,
+  "comparisons": [
+   {
+    "key": "acar vs benf",
+    "a": "acar",
+    "b": "benf",
+    "evidence": "indirect only",
+    "est": 0.10445619947877222,
+    "se": 0.3659439292918818,
+    "ci": {
+     "lower": -0.6127807222943882,
+     "upper": 0.8216931212519327
+    },
+    "pi": {
+     "lower": -0.8935671651339971,
+     "upper": 1.1024795640915417
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.613, 0.822] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.894, 1.102] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.613, 0.822] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "acar vs metf",
+    "a": "acar",
+    "b": "metf",
+    "evidence": "mixed",
+    "est": -0.28704155962125744,
+    "se": 0.2504074747720565,
+    "ci": {
+     "lower": -0.7778311916341103,
+     "upper": 0.20374807239159548
+    },
+    "pi": {
+     "lower": -1.119336290867017,
+     "upper": 0.5452531716245022
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.778, 0.204] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.119, 0.545] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.778, 0.204] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.8304822481823338,
+     "reason": "Node-splitting (SIDE) p = 0.830 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "acar vs migl",
+    "a": "acar",
+    "b": "migl",
+    "evidence": "indirect only",
+    "est": -0.1085295887114625,
+    "se": 0.3280102191085751,
+    "ci": {
+     "lower": -0.7514178047253615,
+     "upper": 0.5343586273024366
+    },
+    "pi": {
+     "lower": -1.048698617792681,
+     "upper": 0.8316394403697559
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.751, 0.534] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.049, 0.832] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.751, 0.534] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "acar vs piog",
+    "a": "acar",
+    "b": "piog",
+    "evidence": "indirect only",
+    "est": -0.2880431094146403,
+    "se": 0.3054115356705889,
+    "ci": {
+     "lower": -0.8866387197920645,
+     "upper": 0.310552500962784
+    },
+    "pi": {
+     "lower": -1.1952049817615613,
+     "upper": 0.6191187629322807
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.887, 0.311] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.195, 0.619] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.887, 0.311] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "acar vs plac",
+    "a": "acar",
+    "b": "plac",
+    "evidence": "mixed",
+    "est": 0.8413787279393001,
+    "se": 0.23843589220203334,
+    "ci": {
+     "lower": 0.37405296660164006,
+     "upper": 1.3087044892769601
+    },
+    "pi": {
+     "lower": 0.02419703826610875,
+     "upper": 1.6585604176124915
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.374, 1.309] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.024, 1.659] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.374, 1.309] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.9380670360727541,
+     "reason": "Node-splitting (SIDE) p = 0.938 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "acar vs rosi",
+    "a": "acar",
+    "b": "rosi",
+    "evidence": "indirect only",
+    "est": -0.39236254330329406,
+    "se": 0.252567093621331,
+    "ci": {
+     "lower": -0.8873849504810589,
+     "upper": 0.10265986387447074
+    },
+    "pi": {
+     "lower": -1.2274323147655066,
+     "upper": 0.44270722815891844
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.887, 0.103] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.227, 0.443] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.887, 0.103] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "acar vs sita",
+    "a": "acar",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.2713787279393014,
+    "se": 0.41645641217731977,
+    "ci": {
+     "lower": -0.5448608410590133,
+     "upper": 1.0876182969376162
+    },
+    "pi": {
+     "lower": -0.8076936853154228,
+     "upper": 1.3504511411940257
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.545, 1.088] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.808, 1.350] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.545, 1.088] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "acar vs sulf",
+    "a": "acar",
+    "b": "sulf",
+    "evidence": "mixed",
+    "est": 0.42383054528955055,
+    "se": 0.2568634881696573,
+    "ci": {
+     "lower": -0.079612640466308,
+     "upper": 0.9272737310454091
+    },
+    "pi": {
+     "lower": -0.4168029906764398,
+     "upper": 1.2644640812555408
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.080, 0.927] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.417, 1.264] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.080, 0.927] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.9211315347526489,
+     "reason": "Node-splitting (SIDE) p = 0.921 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "acar vs vild",
+    "a": "acar",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.14137872793930129,
+    "se": 0.41590193945641274,
+    "ci": {
+     "lower": -0.6737740944956258,
+     "upper": 0.9565315503742283
+    },
+    "pi": {
+     "lower": -0.9367823670703832,
+     "upper": 1.2195398229489858
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.674, 0.957] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.937, 1.220] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.674, 0.957] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs metf",
+    "a": "benf",
+    "b": "metf",
+    "evidence": "indirect only",
+    "est": -0.39149775910002965,
+    "se": 0.3152540200834116,
+    "ci": {
+     "lower": -1.0093842844449832,
+     "upper": 0.22638876624492393
+    },
+    "pi": {
+     "lower": -1.3128904913491153,
+     "upper": 0.5298949731490561
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-1.009, 0.226] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.313, 0.530] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.009, 0.226] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs migl",
+    "a": "benf",
+    "b": "migl",
+    "evidence": "indirect only",
+    "est": -0.21298578819023473,
+    "se": 0.3574944948455542,
+    "ci": {
+     "lower": -0.9136621227588609,
+     "upper": 0.4876905463783915
+    },
+    "pi": {
+     "lower": -1.1978780356098424,
+     "upper": 0.7719064592293728
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.914, 0.488] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.198, 0.772] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.914, 0.488] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs piog",
+    "a": "benf",
+    "b": "piog",
+    "evidence": "indirect only",
+    "est": -0.3924993088934125,
+    "se": 0.3492474882886362,
+    "ci": {
+     "lower": -1.0770118076302138,
+     "upper": 0.2920131898433888
+    },
+    "pi": {
+     "lower": -1.3647056581163932,
+     "upper": 0.5797070403295681
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-1.077, 0.292] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.365, 0.580] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.077, 0.292] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs plac",
+    "a": "benf",
+    "b": "plac",
+    "evidence": "direct only",
+    "est": 0.7369225284605279,
+    "se": 0.2776027461957143,
+    "ci": {
+     "lower": 0.19283114390751432,
+     "upper": 1.2810139130135414
+    },
+    "pi": {
+     "lower": -0.13134059394008213,
+     "upper": 1.605185650861138
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.193, 1.281] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.131, 1.605] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.193, 1.281] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs rosi",
+    "a": "benf",
+    "b": "rosi",
+    "evidence": "indirect only",
+    "est": -0.4968187427820663,
+    "se": 0.30381773310180576,
+    "ci": {
+     "lower": -1.092290557526208,
+     "upper": 0.09865307196207562
+    },
+    "pi": {
+     "lower": -1.401698046118168,
+     "upper": 0.4080605605540355
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-1.092, 0.099] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.402, 0.408] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.092, 0.099] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs sita",
+    "a": "benf",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.16692252846052918,
+    "se": 0.44005403446489183,
+    "ci": {
+     "lower": -0.6955675303422064,
+     "upper": 1.029412587263265
+    },
+    "pi": {
+     "lower": -0.9513315611054778,
+     "upper": 1.285176618026536
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.696, 1.029] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.951, 1.285] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.696, 1.029] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs sulf",
+    "a": "benf",
+    "b": "sulf",
+    "evidence": "indirect only",
+    "est": 0.31937434581077834,
+    "se": 0.36218078776298196,
+    "ci": {
+     "lower": -0.39048695409701145,
+     "upper": 1.029235645718568
+    },
+    "pi": {
+     "lower": -0.6727843943612941,
+     "upper": 1.311533085982851
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.390, 1.029] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.673, 1.312] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.390, 1.029] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "benf vs vild",
+    "a": "benf",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.03692252846052907,
+    "se": 0.4395293314999901,
+    "ci": {
+     "lower": -0.8245391314284178,
+     "upper": 0.8983841883494759
+    },
+    "pi": {
+     "lower": -1.0804521994513774,
+     "upper": 1.1542972563724354
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.825, 0.898] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.080, 1.154] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.825, 0.898] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "metf vs migl",
+    "a": "metf",
+    "b": "migl",
+    "evidence": "indirect only",
+    "est": 0.17851197090979493,
+    "se": 0.27029769076487814,
+    "ci": {
+     "lower": -0.35126176809371096,
+     "upper": 0.7082857099133009
+    },
+    "pi": {
+     "lower": -0.6798770632535982,
+     "upper": 1.0369010050731882
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.351, 0.708] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.680, 1.037] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.351, 0.708] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "metf vs piog",
+    "a": "metf",
+    "b": "piog",
+    "evidence": "mixed",
+    "est": -0.0010015497933828499,
+    "se": 0.21756192437722705,
+    "ci": {
+     "lower": -0.4274150859799747,
+     "upper": 0.425411986393209
+    },
+    "pi": {
+     "lower": -0.7929865528272647,
+     "upper": 0.790983453240499
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.427, 0.425] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.793, 0.791] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.427, 0.425] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.5102639109249119,
+     "reason": "Node-splitting (SIDE) p = 0.510 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "metf vs plac",
+    "a": "metf",
+    "b": "plac",
+    "evidence": "mixed",
+    "est": 1.1284202875605576,
+    "se": 0.14940486097630792,
+    "ci": {
+     "lower": 0.8355921409317802,
+     "upper": 1.421248434189335
+    },
+    "pi": {
+     "lower": 0.4068249406620522,
+     "upper": 1.850015634459063
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.836, 1.421] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "right"
+     ],
+     "reason": "Prediction interval [0.407, 1.850] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.836, 1.421] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.6720669590217201,
+     "reason": "Node-splitting (SIDE) p = 0.672 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "metf vs rosi",
+    "a": "metf",
+    "b": "rosi",
+    "evidence": "mixed",
+    "est": -0.10532098368203663,
+    "se": 0.15998693837886427,
+    "ci": {
+     "lower": -0.41888962090143955,
+     "upper": 0.2082476535373663
+    },
+    "pi": {
+     "lower": -0.8365159385330454,
+     "upper": 0.6258739711689723
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.419, 0.208] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.837, 0.626] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.419, 0.208] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.8788622895736363,
+     "reason": "Node-splitting (SIDE) p = 0.879 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "metf vs sita",
+    "a": "metf",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.5584202875605588,
+    "se": 0.3727010612230342,
+    "ci": {
+     "lower": -0.17206036943644587,
+     "upper": 1.2889009445575637
+    },
+    "pi": {
+     "lower": -0.45019817537565787,
+     "upper": 1.5670387504967755
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.172, 1.289] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.450, 1.567] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.172, 1.289] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "metf vs sulf",
+    "a": "metf",
+    "b": "sulf",
+    "evidence": "mixed",
+    "est": 0.710872104910808,
+    "se": 0.2271879815302202,
+    "ci": {
+     "lower": 0.2655918433912254,
+     "upper": 1.1561523664303905
+    },
+    "pi": {
+     "lower": -0.09254355607041487,
+     "upper": 1.5142877658920308
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.266, 1.156] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.093, 1.514] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.266, 1.156] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.1721153857136215,
+     "reason": "Node-splitting (SIDE) p = 0.172 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "metf vs vild",
+    "a": "metf",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.4284202875605587,
+    "se": 0.3720813903392319,
+    "ci": {
+     "lower": -0.30084583682192534,
+     "upper": 1.1576864119430428
+    },
+    "pi": {
+     "lower": -0.5792231402058929,
+     "upper": 1.4360637153270104
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.301, 1.158] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.579, 1.436] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.301, 1.158] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs piog",
+    "a": "migl",
+    "b": "piog",
+    "evidence": "indirect only",
+    "est": -0.17951352070317778,
+    "se": 0.30927261846143883,
+    "ci": {
+     "lower": -0.7856767142919954,
+     "upper": 0.42664967288563976
+    },
+    "pi": {
+     "lower": -1.0922305373079981,
+     "upper": 0.7332034959016425
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.786, 0.427] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.092, 0.733] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.786, 0.427] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs plac",
+    "a": "migl",
+    "b": "plac",
+    "evidence": "direct only",
+    "est": 0.9499083166507626,
+    "se": 0.22525325558019302,
+    "ci": {
+     "lower": 0.5084200483131883,
+     "upper": 1.3913965849883367
+    },
+    "pi": {
+     "lower": 0.14881655121350357,
+     "upper": 1.7510000820880216
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.508, 1.391] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.149, 1.751] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.508, 1.391] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs rosi",
+    "a": "migl",
+    "b": "rosi",
+    "evidence": "indirect only",
+    "est": -0.28383295459183155,
+    "se": 0.25686759118501823,
+    "ci": {
+     "lower": -0.7872841821100256,
+     "upper": 0.2196182729263625
+    },
+    "pi": {
+     "lower": -1.124471831004621,
+     "upper": 0.5568059218209577
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.787, 0.220] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.124, 0.557] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.787, 0.220] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs sita",
+    "a": "migl",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.3799083166507639,
+    "se": 0.4090517054149778,
+    "ci": {
+     "lower": -0.42181829377728036,
+     "upper": 1.1816349270788082
+    },
+    "pi": {
+     "lower": -0.687030939240417,
+     "upper": 1.446847572541945
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.422, 1.182] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.687, 1.447] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.422, 1.182] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs sulf",
+    "a": "migl",
+    "b": "sulf",
+    "evidence": "indirect only",
+    "est": 0.532360134001013,
+    "se": 0.32380652785064085,
+    "ci": {
+     "lower": -0.10228899854520901,
+     "upper": 1.1670092665472351
+    },
+    "pi": {
+     "lower": -0.40158104863864463,
+     "upper": 1.4663013166406706
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.102, 1.167] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.402, 1.466] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.102, 1.167] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "migl vs vild",
+    "a": "migl",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.2499083166507638,
+    "se": 0.40848718180978677,
+    "ci": {
+     "lower": -0.5507118478426833,
+     "upper": 1.050528481144211
+    },
+    "pi": {
+     "lower": -0.8161092486391963,
+     "upper": 1.315925881940724
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.551, 1.051] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.816, 1.316] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.551, 1.051] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "piog vs plac",
+    "a": "piog",
+    "b": "plac",
+    "evidence": "mixed",
+    "est": 1.1294218373539404,
+    "se": 0.21192103100098134,
+    "ci": {
+     "lower": 0.7140642490254208,
+     "upper": 1.54477942568246
+    },
+    "pi": {
+     "lower": 0.34397899214264505,
+     "upper": 1.9148646825652358
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.714, 1.545] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "right"
+     ],
+     "reason": "Prediction interval [0.344, 1.915] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.714, 1.545] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.5223125203440252,
+     "reason": "Node-splitting (SIDE) p = 0.522 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "piog vs rosi",
+    "a": "piog",
+    "b": "rosi",
+    "evidence": "mixed",
+    "est": -0.10431943388865378,
+    "se": 0.2163018447146324,
+    "ci": {
+     "lower": -0.5282632593189087,
+     "upper": 0.31962439154160116
+    },
+    "pi": {
+     "lower": -0.8948328538015611,
+     "upper": 0.6861939860242534
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.528, 0.320] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.895, 0.686] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.528, 0.320] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.988292867467566,
+     "reason": "Node-splitting (SIDE) p = 0.988 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "piog vs sita",
+    "a": "piog",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.5594218373539417,
+    "se": 0.4018641461165016,
+    "ci": {
+     "lower": -0.22821741571234333,
+     "upper": 1.3470610904202267
+    },
+    "pi": {
+     "lower": -0.4958183354047805,
+     "upper": 1.6146620101126639
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.228, 1.347] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.496, 1.615] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.228, 1.347] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "piog vs sulf",
+    "a": "piog",
+    "b": "sulf",
+    "evidence": "indirect only",
+    "est": 0.7118736547041908,
+    "se": 0.29144805253307426,
+    "ci": {
+     "lower": 0.14064596837502763,
+     "upper": 1.283101341033354
+    },
+    "pi": {
+     "lower": -0.17550534834820497,
+     "upper": 1.5992526577565866
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.141, 1.283] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.176, 1.599] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.141, 1.283] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "piog vs vild",
+    "a": "piog",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.42942183735394157,
+    "se": 0.4012895113679709,
+    "ci": {
+     "lower": -0.357091152300958,
+     "upper": 1.2159348270088413
+    },
+    "pi": {
+     "lower": -0.6248864173557356,
+     "upper": 1.4837300920636187
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.357, 1.216] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.625, 1.484] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.357, 1.216] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "plac vs rosi",
+    "a": "plac",
+    "b": "rosi",
+    "evidence": "mixed",
+    "est": -1.2337412712425941,
+    "se": 0.12345821257299132,
+    "ci": {
+     "lower": -1.4757149214813472,
+     "upper": -0.9917676210038411
+    },
+    "pi": {
+     "lower": -1.9341281866187796,
+     "upper": -0.5333543558664087
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-1.476, -0.992] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "left"
+     ],
+     "zonesPI": [
+      "left"
+     ],
+     "reason": "Prediction interval [-1.934, -0.533] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.476, -0.992] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.4361402317077021,
+     "reason": "Node-splitting (SIDE) p = 0.436 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "plac vs sita",
+    "a": "plac",
+    "b": "sita",
+    "evidence": "direct only",
+    "est": -0.5699999999999987,
+    "se": 0.341444385740088,
+    "ci": {
+     "lower": -1.2392186987739728,
+     "upper": 0.09921869877397538
+    },
+    "pi": {
+     "lower": -1.530326760251549,
+     "upper": 0.39032676025155133
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-1.239, 0.099] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.530, 0.390] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.239, 0.099] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "plac vs sulf",
+    "a": "plac",
+    "b": "sulf",
+    "evidence": "indirect only",
+    "est": -0.4175481826497496,
+    "se": 0.23261908418960828,
+    "ci": {
+     "lower": -0.8734732097780725,
+     "upper": 0.03837684447857337
+    },
+    "pi": {
+     "lower": -1.227556974777325,
+     "upper": 0.3924606094778258
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.873, 0.038] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.228, 0.392] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.873, 0.038] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "plac vs vild",
+    "a": "plac",
+    "b": "vild",
+    "evidence": "direct only",
+    "est": -0.6999999999999988,
+    "se": 0.34076788075378517,
+    "ci": {
+     "lower": -1.3678927733654578,
+     "upper": -0.03210722663454002
+    },
+    "pi": {
+     "lower": -1.6593026426526425,
+     "upper": 0.2593026426526448
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "left",
+      "equivalence"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [-1.368, -0.032] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "major",
+     "crossingsCI": 0,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.659, 0.259] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.368, -0.032] crosses 0: Major concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No indirect evidence to split against; using the global test. Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "rosi vs sita",
+    "a": "rosi",
+    "b": "sita",
+    "evidence": "indirect only",
+    "est": 0.6637412712425954,
+    "se": 0.36307877768487645,
+    "ci": {
+     "lower": -0.04788005657058747,
+     "upper": 1.3753625990557783
+    },
+    "pi": {
+     "lower": -0.3298145602738879,
+     "upper": 1.6572971027590788
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.048, 1.375] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.330, 1.657] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.048, 1.375] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "rosi vs sulf",
+    "a": "rosi",
+    "b": "sulf",
+    "evidence": "mixed",
+    "est": 0.8161930885928446,
+    "se": 0.22902495157768538,
+    "ci": {
+     "lower": 0.3673124319395514,
+     "upper": 1.2650737452461378
+    },
+    "pi": {
+     "lower": 0.010558838644234902,
+     "upper": 1.621827338541454
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.367, 1.265] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.011, 1.622] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.367, 1.265] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.14131746244526056,
+     "reason": "Node-splitting (SIDE) p = 0.141 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "rosi vs vild",
+    "a": "rosi",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": 0.5337412712425953,
+    "se": 0.36244265588523633,
+    "ci": {
+     "lower": -0.17663328075351215,
+     "upper": 1.2441158232387028
+    },
+    "pi": {
+     "lower": -0.45882472862115076,
+     "upper": 1.5263072711063415
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.177, 1.244] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.459, 1.526] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.177, 1.244] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "sita vs sulf",
+    "a": "sita",
+    "b": "sulf",
+    "evidence": "indirect only",
+    "est": 0.15245181735024915,
+    "se": 0.41315361172648374,
+    "ci": {
+     "lower": -0.6573143817163043,
+     "upper": 0.9622180164168026
+    },
+    "pi": {
+     "lower": -0.9211987787163742,
+     "upper": 1.2261024134168725
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-0.657, 0.962] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.921, 1.226] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.657, 0.962] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "sita vs vild",
+    "a": "sita",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": -0.13000000000000012,
+    "se": 0.48239715702608776,
+    "ci": {
+     "lower": -1.0754810540156452,
+     "upper": 0.815481054015645
+    },
+    "pi": {
+     "lower": -1.3203247117112995,
+     "upper": 1.0603247117112993
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-1.075, 0.815] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.320, 1.060] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.075, 0.815] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   },
+   {
+    "key": "sulf vs vild",
+    "a": "sulf",
+    "b": "vild",
+    "evidence": "indirect only",
+    "est": -0.28245181735024927,
+    "se": 0.4125947005023671,
+    "ci": {
+     "lower": -1.091122570546979,
+     "upper": 0.5262189358464804
+    },
+    "pi": {
+     "lower": -1.3551864891956797,
+     "upper": 0.7902828544951812
+    },
+    "imprecision": {
+     "rating": "major",
+     "zones": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "crossings": 2,
+     "reason": "NMA 95% CI [-1.091, 0.526] vs range of equivalence [-0.200, 0.200]: crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: Major concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 2,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-1.355, 0.790] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-1.091, 0.526] crosses 2: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "global",
+     "p": 0.8798943866737214,
+     "reason": "No direct evidence; Global design-by-treatment p = 0.880 (cut-offs: > 0.1 no, < 0.05 major, otherwise some): No concerns."
+    }
+   }
+  ]
+ },
+ {
+  "network": "b4 netmeta fixture (4 treatments, 9 studies)",
+  "range": {
+   "lo": -0.2,
+   "hi": 0.2
+  },
+  "tauMethod": "REML",
+  "tau2": 0.01902533719382871,
+  "nStudies": 9,
+  "comparisons": [
+   {
+    "key": "A vs \"A vs B combo\"",
+    "a": "A",
+    "b": "A vs B combo",
+    "evidence": "mixed",
+    "est": 0.40194350009547186,
+    "se": 0.10818958966623196,
+    "ci": {
+     "lower": 0.18989580084749041,
+     "upper": 0.6139911993434533
+    },
+    "pi": {
+     "lower": -0.012576712832989556,
+     "upper": 0.8164637130239333
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.190, 0.614] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.013, 0.816] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.190, 0.614] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.1322928197745009,
+     "reason": "Node-splitting (SIDE) p = 0.132 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "A vs \"B combo vs C\"",
+    "a": "A",
+    "b": "B combo vs C",
+    "evidence": "mixed",
+    "est": 0.5179944798101328,
+    "se": 0.12380908579655614,
+    "ci": {
+     "lower": 0.2753331306900532,
+     "upper": 0.7606558289302123
+    },
+    "pi": {
+     "lower": 0.07971517388704985,
+     "upper": 0.9562737857332158
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.275, 0.761] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [0.080, 0.956] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.275, 0.761] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.8339094587905378,
+     "reason": "Node-splitting (SIDE) p = 0.834 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "A vs C",
+    "a": "A",
+    "b": "C",
+    "evidence": "mixed",
+    "est": 0.6937659408104198,
+    "se": 0.10771382220025634,
+    "ci": {
+     "lower": 0.4826507286607664,
+     "upper": 0.9048811529600731
+    },
+    "pi": {
+     "lower": 0.2799390997112211,
+     "upper": 1.1075927819096183
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.483, 0.905] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "none",
+     "crossingsCI": 0,
+     "crossingsPI": 0,
+     "zonesCI": [
+      "right"
+     ],
+     "zonesPI": [
+      "right"
+     ],
+     "reason": "Prediction interval [0.280, 1.108] crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.483, 0.905] crosses 0: No concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.19893727393477956,
+     "reason": "Node-splitting (SIDE) p = 0.199 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "\"A vs B combo\" vs \"B combo vs C\"",
+    "a": "A vs B combo",
+    "b": "B combo vs C",
+    "evidence": "mixed",
+    "est": 0.11605097971466094,
+    "se": 0.12899987825977016,
+    "ci": {
+     "lower": -0.13678413568454006,
+     "upper": 0.36888609511386194
+    },
+    "pi": {
+     "lower": -0.33052072655630327,
+     "upper": 0.5626226859856251
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.137, 0.369] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.331, 0.563] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.137, 0.369] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.5946066203963933,
+     "reason": "Node-splitting (SIDE) p = 0.595 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   },
+   {
+    "key": "\"A vs B combo\" vs C",
+    "a": "A vs B combo",
+    "b": "C",
+    "evidence": "mixed",
+    "est": 0.2918224407149479,
+    "se": 0.1183904394170588,
+    "ci": {
+     "lower": 0.05978144334364144,
+     "upper": 0.5238634380862544
+    },
+    "pi": {
+     "lower": -0.13800376804302622,
+     "upper": 0.721648649472922
+    },
+    "imprecision": {
+     "rating": "none",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 0,
+     "reason": "NMA 95% CI [0.060, 0.524] vs range of equivalence [-0.200, 0.200]: crosses 0 boundarys of the interval between the null effect and the clinically important value favouring the other intervention: No concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 0,
+     "crossingsPI": 1,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.138, 0.722] crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention, CI [0.060, 0.524] crosses 0: Some concerns."
+    },
+    "incoherence": {
+     "rating": "some",
+     "source": "side",
+     "p": 0.036199894454219235,
+     "agree": 2,
+     "direct": {
+      "lower": -0.3583323267553581,
+      "upper": 0.3583323267553581
+     },
+     "indirect": {
+      "lower": 0.19805356025285847,
+      "upper": 0.807072190912982
+     },
+     "reason": "Node-splitting (SIDE) p = 0.036; direct CI [-0.358, 0.358] in left + equivalence + right, indirect CI [0.198, 0.807] in equivalence + right: the two agree on 2 of 3 areas: Some concerns."
+    }
+   },
+   {
+    "key": "\"B combo vs C\" vs C",
+    "a": "B combo vs C",
+    "b": "C",
+    "evidence": "mixed",
+    "est": 0.17577146100028695,
+    "se": 0.11870914777418423,
+    "ci": {
+     "lower": -0.056894193272557264,
+     "upper": 0.4084371152731312
+    },
+    "pi": {
+     "lower": -0.2545459694604358,
+     "upper": 0.6060888914610096
+    },
+    "imprecision": {
+     "rating": "some",
+     "zones": [
+      "equivalence",
+      "right"
+     ],
+     "crossings": 1,
+     "reason": "NMA 95% CI [-0.057, 0.408] vs range of equivalence [-0.200, 0.200]: crosses 1 boundary of the interval between the null effect and the clinically important value favouring the other intervention: Some concerns."
+    },
+    "heterogeneity": {
+     "rating": "some",
+     "crossingsCI": 1,
+     "crossingsPI": 2,
+     "zonesCI": [
+      "equivalence",
+      "right"
+     ],
+     "zonesPI": [
+      "left",
+      "equivalence",
+      "right"
+     ],
+     "reason": "Prediction interval [-0.255, 0.606] crosses 2 boundarys of the interval between the null effect and the clinically important value favouring the other intervention, CI [-0.057, 0.408] crosses 1: Some concerns."
+    },
+    "incoherence": {
+     "rating": "none",
+     "source": "side",
+     "p": 0.4945692920923984,
+     "reason": "Node-splitting (SIDE) p = 0.495 > 0.1: evidence of incoherence is weak: No concerns."
+    }
+   }
+  ]
+ }
+]
