@@ -60,3 +60,7 @@ test('normal effect prior: scale times 1e-12 and 1e80 give the same fit and Baye
     assert.ok(Math.abs(r.logml - (r0.logml - Y.length * Math.log(c))) <= 1e-7 * Math.abs(r.logml), 'log marginal likelihood changes by -k log(c) only');
   }
 });
+test('outside the supported range the fit is refused with the study named, not a TypeError', () => {
+  for (const c of [1e130, 1e-170])
+    assert.throws(() => BF.fit(studies(c), { tauPrior: { type: 'dumouchel' } }), /Study 1 SE = .*outside the supported numerical range.*Rescale/);
+});
