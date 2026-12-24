@@ -17,21 +17,21 @@ try({
 cat("\n==== rw_s_a: selectMeta 1.0.9 - p-value distribution functions, Iyengar-Greenhouse, Dear-Begg ====\n")
 })
 try({
-cat("\n## P1 pPval() against the closed form P(p<=q) = pnorm((-u z - theta)/eta) + 1 - pnorm((u z - theta)/eta), z = qnorm(1-q/2)\n")
+cat("\n## [reg 20] P1 pPval() against the closed form P(p<=q) = pnorm((-u z - theta)/eta) + 1 - pnorm((u z - theta)/eta), z = qnorm(1-q/2)\n")
 q <- c(1e-6,.001,.05,.5,1)
 for (a in list(c(.2,0,0), c(.2,.3,.04), c(.2,1,0), c(.2,1.6,0), c(.1,1,0), c(.05,1,0), c(.05,.4,.01), c(.02,.3,0), c(.1,.5,.25), c(1,0,25)))
   { r <- tc(pPval(q, a[1], a[2], a[3])); cat(sprintf("u=%-4g theta=%-3g sigma2=%-4g (theta/eta=%4.1f): pPval(q) = %s | exact = %s | class %s\n", a[1],a[2],a[3], a[2]/sqrt(a[1]^2+a[3]), if (iserr(r)) r$err else paste(format(r, digits=5), collapse=" "), paste(format(pex(q,a[1],a[2],a[3]), digits=5), collapse=" "), class(r))) }
-cat("numerical integral of dPval over (0,1) split at 1e-12,1e-6,1e-3 (density itself is right): ")
-for (a in list(c(.2,.3,.04), c(.2,1,0), c(.1,.5,.25))) { br <- c(0,1e-12,1e-6,1e-3,.1,1); s <- sum(sapply(1:5, function(i) integrate(dPval, br[i], br[i+1], u=a[1], theta=a[2], sigma2=a[3], rel.tol=1e-10)$value)); cat(format(s, digits=8), " ") }; cat("\n")
+cat("dPval() against the derivative of the closed-form cdf at p = 1e-4, .01, .2, .7 (max relative difference; the density itself is right): ")
+for (a in list(c(.2,.3,.04), c(.2,1,0), c(.1,.5,.25))) { pg <- c(1e-4,.01,.2,.7); h <- 1e-4; nd <- (pex(pg*(1+h), a[1], a[2], a[3]) - pex(pg*(1-h), a[1], a[2], a[3]))/(2*pg*h); cat(format(max(abs(dPval(pg, a[1], a[2], a[3])/nd - 1)), digits=2), " ") }; cat("\n")
 })
 try({
-cat("\n## P2 qPval()\n")
+cat("\n## [reg 21] P2 qPval()\n")
 for (a in list(c(.2,.3,.04), c(.2,1,0), c(.2,1.6,0), c(.1,.5,.25))) for (pr in c(.01,.3,.9)) { r <- tc(qPval(pr, a[1],a[2],a[3]))
   qex <- tryCatch(uniroot(function(q) pex(q,a[1],a[2],a[3]) - pr, c(1e-300,1), tol=1e-14)$root, error=function(e) NA)
   cat(sprintf("u=%-3g theta=%-3g sigma2=%-4g prob=%-4g: qPval = %-12s exact quantile = %-11.5g  P(p < 1e-10) = %.3g\n", a[1],a[2],a[3],pr, if (iserr(r)) r$err else format(r, digits=6), qex, pex(1e-10,a[1],a[2],a[3]))) }
 })
 try({
-cat("\n## P3 rPval(): rn = p-values, yn = effect sizes; yn should be N(theta, u^2+sigma2) and have two-sided p-value rn\n")
+cat("\n## [reg 22] P3 rPval(): rn = p-values, yn = effect sizes; yn should be N(theta, u^2+sigma2) and have two-sided p-value rn\n")
 NR <- if (exists("NRP")) NRP else 3000
 for (a in list(c(.5,0,0), c(.5,.5,0), c(.5,.5,.25), c(.5,1,0), c(.2,.3,.04), c(.2,.1,.01))) { r <- quiet(tc(rPval(NR, a[1], a[2], a[3], seed=3))); if (iserr(r)) { cat("ERR", r$err, "\n"); next }
   eta <- sqrt(a[1]^2+a[3]); y <- r$yn; pp <- 2*pnorm(-abs(y)/a[1])
@@ -45,7 +45,7 @@ set.seed(99); a <- runif(3); r1 <- quiet(rPval(2, .5, .2, 0)); b <- runif(3); se
 t <- education$t; qd <- education$q; N <- education$N; y <- education$theta; u <- sqrt(2/N)
 })
 try({
-cat("\n## I  IyenGreenMLE() on the education data (10 studies)\n")
+cat("\n## [reg 23] I  IyenGreenMLE() on the education data (10 studies)\n")
 for (ty in 1:2) { r <- quiet(tc(IyenGreenMLE(t, qd, N, type=ty))); cat(sprintf("type %d: theta %.5f beta %.5f loglik %.5f\n", ty, r$theta, r$beta, IyenGreenLoglikT(c(r$theta, r$beta), t, qd, N, ty)))
   r2 <- quiet(tc(IyenGreenMLE(t, qd, N, type=ty, alpha=.5))); r2b <- quiet(tc(IyenGreenMLE(t, qd, N, type=ty, alpha=.001))); cat(sprintf("   alpha = .5: theta %.5f beta %.5f ; alpha = .001: theta %.5f beta %.5f  (identical to alpha = .05 => argument ignored)\n", r2$theta, r2$beta, r2b$theta, r2b$beta))
   r3 <- quiet(tc(IyenGreenMLE(-t, qd, N, type=ty))); cat(sprintf("   mirrored t (expect -theta, same beta): theta %.5f beta %.5f loglik %.5f\n", r3$theta, r3$beta, IyenGreenLoglikT(c(r3$theta, r3$beta), -t, qd, N, ty)))
@@ -58,7 +58,7 @@ cat("returned p (2*pnorm(-|t|)) :", signif(quiet(IyenGreenMLE(t,qd,N))$p, 3), "\
 
 })
 try({
-cat("\n## D  DearBegg() (coordinate-wise optimisation) on the education data\n")
+cat("\n## [reg 24, 25] D  DearBegg() (coordinate-wise optimisation) on the education data\n")
 r <- tc(DearBegg(y, u, trace=FALSE)); b <- ref(y, u)
 cat(sprintf("DearBegg: theta %.5f sigma %.5f loglik %.5f w %s\nmulti-start reference (nlminb, same likelihood): theta %.5f sigma %.5f loglik %.5f w %s\n", r$theta, r$sigma, r$loglik, paste(round(r$w,4), collapse=" "), b$theta, b$sigma, b$ll, paste(round(b$w,4), collapse=" ")))
 cat("-- units: y*c, u*c (expect theta/c, sigma/c, w and loglik + n*log(c) unchanged) --\n")
@@ -78,7 +78,7 @@ cat("sum of the log-weight multiplicities lambda (lam = 2):", sum(c(2, rep(2, 19
 
 })
 try({
-cat("\n## E  effectBias(): E[Y_i - theta | published] by direct numerical integration vs the function\n")
+cat("\n## [reg 26, 27] E  effectBias(): E[Y_i - theta | published] by direct numerical integration vs the function\n")
 if (!iserr(r <- tc(DearBegg(y, u, trace=FALSE)))) { eta <- sqrt(r$sigma^2 + r$u^2); eb <- effectBias(r$y, r$u, r$w, r$theta, eta)$dat; k <- length(r$w); ts <- abs(r$y)/r$u
   wfun <- function(x, ui) { z <- abs(x)/ui; j <- findInterval(z, ts[2*(1:(k-1))]) + 1; r$w[j] }
   direct <- sapply(seq_along(r$y), function(i) { br <- sort(c(-Inf, -ts[2*(1:(k-1))]*r$u[i], ts[2*(1:(k-1))]*r$u[i], Inf)); num <- den <- 0; for (j in 1:(length(br)-1)) { num <- num + integrate(function(x) (x - r$theta)*wfun(x, r$u[i])*dnorm(x, r$theta, eta[i]), br[j], br[j+1])$value; den <- den + integrate(function(x) wfun(x, r$u[i])*dnorm(x, r$theta, eta[i]), br[j], br[j+1])$value }; num/den })
@@ -86,7 +86,7 @@ if (!iserr(r <- tc(DearBegg(y, u, trace=FALSE)))) { eta <- sqrt(r$sigma^2 + r$u^
   o <- order(education$i); eb2 <- tc(effectBias(y, u, r$w, r$theta, sqrt(r$sigma^2 + u^2))); cat("called with the ORIGINAL data order (y, u as given to DearBegg) instead of res$y, res$u: bias =", if (iserr(eb2)) eb2$err else paste(eb2$dat[, "bias"], collapse=" "), "\n   same studies from the sorted call: ", paste(eb[match(round(y, 4), eb[, "y"]), "bias"], collapse=" "), "\n") }
 
 })
-cat("\n## M  DearBeggMonotone() (differential evolution): seed dependence, units, mirror, against a deterministic constrained optimum of the same likelihood\n")
+cat("\n## [reg 24, 28] M  DearBeggMonotone() (differential evolution): seed dependence, units, mirror, against a deterministic constrained optimum of the same likelihood\n")
 if (HAVE_DE) {
   mono <- function(y, u, seed, ...) { set.seed(seed); tm <- system.time(r <- quiet(tc(DearBeggMonotone(y, u, trace=FALSE, ...))))[3]; r$time <- tm; r }
   show <- function(lab, r, cc=1, n=length(r$y)) cat(sprintf("%-34s theta/c %9.5f sigma/c %8.5f loglik+n*log(c) %10.4f  min w %.4f  monotone %s  (%.0f s)\n", lab, r$theta/cc, r$sigma/cc, r$loglik + n*log(cc), min(r$w), all(diff(r$w) >= 0), r$time))

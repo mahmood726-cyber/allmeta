@@ -354,8 +354,8 @@ cat("\n## [reg 20] P1 pPval() against the closed form P(p<=q) = pnorm((-u z - th
 q <- c(1e-6,.001,.05,.5,1)
 for (a in list(c(.2,0,0), c(.2,.3,.04), c(.2,1,0), c(.2,1.6,0), c(.1,1,0), c(.05,1,0), c(.05,.4,.01), c(.02,.3,0), c(.1,.5,.25), c(1,0,25)))
   { r <- tc(pPval(q, a[1], a[2], a[3])); cat(sprintf("u=%-4g theta=%-3g sigma2=%-4g (theta/eta=%4.1f): pPval(q) = %s | exact = %s | class %s\n", a[1],a[2],a[3], a[2]/sqrt(a[1]^2+a[3]), if (iserr(r)) r$err else paste(format(r, digits=5), collapse=" "), paste(format(pex(q,a[1],a[2],a[3]), digits=5), collapse=" "), class(r))) }
-cat("numerical integral of dPval over (0,1) split at 1e-12,1e-6,1e-3 (density itself is right): ")
-for (a in list(c(.2,.3,.04), c(.2,1,0), c(.1,.5,.25))) { br <- c(0,1e-12,1e-6,1e-3,.1,1); s <- sum(sapply(1:5, function(i) integrate(dPval, br[i], br[i+1], u=a[1], theta=a[2], sigma2=a[3], rel.tol=1e-10)$value)); cat(format(s, digits=8), " ") }; cat("\n")
+cat("dPval() against the derivative of the closed-form cdf at p = 1e-4, .01, .2, .7 (max relative difference; the density itself is right): ")
+for (a in list(c(.2,.3,.04), c(.2,1,0), c(.1,.5,.25))) { pg <- c(1e-4,.01,.2,.7); h <- 1e-4; nd <- (pex(pg*(1+h), a[1], a[2], a[3]) - pex(pg*(1-h), a[1], a[2], a[3]))/(2*pg*h); cat(format(max(abs(dPval(pg, a[1], a[2], a[3])/nd - 1)), digits=2), " ") }; cat("\n")
 })
 try({
 cat("\n## [reg 21] P2 qPval()\n")
