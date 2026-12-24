@@ -36,3 +36,55 @@ test('row 116 neighbour: d = 0.001 with one million per study (variance 0.000004
   const z = M.mpower({ effectSize: 0, studySize: 1e6, k: 10, i2: 0, esType: 'd' });
   assert.ok(Number.isNaN(z.r.fixed)); assert.ok(Math.abs(z.exact.fixed - 0.05) < 1e-12);
 });
+
+// ---- second review (reviewer A) ----
+test('row 116, one-sided test with an odds ratio below 1: the noncentrality is minus infinity, so the metapower column is 0 (not 1, not -0) and the note says 0', () => {
+  // 19900 20100 20100 19900: ln OR = -0.0200; variance rounded to 0; R: 1 - pnorm(c - (-Inf)) = 0
+  const r = M.mpower({ studySize: 80000, k: 2, i2: 0.5, esType: 'or', conTable: [19900, 20100, 20100, 19900], testType: 'one-tailed' });
+  assert.equal(r.r.variance, 0);
+  assert.ok(Object.is(r.r.fixed, 0), 'common-effect ' + r.r.fixed);
+  assert.ok(r.r.random >= 0 && r.r.random < 1e-12 && !Object.is(r.r.random, -0), 'random-effects ' + r.r.random);
+  assert.ok(r.exact.random >= 0 && r.exact.fixed >= 0);
+  const note = r.notes.find((t) => /rounds to 0/.test(t));
+  assert.ok(note, JSON.stringify(r.notes));
+  assert.match(note, /exactly 0/); assert.doesNotMatch(note, /exactly 1/);
+  // the two-sided test of the same table is 1 in R (either tail), and the note says 1
+  const t2 = M.mpower({ studySize: 80000, k: 2, i2: 0.5, esType: 'or', conTable: [19900, 20100, 20100, 19900], testType: 'two-tailed' });
+  assert.equal(t2.r.fixed, 1); assert.equal(t2.r.random, 1);
+  assert.match(t2.notes.find((t) => /rounds to 0/.test(t)), /exactly 1/);
+});
+
+test('the random-effects power is never below 0 (one-sided, effect far on the wrong side)', () => {
+  for (const es of [-0.5, -1, -3]) for (const k of [2, 5, 20]) for (const i2 of [0, 0.5, 0.9]) {
+    const r = M.mpower({ effectSize: es, studySize: 200, k, i2, esType: 'd', testType: 'one-tailed' });
+    for (const w of ['r', 'exact']) { assert.ok(r[w].random >= 0 && !Object.is(r[w].random, -0), `d ${es} k ${k} I2 ${i2} ${w}: ${r[w].random}`); assert.ok(r[w].fixed >= 0); }
+  }
+});
+
+test('moderator and subgroup power with odds ratios whose rounded variance is 0: returns at once (was an endless loop), metapower column has no value, exact column is finite, a note says why', async () => {
+  // run in a child process so that a hang fails the test instead of blocking it
+  const { spawnSync } = await import('node:child_process');
+  const file = join(here, '..', '..', '..', '..', 'powerma', 'metapower.js');
+  const code = `
+    const M = require(${JSON.stringify(file)});
+    const tabs = [[20100,19900,19900,20100],[20200,19800,19800,20200]];
+    const a = M.modPower({ nGroups: 2, studySize: 160000, k: 4, i2: 0, esType: 'or', conTables: tabs });
+    const b = M.subgroupPower({ nGroups: 2, studySize: 160000, k: 4, i2: 0, esType: 'or', conTables: tabs });
+    const c = M._pchisqNcUpper(3.84, 1, Infinity);
+    console.log(JSON.stringify({ a: { v: a.r.variance, rf: a.r.fixed, rr: a.r.random, ef: a.exact.fixed, er: a.exact.random, lam: a.exact.lambdaFixed, notes: a.notes },
+      b: { v: b.r.variance, rf: b.r.fixed, ef: b.exact.fixed, notes: b.notes }, c: c }));`;
+  const run = spawnSync(process.execPath, ['-e', code], { timeout: 8000, encoding: 'utf8' });
+  assert.notEqual(run.error && run.error.code, 'ETIMEDOUT', 'modPower did not return within 8 s');
+  assert.equal(run.status, 0, run.stderr || String(run.signal));
+  const o = JSON.parse(run.stdout);
+  assert.equal(o.c, null);                      // NaN: no value for an infinite noncentrality
+  for (const w of ['a', 'b']) {
+    assert.equal(o[w].v, 0); assert.equal(o[w].rf, null, w + ' metapower column');
+    assert.ok(o[w].ef > 0.05 && o[w].ef <= 1, w + ' exact ' + o[w].ef);
+    assert.ok(o[w].notes.some((t) => /rounds to 0/.test(t)), JSON.stringify(o[w].notes));
+  }
+  // exact column of the moderator test by hand: ln OR = 2 ln(20100/19900) = 0.0200007, 2 ln(20200/19800) = 0.0400053;
+  // v1 = 2/20100 + 2/19900 = 2.00005e-4, v2 = 2/20200 + 2/19800 = 2.00020e-4, mean 2.000125e-4;
+  // lambda = (k / g) / v * sum (es - mean)^2 = 2 / 2.000125e-4 * 2 * 0.0100023^2 = 2.0008
+  assert.ok(Math.abs(o.a.lam - 2.0008) < 0.001, String(o.a.lam));
+});
