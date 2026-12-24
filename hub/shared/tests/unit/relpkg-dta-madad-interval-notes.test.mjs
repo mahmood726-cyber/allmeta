@@ -76,3 +76,63 @@ test('the panel prints the note', () => {
   const src = readFileSync(new URL('../../../../dta-sroc/phm-panel.js', import.meta.url), 'utf8');
   assert.match(src, /id="dtaphm-interval-note" class="dtaphm-warn">' \+ esc\(intervalNoteText\(d\.intervalNotes\)\)/);
 });
+
+// Second review (REVIEW_C #1638, nit 2): the CSV export wrote R's turned-back arcsine limit with no note, so an
+// exported table lost the warning the panel shows. The export must carry the note too: on the affected rows (with
+// the standard interval) and as a line of its own with the full sentence.
+function parseCsv(text) {            // RFC 4180: quoted fields, doubled quotes
+  return text.trim().split('\n').map((line) => { const out = []; let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) { const ch = line[i];
+      if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch; }
+    out.push(cur); return out; });
+}
+test('CSV export: the affected rows and a note line carry the interval note (arcsine case reachable from the panel)', () => {
+  const small = [{ label: 'S', TP: 0, FN: 2, FP: 3, TN: 20 }, ...STUDIES.slice(2)], opts = { method: 'arcsine' };
+  const descr = P.madad(small, opts), model = P.phm(small, opts);
+  assert.equal(descr.intervalNotes.length, 1);
+  const rows = parseCsv(P.toCSV({ model, descr }));
+  rows.forEach((r) => assert.equal(r.length, 7, r.join('|')));
+  // by hand: 0.5/3 with the arcsine method; the lower angle is below 0, so the standard limit is 0 and R's turns back
+  const a2 = Math.asin(Math.sqrt(0.875 / 3.75)), h2 = 0.5 * Z / Math.sqrt(3), rLower = Math.pow(Math.sin(a2 - h2), 2), upper = Math.pow(Math.sin(a2 + h2), 2);
+  assert.ok(a2 - h2 < 0 && near(rLower, 0.0038, 5e-5) && near(upper, 0.7694, 5e-5));
+  const hit = rows.find((r) => r[0] === 'study' && r[1] === 'S: sensitivity');
+  assert.ok(near(Number(hit[3]), rLower) && near(Number(hit[4]), upper), 'the row keeps R\'s limits');
+  assert.match(hit[6], /^arcsine; the limits in this row are R's \(mada 0\.5\.12\); standard interval 0 to 0\.769\d+$/, hit[6]);
+  assert.ok(near(Number(hit[6].match(/standard interval (\S+) to (\S+)$/)[2]), upper));
+  // rows without a note keep the plain method name
+  for (const r of rows.filter((x) => x[0] === 'study' && /: (sensitivity|specificity|false positive rate)$/.test(x[1]) && x !== hit)) assert.equal(r[6], 'arcsine', r[1]);
+  const line = rows.filter((r) => r[0] === 'note');
+  assert.equal(line.length, 1);
+  assert.equal(line[0][1], 'study intervals');
+  assert.equal(line[0][6], P.intervalNoteText(descr.intervalNotes));
+  assert.match(line[0][6], /lets the limit turn back.*S, sensitivity 0\.5\/3: 0\.000 to 0\.769 \(R: 0\.004 to 0\.769\)/);
+});
+
+test('CSV export: modified Jeffreys and logit rows carry their notes; no note line when R\'s intervals are the standard ones', () => {
+  // these two cannot be reached from the panel (phm() refuses a zero cell without correction), so the model is fitted
+  // to corrected data and combined with the uncorrected description
+  const model = P.phm(STUDIES, {});
+  const mj = parseCsv(P.toCSV({ model, descr: P.madad(STUDIES, { control: 'none', method: 'modified jeffreys' }) }));
+  const u = 1 - Math.pow(0.025, 1 / 10);
+  const a = mj.find((r) => r[1] === 'A: sensitivity'), b = mj.find((r) => r[1] === 'B: sensitivity');
+  assert.match(a[6], /^modified jeffreys; the limits in this row are R's \(mada 0\.5\.12\); standard interval 0 to 0\.308\d+$/);
+  assert.ok(near(Number(a[6].split(' to ')[1]), u));
+  assert.match(b[6], /standard interval 0\.691\d+ to 1$/);
+  assert.equal(mj.filter((r) => r[0] === 'note').length, 1);
+  const lg = parseCsv(P.toCSV({ model, descr: P.madad(STUDIES, { control: 'none', method: 'logit' }) }));
+  assert.match(lg.find((r) => r[1] === 'A: sensitivity')[6], /^logit; the limits in this row are R's \(mada 0\.5\.12\); the logit interval is not defined for 0 or n events$/);
+  const plain = parseCsv(P.toCSV({ model, descr: P.madad(STUDIES, { method: 'wilson' }) }));
+  assert.equal(plain.filter((r) => r[0] === 'note').length, 0);
+  plain.filter((r) => r[0] === 'study' && /: sensitivity$/.test(r[1])).forEach((r) => assert.equal(r[6], 'wilson'));
+  // an export made from a description without intervalNotes (older caller) still works
+  const d = P.madad(STUDIES, { method: 'wilson' }); delete d.intervalNotes;
+  assert.match(P.toCSV({ model, descr: d }), /^section,item,estimate/);
+});
+
+// Second review (#1638, nit 1): for n of n events R prints NaN twice, not "0 and NaN".
+test('logit note says what R prints in each case (0 and NaN for 0 events, NaN twice for n of n)', () => {
+  const d = P.madad(STUDIES, { control: 'none', method: 'logit' });
+  assert.ok(Number.isNaN(d.rows[1].sensCI[0]) && Number.isNaN(d.rows[1].sensCI[1]), 'B is 10/10: NaN twice');
+  assert.match(P.intervalNoteText(d.intervalNotes), /R prints 0 and NaN for 0 events and NaN twice for n of n events/);
+});
