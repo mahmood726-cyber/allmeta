@@ -39,7 +39,9 @@
     ["REML", "ML", "MM", "VC"].forEach(function (m) {
       var e = r.estimators[m];
       if (e.status !== "ok") { row(gb, [NAMES[m], "Refused: " + e.reason, "", "", "", ""], true); return; }
-      row(gb, [NAMES[m], one(e.G[0][0], 6), one(e.G[1][1], 6), one(e.G[0][1], 6), fmt(e.rho, 4), note(m, e)], true);
+      // No correlation beside a between-study variance that is zero to rounding (REML: the page fit's own verdict).
+      var noRho = (m === "REML" && f.rho === null) || (window.AlmMvPlus && window.AlmMvPlus.rhoUndefined(e.G, window.AlmMvPlus.meanWithin(parsed.rows)));
+      row(gb, [NAMES[m], one(e.G[0][0], 6), one(e.G[1][1], 6), one(e.G[0][1], 6), noRho ? "—" : fmt(e.rho, 4), note(m, e)], true);
       [0, 1].forEach(function (j) { row(mb, [NAMES[m] + ": " + o[j], ciT(e.mu[j], e.lo[j], e.hi[j], 4), one(e.se[j], 4), fmt(e.z[j], 3), fmtP(e.p[j])], true); });
     });
     var sel = el("est-blup-method").value, e = r.estimators[sel], bb = el("est-blup-body");
