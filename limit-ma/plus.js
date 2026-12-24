@@ -88,8 +88,11 @@ function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable',alternativ
  if(limit){try{g.AlmLimitPlusMLStart(limit.te_limit,v,'REML');}catch(e){limitReason=e.message;limit=null;}}
  if(limit){
   r.limit=ok({mu:limit.limit_est,se:limit.limit_se,ciLo:limit.limit_ci_lo,ciHi:limit.limit_ci_hi});
-  r.Qsmall=Number.isFinite(limit.Q_small)?ok({statistic:limit.Q_small,df:1,p:chisqSF(limit.Q_small,1)}):refusal('undefined-Qsmall');
-  r.Qresid=Number.isFinite(limit.Q_resid)?ok({statistic:limit.Q_resid,df:k-2,p:chisqSF(limit.Q_resid,k-2)}):refusal('undefined-Qresid');
+  // Q.small = Q - Q.resid is never negative in exact arithmetic; the subtraction can leave a rounding-size
+  // negative (every effect equal: -3e-31). That is Q.small = 0, p = 1 (as R's pchisq). Anything further below 0 is refused.
+  const qs=limit.Q_small<0&&limit.Q_small>=-1e-9*Math.max(1,Math.abs(limit.Q)||0)?0:limit.Q_small;
+  r.Qsmall=Number.isFinite(qs)&&qs>=0?ok({statistic:qs,df:1,p:chisqSF(qs,1)}):refusal('undefined-Qsmall');
+  r.Qresid=Number.isFinite(limit.Q_resid)&&limit.Q_resid>=0?ok({statistic:limit.Q_resid,df:k-2,p:chisqSF(limit.Q_resid,k-2)}):refusal('undefined-Qresid');
   r.shift=ok({value:limit.limit_est-pool.mu});
   r.G2=Number.isFinite(limit.G_squared)?ok({value:limit.G_squared}):refusal('undefined-G2');
  }else for(const key of ['limit','Qsmall','Qresid','shift','G2'])r[key]=refusal(limitReason);
