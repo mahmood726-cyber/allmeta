@@ -6,12 +6,8 @@
 // dta-sroc, hsroc and the HTA module, which use it). The same holds for a study with no non-diseased participants
 // (FP = 0 and TN = 0) and specificity.
 // Decision (24 Dec 2026): the page copies mada on purpose, so the numbers are KEPT; the fit reports the studies in
-<<<<<<< Updated upstream
 // fit.emptyGroupStudies and hsroc shows a note that names them. dta-sroc refuses such a row at input (main page and
 // extras panel), so it has nothing to note; dta-glmm uses the exact binomial likelihood and no correction.
-=======
-// fit.emptyGroupStudies and dta-sroc and hsroc show a note that names them.
->>>>>>> Stashed changes
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -81,7 +77,6 @@ test('hsroc page shows the note for such data only (bivariate fit and the 3-stud
   assert.match(text(p.el('summary-wrap').innerHTML), /no non-diseased participants \(FP \+ TN = 0\): Empty 2019\./);
 });
 
-<<<<<<< Updated upstream
 test('dta-sroc already refuses such a row before any fit (main page and extras panel), so it needs no note', () => {
   const html = readFileSync(new URL('../../../../dta-sroc/index.html', import.meta.url), 'utf8');
   assert.match(html, /TP \+ FN and FP \+ TN must both be positive safe-integer denominators/);
@@ -96,10 +91,4 @@ test('dta-glmm does not share the path: exact binomial likelihood, an empty grou
   assert.ok(Math.abs(b.sens.estimate - a.sens.estimate) < 0.002, `${a.sens.estimate} -> ${b.sens.estimate}`);
   const src = readFileSync(new URL('../../../../shared/dta-glmm.js', import.meta.url), 'utf8');
   assert.match(src, /no continuity correction, zero cells are kept/);
-=======
-test('dta-sroc page puts the note in its Notes list (and in the exported warnings) through the engine flag', () => {
-  const html = readFileSync(new URL('../../../../dta-sroc/index.html', import.meta.url), 'utf8');
-  assert.match(html, /if \(b && b\.emptyGroupStudies && b\.emptyGroupStudies\.length\) out\.warnings\.push\(B\.emptyGroupNote\(b\.emptyGroupStudies, studies\.map\(s => s\.label\)\)\);/);
-  assert.match(html, /extras\.push\(\.\.\.a\.warnings\);/); assert.match(html, /warnings: a\.warnings,/);
->>>>>>> Stashed changes
 });
