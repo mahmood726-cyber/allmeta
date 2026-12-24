@@ -228,3 +228,9 @@ cooks.distance(inf)
 The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
 > Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+
+---
+
+## Stored run (24 Dec 2026)
+
+The "Match" rows above for the tau2 estimators, Knapp-Hartung, effect sizes (OR, RR, RD, SMD, MD, PLO), Mantel-Haenszel and Peto now have a committed R run: `hub/shared/tests/unit/pairwiseai-r-validation.{R,json,test.mjs}` (metafor 4.8-0, 40 + 30 + 12 generated data sets; the test loads the served bundle and `app.js`). Found and fixed by it: RR and RD did not add 1/2 to all cells when any cell was zero (metafor does), the Mantel-Haenszel RD standard error used a Wald-type sum that was far too small (metafor uses the Greenland-Robins variance), and Hedges g used the approximate correction instead of the exact gamma form. metafor's own Paule-Mandel root stops about 1e-4 short of Q = k - 1; the page solves the equation, and the test says so. Rows outside this list (rma.mv, rma.glmm, influence, selection models) are not covered by this run. The `dist`, `min` and `app.min.js` builds were not regenerated.

@@ -1274,7 +1274,7 @@ function calculateLogRR(e, t, n, a, s = {
 }) {
   const i = "number" == typeof s ? s : s.cc_t || .5,
     r = "number" == typeof s ? s : s.cc_c || .5;
-  0 !== e && 0 !== n || (e += i, t += i, n += r, a += r);
+  0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += r, a += r); // metafor: add 1/2 to all four cells when any cell is zero
   const o = e + t,
     l = n + a;
   return {
@@ -1284,6 +1284,7 @@ function calculateLogRR(e, t, n, a, s = {
 }
 
 function calculateRD(e, t, n, a) {
+  0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += .5, t += .5, n += .5, a += .5); // metafor escalc: add = 1/2, to = "only0"
   const s = e + t,
     i = n + a,
     r = e / s,
@@ -1295,7 +1296,7 @@ function calculateRD(e, t, n, a) {
 }
 
 function calculateSMD(e, t, n, a, s, i) {
-  const r = (1 - 3 / (4 * (n + i - 2) - 1)) * ((e - a) / Math.sqrt(((n - 1) * t * t + (i - 1) * s * s) / (n + i - 2)));
+  const r = Math.exp(lgamma((n + i - 2) / 2) - Math.log(Math.sqrt((n + i - 2) / 2)) - lgamma((n + i - 3) / 2)) * ((e - a) / Math.sqrt(((n - 1) * t * t + (i - 1) * s * s) / (n + i - 2)));
   return {
     yi: r,
     vi: (n + i) / (n * i) + r * r / (2 * (n + i))
@@ -7963,9 +7964,10 @@ function mantelHaenszel(studies, measure = 'OR') {
     const logOR = Math.log(OR_MH);
 
     // Robins-Breslow-Greenland variance estimator
-    const varLogOR = (sumP * sumR) / (2 * sumR * sumR) +
+    // sumP/sumQ already accumulate P_i*R_i and Q_i*S_i; denominators are 2*R^2 and 2*S^2 alone (as in the served bundle)
+    const varLogOR = sumP / (2 * sumR * sumR) +
                      (sumPRS) / (2 * sumR * sumS) +
-                     (sumQ * sumS) / (2 * sumS * sumS);
+                     sumQ / (2 * sumS * sumS);
     const seLogOR = Math.sqrt(varLogOR);
 
     const z = logOR / seLogOR;
@@ -8044,7 +8046,15 @@ function mantelHaenszel(studies, measure = 'OR') {
     }
 
     const RD_MH = sumNum / sumDen;
-    const seRD = Math.sqrt(sumVar) / sumDen * Math.sqrt(sumDen);
+    // Greenland-Robins (1985) variance, the one metafor::rma.mh uses (the earlier Wald-type sum was far too small)
+    let gr1 = 0, gr2 = 0;
+    for (const s of studies) {
+      const { a, b, c, d } = s, n1 = a + b, n2 = c + d, n = n1 + n2;
+      if (n === 0) continue;
+      gr1 += c * (n1 / n) * (n1 / n) - a * (n2 / n) * (n2 / n) + (n1 / n) * (n2 / n) * (n2 - n1) / 2;
+      gr2 += a * (n2 - c) / n + c * (n1 - a) / n;
+    }
+    const seRD = Math.sqrt((RD_MH * gr1 + gr2 / 2) / (sumDen * sumDen));
 
     const z = RD_MH / seRD;
     const pvalue = 2 * AlmTail.pnormUpper(Math.abs(z));
