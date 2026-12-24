@@ -743,6 +743,19 @@ class MetaRegression {
     fit(effects, variances, covariates) {
         const n = effects.length;
         const p = (covariates && covariates[0] && covariates[0].length) || 0;
+        // A covariate value that is missing or not a number is refused (null used to be coerced to 0 by the
+        // arithmetic, and NaN was reported as "collinear"); the row numbers are 1-based.
+        if (p > 0) {
+            const bad = [];
+            for (let i = 0; i < n; i++) {
+                const row = covariates[i];
+                if (!Array.isArray(row) || row.length !== p || !row.every(x => typeof x === 'number' && Number.isFinite(x))) bad.push(i + 1);
+            }
+            if (bad.length) {
+                throw new Error(`MetaRegression: a covariate value is missing or not a number for ${bad.length} of ${n} studies (rows ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing covariate is not treated as 0.');
+            }
+        }
         const X = effects.map((_, i) => [1, ...(p > 0 ? covariates[i] : [])]);
 
         // Residual heterogeneity statistic: weighted residual sum of squares of the fixed-effects fit

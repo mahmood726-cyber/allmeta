@@ -1033,6 +1033,20 @@ class MetaAnalysisMethods {
             return mod;
         });
 
+        // A study with no value for a moderator is refused, never entered at 0 (a missing continuous moderator
+        // used to be pushed as 0, and null was coerced to 0 by the arithmetic: 8 of 30 studies without x turned a
+        // slope of 0.099 into -0.018 with k = 30 and no message). Drop those studies first to fit the rest.
+        for (const mod of normalizedMods) {
+            const isMissing = v => v === undefined || v === null || (typeof v === 'number' && !Number.isFinite(v)) ||
+                (typeof v === 'string' && (v.trim() === '' || (mod.type === 'continuous' && !Number.isFinite(Number(v))))) ||
+                (mod.type === 'continuous' && typeof v !== 'number' && typeof v !== 'string');
+            const bad = studies.map((s, i) => (isMissing(s[mod.name]) ? (s.study !== undefined ? String(s.study) : 'study ' + (i + 1)) : null)).filter(x => x !== null);
+            if (bad.length) {
+                return { error: `Moderator "${mod.name}" has no ${mod.type === 'continuous' ? 'number' : 'value'} for ${bad.length} of ${n} studies (${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing moderator is not treated as 0.' };
+            }
+        }
+
         // First, estimate tau-squared from a preliminary random-effects MA
         // This is used to construct proper random-effects weights
         const prelimPooled = this.calculatePooledEffect(studies);
@@ -1044,7 +1058,7 @@ class MetaAnalysisMethods {
             for (const mod of normalizedMods) {
                 const value = s[mod.name];
                 if (mod.type === 'continuous') {
-                    row.push(value !== undefined ? value : 0);
+                    row.push(Number(value));
                 } else if (mod.type === 'categorical') {
                     // Dummy coding (reference = first level)
                     const levels = mod.levels || [...new Set(studies.map(st => st[mod.name]))];
