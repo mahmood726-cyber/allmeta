@@ -63095,6 +63095,10 @@ function runMASEMAnalysis() {
         const paths = result.paths;
 
         const effects = result.effects;
+        // The limits use getConfZ(), i.e. the confidence level of the last main analysis: head the column with that level
+        // (it was a fixed "95% CI" over a 90% or 99% interval).
+        const ciLevel = (typeof APP !== 'undefined' && APP.config && APP.config.confLevel) ? APP.config.confLevel : 0.95;
+        const ciPct = Number((ciLevel * 100).toFixed(1));
 
 
 
@@ -63188,7 +63192,7 @@ function runMASEMAnalysis() {
 
                 <table class="results-table" style="margin-bottom:1rem;">
 
-                    <tr><th>Effect</th><th>Estimate</th><th>95% CI</th><th>p-value</th></tr>
+                    <tr><th>Effect</th><th>Estimate</th><th>${ciPct}% CI</th><th>p-value</th></tr>
 
                     <tr>
 
