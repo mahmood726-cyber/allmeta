@@ -60,3 +60,7 @@ the smallest sets.
    the last relevant one was printed for Donners, Meijboom and Oud (u3, u4), and the u4 loss for one Meijboom run. No page or
    candidate result on a test set was seen, and nothing was chosen from these.
 4. *Several machines.* Datasets may be divided over machines. All tools for one dataset run on the same machine.
+
+**2026-12-24, before any test-half result was produced.** The test half is launched now from the frozen candidate
+(`FINAL_CONFIG.json`, page sha256 verified equal to `page_sha256_lf` at launch). Baselines (ELAS u5/u4/u3, page NB) and the
+candidate run in parallel on one machine (`pc2`), 10 priors, one record per query. No other candidate will be run on the test half.
