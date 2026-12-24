@@ -30,7 +30,7 @@ would still require. "Done" means committed and reproducible from `run_all.py`.
 
 - [ ] **Live R cross-check against `dosresmeta`.** The two-stage GL-GLS slope should
       be anchored numerically (≤1e-6) against `dosresmeta::dosresmeta()` on a public
-      dataset (Bonjour coffee–CHD). R 4.6 is available on the build host but the
+      dataset shipped with the package (for example `alcohol_esoph`). R 4.6 is available on the build host but the
       `dosresmeta` package is not installed; this is the single most important gap
       for this modality. (Pairwise and DTA modalities already carry live R anchors.)
 - [ ] **Real-outcome validation.** Coverage is established only on simulation. There
