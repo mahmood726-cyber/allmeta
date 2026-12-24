@@ -412,7 +412,13 @@
       if (i === 0 && r.converged && opts.multiStart === false) break;
     }
     var p = best.shared, sg = p[2] < 0 ? -1 : 1, l11 = Math.abs(p[2]), l21 = sg * p[3], l22 = Math.abs(p[4]);
-    var varA = l11 * l11, varB = l21 * l21 + l22 * l22, covAB = l11 * l21, rho = varA > 0 && varB > 0 ? covAB / Math.sqrt(varA * varB) : null;
+    var varA = l11 * l11, varB = l21 * l21 + l22 * l22, covAB = l11 * l21;
+    // The correlation is not defined when a variance is 0 (below 1e-10, which the page prints as 0: what is left in
+    // L then is rounding, not an estimate), and not identified when no study reports both groups (l21 stays at its
+    // starting value 0 because the likelihood does not depend on it).
+    var paired = studies.some(function (d) { return d.tp + d.fn > 0 && d.fp + d.tn > 0; });
+    var corrUndefined = !(varA >= 1e-10 && varB >= 1e-10) ? "zero variance" : !paired ? "no study with both groups" : null;
+    var rho = corrUndefined ? null : covAB / Math.sqrt(varA * varB);
     var cov = best.cov, z = qnorm(1 - (1 - level) / 2);
     var out = { k: k, nAGQ: nq, level: level, converged: best.converged, iterations: best.iterations, gradient: best.gradient.slice(), logLik: best.logLik };
     out.par = { muA: p[0], muB: p[1], l11: l11, l21: l21, l22: l22 };
@@ -427,7 +433,7 @@
     var sens = expit(p[0]), spec = expit(p[1]);
     out.sens = { estimate: sens, lower: ok ? expit(out.logitSens.lower) : null, upper: ok ? expit(out.logitSens.upper) : null };
     out.spec = { estimate: spec, lower: ok ? expit(out.logitSpec.lower) : null, upper: ok ? expit(out.logitSpec.upper) : null };
-    out.between = { varSens: varA, varSpec: varB, sdSens: Math.sqrt(varA), sdSpec: Math.sqrt(varB), cov: covAB, corr: rho,
+    out.between = { varSens: varA, varSpec: varB, sdSens: Math.sqrt(varA), sdSpec: Math.sqrt(varB), cov: covAB, corr: rho, corrUndefined: corrUndefined,
       onBoundary: varA < 1e-10 || varB < 1e-10 || (rho != null && Math.abs(rho) > 1 - 1e-8) };
     // Derived summaries on the log scale (delta method)
     var derived = function (est, gA, gB) {
