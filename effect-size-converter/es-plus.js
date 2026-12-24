@@ -257,7 +257,7 @@
         vi = measure === "SMD1" ? 1 / g1 + 1 / g2 + yi * yi / (2 * g2)
           : (s1 * s1 / (s2 * s2)) / (g1 - 1) + 1 / (g2 - 1) + yi * yi / (2 * (g2 - 1));
         // escalc's SMD1 variance holds when both groups have the same SD; the panel does not ask for SD 1, so say it.
-        if (measure === "SMD1") note = "This variance (escalc SMD1) assumes that both groups have the same SD. If the SDs differ, which is the usual reason for standardising by the SD of group 2 alone, it can be far too small: SMD1H uses both SDs.";
+        if (measure === "SMD1") note = "This variance (escalc SMD1) assumes that both groups have the same SD. If the SDs differ, which is the usual reason for standardising by the SD of group 2 alone, it can be far too small (or, if group 1 varies less than group 2, too large): SMD1H uses both SDs.";
       } else if (measure === "VR") {
         yi = Math.log(s1 / s2) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1));
         vi = 1 / (2 * (g1 - 1)) + 1 / (2 * (g2 - 1));
