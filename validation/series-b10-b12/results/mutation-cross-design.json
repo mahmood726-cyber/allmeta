@@ -1,0 +1,450 @@
+{
+ "id": "cross-design",
+ "file": "shared/cross-design.js",
+ "candidateSites": 132,
+ "mutants": [
+  {
+   "line": 130,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 123,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 125,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "if (denom <= 1e-12 * sw) return 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 161,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 230,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 49,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);",
+   "reached": true
+  },
+  {
+   "line": 137,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var ai = activeRows.map(function (r) { return r.design === \"obs\" ? alpha : 1; });",
+   "reached": true
+  },
+  {
+   "line": 61,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;",
+   "reached": true
+  },
+  {
+   "line": 126,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 114,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;",
+   "reached": true
+  },
+  {
+   "line": 124,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var denom = sw - sw2 / sw;",
+   "reached": true
+  },
+  {
+   "line": 114,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;",
+   "reached": true
+  },
+  {
+   "line": 57,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 161,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 63,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var w = 1 / (vi[i] + tau2);",
+   "reached": true
+  },
+  {
+   "line": 216,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "deltaObs = poolO.mu - poolR.mu;",
+   "reached": true
+  },
+  {
+   "line": 43,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = vi.map(function (v) { return 1 / v; });",
+   "reached": true
+  },
+  {
+   "line": 140,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < activeRows.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 203,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (obs.length > 0) {",
+   "reached": true
+  },
+  {
+   "line": 114,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;",
+   "reached": true
+  },
+  {
+   "line": 62,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < yi.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 42,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (k < 2) return 0;",
+   "reached": true
+  },
+  {
+   "line": 126,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 93,
+   "change": "const 0.95 -> 1.045",
+   "status": "killed",
+   "text": "var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;",
+   "reached": true
+  },
+  {
+   "line": 57,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 54,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];",
+   "reached": true
+  },
+  {
+   "line": 123,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 43,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = vi.map(function (v) { return 1 / v; });",
+   "reached": true
+  },
+  {
+   "line": 167,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 126,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 70,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return { mu: swy / sw, se: Math.sqrt(1 / sw) };",
+   "reached": true
+  },
+  {
+   "line": 167,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 53,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 55,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }",
+   "reached": true
+  },
+  {
+   "line": 56,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(denom > 0)) return 0;",
+   "reached": true
+  },
+  {
+   "line": 53,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;",
+   "reached": true
+  },
+  {
+   "line": 122,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mu = swy / sw, Q = 0;",
+   "reached": true
+  },
+  {
+   "line": 42,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (k < 2) return 0;",
+   "reached": true
+  },
+  {
+   "line": 226,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "survived",
+   "text": "var Z975 = 1.959963984540054;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 149,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(sw > 0)) {",
+   "reached": true
+  },
+  {
+   "line": 54,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];",
+   "reached": true
+  },
+  {
+   "line": 55,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }",
+   "reached": true
+  },
+  {
+   "line": 63,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = 1 / (vi[i] + tau2);",
+   "reached": true
+  },
+  {
+   "line": 121,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(sw > 0)) return 0;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 49,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);",
+   "reached": true
+  },
+  {
+   "line": 61,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;",
+   "reached": true
+  },
+  {
+   "line": 123,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "reached": true
+  },
+  {
+   "line": 45,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var swy = 0;",
+   "reached": true
+  },
+  {
+   "line": 57,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 42,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (k < 2) return 0;",
+   "reached": true
+  },
+  {
+   "line": 142,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = mult / (vi[i] + tau2);",
+   "reached": true
+  },
+  {
+   "line": 149,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (!(sw > 0)) {",
+   "reached": true
+  },
+  {
+   "line": 230,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 56,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 97,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,",
+   "reached": true
+  },
+  {
+   "line": 57,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);",
+   "reached": true
+  },
+  {
+   "line": 123,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 119,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];",
+   "reached": true
+  },
+  {
+   "line": 56,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 121,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!(sw > 0)) return 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  }
+ ],
+ "killed": 43,
+ "survived": 17,
+ "syntax": 0,
+ "survivedReached": 17,
+ "survivedUnreached": 0,
+ "coverageKnown": true
+}
