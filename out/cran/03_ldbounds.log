@@ -1,0 +1,46 @@
+ldbounds 2.0.2 ; R version 4.6.0 (2026-04-24 ucrt)
+
+### standard designs
+OBF K=4                            total exact alpha 0.000015 (nominal 0.0500) | max |bound - exact bound| = 2.31857 at look 4 | worst per-look spend ratio 0.0005
+OBF K=5                            total exact alpha 0.000001 (nominal 0.0500) | max |bound - exact bound| = 2.84589 at look 5 | worst per-look spend ratio 0.0000
+Pocock K=5                         total exact alpha 0.014770 (nominal 0.0500) | max |bound - exact bound| = 0.05207 at look 5 | worst per-look spend ratio 2.1855
+OBF K=10                           total exact alpha 0.000000 (nominal 0.0500) | max |bound - exact bound| = 4.91021 at look 10 | worst per-look spend ratio 0.0000
+OBF K=20                           total exact alpha 0.000000 (nominal 0.0500) | max |bound - exact bound| = 5.87723 at look 20 | worst per-look spend ratio NaN
+Pocock K=20                        total exact alpha 0.004121 (nominal 0.0500) | max |bound - exact bound| = 0.33811 at look 20 | worst per-look spend ratio 2.5664
+OBF one-sided K=5 a=.025           total exact alpha 0.000001 (nominal 0.0250) | max |bound - exact bound| = 2.84589 at look 5 | worst per-look spend ratio 0.0000
+HSD -4 K=5                         total exact alpha 0.001143 (nominal 0.0500) | max |bound - exact bound| = 1.22739 at look 5 | worst per-look spend ratio 0.0408
+power 3 K=5                        total exact alpha 0.000400 (nominal 0.0500) | max |bound - exact bound| = 1.49465 at look 5 | worst per-look spend ratio 0.0164
+OBF t=.1,.2,.3,.5,1                total exact alpha 0.050001 (nominal 0.0500) | max |bound - exact bound| = 0.02202 at look 2 | worst per-look spend ratio 0.8942
+         [,1]    [,2]    [,3]    [,4]    [,5]
+ld    6.99134 4.89890 3.93038 2.96563 1.96863
+exact 6.99134 4.87689 3.92968 2.96563 1.96864
+OBF t=.2,.25,.3,.6,1               total exact alpha 0.050002 (nominal 0.0500) | max |bound - exact bound| = 0.00223 at look 2 | worst per-look spend ratio 1.0106
+         [,1]    [,2]    [,3] [,4]    [,5]
+ld    4.87688 4.33602 3.94307 2.67 1.98101
+exact 4.87688 4.33825 3.94278 2.67 1.98103
+OBF a=.01 K=8                      total exact alpha 0.000000 (nominal 0.0100) | max |bound - exact bound| = 5.21210 at look 8 | worst per-look spend ratio 0.0000
+         [,1]    [,2]    [,3]    [,4]    [,5]    [,6]    [,7]    [,8]
+ld        Inf 5.65685 4.43917 3.80724 3.38139 3.07142 2.83321 2.64293
+exact 7.85503 7.85503 7.85503 7.85503 7.85503 7.85503 7.85503 7.85503
+
+### small increment after a large one (kernel narrower than the previous grid step)
+Pocock .5,.5+0.05,1                total exact alpha 0.049998 (nominal 0.0500) | max |bound - exact bound| = 0.00041 at look 2 | worst per-look spend ratio 0.9972
+OBF .5,.5+0.05,1                   total exact alpha 0.050003 (nominal 0.0500) | max |bound - exact bound| = 0.00003 at look 3 | worst per-look spend ratio 1.0001
+Pocock 1-sided .3,.6,.6+0.05,1     total exact alpha 0.025001 (nominal 0.0250) | max |bound - exact bound| = 0.00011 at look 3 | worst per-look spend ratio 0.9991
+Pocock .5,.5+0.01,1                total exact alpha 0.049991 (nominal 0.0500) | max |bound - exact bound| = 0.00194 at look 2 | worst per-look spend ratio 0.9694
+OBF .5,.5+0.01,1                   total exact alpha 0.050001 (nominal 0.0500) | max |bound - exact bound| = 0.00085 at look 2 | worst per-look spend ratio 0.9901
+Pocock 1-sided .3,.6,.6+0.01,1     total exact alpha 0.025000 (nominal 0.0250) | max |bound - exact bound| = 0.00085 at look 3 | worst per-look spend ratio 0.9859
+Pocock .5,.5+0.003,1               total exact alpha 0.049988 (nominal 0.0500) | max |bound - exact bound| = 0.00447 at look 2 | worst per-look spend ratio 0.8690
+OBF .5,.5+0.003,1                  total exact alpha 0.050000 (nominal 0.0500) | max |bound - exact bound| = 0.00273 at look 2 | worst per-look spend ratio 0.9377
+Pocock 1-sided .3,.6,.6+0.003,1    total exact alpha 0.024999 (nominal 0.0250) | max |bound - exact bound| = 0.00221 at look 3 | worst per-look spend ratio 0.9315
+Pocock .5,.5+0.001,1               total exact alpha 0.049988 (nominal 0.0500) | max |bound - exact bound| = 0.00766 at look 2 | worst per-look spend ratio 0.6369
+OBF .5,.5+0.001,1                  total exact alpha 0.050000 (nominal 0.0500) | max |bound - exact bound| = 0.00588 at look 2 | worst per-look spend ratio 0.7654
+Pocock 1-sided .3,.6,.6+0.001,1    total exact alpha 0.024998 (nominal 0.0250) | max |bound - exact bound| = 0.00423 at look 3 | worst per-look spend ratio 0.7758
+Pocock .5,.5+0.0005,1              total exact alpha 0.049992 (nominal 0.0500) | max |bound - exact bound| = 0.00921 at look 2 | worst per-look spend ratio 0.4447
+OBF .5,.5+0.0005,1                 total exact alpha 0.050000 (nominal 0.0500) | max |bound - exact bound| = 0.00828 at look 2 | worst per-look spend ratio 0.5625
+Pocock 1-sided .3,.6,.6+0.0005,1   total exact alpha 0.024999 (nominal 0.0250) | max |bound - exact bound| = 0.00568 at look 3 | worst per-look spend ratio 0.6010
+Pocock .5,.5+0.0003,1              total exact alpha 0.049994 (nominal 0.0500) | max |bound - exact bound| = 0.00940 at look 2 | worst per-look spend ratio 0.3291
+OBF .5,.5+0.0003,1                 total exact alpha 0.050001 (nominal 0.0500) | max |bound - exact bound| = 0.00924 at look 2 | worst per-look spend ratio 0.4158
+Pocock 1-sided .3,.6,.6+0.0003,1   total exact alpha 0.024999 (nominal 0.0250) | max |bound - exact bound| = 0.00652 at look 3 | worst per-look spend ratio 0.4551
+Pocock .5,.5+0.0001,1              total exact alpha 0.049999 (nominal 0.0500) | max |bound - exact bound| = 0.00782 at look 2 | worst per-look spend ratio 0.1770
+OBF .5,.5+0.0001,1                 total exact alpha 0.050001 (nominal 0.0500) | max |bound - exact bound| = 0.00852 at look 2 | worst per-look spend ratio 0.2085
