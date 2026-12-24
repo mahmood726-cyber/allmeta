@@ -1,4 +1,5 @@
-// Trim and fill with every standard error equal and no side given: HTA (two engines) and Truthcert1.
+// Trim and fill with every standard error equal and no side given: HTA (two engines), Truthcert1 and the
+// Pairwise Pro bundle the hub serves (the same function as Truthcert1's).
 // Class P2/P15 (equal SE; side auto-detection) of the publication-bias R package review.
 // The automatic side is the sign of a regression slope on the standard error. With equal SEs that regression has no
 // slope; what is left is a number of rounding size, and its sign chose the side, the number of imputed studies and
@@ -32,8 +33,8 @@ function htaEditorial() {
   return new ctx.PublicationBiasTests();
 }
 // One top-level function of Truthcert1/app.min.js with the functions and constants it needs.
-function truthcert1() {
-  const src = read('Truthcert1/app.min.js');
+function truthcert1(file = 'Truthcert1/app.min.js') {
+  const src = read(file);
   const fn = (name) => {
     const m = new RegExp('(^|\\n)function ' + name + '\\(').exec(src);
     if (!m) return null;
@@ -45,7 +46,7 @@ function truthcert1() {
   };
   const decl = (name) => {
     const m = new RegExp('\\n(const|let|var) ' + name + '\\s*=\\s*').exec(src);
-    if (!m) throw Error('Truthcert1/app.min.js: cannot find ' + name);
+    if (!m) throw Error(file + ': cannot find ' + name);
     const i = m.index + m[0].length;
     if (src[i] === '{' || src[i] === '[') { let d = 0, j = i; do { const ch = src[j++]; if (ch === '{' || ch === '[') d++; else if (ch === '}' || ch === ']') d--; } while (d); return src.slice(m.index, j) + ';'; }
     return src.slice(m.index, src.indexOf('\n', i));
@@ -61,7 +62,7 @@ function truthcert1() {
   return ctx.trimAndFill;
 }
 
-const hm = new MetaAnalysisMethods(), he = htaEditorial(), tc = truthcert1();
+const hm = new MetaAnalysisMethods(), he = htaEditorial(), tc = truthcert1(), pw = truthcert1('Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html');
 // Each returns { refused } or { k0, side, estimate, undetermined }.
 const engines = {
   'HTA metaMethods.js (fixed effect)': (y, se, side) => { const r = hm.trimAndFill(y.map((e, i) => ({ effect: e, se: se[i] })), side);
@@ -69,7 +70,9 @@ const engines = {
   'HTA editorialRevisions.js (DerSimonian-Laird)': (y, se, side) => { const r = he.trimAndFill(y, se.map((s) => s * s), side);
     return r.error ? { refused: r.error } : { k0: r.nMissing, side: r.side, estimate: r.adjustedEstimate.effect, undetermined: r.sideUndetermined === true }; },
   'Truthcert1 app.min.js (REML)': (y, se, side) => { let r; try { r = tc(y, se.map((s) => s * s), side); } catch (e) { return { refused: e.message }; }
-    return { k0: r.k0_imputed, side: r.side, estimate: r.adjusted.effect, undetermined: r.side_undetermined === true || r.sideUndetermined === true }; },
+    return { k0: r.k0_imputed, side: r.side, estimate: r.adjusted.effect, undetermined: r.side_undetermined === true || r.sideUndetermined === true }; },  // the Pairwise Pro bundle the hub serves (Pairwiseai/main-screen.html redirects to it): the same function as Truthcert1's
+  'Pairwiseai bundle (REML)': (y, se, side) => { let r; try { r = pw(y, se.map((s) => s * s), side); } catch (e) { return { refused: e.message }; }
+    return { k0: r.k0_imputed, side: r.side, estimate: r.adjusted.effect, undetermined: false }; },
 };
 
 // mulberry32, fixed seed: 400 inputs with one SE for every study.
@@ -112,6 +115,10 @@ test('the refusal reaches the pages: HTA shows "Not run", Truthcert1 keeps the r
   const tcSrc = read('Truthcert1/app.min.js');
   assert.match(tcSrc, /t\.trimfill=\(\(\)=>\{try\{return trimAndFill\(n,a,"auto","L0",100,i\)\}catch\(e\)\{return\{error:e\.message\}\}\}\)\(\),t\.selectionModels=/);
   assert.match(tcSrc, /o=\(\(\)=>\{try\{return trimAndFill\(a,s,"auto","L0",100,pwRunMethod\(e\)\)\}catch\(e\)\{return\{error:e\.message\}\}\}\)\(\)/);
+  const pwSrc = read('Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html');
+  assert.match(pwSrc, /t\.trimfill = \(\(\) => \{ try \{ return trimAndFill\(n, a, "auto", "L0", 100, AppState\.settings\.tau2Method\) \} catch \(e\) \{ return \{ error: e\.message \} \} \}\)\(\), t\.selectionModels = /);
+  assert.match(pwSrc, /o = \(\(\) => \{ try \{ return trimAndFill\(a, s, "auto", "L0", 100, AppState\.settings\.tau2Method\) \} catch \(e\) \{ return \{ error: e\.message \} \} \}\)\(\),/);
+  assert.match(engines['Pairwiseai bundle (REML)'](Y, SE8, 'auto').refused, /same standard error/);
   const one = engines['Truthcert1 app.min.js (REML)'](Y, SE8, 'auto');
   assert.match(one.refused, /same standard error/);
 });
@@ -119,7 +126,7 @@ test('the refusal reaches the pages: HTA shows "Not run", Truthcert1 keeps the r
 test('unequal SEs are untouched: same k0, side and estimate as before the change', () => {
   const y = [0.1, 0.5, 0.9, 0.3, 0.2, 0.7, 1.1, 0.4], se = [0.1, 0.2, 0.3, 0.14, 0.17, 0.22, 0.35, 0.12];
   // values printed by the unchanged code on main (4a5d07e5)
-  const want = { 'HTA metaMethods.js (fixed effect)': [3, 'left', 0.2588821028597043], 'HTA editorialRevisions.js (DerSimonian-Laird)': [2, 'left', 0.3383741751813613], 'Truthcert1 app.min.js (REML)': [2, 'left', 0.3407535477879718] };
+  const want = { 'HTA metaMethods.js (fixed effect)': [3, 'left', 0.2588821028597043], 'HTA editorialRevisions.js (DerSimonian-Laird)': [2, 'left', 0.3383741751813613], 'Truthcert1 app.min.js (REML)': [2, 'left', 0.3407535477879718], 'Pairwiseai bundle (REML)': [2, 'left', 0.3407535477879718] };
   for (const [name, run] of Object.entries(engines)) {
     const r = run(y, se, 'auto');
     assert.equal(r.refused, undefined); assert.ok(r.side === 'left' || r.side === 'right'); assert.ok(Number.isFinite(r.estimate));
