@@ -1,0 +1,81 @@
+﻿meta 9.0.0 metasens 1.5.3 
+R R version 4.6.0 (2026-04-24 ucrt) 
+names with hakn: adhoc.hakn.ci df.hakn.ci seTE.hakn.ci seTE.hakn.adhoc.ci adhoc.hakn.pi df.hakn.pi seTE.hakn.pi seTE.hakn.adhoc.pi hakn df.hakn seTE.hakn seTE.hakn.adhoc | method.random.ci: classic 
+hakn field:  FALSE 
+  [,1]       [,2]      [,3]
+E    5 -0.1329061 0.1558455
+D    5 -0.1329061 0.1558455
+[1] 15.82693  0.00000 22.33174 11.22934 16.81027 29.49457  0.00000
+[1] -0.3289012 -0.3845457 -0.2195622 -0.2222206 -0.2254672  0.1246363 -0.1109658
+[1] FALSE  TRUE FALSE FALSE FALSE FALSE  TRUE
+          TE        se a.(Intercept)         b.x       Qs       Qr        G2
+E -0.1175466 0.1381955    -0.2202725 -0.08321815 2.695998 5.101634 0.7946636
+D  0.1173711 0.2182495    -3.5892657  0.67674196 5.615725 2.181908 0.4895010
+            [,1]       [,2]
+[1,] -0.05590816 0.06475508
+[2,]  0.23651157 0.20527602
+            [,1]       [,2]
+[1,] -0.07687704 0.03313948
+[2,]  0.13496657 0.06706339
+  lfkindex            interpretation   
+E "-3.80183626198294" "major asymmetry"
+D "-0.70353165326833" "no asymmetry"   
+     [,1]       [,2]      [,3]      [,4]
+[1,]    0 0.06351464 0.1008087 0.1285270
+[2,]    0 0.06763210 0.1073438 0.1368591
+Time difference of 2.394436 secs
+        TEadj         se        N         p        g01 g02 g11        g12 nTE
+E -0.12736420 0.07097913 0.000000 0.1590551 -0.4821254   2   0 0.05907333   7
+D  0.05484887 0.11474230 5.218196 0.4405245 -1.0587238   2   0 0.20581122   5
+  nlab
+E    7
+D    5
+[1] 15.82693 22.33174 11.22934 16.81027 29.49457  0.00000  0.00000
+          TE        se a.(Intercept)         b.x       Qs       Qr        G2
+N -0.1039634 0.1381955    -0.4150721 -0.03927626 5.615725 2.181908 0.4431705
+C  0.1173711 0.2182495    -3.5892657  0.67674196 5.615725 2.181908 0.4895010
+     lfkindex             interpretation
+[1,] "-0.977853003595361" "no asymmetry"
+[2,] "-0.70353165326833"  "no asymmetry"
+     [,1]      [,2]
+[1,]    0 0.0688049
+[2,]    0 0.0676321
+          TEadj        se        N         p       g01 g02 g11       g12 nTE
+[1,] 0.05484887 0.1147423 5.218196 0.4405245 -1.058724   2   0 0.2058112   5
+[2,] 0.05484887 0.1147423 5.218196 0.4405245 -1.058724   2   0 0.2058112   5
+     nlab
+[1,]    7
+[2,]    5
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
+Warning messages:
+1: In sqrt(1 - rho2.tilde) : NaNs produced
+2: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+3: In sqrt((1 - rho2.tilde)) : NaNs produced
+4: In sqrt(1 - rho2.tilde) : NaNs produced
+5: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+6: In sqrt((1 - rho2.tilde)) : NaNs produced
+Warning message:
+In lfkindex(mN) : 2 observation(s) dropped due to missing values
+Warning message:
+In metabias.meta(x, meth = "linreg", k.min = 3) :
+  2 observation(s) dropped due to missing values
+Warning messages:
+1: In copas(mN) : 2 observation(s) dropped due to missing values
+2: In metabias.meta(x, meth = "linreg", k.min = 3) :
+  2 observation(s) dropped due to missing values
+3: In sqrt(1 - rho2.tilde) : NaNs produced
+4: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+5: In sqrt((1 - rho2.tilde)) : NaNs produced
+6: In sqrt(1 - rho2.tilde) : NaNs produced
+7: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+8: In sqrt((1 - rho2.tilde)) : NaNs produced
+Warning messages:
+1: In sqrt(1 - rho2.tilde) : NaNs produced
+2: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+3: In sqrt((1 - rho2.tilde)) : NaNs produced
+4: In sqrt(1 - rho2.tilde) : NaNs produced
+5: In sqrt((s2t2) * (1 - rho2.tilde)) : NaNs produced
+6: In sqrt((1 - rho2.tilde)) : NaNs produced
