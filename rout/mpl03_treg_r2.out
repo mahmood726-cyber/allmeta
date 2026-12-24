@@ -1,5 +1,19 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== t-dist meta-regression: centred vs uncentred moderator (same model; slope, tau2, vinv, logLik must agree) =====
+normal, x = xc + 0           mu=0.485896 ci=[NA, NA] p=NA tau2/s2=0.385609 | mods=0.053691 ci=[NA, NA] p=NA ll=-11.88125 [0.4s] 
+t-dist, x = xc + 0           mu=0.296513 ci=[NA, NA] p=NA tau2/s2=1.55448e-06 vinv=2.48058 | mods=0.0495336 ci=[NA, NA] p=NA ll=-0.4634076 [65.3s] 
+normal, x = xc + 20          mu=-0.587924 ci=[NA, NA] p=NA tau2/s2=0.385609 | mods=0.053691 ci=[NA, NA] p=NA ll=-11.88125 [0.1s] 
+t-dist, x = xc + 20          mu=-0.69416 ci=[NA, NA] p=NA tau2/s2=1.5545e-06 vinv=2.48059 | mods=0.0495337 ci=[NA, NA] p=NA ll=-0.4634079 [34.9s] 
+normal, x = xc + 100         mu=-4.88321 ci=[NA, NA] p=NA tau2/s2=0.385609 | mods=0.0536911 ci=[NA, NA] p=NA ll=-11.88125 [0.2s] 
+t-dist, x = xc + 100         mu=-1.24535 ci=[NA, NA] p=NA tau2/s2=0.0124104 vinv=0.897403 | mods=0.0150703 ci=[NA, NA] p=NA ll=-7.19575 [24.3s] 
+normal, x = xc + 2000        mu=-106.896 ci=[NA, NA] p=NA tau2/s2=0.385609 | mods=0.053691 ci=[NA, NA] p=NA ll=-11.88125 [0.2s] 
+t-dist, x = xc + 2000        mu=-106.896 ci=[NA, NA] p=NA tau2/s2=0.385609 vinv=0 | mods=0.053691 ci=[NA, NA] p=NA ll=-11.88125 [0.6s] 
 
+===== full fit with CI, centred and x = xc + 100 =====
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+
+--- EXIT TIMEOUT ---
