@@ -93,6 +93,7 @@
       render(result, s, o);
       el('fsn-status').textContent = 'Fail-safe N (' + o.type + ') calculated for k = ' + s.yi.length + ' studies'
         + (s.excluded ? '; ' + s.excluded + ' of ' + s.kInput + ' input studies excluded, as in the main table' : '') + '.'
+        + (result.caution ? ' Caution: ' + result.caution : '')
         + (result.logTail ? ' A study\u2019s one-sided p-value is below 1e-300 (|z| > 38.5): R\u2019s fsn(pool = "fisher") fails there, so log p-values were used (as pnorm(log.p = TRUE)).' : '');
       return result;
     } catch (e) {
