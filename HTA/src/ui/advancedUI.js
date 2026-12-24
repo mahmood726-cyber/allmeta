@@ -2602,7 +2602,8 @@ class AdvancedFeaturesUI {
                 const result = engine.weightedMedian(data, { bootstrapIterations: 500 });
                 slope = result.estimate || 0;
                 outputRows.push({
-                    method: 'Weighted median',
+                    // The two R packages weight differently: say which convention this is.
+                    method: 'Weighted median (weights from the outcome SE only, as MendelianRandomization)',
                     estimate: result.estimate,
                     ci: result.ci95,
                     pValue: result.pValue

@@ -50,6 +50,8 @@ test('MR-6 class, page: pressing Run twice shows the same interval', async () =>
     await ui.runMRMetaAnalysis();
     assert.equal(el('mr-results-table').innerHTML, first);
     assert.match(first, /0\.374/);
+    // WM-1: the row says which of the two package conventions the weights follow
+    assert.match(first, /Weighted median \(weights from the outcome SE only, as MendelianRandomization\)/);
 });
 
 test('TS-6 class: the engine refuses a row with a missing value instead of returning a number', () => {
