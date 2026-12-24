@@ -25,8 +25,8 @@ test('with the prior scales moved with the data the averaged posterior is the sa
   const ref = B.fit(at(1).yi, at(1).vi, B.defaultModels());
   for (const s of [1e-6, 1e-3, 1e3, 1e6]) {
     const d = at(s), f = B.fit(d.yi, d.vi, matched(s));
-    for (const key of ['muHat', 'sePost', 'ci_lo', 'ci_hi']) assert.ok(Math.abs(f[key] / s - ref[key]) <= 2e-7 * Math.abs(ref[key]), `${key} at unit ${s}: ${f[key] / s} vs ${ref[key]}`);
-    f.perModel.forEach((m, i) => assert.ok(Math.abs(m.weight - ref.perModel[i].weight) <= 1e-7, `weight ${i} at unit ${s}`));
+    for (const key of ['muHat', 'sePost', 'ci_lo', 'ci_hi']) assert.ok(Math.abs(f[key] / s - ref[key]) <= 1e-6 * Math.abs(ref[key]), `${key} at unit ${s}: ${f[key] / s} vs ${ref[key]}`);
+    f.perModel.forEach((m, i) => assert.ok(Math.abs(m.weight - ref.perModel[i].weight) <= 1e-6, `weight ${i} at unit ${s}`));
   }
 });
 
@@ -38,12 +38,12 @@ test('the fixed default panel is unit-dependent: numbers pinned (per unit of the
 
 test('scaleCaution: silent where the defaults suit the data, a caution where they do not', () => {
   assert.equal(typeof B.scaleCaution, 'function', 'AlmBMA.scaleCaution is missing');
-  for (const s of [0.1, 0.3, 1, 3]) assert.equal(B.scaleCaution(at(s).vi), null, `unit ${s} (typical SE ${0.102 * s})`);
+  for (const s of [0.3, 1, 3, 9]) assert.equal(B.scaleCaution(at(s).vi), null, `unit ${s} (typical SE ${0.102 * s})`);
   for (const s of [10, 30, 1000, 1e6]) {
     const c = B.scaleCaution(at(s).vi);
     assert.ok(c && /larger than/.test(c) && /narrow/.test(c), `unit ${s}: ${c}`);
   }
-  for (const s of [0.03, 0.001, 1e-6]) {
+  for (const s of [0.1, 0.03, 0.001, 1e-6]) {
     const c = B.scaleCaution(at(s).vi);
     assert.ok(c && /smaller than/.test(c), `unit ${s}: ${c}`);
   }

@@ -365,7 +365,24 @@
     ];
   }
 
+  // The default panel's scales (0.5 to 5) are in the unit of the outcome. They suit log ratios and standardised
+  // differences (typical SE roughly 0.05 to 0.5). Returns a sentence for the page when the typical standard error
+  // (root mean square) is above 1 or below 0.02: above, every default prior holds tau under the standard errors and
+  // the averaged interval narrows; below, the priors are very wide beside the data and it widens. null otherwise.
+  // The numbers are not changed: the defaults are kept as published and the page says when they do not fit.
+  function scaleCaution(vi) {
+    if (!vi || !vi.length) return null;
+    var s = 0, i;
+    for (i = 0; i < vi.length; i++) { if (!(vi[i] > 0) || !isFinite(vi[i])) return null; s += vi[i]; }
+    s = Math.sqrt(s / vi.length);
+    var shown = Number(s.toPrecision(3));
+    if (s > 1) return "The typical standard error here (" + shown + ") is larger than the scales of the default heterogeneity priors (0.5 to 5, in the unit of the outcome). They were chosen for log ratios and standardised differences. In this unit they hold the heterogeneity below the standard errors, so the averaged interval is narrow for that reason. Express the outcome in a unit where standard errors are roughly 0.05 to 0.5, or use the prior sensitivity panel below, whose scale follows the data.";
+    if (s < 0.02) return "The typical standard error here (" + shown + ") is much smaller than the scales of the default heterogeneity priors (0.5 to 5, in the unit of the outcome). In this unit the priors are very wide beside the data, so the averaged interval is wider than with priors on the scale of the data. Use the prior sensitivity panel below, whose scale follows the data, to see how much.";
+    return null;
+  }
+
   var api = {
+    scaleCaution: scaleCaution,
     halfNormal: halfNormal, halfCauchy: halfCauchy,
     invGamma: invGamma, uniform: uniform,
     fitModel: fitModel, fit: fit,
