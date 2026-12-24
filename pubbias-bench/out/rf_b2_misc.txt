@@ -1,0 +1,372 @@
+﻿metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+====================  B1 hc(): level other than 95  ====================
+bcg level 90 hc: -0.4302852 -0.9979606 0.1373903 
+bcg level 95 hc: -0.4302852 -1.155512 0.2949415 
+bcg level 99 hc: -0.4302852 -1.668955 0.8083851 
+bcg level 99.9 hc: -0.4302852 -2.936158 2.075588 
+homogeneous k=20, level 95 : 0.283281 0.241335 0.3252269  (DL/EE CI: 0.2394548 0.3271071 )
+homogeneous k=20, level 98 :   ERROR: Error in uniroot(). 
+homogeneous k=20, level 99 :   ERROR: Error in uniroot(). 
+  STATEMENT ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+hc() with level=99 on 300 random datasets (tau2 in 0,.02,.1): failures = 62 of 77 
+  STATEMENT ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+hc() with level=95 on 300 random datasets: failures = 0 
+
+====================  B2 hc(): Monte-Carlo check of the percentage point u0 (independent of the gamma approximation)  ====================
+bcg : k = 13  tau2_DL = 0.3087603  hc est -0.4302852 CI -1.155512 0.2949415  u0 from hc() = 2.557719   Monte-Carlo 95% point of |U| = 2.28373 
+hine : k = 6  tau2_DL = 0  hc est 0.02944432 CI 0.00551344 0.0533752  u0 from hc() = 1.831214   Monte-Carlo 95% point of |U| = 1.829404 
+homog : k = 12  tau2_DL = 0  hc est 0.2498007 CI 0.1347699 0.3648315  u0 from hc() = 1.836758   Monte-Carlo 95% point of |U| = 1.838038 
+hc est equals inverse-variance (EE) estimate:  TRUE 
+
+    method   tau2 estimate     se  ci.lb  ci.ub 
+rma     DL 0.0000   0.0294 0.0131 0.0038 0.0551 
+hc      DL 0.0000   0.0294 0.0131 0.0055 0.0534 
+
+
+====================  B3 trimfill(): equal sampling variances, side not given  ====================
+  ERROR: missing value where TRUE/FALSE needed 
+with side='left': k0 0 
+ZCOR, all n=50:   ERROR: missing value where TRUE/FALSE needed 
+regtest on same object:   ERROR: error in evaluating the argument 'x' in selecting a method for function 'print': Model matrix no longer of full rank after addition of predictor. Cannot fit model. 
+
+====================  B4 trimfill(): estimator Q0 with sqrt of negative number  ====================
+L0 : k0 = 3 
+R0 : k0 = 3 
+Q0 :   WARNING: NaNs produced 
+  ERROR: missing value where TRUE/FALSE needed 
+L0 : k0 = 3 
+R0 : k0 = 4 
+Q0 :   WARNING: NaNs produced 
+  ERROR: missing value where TRUE/FALSE needed 
+random selected datasets (EE, auto side): 1893  Q0 errors: 436  L0 errors: 0 
+
+====================  B5 trimfill(): metafor vs independent hand implementation; mirror; row order  ====================
+comparisons: 4500  metafor-vs-hand diffs: 0  mirror diffs: 0  row-order diffs: 0  metafor errors/NA: 135 
+k0
+   0    1    2    3    4    5    6    7    8    9   10   11   12   13   14   15 
+2829  345  315  256  144  162  106   60   55   37   15   18    4    4    6    1 
+  16   18   20 <NA> 
+   2    4    2  135 
+auto side vs mirror: mismatches 0 of 200
+unit invariance (c=1e-4,1e3; EE, DL, REML): EE 0.01 k0 7 7 rel diff est -6.78e-16  tau2 0 0 ;  auto side: k0 7 left 
+EE 1e-04 k0 7 7 rel diff est 5.43e-16  tau2 0 0 ;  auto side:   ERROR: Model matrix not of full rank. Cannot fit model. 
+EE 1000 k0 7 7 rel diff est 5.43e-16  tau2 0 0 ;  auto side: k0 7 left 
+DL 0.01 k0 0 0 rel diff est -9.82e-16  tau2 0.100931 0.100931 ;  auto side: k0 0 left 
+DL 1e-04 k0 0 0 rel diff est -1.15e-15  tau2 0.100931 0.100931 ;  auto side:   ERROR: Model matrix not of full rank. Cannot fit model. 
+DL 1000 k0 0 0 rel diff est -6.54e-16  tau2 0.100931 0.100931 ;  auto side: k0 0 left 
+REML 0.01 k0 0 0 rel diff est -0.000134  tau2 0.120577 0.120082 ;  auto side: k0 0 left 
+REML 1e-04 k0 0 0 rel diff est -0.000134  tau2 0.120577 0.120082 ;  auto side:   ERROR: Model matrix not of full rank. Cannot fit model. 
+REML 1000 k0 0 0 rel diff est 1.12e-07  tau2 0.120577 0.120577 ;  auto side: k0 0 left 
+
+hackshaw1998 (Duval & Tweedie passive smoking example):
+  EE L0 k0= 7 side left RR 1.2041 -> 1.1684 CI 1.0878 1.2548 p.k0 NA se.k0 4.04 
+  EE R0 k0= 7 side left RR 1.2041 -> 1.1684 CI 1.0878 1.2548 p.k0 0.00390625 se.k0 4 
+  EE Q0 k0= 10 side left RR 1.2041 -> 1.139 CI 1.0625 1.2211 p.k0 NA se.k0 5.543 
+  DL L0 k0= 7 side left RR 1.2385 -> 1.19 CI 1.0816 1.3091 p.k0 NA se.k0 4.041 
+  DL R0 k0= 7 side left RR 1.2385 -> 1.19 CI 1.0816 1.3091 p.k0 0.00390625 se.k0 4 
+  DL Q0 k0= 8 side left RR 1.2385 -> 1.1761 CI 1.0672 1.2961 p.k0 NA se.k0 5.233 
+  REML L0 k0= 7 side left RR 1.2447 -> 1.1906 CI 1.0828 1.3092 p.k0 NA se.k0 4.04 
+  REML R0 k0= 7 side left RR 1.2447 -> 1.1906 CI 1.0828 1.3092 p.k0 0.00390625 se.k0 4 
+  REML Q0 k0= 7 side left RR 1.2447 -> 1.1906 CI 1.0828 1.3092 p.k0 NA se.k0 5.081 
+R0 p-value vs 0.5^(k0+1): 0.00390625 0.00390625 
+NA rows + k0=0 / k0>0: fill length, funnel:
+  WARNING: 1 study with NAs omitted from model fitting. 
+ k0 6 length(fill) 43 k 42 k.f 43 
+  WARNING: 1 study with NAs omitted from model fitting. 
+ bcg k0 0 length(fill) 12 k 12 k.f 13 
+ties in yi (different vi), row order:
+  k0 4 est -3.469447e-18 
+  k0 4 est 3.469447e-18 
+  k0 4 est 3.469447e-18 
+moderators refused:   ERROR: Trim-and-fill method only applicable to models without moderators. 
+maxiter:   ERROR: Trim and fill algorithm did not converge. 
+test/level carried to filled model? (same as metafor register rows M06/M68): orig test knha level 0.1  filled test z level 0.05 
+
+====================  B6 regtest()  ====================
+sei      rma  stat -4.668649 p 0.000003 df NA est 0.0419181 ci.lb -0.1604445 | hand: -4.668649 0.000003 NA 0.041918 -0.160445
+sei      lm   stat -5.784621 p 0.000047 df 14 est 0.09961714 ci.lb 0.02725285 | hand: -5.784621 0.000047 14 0.099617 0.027253
+vi       rma  stat -2.091357 p 0.036496 df NA est -0.4000765 ci.lb -0.8096192 | hand: -2.091357 0.036496 NA -0.400077 -0.809619
+vi       lm   stat -3.347288 p 0.004790 df 14 est 0.03364199 ci.lb -0.056597 | hand: -3.347288 0.004790 14 0.033642 -0.056597
+ni       rma  stat 2.011745 p 0.044247 df NA est NULL ci.lb NULL | hand: 2.011745 0.044247 NA -0.883745 -1.290591
+ni       lm   stat 4.282187 p 0.000759 df 14 est NULL ci.lb NULL | hand: 4.282187 0.000759 14 -0.575744 -0.881858
+ninv     rma  stat -2.112458 p 0.034647 df NA est -0.3591014 ci.lb -0.7915398 | hand: -2.112458 0.034647 NA -0.359101 -0.791540
+ninv     lm   stat -3.616171 p 0.002807 df 14 est 0.03717273 ci.lb -0.05012241 | hand: -3.616171 0.002807 14 0.037173 -0.050122
+sqrtni   rma  stat 2.345998 p 0.018976 df NA est NULL ci.lb NULL | hand: 2.345998 0.018976 NA -0.960369 -1.385158
+sqrtni   lm   stat 4.641043 p 0.000382 df 14 est NULL ci.lb NULL | hand: 4.641043 0.000382 14 -0.684994 -1.017025
+sqrtninv rma  stat -4.977248 p 0.000001 df NA est 0.07350836 ci.lb -0.08671015 | hand: -4.977248 0.000001 NA 0.073508 -0.086710
+sqrtninv lm   stat -5.608291 p 0.000065 df 14 est 0.1050146 ci.lb 0.03000955 | hand: -5.608291 0.000065 14 0.105015 0.030010
+classical Egger (lm of z on precision, intercept t): -5.784621 4.728664e-05  regtest lm/sei: -5.784621 4.728664e-05 
+mirror: rma 0 0 0 ; lm 0 0 0 ; 
+row order: rma -1.421085e-14 ; lm 0 ; 
+unit invariance of z (yi*c, vi*c^2):
+  ERROR: Model matrix not of full rank. Cannot fit model. 
+  ERROR: Model matrix not of full rank. Cannot fit model. 
+  ERROR: Model matrix not of full rank. Cannot fit model. 
+  c=0.0001 lm REML: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=0.0001 lm DL: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=0.0001 lm EE: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=0.01 rma REML: z -4.66864946 vs -4.73989955; est/c 0.04191810 vs 0.04585195
+  c=0.01 rma DL: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=0.01 rma EE: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=0.01 lm REML: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=0.01 lm DL: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=0.01 lm EE: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=10 rma REML: z -4.66864946 vs -4.66863583; est/c 0.04191810 vs 0.04191734
+  c=10 rma DL: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=10 rma EE: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=10 lm REML: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=10 lm DL: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=10 lm EE: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=1000 rma REML: z -4.66864946 vs -4.66863563; est/c 0.04191810 vs 0.04191733
+  c=1000 rma DL: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=1000 rma EE: z -5.76004112 vs -5.76004112; est/c 0.09961714 vs 0.09961714
+  c=1000 lm REML: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=1000 lm DL: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+  c=1000 lm EE: z -5.78462136 vs -5.78462136; est/c 0.09961714 vs 0.09961714
+equal SE:   ERROR: Model matrix no longer of full rank after addition of predictor. Cannot fit model. 
+k=3: 0.9805807 0.3267996 
+k=3 lm: 1.190476 0.4447807 1 
+k=2:   ERROR: Number of parameters to be estimated is larger than the number of observations. 
+k=2 lm:   WARNING: NaNs produced 
+  WARNING: NaNs produced 
+NaN NaN 0 
+ni missing:   ERROR: No sample size information available to use this predictor. 
+ni with NA in vector interface:   WARNING: 1 study with NAs omitted from the test. 
+1.204959 
+ni with NA via model object (same as metafor register row M28):   WARNING: 1 study with NAs omitted from model fitting. 
+1.204959  fit k: 4 
+object with moderators: -0.5989505 -0.5989505 TRUE 
+knha object: -4.903316 -4.903316 14 14 0.0002328505 0.0002328505 
+rma.mh object:   ERROR: Argument 'tau2' must be a scalar. 
+ 
+Peters / Macaskill / Harbord vs meta::metabias (information only):
+  meta Peters t = -3.970703 p = 0.001393916  | metafor lm/ninv t = -3.616171 p = 0.002806972 
+  meta Egger t = -5.784621 p = 4.728664e-05  | metafor lm/sei t = -5.784621 
+  meta Macaskill t = 4.282187 p = 0.0007592758  | metafor lm/ni t = 4.282187 
+  meta Begg z = 0.8104053 p = 0.4177073  | metafor ranktest tau = 0.15 p = 0.4502849 
+
+====================  B7 ranktest()  ====================
+tau 0.15 0.15  p 0.4502849 0.4502849 
+hand: tau 0.15  normal-approx z 0.8104053 p 0.4177073  ranktest exact=FALSE p 0.4177073  exact=TRUE p 0.4502849 
+ties (two equal vi): 0.1757338 0.1757338 0.343928 0.343928 
+row order: 0 0 
+mirror: 0 5.551115e-17 
+unit: 1e-04 0 0 ; 1000 0 0 ; 
+k=2: 1 1 
+k=3: 0.3333333 1 
+equal vi: NA NA 
+k=60 (exact p not available beyond 49): -0.07344633 0.412284  exact=TRUE: 0.412284 
+model with moderators:   ERROR: Test only applicable to models without moderators. 
+
+====================  B8 fsn()  ====================
+Rosenthal: 598  hand: 597.7289  p 8.813957e-30 8.813957e-30 
+Rosenthal alpha=.01: 293  hand: 292.3189 
+Rosenthal mirrored: 598 
+Orwin default target: 13 -0.2151426  hand: 13 -0.2151426 
+Orwin target -.1: 43  hand: 42.93707 
+Orwin target +.1 (opposite sign, documented flip): 43 -0.1 
+Orwin unweighted: 84  hand: 83.28455 
+Orwin target beyond estimate: 0 
+Orwin target 0: Inf 
+Orwin target 0L (integer zero), positive estimate: 0 ; negative estimate: Inf 
+Rosenberg: 370  hand: 369.0117  p 2.288629e-26 2.288629e-26 
+Binomial: 6  hand: 6 
+exact integer result is not bumped by ceiling: 32  hand exact: 32 
+huge z: 11973 11972.41 0 
+type partial matching (same as metafor register row M29): type='R' -> Rosenthal ; type='o' -> Rosenthal ; type='e' -> Rosenthal 
+General (REML) brute-force check of the returned N: smallest N with p(N) >= alpha using metafor's own .fsn.gen
+  p-value version: datasets with 0<N<=3000: 119 ; returned N == brute-force first N: 60 ; returned - first:
+ 0  1 
+60 59 
+  non-monotone p(N) cases: 0 
+  target version (target=.05): datasets: 120 ; equal: 52 ; returned - first:
+ 0  1 
+52 68 
+  exact=TRUE p-value version: datasets: 21 ; equal: 21 ; returned - first:
+ 0 
+21 
+  non-monotone: 0 
+General EE vs Rosenberg / Orwin: 370 370  |  44 43 
+fsn changes the RNG state: 0.2655087 0.3302139 
+unit invariance, General REML (c=1e-3, 1e3): 26 26  c=1: 26 
+
+====================  B9 tes()  ====================
+O 10 10  E 4.923333 4.923333  theta 0.3122566 0.3122566  test exact  p 0.007778529 
+exact p (greater) by DP: 0.007778529  tes: 0.007778529 
+two-sided exact: tes 0.01002215  DP: 0.01002215 
+chi2: tes 7.065648 0.003928794  hand: 7.065648 0.003928794 
+binom: tes 0.01159554  hand: 0.01159554 
+theta.lim root check: p at theta.lim = 0.1000468  (tes.alpha 0.10); theta.lim = 0.3971165 
+one-sided alternative greater/less mirror: 11 11 6.777692 6.777692 0.03052733 0.03052733 0.3565911 -0.3565911 
+mirror two-sided: 10 10 0 0 0 
+model object with tau2 (integrated power) E: 8.380208  closed form: 8.380219  max abs diff in power: 5.733185e-07 
+tiny tau2 (1e-10) integration: 4.92333  vs tau2=0: 4.923333 
+unit invariance with tau2 (c=1e-3,1e3): 0.001 E 8.478434 p 0.3086475 theta.lim/c 0.2631062 ; 1000 E 8.38019 p 0.2916824 theta.lim/c 0.2748743 ;  c=1: E 8.380208 p 0.2916856 theta.lim 0.2748704 
+all significant: 4 3.983603 0.9836701 0.2549895 
+none significant: 0 0.2161761 1 NA 
+k=1: 1 0.9988173 0.9988173 
+p exactly at alpha (z = qnorm(.975)): sig = 0 
+H0 != 0: 2.801079 2.801079 8 8 
+model with moderators: 8 7.620178 0.5349707 
+
+====================  B10 rank check with an absolute eigenvalue threshold (rma.uni control evtol=1e-07): regtest / trimfill on precise studies  ====================
+k=10, SE from 0.010 to 0.020 (vi 1e-4 to 4e-4): smallest eigenvalue of X'X for X=[1, vi]: 9.247142e-08 
+ regtest(predictor='vi', model='rma'):   ERROR: Model matrix not of full rank. Cannot fit model. 
+ regtest(predictor='vi', model='lm'):  t 2.815087 limit est 0.05671168 
+ same data x100 (SE 1 to 2), predictor='vi', rma: z 1.708988  limit est/100 0.05671168 
+ by hand (EE meta-regression on vi): z 1.708988  limit est 0.05671168 
+k=8, n from 5,000 to 100,000: smallest eigenvalue for X=[1, 1/n]: 3.117005e-08 
+ regtest(predictor='ninv'):   ERROR: Model matrix not of full rank. Cannot fit model. 
+ regtest(predictor='sqrtninv'): z 0.3410633 
+ regtest(predictor='ninv', model='lm'): t 0.126866 
+k=12, SE from 1e-4 to 2e-4: smallest eigenvalue for X=[1, sei]: 3.444978e-09 
+ regtest():   ERROR: Model matrix not of full rank. Cannot fit model. 
+ trimfill() without side:   ERROR: Model matrix not of full rank. Cannot fit model. 
+ trimfill(side='left'): k0 0 
+ model object with control=list(evtol=0) as work-around: z 1.708988 
+fsn(type='Binomial') without vi (not needed by the method):   ERROR: Length of 'yi' and 'vi' (or 'sei') are not the same. 
+
+DONE
+
+END OF SCRIPT
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
