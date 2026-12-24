@@ -142,7 +142,7 @@
       </fieldset>
 
       <div id="stats-wrap"></div>
-      <fieldset style="margin-top:.5rem">
+      <fieldset id="alm-newstudy" style="margin-top:.5rem">
         <legend>Prediction for a new study</legend>
         <label>
           <span class="lbl">Moderator value of the new study</span>
@@ -1283,7 +1283,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *)'; }) });
     }
   });
 })();
