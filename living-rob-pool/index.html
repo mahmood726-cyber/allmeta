@@ -107,7 +107,7 @@
       <table id="sens"><thead><tr><th>Factor</th><th>k</th><th>μ̂</th><th>95% CI</th><th>CI excludes 0?</th></tr></thead><tbody></tbody></table>
       <p id="sens-tip" role="status" style="font-size:0.85rem"></p>
       <h2 style="margin-top:1.2rem">Protection against chance findings (α-spending boundaries)</h2>
-      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary (two-sided alpha split as alpha/2 spent on each side, the gsDesign convention) says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
       <table id="seq"><thead><tr><th>Date</th><th>Information fraction</th><th>|z|</th><th>Boundary</th><th>Beyond boundary?</th></tr></thead><tbody></tbody></table>
       <p id="seq-note" role="status" style="font-size:0.82rem"></p>
       <div class="plot"><svg id="seq-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Cumulative z against the spending boundary"></svg></div>

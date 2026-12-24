@@ -300,7 +300,9 @@
   //
   // Repeated updating tests the pooled effect at each snapshot, so the chance of a spurious "significant" result at
   // some snapshot exceeds alpha. sequentialOverlay() turns a snapshot series into looks (z = mu / se, information
-  // I = 1 / se^2, t = I / required information) and gives the Lan-DeMets alpha-spending boundary at each look from
+  // I = 1 / se^2, t = I / required information) and gives the Lan-DeMets alpha-spending boundary at each look (per-side
+  // convention by default: the spending function of alpha/2 on each side, as in gsDesign, ldbounds and RTSA; the
+  // 'total' convention spent alpha/2 per side from a(t) = 2 - 2*Phi(z/sqrt t) and sat 0.3 below gsDesign at early looks) from
   // shared/sequential-ma.js (exact recursive integration; checked against gsDesign-style exact solutions and RTSA in
   // sequential-ma-r-validation.*). Required information: opts.requiredInfo, else (z_{1-alpha/2} + z_{1-beta})^2 /
   // opts.delta^2 (Wetterslev 2008, in units of sum 1/SE^2), else the information of the last snapshot (then the last
@@ -330,7 +332,7 @@
       req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = "delta";
     } else { req = looks[looks.length - 1].I; source = "last-snapshot"; }
     var res = SM.computeBoundary(looks.map(function (l) { return { t: l.I / req, z: l.z }; }),
-      { alpha: alpha, beta: beta, family: opts.family || "OBF", sided: 2, spendingConvention: opts.spendingConvention || "total" });
+      { alpha: alpha, beta: beta, family: opts.family || "OBF", sided: 2, spendingConvention: opts.spendingConvention || "per-side" });
     looks.forEach(function (l, i) {
       var r = res.looks[i];
       l.t = r.t; l.boundary = r.alpha_boundary; l.alpha_exhausted = !isFinite(r.alpha_boundary);
