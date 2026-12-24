@@ -342,7 +342,20 @@
     </section>
     <section id="corr-escalc" class="panel results" style="grid-column:1/-1" aria-label="Correlation-type effect sizes"></section>
     <section id="parity-b3" class="panel results" style="grid-column:1/-1" aria-label="Single-group means and paired changes"></section>
+    <section id="alm-reliability" class="panel results" style="grid-column:1/-1" aria-labelledby="rel-title"></section>
     <section id="prepost-escalc" class="panel results" style="grid-column:1/-1" aria-label="Pre-post change measures"></section>
+    <section id="alm-recover2x2" class="panel results" style="grid-column:1/-1" aria-labelledby="r22-title">
+      <style>
+        #alm-recover2x2 fieldset { border:1px solid var(--border,#ccc); border-radius:6px; padding:0.6rem 0.8rem; min-width:0; }
+        #alm-recover2x2 .r22-table { border-collapse:collapse; margin:0.4rem 0; }
+        #alm-recover2x2 .r22-table th, #alm-recover2x2 .r22-table td { border:1px solid var(--border,#ccc); padding:0.25rem 0.6rem; text-align:right; }
+        #alm-recover2x2 .r22-table caption { text-align:left; font-size:0.9em; padding-bottom:0.2rem; }
+        #alm-recover2x2 .r22-scroll { overflow-x:auto; }
+        #alm-recover2x2 .r22-refused { background:var(--warn-soft,#fff4d6); border-left:4px solid var(--warn,#b7791f); padding:0.4rem 0.6rem; border-radius:4px; }
+      </style>
+    </section>
+    <!-- Effect sizes from raw values of two groups: Cliff's delta, Vargha-Delaney A, Cohen's d (R effsize). -->
+    <section id="alm-dominance" class="panel results" style="grid-column:1/-1" aria-labelledby="dom-title"></section>
   </main>
   <footer>
     References: Borenstein et al., <em>Introduction to Meta-Analysis</em> (2009); Hedges (1981); <a href="https://wviechtb.github.io/metafor/reference/escalc.html">metafor::escalc(SMD, vtype="LS")</a> and <a href="https://wviechtb.github.io/metafor/reference/cmicalc.html">metafor::cmicalc(exact)</a>. The logit constant <code>√3/π ≈ 0.5513</code> (Hasselblad &amp; Hedges, 1995) relates OR and a latent continuous SMD under distributional assumptions. There is <strong>no general HR/IRR-to-OR conversion</strong>. SE is on the log scale for ratios.
@@ -1195,8 +1208,13 @@
 <script src="prepost-escalc.js"></script>
 <script src="es-plus.js"></script>
 <script src="r-check.js"></script>
+<script src="../shared/ma-core.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="reliability.js"></script>
 <script src="../shared/parity-badge.js"></script>
 <script src="correlation-escalc.js"></script>
+<script src="recover-2x2.js"></script>
+<script src="dominance.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>
@@ -1209,6 +1227,10 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       AlmAutosave.install({
         appKey: 'effect-size-converter',
+        // The reliability panel keeps its own inputs out of the autosave, so the saved keys and the
+        // positional idx:N indices of the converter stay exactly as before the panel was added.
+        selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]', 'input[type=checkbox]',
+          'input[type=radio]', 'input[type=range]'].map(function (q) { return q + ':not(#alm-reliability *):not(#alm-recover2x2 *):not(#alm-dominance *)'; }),
         onRestore: function () {
           // Select events can convert before the numeric fields are restored.
           if (typeof runConvert === 'function') runConvert();
