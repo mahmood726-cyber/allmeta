@@ -1,0 +1,940 @@
+# user_package_audit_checks.R run block-by-block, native R 4.6.0, private library; each block in a fresh Rscript, 10 min limit. Sections: 15
+
+################ BLOCK mad1 (lines 6-62) exit= ################
+--- stdout ---
+## r_to_d(-0.3,100) vs r_to_d(0.3,100) [sign] 
+[1] 0.6258181 0.6258181       NaN
+
+## r_from_t(-2.5,40) 
+            r      var_r
+[1,] 0.375823 0.01890933
+
+## robustSE no cluster 
+        estimate    se     t   ci.l  ci.u     p
+intrcpt    0.440 0.067 6.536  0.304 0.576 0.000
+x          0.026 0.065 0.408 -0.105 0.158 0.686
+
+## robustSE cluster=id (se should differ from no-cluster other than df) 
+        estimate    se     t   ci.l  ci.u     p
+intrcpt    0.440 0.073 5.998  0.271 0.609 0.000
+x          0.026 0.071 0.374 -0.137 0.190 0.718
+
+## metafor robust CR1 cluster 
+              [,1]      [,2]
+intrcpt 0.43980098 0.1313097
+x       0.02649593 0.1272206
+
+## omni random se vs fixed se with homogeneous data (random se < fixed => negative tau2) 
+    random      fixed  metaforDL 
+       NaN 0.09128709 0.09128709 
+
+## wgts tau negative 
+[1] -0.04209927
+
+## omni unweighted se, k=20 vs k=400 (should shrink ~4.5x) 
+[1] 0.28433864 0.27677988 0.01554084
+
+## omni bad method 
+[1] "ERROR: object 'omni.data' not found"
+
+## compute_dgs control.sd var.d vs metafor SMD1 (Glass) 
+         MAd compute_ds_d      metafor         mf_d 
+    0.103125     0.500000     0.106250     0.500000 
+
+## compute_ds bad denom silently returns 
+[1] "n.1"  "m.1"  "sd.1" "n.2"  "m.2"  "sd.2"
+
+## agg BHHR id=study when data has other 'id' column (expect 3 rows) 
+  id  es  var
+1  1 0.1 0.04
+2  2 0.3 0.04
+3  3 0.5 0.04
+4  4 0.7 0.04
+5  5 0.2 0.04
+
+## agg GO1 mod=NULL but data has column 'mod' (expect 3 rows) 
+  id mod es1 var1 n.1 n.2
+1  1   a 0.1 0.04  20  20
+2  1   b 0.3 0.04  20  20
+3  2   a 0.5 0.04  20  20
+4  2   b 0.7 0.04  20  20
+5  3   a 0.2 0.04  20  20
+
+## agg GO2 with mod 
+[1] "ERROR: replacement has length zero"
+
+## agg GO1 with mod 
+  id mod es1 var1 n.1 n.2
+1  1   a 0.1 0.04  20  20
+2  1   b 0.3 0.04  20  20
+3  2   a 0.5 0.04  20  20
+4  2   b 0.7 0.04  20  20
+5  3   a 0.2 0.04  20  20
+
+## agg GO1 cor=1 
+  id           es1 var1 n.1 n.2
+1  1 -2.248202e-15 0.10  20  20
+2  2  9.103829e-15 0.10  20  20
+3  3  2.000000e-01 0.04  20  20
+
+## agg BHHR mod ignored 
+  id  es  var
+1  1 0.2 0.03
+2  2 0.6 0.03
+3  3 0.2 0.04
+
+## p.ancova_to_d2 q=1 vs q=10 
+[1] 0.9125446 0.9125446
+
+## Kappa non-square 
+character(0)
+
+## Kappa value non-square 
+      Kappa 
+-0.09090909 
+
+## Kappa value same w/ common levels (truth) 
+[1] 0.5555556
+
+## macat with NA g 
+      mod k estimate se
+1       a 3       NA NA
+2       b 3       NA NA
+3 Overall 6       NA NA
+
+## macatC g=es when data has column g=5 (diff should be ~.3) 
+  diff   var.diff p
+1    0 0.02666667 1
+
+## PubBias on wgts 
+$Fail.safe
+     k        Z k0 k.per
+[1,] 5 3.302861  9     2
+
+
+## plotcat diamond y per group (should differ by group: .3 vs .6) 
+  x    y
+1 1 0.45
+4 2 0.45
+
+## mareg R2 intercept only / tau2_empty=0 
+[1] NaN
+
+## summary.mareg knha label 
+[1] "estimate" "se"       "z"        "ci.l"     "ci.u"     "p"       
+
+
+--- stderr ---
+Warning messages:
+1: package 'MAd' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+Warning message:
+In sqrt(var.T.agg.tau) : NaNs produced
+Warning message:
+In sqrt(var.T.agg.tau) : NaNs produced
+Warning message:
+In sqrt(var.T.agg.tau) : NaNs produced
+Warning messages:
+1: In m1 * m2 :
+  longer object length is not a multiple of shorter object length
+2: In id == st[i] & mod == um[j] :
+  longer object length is not a multiple of shorter object length
+3: In id == st[i] & mod == um[j] :
+  longer object length is not a multiple of shorter object length
+4: In id == st[i] & mod == um[j] :
+  longer object length is not a multiple of shorter object length
+5: In id == st[i] & mod == um[j] :
+  longer object length is not a multiple of shorter object length
+6: In rep(no, length.out = len) : 'x' is NULL so the result will be NULL
+
+
+################ BLOCK est1 (lines 63-95) exit= ################
+--- stdout ---
+## qe.fit min.val=0: lnorm/gamma/weibull pars 
+[[1]]
+       mu     sigma 
+1.5120411 0.6389028 
+
+[[2]]
+    normal log-normal      gamma    weibull       beta 
+16.6666667  1.2708747  0.1652304         NA         NA 
+
+
+## qe.fit min.val=0.01 
+[[1]]
+       mu     sigma 
+1.5128009 0.6385687 
+
+[[2]]
+    normal log-normal      gamma    weibull       beta 
+16.7000167  1.2504389  0.1575822         NA         NA 
+
+
+## qe.mean.sd large scale (true normal sd ~741) 
+               sel               mean                 sd            norm.sd 
+      "log-normal" "2098.67443014897" "805.207846617337"               "50" 
+         weib.mean 
+"99.4325851191506" 
+
+## same /1000 
+               sel               mean                 sd            norm.sd 
+          "normal"             "2000" "741.301109252801" "741.301109252801" 
+
+## large scale skewed 800/1000/3000 (S2) 
+               sel               mean                 sd             normal 
+      "log-normal" "2839.73231642059" "5872.16408695454" "2813886.93707246" 
+        log-normal              gamma            weibull               beta 
+"137796.898758725" "528261.779477747" "1635611.52362167"         "10640000" 
+
+## skewed scaled /100 
+               sel               mean                 sd             normal 
+      "log-normal" "2839.73231642055" "5872.16408695432"               "54" 
+        log-normal              gamma            weibull               beta 
+"13.7796898758725"  "21.952732649942" "20.7463010468531"             "1064" 
+
+## bc negative quantile 
+[1] "ERROR: missing value where TRUE/FALSE needed"
+
+## mln negative quantile 
+[1] "ERROR: attempt to apply non-function"
+
+## bc equal quantiles 
+$est.mean
+[1] 3.449907
+
+$est.sd
+[1] 0.8521938
+
+## mln equal quantiles 
+[1] "ERROR: attempt to apply non-function"
+
+## qe equal quantiles 
+$est.mean
+[1] 3.950996
+
+$est.sd
+[1] 4.447196
+
+## get_SE after avoid.mc=TRUE 
+[1] "ERROR: invalid arguments"
+
+## tryCatch(error=NULL) pattern 
+[1] "ERROR: attempt to apply non-function"
+
+## vector input 
+[1] "ERROR: the condition has length > 1"
+
+## n=NULL 
+[1] "ERROR: Need to specify n"
+
+## S3 vs partial NA: min given, max NA 
+[1] "S2"
+
+## bc MC variability two runs 
+                     exact 
+9.767138 9.098457 9.644633 
+
+## mln truncation sample size 
+[1] 10000
+
+## plot col length 
+[1] "ok"
+
+## plot beta-only when beta NA 
+[1] "ok"
+
+## qe S1 n=3 
+[1] 7.300839
+
+## qe: quantile 0 in S2 
+     mu   sigma 
+0.00100 1.64495 
+
+
+--- stderr ---
+Warning message:
+package 'estmeansd' was built under R version 4.6.2 
+Warning message:
+In log(q1.val) : NaNs produced
+
+
+################ BLOCK mm1 (lines 96-146) exit= ################
+--- stdout ---
+## pool.med exact, yi=1:10 (expect symmetric order stats, e.g. 2 and 9) 
+pooled.est      ci.lb      ci.ub  cov.level 
+ 5.5000000  2.0000000  8.0000000  0.9785156 
+
+## simulated coverage of exact CI n=10 (claimed 0.9785) 
+[1] 0.9384
+
+## coverage of [y(2), y(9)] 
+[1] 0.98195
+
+## weighted exact with equal weights 
+pooled.est      ci.lb      ci.ub  cov.level 
+ 5.5000000  2.8000000  9.1000000  0.9785156 
+
+## qe.study.level var: x1 scaled by 100^2 vs x100 direct 
+[1] "86.3195518630763" "79.8758376808431" "normal"           "gamma"           
+
+## x1000 
+[1] "8631.95518630763" "8281.94834271808" "log-normal"      
+
+## skew test g1 vs g2 (g2 is highly skewed; should differ) 
+[[1]]
+  test_stat critical_value reject
+1         0      0.3723666  FALSE
+2         0      0.3723666  FALSE
+3         0      0.3723666  FALSE
+
+[[2]]
+  test_stat critical_value reject
+1         0      0.3723666  FALSE
+2         0      0.3723666  FALSE
+3         0      0.3723666  FALSE
+
+
+## S3 skew test with T2=-0.5 (should reject) 
+  test_stat critical_value reject
+1         0        0.29996  FALSE
+
+## mirror image T2=+0.5 
+  test_stat critical_value reject
+1       0.5        0.29996   TRUE
+
+## describe_studies no quartiles 
+                     
+Bowley skewness      
+  Minimum:        Inf
+  First quartile:  NA
+
+## metamean yang with min=0 
+[1] "ERROR: missing value where TRUE/FALSE needed"
+
+## metamean luo with min=0 
+$yi
+[1] 3.356748 4.237832
+
+$sei
+[1] 0.4026816 0.3579392
+
+
+## cd: study with both mean/sd and med/IQR -> yi (median is 5, mean 9) 
+$yi
+[1] 9
+
+$sei
+[1] 0.9486833
+
+
+## cd invalid method 
+[1] "ERROR: object 'pooled_est_var' not found"
+
+## cd single study pooled 
+$pooled.est
+[1] NA
+
+$pooled.est.var
+[1] NA
+
+$ci.lb
+[1] NaN
+
+$ci.ub
+[1] NaN
+
+
+## cd C4 no n 
+$yi
+[1] 5 6
+
+$sei
+[1] NA NA
+
+
+## cd FE tausq 
+[1] "pooled.est"     "pooled.est.var" "ci.lb"          "ci.ub"         
+[5] "tausq.est"      "yi"             "vi"            
+
+## metamedian_survival without ci.level columns 
+$yi
+[1] 3 4
+
+$sei
+[1] NA NA
+
+
+## metamedian_survival no estimand 
+[1] "ERROR: argument \"estimand\" is missing, with no default"
+
+## metamedian wm with NA n 
+[1] "ERROR: missing value where TRUE/FALSE needed"
+
+## metamedian mm pool FALSE names 
+[1] "yi"  "sei"
+
+## pool.med n=3 exact 
+[1] "ERROR: Not enough studies for exact coverage greater than or equal to 0.95. The highest possible value for exact coverage is 0.75"
+
+## pool.med normal approx n=4: probs 
+pooled.est      ci.lb      ci.ub  cov.level 
+  2.500000   1.030027   9.789811   0.950000 
+
+
+--- stderr ---
+Warning message:
+package 'metamedian' was built under R version 4.6.2 
+Warning messages:
+1: In min(bowley_g1) : no non-missing arguments to min; returning Inf
+2: In max(bowley_g1) : no non-missing arguments to max; returning -Inf
+Warning messages:
+1: In stats::qt(alpha/2, n_studies - 1) : NaNs produced
+2: In stats::qt(1 - alpha/2, n_studies - 1) : NaNs produced
+
+
+################ BLOCK mg1 (lines 147-194) exit= ################
+--- stdout ---
+## raw data recoverable from saved stripped model fitted inside a function 
+character(0)
+attr(,"status")
+[1] 1
+
+## file size bytes (stripped, n=200) 
+[1] 6894
+
+## offset retained: length and first values vs raw 
+[[1]]
+[1] 300
+
+[[2]]
+[1] 1.5145656 0.6129263 0.6433912
+
+[[3]]
+[1] 1.5145656 0.6129263 0.6433912
+
+
+## strip_rawdata(gamm, path=) file written? / save_ranges=FALSE honoured (var.summary NULL)? 
+[1] FALSE FALSE
+
+## print 
+[1] "Meta-analysis of GAMs from  cohorts, using method FE."
+
+## restrict_range changes grid? 
+[1] 0.03923273 5.97908204 0.03923273 5.97908204
+
+## each cohort extrapolated over pooled range: cohort1 data range 0-3, predictions to 
+[1] 0.03923273 5.97908204
+
+## plot_between_study_sd y equals tau2 (not sqrt) 
+[1] TRUE
+
+## unknown term message 
+[1] "ERROR: Unknown term NA requested"
+
+## simultaneous p for a truly flat function 
+[1] "0.223339895209379"
+
+## 15 null replications: p-values 
+ [1] "< 0.005"            "0.570810896237879"  "< 0.005"           
+ [4] "0.137893568101451"  "< 0.005"            "< 0.005"           
+ [7] "0.197481986712792"  "0.65264188937489"   "0.706413616672138" 
+[10] "0.0630831804726471" "0.211645375486136"  "< 0.005"           
+[13] "< 0.005"            "< 0.005"            "< 0.005"           
+
+## print with pvals 
+[1] "Meta-analysis of GAMs from  cohorts, using method FE."
+[2] ""                                                     
+[3] "Smooth terms analyzed: s(x)."                         
+[4] ""                                                     
+[5] "P-values for smooth terms:"                           
+[6] "s(x): < 0.01"                                         
+
+## heterogeneity Q ribbon: any non-finite or inverted 
+nonfinite  inverted         n 
+        0         0        30 
+
+## models with different terms 
+[1] "metagam"
+
+## coef columns matched for term s(x) in getmasd grep 
+[1] 27
+
+## true number of s(x) coefs 
+[1] 9
+
+
+--- stderr ---
+Warning messages:
+1: package 'metagam' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+Error: '\c' is an unrecognized escape in character string (<input>:1:18)
+Execution halted
+Warning message:
+In system2("Rscript", c("-e", shQuote(sprintf("m <- readRDS('%s'); e <- environment(m$formula); cat('env vars:', ls(e), '\n'); if (exists('d', e)) cat('raw data rows recovered:', nrow(get('d', e)), '\n'); e2 <- attr(m$terms,'.Environment'); cat('terms env vars:', ls(e2), '\n')",  :
+  running command '"Rscript" -e "m <- readRDS('F:\claude-temp\Rtmpsj4a5e\file5bb0187b3483.rds'); e <- environment(m$formula); cat('env vars:', ls(e), '
+'); if (exists('d', e)) cat('raw data rows recovered:', nrow(get('d', e)), '
+'); e2 <- attr(m$terms,'.Environment'); cat('terms env vars:', ls(e2), '
+')"' had status 1
+Warning message:
+`aes_()` was deprecated in ggplot2 3.0.0.
+â„¹ Please use tidy evaluation idioms with `aes()`
+â„¹ The deprecated feature was likely used in the metagam package.
+  Please report the issue at <https://github.com/Lifebrain/metagam/issues>. 
+There were 50 or more warnings (use warnings() to see the first 50)
+Warning message:
+In predict.gam(model, newdata = newdat, type = type, se.fit = TRUE,  :
+  non-existent terms requested - ignoring
+
+
+################ BLOCK mg2 (lines 195-223) exit= ################
+--- stdout ---
+formula env is global: TRUE | terms env global: TRUE | pterms env global: TRUE 
+vars in terms env: fitfun g mk s 
+saved size (n=20000): 7563 
+large element: offset 160031 
+formula object built inside function, saved size: 7542 
+large element: offset 160031 
+env of formula has: e f f2 fitfun fitfun2 g mk nm s s2 sz 
+rep 1: p = < 0.005 | 95% band admits a horizontal line: TRUE | est range 2.11e-10
+rep 2: p = 0.570810896237879 | 95% band admits a horizontal line: TRUE | est range 5.10e-02
+rep 3: p = < 0.005 | 95% band admits a horizontal line: TRUE | est range 4.21e-11
+rep 4: p = 0.137893568101451 | 95% band admits a horizontal line: TRUE | est range 1.47e-01
+rep 5: p = < 0.005 | 95% band admits a horizontal line: TRUE | est range 4.37e-10
+rep 6: p = < 0.005 | 95% band admits a horizontal line: TRUE | est range 3.40e-10
+Meta-analysis of GAMs from  cohorts, using method FE.
+
+Smooth terms analyzed: s(x).
+
+P-values for smooth terms:
+s(x): < 0.005
+Ratio of largest to smallest sampling variance extremely large. May not be able to obtain  
+                                                                                        90 
+  fit     se.fit
+1   0 0.05723265
+2   0 0.05723265
+3   0 0.05723265
+4   0 0.05723265
+5   0 0.05723265
+
+--- stderr ---
+Warning messages:
+1: package 'metagam' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+
+
+################ BLOCK pi1 (lines 224-261) exit= ################
+--- stdout ---
+
+--- stderr ---
+Error: package or namespace load failed for 'pimeta' in inDL(x, as.logical(local), as.logical(now), ...):
+ unable to load shared object 'F:/claude-temp/csbench/lib/pimeta/libs/x64/pimeta.dll':
+  LoadLibrary failure:  An Application Control policy has blocked this file.
+In addition: Warning message:
+package 'pimeta' was built under R version 4.6.2 
+Execution halted
+
+
+################ BLOCK pi2 (lines 262-280) exit= ################
+--- stdout ---
+
+--- stderr ---
+Error: package or namespace load failed for 'pimeta' in inDL(x, as.logical(local), as.logical(now), ...):
+ unable to load shared object 'F:/claude-temp/csbench/lib/pimeta/libs/x64/pimeta.dll':
+  LoadLibrary failure:  An Application Control policy has blocked this file.
+In addition: Warning message:
+package 'pimeta' was built under R version 4.6.2 
+Execution halted
+
+
+################ BLOCK mp1 (lines 281-315) exit= ################
+--- stdout ---
+## EM M-step calls / calls in which muhat,tau2,tau2out moved at all 
+calls moved 
+   17     0 
+
+## print(summary(outlierProbsMeta())) 
+[1] "ERROR: evaluation nested too deeply: infinite recursion / options(expressions=)?"
+
+## t-dist logLik: moderator = year vs year-2005 (same model; should be equal) and normal model 
+     year   centred    normal 
+0.5937887 0.5937887 0.5937887 
+
+## coefs year 
+       muhat         tau2         vinv         mods 
+-27.76592888   0.01981625   0.00000000   0.01400656 
+
+## coefs centred 
+     muhat       tau2       vinv       mods 
+0.31722025 0.01981625 0.00000000 0.01400656 
+
+## normal model: CI x1 vs (x/1000)*1000 
+          Est. 95% ci.lb 95% ci.ub
+[1,] 0.3364572 0.2027291 0.4570131
+[2,] 0.3364571 0.2028049 0.4570046
+
+## tau2 x1 vs scaled back 
+[1] 0.03276491 0.03276495
+
+## factor moderator: coefficient rows 
+NULL
+
+## non-syntactic moderator name 
+[1] "ERROR: <text>:2:23: unexpected '='\n1: profilenorm.start <- makestart.profilenorm.metaplus(yi=yi,sei=sei,mods=as.matrix(mods),\n2: fixed=list(age (years)=\n    "
+
+## NA in yi 
+[1] "muhat" "tau2" 
+
+## print returns 
+[1] TRUE
+
+## results normal vs metafor ML 
+         muhat       tau2
+[1,] 0.3364572 0.03276491
+[2,] 0.3364567 0.03276581
+
+
+--- stderr ---
+Warning messages:
+1: package 'metaplus' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+
+
+################ BLOCK mp2 (lines 316-333) exit= ################
+--- stdout ---
+## heavy-tailed data, t-dist logLik: moderator = year vs year-2005 (identical model) 
+     year   centred 
+-8.498861 -6.387177 
+
+## coefs year 
+       muhat         tau2         vinv         mods 
+-56.42463901   0.09390668   0.00000000   0.02824673 
+
+## coefs centred 
+     muhat       tau2       vinv       mods 
+0.24114088 0.04145775 0.29054827 0.02181421 
+
+## factor moderator 
+      muhat        tau2        mods 
+ 0.44305585  0.03025432 -0.04294561 
+
+## metafor with factor 
+intrcpt      gb      gc      gd 
+ 0.5147 -0.3163 -0.1814 -0.1826 
+
+## NA in yi 
+     muhat       tau2 
+0.34642877 0.03748176 
+
+## complete-case 
+     muhat       tau2 
+0.34690333 0.03330255 
+
+## plot with mods: polygon value = intercept 
+     Est. 95% ci.lb 95% ci.ub 
+0.3400025 0.2049192 0.4620149 
+
+
+--- stderr ---
+Warning messages:
+1: package 'metaplus' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+
+
+################ BLOCK cs2 (lines 334-347) exit= ################
+--- stdout ---
+scale 1      (vi about 3e-02) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.08144 0.04207 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 0.208
+scale 0.01   (vi about 3e-06) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.08144 0.04207 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 0.208
+scale 0.007  (vi about 1e-06) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.08236 0.0279 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 0.0692
+scale 0.005  (vi about 7e-07) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.07939 0.01934 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 0.0358
+scale 0.004  (vi about 5e-07) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.07626 0.003508 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 5.82e-06
+scale 0.003  (vi about 3e-07) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.07626 0.003508 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 5.82e-06
+scale 0.002  (vi about 1e-07) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0.01042 0.0003426 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: 0.00352
+scale 0.001  (vi about 3e-08) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0 0 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: NA
+scale 0.0001 (vi about 3e-10) | rma.uni CR2: 0.07914 0.0534 | rma.mv CR2: 0 0 | robu CR2: 0.07797 0.0559 | rma.mv Wald p: NA
+
+--- stderr ---
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+5: package 'robumeta' was built under R version 4.6.2 
+
+
+################ BLOCK cs3 (lines 348-406) exit= ################
+--- stdout ---
+binomial denominators 100: CR0 SE 0.161 0.0923 0.224 | CR2 SE 0.169 0.0991 0.241
+binomial denominators 10000: CR0 SE 0.174 0.102 0.241 | CR2 SE 0.183 0.109 0.259
+binomial denominators 1e+06: CR0 SE 0.173 0.102 0.241 | CR2 SE 0 0 0
+binomial denominators 1e+08: CR0 SE 0.173 0.102 0.241 | CR2 SE 0 0 0
+## lm na.omit CR2 SE 
+(Intercept)           x          tr 
+  0.3179769   0.1748691   0.5212133 
+
+## lm na.exclude, full-length cluster 
+[1] "ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj."
+
+## lm na.exclude, complete-case cluster 
+[1] "ERROR: non-conformable arguments"
+
+## lme nested, plain names: CR2 SE 
+(Intercept)           x          tr 
+  0.2997211   0.0805521   0.5286848 
+
+## lme nested, dotted names (same model): CR2 SE 
+[1] "ERROR: non-conformable arguments"
+
+## CR0 plain vs dotted 
+     (Intercept)          x        tr
+[1,]    0.263835 0.07354337 0.4657368
+[2,]          NA         NA        NA
+
+## gls with subset, nlme not attached 
+(Intercept)           x          tr 
+  0.3237886   0.1397564   0.5666018 
+
+## gls with subset, nlme attached 
+(Intercept)           x          tr 
+  0.3237886   0.1397564   0.5666018 
+
+## gls with subset + NA rows 
+[1] "ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj."
+
+##   reference (pre-filtered data) 
+(Intercept)           x          tr 
+  0.3283613   0.1429615   0.5687329 
+
+## gls: SE before and after the data frame was re-sorted post-fit 
+    (Intercept)         x        tr
+ref   0.3070850 0.0933355 0.5206763
+      0.5481718 0.1190374 1.4018831
+
+## Wald tests, H0: beta = 0 
+    test     Fstat     p_val
+1 chi-sq 0.9515655 0.3861360
+2    HTZ 0.8838462 0.4365285
+3    EDT 0.8871772 0.4118166
+
+## Wald tests, H0: beta = estimate (all F should be 0) 
+    test     Fstat     p_val
+1 chi-sq 0.0000000 1.0000000
+2    HTZ 0.0000000 1.0000000
+3    EDT 0.8871772 0.4118166
+
+## Wald_test intercept-only weighted lm 
+[1] "ERROR: dim(X) must have a positive length"
+
+## coef_test same model 
+[1] 0.02786212
+
+## constrain_zero with aliased coef 
+[1] 0.8735776
+
+## constrain_pairwise with aliased coef 
+[1] "ERROR: Constraints must be a q X 8 matrix, a list of such matrices, or a call to a constrain_*() function."
+
+## linear_contrast constrain_pairwise with aliased coef 
+[1] "ERROR: Contrasts must be a q X 8 matrix, a list of such matrices, or a call to a constrain_*() function."
+
+## glm with a zero prior weight 
+[1] "ERROR: the leading minor of order 5 is not positive"
+
+## invalid type 
+[1] "ERROR: object 'CR5' of mode 'function' was not found"
+
+## invalid form 
+[1] "ERROR: attempt to set 'colnames' on an object with less than two dimensions"
+
+## naive-tp with J<=p 
+[1] NaN NaN NaN
+
+## NA in cluster 
+[1] "ERROR: Clustering variable cannot have missing values."
+
+
+--- stderr ---
+Warning message:
+package 'clubSandwich' was built under R version 4.6.2 
+Warning message:
+package 'nlme' was built under R version 4.6.2 
+Warning message:
+In pt(abs(tstat), df = df, lower.tail = FALSE) : NaNs produced
+
+
+################ BLOCK cs4 (lines 407-442) exit= ################
+--- stdout ---
+## geeglm ar1+waves (unbalanced): geepack robust SE vs clubSandwich CR0 
+             [,1]      [,2]
+geepack 0.2234139 0.1012975
+CR0            NA        NA
+
+## geeglm ar1+waves (balanced): geepack vs CR0 
+        (Intercept)          x
+geepack   0.2308027 0.08054065
+CR0       0.2182000 0.08732588
+
+## geeglm exchangeable CR2, inverse_var=FALSE 
+[1] "ERROR: object 'r' not found"
+
+## geeglm exchangeable CR2 default 
+(Intercept)           x 
+ 0.22313104  0.07742998 
+
+## plm fd, unbalanced panel 
+[1] "ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj."
+
+## plm fd, balanced 
+(Intercept)           x 
+ 0.05646085  0.08425937 
+
+fixest installed: TRUE 
+## lm_robust FE numeric id vs factor id: estimatr's own CR2 SE 
+ numeric.x   factor.x 
+0.04148867 0.04148867 
+
+## clubSandwich CR2 SE, numeric id vs factor id (same model) 
+ numeric.x   factor.x 
+0.04148867 0.04148867 
+
+## CR0: numeric vs factor 
+ numeric.x   factor.x 
+0.03581224 0.03581224 
+
+## lm_robust with formula passed as a variable 
+[1] "ERROR: object of type 'symbol' is not subsettable"
+
+## impute_covariance_matrix(cluster=c(b,b,a,a), r=c(.9,.1)): correlation in first-listed cluster b 
+[1] 0.1
+
+## pattern_covariance_matrix deprecation message names 
+[1] "`impute_covariance_matrix()` was deprecated in clubSandwich 0.5.11.\nâ„¹ Please use `metafor:"
+
+
+--- stderr ---
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'geepack' was built under R version 4.6.2 
+3: package 'plm' was built under R version 4.6.2 
+Warning message:
+In seq_along(wave)/obj$geese$clusz :
+  longer object length is not a multiple of shorter object length
+Warning message:
+package 'estimatr' was built under R version 4.6.2 
+
+
+################ BLOCK cs5 (lines 443-466) exit= ################
+--- stdout ---
+## ar1 no waves: geepack vs CR0 
+     (Intercept)          x
+[1,]   0.2180429 0.09699401
+[2,]   0.2180429 0.09699401
+
+## ar1 waves 1:5: geepack vs CR0 
+     (Intercept)          x
+[1,]   0.2180429 0.09699401
+[2,]   0.2180429 0.09699401
+
+## ar1 waves 1,2,4,7,8: geepack vs CR0 
+     (Intercept)          x
+[1,]   0.2180429 0.09699401
+[2,]   0.2064906 0.10415703
+
+## alpha / coefficients no-waves vs gapped waves 
+         alpha (Intercept)         x
+[1,] 0.7057102    1.180288 0.5096767
+[2,] 0.7057102    1.180288 0.5096767
+
+## 1 1 1 1 1 -0.6264538 0.1836433 -0.8356286 1.595281 0.3295078 
+[1] "ERROR: argument \"expr\" is missing, with no default"
+
+## score at geepack solution: R = alpha^|t_i-t_j| vs R = alpha^|i-j| (the one near 0 is what geepack used) 
+[1] "ERROR: requires numeric/complex matrix/vector arguments"
+
+## estimatr CR2 SE numeric-id FE / factor-id FE 
+             x          z
+[1,] 0.0861576 0.09382101
+[2,] 0.0861576 0.09382101
+
+## clubSandwich CR2 SE numeric-id FE / factor-id FE (no fixest) 
+             x          z
+[1,] 0.0861576 0.09382101
+[2,] 0.0861576 0.09382101
+
+## clubSandwich CR0 SE numeric / factor 
+             x          z
+[1,] 0.0795464 0.08641435
+[2,] 0.0795464 0.08641435
+
+## estimatr CR0 
+         x          z 
+0.07954640 0.08641435 
+
+
+--- stderr ---
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'geepack' was built under R version 4.6.2 
+3: package 'estimatr' was built under R version 4.6.2 
+
+
+################ BLOCK cs6 (lines 467-478) exit= ################
+--- stdout ---
+as shipped, CR2 SE/scale: 0.07626 0.003508 
+relative tolerance in matrix_power, CR2 SE/scale: 0.08144 0.04207  (correct: 0.08144 0.04207)
+
+--- stderr ---
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+
+
+################ BLOCK m4 (lines 479-495) exit= ################
+--- stdout ---
+## two covariates 
+[1] "ERROR: 'length = 2' in coercion to 'logical(1)'"
+
+## one covariate 
+[1] "studynames" "Ntrials"    "Y"          "id"         "mu"        
+[6] "nu"         "alpha.age"  "beta.age"  
+
+## factor covariate -> values used 
+[1] 2 0 1 0 2 0 3 0
+
+## NA in modality: rows in / rows out 
+[1] "ERROR: arguments imply differing number of rows: 6, 8"
+
+## NA count 
+[1] "ERROR: missing value where TRUE/FALSE needed"
+
+## design columns 
+[1] "mu.PET"    "mu.PET.CT" "nu.PET"    "nu.PET.CT"
+
+## columns runModel sums for the pooled 'PET' sensitivity (agrep substring match) 
+[1] "mu.PET"    "mu.PET.CT"
+
+## covariate 'tumor': columns matched as the 'mu' intercept 
+[1] "mu"
+
+## zero diseased allowed 
+[1] 0
+
+## link not validated before fitting 
+[1] "'inla.make.lincomb' is not an exported object from 'namespace:INLA'"
+
+
+--- stderr ---
+Warning messages:
+1: package 'meta4diag' was built under R version 4.6.2 
+2: package 'sp' was built under R version 4.6.2 
+3: package 'shiny' was built under R version 4.6.2 
+4: package 'shinyBS' was built under R version 4.6.2 
+5: package 'caTools' was built under R version 4.6.2 
+
