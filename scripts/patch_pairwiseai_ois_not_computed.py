@@ -13,14 +13,22 @@ The files are minified (app.min.js and the -dist / -min HTML hold the code on on
 replacements are made by text. Whitespace between tokens is ignored when matching; every replacement must match
 exactly once per file, otherwise the script stops without writing. Idempotent: a patched file is skipped.
 
-PR #1662 edits other functions on the same long lines. Whichever of the two is merged second will show a
-textual conflict in app.min.js, -dist.html and -min.html: take the merged file and run this script again
-(python3 scripts/patch_pairwiseai_ois_not_computed.py), then run
-node --test hub/shared/tests/unit/relpkg-power-fix-pairwiseai-ois.test.mjs
+PR #1662 edits other functions on the same long lines of app.min.js, -dist.html and -min.html, so the two PRs
+conflict there as text although the edits do not overlap.
+
+Re-applying after a merge (--from-rev). The three minified files conflict with any other change on the same long
+line. When this PR is the second to merge: merge main into the PR branch, take MAIN's version of the three files
+(git checkout --theirs -- Pairwiseai/app.min.js Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html
+Pairwiseai/TruthCert-PairwisePro-v1.0-min.html), then run
+    python3 scripts/patch_pairwiseai_ois_not_computed.py --from-rev HEAD
+which copies this PR's functions (calcOIS, oisDetailText, oisPanelHTML, buildThreatLedger, determineSeverity,
+assessGRADE, renderVerdictPanel) from the branch head into those files, whole function by whole function. Then run
+the test above, git add the three files and commit the merge.
 """
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -114,7 +122,87 @@ def patch(name: str) -> str:
     return f"{len(edits)} replacements"
 
 
+# ---- minimal JavaScript scanning, to find a whole function in a file that is one long line ----
+def end_of_block(src, i):
+    """src[i] == '{' : index of the matching '}', skipping strings, template literals and comments."""
+    depth = 0; n = len(src); stack = []   # stack of template-literal brace depths
+    while i < n:
+        c = src[i]
+        if c in '"\'':
+            j = i + 1
+            while src[j] != c:
+                j += 2 if src[j] == '\\' else 1
+            i = j
+        elif c == '`':
+            i = _template(src, i)
+        elif c == '/' and src[i + 1] == '/':
+            i = src.find('\n', i)
+            if i < 0: return -1
+        elif c == '/' and src[i + 1] == '*':
+            i = src.index('*/', i) + 1
+        elif c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return -1
+def _template(src, i):
+    """src[i] == '`': index of the closing backtick."""
+    j = i + 1
+    while src[j] != '`':
+        if src[j] == '\\': j += 2; continue
+        if src[j] == '$' and src[j + 1] == '{':
+            j = end_of_block(src, j + 1)
+        j += 1
+    return j
+def find_function(src, name):
+    """(start, end) of 'function name(...) {...}' (end exclusive); None when absent; error when defined twice."""
+    hits = [m.start() for m in re.finditer(r'function\s+' + re.escape(name) + r'\s*\(', src)]
+    if not hits: return None
+    if len(hits) > 1: raise SystemExit(f'{name}: defined {len(hits)} times')
+    at = hits[0]; p = src.index('(', at); d = 0
+    while True:
+        if src[p] == '(': d += 1
+        elif src[p] == ')':
+            d -= 1
+            if d == 0: break
+        p += 1
+    b = src.index('{', p)
+    return at, end_of_block(src, b) + 1
+
+
+CONFLICT_FILES = ["Pairwiseai/app.min.js", "Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html", "Pairwiseai/TruthCert-PairwisePro-v1.0-min.html"]
+FUNCTIONS = ["calcOIS", "oisDetailText", "oisPanelHTML", "buildThreatLedger", "determineSeverity", "assessGRADE", "renderVerdictPanel"]
+
+
+def transplant(rev: str) -> None:
+    """Copy this PR's functions from `rev` into the working copies of the three one-line files."""
+    for name in CONFLICT_FILES:
+        donor = subprocess.run(["git", "show", f"{rev}:{name}"], capture_output=True, check=True, cwd=ROOT.parent).stdout.decode("utf-8")
+        path = ROOT.parent / name
+        src = path.read_bytes().decode("utf-8")
+        after = None
+        for fn in FUNCTIONS:
+            d = find_function(donor, fn)
+            if d is None:
+                raise SystemExit(f"{name}: {fn} is not in {rev}")
+            text = donor[d[0]:d[1]]
+            here = find_function(src, fn)
+            if here is not None:
+                src = src[:here[0]] + text + src[here[1]:]
+                after = here[0] + len(text)
+            else:                       # the two new helpers follow calcOIS
+                src = src[:after] + "\n" + text + src[after:]
+                after += 1 + len(text)
+        path.write_bytes(src.encode("utf-8"))
+        print(name, "->", len(FUNCTIONS), "functions copied from", rev)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--from-rev":
+        transplant(sys.argv[2])
+        sys.exit(0)
     for f in MINIFIED + [OPTIMIZED]:
         print(f, "->", patch(f))
     sys.exit(0)
