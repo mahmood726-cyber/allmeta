@@ -77,6 +77,11 @@
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
 
+  // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
+  // so a four-arm study with such names was refused as holding a duplicated comparison. The maps keyed by a label
+  // have no prototype: a treatment called "__proto__" was otherwise not counted as an arm.
+  function pairId(a, b) { return JSON.stringify([a, b].sort()); }
+
   // ---- group rows into studies; build independent baseline contrasts ------
   // rows: [{study, t1, t2, est, se}] where est is (t2 - t1) on the analysis scale.
   // Returns { studies:[{id, arms:[...], contrasts:[{to,from,est,armIdxTo,armIdxFrom}],
@@ -92,7 +97,7 @@
     var studies = [], errors = [];
     for (var s = 0; s < order.length; s++) {
       var id2 = order[s], rs = byStudy[id2];
-      var armSet = {};
+      var armSet = Object.create(null);
       for (var a = 0; a < rs.length; a++) { armSet[rs[a].t1] = true; armSet[rs[a].t2] = true; }
       var arms = Object.keys(armSet).sort();
       var m = arms.length;
@@ -114,9 +119,9 @@
 
       // m>=3: need the FULL pairwise clique to recover arm variances.
       var need = m * (m - 1) / 2;
-      var pairKey = {};
+      var pairKey = Object.create(null);
       for (var p2 = 0; p2 < rs.length; p2++) {
-        var k = [rs[p2].t1, rs[p2].t2].sort().join("|");
+        var k = pairId(rs[p2].t1, rs[p2].t2);
         pairKey[k] = rs[p2];
       }
       if (Object.keys(pairKey).length < need) {
@@ -128,12 +133,12 @@
       var s2 = zeros(m, m);
       var T = 0;
       for (var ii = 0; ii < m; ii++) for (var jj = ii + 1; jj < m; jj++) {
-        var pr = pairKey[[arms[ii], arms[jj]].sort().join("|")];
+        var pr = pairKey[pairId(arms[ii], arms[jj])];
         var v = finite(pr.se * pr.se, "study variance");
         s2[ii][jj] = v; s2[jj][ii] = v; T += v;
       }
       var S = T / (m - 1);                       // Σ arm variances
-      var varArm = {};
+      var varArm = Object.create(null);
       for (var x = 0; x < m; x++) {
         var rowsum = 0; for (var y = 0; y < m; y++) if (y !== x) rowsum += s2[x][y];
         varArm[arms[x]] = (rowsum - S) / (m - 2);
@@ -155,7 +160,7 @@
       var contrasts = [];
       for (var z = 1; z < m; z++) {
         var toArm = arms[z];
-        var prow = pairKey[[base, toArm].sort().join("|")];
+        var prow = pairKey[pairId(base, toArm)];
         var estVal = prow.est;                   // est = t2 - t1
         // want (toArm - base):
         if (prow.t1 === toArm && prow.t2 === base) estVal = -estVal;       // row is (base - toArm) ⇒ flip
@@ -178,7 +183,7 @@
   // nonref = treatments excluding ref (column order). Returns {X,y,V,rowStudy,N,blocks}.
   function assemble(studies, treatments, ref) {
     var nonref = treatments.filter(function (t) { return t !== ref; });
-    var idx = {}; nonref.forEach(function (t, k) { idx[t] = k; });
+    var idx = Object.create(null); nonref.forEach(function (t, k) { idx[t] = k; });
     var K = nonref.length;
     // total independent contrasts
     var N = 0; studies.forEach(function (st) { N += st.contrasts.length; });
@@ -493,7 +498,7 @@
     if (built.errors.length) {
       return { ok: false, error: built.errors.join("; ") };
     }
-    var treatSet = {};
+    var treatSet = Object.create(null);
     rows.forEach(function (r) { treatSet[r.t1] = true; treatSet[r.t2] = true; });
     var treatments = Object.keys(treatSet).sort();
     var ref = opts.ref && treatSet[opts.ref] ? opts.ref : treatments[0];
@@ -582,18 +587,18 @@
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
   function auditStudies(rows, opts) {
     opts = opts || {};
-    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = {};
+    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null);
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     order.forEach(function (id) {
-      var rs = byStudy[id], armSet = {};
+      var rs = byStudy[id], armSet = Object.create(null);
       rs.forEach(function (r) { armSet[r.t1] = true; armSet[r.t2] = true; });
-      var arms = Object.keys(armSet).sort(), m = arms.length, seen = {}, dup = false;
-      rs.forEach(function (r) { var k = [r.t1, r.t2].sort().join("|"); if (seen[k]) dup = true; seen[k] = r; });
+      var arms = Object.keys(armSet).sort(), m = arms.length, seen = Object.create(null), dup = false;
+      rs.forEach(function (r) { var k = pairId(r.t1, r.t2); if (seen[k]) dup = true; seen[k] = r; });
       if (dup) { problems.push("study '" + id + "' has a duplicated comparison"); return; }
       if (rs.length !== m * (m - 1) / 2) { problems.push("study '" + id + "' has an incomplete set of comparisons (" + rs.length + " of " + (m * (m - 1) / 2) + " for " + m + " arms)"); return; }
       if (m < 3) return;
       // least-squares arm means (sum zero) from the observed differences d[x][y] = arm x - arm y
-      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = {};
+      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = Object.create(null);
       arms.forEach(function (a, i) { ix[a] = i; });
       rs.forEach(function (r) { var i = ix[r.t2], j = ix[r.t1]; d[i][j] = r.est; d[j][i] = -r.est; s2[i][j] = s2[j][i] = r.se * r.se; rowOf[i][j] = rowOf[j][i] = r; });
       var mu = arms.map(function (_, i) { var s = 0; for (var j = 0; j < m; j++) s += d[i][j]; return s / m; }), worst = 0;
