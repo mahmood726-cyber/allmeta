@@ -1,5 +1,30 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.1 
 
+##### cse07b: size of the CR2 + Satterthwaite t-test for a binary cluster-level moderator (null true, nominal 5%); lean version of cse07 #####
+part C | replicates: rma.uni 0  rma.mv 0  rescaled 200 
+
+== C. the same rma.mv data sets entered in smaller units (yi x s, vi x s^2; variance components fixed at s^2 x the scale-1 REML estimates, so the model is the same model)
+   the test is the same test at every s: any change in the rejection rate is the unit fault. 'SE0' = CR2 SE exactly 0 / df NaN (counted as a rejection in the last column, since t is infinite)
+  J treated_clusters outcome_scale data_sets SE0 reject_among_finite reject_incl_SE0 median_SE_ratio_to_scale1 min_SE_ratio
+ 10                5         1.000       200   0              0.0600           0.060                    1.0000       1.0000
+ 10                5         0.010       200   0              0.0600           0.060                    1.0000       1.0000
+ 10                5         0.005       200   0              0.0700           0.070                    1.0000       0.6241
+ 10                5         0.004       200   0              0.0850           0.085                    1.0000       0.3881
+ 10                5         0.003       200   6              0.1190           0.145                    0.9558       0.0000
+ 10                5         0.002       200 121              0.0633           0.630                    0.0000       0.0000
+ 20               10         1.000       100   0              0.0600           0.060                    1.0000       1.0000
+ 20               10         0.010       100   0              0.0600           0.060                    1.0000       1.0000
+ 20               10         0.005       100   0              0.0600           0.060                    1.0000       0.9488
+ 20               10         0.004       100   0              0.0600           0.060                    0.9947       0.8609
+ 20               10         0.003       100   0              0.0700           0.070                    0.9781       0.5729
+ 20               10         0.002       100  52              0.0833           0.560                    0.0000       0.0000
+elapsed 3.57022 mins 
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+
+--- EXIT  ---
