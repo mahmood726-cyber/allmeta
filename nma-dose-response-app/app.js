@@ -8885,7 +8885,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
     const { randomEffects = false, useCovariate = false, tau2Method = "dl" } = options;
-    let adjusted = baseData.map(row => ({ ...row, value: row.effect }));
+    // First sweep: each study's arms are measured from that study's lowest-dose arm(s) (its placebo arm when it has one).
+    // The sweeps choose the curve types (FP powers, spline knots, starting values) before the study offsets are known;
+    // on the raw effects that choice depended on where the outcome scale has its zero: adding the same constant to every
+    // arm (a different origin, e.g. final values for change scores) changed the FP powers and so the fitted curves,
+    // although the whole-network model has a free offset per study. With placebo arms entered as 0 nothing changes.
+    const startOffsets = new Map();
+    {
+      const byStudy = new Map();
+      baseData.forEach(row => { if (!byStudy.has(row.study)) byStudy.set(row.study, []); byStudy.get(row.study).push(row); });
+      byStudy.forEach((rows, study) => {
+        const usable = rows.filter(r => Number.isFinite(r.effect) && Number.isFinite(r.dose));
+        if (!usable.length) return;
+        const minDose = Math.min(...usable.map(r => r.dose));
+        const low = usable.filter(r => r.dose === minDose);
+        const w = r => (Number.isFinite(r.baseWeight) && r.baseWeight > 0 ? r.baseWeight : (Number.isFinite(r.weight) && r.weight > 0 ? r.weight : 1));
+        const sw = low.reduce((a, r) => a + w(r), 0);
+        startOffsets.set(study, low.reduce((a, r) => a + w(r) * r.effect, 0) / sw);
+      });
+    }
+    let adjusted = baseData.map(row => ({ ...row, value: row.effect - (startOffsets.get(row.study) || 0) }));
     let fits = {};
     let treatments = [];
     let candidateFits = {};
