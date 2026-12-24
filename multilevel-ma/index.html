@@ -235,7 +235,7 @@
     function fit(rows) {
       var studies = [];
       rows.forEach(function (r) { if (studies.indexOf(r.study) === -1) studies.push(r.study); });
-      var byStudy = {};
+      var byStudy = Object.create(null);
       studies.forEach(function (s) { byStudy[s] = rows.filter(function (r) { return r.study === s; }); });
 
       // Initial estimate: pool each study with FE first, then DL across studies.
@@ -397,7 +397,7 @@
 
     function remlWeights(rows, reml) {
       var oneStudy = rows.every(function (r) { return r.study === rows[0].study; });
-      var b = oneStudy ? 0 : reml.sigma2Between, wv = reml.sigma2Within, sumInv = {};
+      var b = oneStudy ? 0 : reml.sigma2Between, wv = reml.sigma2Within, sumInv = Object.create(null);
       rows.forEach(function (r) { var d = r.se * r.se + wv; sumInv[r.study] = (sumInv[r.study] || 0) + 1 / d; });
       return rows.map(function (r) { var d = r.se * r.se + wv; return 1 / d - (b / (d * d)) / (1 + b * sumInv[r.study]); });
     }
