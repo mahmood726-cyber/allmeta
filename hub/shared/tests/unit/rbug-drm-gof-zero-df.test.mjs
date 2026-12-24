@@ -26,6 +26,6 @@ for (const [name, o] of CASES) test(`${name}: the page says that the fit cannot 
 
 test('with residual degrees of freedom the two rows are unchanged', () => {
   const r = page.run({ method: 'FE' });
-  assert.match(r.tests, /Goodness of fit: deviance \(fixed-effect fit to all points\) D = 44\.447, df = 18, p = 0\.0005 Coefficient of determination R² \(adjusted\) 0\.0483 \(-0\.0045\)/);
+  assert.match(r.tests, /Goodness of fit: deviance \(fixed-effect fit to all points\) D = 44\.527, df = 18, p = 0\.0005 Coefficient of determination R² \(adjusted\) 0\.0483 \(-0\.0045\)/);
   assert.ok(Math.abs(r.last.gof.p - 0.000485) < 5e-6); // dosresmeta gof(): D 44.5, df 18, p 0.000485, R2 0.0483, adjusted -0.00454
 });

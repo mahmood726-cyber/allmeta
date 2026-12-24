@@ -379,8 +379,11 @@
       } else rows.push(["Between-study variance", "0 (fixed effect)"]);
       rows.push(["Wald test, all dose coefficients = 0", "χ² = " + fmt(r.wald.chi2, 3) + ", df = " + r.wald.df + ", " + ptxt(r.wald.p)]);
       if (r.waldNonlin) rows.push(["Wald test for non-linearity (terms after the first = 0)", "χ² = " + fmt(r.waldNonlin.chi2, 3) + ", df = " + r.waldNonlin.df + ", " + ptxt(r.waldNonlin.p)]);
-      rows.push(["Goodness of fit: deviance (fixed-effect fit to all points)", "D = " + fmt(r.gof.D, 3) + ", df = " + r.gof.df + ", " + ptxt(r.gof.p)]);
-      rows.push(["Coefficient of determination R² (adjusted)", fmt(r.gof.R2, 4) + " (" + fmt(r.gof.R2adj, 4) + ")"]);
+      // No residual degrees of freedom: the curve passes through every point, so there is no test of fit and R² is 1 by construction.
+      var gofTested = r.gof.df > 0;
+      rows.push(["Goodness of fit: deviance (fixed-effect fit to all points)", "D = " + fmt(r.gof.D, 3) + ", df = " + r.gof.df + (gofTested ? ", " + ptxt(r.gof.p)
+        : ": as many coefficients as non-reference points, so the curve passes through every point and its fit cannot be tested")]);
+      rows.push(["Coefficient of determination R² (adjusted)", gofTested ? fmt(r.gof.R2, 4) + " (" + fmt(r.gof.R2adj, 4) + ")" : fmt(r.gof.R2, 4) + " by construction (no residual degrees of freedom; no adjusted value)"]);
       if (r.logLik != null) rows.push(["Log-likelihood" + (r.method === "reml" ? " (restricted)" : "") + " · AIC", fmt(r.logLik, 4) + " · " + fmt(r.aic, 3)]);
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
 
@@ -404,7 +407,7 @@
         shape: r.model === "rcs" ? r.knots.length + "-knot-rcs" : r.model, model: r.model, knots: r.knots, covariance: r.covariance, approach: r.proc, method: ui.M,
         metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
-        gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
+        gof: { deviance: r.gof.D, df: r.gof.df, p: gofTested ? r.gof.p : null, R2: r.gof.R2, R2adj: gofTested ? r.gof.R2adj : null }, referenceDose: xref, covariateValue: modValue,
         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),
         perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings };
       if (r.model === "linear" && !r.mod) { _last.slope = r.coef[0]; _last.se = Math.sqrt(r.vcov[0][0]); _last.tau2 = r.Psi ? r.Psi[0][0] : 0; }
