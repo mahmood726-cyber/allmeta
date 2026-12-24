@@ -11,7 +11,7 @@ and which treatment would then be recommended.
 
 PR #1144 adds the method to the nma page as `nma/threshold.js` (global `AlmNmaThresh`: port of `nmathresh::nma_thresh`,
 network fit by generalised least squares with multi-arm covariance). `HTA/src/engine/nmaThreshold.js` is a byte-identical
-copy of that file (head d745f16), so that this change does not depend on #1144 being merged and the HTA page keeps its own
+copy of that file, including the PR #1144 boundary repairs, so that the HTA page keeps its own
 precache list. `hta-nma-threshold-r.test.mjs` fails if the two files differ once both are on main. If #1144 changes before
 it lands, copy the file again.
 
@@ -29,7 +29,7 @@ The data points and their covariance are built in R independently of the page.
     node nma-threshold-reference-build.mjs thr.out
     THR_REPORT=1 node --test hub/shared/tests/unit/hta-nma-threshold-r.test.mjs
 
-## Largest differences (relative)
+## Original comparison before the boundary repairs (relative)
 
 | Quantity | Values compared | Largest difference |
 |---|---:|---:|
@@ -41,8 +41,13 @@ The data points and their covariance are built in R independently of the page.
 ## Fault found in nmathresh
 
 Where a study cannot move a contrast at all (influence exactly 0), `nma_thresh` divides rounding noise and reports a
-threshold of about 1e15 with a named new treatment: 2,018 values in these runs. The page reports "no limit" and no new
-treatment. (Two more faults, a stop on shared thresholds and a 0/0 stop on exact ties, are documented with #1144.)
+threshold of about 1e15 with a named new treatment. The page reports "no limit" and no new
+treatment for those zero-influence cases. Exact ties and MCID decision sets now follow the boundary corrections
+documented in `nma/validate/README-threshold.md`: a movable exact tie has a directional zero threshold, and an
+empty decision set can have finite entry thresholds. Decision thresholds include both MCID crossings, enforce
+reference eligibility, and retain zero boundaries; exact ties also retain positive change margins. All MCID
+decision runs are checked against the corrected core, whose independent decision-rule sweep replaces R parity
+for these cases. The shared core also checks actual ranks at positive change-margin crossings; its independent margin/rank sweep is documented in `nma/validate/README-threshold.md`. Zero-MCID settings retain their R parity checks with the documented boundary exceptions. Generated R is a package comparison, with an explicit MCID decision limitation and runtime warning; it does not reproduce corrected thresholds. No fresh nmathresh execution is claimed for these repairs.
 
 ## Limits
 

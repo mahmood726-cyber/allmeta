@@ -2,7 +2,7 @@
  * How far could one study's result move, through bias or chance, before the recommended treatment changes?
  * Global AlmNmaThresh (browser) / module.exports (Node).
  *
- *   nmaThresh(args)   port of nmathresh::nma_thresh() (R package nmathresh 0.1.6, GPL-3): fixed and random
+ *   nmaThresh(args)   adapted from nmathresh::nma_thresh() (R package nmathresh 0.1.6, GPL-3): fixed and random
  *                     effects form, opt.max, trt.rank, trt.sub, mcid with both rules.
  *   fit(rows, opts)   network meta-analysis of study contrasts by generalised least squares (multi-arm
  *                     studies with their covariance), giving the pieces nma_thresh needs.
@@ -42,6 +42,21 @@
   function contrasts(K) { var out = []; for (var a = 1; a < K; a++) for (var b = a + 1; b <= K; b++) out.push({ a: a, b: b }); return out; }
   function sign(x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
 
+  // Use the same roundoff policy for initial MCID eligibility and its shift constraints.
+  // Allow for accumulated fitting error as well as the final subtraction. Otherwise
+  // an exact MCID can round below eligibility and a zero slope excludes it forever.
+  function mcidTolerance(scale) { return 64 * Number.EPSILON * scale; }
+  function mcidResidual(value, scale) {
+    return Math.abs(value) <= mcidTolerance(scale) ? 0 : value;
+  }
+
+  // Initial and boundary ranks must agree on ties caused by arithmetic roundoff.
+  // A boundary uses its one-sided slope; an initial or persistent tie uses code order.
+  function rankCompare(c, scale, tie, p, q, optMax) {
+    if (Math.abs(c) <= 32 * Number.EPSILON * scale) c = tie;
+    return c !== 0 ? (optMax ? -c : c) : p - q;
+  }
+
   /* ---------- nma_thresh ---------- */
   function nmaThresh(args) {
     var meanDk = args.meanDk, lhood = args.lhood, post = args.post;
@@ -70,7 +85,8 @@
     if (trtSub.length > K) fail("Length of trt.sub should be <= K.");
     var subInternal = [];   // 1-based
     for (i = 0; i < K; i++) if (trtSub.indexOf(trtCode[i]) >= 0) subInternal.push(i + 1);
-    if (trtRank > trtSub.length) fail("trt.rank is larger than the length of trt.sub");
+    if (!subInternal.length || subInternal.length !== trtSub.length) fail("trt.sub must contain distinct treatments present in trt.code.");
+    if (trtRank > subInternal.length) fail("trt.rank is larger than the length of trt.sub");
     var mcid = args.mcid === undefined ? 0 : args.mcid;
     if (typeof mcid !== "number" || !(mcid >= 0)) fail("mcid should be a single non-negative numeric value");
     var mcidType = args.mcidType || "decision";
@@ -115,23 +131,33 @@
         if (DH[i][j] !== 0 && Math.abs(DH[i][j]) <= 1e-10 * parts + 1e-13 * hmax) { DH[i][j] = 0; snapped++; }
       }
     }
+    var dSub = [0].concat(meanDk);
     for (i = 0; i < nC; i++) {
-      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - sign(contr[i]) * mcid) : (-contr[i] + sign(contr[i]) * mcid);
+      // Match the initial rank's roundoff policy when choosing the change-margin
+      // direction. At a tie the lower treatment code ranks first, also for minimisation.
+      var scale = Math.abs(dSub[dab[i].a - 1]) + Math.abs(dSub[dab[i].b - 1]);
+      var changeSign = (Math.abs(contr[i]) <= 32 * Number.EPSILON * scale ? 0 : sign(contr[i])) || (optMax ? -1 : 1);
+      var f = (mcid > 0 && mcidType === "change") ? (-contr[i] - changeSign * mcid) : (-contr[i] + sign(contr[i]) * mcid);
       for (j = 0; j < N; j++) U[i][j] = (1 / DH[i][j]) * f;
     }
 
     // the treatment(s) whose position is examined
-    var dSub = [0].concat(meanDk), inSub = function (t) { return subInternal.indexOf(t) >= 0; };
+    var inSub = function (t) { return subInternal.indexOf(t) >= 0; };
     var decision = mcid > 0 && mcidType === "decision", kstar = [];
     if (decision) {
       var best = optMax ? -Infinity : Infinity;
       for (i = 1; i <= K; i++) if (inSub(i)) best = optMax ? Math.max(best, dSub[i - 1]) : Math.min(best, dSub[i - 1]);
       for (i = 1; i <= K; i++) if (inSub(i)) {
         var dv = dSub[i - 1];
-        if (optMax ? (dv >= mcid && best - dv <= mcid) : (dv <= -mcid && best - dv >= -mcid)) kstar.push(i);
+        var direction = optMax ? 1 : -1;
+        if (mcidResidual(direction * dv - mcid, Math.abs(dv) + mcid) >= 0 &&
+            mcidResidual(mcid - direction * (best - dv), mcid + Math.abs(best) + Math.abs(dv)) >= 0) kstar.push(i);
       }
     } else {
-      var ord = subInternal.slice().sort(function (p, q) { var c = optMax ? dSub[q - 1] - dSub[p - 1] : dSub[p - 1] - dSub[q - 1]; return c !== 0 ? c : p - q; });
+      var ord = subInternal.slice().sort(function (p, q) {
+        var a = dSub[p - 1], b = dSub[q - 1];
+        return rankCompare(a - b, Math.abs(a) + Math.abs(b), 0, p, q, optMax);
+      });
       kstar = [ord[trtRank - 1]];
     }
     var isK = function (t) { return kstar.indexOf(t) >= 0; };
@@ -144,10 +170,12 @@
     var thresholds = [], undefinedCells = 0;
     for (j = 0; j < N; j++) {
       var x = rowsK.map(function (r) { return U[r][j]; });
-      var cs = rowsK.map(function (r) { return dab[r]; });
       undefinedCells += x.filter(function (v) { return isNaN(v); }).length;
       var hcol = H.map(function (row) { return row[j]; });
-      thresholds.push(decision ? intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax) : intStandard(x, kstar[0], trtCode, cs));
+      var interval = decision
+        ? intMcid(dSub, DH.map(function (row) { return row[j]; }), dab, subInternal, kstar, trtCode, mcid, optMax)
+        : intRanked(x, dSub, [0].concat(hcol), DH.map(function (row) { return row[j]; }), dab, subInternal, kstar[0], trtCode, trtRank, optMax, mcid);
+      thresholds.push(interval);
     }
     return {
       thresholds: thresholds, U: U, Ukstar: rowsK.map(function (r) { return U[r]; }), H: H,
@@ -156,43 +184,101 @@
     };
   }
 
-  // standard rule: nearest sign change of a contrast with the examined treatment, on each side.
-  // A 0/0 cell (two treatments exactly tied and a data point with no influence on their contrast) is "no threshold";
-  // R stops there with "missing value where TRUE/FALSE needed".
-  function intStandard(x, kstar, trtCode, cs) {
-    var hi = Infinity, lo = -Infinity, iHi = [], iLo = [], i;
-    for (i = 0; i < x.length; i++) { if (isFinite(x[i]) && x[i] > 0 && x[i] < hi) hi = x[i]; if (isFinite(x[i]) && x[i] < 0 && x[i] > lo) lo = x[i]; }
-    for (i = 0; i < x.length; i++) { if (x[i] === hi) iHi.push(i); if (x[i] === lo) iLo.push(i); }
-    var other = function (idx) { return idx.map(function (q) { return trtCode[(cs[q].a === kstar ? cs[q].b : cs[q].a) - 1]; }); };
-    return { lo: lo, loNewKstar: isFinite(lo) ? other(iLo) : null, hi: hi, hiNewKstar: isFinite(hi) ? other(iHi) : null };
-  }
-
-  // mcid decision rule: step outwards along the solutions until the set of acceptable treatments changes
-  function intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax) {
-    var dkSet = {}, i;
-    cs.forEach(function (c) { dkSet[c.a] = 1; dkSet[c.b] = 1; });
-    var dk = Object.keys(dkSet).map(Number).sort(function (p, q) { return p - q; });
-    function side(neg) {
-      var idx = [];
-      for (i = 0; i < x.length; i++) if (isFinite(x[i]) && (neg ? x[i] < 0 : x[i] > 0)) idx.push(i);
-      idx.sort(function (p, q) { var c = neg ? x[q] - x[p] : x[p] - x[q]; return c !== 0 ? c : p - q; });
-      for (var s = 0; s < idx.length; s++) {
-        var q = idx[s], ab = [cs[q].a, cs[q].b], xv = x[q];
-        if (ab[0] === 1) return { v: xv, set: kstar.filter(function (t) { return t !== ab[1]; }) };   // dropped below the mcid
-        var dAll = [0].concat(meanDk.map(function (d, r) { return d + xv * hcol[r]; }));
-        var dthr = dk.map(function (t) { return dAll[t - 1]; });
-        var ext = optMax ? Math.max.apply(null, dthr) : Math.min.apply(null, dthr);
-        var kthr = dk.filter(function (t, r) { return dthr[r] === ext; });
-        if (ab.some(function (t) { return kthr.indexOf(t) >= 0; })) {
-          var notBest = ab.filter(function (t) { return kthr.indexOf(t) < 0; });
-          if (ab.every(function (t) { return kstar.indexOf(t) >= 0; })) return { v: xv, set: kstar.filter(function (t) { return notBest.indexOf(t) < 0; }) };
-          return { v: xv, set: kstar.concat(notBest).sort(function (p2, q2) { return p2 - q2; }) };
+  // Rank crossings can coincide without changing the selected rank. Examine the
+  // one-sided order at each crossing of the incumbent, and skip unchanged ranks.
+  // Slopes break boundary ties without choosing a finite perturbation that might
+  // jump over another crossing. Tolerance only absorbs arithmetic roundoff.
+  // Positive change margins use the margin crossings in x, without a zero candidate.
+  function intRanked(x, d, h, dh, cs, sub, kstar, codes, rank, optMax, mcid) {
+    // Use the same snapped contrast influences as the crossing calculation;
+    // subtracting raw H entries would turn persistent ties into false crossings.
+    var slopes = zeros(d.length, d.length);
+    cs.forEach(function (c, i) { slopes[c.b - 1][c.a - 1] = dh[i]; slopes[c.a - 1][c.b - 1] = -dh[i]; });
+    var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
+    [-1, 1].forEach(function (direction) {
+      var candidates = (mcid === 0 ? [0] : []).concat(x.filter(function (v) { return isFinite(v) && direction * v > 0; }))
+        .sort(function (a, b) { return direction * (a - b); });
+      for (var i = 0; i < candidates.length; i++) {
+        var shift = candidates[i];
+        var order = sub.slice().sort(function (p, q) {
+          var a = p - 1, b = q - 1, slope = slopes[a][b], c = (d[a] - d[b]) + shift * slope;
+          var scale = Math.abs(d[a]) + Math.abs(d[b]) + Math.abs(shift * h[a]) + Math.abs(shift * h[b]);
+          return rankCompare(c, scale, direction * slope, p, q, optMax);
+        });
+        var next = order[rank - 1];
+        if (next !== kstar) {
+          var side = direction < 0 ? "lo" : "hi";
+          out[side] = shift; out[side + "NewKstar"] = [codes[next - 1]];
+          break;
         }
       }
-      return { v: neg ? -Infinity : Infinity, set: null };
+    });
+    return out;
+  }
+
+  // Each treatment's decision eligibility is an intersection of linear inequalities:
+  // it must beat the reference by mcid AND be within mcid of every candidate.
+  // Intersecting their shift intervals includes both MCID crossings and exact zero
+  // boundaries, without guessing an epsilon or adding reference-ineligible treatments.
+  function intMcid(d, dh, cs, sub, kstar, codes, mcid, optMax) {
+    var direction = optMax ? 1 : -1, slopes = zeros(d.length, d.length);
+    cs.forEach(function (c, i) { slopes[c.a - 1][c.b - 1] = dh[i]; slopes[c.b - 1][c.a - 1] = -dh[i]; });
+    var ranges = sub.map(function (t) {
+      var lo = -Infinity, hi = Infinity, loError = 0, hiError = 0;
+      function constrain(value, slope, scale) { // value + slope * shift >= 0
+        value = mcidResidual(value, scale);
+        // Carry the residual's arithmetic tolerance through the division. A small
+        // slope amplifies cancellation error even when the resulting shift is modest.
+        var bound = -value / slope, error = mcidTolerance(scale) / Math.abs(slope);
+        if (slope > 0 && bound > lo) { lo = bound; loError = error; }
+        else if (slope < 0 && bound < hi) { hi = bound; hiError = error; }
+        else if (slope === 0 && value < 0) { lo = Infinity; hi = -Infinity; }
+      }
+      constrain(direction * d[t - 1] - mcid, direction * slopes[0][t - 1], Math.abs(d[t - 1]) + mcid);
+      sub.forEach(function (q) {
+        constrain(mcid - direction * (d[q - 1] - d[t - 1]), -direction * slopes[t - 1][q - 1],
+          mcid + Math.abs(d[q - 1]) + Math.abs(d[t - 1]));
+      });
+      return { t: t, lo: lo, hi: hi, loError: loError, hiError: hiError };
+    });
+    // Independently solved boundaries can differ by a few rounding bits.
+    // Compare at the originating constraints' scale as well as the shifts' scale,
+    // preserving infinities and strict/inclusive sides without a finite perturbation.
+    function compareBoundary(a, b, aError, bError) {
+      if (a === b || (isFinite(a) && isFinite(b) &&
+          Math.abs(a - b) <= aError + bError + 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)))) return 0;
+      return a < b ? -1 : 1;
     }
-    var L = side(true), Hh = side(false), lab = function (set) { return set === null ? null : set.map(function (t) { return trtCode[t - 1]; }); };
-    return { lo: L.v, loNewKstar: lab(L.set), hi: Hh.v, hiNewKstar: lab(Hh.set) };
+    var out = { lo: -Infinity, loNewKstar: null, hi: Infinity, hiNewKstar: null };
+    var boundaryErrors = { lo: 0, hi: 0 };
+    function selectBoundary(side, value, error) {
+      if (side === "lo" ? value > out.lo : value < out.hi) {
+        out[side] = value; boundaryErrors[side] = error;
+      }
+    }
+    ranges.forEach(function (r) {
+      if (compareBoundary(r.lo, r.hi, r.loError, r.hiError) > 0) return;
+      if (kstar.indexOf(r.t) >= 0) {
+        selectBoundary("lo", r.lo, r.loError); selectBoundary("hi", r.hi, r.hiError);
+      } else {
+        // A treatment eligible only at one point does not join beyond it.
+        if (compareBoundary(r.lo, r.hi, r.loError, r.hiError) === 0) return;
+        if (r.hi <= 0) selectBoundary("lo", r.hi, r.hiError);
+        if (r.lo >= 0) selectBoundary("hi", r.lo, r.loError);
+      }
+    });
+    ["lo", "hi"].forEach(function (side) {
+      var shift = out[side];
+      if (!isFinite(shift)) return;
+      out[side] = shift === 0 ? 0 : shift;
+      // One-sided membership at the boundary gives the full next recommendation.
+      out[side + "NewKstar"] = ranges.filter(function (r) {
+        var lower = compareBoundary(r.lo, shift, r.loError, boundaryErrors[side]);
+        var upper = compareBoundary(shift, r.hi, boundaryErrors[side], r.hiError);
+        return side === "lo" ? lower < 0 && upper <= 0 : lower <= 0 && upper < 0;
+      }).map(function (r) { return codes[r.t - 1]; });
+    });
+    return out;
   }
 
   /* ---------- network meta-analysis of study contrasts ---------- */
@@ -202,7 +288,7 @@
     var tau2 = opts.tau2 === undefined || opts.tau2 === null ? 0 : opts.tau2;
     if (typeof tau2 !== "number" || !(tau2 >= 0) || !isFinite(tau2)) fail("τ² must be 0 or above.");
     if (!rows || !rows.length) fail("No comparisons to analyse.");
-    var names = {}, i, j;
+    var names = Object.create(null), i, j;   // a study or treatment may be called "constructor" or "__proto__"
     rows.forEach(function (r) {
       if (r.t1 === r.t2) fail("Study " + r.study + " compares " + r.t1 + " with itself.");
       if (!(r.se > 0) || !isFinite(r.se) || !isFinite(r.te)) fail("Study " + r.study + ": every comparison needs an effect and a standard error above 0.");
@@ -213,19 +299,19 @@
       if (trts.indexOf(opts.reference) < 0) fail("The reference treatment " + opts.reference + " is not in the data.");
       trts = [opts.reference].concat(trts.filter(function (t) { return t !== opts.reference; }));
     }
-    var K = trts.length, idx = {};
+    var K = trts.length, idx = Object.create(null);
     trts.forEach(function (t, q) { idx[t] = q + 1; });
     if (K < 2) fail("Need at least 2 treatments.");
 
     // group by study, keeping the order of first appearance
-    var order = [], by = {};
+    var order = [], by = Object.create(null);
     rows.forEach(function (r) { var key = String(r.study); if (!by[key]) { by[key] = []; order.push(key); } by[key].push(r); });
     var points = [], blocks = [];
     order.forEach(function (key) {
-      var rs = by[key], arms = {};
+      var rs = by[key], arms = Object.create(null);
       rs.forEach(function (r) { arms[r.t1] = 1; arms[r.t2] = 1; });
       var A = Object.keys(arms).sort(function (a, b) { return idx[a] - idx[b]; }), mA = A.length;
-      var te = {}, vv = {};
+      var te = Object.create(null), vv = Object.create(null);
       rs.forEach(function (r) {
         var k1 = r.t1 + "\u0001" + r.t2, k2 = r.t2 + "\u0001" + r.t1;
         if (te[k1] !== undefined) fail("Study " + key + " lists the comparison " + r.t1 + " with " + r.t2 + " twice.");
@@ -235,10 +321,10 @@
       var base = A[0], start = points.length, s0 = 0;
       if (mA > 2) {
         // arm variances from the comparison variances: v_ab = s_a + s_b (least squares; exact for 3 arms)
-        var tot = 0, rowSum = {};
+        var tot = 0, rowSum = Object.create(null);
         A.forEach(function (a) { rowSum[a] = 0; });
         for (i = 0; i < mA; i++) for (j = i + 1; j < mA; j++) { var v = vv[A[i] + "\u0001" + A[j]]; tot += v; rowSum[A[i]] += v; rowSum[A[j]] += v; }
-        var sArm = {};
+        var sArm = Object.create(null);
         A.forEach(function (a) { sArm[a] = (rowSum[a] - tot / (mA - 1)) / (mA - 2); });
         for (i = 0; i < mA; i++) {
           if (!(sArm[A[i]] > 0)) fail("Study " + key + ": the standard errors of its comparisons do not fit a multi-arm study (arm " + A[i] + " would have a variance of 0 or below).");
@@ -266,6 +352,25 @@
     var Linv = inverse(L), XtLi = mul(tr(X), Linv), post = inverse(mul(XtLi, X));
     var y = points.map(function (p) { return [p.y]; });
     var meanDk = mul(post, mul(XtLi, y)).map(function (r) { return r[0]; });
+    // Refine in study space: forming X' V^-1 y and then multiplying by the
+    // inverse can lose an exactly reference-eligible effect through cancellation.
+    // Correct y - X d instead, so rounding in the normal-equation RHS is not
+    // mistaken for a real MCID gap (especially when a contrast has zero slope).
+    var H = mul(post, XtLi), stable = false;
+    for (var pass = 0; pass < 3; pass++) {
+      var residual = points.map(function (p, r) {
+        return [p.y - (meanDk[idx[p.k] - 2] - (idx[p.b] > 1 ? meanDk[idx[p.b] - 2] : 0))];
+      });
+      var correction = mul(H, residual);
+      stable = true;
+      for (i = 0; i < K - 1; i++) {
+        var next = meanDk[i] + correction[i][0];
+        if (!isFinite(next) || Math.abs(correction[i][0]) > mcidTolerance(Math.abs(next))) stable = false;
+        meanDk[i] = next;
+      }
+    }
+    if (opts.mcid > 0 && (opts.mcidType || "decision") === "decision" && !stable)
+      fail("MCID decision analysis is unavailable: the network fit did not stabilize numerically. No decision thresholds were calculated.");
     return { treatments: trts, K: K, N: N, points: points, lhood: L, X: X, post: post, meanDk: meanDk, tau2: tau2 };
   }
 
@@ -277,7 +382,7 @@
       trtRank: opts.trtRank, trtCode: f.treatments, trtSub: opts.trtSub, mcid: opts.mcid, mcidType: opts.mcidType
     });
     var pts = f.points.map(function (p, q) {
-      var t = th.thresholds[q], sd = Math.sqrt(f.lhood[q][q]);
+      var t = th.thresholds[q], sd = Math.sqrt(p.v);   // the study's own standard error: the random-effects variance tau2 is not part of it
       var ciLo = p.y - Z975 * sd, ciHi = p.y + Z975 * sd;
       // share of the 95% interval that lies inside the invariant interval (below 1: the result could change within sampling error)
       var cov = Math.min(t.lo / (ciLo - p.y), t.hi / (ciHi - p.y));
@@ -286,50 +391,70 @@
     });
     var est = f.treatments.map(function (t, q) { return { treatment: t, d: q === 0 ? 0 : f.meanDk[q - 1], se: q === 0 ? 0 : Math.sqrt(f.post[q - 1][q - 1]) }; });
     return { fit: f, thresh: th, points: pts, estimates: est, kstar: th.kstar, optMax: opts.optMax !== false, tau2: f.tau2,
-             mcid: opts.mcid || 0, mcidType: opts.mcidType || "decision", trtRank: opts.trtRank || 1 };
+             mcid: opts.mcid || 0, mcidType: opts.mcidType || "decision", trtRank: opts.trtRank || 1,
+             trtSub: opts.trtSub ? opts.trtSub.slice() : null };
   }
 
   /* ---------- parsing ---------- */
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
-  var ALIASES = { study: "study", studlab: "study", label: "study", trial: "study", treat1: "t1", t1: "t1", treatment1: "t1", treat2: "t2", t2: "t2", treatment2: "t2",
-                  te: "te", effect: "te", yi: "te", sete: "se", se: "se", sei: "se" };
+  // INPUT CONTRACT (one format, no guessing). Text with a heading line naming exactly the five columns
+  // study, treat1, treat2, TE, seTE (any order; case, spaces, dots and underscores ignored; netmeta pairwise() names).
+  // Separator: comma, semicolon or tab, taken from the heading. TE is ALWAYS treat1 minus treat2 (netmeta's convention).
+  // No heading, an unknown, missing or repeated column: refused with a message, nothing is read. A data row that does not
+  // have one field per column or holds an unreadable value is left out and named (callers refuse to calculate then).
+  var COLS = { study: "study", studlab: "study", treat1: "treat1", treat2: "treat2", te: "te", sete: "se" };
   function parse(text) {
-    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, rows = [], rejected = [];
+    var lines = String(text == null ? "" : text).split(/\r?\n/), cols = null, sep = ",", rows = [], rejected = [];
+    var fail = function (msg) { return { rows: [], rejected: [], error: msg, notes: [] }; };
     for (var li = 0; li < lines.length; li++) {
       var raw = lines[li], t = raw.trim();
-      if (!t || t.charAt(0) === "#") continue;
-      var sep = t.indexOf("\t") >= 0 ? "\t" : t.indexOf(";") >= 0 ? ";" : ",";
-      var f = t.split(sep).map(function (s) { return s.trim(); });
+      if (!t) continue;
+      if (!cols) sep = raw.indexOf("\t") >= 0 ? "\t" : raw.indexOf(";") >= 0 ? ";" : ",";
+      // This delimiter-only format cannot decode CSV quoting. Refuse fields that
+      // start with a quote; preserve literal internal quotes in unquoted names.
+      if (raw.split(sep).some(function (field) { return /^\s*"/.test(field); })) return fail("Quoted fields are not supported (line " + (li + 1) + "). Use unquoted fields without embedded separators or line breaks.");
       if (!cols) {
-        var nm = f.map(function (s) { return ALIASES[s.toLowerCase().replace(/[^a-z0-9]/g, "")]; });
-        if (nm.filter(Boolean).length === f.length && f.length >= 5) {
-          var seen = {};
-          for (var c = 0; c < nm.length; c++) { if (seen[nm[c]]) return { rows: [], rejected: [], error: "The heading line names the column '" + nm[c] + "' twice." }; seen[nm[c]] = 1; }
-          if (!(seen.study && seen.t1 && seen.t2 && seen.te && seen.se)) return { rows: [], rejected: [], error: "The heading line needs study, treat1, treat2, TE and seTE." };
-          cols = nm; continue;
+        // Split before trimming fields: leading/trailing tabs are empty columns.
+        var keys = raw.split(sep).map(function (h) { return h.trim().toLowerCase().replace(/[ ._]/g, ""); }), seen = {};
+        cols = [];
+        for (var c = 0; c < keys.length; c++) {
+          var k = Object.prototype.hasOwnProperty.call(COLS, keys[c]) ? COLS[keys[c]] : null;
+          if (!k) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE; '" + raw.split(sep)[c].trim() + "' is not one of them.");
+          if (seen[k]) return fail("The heading line names the column '" + k + "' twice.");
+          seen[k] = 1; cols.push(k);
         }
-        cols = ["study", "t1", "t2", "te", "se"];
+        if (cols.length !== 5) return fail("The heading line must be exactly study (or studlab), treat1, treat2, TE, seTE (found " + cols.length + " columns).");
+        continue;
       }
-      if (sep === "," && /,\s/.test(t) && /\d,\d/.test(t)) { rejected.push({ line: li + 1, text: raw, reason: "looks like decimal commas (use a decimal point, or ; between values)" }); continue; }
-      if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length }); continue; }
+      var f = raw.split(sep).map(function (x) { return x.trim(); });
+      if (f.length !== cols.length) { rejected.push({ line: li + 1, text: raw, reason: "expected " + cols.length + " values, found " + f.length + (sep === "," && /\d,\d/.test(t) ? " (decimal commas? use a decimal point, or ; between values)" : "") }); continue; }
       var r = {}, bad = null;
-      for (var j = 0; j < cols.length; j++) {
-        if (cols[j] === "te" || cols[j] === "se") { var x = num(f[j]); if (isNaN(x)) { bad = "'" + f[j] + "' is not a number"; break; } r[cols[j]] = x; }
-        else { if (!f[j]) { bad = "empty " + (cols[j] === "study" ? "study" : "treatment") + " name"; break; } r[cols[j]] = f[j]; }
+      for (var j = 0; j < cols.length && !bad; j++) {
+        if (cols[j] === "te" || cols[j] === "se") { var x = num(f[j]); if (isNaN(x)) bad = "'" + f[j] + "' is not a number (decimal point, not comma)"; else r[cols[j]] = x; }
+        else if (!f[j]) bad = "empty " + (cols[j] === "study" ? "study" : "treatment") + " name";
+        else r[cols[j] === "treat1" ? "t1" : cols[j] === "treat2" ? "t2" : cols[j]] = f[j];
       }
       if (!bad && !(r.se > 0)) bad = "the standard error must be above 0";
       if (!bad && r.t1 === r.t2) bad = "the two treatments are the same";
       if (bad) { rejected.push({ line: li + 1, text: raw, reason: bad }); continue; }
       rows.push(r);
     }
-    return { rows: rows, rejected: rejected, error: null };
+    if (!cols) return fail("Enter a heading line study,treat1,treat2,TE,seTE and one row per study comparison.");
+    return { rows: rows, rejected: rejected, error: null, notes: rows.length ? ["TE is read as treat1 minus treat2 (netmeta's convention)."] : [] };
   }
 
   /* ---------- R code and CSV ---------- */
   function rVec(a) { return "c(" + a.map(function (x) { return x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x); }).join(", ") + ")"; }
   function rCode(res) {
     var f = res.fit, L = [], flat = function (M) { var o = []; M.forEach(function (r) { r.forEach(function (x) { o.push(x); }); }); return o; };
+    L.push("# R package comparison: reproduces the fitted effects, but thresholds may differ.");
+    L.push("# The page repairs rank crossings, ties and zero influences; see validate/README-threshold.md.");
+    if (res.mcid > 0 && res.mcidType === "decision") {
+      var limitation = "MCID decision: nma_thresh() does not reproduce the page's corrected eligibility boundaries or thresholds.";
+      L.push("# LIMITATION: " + limitation);
+      L.push("warning(" + JSON.stringify(limitation) + ")");
+    }
     L.push("library(nmathresh)");
     L.push("# data points: one comparison with the baseline arm per study arm, in the order of the table");
     L.push("y <- " + rVec(f.points.map(function (p) { return p.y; })));
@@ -342,6 +467,7 @@
     L.push("d <- as.vector(post %*% t(X) %*% solve(V) %*% y)   # treatment effects against " + f.treatments[0]);
     var a = "mean.dk = d, lhood = V, post = post, nmatype = \"fixed\", X = X, opt.max = " + (res.optMax ? "TRUE" : "FALSE") + ", trt.code = trt";
     if (res.trtRank > 1) a += ", trt.rank = " + res.trtRank;
+    if (res.trtSub) a += ", trt.sub = c(" + res.trtSub.map(function (t) { return JSON.stringify(t); }).join(", ") + ")";
     if (res.mcid > 0) a += ", mcid = " + res.mcid + ", mcid.type = \"" + res.mcidType + "\"";
     L.push("thresh <- nma_thresh(" + a + ")");
     L.push("thresh$thresholds");
@@ -360,7 +486,7 @@
       L.push([p.study, p.k, p.b, p.y, p.se, p.ciLo, p.ciHi, p.lo, p.loNewKstar ? p.loNewKstar.join(" + ") : "", p.hi, p.hiNewKstar ? p.hiNewKstar.join(" + ") : "", p.invLo, p.invHi, p.sensitive ? "yes" : "no"].map(csvCell).join(","));
     });
     L.push("");
-    L.push("treatment,effect_vs_" + csvCell(res.fit.treatments[0]) + ",se");
+    L.push(["treatment", "effect_vs_" + res.fit.treatments[0], "se"].map(csvCell).join(","));
     res.estimates.forEach(function (e) { L.push([e.treatment, e.d, e.se].map(csvCell).join(",")); });
     return L.join("\n") + "\n";
   }
