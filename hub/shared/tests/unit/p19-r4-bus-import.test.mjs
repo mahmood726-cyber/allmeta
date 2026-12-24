@@ -178,7 +178,8 @@ for (const format of formats) {
     assert.match(before, /components/);
     try { h.load(envelope([null])); } catch { /* still exercise the actual exporter */ }
     const after = await h.download(format);
-    if (format === 'json') assert.deepEqual(JSON.parse(after), {});
+    // A refused fit now exports no result (null), not an empty object.
+    if (format === 'json') assert.deepEqual(JSON.parse(after), null);
     else {
       assert.doesNotMatch(after, /tau2|components\.drug|combinations\.drug/);
       if (format.startsWith('report-')) assert.match(after, /No results yet/);
@@ -254,7 +255,7 @@ for (const [name, env, pattern] of [
     assert.doesNotThrow(() => h.load(env));
     assertCleared(h);
     assertRefusal(h, pattern);
-    assert.deepEqual(JSON.parse(await h.download('json')), {});
+    assert.deepEqual(JSON.parse(await h.download('json')), null);
   });
 }
 

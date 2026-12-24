@@ -457,6 +457,8 @@ A, B, -0.32, 0.08</textarea>
     // Pure-compute hook for R-parity tests. Point estimates (WLS beta,
     // cov, DL tau2) are deterministic -> tight netmeta parity; SUCRA is
     // Exact under the MVN (Laplace approx) posterior: equals the netrank P-score.
+    // The parser, for the MCMC panel's "Copy the contrasts above": it copies what this analysis reads, or nothing.
+    window.__almBNMAParse = parse;
     window.__almBNMA = function (text, refTrt, direction) {
       const parsed = parse(text);
       if (parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason);
