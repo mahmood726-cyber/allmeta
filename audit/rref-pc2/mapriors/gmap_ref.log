@@ -1,0 +1,10 @@
+Warning messages:
+1: package 'RBesT' was built under R version 4.6.2 
+2: package 'posterior' was built under R version 4.6.2 
+[1/85] AS ... 66s div=0 Rhat=1.0001
+[2/85] colitis ... 101s div=0 Rhat=1.0002
+[3/85] transplant ... 272s div=0 Rhat=1.0001
+[4/85] crohn ... ERROR
+[5/85] bin_k1_p0.05_s0 ... 89s div=0 Rhat=1.0001
+[6/85] bin_k1_p0.05_s0.3 ... 33s div=0 Rhat=1.0006
+[7/85] bin_k1_p0.05_s1.5 ...

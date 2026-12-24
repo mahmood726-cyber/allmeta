@@ -1,0 +1,192 @@
+{
+ "configurations": 2,
+ "compared": 2,
+ "notCompared": [],
+ "oracleFlagged": [],
+ "B1": {
+  "n": 18,
+  "ok": 18,
+  "maxAbsZ": 2.0999608678303296
+ },
+ "A2": {
+  "n": 66,
+  "ok": 54,
+  "maxAbsZ": 0
+ },
+ "byCheck": {
+  "B1 predictive.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0005122766798968947
+  },
+  "B1 predictive.sd": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0006790687554039387
+  },
+  "B1 predictive.q2_5": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0003207754411561209
+  },
+  "B1 predictive.q50": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.00045965475438108916
+  },
+  "B1 predictive.q97_5": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0018593105229484097
+  },
+  "B1 tau.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0012981708140470394
+  },
+  "B1 tau.median": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0017721053055661518
+  },
+  "B1 beta.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0013432567442324876
+  },
+  "B1 beta.sd": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0004200676905006806
+  },
+  "A2 map.summary.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 5.828670879282072e-16
+  },
+  "A2 map.summary.sd": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 5.689893001203927e-16
+  },
+  "A2 map.quantile.q2_5": {
+   "n": 2,
+   "ok": 0,
+   "maxRel": 0.0000024979751341858147
+  },
+  "A2 map.quantile.q50": {
+   "n": 2,
+   "ok": 0,
+   "maxRel": 0.000007018459552365908
+  },
+  "A2 map.quantile.q97_5": {
+   "n": 2,
+   "ok": 1,
+   "maxRel": 0.000005244309017382598
+  },
+  "A2 map.ess.moment": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 1.132145093386529e-14
+  },
+  "A2 map.ess.morita": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.0000030376525832506356
+  },
+  "A2 map.ess.elir": {
+   "n": 2,
+   "ok": 1,
+   "maxRel": 0.009455429994305804
+  },
+  "A2 robust.w#": {
+   "n": 10,
+   "ok": 10,
+   "maxRel": 7.771561172376096e-16
+  },
+  "A2 robust.p1_#": {
+   "n": 10,
+   "ok": 10,
+   "maxRel": 0
+  },
+  "A2 robust.p2_#": {
+   "n": 10,
+   "ok": 10,
+   "maxRel": 0
+  },
+  "A2 robust.summary.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 8.881784197001252e-16
+  },
+  "A2 robust.summary.sd": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 8.326672684688674e-17
+  },
+  "A2 robust.quantile.q2_5": {
+   "n": 2,
+   "ok": 0,
+   "maxRel": 0.000026054371938342286
+  },
+  "A2 robust.quantile.q50": {
+   "n": 2,
+   "ok": 0,
+   "maxRel": 0.000026891614368904082
+  },
+  "A2 robust.quantile.q97_5": {
+   "n": 2,
+   "ok": 1,
+   "maxRel": 0.0000015493899171437064
+  },
+  "A2 robust.ess.moment": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 5.06425230558367e-15
+  },
+  "A2 robust.ess.morita": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 0.00000594570910389731
+  },
+  "A2 robust.ess.elir": {
+   "n": 2,
+   "ok": 1,
+   "maxRel": 0.010304888342902949
+  },
+  "A2 postmix.mean": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 1.942890293094024e-15
+  },
+  "A2 postmix.sd": {
+   "n": 2,
+   "ok": 2,
+   "maxRel": 1.4710455076283324e-15
+  }
+ },
+ "failingChecks": 12
+}
+
+worst B1 (|z|):
+  colitis beta.mean: page -2.06186 R -2.05909 z=-2.10 
+  AS predictive.q50: page 0.248611 R 0.248152 z=1.61 
+  AS predictive.mean: page 0.258278 R 0.257765 z=1.58 
+  AS tau.mean: page 0.379461 R 0.380759 z=-1.36 
+  colitis tau.median: page 0.448915 R 0.447143 z=1.15 
+  colitis predictive.sd: page 0.0910500 R 0.0903710 z=0.94 
+  colitis predictive.q2_5: page 0.0283432 R 0.0286416 z=-0.93 
+  AS tau.median: page 0.352858 R 0.353671 z=-0.88 
+  AS predictive.sd: page 0.0874142 R 0.0871066 z=0.76 
+  AS beta.sd: page 0.189341 R 0.189761 z=-0.58 
+worst A2 (relative):
+  colitis robust.ess.elir: page 28.080164948403738 R 27.7937534227521 rel 1.03e-2 tol 0.000001
+  colitis map.ess.elir: page 38.22136819937646 R 37.8633539071577 rel 9.46e-3 tol 0.000001
+  colitis robust.quantile.q50: page 0.1227529193184409 R 0.122726027704072 rel 2.69e-5 tol 1e-7
+  colitis robust.quantile.q2_5: page 0.028368374494393958 R 0.0283944288663323 rel 2.61e-5 tol 1e-7
+  AS robust.quantile.q2_5: page 0.08593307772716167 R 0.0859161313875701 rel 1.69e-5 tol 1e-7
+  colitis map.quantile.q50: page 0.11170420518441737 R 0.111697186724865 rel 7.02e-6 tol 1e-7
+  colitis robust.ess.morita: page 53.30958669646857 R 53.3099036616481 rel 5.95e-6 tol 0.0001
+  AS map.quantile.q97_5: page 0.4707928176573966 R 0.470798061966414 rel 5.24e-6 tol 1e-7
+  AS robust.quantile.q50: page 0.2577177813539899 R 0.257721650428871 rel 3.87e-6 tol 1e-7
+  AS map.ess.morita: page 89.7274868930115 R 89.7272143329071 rel 3.04e-6 tol 0.0001

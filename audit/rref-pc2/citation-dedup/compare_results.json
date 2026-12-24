@@ -1,0 +1,36 @@
+{
+ "pageThreshold": 0.85,
+ "yearTol": 0,
+ "requireAuthor": "no",
+ "results": [
+  {
+   "set": "Diabetes",
+   "n": 1845,
+   "truthPairs": 2555,
+   "page": {
+    "calledPairs": 2617,
+    "tp": 2525,
+    "falsePairs": 92,
+    "missedPairs": 30,
+    "P": 0.9648,
+    "R": 0.9883,
+    "F1": 0.9764
+   },
+   "asysd": {
+    "calledPairs": 2538,
+    "tp": 2538,
+    "falsePairs": 0,
+    "missedPairs": 17,
+    "P": 1,
+    "R": 0.9933,
+    "F1": 0.9967
+   },
+   "pageVsAsysd": {
+    "pairsBoth": 2524,
+    "onlyPage": 93,
+    "onlyAsysd": 14,
+    "jaccard": 0.9593
+   }
+  }
+ ]
+}

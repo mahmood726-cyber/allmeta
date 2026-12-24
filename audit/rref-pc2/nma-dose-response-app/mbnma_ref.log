@@ -1,0 +1,72 @@
+alog_pcfb ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 46
+   Unobserved stochastic nodes: 15
+   Total graph size: 508
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 46
+   Unobserved stochastic nodes: 15
+   Total graph size: 508
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 46
+   Unobserved stochastic nodes: 16
+   Total graph size: 509
+
+Initializing model
+
+ done
+gout ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 15
+   Total graph size: 369
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 15
+   Total graph size: 365
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 20
+   Total graph size: 378
+
+Initializing model
+
+alog_pcfb already done
+gout ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 15
+   Total graph size: 369
+
+Initializing model
+
