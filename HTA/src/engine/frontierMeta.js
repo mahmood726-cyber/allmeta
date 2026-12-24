@@ -3774,9 +3774,8 @@ class EditorialStandards {
 
         // The shared core (shared/ma-core.js, checked against metafor) supplies the
         // iterative and moment estimators. The local versions below are kept only
-        // as a fallback when the core is not loaded: several of them are not the
-        // named estimator (REML does not converge to the REML solution, ML is
-        // REML times 0.95, EB / SJ / HS are unweighted moment formulas).
+        // as a fallback when the core is not loaded (tests/RBUG-fallback-tau2.test.cjs
+        // holds them to the core's values).
         let core = typeof globalThis !== 'undefined' ? globalThis.AlmMaCore : null;
         if (!core && typeof require === 'function') {
             try { core = require('../../../shared/ma-core.js'); } catch (e) { core = null; }
@@ -4206,84 +4205,98 @@ class EditorialStandards {
     }
 
     // Helper methods
-    _pauleMandel(effects, variances) {
-        const k = effects.length;
-        let tau2 = 0;
-
-        for (let iter = 0; iter < 100; iter++) {
-            const weights = variances.map(v => 1 / (v + tau2));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-            const Q = effects.reduce((s, y, i) => s + weights[i] * (y - mu) ** 2, 0);
-
-            if (Q <= k - 1) {
-                tau2 = 0;
-                break;
-            }
-
-            const newTau2 = tau2 + (Q - (k - 1)) /
-                           effects.reduce((s, _, i) => s + weights[i] ** 2, 0);
-
-            if (Math.abs(newTau2 - tau2) < 1e-8) break;
-            tau2 = Math.max(0, newTau2);
+    // Local tau^2 estimators, used by tau2Estimators only when shared/ma-core.js is not loaded.
+    // Each is the estimator it is named after (as metafor rma.uni) and has no absolute constants,
+    // so the estimate scales with the square of the unit of the outcome.
+    _tau2Sums(effects, variances, tau2) {
+        let sw = 0, swy = 0, sw2 = 0, sw3 = 0;
+        for (let i = 0; i < effects.length; i++) {
+            const w = 1 / (variances[i] + tau2);
+            sw += w; swy += w * effects[i]; sw2 += w * w; sw3 += w * w * w;
         }
+        const mu = swy / sw;
+        let q = 0, q2 = 0;
+        for (let i = 0; i < effects.length; i++) {
+            const w = 1 / (variances[i] + tau2);
+            const r2 = (effects[i] - mu) ** 2;
+            q += w * r2; q2 += w * w * r2;
+        }
+        return { sw, sw2, sw3, mu, q, q2 };
+    }
 
-        return { estimate: tau2, reference: 'Paule & Mandel (1982)' };
+    _tau2DLStart(effects, variances) {
+        const s = this._tau2Sums(effects, variances, 0);
+        const c = s.sw - s.sw2 / s.sw;
+        return c > 0 ? Math.max(0, (s.q - (effects.length - 1)) / c) : 0;
+    }
+
+    _pauleMandel(effects, variances) {
+        // Root of Q(tau2) = k - 1 by bisection; Q is decreasing in tau2.
+        const k = effects.length;
+        const reference = 'Paule & Mandel (1982)';
+        const genQ = t => this._tau2Sums(effects, variances, t).q;
+        if (!(genQ(0) > k - 1)) return { estimate: 0, reference };
+        let lo = 0;
+        let hi = Math.max(this._tau2DLStart(effects, variances), variances.reduce((a, b) => a + b, 0) / k);
+        for (let grow = 0; grow < 2000 && genQ(hi) > k - 1; grow++) hi *= 2;
+        for (let iter = 0; iter < 500; iter++) {
+            const mid = lo + (hi - lo) / 2;
+            if (mid <= lo || mid >= hi) break;
+            if (genQ(mid) > k - 1) lo = mid; else hi = mid;
+        }
+        return { estimate: lo + (hi - lo) / 2, reference };
+    }
+
+    _likelihoodTau2(effects, variances, restricted) {
+        // Fisher scoring for ML or REML, started at the DerSimonian-Laird value, with step halving at 0
+        // and a stopping rule relative to the size of tau2.
+        let tau2 = this._tau2DLStart(effects, variances);
+        const scale = variances.reduce((a, b) => a + b, 0) / effects.length;
+        for (let iter = 0; iter < 1000; iter++) {
+            const s = this._tau2Sums(effects, variances, tau2);
+            const score = restricted ? s.q2 - (s.sw - s.sw2 / s.sw) : s.q2 - s.sw;
+            const info = restricted ? s.sw2 - 2 * s.sw3 / s.sw + (s.sw2 / s.sw) ** 2 : s.sw2;
+            if (!(info > 0) || !Number.isFinite(score)) break;
+            let step = score / info;
+            while (tau2 + step < 0) step /= 2;
+            if (tau2 + step < 1e-14 * scale && score < 0) { tau2 = 0; break; }
+            const next = tau2 + step;
+            const done = Math.abs(step) <= 1e-12 * Math.max(next, scale);
+            tau2 = next;
+            if (done) break;
+        }
+        return Math.max(0, tau2);
     }
 
     _remlTau2(effects, variances) {
-        const k = effects.length;
-        let tau2 = 0.1;
-
-        for (let iter = 0; iter < 100; iter++) {
-            const weights = variances.map(v => 1 / (v + tau2));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-
-            const num = effects.reduce((s, y, i) =>
-                s + weights[i] ** 2 * ((y - mu) ** 2 - variances[i]), 0);
-            const den = effects.reduce((s, _, i) => s + weights[i] ** 2, 0);
-
-            const newTau2 = tau2 + num / den;
-            if (Math.abs(newTau2 - tau2) < 1e-8) break;
-            tau2 = Math.max(0, newTau2);
-        }
-
-        return { estimate: tau2, reference: 'REML' };
+        return { estimate: this._likelihoodTau2(effects, variances, true), reference: 'REML' };
     }
 
     _mlTau2(effects, variances) {
-        // Simplified ML - similar to REML
-        return { estimate: this._remlTau2(effects, variances).estimate * 0.95, reference: 'ML' };
+        return { estimate: this._likelihoodTau2(effects, variances, false), reference: 'ML' };
     }
 
     _empiricalBayesTau2(effects, variances) {
-        const k = effects.length;
-        const weights = variances.map(v => 1 / v);
-        const sumW = weights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-
-        const s2 = effects.reduce((s, y) => s + (y - mu) ** 2, 0) / (k - 1);
-        const meanVar = variances.reduce((a, b) => a + b, 0) / k;
-
-        return { estimate: Math.max(0, s2 - meanVar), reference: 'Morris (1983)' };
+        // The empirical Bayes estimator of Morris (1983) solves the same equation as Paule-Mandel.
+        return { estimate: this._pauleMandel(effects, variances).estimate, reference: 'Morris (1983)' };
     }
 
     _sidikJonkmanTau2(effects, variances) {
         const k = effects.length;
+        const reference = 'Sidik & Jonkman (2005)';
         const meanY = effects.reduce((a, b) => a + b, 0) / k;
-        const s2 = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / (k - 1);
-
-        return { estimate: s2, reference: 'Sidik & Jonkman (2005)' };
+        const tau0 = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / k;
+        if (!(tau0 > 0)) return { estimate: 0, reference };
+        const w = variances.map(v => 1 / (v / tau0 + 1));
+        const sw = w.reduce((a, b) => a + b, 0);
+        const mu = effects.reduce((s, y, i) => s + w[i] * y, 0) / sw;
+        const rss = effects.reduce((s, y, i) => s + w[i] * (y - mu) ** 2, 0);
+        return { estimate: rss / (k - 1), reference };
     }
 
     _hunterSchmidtTau2(effects, variances) {
-        const k = effects.length;
-        const meanY = effects.reduce((a, b) => a + b, 0) / k;
-        const totalVar = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / k;
-        const meanSamplingVar = variances.reduce((a, b) => a + b, 0) / k;
-
-        return { estimate: Math.max(0, totalVar - meanSamplingVar), reference: 'Hunter & Schmidt (2004)' };
+        const s = this._tau2Sums(effects, variances, 0);
+        return { estimate: Math.max(0, (s.q - effects.length) / s.sw), reference: 'Hunter & Schmidt (2004)' };
     }
 
     _eggersTest(effects, ses) {
