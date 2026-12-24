@@ -1,5 +1,18 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+testOutliersMeta (mixture), R = 199, cores = 1, seed 42; data: 'out' with the 12th effect set to 0.95 (a mild outlier) and 'nrm' (no outlier)
+mild  s = 1      LRT of the fitted models 1.7344 | test: observed 1.7344  p 0.01 | simulated statistics: 178 of 199 exactly 0, 90% quantile 0.0152, max 1.758  [77.8s]
+mild  s = 0.001  LRT of the fitted models 1.6878e-08 | test: observed 0  p 1 | simulated statistics: 199 of 199 exactly 0, 90% quantile 0, max 0  [186.4s]
+mild  s = 0.01   LRT of the fitted models 2.9412e-05 | test: observed 0  p 1 | simulated statistics: 199 of 199 exactly 0, 90% quantile 0, max 0  [146.2s]
+mild  s = 1000   LRT of the fitted models 0.31901 | test: observed 0.076056  p 0.2 | simulated statistics: 138 of 199 exactly 0, 90% quantile 0.146, max 0.3538  [41.9s]
+nrm   s = 1      LRT of the fitted models -9.6067e-06 | test: observed 0  p 1 | simulated statistics: 179 of 199 exactly 0, 90% quantile 0.000742, max 1.679  [69.9s]
+nrm   s = 0.001  LRT of the fitted models 0 | test: observed 0  p 1 | simulated statistics: 199 of 199 exactly 0, 90% quantile 0, max 0  [154s]
+nrm   s = 0.01   LRT of the fitted models -8.5008e-07 | test: observed 0  p 1 | simulated statistics: 199 of 199 exactly 0, 90% quantile 0, max 0  [103.7s]
+nrm   s = 1000   LRT of the fitted models 0.012247 | test: observed 0  p 1 | simulated statistics: 139 of 199 exactly 0, 90% quantile 0.143, max 0.3362  [33.6s]
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+There were 16 warnings (use warnings() to see them)
 
+--- EXIT  ---
