@@ -125,21 +125,36 @@ test('asymmetric cutoffs: same model as metafor::selmodel(stepfun) and weightr',
             else if (!r.boundary.length) worstWmu = Math.max(worstWmu, Math.abs(r.mu - w.mu));
         }
     }
-    assert.equal(nSel, 22); assert.equal(nW, 22);
+    // 24 and 23 since the negative-side fits (rbug-pb-a-ak-mirror.test.mjs): dat.bcg and egger2001 with asymmetric
+    // cutoffs have no study with z >= 1.96 and were refused before; they are boundary fits, so only their
+    // log-likelihood is compared (it is above R's, whose reference interval is the empty one).
+    assert.equal(nSel, 24); assert.equal(nW, 23);
     assert.ok(worstMu < 5e-5, `mu vs selmodel ${worstMu}`);            // 9.2e-6
     assert.ok(worstSe < 2e-4, `model SE vs selmodel ${worstSe}`);      // 4.4e-5 (selmodel differentiates numerically)
     assert.ok(worstDelta < 5e-4, `delta vs selmodel ${worstDelta}`);
     assert.ok(worstWmu < 5e-4, `mu vs weightr ${worstWmu}`);           // 1.4e-4 (optim L-BFGS-B default tolerance)
     // R stopping below the maximum by more than 1e-6 in the log-likelihood
-    assert.equal(selShort, 7, 'selmodel fits that stop short');
-    assert.equal(wShort, 16, 'weightr fits that stop short');
+    assert.equal(selShort, 9, 'selmodel fits that stop short');        // 7 + the two negative-side fits
+    assert.equal(wShort, 17, 'weightr fits that stop short');          // 16 + dat.bcg negative-side
 });
 
 test('where the authors\' code does not return the maximum-likelihood estimate', () => {
-    let nanLik = 0, worstGap = 0, below = 0, divergent = 0, crashed = 0;
+    let nanLik = 0, worstGap = 0, below = 0, divergent = 0, crashed = 0, mirrored = 0, mirroredGap = 0;
     for (const { c, r } of fits) {
         if (c.ak.error) { crashed++; assert.match(c.ak.error, /singular/); continue; }
         if (r.refused) { if (Math.max(...c.ak.psi.slice(2)) > 1e3) divergent++; continue; }
+        if (r.mirrored) {
+            // No study in the top cell, some in the bottom one: fitted with the bottom cell as the reference.
+            // The authors' code keeps the empty top cell as the reference and returns publication
+            // probabilities above 1000 for the others: a point on the way to this boundary maximum, so its
+            // log-likelihood is never above the engine's and its mean is close to it.
+            mirrored++;
+            assert.ok(Math.max(...c.ak.psi.slice(2)) > 1e3, `${c.data}: R's probabilities diverge`);
+            assert.ok(r.logLik >= c.ak.logLik - 1e-9, `${c.data}: ${r.logLik} vs R ${c.ak.logLik}`);
+            assert.equal(r.cells[r.cells.length - 1].studies, 0);
+            if (r.logLik - c.ak.logLik < 2e-4) mirroredGap = Math.max(mirroredGap, Math.abs(r.mu - c.ak.psi[0]));
+            continue;
+        }
         if (c.ak.logLik === null) {
             // R returns a point at which its own likelihood is NaN (pnorm differences that
             // cancel to 0) and no standard errors. The engine can evaluate the likelihood
@@ -154,7 +169,11 @@ test('where the authors\' code does not return the maximum-likelihood estimate',
     assert.equal(nanLik, 4, 'R returns a point where its own likelihood is not a number');
     assert.ok(worstGap > 100, `largest gap in log-likelihood ${worstGap}`);
     assert.equal(below, 0, 'R stops at a clearly lower likelihood');
-    assert.equal(divergent, 10, 'no study in the reference cell: R returns publication probabilities above 1000');
+    // 10 such cases in the fixture: 2 are still refused (every study in one cell);
+    // 8 are now fitted from the negative side (a 9th negative-side fit, probe24, is where R stops with an error).
+    assert.equal(divergent, 2, 'no study in the reference cell, refused: R returns publication probabilities above 1000');
+    assert.equal(mirrored, 8, 'no study in the top cell: fitted with the bottom cell as the reference');
+    assert.ok(mirroredGap < 2e-3, `mean vs the authors' code where its log-likelihood is within 2e-4 of the maximum: ${mirroredGap}`);
     assert.equal(crashed, 1, 'R stops with a singular-matrix error');
 });
 

@@ -359,8 +359,14 @@
     var K = cutoffs.length;
     if (n < K + 3)
       return { refused: true, reason: "The model has " + (K + 2) + " parameters; at least " + (K + 3) + " studies are needed and " + n + " were given." };
-    var cells = X.map(function (x, ix) { return cellOf(x / sigma[ix], cutoffs, symmetric); });
+    // opts._cells: internal, the cell of each study when fit() calls itself on the mirrored data (below).
+    var cells = opts._cells || X.map(function (x, ix) { return cellOf(x / sigma[ix], cutoffs, symmetric); });
     var counts = new Array(K + 1).fill(0); cells.forEach(function (c) { counts[c]++; });
+    // Publication depending on the sign of z, no study in the top cell but some in the bottom one (the
+    // significant results are all negative). The model is the same model under z -> -z, with the
+    // bottom cell as the reference, so fit that and report it on the scale of the data as entered.
+    if (!symmetric && counts[K] === 0 && counts[0] > 0 && !opts._cells)
+      return mirroredFit(X, sigma, cutoffs, cells, level);
     if (counts[K] === 0)
       return { refused: true, counts: counts,
         reason: "No study falls in the reference cell (the most significant one), so the relative publication probabilities have no finite maximum-likelihood estimate. Use a lower cutoff." };
@@ -431,6 +437,7 @@
     var lrt = 2 * (best.ll - un.ll);
     return {
       refused: false, method: "andrews-kasy", model: "normal",
+      referenceCell: K, mirrored: false,
       symmetric: symmetric, cutoffs: cutoffs, level: level, k: n,
       mu: best.mu, tau: tau, tau2: best.t, beta: best.beta.concat([1]),
       se: { mu: se[0], tau: se[1], beta: se.slice(2).concat([NaN]) },
@@ -449,6 +456,44 @@
       unadjusted: { mu: un.mu, tau: Math.sqrt(un.t), logLik: un.ll },
       lrt: { statistic: lrt, df: estimated, p: estimated > 0 ? pchisqUpper(Math.max(0, lrt), estimated) : NaN }
     };
+  }
+
+  /* The asymmetric fit when the reference has to be the BOTTOM cell. Fits (-X, cutoffs reversed and
+   * negated), with each study kept in the mirror image of its own cell (so a z exactly on a cutoff stays
+   * where cellOf() put it), and maps every result back: the mean and its covariances change sign, the
+   * cells come back in the order of the cutoffs as given, and the reference is cells[0]. */
+  function mirroredFit(X, sigma, cutoffs, cells, level) {
+    var K = cutoffs.length, m;
+    var f = fit(X.map(function (x) { return -x; }), sigma, {
+      cutoffs: cutoffs.slice().reverse().map(function (c) { return c === 0 ? 0 : -c; }),
+      symmetric: false, level: level, _cells: cells.map(function (c) { return K - c; })
+    });
+    if (f.refused) return f;
+    function rev(a) { return a.slice().reverse(); }
+    function name(nm) { var q = /^beta(\d+)$/.exec(nm); return q ? "beta" + (K - (Number(q[1]) - 1) + 1) : nm; }
+    function flip(M) {
+      if (!M) return M;
+      return M.map(function (row, a) {
+        return row.map(function (v, b) { return ((f.vcovOrder[a] === "mu") !== (f.vcovOrder[b] === "mu")) ? -v : v; });
+      });
+    }
+    var out = {};
+    for (var key in f) out[key] = f[key];
+    out.cutoffs = cutoffs.slice();
+    out.mu = -f.mu; out.ci = [-f.ci[1], -f.ci[0]];
+    out.beta = rev(f.beta);
+    out.se = { mu: f.se.mu, tau: f.se.tau, beta: rev(f.se.beta) };
+    out.seModel = { mu: f.seModel.mu, tau: f.seModel.tau, beta: rev(f.seModel.beta) };
+    out.cells = rev(f.cells).map(function (cell, c) {
+      var o = {}; for (var k2 in cell) o[k2] = cell[k2];
+      o.lower = c === 0 ? -Infinity : cutoffs[c - 1]; o.upper = c === K ? Infinity : cutoffs[c];
+      return o;
+    });
+    out.boundary = f.boundary.map(name);
+    out.vcov = flip(f.vcov); out.vcovModel = flip(f.vcovModel); out.vcovOrder = f.vcovOrder.map(name);
+    out.unadjusted = { mu: -f.unadjusted.mu, tau: f.unadjusted.tau, logLik: f.unadjusted.logLik };
+    out.referenceCell = 0; out.mirrored = true;
+    return out;
   }
 
   // Upper tail of chi-square, integer df (closed forms; no subtraction from 1).
