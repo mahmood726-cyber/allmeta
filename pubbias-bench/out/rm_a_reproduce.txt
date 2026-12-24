@@ -1,0 +1,370 @@
+﻿R version 4.6.0 (2026-04-24 ucrt) | meta 9.0.0 | metasens 1.5.3 | metafor 5.2.1 
+meta itself: excluded-object k = 5 TE.random = -0.1329061 | deleted-rows object k = 5 TE.random = -0.1329061  (identical, as they should be)
+
+==================== No 1: copas(): studies excluded with exclude= are still used
+                        TE.adjust seTE.adjust N.unpubl.adj pval.rsb.adj  gamma0.lo  gamma1.hi n.TE n.studlab
+observed.excluded     -0.12736420  0.07097913     0.000000    0.1590551 -0.4821254 0.05907333    7         7
+expected.rows.deleted  0.05484887  0.11474230     5.218196    0.4405245 -1.0587238 0.20581122    5         5
+
+==================== No 2: limitmeta(): excluded studies and rows with missing TE/seTE enter the radial regressions
+                          TE.adjust seTE.adjust    alpha.r      beta.r  Q.small  Q.resid        G2
+observed.excluded        -0.1175466   0.1381955 -0.2202725 -0.08321815 2.695998 5.101634 0.7946636
+expected.rows.deleted     0.1173711   0.2182495 -3.5892657  0.67674196 5.615725 2.181908 0.4895010
+observed.NA.rows         -0.1039634   0.1381955 -0.4150721 -0.03927626 5.615725 2.181908 0.4431705
+expected.NA.rows.deleted  0.1173711   0.2182495 -3.5892657  0.67674196 5.615725 2.181908 0.4895010
+betalim :
+                        TE.adjust seTE.adjust
+observed.excluded     -0.05590816  0.06475508
+expected.rows.deleted  0.23651157  0.20527602
+mulim :
+                        TE.adjust seTE.adjust
+observed.excluded     -0.07687704  0.03313948
+expected.rows.deleted  0.13496657  0.06706339
+the spurious (0,0) points: w.random of the excluded-object = 15.827 0 22.332 11.229 16.81 29.495 0 
+  x = 1/seTE.tau = 3.978 0 4.726 3.351 4.1 5.431 0  y = TE/seTE.tau = -1.308 0 -1.038 -0.745 -0.924 0.677 0 
+  var(sqrt(w.random)) used for the SE: with zeros 4.854736  without 0.6256617 ; k used = 5 
+
+==================== No 3: lfkindex(): excluded studies used; rows with missing TE or seTE are not dropped correctly
+                         lfkindex             interpretation   
+observed.excluded        "-3.80183626198294"  "major asymmetry"
+expected.rows.deleted    "-0.70353165326833"  "no asymmetry"   
+observed.NA.rows         "-0.977853003595361" "no asymmetry"   
+expected.NA.rows.deleted "-0.70353165326833"  "no asymmetry"   
+vector input, one TE missing: observed 2.624658  expected (row deleted) 3.691603 
+vector input, one seTE missing: observed 2.782221  expected (row deleted) 3.691603 
+
+==================== No 4: orbbound(): excluded studies and rows with missing TE used in the bias bound
+                      [,1]       [,2]      [,3]      [,4]
+observed.excluded        0 0.06351464 0.1008087 0.1285270
+expected.rows.deleted    0 0.06763210 0.1073438 0.1368591
+                         [,1]      [,2]
+observed.NA.rows            0 0.0688049
+expected.NA.rows.deleted    0 0.0676321
+
+==================== No 5: copas(): fitted points are not maxima of the package's own likelihood (start values / L-BFGS-B)
+Fleiss1993bin, the example of ?copas (log OR). nll = minus log-likelihood, smaller is better:
+     publprob TE.copas TE.best rho.copas rho.best tau.copas tau.best nll.copas nll.best nll.beta.copas nll.beta.best p.rsb.copas p.rsb.best p.rsb.nested
+mu     1.0000  -0.1274 -0.1088   -0.5000  -0.9499    0.0867   0.0000   -8.7998  -8.8024        -9.7914       -9.7914      0.1591     0.1596       0.1596
+mu1    0.9362  -0.1199 -0.1073   -0.5557   0.9999    0.0835   0.0000   -8.5855  -8.9733        -9.4785       -9.4785      0.1814     0.3148       0.1814
+mu2    0.8505  -0.1099 -0.1188   -0.6485   0.9999    0.0818   0.0000   -8.2331  -8.9734        -8.9818       -8.9818      0.2211     0.8968       0.2211
+mu3    0.7708  -0.0999 -0.0999   -0.7095  -0.7095    0.0821   0.0821   -7.8422  -7.8422        -8.4502       -8.4502      0.2701     0.2701       0.2701
+mu4    0.7006  -0.0899 -0.0899   -0.7551  -0.7551    0.0835   0.0835   -7.4390  -7.4390        -7.9211       -7.9211      0.3262     0.3262       0.3262
+mu5    0.6398  -0.0799 -0.0799   -0.7909  -0.7909    0.0853   0.0853   -7.0353  -7.0353        -7.4094       -7.4094      0.3871     0.3871       0.3871
+mu6    0.5876  -0.0699 -0.0699   -0.8194  -0.8194    0.0873   0.0873   -6.6372  -6.6372        -6.9215       -6.9215      0.4508     0.4508       0.4508
+mu7    0.5419  -0.0598 -0.0598   -0.8420  -0.8420    0.0892   0.0892   -6.2424  -6.2424        -6.4534       -6.4534      0.5159     0.5159       0.5159
+mu8    0.5011  -0.0497 -0.0497   -0.8590  -0.8590    0.0910   0.0910   -5.8432  -5.8432        -5.9955       -5.9955      0.5809     0.5809       0.5809
+mu9    0.4597  -0.0392 -0.0392   -0.8673  -0.8673    0.0922   0.0922   -5.3846  -5.3846        -5.4880       -5.4880      0.6492     0.6492       0.6492
+mu10   0.3954  -0.0298  0.0080   -0.8320  -0.9999    0.0903   0.1093   -4.5355  -4.5408        -4.5906       -4.5906      0.7400     0.7523       0.7523
+no-selection point (publprob = 1; documented as the usual random effects model): copas() TE = -0.1273642 tau = 0.08669704 nll = -8.799822 
+   expected = ML random-effects fit: meta(method.tau='ML') TE = -0.1087911 tau = 0 nll = -8.802405 
+TE.adjust reported by copas(): -0.1273642 (OR 0.880413 ) ; with the likelihood maxima and the same selection rule: -0.1087911 (OR 0.8969178 )
+same study data, different tau^2 estimator in the meta object (used only as optim start value):
+  method.tau = REML : tau in x 0.1214 | copas TE.adjust -0.1273642 | no-selection point TE -0.1273642 tau 0.08669704 nll -8.799822 
+  method.tau = DL : tau in x 0.0982 | copas TE.adjust -0.1273642 | no-selection point TE -0.1273642 tau 0.08669707 nll -8.799822 
+  method.tau = PM : tau in x 0.0996 | copas TE.adjust -0.1273642 | no-selection point TE -0.1273642 tau 0.08669706 nll -8.799822 
+  method.tau = ML : tau in x 0 | copas TE.adjust -0.1087911 | no-selection point TE -0.1087911 tau 0 nll -8.802405 
+  expected: identical TE.adjust (the Copas likelihood does not involve the estimator used by meta)
+Crowther2003 (log OR):
+    publprob TE.copas TE.best rho.copas rho.best tau.copas tau.best nll.copas nll.best nll.beta.copas nll.beta.best p.rsb.copas p.rsb.best p.rsb.nested
+mu    1.0000  -0.6997 -0.6997   -0.5000  -0.9499    0.4013   0.4013    0.5951   0.5951        -3.1812       -3.1812      0.0060     0.0060       0.0060
+mu1   0.8192  -0.6011 -0.6011   -0.9794  -0.9794    0.3416   0.3416    0.8840   0.8840        -2.7546       -2.7546      0.0070     0.0070       0.0070
+mu2   0.6709  -0.5003 -0.5003   -0.9999  -0.9999    0.2817   0.2817    1.3125   1.3125        -1.8938       -1.8938      0.0113     0.0113       0.0113
+mu3   0.5520  -0.4001 -0.2860   -0.9999  -0.9999    0.2203   0.0000    1.7710   1.6049        -0.9360       -0.9360      0.0200     0.0242       0.0242
+mu4   0.4519  -0.3014 -0.2302   -0.9999  -0.9999    0.1626   0.0000    2.2483   1.8582         0.2179        0.2179      0.0439     0.0701       0.0701
+8 simulated data sets (4 without selection, 4 with Copas selection gamma0=-1, gamma1=0.3, rho=0.8; k=10, tau=0.2):
+  data slope.points points.not.at.max max.nll.gap max.TE.diff.in.RE.SE max.p.rsb.diff TE.adjust.copas TE.adjust.best n.SE.reused n.rho.at.bound
+1    1           13                 1    9.93e-01             4.99e-01       6.68e-01           0.190          0.190           4              4
+2    2            6                 0    1.08e-11             5.19e-06       1.90e-10           0.180          0.180           0              0
+3    3            2                 1    8.46e-01             5.68e-03       6.57e-02           0.281          0.281           0              0
+4    4           13                 1    1.13e+00             5.26e-01       9.00e-01           0.407          0.407           7              7
+5    5            6                 0    2.07e-13             5.46e-08       6.90e-06           0.378          0.378           3              3
+6    6           13                 3    8.89e-02             3.62e-01       2.82e-01           0.672          0.672           0              0
+7    7            5                 2    2.14e-02             6.61e-02       2.51e-03           0.440          0.444           3              3
+8    8            7                 0    9.45e-13             1.23e-06       9.00e-09           0.500          0.500           0              6
+expected: points.not.at.max = 0 everywhere, TE.adjust.copas = TE.adjust.best
+
+==================== No 6: copas(): standard error silently copied from the previous slope point when the Hessian fails
+     publprob TE.slope seTE.slope   lower   upper rho.slope tau.slope
+[1,]  1.00000  0.21029    0.09303 0.02795 0.39263   0.49995   0.09167
+[2,]  0.96200  0.17990    0.03280 0.11561 0.24419   0.99990   0.06586
+[3,]  0.92351  0.16053    0.03280 0.09625 0.22482   0.99990   0.04727
+[4,]  0.77985  0.13503    0.03280 0.07074 0.19932   0.99990   0.00000
+[5,]  0.51427  0.12006    0.03280 0.05577 0.18435   0.99990   0.00000
+[6,]  0.40662  0.10003    0.03280 0.03574 0.16432   0.99990   0.00000
+observed: identical seTE.slope at consecutive points with different TE, rho, tau (count = 4 ); expected: each point's own SE or NA. (see also column n.SE.reused under No 5)
+k = 3 example: seTE.slope = 0.0873 0.141 0.141 0.141 0.141 
+
+==================== No 7: copas(): results depend on the unit of the effect (TE*c, seTE*c); DL tau so that the meta object itself is exactly equivariant
+Fleiss1993bin (all columns rescaled to the original unit; expected: identical rows)
+         c  tau.DL TE.adjust seTE.adjust N.unpubl.adj pval.rsb.adj n.points   TE.pt2   se.pt2 p.rsb.pt2 p.rsb.min p.rsb.max gamma1.hi   slope
+[1,] 1e-02 0.09817  -0.12736    0.107960            0      0.20373       13 -0.11991 0.083903   1.00000   0.20373   1.00000  0.059073 0.14785
+[2,] 1e-01 0.09817  -0.12736    0.071293            0      0.15906       11 -0.11992 0.069829   0.18153   0.15906   0.73997  0.059073 0.14945
+[3,] 1e+00 0.09817  -0.12736    0.070979            0      0.15906       11 -0.11995 0.069576   0.18143   0.15906   0.73996  0.059073 0.14938
+[4,] 1e+01 0.09817  -0.12736    0.070976            0      0.15906       11 -0.11995 0.069574   0.18143   0.15906   0.73996  0.059073 0.14938
+[5,] 1e+02 0.09817  -0.12736    0.070976            0      0.15906       11 -0.11995 0.069574   0.18143   0.15906   0.73997  0.059073 0.14937
+Crowther2003 (all columns rescaled to the original unit; expected: identical rows)
+         c  tau.DL TE.adjust seTE.adjust N.unpubl.adj pval.rsb.adj n.points   TE.pt2  se.pt2 p.rsb.pt2 p.rsb.min p.rsb.max gamma1.hi   slope
+[1,] 1e-02 0.44073  -0.60107     0.23122      0.96746      1.00000        6 -0.60107 0.23122 1.0000000 0.0059922  1.000000   0.29019 0.29781
+[2,] 1e-01 0.44073        NA          NA           NA           NA        5 -0.60110 0.23009 0.0069724 0.0059922  0.080451   0.29019 0.29213
+[3,] 1e+00 0.44073        NA          NA           NA           NA        5 -0.60114 0.23002 0.0069863 0.0059922  0.044393   0.29019 0.28258
+[4,] 1e+01 0.44073        NA          NA           NA           NA        6 -0.60109 0.23009 0.0119400 0.0059922  0.043139   0.29019 0.29259
+[5,] 1e+02 0.44073  -0.18603     0.16429      8.37220      0.18412        7 -0.60109 0.23008 0.0069719 0.0059922  0.184120   0.29019 0.29247
+Fleiss risk differences as proportions vs as percentage points: p.rsb along the slope
+                [,1]   [,2]   [,3]   [,4]   [,5]   [,6]   [,7]
+publprob.prop 1.0000 0.8982 0.7340 0.6247 0.5523 0.4947 0.3757
+p.rsb.prop    0.2955 0.3425 0.4422 0.5999 0.6528 1.0000 0.9131
+               [,1]   [,2]   [,3]   [,4]   [,5]   [,6]   [,7]
+publprob.pct 1.0000 0.8983 0.7337 0.6244 0.5520 0.4944 0.3952
+p.rsb.pct    0.2955 0.3372 0.4426 0.5519 0.6543 0.7913 0.6425
+
+==================== No 8: copas(): residual-selection-bias test compares a model with rho in [-b, b] against a model with rho in a half range
+see columns p.rsb.copas / p.rsb.best / p.rsb.nested under No 5 (p.rsb.nested restricts both models to the same rho half-range).
+Fleiss: points where the unrestricted optimum has rho of the other sign: 2 ; there p.rsb.best vs p.rsb.nested:
+    publprob rho.best p.rsb.best p.rsb.nested
+mu1   0.9362   0.9999     0.3148       0.1814
+mu2   0.8505   0.9999     0.8968       0.2211
+
+==================== No 9: copas(): nearly equal standard errors
+SE ratio 1.025: ERROR: object 'junk0' not found 
+equal SEs: ERROR: 'from' must be a finite number 
+SE ratio 1.061913 (SMD-type SEs, n per arm 47-53): default gamma0.range -21.08563 2 gamma1.range 0 6.078379 
+   range of TE.contour: -7.154975 0.2842  (TE.random = 0.2842 )
+   publprob along slope: 1 0.396 0.00632 1.62e-06 6.23e-13 2.15e-25 1.43e-25 1.81e-33 
+   N.unpubl: 0 8.71 794 2690000 6.86e+12 2.49e+25 3.76e+25 3.86e+33 
+   TE.slope: 0.284 0.028 -1.464 -2.267 -2.955 -3.861 -3.871 -4.263 
+
+==================== No 10: copas(): optim() wrapped in silent try(); result of the previous call reused (R/copas.R:586-596, 747-763, 826-842)
+run evidence is the first-cell failure under No 9 ('object junk0 not found' = the try() swallowed the optim error and no previous result existed).
+failed optim calls when the 20x20 grid loop is replayed outside copas(): Fleiss 0 , Crowther 0 , SMD-type example 0  (no natural input with a failure after the first cell was found)
+
+==================== No 11: copas(): rho.bound range check is dead code (R/copas.R:421)
+rho.bound = 5 : ERROR: argument "min" is missing, with no default 
+rho.bound = -0.5 : ERROR: subscript out of bounds 
+rho.bound = 0 : ERROR: object 'junk0' not found 
+expected: 'no valid value for rho.bound' for all three
+
+==================== No 12: copas(): arguments title, complab, outclab have no effect
+observed: OLD OLDC OLDO  expected: NEW NEWC NEWO ; limitmeta for comparison: NEW 
+object without a title (meta default): observed '' expected 'NEW'
+
+==================== No 13: copas(): studlab not filtered when rows with missing values are dropped
+length(TE) = 5  length(studlab) = 7  (expected equal)
+
+==================== No 14: print.copas(): backtransf ignored for measures other than ratios
+identical print for backtransf TRUE and FALSE (sm = ZCOR): TRUE 
+Copas selection model analysis
+
+              p.publ   ZCOR           95%-CI  tau^2    tau    p.trt  p.rsb N
+              1.0000 0.3385 [0.2027; 0.4742] 0.0141 0.1187 < 0.0001 0.0681 0
+meta prints the same pooled value as COR = 0.3297612 ; copas prints Fisher z = 0.3425602 
+
+==================== No 15: lfkindex(): tied effect sizes make the index depend on row order
+row order 1 2 3 4 5 6 : LFK = 3.450493 ( major asymmetry )
+row order 1 3 2 4 5 6 : LFK = 2.6357 ( major asymmetry )
+row order 1 4 3 2 5 6 : LFK = 1.929786 ( minor asymmetry )
+row order 6 5 4 3 2 1 : LFK = 1.929786 ( minor asymmetry )
+expected: one value for the same data
+(without ties the index agrees with an independent implementation of the same algorithm: Fleiss -3.801836 vs -3.801836 )
+
+==================== No 16-17: limitmeta(): CI coverage under the model in ?limitmeta, y_i = beta + sqrt(s_i^2 + tau^2) * (alpha + eps_i), target beta + tau*alpha; short run, 300 replicates per row
+  alpha  k tau2 target reps cov.beta0 cov.betalim cov.mulim cov.unadj.RE mcse.beta0 bias.beta0 bias.betalim bias.mulim share.tauhat0 cov.beta0.tauhat0 cov.beta0.tauhat.pos metagen.fail limitmeta.fail
+1     0 10 0.05  0.300  281     0.911       0.847     0.477        0.890     0.0170   -0.00276     -0.00831   -0.00442         0.110             0.871                0.916            3             16
+2     1 10 0.05  0.524  292     0.932       0.849     0.462        0.771     0.0148   -0.02589     -0.02058   -0.02500         0.106             0.806                0.946            0              8
+  formula.check.maxdiff minutes
+1              5.55e-17     2.8
+2              5.55e-17     2.6
+expected coverage 0.95 (Monte-Carlo SE about 0.013 here). betalim and mulim CIs are the package's formulas applied to limitmeta()$TE.limit (formula.check.maxdiff = difference to limitmeta(method.adjust=) on the first 5 replicates).
+Full runs with 1000 replicates per scenario: rm_limcov3_a/b/c.
+Fleiss: SE beta0 0.1116123 | SE betalim 0.0528723 = 1/sd(1/seTE)/sqrt(k-1) = 0.0528723 | SE mulim 0.03313948 = common-effect SE of the original data 0.03313948 | random-effects SE 0.07069274 
+tau = 0 example: the three methods give the same estimate 0.0580274 0.0580274 0.0580274 with SEs 0.1538546 0.1538546 0.0624695 
+
+==================== No 18: limitmeta(): giving level.ma replaces a Hartung-Knapp interval of the unadjusted estimate by a normal one
+meta (HK): -0.3002876 0.01780148 | limitmeta(x): -0.3002876 0.01780148 | limitmeta(x, level.ma = 0.95) observed: -0.2686369 -0.01384918  expected: unchanged
+(copas handles this correctly: 90% HK -0.267546 -0.01494009 vs meta -0.267546 -0.01494009 )
+
+==================== No 19: limitmeta(): equal standard errors, k = 2
+equal SEs: ERROR: 0 (non-NA) cases 
+k = 2: TE.adjust 0.1438148 SE 0.4477128 CI -0.7336861 1.021316 Q.resid NaN G2 0  (regression through 2 points; no warning)
+copas k = 2: ERROR: non-numeric argument to mathematical function 
+lfkindex k = 1: ERROR: replacement has length zero 
+
+==================== No 30: limitmeta(): stops when the REML fit of its internal metagen() on the shrunken data does not converge (tau of that fit is never used)
+Fleiss log OR x 1 (DL tau in the meta object): ran, TE.adjust/c = -0.02256284 
+Fleiss log OR x 10 (DL tau in the meta object): ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+Fleiss log OR x 100 (DL tau in the meta object): ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+Fleiss log OR x 1000 (DL tau in the meta object): ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+expected: TE.adjust/c = -0.02256284 for every c; see also column limitmeta.fail under No 16-17
+random data sets (k = 10, SE ~ U(0.1, 0.5), tau^2 = 0.05, no small-study effect; meta object fitted with DL): 3 of 150 limitmeta() calls stop with an error
+first failing data set: TE = 0.439 0.292 0.741 0.28 0.192 0.174 0.404 0.23 -0.037 0.721 
+   seTE = 0.228 0.415 0.389 0.435 0.465 0.101 0.452 0.377 0.327 0.133 
+   message: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+   the internal call is metagen(TE.limit, seTE) with the default REML estimator (R/limitmeta.R:207): ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+   same call with method.tau = 'DL': ran; mu-lim = 0.3926501 
+
+==================== No 31: copas() and orbbound(): meta object with subgroups
+copas(x): ERROR: non-numeric argument to mathematical function 
+orbbound(x): ERROR: non-numeric argument to mathematical function 
+with left = FALSE given: copas TE.adjust -0.1273642 ; orbbound 0 0.04249874 
+cause: metabias(x, method = 'linreg', k.min = 3)$estimate isNULL
+limitmeta and lfkindex run on the same object: -0.01786423 -3.801836 
+
+==================== No 32: print.limitmeta() / print.orbbound(): Freeman-Tukey proportions (sm = 'PFT') print NA
+values on the PFT scale: adjusted 0.6662586 unadjusted 0.5880198 ; harmonic mean n 49.8352 
+Result of limit meta-analysis:
+
+ Random effects model proportion           95%-CI  z pval
+    Adjusted estimate     0.3796 [0.1582; 0.6302] --   --
+  Unadjusted estimate     0.3039 [0.2406; 0.3710] --   --
+
+Quantifying heterogeneity:
+tau^2 = 0.0030; I^2 = 37.6% [0.0%; 75.2%]; G^2 = 15.5%
+
+Test of heterogeneity:
+    Q d.f. p-value
+ 8.01    5  0.1555
+
+Test of small-study effects:
+ Q-Q' d.f. p-value
+ 0.55    1  0.4592
+
+Test of residual heterogeneity beyond small-study effects:
+   Q' d.f. p-value
+ 7.47    4  0.1132
+
+Adjustment method: expectation (beta0)
+meta::backtransf(c(a, b), 'PFT', n) with scalar n: 0.3796412 0.3038942  one at a time: 0.3796412 0.3038942 
+
+        Sensitivity Analysis for Outcome Reporting Bias (ORB)
+
+Number of studies combined: k=6
+Between-study variance: tau^2 = 0.0030
+
+
+Random effects model
+
+ k.suspect maxbias proportion           95%-CI     z  p-value
+         0  0.0000     0.3039 [0.2406; 0.3710] 16.59 < 0.0001
+         1  0.0000     0.3255 [0.2608; 0.3935] 17.23 < 0.0001
+
+Details on meta-analytical method:
+- Inverse variance method
+- Restricted maximum-likelihood estimator for tau^2
+- Freeman-Tukey double arcsine transformation
+
+==================== No 20: radialregression(): se.intercept (not used by any exported function)
+observed se.intercept 6.877632 = se.slope * mean(x^2); expected se.slope * sqrt(mean(x^2)) = 0.6030226 = known-variance formula sqrt(mean(x^2)/((k-1)var(x))) = 0.6030226 
+
+==================== No 21: print.limitmeta(): df.Q computed but k - 1 used (paste row 11)
+x$df.Q = 6  k - 1 = 6  excluded-object: df.Q 4 k - 1 4  -> same number, no effect on output
+
+==================== No 22: print.orbbound(): the bias bound is back-transformed as if it were an effect
+maxbias on the logit scale: 0 0.1579022 0.2460901 
+
+        Sensitivity Analysis for Outcome Reporting Bias (ORB)
+
+Number of studies combined: k=4
+Between-study variance: tau^2 = 0.1142
+
+Common effect model
+
+ k.suspect maxbias proportion           95%-CI     z  p-value
+         0  0.5000     0.3339 [0.2735; 0.4002] -4.73 < 0.0001
+         1  0.5394     0.3698 [0.3059; 0.4387] -3.65   0.0003
+         2  0.5612     0.3906 [0.3250; 0.4605] -3.04   0.0023
+
+Random effects model
+
+ k.suspect maxbias proportion           95%-CI     z p-value
+         0  0.5000     0.3197 [0.2318; 0.4227] -3.34  0.0008
+         1  0.5394     0.3550 [0.2611; 0.4616] -2.64  0.0083
+         2  0.5612     0.3755 [0.2785; 0.4836] -2.25  0.0244
+
+Details on meta-analytical method:
+- Inverse variance method
+- Restricted maximum-likelihood estimator for tau^2
+- Logit transformation
+observed: maxbias column 0.5000 for 0 missing studies (= plogis(0)); expected 0 (or the difference of the back-transformed estimates: 0 0.03527561 0.05571697 )
+IRLN rates: printed maxbias for k.suspect = 0 is exp(0) = 1:
+
+        Sensitivity Analysis for Outcome Reporting Bias (ORB)
+
+Number of studies combined: k=4
+Between-study variance: tau^2 = 0.0315
+
+
+Random effects model
+
+ k.suspect maxbias   IRLN           95%-CI      z  p-value
+         0  1.0000 0.0326 [0.0243; 0.0439] -22.71 < 0.0001
+         1  1.1101 0.0362 [0.0270; 0.0487] -22.02 < 0.0001
+
+Details on meta-analytical method:
+- Inverse variance method
+- Restricted maximum-likelihood estimator for tau^2
+- Log transformation
+
+==================== No 23: orbbound(): the bound computed with tau is also added to the common-effect estimate
+observed bound used for both models: 0.04249874 = formula with sigma_i^2 = s_i^2 + tau^2: 0.04249874 
+   common-effect estimate + bound: -0.06629234 
+   expected for the common-effect model (tau = 0): 0.01607275 = orbbound(x, tau = 0): 0.01607275 
+
+==================== No 24: forest.orbbound(): transformed values plotted under a back-transformed label
+forest.orbbound() builds metagen(TE, seTE, sm = 'proportion') (R/forest.orbbound.R:118-171); values it plots: -0.755 -0.597 -0.509 ; CI -1.198 -1.04 -0.952 -0.312 -0.154 -0.066 ; true proportions: 0.32 0.355 0.375 
+forest(orbbound) drew without error or warning
+
+==================== No 25: metamiss(): vector IMOR.e / IMOR.c
+IMOR.e = rep(2, 7): ERROR: the condition has length > 1 
+expected = scalar IMOR.e = 2 result: -0.144134 
+
+==================== No 26: metamiss(): continuity correction (e + 0.5)/(n + 0.5)
+study 1 has 10/10 events; NO missing participants at all:
+     metamiss.TE metabin.TE metamiss.se metabin.se p.e
+[1,]         Inf  3.0445224          NA  1.5680799 1.0
+[2,]  -0.2006707 -0.2006707   0.4483415  0.4483415 0.5
+[3,]  -0.4054651 -0.4054651   0.5217492  0.5217492 0.5
+pooled: metamiss k = 2 TE.common = -0.2876591 | metabin k = 3 TE.common (IV) = -0.1380004 
+study 1 with 0/10 events, no missing: metamiss TE -3.091042 se 1.614283  metabin TE -3.044522 se 1.56808 
+OR (zero-cell study 1, double-zero study 4, no missing participants): metabin k 3 TE -3.0445 -0.2007 -0.4055 NA common -0.4114786 
+      observed metamiss k 4 TE -3.091 -0.2007 -0.4055 0 common -0.3966474  expected: equal to metabin
+RR (zero-cell study 1, double-zero study 4, no missing participants): metabin k 3 TE -2.3979 -0.0953 -0.1823 NA common -0.1625289 
+      observed metamiss k 4 TE -2.3979 -0.0953 -0.1823 0 common -0.1602188  expected: equal to metabin
+RD (zero-cell study 1, double-zero study 4, no missing participants): metabin k 4 TE -0.5 -0.05 -0.1 0 common -0.08140519 
+      observed metamiss k 4 TE -0.4762 -0.05 -0.1 0 common -0.07925386  expected: equal to metabin
+
+==================== No 27: metamiss(): summary measures other than OR, RR, RD
+ASD : ERROR: object 'TE.miss' not found 
+DOR : ERROR: object 'TE.miss' not found 
+VE : ERROR: object 'TE.miss' not found 
+
+==================== No 28: metamiss(): meta-analysis created with subset=
+subset = c(T,T,F,T): ERROR: replacement has 3 rows, data has 4 
+expected = same call on db2[-3, ]: TE.random 0.07482263 
+GH method with subset: ERROR: replacement has 3 rows, data has 4 
+
+==================== No 29: x$hakn under meta 9.0-0 (paste row 12)
+elements of a meta object matching 'hakn': adhoc.hakn.ci df.hakn.ci seTE.hakn.ci seTE.hakn.adhoc.ci adhoc.hakn.pi df.hakn.pi seTE.hakn.pi seTE.hakn.adhoc.pi hakn df.hakn seTE.hakn seTE.hakn.adhoc 
+copas(HK object, level.ma = 0.9) ran
+orbbound(HK object) ran
+
+==================== No C: checks that came out correct
+Copas analytic gradient vs central differences, 50 random points: max relative difference 6.080351e-10 
+mirror (TE -> -TE): TE.adjust -0.1273642 -0.1273642 p.rsb 0.1590551 0.1590551 left FALSE TRUE 
+row order: copas -0.1273642 -0.1273642 limitmeta -0.01786423 -0.01786423 lfk -3.801836 -3.801836 orbbound 0.04249874 0.04249874 
+limitmeta beta0 and SE vs own weighted regression: -0.01786423 0.1116123 | -0.01786423 0.1116123 
+limitmeta mirror: -0.01786423 -0.01786423 ; lfk mirror: -3.801836 -3.796162 
+unit c = 1e-04 : limitmeta diff -3.469447e-17 SE diff 2.775558e-17 lfk diff 0 orbbound diff 6.938894e-18 
+unit c = 0.01 : limitmeta diff -7.979728e-17 SE diff -1.387779e-17 lfk diff -4.440892e-16 orbbound diff 6.938894e-18 
+ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+ERROR: Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+unit c = 1e-04 with meta's default REML: tau/c 0.069937 vs 0.1214219  (upstream meta/metafor, not metasens)
+unit c = 0.01 with meta's default REML: tau/c 0.069937 vs 0.1214219  (upstream meta/metafor, not metasens)
+unit c = 10 with meta's default REML: tau/c 0.1214221 vs 0.1214219  (upstream meta/metafor, not metasens)
+unit c = 1000 with meta's default REML: tau/c 0.1214221 vs 0.1214219  (upstream meta/metafor, not metasens)
+metamiss IMOR (2, 0.5) vs hand: max |TE diff| 2.220446e-16 max |SE diff| 0 
+metamiss Gamble-Hollis SE vs hand: max diff 0 
+metamiss '0' vs 2x2 tables with missing = no event: max TE diff 2.220446e-16 ; '1' vs missing = event: 1.483333e-08 
+END
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
