@@ -856,7 +856,16 @@
     if (short.length) throw new DRError("A two-stage fit needs at least " + q + " non-reference dose levels in every study; too few in: " +
       short.map(function (s) { return s.id + " (" + s.nr.length + ")"; }).join(", ") + ". Use the one-stage approach, a simpler curve, or remove these studies.");
     var per = S.map(function (s) {
-      var g = glsfit([s.Xb], [s.y], [s.S]);
+      var g;
+      try { g = glsfit([s.Xb], [s.y], [s.S]); }
+      catch (e) {
+        // One study's own curve cannot be fitted: say which study and why (dosresmeta: "singular matrix 'a' in solve").
+        if (!(e instanceof DRError)) throw e;
+        if (/singular matrix/.test(e.message)) throw new DRError("study " + s.id + ": its doses cannot separate the " + q + " dose term" + (q > 1 ? "s" : "") +
+          " of this curve (doses equal to its reference dose " + s.refDose + ", or too few different doses). A two-stage fit needs every study's own curve." +
+          " Use the one-stage approach, a simpler curve, or remove this study.");
+        throw new DRError("study " + s.id + ": " + e.message);
+      }
       return { id: s.id, beta: g.coef, cov: vcovFromR(g.R) };
     });
     var pm = useMod ? 2 : 1, I = meye(q);
