@@ -266,6 +266,8 @@
         </label>
       </fieldset>
 
+      <p id="handoff-status" class="hint" role="status" aria-live="polite"></p>
+
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
       <div class="actions">
@@ -562,17 +564,38 @@
       }
     }
 
+    function setHandoff(msg) {
+      const el = document.getElementById("handoff-status");
+      if (el) el.textContent = msg;
+    }
+    function describeCounts(parsed, where) {
+      if (parsed && parsed._source === "screen") {
+        let when = "";
+        if (parsed._pushedAt) { const d = new Date(parsed._pushedAt); when = isNaN(d) ? "" : " on " + d.toLocaleString(); }
+        return "Counts came from the Screen page (" + where + ")" + (parsed.title ? ", project \"" + parsed.title + "\"" : "") + when + ". Counts are reports; reconcile reports of the same study before publication.";
+      }
+      return "Counts were restored from the last PRISMA Flow state saved in this browser (" + where + "), not from Screen. Check them, or use Screen's PRISMA button.";
+    }
     function loadSaved() {
+      let raw = null, where = "";
       try {
         // Counts handed over by Screen when localStorage was full: used once, then cleared.
-        let raw = null;
-        try { raw = sessionStorage.getItem(LS_KEY); if (raw !== null) sessionStorage.removeItem(LS_KEY); } catch (e) { raw = null; }
-        if (!raw) raw = localStorage.getItem(LS_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") writeState(parsed);
+        try { raw = sessionStorage.getItem(LS_KEY); if (raw !== null) { sessionStorage.removeItem(LS_KEY); where = "passed within this tab"; } } catch (e) { raw = null; }
+        if (!raw) { raw = localStorage.getItem(LS_KEY); where = "this browser's saved data, shared by all tabs"; }
       } catch (e) {
-        // ignore corrupted state
+        setHandoff("No counts found: this browser blocked access to its saved data. Enter counts below, or use Import JSON.");
+        return;
+      }
+      if (!raw) {
+        setHandoff("No counts from Screen found in this browser. In Screen, finish screening and press its PRISMA button; if Screen says browser storage is full it downloads a counts file for Import JSON. Or enter the counts below.");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") { writeState(parsed); setHandoff(describeCounts(parsed, where)); }
+        else setHandoff("Saved counts were unreadable and were ignored. Enter counts below, or use Import JSON.");
+      } catch (e) {
+        setHandoff("Saved counts were unreadable and were ignored. Enter counts below, or use Import JSON.");
       }
     }
 
@@ -644,6 +667,7 @@
           const parsed = JSON.parse(reader.result);
           if (parsed && typeof parsed === "object") {
             writeState(parsed);
+            setHandoff(describeCounts(parsed, "imported file " + (file && file.name || "")));
             render();
           }
         } catch (e) {
