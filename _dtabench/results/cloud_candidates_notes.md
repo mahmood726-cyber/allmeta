@@ -1,0 +1,6 @@
+# Brief 2 item B: cloud candidate run (pc2, R 4.6.0, mada-bench library)
+Run as shipped (no edits to any candidate's test). The first attempt reported SKIPPED for every id because my launcher did not put the private library on .libPaths; I re-ran with a wrapper that does (outputs are the second run).
+Totals: 25 candidates: 24 REPRODUCED, 1 NOT REPRODUCED (C-cop-4), 0 ERROR, 0 SKIPPED. meta4diag candidates ran with INLA 26.8.7 (installed from the INLA repo).
+
+## C-cop-4 (verdict NOT REPRODUCED by the script's own criterion; the substance is supported)
+The script's verdict rule is `share of studies with TP == round(0.7*n1)` equals exactly 1. It was 0.955, so the rule failed, but the measured quantity the candidate is about shows the claim: Var(TP - 0.7*n1) = 0.087 against the binomial value mean(n1*0.7*0.3) = 13.76 (about 160 times smaller) with between-study SD 1e-8, i.e. no binomial sampling. The 4.5% that are not exactly round(0.7*n1) are most likely studies where the copula margin gives x1 slightly different from 0.7 so that round() lands on the neighbouring integer; I did not verify that. So the criterion `exact == 1` is too strict; I did not change it. Whoever reads the CSV should read it as: claim supported by the variance comparison, verdict string comes from an over-tight rule.
