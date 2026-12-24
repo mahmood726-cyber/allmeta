@@ -34,11 +34,47 @@ test('hsroc() with 3 studies: AUC is the area under the fitted line, not expit(L
   const r = new F.DTAMetaAnalysis().hsroc(data);
   assert.ok(Math.abs(r.parameters.Lambda - Math.log(81 / 9)) < 1e-9 && Math.abs(r.parameters.Theta) < 1e-9, JSON.stringify(r.parameters));
   assert.ok(Math.abs(r.srocCurve.auc - walter(9)) < 1e-8, `AUC ${r.srocCurve.auc}, area of the constant-odds-ratio curve ${walter(9)} (old formula ${expit(Math.log(9))})`);
-  // a sloped line
-  const d2 = rows([[80, 40, 20, 160], [95, 5, 5, 95], [60, 30, 40, 170]]), r2 = new F.DTAMetaAnalysis().hsroc(d2);
-  const L = r2.parameters.Lambda, T = r2.parameters.Theta;
-  if (Math.abs(T) < 1) assert.ok(Math.abs(r2.srocCurve.auc - area(L / (1 - T), (1 + T) / (1 - T))) < 1e-7, `AUC ${r2.srocCurve.auc}`);
-  else assert.ok(Number.isNaN(r2.srocCurve.auc), `Theta ${T}: no rising curve, AUC must be NaN, got ${r2.srocCurve.auc}`);
+});
+
+// Second review (REVIEW_C #1640, nit 1): the earlier "sloped line" data set had Theta = 1.61, so only the NaN branch
+// ran and a wrong slope (b = 1) or a wrong intercept (a = Lambda) still passed. These four 2-study sets all have
+// |Theta| < 1 and a slope well away from 1. Columns: studies, Theta (3 dp), old value, area from the review's own
+// integral in FPR (9 dp). The area is also recomputed here by the midpoint rule above.
+const SLOPED = [
+  [[[80, 40, 20, 160], [60, 10, 40, 190]], -0.223, 0.9357, 0.862863768],
+  [[[80, 40, 20, 160], [79, 20, 21, 180]], -0.860, 0.8885, 0.812409151],
+  [[[80, 40, 20, 160], [60, 39, 40, 161]], 0.937, 0.8817, 0.805357041],
+  [[[0, 0, 10, 20], [5, 1, 5, 20]], 0.470, 0.9701, 0.919919846],
+];
+// Lambda and Theta by hand for two studies: the line through the two points (S_i, D_i), 0.5 added to every cell
+function twoPointLine(a) {
+  const pt = a.map(([tp, fp, fn, tn]) => { const lse = Math.log((tp + 0.5) / (fn + 0.5)), lsp = Math.log((tn + 0.5) / (fp + 0.5)); return [lse - lsp, lse + lsp]; });
+  const theta = (pt[1][1] - pt[0][1]) / (pt[1][0] - pt[0][0]);
+  return { theta, lambda: pt[0][1] - theta * pt[0][0] };
+}
+
+for (const [cells, thetaRev, oldVal, areaRev] of SLOPED) {
+  test(`hsroc() sloped fallback line, studies ${JSON.stringify(cells)}: AUC is the area under the line with slope (1 + Theta)/(1 - Theta)`, () => {
+    const r = new F.DTAMetaAnalysis().hsroc(rows(cells));
+    const L = r.parameters.Lambda, T = r.parameters.Theta, hand = twoPointLine(cells);
+    assert.ok(Math.abs(T) < 1, `Theta ${T} must be inside (-1, 1) or the sloped branch is not tested`);
+    assert.ok(Math.abs(T - hand.theta) < 1e-9 && Math.abs(L - hand.lambda) < 1e-9, `Lambda ${L}, Theta ${T}; by hand ${hand.lambda}, ${hand.theta}`);
+    assert.ok(Math.abs(T - thetaRev) < 5e-4, `Theta ${T}`);
+    const a = hand.lambda / (1 - hand.theta), b = (1 + hand.theta) / (1 - hand.theta), want = area(a, b);
+    assert.ok(Math.abs(want - areaRev) < 5e-9, `midpoint ${want}, review ${areaRev}`);
+    assert.ok(Math.abs(r.srocCurve.auc - want) < 1e-7, `AUC ${r.srocCurve.auc}, area ${want}`);
+    // the data must tell a right slope and intercept from wrong ones, and from the old formula
+    assert.ok(Math.abs(area(a, 1) - want) > 0.005, 'slope 1 gives a clearly different area');
+    assert.ok(Math.abs(area(hand.lambda, b) - want) > 0.005, 'intercept Lambda gives a clearly different area');
+    assert.ok(Math.abs(expit(L / Math.sqrt(1 + T * T)) - oldVal) < 5e-5 && Math.abs(oldVal - want) > 0.04, 'old formula value');
+    assert.match(String(r.srocCurve.aucNote), /^Area under/);
+  });
+}
+
+test('hsroc() with 3 studies and Theta outside (-1, 1): no area', () => {
+  const r2 = new F.DTAMetaAnalysis().hsroc(rows([[80, 40, 20, 160], [95, 5, 5, 95], [60, 30, 40, 170]]));
+  assert.ok(Math.abs(r2.parameters.Theta - 1.612) < 5e-4, `Theta ${r2.parameters.Theta}`);
+  assert.ok(Number.isNaN(r2.srocCurve.auc), `AUC must be NaN, got ${r2.srocCurve.auc}`);
 });
 
 test('hsroc() with 2 studies and a slope outside (-1, 1): no area is reported (NaN), with the reason', () => {
