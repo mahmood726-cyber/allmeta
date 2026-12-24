@@ -38,3 +38,27 @@ test('page default example: no warning; the page shows a warning for both model 
   assert.equal(r.ok, true); assert.equal(r.warning, null);
   assert.ok(/if \(r\.warning\) document/.test(html), 'the page shows the warning only for the outcome-specific model');
 });
+
+// Second review (review-b): the two rules above are special cases. Whenever the outcome and time effects can reproduce
+// every study's own level (each study has its own outcome, or its own time), the maximum-likelihood tau2 is 0 whatever
+// the data, also with more rows than means. These inputs gave tau2 = 0 with no warning.
+const H = 'study,time,outcome,yi,vi,rob\n';
+test('each study has its own time (6 rows, 4 means; study levels -0.2, 1.45, -2.95): tau2 = 0 is flagged', () => {
+  const r = E.fit(rows(H + 'S1,2020,primary,-0.30,0.010,low\nS1,2020,secondary,-0.10,0.010,low\nS2,2021,primary,1.5,0.010,low\nS2,2021,secondary,1.4,0.02,low\nS3,2022,primary,-2.9,0.02,low\nS3,2022,secondary,-3.0,0.02,low'), {});
+  assert.equal(r.ok, true); assert.equal(r.tau2_delta, 0);
+  assert.match(String(r.warning), /reproduce every study's own level exactly/);
+  assert.match(String(r.warning), /between-study variance cannot be estimated/);
+});
+
+test('each study has its own outcome (6 rows, 4 means): tau2 = 0 is flagged', () => {
+  const r = E.fit(rows(H + 'S1,2020,primary,-0.30,0.010,low\nS1,2021,primary,-0.10,0.010,low\nS1,2022,primary,-0.50,0.010,low\nS2,2020,secondary,1.4,0.02,low\nS2,2021,secondary,1.9,0.02,low\nS2,2022,secondary,1.0,0.02,low'), {});
+  assert.equal(r.tau2_delta, 0);
+  assert.match(String(r.warning), /reproduce every study's own level exactly/);
+});
+
+test('studies that share outcomes and times are not flagged, also when one study is alone on an outcome', () => {
+  const a = E.fit(rows(H + 'S1,2020,primary,-0.30,0.010,low\nS1,2020,secondary,-0.10,0.010,low\nS2,2020,primary,1.5,0.010,low\nS2,2020,secondary,1.4,0.02,low\nS3,2020,primary,-2.9,0.02,low\nS3,2020,secondary,-3.0,0.02,low'), {});
+  assert.equal(a.warning, null); assert.ok(a.tau2_delta > 3);
+  const b = E.fit(rows(H + 'S1,2020,primary,-0.30,0.010,low\nS2,2020,primary,1.5,0.010,low\nS3,2020,secondary,-2.9,0.02,low\nS3,2021,secondary,-3.0,0.02,low\nS1,2021,primary,-0.2,0.01,low'), {});
+  assert.equal(b.warning, null); assert.ok(b.tau2_delta > 0.5);
+});
