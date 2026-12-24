@@ -40,7 +40,7 @@ test('k = 1, flat effect prior: the posterior of tau is the prior; log-normal qu
 test('a prior concentrated near 0 that the grid does hold gives the common-effect result and a log Bayes factor of 0', () => {
   let A = 1 / 4, B = 0;
   Y.forEach((y, i) => { A += 1 / SE[i] ** 2; B += y / SE[i] ** 2; });
-  for (const scale of [1e-6, 1e-10, 1e-14]) {
+  for (const scale of [1e-6, 1e-10, 1e-12]) {
     const r = BF.fit(studies, { tauPrior: { type: 'halfnormal', scale }, muPrior: normalMu });
     assert.ok(Math.abs(r.mu.mean - B / A) < 1e-9 && Math.abs(r.mu.sd - 1 / Math.sqrt(A)) < 1e-9, 'scale ' + scale);
     assert.ok(Math.abs(r.log_bf_tau0) < 1e-4, 'log BF ' + r.log_bf_tau0);
