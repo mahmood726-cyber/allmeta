@@ -211,7 +211,9 @@
     opts = opts || {};
     var method = String(opts.method || "REML").toUpperCase(), level = opts.level == null ? 95 : Number(opts.level);
     if (["REML", "ML", "FIXED"].indexOf(method) < 0) return { status: "refused", reason: "Unknown method " + method + "." };
-    if (!(level > 0 && level < 100)) return { status: "refused", reason: "Confidence level must be between 0 and 100 (exclusive)." };
+    // The level is a percentage. The field declares 1 to 99.9, as the two sibling panels (inference.js, estimators.js)
+    // enforce; here 0.95, a proportion typed into the per cent field, was accepted and gave a 0.95% interval.
+    if (!(level >= 1 && level <= 99.9)) return { status: "refused", reason: "Confidence level must be a number from 1 to 99.9 (percent)." };
     var st = standardize(data);
     if (typeof st === "string") return { status: "refused", reason: st };
     var k = st.k, q = st.q, p = 2 * q, n = st.n, npsi = method === "FIXED" ? 0 : 3;
