@@ -373,6 +373,14 @@
       studies: studies, times: times, outcomes: outcomes,
       ref_time: refTime,
       bias_scale: biasScale,
+      // Nothing in the data bears on the between-study variance when there is one study, or when there are as
+      // many fitted means as rows (the means reproduce the rows exactly). The maximum-likelihood value is then
+      // 0 whatever the truth, so say so instead of showing 0 as if it were an estimate of homogeneity.
+      warning: studies.length < 2
+        ? "One study: the between-study variance cannot be estimated. The τ² of 0 shown is not evidence that studies agree, and the standard errors are those of a fixed-effect fit."
+        : (rows.length <= nPar
+          ? "There are as many outcome and time effects (" + nPar + ") as rows (" + rows.length + "), so the fitted means reproduce the data exactly and the between-study variance cannot be estimated. The τ² of 0 shown is not evidence that studies agree."
+          : null),
     };
   }
 
