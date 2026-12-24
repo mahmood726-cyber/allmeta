@@ -1,0 +1,15 @@
+﻿metafor 5.2.1  k = 50  reps = 1000 
+mu=0.20 tau2=0.03 delta=0.30 k=50: errors 1, SE(b) NA 0, bound/Hessian warnings 0 | Wald 95% CI coverage for mu: 0.930 (MC se 0.008; counting NA-SE fits as misses: 0.929) | mean b 0.2030 median b 0.2030, sd(b) 0.0669, mean se 0.0644 | delta Wald CI cov 0.905 (n=999) median delta 0.295 | tau2 Wald CI cov 0.910 (n=947) | 2003s
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+TIMEOUT
