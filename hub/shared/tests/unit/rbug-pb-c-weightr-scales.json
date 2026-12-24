@@ -1,0 +1,271 @@
+{
+ "provenance": {
+  "script": "rbug-pb-c-weightr-scales.R",
+  "R": "webR, R 4.5.1",
+  "weightr": "2.0.2 (CRAN source)",
+  "made": "2026-12-24",
+  "note": "weightfunct(yi * c, vi * c^2, steps, weights) for data sets of pubbias-tests/validate/fixed-weights-reference.json; mu and tau2 are divided by c and c^2"
+ },
+ "fits": [
+  {
+   "set": "bcg",
+   "scenario": "sev1",
+   "c": 1,
+   "mu": -0.93038711,
+   "tau2": 0.19187801
+  },
+  {
+   "set": "bcg",
+   "scenario": "sev1",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "bcg",
+   "scenario": "sev1",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "bcg",
+   "scenario": "sev1",
+   "c": 1000,
+   "mu": -0.93038199,
+   "tau2": 0.19187356
+  },
+  {
+   "set": "bcg",
+   "scenario": "mod2",
+   "c": 1,
+   "mu": -0.66658074,
+   "tau2": 0.27650071
+  },
+  {
+   "set": "bcg",
+   "scenario": "mod2",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "bcg",
+   "scenario": "mod2",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "bcg",
+   "scenario": "mod2",
+   "c": 1000,
+   "mu": -0.66658065,
+   "tau2": 0.27649859
+  },
+  {
+   "set": "sim12",
+   "scenario": "sev1",
+   "c": 1,
+   "mu": -0.27533402,
+   "tau2": 0.14476817
+  },
+  {
+   "set": "sim12",
+   "scenario": "sev1",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "sim12",
+   "scenario": "sev1",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "sim12",
+   "scenario": "sev1",
+   "c": 1000,
+   "mu": -0.19410085,
+   "tau2": 0.040713656
+  },
+  {
+   "set": "sim12",
+   "scenario": "mod2",
+   "c": 1,
+   "mu": 0.06073317,
+   "tau2": 0.11403636
+  },
+  {
+   "set": "sim12",
+   "scenario": "mod2",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "sim12",
+   "scenario": "mod2",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "sim12",
+   "scenario": "mod2",
+   "c": 1000,
+   "mu": 0.06073237,
+   "tau2": 0.11403391
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "sev1",
+   "c": 1,
+   "mu": 0.32148386,
+   "tau2": 0.0095673202
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "sev1",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "sev1",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "sev1",
+   "c": 1000,
+   "mu": 0.32151761,
+   "tau2": 0.0095438509
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "mod2",
+   "c": 1,
+   "mu": 0.36202823,
+   "tau2": 0.0027884274
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "mod2",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "mod2",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "cohen1981",
+   "scenario": "mod2",
+   "c": 1000,
+   "mu": 0.36201725,
+   "tau2": 0.0027707787
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "sev1",
+   "c": 1,
+   "mu": 0.09200035,
+   "tau2": 0.011564213
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "sev1",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "sev1",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "sev1",
+   "c": 1000,
+   "mu": 0.09211938,
+   "tau2": 0.01152136
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "mod2",
+   "c": 1,
+   "mu": 0.13667221,
+   "tau2": 0.0067066455
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "mod2",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "mod2",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "molloy2014",
+   "scenario": "mod2",
+   "c": 1000,
+   "mu": 0.13662973,
+   "tau2": 0.0066472838
+  },
+  {
+   "set": "three",
+   "scenario": "sev1",
+   "c": 1,
+   "mu": 0.21092244,
+   "tau2": 0
+  },
+  {
+   "set": "three",
+   "scenario": "sev1",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "three",
+   "scenario": "sev1",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "three",
+   "scenario": "sev1",
+   "c": 1000,
+   "mu": 0.2109224,
+   "tau2": 0
+  },
+  {
+   "set": "three",
+   "scenario": "mod2",
+   "c": 1,
+   "mu": 0.24887832,
+   "tau2": 0
+  },
+  {
+   "set": "three",
+   "scenario": "mod2",
+   "c": 0.001,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "three",
+   "scenario": "mod2",
+   "c": 0.01,
+   "error": "non-finite finite-difference value [1]"
+  },
+  {
+   "set": "three",
+   "scenario": "mod2",
+   "c": 1000,
+   "mu": 0.2501803,
+   "tau2": 0.00051734585
+  }
+ ]
+}
