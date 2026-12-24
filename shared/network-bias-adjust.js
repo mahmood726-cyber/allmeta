@@ -77,6 +77,14 @@
 
   // ----- Bias-adjusted pooling --------------------------------------------
 
+  // A value is a number only if it IS one (or a non-blank numeric string). The global isFinite() coerces, so
+  // null, "", " " and true all passed it and a missing effect entered the pool as an effect of 0 (or 1).
+  function num(v) {
+    if (typeof v === "number") return v;
+    if (typeof v === "string" && v.trim() !== "") return Number(v);
+    return NaN;
+  }
+
   /**
    * Pool a set of contrast rows with study-level bias downweighting.
    * Each row has an optional `bias` ∈ [0, 1] (0 = no suspicion,
@@ -89,13 +97,13 @@
     var tau2 = isFinite(opts.tau2) ? opts.tau2 : 0;
     var sumW = 0, sumWy = 0, kEff = 0;
     for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (!isFinite(r.y) || !isFinite(r.se) || r.se <= 0) continue;
+      var r = rows[i], y = num(r.y), se = num(r.se);
+      if (!isFinite(y) || !isFinite(se) || se <= 0) continue;
       var bias = isFinite(r.bias) ? Math.max(0, Math.min(1, r.bias)) : 0;
-      var w = (1 - bias) / (r.se * r.se + tau2);
+      var w = (1 - bias) / (se * se + tau2);
       if (w <= 0) continue;
       sumW += w;
-      sumWy += w * r.y;
+      sumWy += w * y;
       kEff += (1 - bias);
     }
     if (sumW <= 0) return { ok: false, error: "all studies fully downweighted" };
