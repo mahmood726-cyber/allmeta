@@ -162,3 +162,20 @@ test('row 161: HTA network engine calculateSMD uses the exact factor times d', (
   near(r.variance, 1 / 20 + 1 / 20 + r.d * r.d / 80, 1e-12);
   near(vm.runInContext('calculateSMD(12, 4, 20, 10, 4, 20)', c).d, -r.d, 1e-15);
 });
+
+// ---- the converter's CSV import (means, SDs, n) ----
+test('row 226, 228, 95 (analogue): CSV import works with or without a text study column, refuses a blank cell by name, and says when rows are left unread', () => {
+  const p = page();
+  const sp = Math.sqrt((29 * 8.2 * 8.2 + 29 * 7.9 * 7.9) / 58), g = exactJ(58) * (52.5 - 47.1) / sp;
+  for (const extra of [{}, { study: 'Smith 2020', id: 'A-1' }]) {
+    p.window.__almLoadCSV([{ ...extra, m1: '52.5', sd1: '8.2', n1: '30', m2: '47.1', sd2: '7.9', n2: '30' }]);
+    const rows = Array.from(p.window.__almResultRows);
+    near(p.row(rows, "SMD (Hedges' g)").point, g, 1e-10);
+    near(p.row(rows, "SMD (Hedges' g)").se, Math.sqrt(1 / 30 + 1 / 30 + g * g / 120), 1e-10);
+    near(p.row(rows, 'MD').point, 5.4, 1e-10);
+  }
+  p.window.__almLoadCSV([{ m1: '52.5', sd1: '', n1: '30', m2: '47.1', sd2: '7.9', n2: '30' }]);
+  assert.equal(p.window.__almResultRows.length, 0); assert.match(p.warn(), /column sd1 is blank or not a number/);
+  p.window.__almLoadCSV([{ m1: '52.5', sd1: '8.2', n1: '30', m2: '47.1', sd2: '7.9', n2: '30' }, { m1: '1', sd1: '1', n1: '9', m2: '0', sd2: '1', n2: '9' }]);
+  assert.match(p.warn(), /only the first of 2 rows/);
+});
