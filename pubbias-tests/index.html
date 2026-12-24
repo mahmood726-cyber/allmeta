@@ -1146,7 +1146,22 @@
 
       // URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ format: fmt_, src: text.substring(0, 600) });
+        // The whole data set or none: a link with the first 600 characters opened an analysis of fewer studies.
+        var sharedData = window.alm.urlState.write({ format: fmt_, src: text });
+        var shareNote = document.getElementById('share-data-note');
+        if (sharedData) {
+          if (shareNote) shareNote.remove();
+        } else if (!window.alm.urlState.isSuspended || !window.alm.urlState.isSuspended()) {
+          window.alm.urlState.write({ format: fmt_ });   // replaces the link of an earlier, shorter data set
+          if (!shareNote) {
+            shareNote = document.createElement('div');
+            shareNote.id = 'share-data-note';
+            shareNote.className = 'note';
+            shareNote.setAttribute('role', 'status');
+            shareNote.textContent = 'Data too long for a link — use Export/Download to share the data';
+            document.getElementById('analysis-status').before(shareNote);
+          }
+        }
       }
     }
 
