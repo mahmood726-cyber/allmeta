@@ -126,7 +126,7 @@ test('panel, a curve with a higher maximum: the quick numbers stay, a visible no
   assert.match(p.txt('fp-polnote'), /^Showing the polished fit of this curve \(multistart, 29 starts\): log-likelihood -88\.9063, higher by 14\.8 than the quick fit \(-103\.7040\)\. .* The ranking below still uses quick fits\./);
   assert.match(p.get('fp-fitnote').textContent, /Polished fit \(multistart, 29 starts\): the highest maximum found from these starts\./);
   assert.ok(Math.abs(L.search.best.logLik - -102.87130) < 1e-4, 'ranking unchanged');
-  assert.match(L.csv, /\nfit,"polished fit \(multistart, 29 starts\)"\nranking fits,"quick \(six starts each, can be local maxima\)"\n/);
+  assert.match(L.csv, /\nfit,"polished fit \(multistart, 29 starts\)"\nfits used for ranking,"quick \(six starts each, can be local maxima\)"\n/);
   // a new press of the Fit button goes back to the quick fit and the offer
   p.run(); L = p.last(); assert.equal(L.final.polish, 'quick'); assert.match(p.txt('fp-polnote'), /^A higher maximum/);
 });

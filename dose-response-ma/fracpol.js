@@ -138,7 +138,7 @@
     if (final && final.ok) {
       out.push("selected model," + csvCell(label(final.powers))); out.push("estimation," + csvCell("one-stage " + final.method));
       if (fitLabel(final)) out.push("fit," + csvCell(fitLabel(final)));
-      if (s.polish) out.push("ranking fits," + csvCell(s.polish === "multistart" ? "polished (multistart)" : "quick (six starts each, can be local maxima)"));
+      if (s.polish) out.push("fits used for ranking," + csvCell(s.polish === "multistart" ? "polished (multistart)" : "quick (six starts each, can be local maxima)"));
       out.push(""); out.push("term,estimate,se");
       final.coef.forEach(function (b, i) { out.push([final.names[i], b, Math.sqrt(final.vcov[i][i])].map(csvCell).join(",")); });
     }
