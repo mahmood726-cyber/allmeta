@@ -142,3 +142,22 @@ test('multi-arm panel: study order, row order inside a three-arm study and contr
   }
   assert.ok(worst < 1e-9, `max relative difference ${worst}`);
 });
+
+test('multi-arm panel: with interaction terms, a combination includes them, and each of two interactions gets its own term', () => {
+  const rows = [
+    ['a', 'control', -0.30, 0.10], ['b', 'control', -0.20, 0.11], ['c', 'control', -0.10, 0.12], ['a+b', 'control', -0.75, 0.12],
+    ['a+c', 'control', -0.20, 0.13], ['b+c', 'control', -0.32, 0.14], ['a+b', 'a', -0.40, 0.15], ['a+c', 'c', -0.15, 0.12],
+    ['a+b+c', 'control', -0.70, 0.15], ['a', 'control', -0.25, 0.1], ['b', 'control', -0.26, 0.1], ['c', 'control', -0.05, 0.1],
+  ];
+  const res = M.fit(multiText(rows), { inactive: 'control', stats, interactions: [['a', 'b'], ['a', 'c']] });
+  assert.deepEqual(res.interactions, ['a * b', 'a * c']);
+  for (const model of ['common', 'random']) {
+    const c = Object.fromEntries(res[model].components.map((r) => [r.name, r.est]));
+    const k = Object.fromEntries(res[model].combinations.map((r) => [r.name, r.est]));
+    assert.ok(Math.abs(c['a * b']) > 0.05 && Math.abs(c['a * c']) > 0.05 && Math.abs(c['a * b'] - c['a * c']) > 0.05, 'two distinct interaction estimates');
+    assert.ok(Math.abs(k['a+b'] - (c.a + c.b + c['a * b'])) < 1e-12, `${model}: a+b includes its interaction`);
+    assert.ok(Math.abs(k['a+c'] - (c.a + c.c + c['a * c'])) < 1e-12, `${model}: a+c includes its interaction`);
+    assert.ok(Math.abs(k['b+c'] - (c.b + c.c)) < 1e-12, `${model}: b+c has none`);
+    assert.ok(Math.abs(k['a+b+c'] - (c.a + c.b + c.c + c['a * b'] + c['a * c'])) < 1e-12, `${model}: a+b+c includes both`);
+  }
+});
