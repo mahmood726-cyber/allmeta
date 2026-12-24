@@ -1,0 +1,5 @@
+ts <- c(0.5,2,3,6,30,300,-2,-30); dfs <- c(4e5,4.1e5,1e6,3e6,1e7,1.1e7,3e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e16,1e17,1e18,1e20,1e50,1e100,1e300,Inf)
+out <- c()
+for (t in ts) for (d in dfs) out <- c(out, sprintf('{"t":%s,"df":%s,"up":%.17g}', format(t), if (is.finite(d)) format(d, scientific=TRUE) else '"Inf"', pt(t, d, lower.tail=FALSE)))
+writeLines(paste0('{"r":"', R.version.string, '","rows":[', paste(out, collapse=","), ']}'), "stats-qt-large-df-upper-reference.json")
+cat("ok\n")
