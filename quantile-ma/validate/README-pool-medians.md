@@ -75,6 +75,21 @@ browser's confidence-distribution calculation, survival pooling, the subtraction
 sample-size weight for weighted medians. Non-finite survival fit statistics or pooled confidence limits are refused
 before results are displayed or CSV download is enabled, with a message to rescale the input units.
 
+## Same numbers as the package, with a note (confidence distributions)
+
+The page keeps metamedian's values in two cases where the package gives no message, and says so under the result:
+
+1. **Quartile ranks ending in .5.** For a study with a median and both quartiles, `cd()` uses the ranks
+   `round(n/4)` and `round(3n/4)`. R's `round()` rounds a half to the even number, so for n = 4m + 2 the two ranks
+   move in opposite directions: n = 10 uses ranks 2 and 8, n = 14 uses ranks 4 and 10. The standard error is then
+   IQR/√n times 5/6 (n = 10) or 7/6 (n = 14); for quartiles 2 and 5 it is 0.7906 at n = 10, 0.8660 at n = 12,
+   0.9354 at n = 14 and 0.7500 at n = 16. With halves rounded up it would be IQR/√n for every n = 4m + 2. The note
+   names the studies, gives both standard errors and the pooled median with halves rounded up.
+2. **Mean and SD given as well as median and quartiles.** `get.scenario.cd()` tests "mean and SD" before "median
+   and quartiles", so such a study is pooled by its mean. The note names the studies.
+
+Test: `hub/shared/tests/unit/rbug-med-pool-medians-cd-notes.test.mjs`.
+
 ## Not covered
 
 The quantile-estimation method (`median_method = "qe"`, `qe()`), which fits distributions to each study's summary
