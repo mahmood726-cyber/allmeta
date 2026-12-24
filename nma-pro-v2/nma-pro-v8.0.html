@@ -391,8 +391,12 @@ const Security={
 escapeHtml(str){if(str===null||str===undefined)return'';return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')},
 sanitizeNumber(val,defaultVal=0,min=-Infinity,max=Infinity){const num=parseFloat(val);if(isNaN(num))return defaultVal;return Math.max(min,Math.min(max,num))},
 sanitizeInteger(val,defaultVal=0,min=-Infinity,max=Infinity){const num=parseInt(val,10);if(isNaN(num))return defaultVal;return Math.max(min,Math.min(max,num))},
-toFiniteNumber(val,fallback=''){const num=Number(val);return Number.isFinite(num)?num:fallback},
-csvCell(value){const str=value===null||value===undefined?'':String(value);const formulaSafe=/^[=+\-@]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
+// A blank cell ('' / whitespace / null / undefined) is MISSING and gives the fallback: Number('') is 0, so until
+// 2026-12-24 a blank count, mean, SD, TE or SE was shown in the data table and written by exportCSV() as 0.
+toFiniteNumber(val,fallback=''){if(val===null||val===undefined||typeof val==='boolean'||(typeof val==='string'&&val.trim()===''))return fallback;const num=Number(val);return Number.isFinite(num)?num:fallback},
+// Text that a spreadsheet would run as a formula (= + - @ first) gets a leading apostrophe. A plain number does not:
+// until 2026-12-24 every negative number was written as '-0.5, which neither importCSV() nor read.csv() reads as a number.
+csvCell(value){const str=value===null||value===undefined?'':String(value);const plainNumber=/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(str);const formulaSafe=!plainNumber&&/^[=+\-@]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
 toRString(value){const str=value===null||value===undefined?'':String(value);return`"${str.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\r?\n/g,'\\n')}"`},
 toPyString(value){const str=value===null||value===undefined?'':String(value);return`'${str.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n')}'`}
 };
