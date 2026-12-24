@@ -361,7 +361,7 @@
       const c = cells[i];
       for (const [what, x, n, ci] of [['sensitivity', c.TP, c.TP + c.FN, row.sensCI], ['specificity', c.TN, c.FP + c.TN, row.specCI], ['false positive rate', c.FP, c.FP + c.TN, row.fprCI]]) {
         const std = binomCIStandard(x, n, o.level, o.method);
-        if (std) notes.push({ study: row.label, quantity: what, x, n, method: o.method, r: ci.slice(), standard: std });
+        if (std) notes.push({ index: i, study: row.label, quantity: what, x, n, method: o.method, r: ci.slice(), standard: std });
       }
     });
     return notes;
@@ -371,7 +371,7 @@
     const f = (v) => (Number.isFinite(v) ? v.toFixed(3) : 'NaN'), m = notes[0].method;
     const why = m === 'modified jeffreys' ? 'For 0 or n events mada 0.5.12 has the two special values of the modified Jeffreys interval on the wrong sides, so the interval R prints does not contain the estimate.'
       : m === 'arcsine' ? 'Where the arcsine interval reaches below 0 or above 1, mada 0.5.12 lets the limit turn back instead of stopping at 0 or 1.'
-      : 'The logit interval is not defined for 0 or n events; R prints 0 and NaN.';
+      : 'The logit interval is not defined for 0 or n events; R prints 0 and NaN for 0 events and NaN twice for n of n events.';
     return why + ' The values shown are R\'s. ' + (m === 'logit' ? 'Affected: ' : 'Standard interval: ') +
       notes.map((t) => t.study + ', ' + t.quantity + ' ' + t.x + '/' + t.n + (m === 'logit' ? '' : ': ' + f(t.standard[0]) + ' to ' + f(t.standard[1])) + ' (R: ' + f(t.r[0]) + ' to ' + f(t.r[1]) + ')').join('; ') + '.';
   }
@@ -402,8 +402,17 @@
     rows.push(['model', 'logLik (scale of z)', n(m.logLikZ), '', '', '', q('AIC ' + m.AICz + '; BIC ' + m.BICz)]);
     rows.push(['model', 'goodness of fit chi-square', n(m.chisq), '', '', '', q(m.chisqDf > 0 ? 'df ' + m.chisqDf + '; p ' + m.chisqP : 'no degrees of freedom left: no test')]);
     if (m.mada && !m.mada.reachedMax) rows.push(['mada_stopping_point', 'theta', n(m.mada.theta), n(m.mada.lower), n(m.mada.upper), n(m.mada.se), q('after ' + m.mada.iterations + ' steps')]);
-    for (const r of c.descr.rows) for (const [key, name] of [['sens', 'sensitivity'], ['spec', 'specificity'], ['fpr', 'false positive rate'], ['posLR', 'positive likelihood ratio'], ['negLR', 'negative likelihood ratio'], ['DOR', 'diagnostic odds ratio']])
-      rows.push(['study', q(r.label + ': ' + name), n(r[key]), n(r[key + 'CI'][0]), n(r[key + 'CI'][1]), '', key === 'sens' || key === 'spec' || key === 'fpr' ? c.descr.method : 'log-normal']);
+    // Where mada's interval is not the method's own (intervalNotes) the row keeps R's limits, as the panel does, and
+    // its note column gives the standard interval; the full sentence follows as a line of its own.
+    const notes = c.descr.intervalNotes || [];
+    const rowNote = (i, name) => {
+      const t = notes.find((x) => x.index === i && x.quantity === name);
+      if (!t) return c.descr.method;
+      return q(c.descr.method + '; the limits in this row are R\'s (mada 0.5.12); ' + (t.method === 'logit' ? 'the logit interval is not defined for 0 or n events' : 'standard interval ' + n(t.standard[0]) + ' to ' + n(t.standard[1])));
+    };
+    c.descr.rows.forEach((r, i) => { for (const [key, name] of [['sens', 'sensitivity'], ['spec', 'specificity'], ['fpr', 'false positive rate'], ['posLR', 'positive likelihood ratio'], ['negLR', 'negative likelihood ratio'], ['DOR', 'diagnostic odds ratio']])
+      rows.push(['study', q(r.label + ': ' + name), n(r[key]), n(r[key + 'CI'][0]), n(r[key + 'CI'][1]), '', key === 'sens' || key === 'spec' || key === 'fpr' ? rowNote(i, name) : 'log-normal']); });
+    if (notes.length) rows.push(['note', 'study intervals', '', '', '', '', q(intervalNoteText(notes))]);
     for (const [name, t] of [['equality of sensitivities', c.descr.sensTest], ['equality of specificities', c.descr.specTest]]) if (t) rows.push(['test', name, n(t.statistic), '', '', '', q('df ' + t.df + '; p ' + t.p)]);
     rows.push(['test', 'correlation of sensitivity and false positive rate', n(c.descr.cor), c.descr.corCI ? n(c.descr.corCI[0]) : 'NA', c.descr.corCI ? n(c.descr.corCI[1]) : 'NA', '', '']);
     rows.push(['setting', 'level', m.level, '', '', '', q('correction ' + m.correction + ' (' + m.control + '); ' + (m.hetero ? 'heterogeneity' : 'homogeneity') + ' model')]);
