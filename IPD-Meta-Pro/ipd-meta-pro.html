@@ -62424,39 +62424,50 @@ const MetaAnalyticSEM = {
 
         const studies = [...new Set(data.map(d => d[studyVar]))];
 
-        const k = studies.length;
-
-
-
-        // Stage 1: Calculate correlation matrices for each study
-
+        // Stage 1: correlation matrix of each study, from complete cases only. A blank, "NA" or other non-numeric value of
+        // X, M or Y is missing, never 0 (`d[v] ?? 0` read '' as text and turned every result into NaN). A study with fewer
+        // than 4 complete participants (Fisher z has variance 1/(n - 3); n = 2 gave a weight of -1), or with a correlation
+        // that cannot be computed or is +-1 (a variable that does not vary), is left out and named. k and N count what is pooled.
+        const vars = [exposure, mediator, outcome, ...covariates];
+        const numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+        const asNumber = (x) => (typeof x === 'number' ? (Number.isFinite(x) ? x : NaN) : (typeof x === 'string' && numRe.test(x.trim()) ? Number(x.trim()) : NaN));
         const correlations = [];
-
         const sampleSizes = [];
-
-
-
+        const excluded = [];
+        let rowsDropped = 0;
         for (const study of studies) {
-
-            const studyData = data.filter(d => d[studyVar] === study);
-
+            const allRows = data.filter(d => d[studyVar] === study);
+            const studyData = [];
+            for (const d of allRows) {
+                const row = {};
+                let complete = true;
+                for (const v of vars) { row[v] = asNumber(d[v]); if (Number.isNaN(row[v])) complete = false; }
+                if (complete) studyData.push(row);
+            }
             const n = studyData.length;
-
-            sampleSizes.push(n);
-
-
-
-            // Calculate correlations
-
-            const vars = [exposure, mediator, outcome, ...covariates];
-
+            if (n < 4) {
+                excluded.push({ study: study, rows: allRows.length, reason: n + ' participant' + (n === 1 ? '' : 's') + ' with a value of all the variables (at least 4 are needed)' });
+                continue;
+            }
             const corMatrix = this.calculateCorrelationMatrix(studyData, vars);
-
+            let usable = true;
+            for (let i = 0; i < vars.length; i++) for (let j = i + 1; j < vars.length; j++) {
+                const r = corMatrix.matrix[i][j];
+                if (!(Number.isFinite(r) && Math.abs(r) < 1 - 1e-12)) usable = false;
+            }
+            if (!usable) {
+                excluded.push({ study: study, rows: allRows.length, reason: 'a variable does not vary, or two variables are perfectly correlated' });
+                continue;
+            }
+            rowsDropped += allRows.length - n;
+            sampleSizes.push(n);
             correlations.push(corMatrix);
-
         }
-
-
+        const k = correlations.length;
+        if (k < 2) {
+            throw new Error('needs at least 2 studies with usable data; ' + k + ' of ' + studies.length + ' can be used' +
+                (excluded.length ? ' (left out: ' + excluded.map(e => e.study + ': ' + e.reason).join('; ') + ')' : '') + '.');
+        }
 
         // Pool correlation matrices using random-effects
 
@@ -62485,6 +62496,8 @@ const MetaAnalyticSEM = {
             nStudies: k,
 
             totalN: totalN,
+            excluded: excluded,
+            rowsDropped: rowsDropped,
 
             pooledCorrelations: pooledCorr,
 
@@ -62946,9 +62959,10 @@ function showMediationAnalysis() {
 
     const numericVars = APP.variables.map(v => getVarName(v)).filter(Boolean).filter(name => {
 
-        const sample = APP.data.slice(0, 10).map(d => d[name]);
-
-        return sample.every(val => typeof val === 'number' || !isNaN(parseFloat(val)));
+        // the first 10 values that are not blank (a blank in the first rows hid the column from the lists)
+        const sample = [];
+        for (const d of APP.data) { const val = d[name]; if (val === '' || val === null || val === undefined || (typeof val === 'string' && /^(\s*|NA|NaN|\.)$/i.test(val))) continue; sample.push(val); if (sample.length === 10) break; }
+        return sample.length > 0 && sample.every(val => typeof val === 'number' || !isNaN(parseFloat(val)));
 
     });
 
@@ -63092,6 +63106,9 @@ function runMASEMAnalysis() {
 
 
 
+        const dataNotes = [];
+        if (result.excluded && result.excluded.length) dataNotes.push('Left out: ' + result.excluded.map(e => 'study ' + escapeHTML(String(e.study)) + ' (' + e.rows + ' row' + (e.rows === 1 ? '' : 's') + '; ' + escapeHTML(e.reason) + ')').join('; ') + '.');
+        if (result.rowsDropped > 0) dataNotes.push(result.rowsDropped + ' participant' + (result.rowsDropped === 1 ? '' : 's') + ' in the studies used had a missing or non-numeric value of X, M or Y and ' + (result.rowsDropped === 1 ? 'was' : 'were') + ' not used (complete cases).');
         const paths = result.paths;
 
         const effects = result.effects;
@@ -63274,7 +63291,7 @@ function runMASEMAnalysis() {
 
                 <div style="margin-top:1rem;padding:0.75rem;background:var(--bg-secondary);border-radius:6px;font-size:0.85rem;">
 
-                    <strong>Study Information:</strong> ${result.nStudies} studies, N = ${result.totalN.toLocaleString()} patients
+                    <strong>Study Information:</strong> ${result.nStudies} studies, N = ${result.totalN.toLocaleString()} patients${dataNotes.length ? '<br>' + dataNotes.join('<br>') : ''}
 
                 </div>
 
@@ -63292,6 +63309,9 @@ function runMASEMAnalysis() {
 
     } catch (e) {
 
+        // a refusal replaces any table from an earlier run
+        const host = document.getElementById('masemResults');
+        if (host) host.innerHTML = '<div class="alert alert-warning"><strong>No analysis was run:</strong> ' + escapeHTML(String(e.message)) + '</div>';
         showNotification('Mediation analysis error: ' + e.message, 'danger');
 
         console.error(e);
