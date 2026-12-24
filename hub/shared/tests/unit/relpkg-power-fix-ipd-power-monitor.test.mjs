@@ -1,0 +1,66 @@
+// Neighbour of related-package register row 113 (a power whose noncentrality has the wrong dependence on the number
+// of studies k). IPD-Meta-Pro, "Real-Time Power Monitoring Dashboard" (PowerMonitor in ipd-meta-pro.html):
+//   effectSize = |pooled| / sqrt(pooledSE^2 + tau2);  ncp = effectSize * sqrt(k)
+// pooledSE is already the standard error of the pooled estimate (it shrinks with sqrt(k)), so multiplying by sqrt(k)
+// counts the studies twice: with 10 equal studies and a pooled z of 1.58 the dashboard showed 98.9% power.
+// The noncentrality of the pooled test is |pooled| / SE(pooled); with heterogeneity SE^2 = (vbar + tau2) / k,
+// vbar = k * pooledSE^2 the typical within-study variance, i.e. ncp = |pooled| sqrt(k) / sqrt(k pooledSE^2 + tau2).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import vm from 'node:vm';
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..', '..', '..', '..');
+function load(file) {
+  const src = readFileSync(join(root, file), 'utf8'), at = src.indexOf('const PowerMonitor = {'); assert.ok(at >= 0, file);
+  let i = src.indexOf('{', at), d = 0; for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) break; }
+  const ctx = { Math, Number, Array, Object, console }; vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(root, 'shared', 'upper-tail.js'), 'utf8'), ctx);
+  // Student t through the shared tail functions (the page's jStat is a large vendored library)
+  vm.runInContext('this.jStat = { studentt: { cdf: (x, df) => 1 - AlmTail.ptUpper(x, df), inv: (p, df) => { let lo = -1e3, hi = 1e3; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (1 - AlmTail.ptUpper(m, df) < p) lo = m; else hi = m; } return (lo + hi) / 2; } } };', ctx);
+  ctx.IPD_STUDY_MEASURES = { continuous: 'MD' }; ctx.EST = []; ctx.ipdConfiguredStudyEstimates = () => ({ estimates: ctx.EST });
+  vm.runInContext(src.slice(at, i + 1) + '; this.PowerMonitor = PowerMonitor;', ctx);
+  return ctx;
+}
+// two-sided power of the z test, the upper bound for a t test with the same noncentrality
+function Phi(z) { if (z < -12) return 0; if (z > 12) return 1; const n = 20000, a = -12, h = (z - a) / n; let s = 0; const f = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * f(a + i * h); return s * h / 3; }
+const zPower = (ncp) => 1 - Phi(1.959963984540054 - ncp) + Phi(-1.959963984540054 - ncp);
+const cfg = { outcomeType: 'continuous' };
+const FILES = ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js'];
+
+for (const file of FILES) {
+  const html = file.endsWith('.html');
+  const current = (ctx, est, n) => { ctx.EST = est; return html ? ctx.PowerMonitor.calculateCurrentPower(new Array(n).fill(0), cfg) : null; };
+
+  test(`${file}: 10 equal studies, pooled z = 1.58: power is at most that of the z test (35%), not 98.9%`, { skip: !html && 'the module copy takes raw rows; its formula is checked through the projection below' }, () => {
+    const ctx = load(file), s = current(ctx, Array.from({ length: 10 }, () => ({ effect: 0.1, se: 0.2 })), 1000);
+    assert.ok(Math.abs(s.pooledSE - 0.2 / Math.sqrt(10)) < 1e-12); assert.equal(s.tau2, 0);
+    const bound = zPower(0.1 / s.pooledSE);                                    // 0.3526
+    assert.ok(Math.abs(bound - 0.3526) < 0.0005);
+    assert.ok(s.currentPower <= bound + 1e-9 && s.currentPower > 0.2, 'current power ' + s.currentPower);
+  });
+
+  test(`${file}: studies needed for 80% power and the projection use the same noncentrality`, () => {
+    const ctx = load(file);
+    // z test: k >= ((1.96 + 0.8416) * 0.2 / 0.1)^2 = 31.4, so at least 32 studies of this size; a t test needs a few more
+    const stats = { currentStudies: 10, totalParticipants: 1000, pooledEffect: 0.1, pooledSE: 0.2 / Math.sqrt(10), tau2: 0, currentPower: 0.26 };
+    const need = ctx.PowerMonitor.calculateStudiesFor80Power(stats);
+    assert.ok(need.studiesNeeded >= 32 && need.studiesNeeded <= 36, 'studies needed ' + need.studiesNeeded);
+    const proj = ctx.PowerMonitor.projectFuturePower(stats, 30, 100);
+    for (const p of proj) { const b = zPower(0.1 / (0.2 / Math.sqrt(p.totalStudies))); assert.ok(p.projectedPower <= Math.min(0.99, b) + 1e-9, `k = ${p.totalStudies}: ${p.projectedPower} above the z-test power ${b}`); }
+    for (let i = 1; i < proj.length; i++) assert.ok(proj[i].projectedPower >= proj[i - 1].projectedPower - 1e-12, 'rises with studies');
+    // heterogeneity: tau2 = 0.04 = the within-study variance, so the SE of the pooled estimate is sqrt(2) times larger
+    const het = ctx.PowerMonitor.projectFuturePower({ ...stats, tau2: 0.04 }, 30, 100);
+    for (const p of het) { const b = zPower(0.1 / Math.sqrt(0.08 / p.totalStudies)); assert.ok(p.projectedPower <= Math.min(0.99, b) + 1e-9, `tau2: k = ${p.totalStudies}: ${p.projectedPower} above ${b}`); }
+    assert.ok(het[30].projectedPower > 0.3, 'and it is not far below: ' + het[30].projectedPower);         // z-test power at k = 40: 0.61
+  });
+
+  test(`${file}: the result does not depend on the unit of the outcome`, () => {
+    const ctx = load(file), a = { currentStudies: 6, totalParticipants: 600, pooledEffect: 0.3, pooledSE: 0.15, tau2: 0.02, currentPower: 0.1 };
+    const b = { ...a, pooledEffect: 300, pooledSE: 150, tau2: 0.02e6 };
+    const pa = ctx.PowerMonitor.projectFuturePower(a, 5, 100), pb = ctx.PowerMonitor.projectFuturePower(b, 5, 100);
+    pa.forEach((p, i) => assert.ok(Math.abs(p.projectedPower - pb[i].projectedPower) < 1e-9));
+  });
+}
