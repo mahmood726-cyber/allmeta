@@ -2,9 +2,9 @@
 // runIVMetaAnalysis (summary-data Mendelian randomisation helper) against the standard estimators.
 // Before this test the function (a) weighted the MR-Egger regression by (betaX / seBetaY)^2 instead of
 // 1 / seBetaY^2, (b) took the weighted median as the first ratio past half the weight, without the
-// interpolation of Bowden 2016, (c) called pleiotropy by |intercept| > 0.1, a rule that depends on the
-// units of the outcome, and (d) computed the IVW p-value as 2 * (1 - pnorm(z)), which is exactly 0 from
-// about z = 8.3 (the same fault as MendelianRandomization::mr_egger, register row MR-10).
+// interpolation of Bowden 2016, and (c) called pleiotropy by |intercept| > 0.1, a rule that depends on the
+// units of the outcome. The IVW p-value already used the stable tail (pinned below against the fault of
+// MendelianRandomization::mr_egger, register row MR-10: 2 * (1 - pnorm(z)) is exactly 0 from about z = 8.3).
 // Reference values: the HTA engine (MendelianRandomizationMA), which is pinned to R on 48 data sets
 // (hub/shared/tests/unit/hta-frontier-mr-r-validation.test.mjs): fixed-effect IVW, lm(by ~ bx, weights =
 // 1 / byse^2) with t on n - 2 df, MendelianRandomization::weighted.median with weights (bx / byse)^2.
