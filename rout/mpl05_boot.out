@@ -1,9 +1,44 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+cores: logical 4 physical 4  default cores for testOutliersMeta = 2  OS: windows 
+out mixture                  mu=0.297224 ci=[0.184675, 0.4099] p=2.149e-05 tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [38.5s] 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== testOutliersMeta (mixture), R = 39: same seed twice, cores = 1 =====
+run 1 observed 25.3224 p 0.025  sims head 2.889 0.000 0.000 0.000 0.000  n zero sims 30  [ 10.7 s]
+run 2 observed 25.3224 p 0.025  sims head 2.889 0.000 0.000 0.000 0.000  n zero sims 30  [ 10.7 s]
+p by (b+1)/(R+1) from sims: 0.025 
 
---- EXIT 1 ---
+===== same seed twice, default cores =====
+run 1 observed 25.3224 p 0.025  sims head 1.240 1.734 0.000 1.484 0.000  [ 21.4 s]
+run 2 observed 25.3224 p 0.025  sims head 0.7776 0.0000 0.4320 3.8250 0.1335  [ 20.4 s]
+
+===== data units: observed LRT statistic and p (cores = 1, seed 42) =====
+out mixture s = 0.001        mu=0.297124 ci=[NA, NA] p=3.763e-07 tau2/s2=0 tau2out/s2=4.75897 pout=0.0845912 ll=0.7678672 [16.2s] 
+     warnings: NaNs produced || stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+   observed 24.9399 p 0.025  sims head 0 0 0 0 0  n zero sims 38 
+out mixture s = 1000         mu=0.309883 ci=[0.190476, 0.429588] p=1.785e-06 tau2/s2=0.000174211 tau2out/s2=0.510506 pout=0.120443 ll=-2.181857 [44.4s] 
+   observed 3.65725 p 0.025  sims head 0.9357 0.0000 0.0000 0.0000 0.0000  n zero sims 29 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-167.3, old deviance=-167.3, diff=-0.00996)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=169.8, old deviance=170.1, diff=-0.3909)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=169.2, old deviance=169.8, diff=-0.5351)
+
+Returning better fit ...
+
+
+--- EXIT  ---
