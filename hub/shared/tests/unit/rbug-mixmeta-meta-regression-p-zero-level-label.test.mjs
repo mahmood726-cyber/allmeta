@@ -37,6 +37,8 @@ test('multimodel panel: the interval label is the level that was typed (0.9999 i
   const pcLabel = new Function(src + '; return pcLabel;')();
   assert.equal(pcLabel(0.9999), '99.99');
   assert.equal(pcLabel(0.99999), '99.999');
+  assert.equal(pcLabel(0.9999999999999), '99.99999999999');   // 13 nines: 12 significant digits still said 100 (review-b)
+  assert.equal(pcLabel(0.57), '57'); assert.equal(pcLabel(0.29), '29'); assert.equal(pcLabel(0.07), '7');   // no binary noise such as 56.99999999999999
   assert.equal(pcLabel(0.95), '95');
   assert.equal(pcLabel(0.975), '97.5');
   assert.equal(pcLabel(0.995), '99.5');
@@ -45,3 +47,18 @@ test('multimodel panel: the interval label is the level that was typed (0.9999 i
   assert.equal(pcLabel(0.8), '80');
   assert.ok(/pc = pcLabel\(o\.level\)/.test(panel));
 });
+
+// Second review (review-b): the estimator panel and the factor panel of the same page printed "p = 0" when the
+// p-value underflows (six studies with SE 0.001: "QE(df = 4) = 1776761.9048, p = 0"; shared/upper-tail.js is exact
+// down to about 1e-320, so 0 there means "below 1e-300").
+for (const file of ['estimator-panel.js', 'factor-panel.js']) {
+  test(file + ': a p-value that underflows to 0 is printed as "< 1e-300", never as 0', () => {
+    const src = readFileSync(path.join(root, 'meta-regression', file), 'utf8');
+    const def = grab(src, /const fp = [^\n]*\n\s*const pe = [^\n]*/, 'fp/pe');
+    const { fp, pe } = new Function(def + '; return { fp, pe };')();
+    assert.equal(fp(0), '< 1e-300'); assert.equal(pe(0), 'p < 1e-300');
+    assert.equal(pe(3.757e-42), 'p = 3.76e-42'); assert.equal(pe(0.1105), 'p = 0.1105'); assert.equal(fp(0.9059), '0.9059');
+    assert.equal(fp(NaN), 'NA'); assert.equal(pe(NaN), 'p = NA');
+    assert.equal((src.match(/p = ' \+ fp\(/g) || []).length, 1, 'only the definition of pe may print "p = " + fp(...)');
+  });
+}

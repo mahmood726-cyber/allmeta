@@ -10,7 +10,7 @@
   const sig = (v, d) => (v === null || v === undefined ? '' : !Number.isFinite(v) ? 'NA' : String(Number(v.toPrecision(d || 4))));
   const fix = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : 'NA');
   // The level as typed, as a percentage: 0.9999 is 99.99%, not 100% (rounding to one decimal said 100%).
-  const pcLabel = (level) => String(Number((level * 100).toPrecision(12)));
+  const pcLabel = (level) => String(Number((level * 100).toPrecision(15)));
   const pfmt = (p) => (!Number.isFinite(p) ? 'NA' : p < 0.0001 ? '<0.0001' : p.toFixed(4));
   // metadat::dat.bangertdrowns2004 (Bangert-Drowns et al. 2004, school-based writing-to-learn), the 41 studies with all
   // seven moderators recorded: the example of the metafor write-up on model selection.
