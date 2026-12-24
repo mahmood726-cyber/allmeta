@@ -62480,7 +62480,7 @@ const MetaAnalyticSEM = {
 
         return {
 
-            method: 'Two-Stage Structural Equation Modeling (TSSEM)',
+            method: 'Two-stage pooled-correlation mediation (simplified TSSEM: each correlation pooled separately, Fisher z, DerSimonian-Laird)',
 
             nStudies: k,
 
@@ -62978,11 +62978,14 @@ function showMediationAnalysis() {
 
             <div class="alert alert-info">
 
-                <strong>Two-Stage Structural Equation Modeling (TSSEM)</strong><br>
+                <strong>Two-stage pooled-correlation mediation (a simplified TSSEM)</strong><br>
 
                 Tests whether the effect of treatment (X) on outcome (Y) is mediated through an intermediate variable (M).
 
-                Uses the pooled correlation matrix approach (Cheung, 2015).
+                Uses the pooled correlation matrix approach (Cheung, 2015) in a simplified form: in stage 1 each correlation is pooled separately
+                (Fisher z, DerSimonian&ndash;Laird random effects); in stage 2 the paths of the saturated X &rarr; M &rarr; Y model are computed from the pooled matrix.
+                This is not the multivariate TSSEM fitted by the R package metaSEM: the correlations are not pooled jointly, and the standard errors
+                treat the total N as one sample, so they are approximate and too small when the studies are heterogeneous.
 
             </div>
 
@@ -63102,7 +63105,7 @@ function runMASEMAnalysis() {
 
             <div class="card" style="background:var(--bg-tertiary);">
 
-                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (TSSEM)</h4>
+                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (two-stage, simplified)</h4>
 
 
 
@@ -63132,6 +63135,7 @@ function runMASEMAnalysis() {
 
 
 
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">Standard errors, the interval and the p-values are approximate: they treat the total N as one sample and do not carry the between-study variance of the correlations (see I&sup2; below) or the dependence between them.</p>
                 <h5>Path Coefficients</h5>
 
                 <table class="results-table" style="margin-bottom:1rem;">
