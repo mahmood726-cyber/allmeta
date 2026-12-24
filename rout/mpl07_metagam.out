@@ -1,7 +1,57 @@
+metagam 0.4.1 mgcv 1.9.4 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== A. pointwise meta-analysis reproduces metafor on predict() output =====
+Meta-analysis of GAMs from  cohorts, using method FE.
 
---- STDERR ---
-Error in library(metagam) : there is no package called 'metagam'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-Execution halted
+Smooth terms analyzed: s(x).
 
---- EXIT 1 ---
+grid row 7: metagam 0.9754320 0.0505865  own rma FE 0.9754320 0.0505865 
+
+===== B. units of the response: estimate/s and se/s by method (max relative difference from s = 1 over the grid) =====
+FE    s = 0.0001 max rel diff estimate 1.11e-06, se 5.72e-07 ; se/s at row 7: 0.0505864 (s = 1: 0.0505865)
+FE    s = 0.01   max rel diff estimate 1.11e-06, se 5.72e-07 ; se/s at row 7: 0.0505864 (s = 1: 0.0505865)
+FE    s = 1000   max rel diff estimate 1.11e-06, se 5.72e-07 ; se/s at row 7: 0.0505864 (s = 1: 0.0505865)
+DL    s = 0.0001 max rel diff estimate 2.09e-06, se 2.07e-06 ; se/s at row 7: 0.0761714 (s = 1: 0.0761715)
+DL    s = 0.01   max rel diff estimate 2.09e-06, se 2.07e-06 ; se/s at row 7: 0.0761714 (s = 1: 0.0761715)
+DL    s = 1000   max rel diff estimate 2.09e-06, se 2.07e-06 ; se/s at row 7: 0.0761714 (s = 1: 0.0761715)
+REML  s = 0.0001 max rel diff estimate 0.0447, se 0.0527 ; se/s at row 7: 0.0764731 (s = 1: 0.0757535)
+REML  s = 0.01   max rel diff estimate 0.0447, se 0.0527 ; se/s at row 7: 0.0764731 (s = 1: 0.0757535)
+REML  s = 1000   max rel diff estimate 1.65e-05, se 0.000308 ; se/s at row 7: 0.0757548 (s = 1: 0.0757535)
+ML    s = 0.0001 max rel diff estimate 0.00102, se 0.0576 ; se/s at row 7: 0.0621366 (s = 1: 0.0630605)
+ML    s = 0.01   max rel diff estimate 0.00102, se 0.0576 ; se/s at row 7: 0.0621366 (s = 1: 0.0630605)
+ML    s = 1000   max rel diff estimate 0.0001, se 6.95e-05 ; se/s at row 7: 0.0630581 (s = 1: 0.0630605)
+PM    s = 0.0001 max rel diff estimate 0.156, se 828 ; se/s at row 7: 59.0354 (s = 1: 0.0733945)
+PM    s = 0.01   max rel diff estimate 0.156, se 7.31 ; se/s at row 7: 0.592632 (s = 1: 0.0733945)
+PM s = 1000 ERROR: Value of 'tau2.max' too low. Try increasing 'tau2.max' or switch to another 'method'. 
+
+===== C. simulation p-value when the smooth is flat (null data, y unrelated to x) =====
+null data set 1 : reported p = < 0.001  | range of pooled smooth: -0.0458  0.0255  pooled pointwise se range: 0.0420 0.0542  cohort edf: 0.6380 0.0019 0.7150  cohort smooth p: 0.147 0.371 0.157 
+null data set 2 : reported p = 0.969326700032659  | range of pooled smooth: -0.0149  0.0149  pooled pointwise se range: 0.0368 0.0427  cohort edf: 0.000195 0.000116 0.456000  cohort smooth p: 0.766 0.803 0.176 
+null data set 3 : reported p = < 0.001  | range of pooled smooth: -0.00272  0.00393  pooled pointwise se range: 0.0381 0.0402  cohort edf: 0.125000 0.000735 0.000433  cohort smooth p: 0.298 0.449 0.937 
+null data set 4 : reported p = 0.885674719939467  | range of pooled smooth: -0.0493  0.0511  pooled pointwise se range: 0.0376 0.0524  cohort edf: 0.72700 0.00015 0.40300  cohort smooth p: 0.057 0.975 0.197 
+non-null data (sin): reported p = < 0.001 
+
+===== D. strip_rawdata on gamm fits: path and save_ranges =====
+gamm: file written: FALSE  var.summary kept although save_ranges = FALSE: TRUE  x range stored: 0.0392327 2.9780500 
+[1] "Saving object to F:\\claude-temp\\RtmpSI7mXu\\file5cc4184d1e2e.rds"
+gam : file written: TRUE  var.summary kept: FALSE 
+
+===== E. non-identity link: type = 'response' vs back-transformed type = 'link' =====
+                x response.est response.se exp.link.est    link.se
+ [1,] 0.005229068    1.5226646  0.21603158    1.7143734 0.13653499
+ [2,] 0.337752817    2.6806175  0.16550479    2.7726988 0.06107694
+ [3,] 0.670276566    3.7173455  0.19721254    3.7435024 0.05292967
+ [4,] 1.002800314    3.4974567  0.17951670    3.5259678 0.05118845
+ [5,] 1.335324063    2.0863650  0.14493364    2.1046188 0.06926933
+ [6,] 1.667847812    1.1186139  0.09153705    1.1236205 0.08171055
+ [7,] 2.000371561    0.6170729  0.06403112    0.6233957 0.10341491
+ [8,] 2.332895310    0.4692113  0.05362373    0.4918347 0.11248276
+ [9,] 2.665419059    0.5639610  0.06441023    0.6088820 0.11131031
+[10,] 2.997942808    0.9161561  0.17603795    0.9437570 0.19027959
+Warning messages:
+1: package 'metagam' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+3: package 'metafor' was built under R version 4.6.2 
+4: package 'metadat' was built under R version 4.6.2 
+5: package 'numDeriv' was built under R version 4.6.1 
+
+--- EXIT  ---
