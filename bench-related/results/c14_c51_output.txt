@@ -1,0 +1,64 @@
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+R: R version 4.6.0 (2026-04-24 ucrt) 
+C14  esc: eta_squared(d=.5)                                         package: 0.1                      correct: 0.058824                 FAULT
+C15  esc: eta-squared CI excludes its estimate (lo, est, hi)        package: 0.73349 0.16443 1.8942   correct: NA 0.10913 NA            FAULT
+C16  esc: SE of Cohen's f from d=.5, se=.2                          package: 0.2                      correct: 0.1                      FAULT
+C17  esc: pre-post correlation implied by esc_mean_gain (none given) package: -1                       correct: NA                       FAULT
+C18  esc: esc_t(t=2.5) with totaln AND 20/100 group sizes           package: 0.45644                  correct: 0.61237                  FAULT
+C19  esc: d from means and SEs, n=5 per arm (true d = 1)            package: 1.118                    correct: 1                        FAULT
+C20  esc: pearsons_r(d=-.5) loses its sign                          package: 0.24254                  correct: -0.24254                 FAULT
+C21  esc: SE reported for r=.78                                     package: 0.12403                  correct: 0.030473                 FAULT
+C21b esc: SE of Cohen's f converted from an odds ratio              package: 0.1654                   correct: 0.082699                 FAULT
+C22  metapower: heterogeneity power, 30 studies, I2=50% (vs simulation) package: 0.9868                   correct: 0.84745                  FAULT
+C23  metapower: fixed power SD=3, k=5, k=100 (simulation: ~1, ~1)   package: 0.66349 0.15898          correct: 1 1                      FAULT
+C23b metapower: power curve at 30 studies vs direct call            package: 0.99634                  correct: 0.29668                  FAULT
+C24  metapower: homogeneity power with 1000 per study               package: NaN                      correct: 0.49335                  FAULT
+C25  effsize: SE of one-sample d, n=20                              package: 0.45912                  correct: 0.24656                  FAULT
+C26  effsize: cliff.delta variance vs its own dominance-matrix route package: 0.15312                  correct: 0.21562                  FAULT
+C27  effsize: VD.A with two missing values in one arm               package: 0.7                      correct: 0.5                      FAULT
+C28  effsize: cohen.d with an unused factor level                   package: NaN                      correct: -0.66058                 FAULT
+C29  metaLik: signed log-likelihood-ratio statistic                 package: 24.597                   correct: 6.3756                   FAULT
+C30  metaLik: tau^2 when outcome is in units 1000x smaller          package: 10000                    correct: 118650                   FAULT
+C31  metatest: residual heterogeneity variance                      package: 0.53746                  correct: 0.026423                 FAULT
+C32  metatest: p-value of the heterogeneity test                    package: NA                       correct: 0.072891                 FAULT
+C33  metavcov: md_lgor covariance (treatment arm dropped)           package: 0.043644                 correct: 0.084468                 FAULT
+C34  metavcov: md_lgrr covariance (** typed for *)                  package: 0.086852                 correct: 0.055045                 FAULT
+C35  metavcov: lgor_rd covariance                                   package: 0.013391                 correct: 0.009767                 FAULT
+C36  metavcov: lgrr_rd covariance                                   package: 0.0083027                correct: 0.0060556                FAULT
+C37  metavcov: md_smd covariance, outcome 2 rescaled x10            package: 0.39693                  correct: 0.079386                 FAULT
+C38  metavcov: 'Hedges g' from d=.5 is larger than d                package: 0.51014                  correct: 0.49007                  FAULT
+C39  metansue: share of imputed 'non-significant' effects that are significant package: 0.29175                  correct: 0                        FAULT
+C40  metansue: joint test p-value (wrong df)                        package: 1                        correct: 0.67221                  FAULT
+C41  mada: AUC of a perfect test                                    package: 0.9899                   correct: 1                        FAULT
+C42  mada: AUC of the chance line on an uneven grid                 package: 0.0875                   correct: 0.5                      FAULT
+C43  mada: modified Jeffreys lower limit for 0/10                   package: 0.3085                   correct: 0                        FAULT
+C44  weightr: adjusted mean, same weights given unsorted            package: 0.57875                  correct: 0.10972                  FAULT
+C45  weightr: adjusted mean with user p-values and one missing row  package: 0.34583                  correct: 0.29978                  FAULT
+C46  robumeta: CI for a negative prediction (lower, upper)          package: -0.2694 -0.45868         correct: -0.45868 -0.2694         FAULT
+C47  selectMeta: SD of simulated effects in rPval                   package: 0.21887                  correct: 0.28284                  FAULT
+C48  EValue: SE of proportion, bias toward the null                 package: 0.17272                  correct: 0.098122                 FAULT
+C49  compute.es: r from t = -3                                      package: 0.36651                  correct: -0.36651                 FAULT
+C50  altmeta: weighted median, same data rescaled by 1e-4           package: 0.37978                  correct: 0.48741                  FAULT
+C51  altmeta: trend-test p-value, same data rescaled by 1e-6        package: 1                        correct: 0.10382                  FAULT
+esc 0.5.1 
+metapower 0.2.2 
+effsize 0.8.1 
+metaLik 0.44.0 
+metatest 1.0.5 
+metavcov 2.1.5 
+metansue 2.6 
+mada 0.5.12 
+weightr 2.0.2 
+robumeta 2.1 
+clubSandwich 0.7.1 
+selectMeta 1.0.9 
+EValue 4.1.4 
+compute.es 0.3.0 
+altmeta 4.4 
+metafor 5.2.1 
+rma.exact NOT INSTALLED 
+mvmeta 1.0.3 

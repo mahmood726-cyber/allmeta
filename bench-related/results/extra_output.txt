@@ -1,0 +1,71 @@
+R84   | pkg: 0.063715 0.1654 -0.26046 0.38789 | ref: NA                             | SE/CI of eta-squared from OR; eta in [0,1]?
+R85   | pkg:                                | ref: NA                             | eta2 point/se/var; check formula by delta method below
+R85b  | pkg: 0.13841                        | ref: NA                             | delta-method SE of eta2 for se_d=.5
+R86   | pkg: 0.78087 0.12403                | ref: 0.78087 0.030473               | r and SE; ref delta method
+R87   | pkg: 0.6868 0.19245                 | ref: NA                             | esc_t es.type=r (r, se)
+R88   | pkg: 0.45644                        | ref: 0.61237                        | d for 20 vs 100 (ref t*sqrt(1/n1+1/n2)); totaln+grp sizes
+R88b  | pkg: 0.45644                        | ref: NA                             | d assuming equal groups
+R89   | pkg: 0.62897 0.62897                | ref: NA                             | esc_rpb d with sizes vs equal (should differ)
+R90   | pkg: 1.118                          | ref: 1                              | SD=SE*sqrt(n) -> d=1
+R91   | pkg: 0.35355 1.118                  | ref: NA                             | within-subject d at r=0 and .9 (esc_mean_sd r=)
+R92   | pkg: 0.26021 0.27764                | ref: NA                             | SE of d at r=0 and r=.9; should differ if r used
+R96   | pkg: 0.87501                        | ref: NA                             | d from totalsd; see ref below
+R96b  | pkg: 0.86372                        | ref: NA                             | reference d with N-2
+R99   | pkg: NaN                            | ref: NA                             | chisq=0 SE
+R100  | pkg: NaN                            | ref: NA                             | phi=0 SE
+R101  | pkg: 0.24346 0.21933                | ref: NA                             | var(g) vs J^2*var(d)  (n=17)
+R104  | pkg: -0.75 0.75                     | ref: NA                             | gain from pre/post means vs supplied change (treat improves 2 vs 0.5): same sign?
+R105  | pkg: NaN                            | ref: NA                             | no change in group 2: SE
+R106  | pkg: Inf                            | ref: NA                             | zero cell SE
+R116  | pkg: ERROR: Do not enter an effect size for Odds Ratio. Instead, Enter a 2x2 contingency table | ref: NA                             | or power n=20000 and 80000 (does n=80000 give exactly 1?)
+R117  | pkg:                                | ref: NA                             | r=0.0451
+R117b | pkg:                                | ref: NA                             | r=0.045 (rounding sensitivity)
+R119  | pkg: ERROR: Do not enter an effect size for Odds Ratio. Instead, Enter a 2x2 contingency table | ref: NA                             | one-tailed OR 0.8 vs 1.25
+R128  | pkg: 0.12238 -0.44247 0.60699       | ref: 0.080897 NA NA                 | paired noncentral: estimate; CI. d_z reference estimate
+R129  | pkg: 2.0484                         | ref: 2.1448                         | paired df: package multiplier (2n-2) vs ref n-1; actual CI width below
+R129b | pkg: 1.6062                         | ref: 1.1117                         | paired CI width vs ref t(n-1)
+R130  | pkg: 0.48882 0.010212 1.2837        | ref: NA                             | Glass delta noncentral estimate and CI (estimate inside CI?)
+R131  | pkg: 0.10299                        | ref: 0.1                            | Glass var from package; ref: Hedges: (n1+n2)/(n1 n2)+d^2/(2(n2-1)) with sd2 as standardiser
+R131b | pkg: 0.10299                        | ref: 0.10629                        | ref: Glass delta var using control SD
+R135  | pkg: -0.18953 0.89026               | ref: NA                             | one-sample noncentral CI; ref via noncentral t below
+R135b | pkg: -0.1831 0.86008                | ref: NA                             | ref limits (ncp/sqrt(n))
+R136  | pkg: 0.66711 0.03814 1.3147 0.68064 0.03814 1.3147 | ref: NA                             | interval with/without Hedges correction (identical interval => claim holds)
+R143  | pkg: 3                              | ref: 2                              | df of logLik (mu, tau2) = 2; claim 'tau^2 counted twice' => 3
+R146  | pkg: 7.6042 2.0906                  | ref: NA                             | logLik metaLik vs metafor ML
+R148  | pkg: 7.071e-05                      | ref: 0                              | tau2 when truth is 0 (metafor ML)
+R152  | pkg: 190                            | ref: NA                             | n of 200 datasets where metatest tau2 differs from metafor ML by >1e-3 (claim: ~10)
+R155  | pkg: ERROR: Multicolinearity in the moderators
+SOLUTION: Try omitting one moderator
+ | ref: no error                       | moderator in tiny units; claim: stops with Multicolinearity
+R167  | pkg: NA                             | ref: NA                             | metafixed missing-df: needs API; tested below
+R168  | pkg: NA                             | ref: NA                             | I2 floor 1%: tested below
+R180  | pkg: 0.9899                         | ref: 1                              | perfect test AUC (dup of C41)
+R181  | pkg:                                | ref: NA                             | AUC.phm CI (lower should be < upper)
+R181b | pkg: 0.92197 0.9547 0.89141 0.89108 0.93713 0.84765 | ref: NA                             | AUC.phm object
+R182  | pkg: 0.80769 0.25 0.68182 0.96154 0.53662 0.026677 0.39317 0.71656 0.93839 0.80213 0.87635 0.99597 0.89706 0.91071 0.97826 0.9 0.75188 0.75042 0.8219 0.77872 0.96163 0.97191 0.99773 0.95836 0.10294 0.089286 0.021739 0.1 0.038372 0.028087 0.0022738 0.041636 0.24812 0.24958 0.1781 0.22128 6.7317 3 0.080959 0.80769 0.25 0.68182 0.96154 NA NA NA 1.4668 3 0.68996 0.89706 0.91071 0.97826 0.9 NA NA NA 7.8462 2.8 31.364 9.6154 2.8093 0.19272 1.9632 3.9754 21.914 40.68 501.06 23.257 0.52404 1.3654 1.4138 0.45064 0.21438 0.82353 0.32525 0.042735 0.069957 0.3669 0.13665 0.0028159 0.65693 1.8485 0.77418 0.64855 0.57136 0.41251 0.44246 1.3876 36.6 3.4 96.429 225 6.2465 0.10749 4.4484 11.317 214.45 107.55 2090.3 4473.3 0.90207 1.7624 1.5696 1.5254 0.12624 0.95 NA 4 10 0 7 12 2 1 3 0 3 2 0 4 30 25 22 40 NA 0.5 NA | ref: NA                             | MH DOR with zero cells: see below
+R182b | pkg: 25.019                         | ref: NA                             | pooled DOR (MH, package)
+R182c | pkg: 59.62 97.922                   | ref: NA                             | hand MH: with 0.5 correction on zero-cell studies / uncorrected
+R183  | pkg:                                | ref: NA                             | MH Q (claim: 4177 on 13 df) - package Q
+R184  | pkg: 38.158 14.015 30.4             | ref: NA                             | misspelt correction.control: DOR values
+R185  | pkg: ERROR: could not find function "binomCI" | ref: NA                             | arcsine 0/10 CI
+R186  | pkg: ERROR: could not find function "binomCI" | ref: NA                             | logit 0/10 CI
+R192  | pkg: NA                             | ref: NA                             | printed LR test line
+R192b | pkg:                                | ref: NA                             | p-value fields
+R194  | pkg: ERROR: missing value where TRUE/FALSE needed | ref: no error                       | steps=1 (claim: crashes)
+R201  | pkg: ERROR: argument "N" is missing, with no default | ref: NA                             | Iyengar-Greenhouse MLE with alpha .05 vs .20
+R205  | pkg: 0.098122 NA NA                 | ref: NA                             | tail='below' with yr>0: SE of proportion
+R208  | pkg: ERROR: object 'yr.corr' not found | ref: no error                       | yr=0 (claim: crashes)
+R213  | pkg: -117.09 -115.61 -143.2         | ref: NA                             | I2/Ir2/Im2 on near-homogeneous data (negative => untruncated)
+R214  | pkg:                                | ref: NA                             | double arcsine with zero-event study
+R215  | pkg:                                | ref: NA                             | arcsine
+R217  | pkg: -Inf -Inf -Inf                 | ref: NA                             | identical effects: -Inf?
+R225  | pkg: 0 0 0                          | ref: NA                             | variances at n=2000 per arm with default dig (claim: 0)
+R227  | pkg: 0.44721 0.5                    | ref: NA                             | r from des vs mes for same study (claim 0.471 vs 0.447)
+R229  | pkg: 0.46324 1.5368                 | ref: NA                             | CI limits and p of d
+R229b | pkg: 0.46324 1.5368 0.00026073 0.00056129 | ref: NA                             | normal CI and normal / t p for same d
+R230  | pkg: Inf                            | ref: NA                             | propes p1=1 (claim -Inf)
+R231  | pkg: 0.99674 1.0033                 | ref: NA                             | level=0.95 CI (claim 0.496-0.504)
+R231b | pkg: 0.46324 1.5368                 | ref: NA                             | level=95 CI (documented usage)
+R232  | pkg: -1.8014e+16                    | ref: NA                             | NNT at d=0 (claim -1.8e16)
+R233  | pkg: 0.045666 0.046496              | ref: NA                             | res() p vs normal-z(n-3) and standard t test
+R172  | pkg:                                | ref: NA                             | I^2 printed for homogeneous data (claim 1.0%)

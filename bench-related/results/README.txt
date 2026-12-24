@@ -1,0 +1,1 @@
+﻿Notes: c14_c51_output.txt is the run of run_c14_c51.R (metafor preloaded via R_PROFILE_USER, since the runner skips line 12). extra_checks.R is a first pass; several rows were then re-run with short ad-hoc snippets (mpower with con_table, mada:::binomCI, source reads via deparse) whose verdicts are in results.csv notes. rma.exact is not installed (not available for R 4.6.0). 
