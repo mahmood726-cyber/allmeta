@@ -1,5 +1,68 @@
-﻿
+WEBR (sourced CRAN R files) R version 4.6.0 (2026-04-24 ucrt) 
+meta 8.5.0 
+
+== I1. method.sd with IQR-only and range-only data ==
+  IQR only,  method.sd=Shi         sd = 2.302379 3.414264 4.524887   (stored method.sd: Shi; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=Wan         sd = 2.302379 3.414264 4.524887   (stored method.sd: Wan; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=Cai         sd = 2.302379 3.414264 4.524887   (stored method.sd: Cai; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=QE-McGrath  sd = 2.302379 3.414264 4.524887   (stored method.sd: QE-McGrath; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=BC-McGrath  sd = 2.302379 3.414264 4.524887   (stored method.sd: BC-McGrath; approx.sd: iqr,iqr,iqr)
+  range only, method.sd=Shi         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=Wan         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=Cai         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=QE-McGrath  sd = 3.123554 4.194487 5.99497
+  range only, method.sd=BC-McGrath  sd = 3.123554 4.194487 5.99497
+  IQR+range,  method.sd=Shi         sd = 2.808849 3.845504 5.273373
+  IQR+range,  method.sd=Wan         sd = 2.712967 3.804376 5.259928
+  IQR+range,  method.sd=Cai         sd = 3.200825 4.682586 5.909811
+  IQR+range,  method.sd=QE-McGrath  sd = 3.769756 4.662052 6.48473
+  IQR+range,  method.sd=BC-McGrath  sd = 3.479145 4.928588 6.210815
+  estmeansd directly, study 1 IQR-only: QE sd 3.168555  BC(avoid.mc) sd 3.200335 
+  metacont, IQR only, method.sd = QE-McGrath vs Wan:
+    Wan  sd.e 2.302379 3.414264 4.524887  sd.c 3.837299 4.931715 6.033183 
+    QE-McGrath  sd.e 2.302379 3.414264 4.524887  sd.c 3.837299 4.931715 6.033183 
+
+== I2. approx.mean / approx.sd of length 1 ==
+  scalar 'iqr': mean 3.354875 NA NA  sd 2.302379 NA NA  k = 1 
+  vector 'iqr': mean 3.354875 4.529875 5.704875  sd 2.302379 3.414264 4.524887  k = 3 
+
+== I3. mean reported without SD, quartiles given, mean outside [q1, q3] ==
+  [ERROR] Median must be smaller than third quartile. 
+  mean inside: sd 5.372218 3.414264 
+
+== I4. Wan table step function vs Wan's own approximation, IQR scenario ==
+        n    meta formula
+ [1,]   5 5.05051 5.02815
+ [2,]   6 4.37063 4.76735
+ [3,]   7 4.37063 4.59271
+ [4,]   8 4.37063 4.46754
+ [5,]   9 4.37063 4.37340
+ [6,]  10 4.14594 4.30002
+ [7,]  11 4.14594 4.24120
+ [8,]  12 4.14594 4.19300
+ [9,]  13 4.14594 4.15278
+[10,]  14 4.03551 4.11871
+[11,]  15 4.03551 4.08947
+[12,]  16 4.03551 4.06411
+[13,]  17 4.03551 4.04190
+[14,]  18 3.96825 4.02229
+[15,]  19 3.96825 4.00485
+[16,]  20 3.96825 3.98923
+[17,]  21 3.96825 3.97517
+[18,]  50 3.80807 3.81652
+[19,] 100 3.75940 3.76102
+[20,] 200 3.73134 3.73364
+[21,] 201 3.73134 3.73351
+[22,] 202 3.73337 3.73337
+range scenario: n = 50, 51: 2.0008893 1.9991775  formula: 2.0059476 1.9991775 
+simulation, normal(0,1), type-7 quartiles, 40000 samples: mean of IQR-based SD
+
 --- STDERR ---
-Error: unexpected input in "ï»¿"
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+Error in h(simpleError(msg, call)) : 
+  error in evaluating the argument 'x' in selecting a method for function 'mean': Arguments 'n' and 'median' must have the same length.
+Calls: cat -> sprintf -> mean -> msi -> chklength
 Execution halted
 
+--- EXIT 1 ---
