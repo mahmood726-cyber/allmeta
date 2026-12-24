@@ -46,3 +46,10 @@ test('row 121: a note says so and gives the power with whole studies (variance h
   assert.equal(M.subgroupPower({ nGroups: 2, studySize: 80, k: 24, i2: 0, esType: 'or', conTables: [t1, t2] }).notes.some((t) => /split between the levels/.test(t)), false);
   assert.equal(M.modPower({ nGroups: 2, studySize: 80, k: 24, i2: 0, esType: 'd', effectSizes: [0.1, 0.5] }).notes.some((t) => /split between the levels/.test(t)), false);
 });
+
+// Second review (reviewer A), nits 1 and 2: the whole-study random-effects value keeps I2 fixed (so tau2 shrinks with
+// the variance), and the table "Power by number of studies" still shows the split-study power. The note must say both.
+test('row 121: the note says the whole-study random-effects value is at the same I² and that the table by number of studies follows metapower', () => {
+  const note = call(600, 0.5).notes.find((t) => /split between the levels/.test(t));
+  assert.match(note, /at the same I²/); assert.match(note, /Power by number of studies/);
+});
