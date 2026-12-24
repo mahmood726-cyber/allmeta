@@ -75,13 +75,21 @@ test('the distance to the exact design is the default grid and tolerance: tol 1e
 
 test('gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals', () => {
   assert.equal(FIX.gsDesign, '4.0.0');
-  let n = 0, nErr = 0, nTail = 0, nLost = 0; const w = { bound: 0, tail: 0, info: 0, prob: 0 };
+  let n = 0, nErr = 0, nTail = 0, nLost = 0, nStart = 0; const w = { bound: 0, tail: 0, info: 0, prob: 0 };
   for (const d of FIX.package) {
     const tag = `package design ${d.id} type ${d.testType} ${d.timingName} sfu ${d.sfu.family}(${d.sfu.param}) sfl ${d.sfl.family}(${d.sfl.param}) alpha ${d.alpha} beta ${d.beta}`;
     let g = null, msg = null; try { g = run(d); } catch (e) { msg = e.message; }
     if (d.error) {
       // gsDesign 4.0.0 has no single-analysis design (the page gives the fixed design, checked against the exact reference)
       if (d.timing.length === 1) continue;
+      // gsDesign searches the information from the fixed-design value upward; where the interim looks spend next to
+      // nothing the answer is that value itself and gsDesign's uniroot stops on the rounding of its own starting point.
+      // The page returns the design there: it must be the fixed design, with the stated power.
+      if (g !== null && d.error === 'f() values at end points not of opposite sign' && d.testType <= 2) {
+        const K = g.nI.length, pw = g.upper.prob[1].reduce((x, y) => x + y, 0);
+        assert.ok(g.nI[K - 1] / (d.nFix || 1) >= 1 && g.nI[K - 1] / (d.nFix || 1) < 1 + 1e-6, `${tag}: information ${g.nI[K - 1]}`);
+        assert.ok(Math.abs(pw - (1 - d.beta)) < 1e-6, `${tag}: power ${pw}`); nStart++; continue;
+      }
       assert.ok(g === null, `${tag}: gsDesign stops with "${d.error}", the page returned a design`);
       assert.equal(msg, d.error, tag); nErr++; continue;
     }
@@ -107,7 +115,7 @@ test('gsDesign 4.0.0 itself: information, probabilities and expected information
     assert.ok(ei < 1e-11, `${tag}: information ${ei}`); assert.ok(ep < 1e-9, `${tag}: probability ${ep}`);
     assert.ok(Math.abs(g.delta - d.delta) < 1e-12, tag); n++;
   }
-  console.log(`gsDesign ${FIX.gsDesign}: ${n} designs, max |bound| ${w.bound.toExponential(2)} (${nTail} looks with spend < 1e-8: ${w.tail.toExponential(2)}), information ${w.info.toExponential(2)}, probability ${w.prob.toExponential(2)}; ${nErr} designs refused by both; ${nLost} looks where gsDesign loses the bound`);
+  console.log(`gsDesign ${FIX.gsDesign}: ${n} designs, max |bound| ${w.bound.toExponential(2)} (${nTail} looks with spend < 1e-8: ${w.tail.toExponential(2)}), information ${w.info.toExponential(2)}, probability ${w.prob.toExponential(2)}; ${nErr} designs refused by both, ${nStart} given as the fixed design where gsDesign stops; ${nLost} looks where gsDesign loses the bound`);
   assert.ok(n >= 380, String(n));
 });
 
