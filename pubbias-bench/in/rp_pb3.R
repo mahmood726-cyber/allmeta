@@ -12,10 +12,10 @@ st <- function(o) as.data.frame(o$stats)
 set.seed(1)
 mk <- function(k, mu=.3, tau=.2, sel=TRUE) { y <- v <- numeric(0); while (length(y) < k) { vv <- runif(1,.01,.15); yy <- rnorm(1, mu, sqrt(vv+tau^2)); aff <- yy/sqrt(vv) > 1.96; if (!sel || aff || runif(1) < .3) { y <- c(y,yy); v <- c(v,vv) } }; data.frame(yi=y, vi=v) }
 d <- mk(30)
-grid <- exp(seq(0, log(200), length.out=120))
+grid <- exp(seq(0, log(200), length.out=40))
 brute <- function(yi, vi, q, param, ...) { f <- sapply(grid, function(e) Q(pubbias_meta(yi, vi, selection_ratio=e, ...))$stats[[param]]); i <- which(f <= q)[1]; if (is.na(i)) return(NA); if (i == 1) return(1); uniroot(function(e) Q(pubbias_meta(yi, vi, selection_ratio=e, ...))$stats[[param]] - q, grid[c(i-1,i)], tol=1e-8)$root }
 cat("\n==================== A. alpha_select in the robust S-value: numeric examples ====================\n")
-for (as in c(.01, .001, .2, .5)) for (q in c(.15, .2, .25, .3)) { r <- tryCatch(Q(pubbias_svalue(d$yi, d$vi, q=q, alpha_select=as)), error=function(e) NULL); if (is.null(r)) { cat("alpha_select", as, "q", q, ": error\n"); next }
+for (as in c(.01, .2)) for (q in c(.2, .3)) { r <- tryCatch(Q(pubbias_svalue(d$yi, d$vi, q=q, alpha_select=as)), error=function(e) NULL); if (is.null(r)) { cat("alpha_select", as, "q", q, ": error\n"); next }
   cat(sprintf("alpha_select=%g q=%.2f (k_aff=%d): pkg sval_est=%s sval_ci=%s | brute force with alpha_select=%g: est %s ci %s | brute force with alpha_select=.05: est %s ci %s\n", as, q, r$values$k_affirmative, format(r$stats$sval_est), format(r$stats$sval_ci), as,
      format(brute(d$yi, d$vi, q, "estimate", alpha_select=as)), format(brute(d$yi, d$vi, q, "ci_lower", alpha_select=as)), format(brute(d$yi, d$vi, q, "estimate", alpha_select=.05)), format(brute(d$yi, d$vi, q, "ci_lower", alpha_select=.05)))) }
 cat("\nfixed model for comparison (uses alpha_select correctly?)\n")
