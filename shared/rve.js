@@ -167,7 +167,7 @@
 
   // Symmetric inverse square root: V diag(λ^{-1/2}) Vᵀ, with λ < 1e-10 → 0
   // (matches robumeta's eigenval thresholding for rank-deficient leverage blocks).
-  function invSqrtSym(A, requireHierAdjustment) {
+  function invSqrtSym(A, requireHierAdjustment, report) {
     var rEigen = global.AlmRVEEigen;
     if (!rEigen && typeof require === "function") rEigen = require("./rve-eigen.js");
     if (!rEigen) throw new Error("RVE: LAPACK eigen dependency unavailable");
@@ -178,6 +178,7 @@
     if (requireHierAdjustment && eig.values.some(function (l) { return !Number.isFinite(l) || l < 1e-10; })) {
       throw new Error("RVE: HIER CR2 adjustment is not estimable at the absolute eigenvalue cutoff (1e-10); inference is unavailable");
     }
+    if (report) report(eig);
     var d = eig.values.map(function (l) { return l < 1e-10 ? 0 : 1 / Math.sqrt(l); });
     var out = zeros(n, n);
     for (var i = 0; i < n; i++)
@@ -513,7 +514,7 @@
     var beta = fit.beta, Q = fit.M; // Q = bread = (X'WX)^{-1}
     var resid = residuals(beta);
 
-    var cov, dfArr;
+    var cov, dfArr, leverageOne = [];
     if (method === "CR1") {
       // CR0 meat Σ_c u_c u_cᵀ with u_c = X_cᵀ W_c r_c, then scalar CR1 factor.
       var meat1 = zeros(p, p);
@@ -543,7 +544,25 @@
           var dot = 0; for (var l = 0; l < p; l++) dot += XQ[idxC[a4]][l] * X[idxC[b4]][l];
           ImHii[a4][b4] = (a4 === b4 ? 1 : 0) - wj * dot;
         }
-        var Aj = invSqrtSym(ImHii);
+        var Aj = invSqrtSym(ImHii, false, function (eig) {
+          // A zero eigenvalue of I - H_jj means cluster j alone fixes a direction of the fit (leverage 1):
+          // its residual there is 0 whatever its effects are, so that cluster adds nothing to the
+          // sandwich for the coefficients the direction feeds, and their SE and df rest on the other
+          // clusters only. robumeta and clubSandwich return those numbers without a message; the
+          // numbers are kept and the fit names the cluster and the coefficients (leverage_one).
+          // For a dropped unit direction u: b = w_j Q X_j'u is the change in the coefficients per
+          // unit of y along u, and b_c^2 <= w_j Q_cc; coefficient c is named when b_c^2 > 1e-8 w_j Q_cc.
+          var hit = [];
+          for (var e9 = 0; e9 < eig.values.length; e9++) {
+            if (!(eig.values[e9] < 1e-10)) continue;
+            for (var c9 = 0; c9 < p; c9++) {
+              var b9 = 0; for (var a9 = 0; a9 < kj; a9++) b9 += XQ[idxC[a9]][c9] * eig.vectors[a9][e9];
+              b9 *= wj;
+              if (b9 * b9 > 1e-8 * wj * Q[c9][c9] && hit.indexOf(c9) < 0) hit.push(c9);
+            }
+          }
+          if (hit.length) leverageOne.push({ cluster: clusterOrder[cc], k: kj, coefficients: hit.sort(function (x, y) { return x - y; }) });
+        });
         Alist.push(Aj); idxList.push(idxC);
         var Xj = idxC.map(function(i) { return X[i]; });
         var XtWj = transpose(Xj).map(function(row) { return row.map(function(v) { return v * wj; }); });
@@ -604,6 +623,8 @@
       beta: beta, cov_robust: cov, se_robust: se,
       df: dfArr, m_clusters: m, k_total: k, p: p,
       tau2: tau2, rho: rho, method: method, weights: callerWeights,
+      // CR2 only: clusters that alone determine a coefficient (see the CR2 loop). Empty for ordinary designs.
+      leverage_one: leverageOne,
     };
   }
 
