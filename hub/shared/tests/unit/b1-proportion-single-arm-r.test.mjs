@@ -16,6 +16,15 @@ const rowsOf = (s) => s.type === 'rate' ? s.events.map((e, i) => ({ events: e, t
 const ITER = new Set(['REML', 'ML', 'PM', 'EB']);
 const val = (x) => x === 'Inf' ? Infinity : x === '-Inf' ? -Infinity : x;
 
+// Square-root rates (IRS): where a limit is below 0 on the square-root scale meta 8.3-0 squares it (a positive rate,
+// possibly above the estimate); the page shows 0. Those values are checked here and kept out of the comparison.
+let irsNegative = 0;
+function irsBelowZero(sm, onScale, rValue, shown, where) {
+  if (sm !== 'IRS' || !(onScale < 0)) return false;
+  assert.equal(shown, 0, where + ': a limit below 0 on the square-root scale is shown as 0');
+  assert.ok(Math.abs(val(rValue) - onScale * onScale) <= 1e-9 * Math.max(1, onScale * onScale), where + ': R squares the negative limit');
+  irsNegative++; return true;
+}
 function tally() {
   const m = {};
   return { rec(name, a, b, where) { a = val(a); const d = a === b || Math.abs(a - b) < 1e-14 ? 0 : Math.abs(a - b) / Math.max(1e-10, Math.abs(a)); const o = m[name] = m[name] || { n: 0, d: 0, w: '' }; o.n++; if (!(d <= o.d)) { o.d = d; o.w = where; } },
@@ -59,7 +68,7 @@ test('study estimates and intervals, common effect, Q, I2, H and back-transforme
     T.rec('Q', f.Q, r.Q, where);
     if (f.pQ !== null) { T.rec('p of Q', f.pQ, r.pQ, where); T.rec('I2', f.I2, r.I2, where); T.rec('H', f.H, r.H, where); }
     if (s.type === 'rate') T.rec('harmonic mean time', f.hm, r.harmonicMeanTime, where);
-    ['common', 'commonLower', 'commonUpper'].forEach((key, j) => T.rec('back-transformed common', f.bt[j], r.display[key], where));
+    ['common', 'commonLower', 'commonUpper'].forEach((key, j) => { if (!irsBelowZero(f.sm, [r.common.te, r.common.lower, r.common.upper][j], f.bt[j], r.display[key], where)) T.rec('back-transformed common', f.bt[j], r.display[key], where); });
   }
   for (const a of fx.alt) {
     const s = S[a.id], where = a.id + ' ' + a.sm + ' ' + a.ci;
@@ -94,7 +103,8 @@ test('tau2, random effects and prediction interval: closed-form estimators equal
         X.rec(tag + 'TE', f.TEr, r.random.te, where); X.rec(tag + 'prediction lower', f.lowerp[0], r.predict.lower, where); X.rec(tag + 'prediction upper', f.upperp[0], r.predict.upper, where);
         if (f.wr) r.studies.forEach((x, i) => X.rec(tag + 'weight', f.wr[i], x.wRandom, where));
         // R lists the random-effects estimate once per interval method, so the last four entries are the limits
-        const nb = f.bt.length; [['random', 3], ['randomLower', nb - 4], ['randomUpper', nb - 3], ['predictLower', nb - 2], ['predictUpper', nb - 1]].forEach(([key, q]) => { if (f.bt[q] !== null) X.rec(tag + 'back-transformed', f.bt[q], r.display[key], where); });
+        const nb = f.bt.length; const scale = { random: r.random.te, randomLower: r.random.lower, randomUpper: r.random.upper, predictLower: r.predict.lower, predictUpper: r.predict.upper };
+        [['random', 3], ['randomLower', nb - 4], ['randomUpper', nb - 3], ['predictLower', nb - 2], ['predictUpper', nb - 1]].forEach(([key, q]) => { if (f.bt[q] !== null && !irsBelowZero(f.sm, scale[key], f.bt[q], r.display[key], where)) X.rec(tag + 'back-transformed', f.bt[q], r.display[key], where); });
         if ((f.tau === 'ML' || f.tau === 'REML') && f.tau2 > 0 && r.tau2 > 0) {
           const y = r.studies.map((x) => x.te), v = r.studies.map((x) => x.se ** 2), sp = relStep(y, v, r.tau2, f.tau === 'REML'), sr = relStep(y, v, f.tau2, f.tau === 'REML');
           both++; if (sp <= sr) pageBetter++; worstPage = Math.max(worstPage, sp); worstR = Math.max(worstR, sr);
@@ -104,6 +114,8 @@ test('tau2, random effects and prediction interval: closed-form estimators equal
     }
   }
   T.print(t); L.print(t);
+  t.diagnostic(`IRS limits below 0 on the square-root scale (page 0, R the square of the negative limit): ${irsNegative}`);
+  assert.ok(irsNegative > 0, 'the corpus contains square-root-scale limits below 0');
   t.diagnostic(`ML/REML optimum: remaining Newton step relative to tau2, page ${worstPage.toExponential(2)}, R ${worstR.toExponential(2)}; page at least as close in ${pageBetter} of ${both}; R left tau2 dust where the optimum is 0 in ${dust} fits; R stopped without a result in ${rFailed}`);
   t.diagnostic(`R stopped at a lower likelihood than the page in ${rLower.length} ML/REML fits: ${rLower.join(' | ')}`);
   assert.ok(rLower.length <= 3);
