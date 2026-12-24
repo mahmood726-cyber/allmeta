@@ -132,6 +132,8 @@ function currentState() {
   if (!snapshot) throw new Error('Enter data that the dose-response app can fit before validating.');
   const result = snapshot.result;
   if (['PM', 'DL'].includes(result.method)) throw new Error('Live R comparison unavailable; R reference and re-execution are in the reproducible repository: dosresmeta does not implement the selected PM/DL estimator. ' + repoUrl);
+  // The corrected covariance reconstruction is not what dosresmeta 2.2.0 computes: never compare the two silently.
+  if (result.covarianceReconstruction === 'corrected' && (result.covarianceAffected || []).length) throw new Error('Live R comparison unavailable: the corrected covariance reconstruction is selected, and dosresmeta 2.2.0 reconstructs a different covariance for the cumulative-incidence or rate studies entered. Untick "Use the corrected covariance reconstruction" to compare with dosresmeta.');
   const rows = snapshot.studies.flatMap((study, i) => study.rows.map(row => ({ ...row, id: i + 1, mod: study.mod })));
   if (snapshot.studies.length !== result.k) throw new Error('Current data and fitted study count differ; validation refused.');
   const state = { result, rows };
