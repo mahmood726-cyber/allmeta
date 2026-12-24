@@ -476,8 +476,8 @@
   function optimise(P, model, fixedIn, startList) {
     var S = P.S, typ = typical(P.v), scale = S.kind.map(function (kd) { return kd === "tau" || kd === "chol" ? Math.sqrt(typ) : kd === "tau2" ? typ : kd === "range" ? S.rangeScale : 1; });
     var fixed = unidentified(P); (fixedIn || []).forEach(function (val, i) { if (val != null) fixed[i] = val; });
-    var best = null, list = startList || starts(P, typ);
-    list.forEach(function (st) {
+    var best = null;
+    (startList || starts(P, typ)).forEach(function (st) {
       var r = maximise(model, S, st, fixed, scale);
       if (!r) return;
       // a standard deviation resting at 0 can be a saddle of the tau parametrisation: try stepping off it
@@ -492,42 +492,6 @@
       if (!best || r.fit.ll > best.fit.ll + 1e-11 * Math.abs(best.fit.ll) || (r.converged && !best.converged && r.fit.ll >= best.fit.ll - 1e-11 * Math.abs(best.fit.ll))) best = r;
     });
     if (!best) fail("The likelihood could not be evaluated at any starting point.");
-    // The two extra searches below replace the fit only by a converged one with a higher likelihood: a run
-    // that slides towards a singular marginal covariance (where the likelihood has no maximum) is not taken.
-    var better = function (r) { return !!r && r.converged && r.fit.ll > best.fit.ll + 1e-11 * (1 + Math.abs(best.fit.ll)); };
-    // HCS contains CS, and HAR contains AR (equal variances): the larger model's maximum cannot be below the
-    // smaller model's. Start once from the smaller model's maximum so that the search does not end below it.
-    if (!startList && !fixedIn && (S.struct === "HCS" || S.struct === "HAR")) {
-      try {
-        var Sn = makeStruct(S.struct === "HCS" ? "CS" : "AR", P.m, P.levels.map(Number)), Pn = Object.assign({}, P, { S: Sn });
-        var rn = optimise(Pn, makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, Sn, P.method), null, null);
-        if (rn && rn.converged) {
-          var sn = []; for (var in0 = 0; in0 < S.nt; in0++) sn.push(Math.sqrt(rn.theta[0])); sn.push(rn.theta[1]);
-          var rh = maximise(model, S, sn, fixed, scale);
-          if (better(rh)) best = rh;
-        }
-      } catch (ignore) { /* the smaller model could not be fitted: keep the result of the standard starts */ }
-    }
-    // One shared correlation (CS, HCS, AR, HAR, CAR): the likelihood can have several local maxima in it, and
-    // with every variance at 0 the correlation is not in the likelihood at all, so the search stops at whatever
-    // correlation it holds although the likelihood may rise along another one. Hold the correlation at each
-    // value of a grid, maximise over the variances, and search freely again from the two best grid points.
-    if (!startList && !fixedIn && S.nr === 1 && !S.chol && !S.spatial && fixed[S.nt] == null) {
-      var rhoAt = S.nt, seeds = [best.theta, list[0]], prof = [];
-      (S.struct === "CAR" ? [0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1] : [-1, -0.97, -0.9, -0.7, -0.5, -0.3, -0.1, 0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1]).forEach(function (rr) {
-        var fxr = fixed.slice(), top = null; fxr[rhoAt] = rr;
-        seeds.forEach(function (seed) {
-          var t = seed.slice(), i1;
-          for (i1 = 0; i1 < S.nt; i1++) if (fixed[i1] == null) t[i1] = Math.max(t[i1], S.kind[i1] === "tau" ? 0.03 * scale[i1] : 1e-3 * scale[i1]);
-          t[rhoAt] = rr;
-          var rc = maximise(model, S, t, fxr, scale);
-          if (rc && rc.converged && (!top || rc.fit.ll > top.fit.ll)) top = rc;
-        });
-        if (top) prof.push(top);
-      });
-      prof.sort(function (x, y) { return y.fit.ll - x.fit.ll; });
-      prof.slice(0, 2).forEach(function (pt) { var r3 = maximise(model, S, pt.theta, fixed, scale); if (better(r3)) best = r3; });
-    }
     // Try nearby within-block cutoffs. SPLIN can have a corner maximum; SPSPH is differentiable there.
     if ((S.struct === "SPLIN" || S.struct === "SPSPH") && !(fixedIn && fixedIn[1] != null)) {
       var ds = [], seenD = Object.create(null);
@@ -565,6 +529,51 @@
     return best;
   }
 
+  // A wider search for the main fit, run as a CHECK after optimise(): it never changes what optimise() returns.
+  // Returns a converged fit with a higher likelihood than `from`, or null. A run that slides towards a singular
+  // marginal covariance (where the likelihood has no maximum) is not taken.
+  function widerSearch(P, model, from) {
+    var S = P.S, fixed = from.fixed, scale = from.scale, best = from, list = starts(P, typical(P.v));
+    var better = function (r) { return !!r && r.converged && r.fit.ll > best.fit.ll + 1e-11 * (1 + Math.abs(best.fit.ll)); };
+    // HCS contains CS, and HAR contains AR (equal variances): the larger model's maximum cannot be below the
+    // smaller model's. Start once from the smaller model's maximum so that the search does not end below it.
+    if ((S.struct === "HCS" || S.struct === "HAR")) {
+      try {
+        var Sn = makeStruct(S.struct === "HCS" ? "CS" : "AR", P.m, P.levels.map(Number)), Pn = Object.assign({}, P, { S: Sn });
+        var mn = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, Sn, P.method), rn = optimise(Pn, mn, null, null);
+        rn = widerSearch(Pn, mn, rn) || rn;
+        if (rn && rn.converged) {
+          var sn = []; for (var in0 = 0; in0 < S.nt; in0++) sn.push(Math.sqrt(rn.theta[0])); sn.push(rn.theta[1]);
+          var rh = maximise(model, S, sn, fixed, scale);
+          if (better(rh)) best = rh;
+        }
+      } catch (ignore) { /* the smaller model could not be fitted: keep the result of the standard starts */ }
+    }
+    // One shared correlation (CS, HCS, AR, HAR, CAR): the likelihood can have several local maxima in it, and
+    // with every variance at 0 the correlation is not in the likelihood at all, so the search stops at whatever
+    // correlation it holds although the likelihood may rise along another one. Hold the correlation at each
+    // value of a grid, maximise over the variances, and search freely again from the two best grid points.
+    if (S.nr === 1 && !S.chol && !S.spatial && fixed[S.nt] == null) {
+      var rhoAt = S.nt, seeds = [best.theta, list[0]], prof = [];
+      (S.struct === "CAR" ? [0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1] : [-1, -0.97, -0.9, -0.7, -0.5, -0.3, -0.1, 0, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97, 1]).forEach(function (rr) {
+        var fxr = fixed.slice(), top = null; fxr[rhoAt] = rr;
+        seeds.forEach(function (seed) {
+          var t = seed.slice(), i1;
+          for (i1 = 0; i1 < S.nt; i1++) if (fixed[i1] == null) t[i1] = Math.max(t[i1], S.kind[i1] === "tau" ? 0.03 * scale[i1] : 1e-3 * scale[i1]);
+          t[rhoAt] = rr;
+          var rc = maximise(model, S, t, fxr, scale);
+          if (rc && rc.converged && (!top || rc.fit.ll > top.fit.ll)) top = rc;
+        });
+        if (top) prof.push(top);
+      });
+      prof.sort(function (x, y) { return y.fit.ll - x.fit.ll; });
+      prof.slice(0, 2).forEach(function (pt) { var r3 = maximise(model, S, pt.theta, fixed, scale); if (better(r3)) best = r3; });
+    }
+    if (best === from) return null;
+    best.fixed = fixed; best.scale = scale;
+    return best;
+  }
+
   function describe(P, th) {              // tau2 per level (or one), rho list, G and its correlations
     var S = P.S, m = P.m, G = S.G(th), tau2 = [], rho = [], i, j;
     if (S.chol) {
@@ -585,6 +594,13 @@
     return { tau2: tau2, rho: rho, G: Gm, R: R };
   }
 
+  // CS and HCS with a correlation below -1/(m-1): G is not a covariance matrix (metafor allows it)
+  function csIndefinite(S, d, m) {
+    if (S.chol || !(S.struct === "CS" || S.struct === "HCS") || !d.rho.length) return false;
+    var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
+    return mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
+  }
+
   function fit(input) {
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
     // For one study with a single positive distance d, G = tau2*((1-f)*A + f*11'),
@@ -594,7 +610,23 @@
     if (S.spatial && P.method === "REML" && P.blocks.length === 1 && S.onePositiveDistance)
       fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
-    var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
+    var opt = optimise(P, model, null, input.start ? [input.start] : null);
+    // Check for a higher maximum (CS, HCS, AR, HAR, CAR and other one-correlation structures). The fit from the
+    // standard starting values stays the reported result unless the caller asks for the wider search
+    // (input.restarts === true); input.check === false skips the check.
+    var optDefault = opt, wider = null, widerInfo = null;
+    if (!input.start && (input.check !== false || input.restarts === true) && !S.chol && !S.spatial && (S.nr === 1 || S.struct === "HCS" || S.struct === "HAR")) {
+      try { wider = widerSearch(P, model, opt); } catch (ignoreWider) { wider = null; }
+      // tolerance of the report: a gap that could not be seen in the printed log-likelihood is not reported
+      if (wider && !(wider.fit.ll - opt.fit.ll > 1e-6 * (1 + Math.abs(opt.fit.ll)))) wider = null;
+      if (wider) {
+        var dw = describe(P, wider.theta), dd0 = describe(P, opt.theta);
+        widerInfo = { logLik: wider.fit.ll, defaultLogLik: opt.fit.ll, gap: wider.fit.ll - opt.fit.ll, tau2: dw.tau2, rho: dw.rho, indefiniteG: csIndefinite(S, dw, P.m),
+          defaultTau2: dd0.tau2, defaultRho: dd0.rho, defaultConverged: opt.converged };
+        if (input.restarts === true) opt = wider;
+      }
+    }
+    var th = opt.theta, e = opt.fit;
     // With one study and rho >= max(d), SPLIN gives G = tau2*11' - (tau2/rho)*D.
     // REML removes 11', so increasing tau2 and rho together preserves the likelihood
     // while changing the mean's variance. This includes the largest-distance cutoff.
@@ -643,6 +675,9 @@
     out.QE = { statistic: e0.rss, df: n - p, p: n - p > 0 ? C._dist.pchisqUpper(e0.rss, n - p) : NaN };
     var d = describe(P, th);
     out.tau2 = d.tau2; out.rho = d.rho; out.G = d.G; out.R = d.R;
+    // higherMaximum: the wider search found a converged fit with a higher log-likelihood than the standard starts.
+    // restarted: the numbers in this object are that higher fit (asked for with input.restarts), not the default.
+    out.higherMaximum = widerInfo; out.restarted = !!widerInfo && opt !== optDefault;
     // which parameters sit on a bound, and which the data cannot inform
     out.params = []; out.chol = !!S.chol;
     var outerName = input.outerName || "outer level", once = "held at 0: this level occurs in one " + outerName + " only (as in metafor)";
@@ -668,11 +703,7 @@
       out.singularG = S.act.some(function (lv, r) { return d.tau2[lv] > 0 && piv[r] < 1e-6; });
     }
     // CS and HCS with a correlation below -1/(m-1): the estimated G is not a covariance matrix (metafor allows it)
-    out.indefiniteG = false;
-    if (!S.chol && (S.struct === "CS" || S.struct === "HCS") && d.rho.length) {
-      var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
-      out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
-    }
+    out.indefiniteG = csIndefinite(S, d, m);
     if (S.struct === "UN" || S.spatial) {
       // On positive-variance levels G and R have the same definiteness. Check R so the
       // diagnostic is independent of effect units. Treat numerical zero-variance boundaries

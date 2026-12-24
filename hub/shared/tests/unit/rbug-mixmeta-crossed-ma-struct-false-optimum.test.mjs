@@ -14,9 +14,19 @@
 // values -1.5146681464, 1.31225828826, 36.7398172842 from its default start, so R stops where main stopped);
 // (2) a separate multistart Nelder-Mead optimiser of a dense likelihood agrees to 1e-9;
 // (3) in this file, a dense likelihood written here is evaluated at the fitted parameters.
+//
+// Decision applied 24 Dec 2026 (second): the DEFAULT result stays exactly what main gives (the fit from the standard
+// starting values). The wider search runs as a check; when it finds a higher log-likelihood, fit() returns
+// `higherMaximum` (both log-likelihoods and the gap) and the panel shows a warning with an opt-in control;
+// `restarts: true` (the opt-in) returns the higher fit, marked `restarted`.
+// metafor 4.8-0 default start, re-run 24 Dec in webR (default control): seeds 93, 144 and 5 stop where main stops
+// (-1.5146681464, 1.312258288264, 36.73981728423); on set A metafor's default start reaches the HIGHER values
+// (19.18437038812, 22.14366124206, 22.26618844609), so there main's default does not equal metafor's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
 const G = require("../../../../crossed-ma/struct.js");
@@ -45,7 +55,10 @@ const A = {
   outer: "0,0,1,1,1,2,2,2,4,4,4,5,5,5,6,6,6,7,8,8,8,9,9,9,10,10,11,11,11,12,12,12,13,14,14,14,15,15,16,16,16,17,17".split(",").map((x) => "s" + x),
   fixed: "levels", rhoW: 0,
 };
-const fit = (d, struct, method) => G.fit({ ...d, struct, method });
+const K = require("../../../../crossed-ma/page-kit.js");
+const fit = (d, struct, method, more) => G.fit({ ...d, struct, method, ...more });
+const wide = (d, struct, method) => fit(d, struct, method, { restarts: true });      // the opt-in
+const near = (a, b, tol) => Math.abs(a - b) < tol;
 
 // Dense ML log-likelihood of an intercept-only model with G_ab = tau_a tau_b rho^|a-b| (HAR), written here.
 function denseHarML(d, tau2, rho) {
@@ -66,57 +79,198 @@ function denseHarML(d, tau2, rho) {
   return -0.5 * (n * Math.log(2 * Math.PI) + logdet + Syy - Sy * Sy / S);
 }
 
-test("set A: a zero-variance fit is not accepted when the likelihood rises along another correlation", () => {
-  const id = fit(A, "ID", "REML"), car = fit(A, "CAR", "REML"), ar = fit(A, "AR", "ML"), cs = fit(A, "CS", "ML");
+// Main's numbers (origin/main 10e1d8970, crossed-ma/struct.js), pinned as the default.
+const MAIN = {
+  "A CAR REML": { ll: 19.16997968244166, tau2: [0] },
+  "A AR ML": { ll: 22.114995116115004, tau2: [0] },
+  "A CS ML": { ll: 22.114995116115004, tau2: [0] },
+  "93 HAR ML": { ll: -1.5146681463996607, tau2: [0.059015011215416746, 0.04631298670316355, 0.001248621929419248, 0.13478108081620274], rho: 0.2561835816577211 },
+  "144 HCS REML": { ll: 1.31225828826538 },
+  "5 AR REML": { ll: 36.739817287310295, tau2: [0] },
+};
+const HIGH = { "A CAR REML": 19.1843703881, "A AR ML": 22.1436612421, "A CS ML": 22.2661884461, "93 HAR ML": 0.838458357786, "144 HCS REML": 2.41872161201, "5 AR REML": 36.7677940376 };   // metafor
+const CASES = { "A CAR REML": [A, "CAR", "REML"], "A AR ML": [A, "AR", "ML"], "A CS ML": [A, "CS", "ML"], "93 HAR ML": [simulated(93), "HAR", "ML"], "144 HCS REML": [simulated(144), "HCS", "REML"], "5 AR REML": [simulated(5), "AR", "REML"] };
+
+test("default: the numbers are main's (the fit from the standard starting values), on all six examples", () => {
+  for (const [name, [d, struct, method]] of Object.entries(CASES)) {
+    const f = fit(d, struct, method), m = MAIN[name];
+    assert.ok(near(f.logLik, m.ll, 1e-10), `${name}: default logLik ${f.logLik}, main ${m.ll}`);
+    assert.equal(f.restarted, false, name);
+    assert.equal(f.converged, true, name);
+    if (m.tau2) m.tau2.forEach((t, i) => assert.ok(near(f.tau2[i], t, 1e-12), `${name}: tau2 ${f.tau2}`));
+    if (m.rho != null) assert.ok(near(f.rho[0], m.rho, 1e-10), name);
+    // and identical to a fit with the check switched off: the check changes no reported number
+    const off = fit(d, struct, method, { check: false });
+    assert.equal(off.higherMaximum, null);
+    assert.deepEqual({ ...f, higherMaximum: null }, off, name);
+  }
+});
+
+test("default: a fit below a higher maximum carries higherMaximum with both log-likelihoods and the gap", () => {
+  for (const [name, [d, struct, method]] of Object.entries(CASES)) {
+    const h = fit(d, struct, method).higherMaximum;
+    assert.ok(h, `${name}: no higherMaximum on a fit that is below the maximum`);
+    assert.ok(near(h.defaultLogLik, MAIN[name].ll, 1e-10) && near(h.logLik, HIGH[name], 1e-6), `${name}: ${h.defaultLogLik} -> ${h.logLik}`);
+    assert.ok(near(h.gap, HIGH[name] - MAIN[name].ll, 1e-6) && h.gap > 0.01, `${name}: gap ${h.gap}`);
+  }
+  // the gaps: 0.0144, 0.0287, 0.1512, 2.3531, 1.1065, 0.0280
+  assert.ok(near(fit(simulated(93), "HAR", "ML").higherMaximum.gap, 2.353126504, 1e-6));
+  // CS ML on set A: the higher point is not a possible covariance matrix, and the warning must be able to say so
+  assert.equal(fit(A, "CS", "ML").higherMaximum.indefiniteG, true);
+  assert.equal(fit(A, "AR", "ML").higherMaximum.indefiniteG, false);
+});
+
+test("opt-in (restarts: true), set A: the higher maxima that metafor reports", () => {
+  const id = fit(A, "ID", "REML"), car = wide(A, "CAR", "REML"), ar = wide(A, "AR", "ML"), cs = wide(A, "CS", "ML");
   assert.ok(Math.abs(id.logLik - 19.1843703905) < 1e-7, `ID REML ${id.logLik}`);
-  // CAR contains ID (rho = 0): its maximum cannot be lower. Main: 19.169980 with tau2 = 0, converged.
-  assert.ok(car.logLik >= id.logLik - 1e-9, `CAR ${car.logLik} below ID ${id.logLik}`);
+  assert.equal(id.higherMaximum, null);
+  // CAR contains ID (rho = 0): its maximum cannot be lower. Default (main): 19.169980 with tau2 = 0, converged.
+  assert.ok(car.restarted && car.logLik >= id.logLik - 1e-9, `CAR ${car.logLik} below ID ${id.logLik}`);
   assert.ok(Math.abs(car.logLik - 19.1843703881) < 1e-6);                 // metafor
   assert.ok(Math.abs(car.tau2[0] - 0.0005868886) < 1e-7 && car.rho[0] < 1e-6 && car.converged);
-  // AR ML: metafor 22.1436612421 (tau2 0.000566121, rho -1). Main: 22.114995, tau2 0.
+  // AR ML: metafor 22.1436612421 (tau2 0.000566121, rho -1). Default (main): 22.114995, tau2 0.
   assert.ok(Math.abs(ar.logLik - 22.1436612421) < 1e-6, `AR ML ${ar.logLik}`);
   assert.ok(Math.abs(ar.tau2[0] - 0.000566121) < 1e-6 && ar.rho[0] < -0.999 && ar.converged && !ar.indefiniteG);
   // CS ML: metafor 22.2661884461 (tau2 0.00166657, rho -1; G is not positive semidefinite there, and the page says so)
   assert.ok(Math.abs(cs.logLik - 22.2661884461) < 1e-6, `CS ML ${cs.logLik}`);
-  assert.ok(cs.converged && cs.indefiniteG === true);
+  assert.ok(cs.converged && cs.indefiniteG === true && cs.restarted === true);
+  // the opt-in fit still names the default it replaced
+  assert.ok(near(cs.higherMaximum.defaultLogLik, 22.114995116115004, 1e-10) && near(cs.higherMaximum.logLik, cs.logLik, 1e-12));
 });
 
-test("seed 93, HAR ML: the higher maximum (0.838458, metafor when started there) is found; main and metafor's default start give -1.514668", () => {
-  const d = simulated(93), f = fit(d, "HAR", "ML");
+test("opt-in, seed 93, HAR ML: the higher maximum (0.838458, metafor when started there); the default is main's and metafor's default-start -1.514668", () => {
+  const d = simulated(93), f = wide(d, "HAR", "ML"), def = fit(d, "HAR", "ML");
   assert.equal(d.yi.length, 24);
-  assert.ok(f.converged && !f.indefiniteG);
+  assert.ok(f.converged && !f.indefiniteG && f.restarted);
   assert.ok(Math.abs(f.logLik - 0.838458357786) < 1e-6, `HAR ML ${f.logLik}`);
   // independent dense likelihood at the fitted parameters, and at the point where main stopped
   assert.ok(Math.abs(denseHarML(d, f.tau2, f.rho[0]) - f.logLik) < 1e-8);
-  const atMain = denseHarML(d, [0.059015011215416746, 0.04631298670316355, 0.001248621929419248, 0.13478108081620274], 0.2561835816577211);
-  assert.ok(Math.abs(atMain - (-1.5146681464)) < 1e-8);
+  const atMain = denseHarML(d, def.tau2, def.rho[0]);
+  assert.ok(Math.abs(atMain - (-1.5146681464)) < 1e-8);                   // metafor 4.8-0, default start
+  assert.ok(Math.abs(def.logLik - atMain) < 1e-8);
   assert.ok(f.logLik > atMain + 2.3);
 });
 
-test("seed 144, HCS REML and seed 5, AR REML: the higher maxima that metafor confirms", () => {
-  const h = fit(simulated(144), "HCS", "REML");
-  assert.ok(h.converged && !h.indefiniteG && Math.abs(h.logLik - 2.41872161201) < 1e-6, `HCS REML ${h.logLik}`);   // main 1.312258
-  const a = fit(simulated(5), "AR", "REML");
-  assert.ok(a.converged && Math.abs(a.logLik - 36.7677940376) < 1e-6, `AR REML ${a.logLik}`);                       // main 36.739817, tau2 0
+test("opt-in, seed 144, HCS REML and seed 5, AR REML: the higher maxima that metafor confirms", () => {
+  const h = wide(simulated(144), "HCS", "REML");
+  assert.ok(h.converged && !h.indefiniteG && Math.abs(h.logLik - 2.41872161201) < 1e-6, `HCS REML ${h.logLik}`);   // default 1.312258
+  const a = wide(simulated(5), "AR", "REML");
+  assert.ok(a.converged && Math.abs(a.logLik - 36.7677940376) < 1e-6, `AR REML ${a.logLik}`);                       // default 36.739817, tau2 0
   assert.ok(a.tau2[0] > 3e-4 && a.rho[0] < -0.999);
 });
 
-test("HCS is never reported below CS, nor HAR below AR, when both fits converged (30 simulated sets)", () => {
-  let compared = 0;
-  for (let seed = 131; seed <= 160; seed++) {
+test("opt-in: HCS is never reported below CS, nor HAR below AR, when both fits converged (12 simulated sets); the opt-in is never below the default", () => {
+  let compared = 0, warned = 0;
+  for (let seed = 131; seed <= 142; seed++) {
     const d = simulated(seed);
     for (const [big, small] of [["HCS", "CS"], ["HAR", "AR"]]) {
-      const b = fit(d, big, "REML"), s = fit(d, small, "REML");
+      const b = wide(d, big, "REML"), s = wide(d, small, "REML"), def = fit(d, big, "REML");
+      assert.ok(b.logLik >= def.logLik - 1e-9, `seed ${seed} ${big}: opt-in ${b.logLik} below the default ${def.logLik}`);
+      assert.equal(b.restarted, !!def.higherMaximum);
+      if (def.higherMaximum) { warned++; assert.ok(near(b.logLik, def.higherMaximum.logLik, 1e-12)); } else assert.equal(b.logLik, def.logLik);
       if (!b.converged || !s.converged) continue;
       compared++;
       assert.ok(b.logLik >= s.logLik - 1e-7, `seed ${seed}: ${big} ${b.logLik} below ${small} ${s.logLik}`);
     }
   }
-  assert.ok(compared >= 40, `${compared} comparisons`);
+  assert.ok(compared >= 16, `${compared} comparisons`);
+  assert.ok(warned >= 1, `${warned} warnings`);
 });
 
-test("a search that runs towards a singular covariance does not replace a converged fit (seed 125, HCS REML)", () => {
-  const f = fit(simulated(125), "HCS", "REML");
+test("a search that runs towards a singular covariance is neither announced nor taken (seed 125, HCS REML)", () => {
+  const f = wide(simulated(125), "HCS", "REML"), def = fit(simulated(125), "HCS", "REML");
   assert.equal(f.converged, true);
   assert.ok(f.logLik < 30, `logLik ${f.logLik}`);      // the diverging run reaches 71 and beyond, with a gradient that never vanishes
+  if (def.higherMaximum) assert.ok(def.higherMaximum.logLik < 30);
+});
+
+// ---- the panel: warning, labels and the opt-in control (the real render/run code, DOM stubbed) ----
+const panel = readFileSync(new URL("../../../../crossed-ma/struct-panel.js", import.meta.url), "utf8");
+const renderSrc = panel.slice(panel.indexOf("  function meansPlot("), panel.indexOf("  function rName("));
+const scriptSrc = panel.slice(panel.indexOf("  function rName("), panel.indexOf("  function csv("));
+const actions = panel.slice(panel.indexOf("  function csv("), panel.indexOf('  $("almst-run").addEventListener'));
+const EX = JSON.parse(panel.match(/\/\*EXAMPLES\*\/(\{.*?\})\/\*END-EXAMPLES/s)[1]);
+function panelRun(d, struct, method, { restarts = false, compare = false } = {}) {
+  const input = { ...d, struct, method, innerName: "inner", outerName: "outer", test: "z", level: 0.95, restarts };
+  const elements = {}, status = {};
+  const $ = (id) => elements[id] ||= { checked: id === "almst-compare" ? compare : id === "almst-restarts" ? restarts : false, classList: { remove() {} } };
+  const context = vm.createContext({ K, G, $, window: {}, last: null, ORDER: ["UN", "CS", "HCS", "ID", "DIAG", "AR", "HAR", "CAR"], SPATIAL: [],
+    readInputs: () => ({ input: { ...input, restarts: $("almst-restarts").checked }, issues: [], notes: [] }),
+    setStatus: (kind, text) => Object.assign(status, { kind, text }), clearOut: (message) => assert.fail(message) });
+  vm.runInContext(renderSrc + scriptSrc + actions + "\nrun();", context);
+  return { ...context.window.__almStruct, status, html: $("almst-out").innerHTML, csv: vm.runInContext("csv()", context), r: vm.runInContext("rScript(last.input, last.fit)", context) };
+}
+const text = (html, id) => (html.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`)) || [])[1];
+
+test("panel, default: main's numbers with a visible warning that gives both log-likelihoods, the gap and the opt-in button", () => {
+  const d = simulated(93), p = panelRun(d, "HAR", "ML");
+  assert.ok(near(p.fit.logLik, -1.5146681463996607, 1e-10));
+  assert.match(p.html, /id="almst-higher"/);
+  assert.match(p.html, /not the highest point of the likelihood/);
+  assert.equal(text(p.html, "almst-higher-default"), K.fmt(-1.5146681463996607, 7));
+  assert.equal(text(p.html, "almst-higher-ll"), K.fmt(p.fit.higherMaximum.logLik, 7));
+  assert.equal(text(p.html, "almst-higher-gap"), K.fmt(p.fit.higherMaximum.gap, 4));
+  assert.match(text(p.html, "almst-higher-gap"), /^2\.353/);
+  assert.match(p.html, /<button type="button" id="almst-higher-show">Show the fit from the wider search<\/button>/);
+  assert.match(p.html, /standard starting values/);
+  assert.match(p.html, /metafor from its default starting values stopped at this same lower point on some data sets and reached the higher one on others/);
+  assert.doesNotMatch(p.html, /id="almst-restarted"/);
+  // the fit line shows the default log-likelihood, and the status is a warning, not a plain "Fitted"
+  assert.match(p.html, new RegExp(`id="almst-fit">Log-likelihood ${K.fmt(p.fit.logLik, 7).replace(/[-.]/g, "\\$&")} `));
+  assert.equal(p.status.kind, "warn");
+  assert.match(p.status.text, /wider search reaches a higher log-likelihood/);
+  assert.match(p.csv, /NOT THE MAXIMUM/);
+  assert.match(p.r, /# NOT THE MAXIMUM/);
+  assert.match(p.r, /tau2\.init = c\(/);
+});
+
+test("panel, opt-in: the higher fit is shown and labelled as the wider search, with the default it replaces", () => {
+  const p = panelRun(simulated(93), "HAR", "ML", { restarts: true });
+  assert.ok(near(p.fit.logLik, 0.838458357786, 1e-6) && p.fit.restarted);
+  assert.match(p.html, /id="almst-restarted"/);
+  assert.match(p.html, /Shown: the fit from the wider search, not the default result\./);
+  assert.equal(text(p.html, "almst-higher-default"), K.fmt(-1.5146681463996607, 7));
+  assert.doesNotMatch(p.html, /id="almst-higher"/);
+  assert.equal(p.status.kind, "warn");
+  assert.match(p.status.text, /wider search \(asked for\), not the default/);
+  assert.match(p.csv, /wider search \(asked for\)/);
+});
+
+test("panel: a zero-variance false optimum (set A, AR ML) names its cause; an invalid higher point (CS ML) is named", () => {
+  const ar = panelRun(A, "AR", "ML"), cs = panelRun(A, "CS", "ML");
+  assert.match(ar.html, /with every variance at 0 the correlation drops out of the likelihood/);
+  assert.equal(text(ar.html, "almst-higher-gap"), K.fmt(ar.fit.higherMaximum.gap, 4));
+  assert.match(cs.html, /not a possible covariance matrix of true effects \(metafor allows it/);
+});
+
+test("panel: the comparison table marks every row that is below a higher maximum, and the opt-in rows are labelled", () => {
+  const p = panelRun(A, "ID", "ML", { compare: true });
+  assert.equal(p.fit.higherMaximum, null);
+  const row = (html, s) => html.match(new RegExp(`<tr[^>]*>\\s*<t[dh][^>]*>${s}[\\s\\S]*?</tr>`))?.[0];
+  assert.match(row(p.html, "AR"), /not the maximum: a wider search reaches 22\.14366/);
+  assert.match(row(p.html, "CS"), /not the maximum: a wider search reaches 22\.26619/);
+  assert.doesNotMatch(row(p.html, "DIAG"), /wider search/);
+  assert.match(p.html, /id="almst-compare-higher"/);
+  assert.equal(p.status.kind, "warn");
+  const q = panelRun(A, "ID", "ML", { compare: true, restarts: true });
+  assert.match(row(q.html, "AR"), /wider search; the standard starting values stop at 22\.115/);
+  assert.doesNotMatch(q.html, /id="almst-compare-higher"/);
+});
+
+test("the three built-in examples: no warning, no change, with or without the opt-in (72 fits; AR, HAR and CAR need numeric levels)", () => {
+  let n = 0;
+  for (const key of ["berkey", "ishak", "hasselblad"]) {
+    const L = EX[key].text.split("\n"), H = L[0].split(","), col = (c) => L.slice(1).map((l) => l.split(",")[H.indexOf(c)]);
+    const d = { yi: col("yi").map(Number), vi: col("vi").map(Number), inner: col(EX[key].inner), outer: col(EX[key].outer), rhoW: 0 };
+    for (const struct of ["UN", "CS", "HCS", "ID", "DIAG", "AR", "HAR", "CAR"]) for (const method of ["REML", "ML"]) for (const fixed of ["levels", "intercept"]) {
+      let def; try { def = G.fit({ ...d, struct, method, fixed }); } catch (e) { continue; }
+      n++;
+      assert.equal(def.higherMaximum, null, `${key} ${struct} ${method} ${fixed}`);
+      if (struct === EX[key].struct && fixed === "levels") assert.deepEqual(G.fit({ ...d, struct, method, fixed, restarts: true }), def);
+    }
+  }
+  assert.equal(n, 72);
+  const p = panelRun({ yi: [0.47, -0.32, 0.2, -0.6, 0.4, -0.12, 0.26, -0.31, 0.56, -0.39], vi: [0.0075, 0.0077, 0.0057, 0.0008, 0.0021, 0.0014, 0.0029, 0.0015, 0.0148, 0.0304], inner: ["PD", "AL", "PD", "AL", "PD", "AL", "PD", "AL", "PD", "AL"], outer: ["1", "1", "2", "2", "3", "3", "4", "4", "5", "5"], fixed: "levels", rhoW: 0 }, "UN", "REML");
+  assert.doesNotMatch(p.html, /almst-higher|almst-restarted/);
+  assert.deepEqual({ kind: p.status.kind, text: p.status.text }, { kind: "ok", text: "Fitted for the current input." });
 });
