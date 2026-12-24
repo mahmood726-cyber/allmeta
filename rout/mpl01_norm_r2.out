@@ -1,5 +1,161 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== A. normal model vs metafor ML and an exact profile CI (dat.bcg log RR) =====
+metaplus normal              mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [1s] 
+rma ML: mu -0.711199 tau2 0.280028 Wald ci -1.048110 -0.374288 ll -12.66508 
+own exact profile CI: -0.711199000 -1.088790000 -0.354976000  0.000861767 
 
+===== B. scale equivariance: yi and sei multiplied by s; columns are divided back =====
+s = 1e-06                    mu=-0.706128 ci=[-1.04802, -0.374314] p=0.0008622 tau2/s2=0.279803 ll=-12.66551 [2.9s] 
+     warnings: NaNs produced 
+s = 1e-04                    mu=-0.711199 ci=[-1.04811, -0.374288] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [1.4s] 
+     warnings: NaNs produced || Profile loglikelihood is not unimodal in region of estimate. Possibly incorrect confidence intervals. || non-monotonic profile (muhat): reverting from spline to linear approximation (consider running 'profile' with manually reduced std.err) 
+s = 0.001                    mu=-0.711199 ci=[-1.08894, -0.354975] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [1.2s] 
+     warnings: NaNs produced 
+s = 0.01                     mu=-0.729193 ci=[-1.08892, -0.354174] p=0.0008669 tau2/s2=0.283319 ll=-12.67054 [1.7s] 
+s = 0.1                      mu=-0.711198 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280029 ll=-12.66508 [0.7s] 
+s = 1                        mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+s = 10                       mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.7s] 
+s = 1000                     mu=-0.714116 ci=[-1.06445, -0.363789] p=6.463e-05 tau2/s2=0.30876 ll=-12.68234 [0.3s] 
+s = 1e+06                    mu=-0.714117 ci=[-1.06445, -0.363789] p=6.463e-05 tau2/s2=0.30876 ll=-12.68234 [0.3s] 
+
+===== C. shift equivariance: constant added to yi; mu and CI shifted back (p tests mu=0 so differs) =====
+shift = 0                    mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+        exact: -0.711199 -1.088790 -0.354976 
+shift = 10                   mu=-0.711199 ci=[-1.08895, -0.354947] p=7.657e-17 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+        exact: -0.711199 -1.088790 -0.354976 
+shift = 1000                 mu=-0.711199 ci=[-1.08895, -0.354947] p=1.788e-43 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+        exact: -0.711196 -1.088790 -0.354976 
+shift = 1e+05                mu=-0.711249 ci=[-1.08895, -0.354948] p=1.392e-69 tau2/s2=0.280037 ll=-12.66508 [1s] 
+        exact: -0.711268 -1.088790 -0.354976 
+shift = -1e+06               ERROR: cannot generate feasible simplex
+        exact: -0.715503 -1.088790 -0.354976 
+
+===== D. row order =====
+original                     mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+shuffled                     mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+reversed                     mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.6s] 
+
+===== E. missing values =====
+NA in yi[3]                  mu=-0.683842 ci=[NA, NA] p=1 tau2/s2=0.309527 ll=-1e+100 [0.2s] 
+     warnings: 1 study with NAs omitted from model fitting. || stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+  same, row dropped          mu=-0.683254 ci=[-1.07026, -0.310098] p=0.001888 tau2/s2=0.284411 ll=-11.62277 [0.5s] 
+NA in sei[5]                 mu=-0.763036 ci=[NA, NA] p=1 tau2/s2=0.327209 ll=-1e+100 [0.2s] 
+     warnings: 1 study with NAs omitted from model fitting. || stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+  same, row dropped          mu=-0.760706 ci=[-1.16391, -0.37917] p=0.0009778 tau2/s2=0.290775 ll=-11.89228 [0.6s] 
+sei[5] = 0                   ERROR: DL estimator cannot be used when there are non-positive sampling variances in the data.
+sei[5] negative              mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.7s] 
+NA in mods[2]                mu=0.232412 ci=[NA, NA] p=1 tau2/s2=0.0676603 | mods=-0.027012 ci=[NA, NA] p=1 ll=-1e+100 [0.6s] 
+     warnings: 1 study with NAs omitted from model fitting. || stepsize effectively zero/flat profile (muhat) || stepsize effectively zero/flat profile (mods) || collapsing to unique 'x' values 
+  same, row dropped          mu=0.260728 ci=[-0.312834, 0.703719] p=0.2798 tau2/s2=0.0365811 | mods=-0.0285859 ci=[-0.0422824, -0.012089] p=0.005259 ll=-7.356226 [4s] 
+
+===== F. small k =====
+k = 2 normal                 ERROR: Insufficient studies to fit model
+k = 3 normal                 mu=-1.33023 ci=[-1.96524, -0.633634] p=0.006713 tau2/s2=0 ll=-1.404236 [1.3s] 
+     warnings: Very few studies. Solution may be unstable. 
+        exact: -1.33023000 -1.96625000 -0.63422300  0.00671301 
+k = 4 normal                 mu=-1.42204 ci=[-1.7093, -1.07432] p=0.000324 tau2/s2=0 ll=-0.4216727 [1.2s] 
+     warnings: Very few studies. Solution may be unstable. 
+        exact: -1.422040000 -1.709520000 -1.074400000  0.000323972 
+k = 5 normal                 mu=-1.05271 ci=[-1.7137, -0.429991] p=0.006374 tau2/s2=0.227069 ll=-4.294285 [0.9s] 
+        exact: -1.05271000 -1.71325000 -0.43024500  0.00637423 
+
+===== G. tau2 = 0 boundary =====
+all yi equal                 mu=0.3 ci=[0.185831, 0.414169] p=9.006e-05 tau2/s2=0 ll=5.732115 [0.5s] 
+        exact: 3.00000e-01 1.85853e-01 4.14147e-01 9.00617e-05  FE Wald: 0.185853 0.414147 
+homogeneous (tau2hat=0)      mu=0.293676 ci=[0.179511, 0.408061] p=0.0001175 tau2/s2=0 ll=5.393011 [0.6s] 
+        exact: 0.293676000 0.179528000 0.407950000 0.000117494 
+  same, s = 0.001            mu=0.293676 ci=[0.179605, 0.407956] p=0.0001175 tau2/s2=0 ll=5.393011 [0.8s] 
+     warnings: NaNs produced 
+  same, s = 1000             mu=0.293677 ci=[0.179491, 0.407863] p=0.0001175 tau2/s2=0 ll=5.393011 [0.6s] 
+
+===== H. meta-regression (ablat) vs rma ML; moderator rescaled; yi rescaled =====
+rma ML: b  0.2821000 -0.0295093 tau2 0.034359 LRT p slope 0.0016008  Wald ci slope -0.0402658 -0.0187528 
+mods=ablat                   mu=0.282107 ci=[-0.235273, 0.708257] p=0.2162 tau2/s2=0.0343514 | mods=-0.0295093 ci=[-0.042348, -0.0153723] p=0.001601 ll=-7.685665 [3.7s] 
+ablat x 0.001 (slope x a)    mu=0.282107 ci=[-0.235273, 0.708257] p=0.2162 tau2/s2=0.0343514 | mods=-0.0295093 ci=[-0.042348, -0.0153723] p=0.001601 ll=-7.685665 [3.7s] 
+ablat x 1000 (slope x a)     mu=0.282109 ci=[NA, NA] p=0.2162 tau2/s2=0.0343499 | mods=-0.0295092 ci=[-0.0423449, -0.0153734] p=0.001601 ll=-7.685665 [4.9s] 
+     warnings: stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+yi,sei x 1e-04               mu=0.202251 ci=[0.0681563, 0.700164] p=0.292 tau2/s2=0.0452492 | mods=-0.028858 ci=[-0.0430475, -0.0146731] p=0.002011 ll=-7.895268 [27.5s] 
+     warnings: NaNs produced || Profile loglikelihood is not unimodal in region of estimate. Possibly incorrect confidence intervals. || non-monotonic profile (muhat): reverting from spline to linear approximation (consider running 'profile' with manually reduced std.err) || non-monotonic spline fit to profile (mods): reverting from spline to linear approximation 
+yi,sei x 1000                mu=0.259545 ci=[-0.195771, 0.714858] p=0.2639 tau2/s2=0.0633005 | mods=-0.0292279 ci=[-0.0424252, -0.0160322] p=1.418e-05 ll=-7.833845 [2.2s] 
+mods=year (uncentred)        mu=-52.8251 ci=[NA, NA] p=0.08703 tau2/s2=0.211749 | mods=0.0264881 ci=[NA, NA] p=0.09092 ll=-11.23606 [76.2s] 
+     warnings: hit maximum number of steps (muhat) || hit maximum number of steps (mods) || Profile loglikelihood is not unimodal in region of estimate. Possibly incorrect confidence intervals. || non-monotonic profile (muhat): reverting from spline to linear approximation (consider running 'profile' with manually reduced std.err) 
+        rma ML: b -52.8251000   0.0264881 tau2 0.211749 
+two mods                     mu=6.61092 ci=[NA, NA] p=0.7694 tau2/s2=0.0268732 | ablat=-0.0308514 ci=[-0.0448227, -0.0114396] p=0.007373 | year=-0.00319006 ci=[NA, NA] p=0.7785 ll=-7.646115 [106.7s] 
+     warnings: hit maximum number of steps (muhat) || hit maximum number of steps (year) || Profile loglikelihood is not unimodal in region of estimate. Possibly incorrect confidence intervals. || non-monotonic profile (muhat): reverting from spline to linear approximation (consider running 'profile' with manually reduced std.err) 
+        rma ML: b  6.60476000 -0.03085000 -0.00318696 tau2 0.0268972 
+
+===== I. summary output and p-value type =====
+         Est. 95% ci.lb 95% ci.ub   pvalue
+muhat -0.7112   -1.0889   -0.3549 0.000862
+tau2   0.2800                             
+
+     logLik      AIC      BIC
+  -12.66508 29.33015 30.46005
+Wald z p (rma ML): 3.51324e-05  LRT p (own): 0.000861767  metaplus p: 0.000861767 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-94.39, old deviance=-94.09, diff=-0.3031)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-172.5, old deviance=-166, diff=-6.49)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-179.9, old deviance=-173.2, diff=-6.676)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-191.3, old deviance=-187, diff=-4.341)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-198.3, old deviance=-195.4, diff=-2.971)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-210.1, old deviance=-204.4, diff=-5.719)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-210.9, old deviance=-210.1, diff=-0.7802)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-222.5, old deviance=-215.5, diff=-6.971)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-223.1, old deviance=-222.5, diff=-0.6682)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-223.7, old deviance=-223.1, diff=-0.5409)
+
+Returning better fit ...
+
+
+--- EXIT  ---
