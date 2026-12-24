@@ -78,7 +78,7 @@ test('Egger test equals regtest(model = "lm", predictor = "sei")', () => {
   for (const c of J.cases) {
     if (c.y.length < 3 || identical(c)) continue;                // identical effects: lm() itself warns "essentially perfect fit"
     const e = L.eggerTest(c.y, c.v), r = c.egger;
-    if (r === null || r.intercept === null || r.se === null) { assert.equal(e.se_intercept, Infinity, `case ${c.id}: R has no test (equal variances)`); assert.equal(e.pvalue, 1); continue; }
+    if (r === null || r.intercept === null || r.se === null) { assert.equal(e.estimable, false, `case ${c.id}: R has no test (equal variances)`); assert.equal(e.pvalue, null); assert.equal(e.intercept, null); continue; }
     near(c.id, 'intercept', e.intercept, r.intercept, Math.max(1, Math.abs(r.intercept)), 1e-9);
     near(c.id, 'se', e.se_intercept, r.se, r.se, 1e-9); near(c.id, 't', e.t, r.t, Math.max(1, Math.abs(r.t)), 1e-9);
     near(c.id, 'p', e.pvalue, r.p, 1, 1e-9); assert.equal(e.df, r.df);
