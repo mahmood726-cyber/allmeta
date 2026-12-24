@@ -609,6 +609,29 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
       </div>
     </div>
 
+    <!-- Single-study MAP prior (B6, beyond R) -->
+    <div class="card fade-in" id="ssmCard">
+      <button type="button" id="ssm-open" aria-expanded="false" aria-controls="ssm-panel">Optional: prior from ONE historical study (closed form, no MCMC)</button>
+      <div id="ssm-panel" hidden>
+        <h2>Meta-analytic-predictive prior from a single study</h2>
+        <p style="font-size:0.85rem;color:var(--text-muted)">With one old study, the normal-normal model gives the new study's effect the prior N(y1, s1&sup2; + 2&tau;&sup2;) for each &tau;. One study says nothing about &tau;, so you must give &tau; an informative prior; the page averages over it exactly (a scale mixture of normals, heavier-tailed than a normal, so a conflicting new result is discounted). Method: arXiv 2505.15502. Independent of the studies entered above.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+          <label>Old study effect y1 <input id="ssm-y1" type="number" step="any" value="-0.117"></label>
+          <label>Its standard error s1 <input id="ssm-s1" type="number" step="any" min="0" value="0.077"></label>
+          <label>&tau; prior <select id="ssm-type"><option value="halfnormal">half-normal</option><option value="exponential">exponential (mean = scale)</option><option value="halfcauchy">half-Cauchy</option></select></label>
+          <label>&tau; prior scale <input id="ssm-scale" type="number" step="any" min="0" value="0.25"></label>
+          <label>Unit-information SD (optional, for ESS) <input id="ssm-sigma" type="number" step="any" min="0" value="4.5"></label>
+          <label>P(effect &lt; x), x = <input id="ssm-thr" type="number" step="any" value="0"></label>
+        </div>
+        <button type="button" id="ssm-run" class="primary" style="margin-top:10px">Compute</button>
+        <button type="button" id="ssm-dl" disabled>Download JSON</button>
+        <button type="button" id="ssm-r" disabled>Download R check script</button>
+        <p id="ssm-status" role="status" aria-live="polite" style="font-size:0.85rem"></p>
+        <pre id="ssm-out" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        <textarea id="ssm-rcode" hidden></textarea>
+      </div>
+    </div>
+
     <!-- WebR Cross-Validation -->
     <div class="card fade-in" id="webrCard" style="display:none" role="region" aria-label="R Cross-Validation">
       <h2>R Cross-Validation (WebR) <span class="badge" id="webrBadge">Ready</span></h2>
@@ -631,6 +654,8 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
     </div>
   </div>
 </main>
+<script src="../shared/map-single-study.js"></script>
+<script src="single-study-panel.js"></script>
 
 <!-- Tutorial -->
 <div class="tutorial-overlay" id="tutorialOverlay" onclick="closeTutorial()"></div>
