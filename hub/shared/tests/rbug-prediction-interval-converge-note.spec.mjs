@@ -39,7 +39,8 @@ test('small units: a note says that the default (as pimeta) differs from the con
   // downloads carry the note too
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-r').click()]);
   const text = (await (await dl.createReadStream()).toArray()).join('');
-  expect(text).toMatch(/Iterate to convergence.*differ/s);
+  expect(text).toMatch(/differ from the values iterated to convergence/);
+  expect(text).toMatch(/#   HK: prediction -0\.0200899/);
 });
 
 test('natural units: default and converged agree to the printed digits, so there is no note', async ({ page }) => {

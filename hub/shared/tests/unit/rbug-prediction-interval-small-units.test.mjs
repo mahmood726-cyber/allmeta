@@ -6,8 +6,7 @@
 // iteration stops at once on the DerSimonian-Laird start, and the same data in other units give another interval.
 // The page says that it keeps pimeta's rule and offers "Iterate to convergence", which is off by default.
 //
-// The first test pins what holds today: the converged option does not depend on the unit.
-// The second is a todo: whether the default should depend on the unit is a decision (it would stop matching pimeta).
+// The first test pins that the converged option does not depend on the unit.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -35,8 +34,10 @@ test('prediction-interval-ma, "Iterate to convergence": the HK interval is the s
   assert.ok(d < 1e-5, `largest change of a limit after rescaling: ${d}`);
 });
 
-test('prediction-interval-ma, default (as pimeta): the HK interval is the same in every unit',
-  { todo: 'decision needed: the default keeps the stopping rule of pimeta 1.1.4, which depends on the unit' }, () => {
-    const d = worst({ method: 'HK' });
-    assert.ok(d < 1e-5, `largest change of a limit after rescaling: ${d}`);
-  });
+// Decided 24 Dec 2026: the default keeps pimeta's stopping rule (the numbers equal the R package) and the page shows a
+// note when it differs from the converged interval (rbug-prediction-interval-converge-note.spec.mjs). So the default is
+// pinned here as what it is: equal to pimeta, and unit-dependent by up to about 1% of a limit.
+test('prediction-interval-ma, default (as pimeta): depends on the unit, by design; the page note covers it', () => {
+  const d = worst({ method: 'HK' });
+  assert.ok(d > 1e-3 && d < 0.05, `largest change of a limit after rescaling: ${d}`);
+});

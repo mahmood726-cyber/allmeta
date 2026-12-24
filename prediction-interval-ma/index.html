@@ -194,8 +194,23 @@
           else res[m] = P.pima(y, se, { method: m, alpha: o.alpha, B: o.B, seed: o.seed, sampling: o.sampling, tight: o.tight });
         } catch (e) { errs[m] = e.message; }
       });
-      return { y: y, se: se, res: res, errs: errs };
+      // Default mode keeps pimeta's stopping rule. Fit the iterated methods again to convergence so the page can say
+      // when the two differ: gap = largest change of a limit, as a fraction of the converged confidence interval's width.
+      var conv = {};
+      if (!o.tight) ITERATED.forEach(function (m) {
+        var d = res[m]; if (!d) return;
+        try {
+          var t = m === "PL" || m === "BC" ? P.cima(y, se, { method: m, alpha: o.alpha, tight: true }) : P.pima(y, se, { method: m, alpha: o.alpha, tight: true });
+          var w = t.uci - t.lci, gap = 0;
+          if (!(w > 0) || !isFinite(w)) return;
+          ["lpi", "upi", "lci", "uci"].forEach(function (f) { if (isFinite(d[f]) && isFinite(t[f])) gap = Math.max(gap, Math.abs(d[f] - t[f]) / w); });
+          conv[m] = { gap: gap, lpi: t.lpi, upi: t.upi, lci: t.lci, uci: t.uci, tau2h: t.tau2h };
+        } catch (e) { /* the converged fit is only a comparison: its failure never blocks the default result */ }
+      });
+      return { y: y, se: se, res: res, errs: errs, conv: conv };
     }
+    var ITERATED = ["HK", "SJ", "KR", "APX", "PL", "BC"], CONV_GAP = 1e-4;
+    function convDiffer(c) { return ITERATED.filter(function (m) { return c.conv && c.conv[m] && c.conv[m].gap > CONV_GAP; }); }
 
     function forest(c, o, studies) {
       var f = disp(o), m = c.res[o.method];
@@ -253,6 +268,12 @@
       });
       h += K.table("Prediction and confidence intervals by method", ["Method", "τ² estimate", pct + " prediction interval", "df (PI)", pct + " confidence interval", "df (CI)", "Average effect"], body, { id: "tbl-methods" });
       if (c.res.KR && (!(c.res.KR.nup > 0) || c.res.KR.nup < 1)) h += '<p class="msg warn" id="kr-note"><strong>Kenward-Roger:</strong> the degrees of freedom for the prediction interval are ν − 1 = ' + K.fmt(c.res.KR.nup, 4) + (c.res.KR.nup > 0 ? ", below 1, so the interval is extremely wide." : ", not above 0, so R gives no prediction interval (qt is NaN) and neither does this page.") + " This happens with few studies or little heterogeneity.</p>";
+      var differ = convDiffer(c);
+      if (differ.length) {
+        h += '<p class="msg warn" id="converge-note"><strong>The default stopping rule matters for these data.</strong> The intervals above use the stopping rule of R pimeta (relative change below 1e-5, which stops early when the outcome is in small units), so they equal pimeta. Iterated to convergence, they would be: ' +
+          differ.map(function (m) { var t = c.conv[m], pi = m !== "PL" && m !== "BC"; return K.esc(NAMES[m]) + ": " + (pi ? "prediction " + interval(f, t.lpi, t.upi) + ", " : "") + "confidence " + interval(f, t.lci, t.uci) + " (τ² " + K.fmt(t.tau2h, 4) + ")"; }).join("; ") +
+          '. Tick "Iterate to convergence" to use the converged values.</p>';
+      }
       if (o.tight) h += '<p class="hint" id="tight-note">"Iterate to convergence" is on: REML, ML and profile likelihood values use tighter numerical tolerances and may differ substantially from R pimeta, which stops at 1e-5.</p>';
       if (c.res.boot && c.res.boot.notes) { var nt = c.res.boot.notes; if (nt.identical) h += '<p class="msg warn">All estimates are identical: every τ² draw is 0 and the bootstrap intervals have zero width.</p>'; if (nt.nInf) h += '<p class="msg warn">' + nt.nInf + " draws of τ² were beyond the search limit and are treated as infinite. Interval endpoints may still be finite because they are percentiles of all draws.</p>"; if (nt.nNA) h += '<p class="msg warn">' + nt.nNA + " draws of τ² could not be generated and were left out.</p>"; }
       $("result").innerHTML = h;
@@ -260,7 +281,7 @@
       var w = c.se.map(function (s) { return 1 / (s * s); }), sw = w.reduce(function (a, b) { return a + b; }, 0), z = 1.959963984540054;
       $("studies").innerHTML = K.table("Studies as entered (fixed-effect weights)", ["Study", "Effect", "Standard error", "95% interval", "Weight"],
         inp.studies.map(function (s, i) { return [s.label, K.fmt(f(s.y), 4), K.fmt(s.se, 4), interval(f, s.y - z * s.se, s.y + z * s.se), (100 * w[i] / sw).toFixed(1) + "%"]; }), { id: "tbl-studies" });
-      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs };
+      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs, convergence: c.conv, convergenceDiffers: differ };
       window.__almPima = last;
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
@@ -281,6 +302,10 @@
       lines.push("cima(y, se, alpha = alpha, method = \"PL\")", "cima(y, se, alpha = alpha, method = \"BC\")", "");
       var r = last.results, pick = function (m) { return r[m] ? m + ": prediction " + r[m].lpi + " to " + r[m].upi + "; confidence " + r[m].lci + " to " + r[m].uci : null; };
       lines.push("# Page results (analysis scale):"); ORDER.forEach(function (m) { var t = r[m] ? (m === "PL" || m === "BC" ? m + ": confidence " + r[m].lci + " to " + r[m].uci : pick(m)) : null; if (t) lines.push("#   " + t); });
+      if (last.convergenceDiffers && last.convergenceDiffers.length) {
+        lines.push("# With pimeta's stopping rule (used above and by the R calls) these methods differ from the values iterated to convergence", "# (page option \"Iterate to convergence\"); converged values, analysis scale:");
+        last.convergenceDiffers.forEach(function (m) { var t = last.convergence[m]; lines.push("#   " + m + ": " + (m === "PL" || m === "BC" ? "" : "prediction " + t.lpi + " to " + t.upi + "; ") + "confidence " + t.lci + " to " + t.uci); });
+      }
       if (o.tight) lines.push("# \"Iterate to convergence\" was on: REML, ML and profile values used tighter numerical tolerances and may differ substantially from pimeta.");
       return lines.join("\n") + "\n";
     }
