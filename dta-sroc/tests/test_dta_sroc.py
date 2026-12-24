@@ -54,7 +54,7 @@ def test_moses_regression_present():
     assert "logitSe - logitFPR" in text
     assert "logitSe + logitFPR" in text
 def test_spearman_threshold_check():
-    """advanced-stats.md: if |Spearman ρ| > 0.6 → report SROC, not pooled Se/Sp."""
+    """advanced-stats.md: if Spearman ρ > 0.6 (positive; threshold effect) → report SROC, not pooled Se/Sp."""
     text = INDEX.read_text(encoding="utf-8")
     assert "function spearman" in text
     assert "0.6" in text, "Threshold 0.6 for flagging must be present"

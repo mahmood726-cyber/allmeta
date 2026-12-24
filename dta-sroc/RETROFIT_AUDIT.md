@@ -34,7 +34,7 @@
 - The app implements **Moses SROC** (unweighted OLS of D on S), not bivariate Reitsma. R-parity is therefore against the Moses regression coefficients (α, β), not mu1/mu2 from reitsma(). See `tests/test_against_mada.py` for the derivation: we test that Moses OLS computed in Python matches Moses OLS computed in R on the same CSV.
 - The fixture k=6 bivariate model converges with rho=-1 (boundary) — this is expected behaviour for homogeneous studies per `advanced-stats.md` (bivariate convergence failure pattern). The R-parity test compares mu1/mu2/tau values as documentary evidence of what mada returns; the primary Moses OLS test is the reproducibility gate.
 - Continuity correction: +0.5 only when ANY cell is zero (advanced-stats.md rule — conditional, never unconditional).
-- Threshold effect flag: Spearman |ρ| > 0.6 triggers banner (already implemented).
+- Threshold effect flag: Spearman ρ > 0.6 (positive only; a negative correlation is not a threshold effect) triggers banner.
 - k < 5 warning: already implemented in the app.
 
 ## R-parity coverage (mada::reitsma)
