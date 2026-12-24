@@ -254,7 +254,10 @@
       var D = sub(G, mul(GW, G)), IA = sub(I2, GW), tp = function (M) { return [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]; };
       var V = add(mul(mul(IA, C), tp(IA)), D), U = add(D, mul(mul(GW, C), tp(GW)));
       var bs = [Math.sqrt(Math.max(0, V[0][0])), Math.sqrt(Math.max(0, V[1][1]))], b = [mu[0] + dv[0], mu[1] + dv[1]];
-      blup.push({ blup: b, se: bs, cov: 0.5 * (V[0][1] + V[1][0]), lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
+      // seR: what mvmeta::blup / mixmeta::blup print as the SE (vcov(mu) + G - A G). Not used for any interval; the page
+      // only uses it to tell the reader how much wider the R packages' SEs are for these data.
+      var VR = add(C, D), seR = [Math.sqrt(Math.max(0, VR[0][0])), Math.sqrt(Math.max(0, VR[1][1]))];
+      blup.push({ blup: b, se: bs, seR: seR, cov: 0.5 * (V[0][1] + V[1][0]), lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
       ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, U[0][0])), Math.sqrt(Math.max(0, U[1][1]))] });
     });
     if (bad) return { status: "refused", reason: "A study's total covariance S_i + G is not invertible." };

@@ -96,3 +96,42 @@ test('C: the exported R script computes the same SEs by direct algebra and does 
   assert.ok(!/blup\([^\n]*se = TRUE/.test(s.split('\n').filter(l => !/^\s*#/.test(l)).join('\n')), 'no active blup(se = TRUE) call');
   assert.match(s, /ranef\(r1\)/);
 });
+
+// ---- Decision applied 24 Dec 2026: corrected SEs stay the default, with a visible note beside the BLUP table ----
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+test('decision: a visible note beside the BLUP table says mvmeta and mixmeta standard errors are wider, and why', () => {
+  const m = html.match(/<p id="est-blup-se-note"([^>]*)>([\s\S]*?)<\/p>/); assert.ok(m, 'note element present');
+  assert.ok(!/\bhidden\b|display\s*:\s*none/.test(m[1]), 'not hidden');
+  const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text, /narrower than those from R's blup\(\) in mvmeta and mixmeta/);
+  assert.match(text, /carries only part of the uncertainty of the pooled mean/);
+  assert.match(text, /mvmeta and mixmeta add all of that uncertainty/);
+  assert.match(text, /estimates themselves are the same/);
+  assert.ok(!/[λΣ]|&lambda;|<sub>|<sup>/.test(m[2]), 'plain words, no formula');
+  // beside the table: after the estimator selector and directly before the BLUP table
+  const at = html.indexOf('id="est-blup-se-note"'), sel = html.indexOf('id="est-blup-method"'), tab = html.indexOf('id="est-blup-body"'), res = html.indexOf('<h3>Residuals (REML fit)</h3>');
+  assert.ok(sel < at && at < tab && tab < res, 'note sits between the estimator selector and the BLUP table');
+  assert.match(html.slice(html.indexOf('</p>', at), tab), /^<\/p>\s*<table>/, 'nothing between the note and the table');
+});
+test('decision: the engine reports what mvmeta / mixmeta would print (seR), and the page states the ratio for the data shown', () => {
+  const r = est.compute(rows, fit, 95), e = r.estimators.REML;
+  const mvmeta = [[0.088107, 0.118137], [0.082758, 0.092087], [0.071964, 0.095216], [0.075307, 0.095655], [0.098815, 0.152558]]; // mvmeta 1.0.3 / mixmeta 1.2.2 blup(se = TRUE)
+  e.blup.forEach((b, i) => [0, 1].forEach(j => near(b.seR[j], mvmeta[i][j], 5e-5, 'seR trial ' + (i + 1) + ' outcome ' + (j + 1))));
+  // drive estimators-ui.js with a minimal element double
+  class El { constructor() { this.value = ''; this.textContent = ''; this.children = []; this.hidden = false; this._h = ''; } set innerHTML(s) { this._h = s; this.children = []; } get innerHTML() { return this._h; }
+    appendChild(c) { this.children.push(c); return c; } setAttribute() {} removeAttribute() {} addEventListener() {} }
+  const els = new Map(), document = { getElementById: id => { if (!els.has(id)) els.set(id, new El()); return els.get(id); }, createElement: () => new El(), querySelectorAll: () => [] };
+  document.getElementById('est-level').value = '95'; document.getElementById('est-blup-method').value = 'REML';
+  const window = { AlmMvEstimators: est }, ctx = vm.createContext({ window, document, Blob, isFinite, console });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'estimators-ui.js'), 'utf8'), ctx);
+  const parsed = { rows: rows.map((x, i) => Object.assign({ label: 'T' + (i + 1) }, x)), outcomes: ['PD', 'AL'] };
+  window.AlmMvEstimatorsUI.update(parsed, fit);
+  const ratio = document.getElementById('est-blup-se-ratio');
+  assert.equal(ratio.textContent, 'For these data and this estimator, the mvmeta and mixmeta standard errors would be 1.15 to 3.34 times those shown.');
+  // the table still shows the corrected SE (0.0276 for trial 2, outcome 2), not mvmeta's 0.0921
+  const cells = document.getElementById('est-blup-body').children[1].children.map(c => c.textContent);
+  assert.match(cells[4], /\(0\.0276\)/); assert.ok(!cells.join(' ').includes('0.0921'));
+  // no stale ratio when there is no fit
+  window.AlmMvEstimatorsUI.update(null, null); assert.equal(ratio.textContent, '');
+});
