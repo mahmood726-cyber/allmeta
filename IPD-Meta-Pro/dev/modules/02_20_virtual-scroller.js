@@ -8995,6 +8995,20 @@ const PowerMonitor = {
 
 
 
+    // wording of the "To Reach 80% Power" card. The search for the number of studies stops at 100: below 80% there it is
+    // "more than"; with 100 or more studies already no search is made, and the card says so instead of "+0 studies".
+    target80Text: function(t) {
+        const short = t.achievedPower < 0.80;
+        if (short && !(t.additionalStudies > 0)) return {
+            studies: 'More studies needed; the number was not searched (the search stops at 100 studies and there are already ' + t.studiesNeeded + '; power now ' + (t.achievedPower*100).toFixed(1) + '%)',
+            participants: 'additional participants not estimated'
+        };
+        return {
+            studies: (short ? 'more than ' : '') + '+' + t.additionalStudies + ' studies needed' + (short ? ' (search stops at ' + t.studiesNeeded + ' studies; power there ' + (t.achievedPower*100).toFixed(1) + '%)' : ''),
+            participants: (short ? 'more than ' : '≈ ') + Math.round(t.additionalParticipants) + ' additional participants'
+        };
+    },
+
     calculateStudiesFor80Power: function(currentStats) {
 
         let k = currentStats.currentStudies;
@@ -9269,13 +9283,13 @@ function showPowerMonitor() {
 
                                 <div style="font-size:1.2rem;font-weight:bold;margin-bottom:0.5rem;">
 
-                                    +${target80.additionalStudies} studies needed
+                                    ${PowerMonitor.target80Text(target80).studies}
 
                                 </div>
 
                                 <div style="font-size:0.9rem;">
 
-                                    ≈ ${Math.round(target80.additionalParticipants)} additional participants
+                                    ${PowerMonitor.target80Text(target80).participants}
 
                                 </div>
 
