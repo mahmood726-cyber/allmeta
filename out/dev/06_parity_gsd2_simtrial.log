@@ -1,0 +1,110 @@
+gsDesign 4.0.0.9003 ; rpact 5.1.0.9333 ; gsDesign2 1.3.0 ; simtrial 1.1.0 ; R version 4.6.0 (2026-04-24 ucrt)
+
+### parity: designs where the allmeta engine stops; same call in gsDesign
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 10, test.type = 3, alpha = 0.1, beta = 0.2, timing = c(0.1,     0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), sfu = sfHSD,     sfupar = -8, sfl = sfLDPocock, sflpar = NULL)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 10, test.type = 3, alpha = 0.001, beta = 0.2, timing = c(0.1,     0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), sfu = sfHSD,     sfupar = -4, sfl = sfLDPocock, sflpar = NULL)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 10, test.type = 3, alpha = 0.001, beta = 0.1, timing = c(0.1,     0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), sfu = sfHSD,     sfupar = -4, sfl = sfLDPocock, sflpar = NULL)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 10, test.type = 3, alpha = 0.025, beta = 0.1, timing = c(0.1,     0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), sfu = sfHSD,     sfupar = -4, sfl = sfLDOF, sflpar = 1)
+allmeta: False negative rates not achieved          | R ERROR: False negative rates not achieved | k = 10, test.type = 4, alpha = 0.025, beta = 0.1, timing = c(0.1,     0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), sfu = sfHSD,     sfupar = 4, sfl = sfLDPocock, sflpar = NULL)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 2, test.type = 1, alpha = 0.025, beta = 0.1, timing = c(0.1,     1), sfu = sfLDOF, sfupar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 2, test.type = 2, alpha = 0.0125, beta = 0.1, timing = c(0.1,     1), sfu = sfLDOF, sfupar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 2, test.type = 2, alpha = 0.0125, beta = 0.1, timing = c(0.2,     1), sfu = sfLDOF, sfupar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 2, test.type = 1, alpha = 0.025, beta = 0.1, timing = c(0.05,     1), sfu = sfLDOF, sfupar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 2, test.type = 2, alpha = 0.0125, beta = 0.1, timing = c(0.05,     1), sfu = sfLDOF, sfupar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 2, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.9,     1), sfu = sfHSD, sfupar = -4, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 3, test.type = 1, alpha = 0.025, beta = 0.1, timing = c(0.05,     0.1, 1), sfu = sfLDOF, sfupar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 3, test.type = 2, alpha = 0.0125, beta = 0.1, timing = c(0.05,     0.1, 1), sfu = sfLDOF, sfupar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.3,     0.35, 0.9, 1), sfu = sfHSD, sfupar = -4, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfLDOF, sfupar = 1, sfl = sfLDOF, sflpar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfLDPocock, sfupar = NULL, sfl = sfLDOF,     sflpar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfPower, sfupar = 0.5, sfl = sfLDOF,     sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfPower, sfupar = 1, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfPower, sfupar = 3, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfHSD, sfupar = -8, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfHSD, sfupar = -4, sfl = sfLDOF, sflpar = 1)
+allmeta: f() values at end points not of opposite   | R ERROR: f() values at end points not of opposite sign | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfHSD, sfupar = 0, sfl = sfLDOF, sflpar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfHSD, sfupar = 1, sfl = sfLDOF, sflpar = 1)
+allmeta: False positive rates not achieved          | R ERROR: False positive rates not achieved | k = 4, test.type = 3, alpha = 0.025, beta = 0.2, timing = c(0.01,     0.5, 0.99, 1), sfu = sfHSD, sfupar = 4, sfl = sfLDOF, sflpar = 1)
+
+### G13 ssrCP for one-sided design
+test.type 1  n2 by z1: 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 50.44 
+   CP: 0.003 0.011 0.036 0.097 0.211 0.381 0.579 0.757 0.885 0.955 0.986 0.997 0.999 
+   Power.ssrCP: ERROR: missing value where TRUE/FALSE needed 
+test.type 4  n2 by z1: 52.15 52.15 104.29 104.29 104.29 104.29 206.81 144.84 108.72 104.29 104.29 52.15 52.15 
+   CP: 0.003 0.011 0.036 0.097 0.211 0.381 0.579 0.757 0.885 0.955 0.986 0.997 0.999 
+   Power.ssrCP: 0.0239 0.0293 0.0356 
+
+### R14 conditional power plot for two-arm rates without pi2
+getConditionalPower:           NA 0.1746690574 
+plot: ERROR: Missing argument: argument "pi2" is missing, with no default 
+
+### own: gsDesign k = 2, early first look, sweep (does sizing fail when inflation is about 1?)
+sfLDOF test.type=1 timing=(0.3,1): ok inflation 1.000109725
+sfLDOF test.type=2 timing=(0.3,1): ok inflation 1.000109725
+sfLDOF test.type=1 timing=(0.25,1): ok inflation 1.000019459
+sfLDOF test.type=2 timing=(0.25,1): ok inflation 1.000019459
+sfLDOF test.type=1 timing=(0.2,1): ok inflation 1.000001197
+sfLDOF test.type=2 timing=(0.2,1): ok inflation 1.000001197
+sfLDOF test.type=1 timing=(0.15,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.15,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=1 timing=(0.12,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.12,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=1 timing=(0.1,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.1,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=1 timing=(0.08,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.08,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=1 timing=(0.05,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.05,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=1 timing=(0.02,1): ERROR: f() values at end points not of opposite sign
+sfLDOF test.type=2 timing=(0.02,1): ERROR: f() values at end points not of opposite sign
+sfLDPocock test.type=1 timing=(0.3,1): ok inflation 1.084147296
+sfLDPocock test.type=2 timing=(0.3,1): ok inflation 1.084150322
+sfLDPocock test.type=1 timing=(0.25,1): ok inflation 1.073941669
+sfLDPocock test.type=2 timing=(0.25,1): ok inflation 1.073951130
+sfLDPocock test.type=1 timing=(0.2,1): ok inflation 1.062387530
+sfLDPocock test.type=2 timing=(0.2,1): ok inflation 1.062413946
+sfLDPocock test.type=1 timing=(0.15,1): ok inflation 1.049435344
+sfLDPocock test.type=2 timing=(0.15,1): ok inflation 1.049502127
+sfLDPocock test.type=1 timing=(0.12,1): ok inflation 1.040945970
+sfLDPocock test.type=2 timing=(0.12,1): ok inflation 1.041057451
+sfLDPocock test.type=1 timing=(0.1,1): ok inflation 1.034963153
+sfLDPocock test.type=2 timing=(0.1,1): ok inflation 1.035116984
+sfLDPocock test.type=1 timing=(0.08,1): ok inflation 1.028700639
+sfLDPocock test.type=2 timing=(0.08,1): ok inflation 1.028908802
+sfLDPocock test.type=1 timing=(0.05,1): ok inflation 1.018722810
+sfLDPocock test.type=2 timing=(0.05,1): ok inflation 1.019032033
+sfLDPocock test.type=1 timing=(0.02,1): ok inflation 1.007900450
+sfLDPocock test.type=2 timing=(0.02,1): ok inflation 1.008273868
+
+### own: gsDesign2 spending bounds with close looks vs exact
+  [warning] package 'gsDesign2' was built under R version 4.6.2
+gs_power_npe sfLDOF gap=0.05 : bounds 2.9626 2.8672 1.9746 cumulative prob reported 0.025000 exact alpha 0.025000
+gs_power_npe sfLDPocock gap=0.05 : bounds 2.1570 2.3917 2.2300 cumulative prob reported 0.025000 exact alpha 0.025000
+gs_power_npe sfLDOF gap=0.01 : bounds 2.9626 3.0049 1.9697 cumulative prob reported 0.025000 exact alpha 0.025000
+gs_power_npe sfLDPocock gap=0.01 : bounds 2.1570 2.3315 2.2072 cumulative prob reported 0.025000 exact alpha 0.025000
+gs_power_npe sfLDOF gap=0.005 : bounds 2.9626 3.0163 1.9692 cumulative prob reported 0.025000 exact alpha 0.024999
+gs_power_npe sfLDPocock gap=0.005 : bounds 2.1570 2.2989 2.2042 cumulative prob reported 0.025000 exact alpha 0.025000
+gs_power_npe sfLDOF gap=0.002 : bounds 2.9626 3.0195 1.9689 cumulative prob reported 0.025000 exact alpha 0.024995
+gs_power_npe sfLDPocock gap=0.002 : bounds 2.1570 2.2610 2.2023 cumulative prob reported 0.025000 exact alpha 0.024999
+gs_power_npe sfLDOF gap=0.001 : ERROR: gs_spending_bound(): bound_update did not converge for lower bound calculation, analysis 2  !
+gs_power_npe sfLDPocock gap=0.001 : bounds 2.1570 2.2386 2.2019 cumulative prob reported 0.025000 exact alpha 0.024991
+gs_power_npe sfLDOF gap=0.0005 : ERROR: gs_spending_bound(): bound_update did not converge for lower bound calculation, analysis 2  !
+gs_power_npe sfLDPocock gap=0.0005 : bounds 2.1570 2.2206 2.2056 cumulative prob reported 0.025000 exact alpha 0.024877
+gs_power_npe sfLDOF gap=0.0001 : bounds 2.9626 2.9925 2.0842 cumulative prob reported 0.025000 exact alpha 0.019160
+gs_power_npe sfLDPocock gap=0.0001 : ERROR: gs_spending_bound(): bound_update did not converge for lower bound calculation, analysis 2  !
+gs_power_npe Pocock k=10 : exact alpha 0.024999
+gs_power_npe Pocock k=20 : exact alpha 0.024997
+gs_power_npe Pocock k=30 : exact alpha 0.024996
+  analysis bound             z   probability    probability0 theta    info_frac         info        info0        info1
+1        1 upper  3.7103028733 0.03773695647 0.0001035057181   0.1 0.3333333333  373.5442445  373.5442445  373.5442445
+2        1 lower -0.2417732031 0.01483370981 0.4044779519175   0.1 0.3333333333  373.5442445  373.5442445  373.5442445
+3        2 upper  2.5114338084 0.58786724417 0.0060422142843   0.1 0.6666666667  747.0884889  747.0884889  747.0884889
+4        2 lower  0.9366661394 0.04372583135 0.8336150809050   0.1 0.6666666667  747.0884889  747.0884889  747.0884889
+5        3 upper  1.9930510774 0.89999999970 0.0232773692776   0.1 1.0000000000 1120.6327334 1120.6327334 1120.6327334
+6        3 lower  1.9930510774 0.10000000030 0.9767226307224   0.1 1.0000000000 1120.6327334 1120.6327334 1120.6327334
+gs_design_npe: exact non-binding alpha 0.025000 ; exact power 0.900000 (target .9)
+
+### own: simtrial fixed-design type I error and power, log-rank (direction, ratio)
+  [warning] package 'simtrial' was built under R version 4.6.2
+
+[RUNNER NOTE] simtrial block cut: process stopped after >25 min with no further output; the rest of job 06 did not run.
