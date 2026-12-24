@@ -150,19 +150,29 @@ def fmt_bf(log_bf):
     return fmt_exp_log(log_bf)
 
 
+def fmt_prob(p, rel=False):
+    """The page's fmtProb (robma/format.js): 3 decimals, a value that rounds to 1.000 or 0.000 written as a bound."""
+    s, op = fmt(p, 3), "="
+    if s == "1.000":
+        s, op = "0.999", ">"
+    elif s == "0.000":
+        s, op = "0.001", "<"
+    return (op + " " + s) if (rel or op != "=") else s
+
+
 def DOM_CHECK(dom, R):
     """Headline Bayes factors / probabilities / averaged effect and the model table vs R."""
     bad, n = [], 0
     head = dom["head"]
-    want = ["BF10 = " + fmt_bf(R["log BF10 (effect)"]), "P(effect) = " + fmt(R["P(effect)"], 3),
-            "BF = " + fmt_bf(R["log BF (heterogeneity)"]), "P(τ>0) = " + fmt(R["P(tau > 0)"], 3),
+    want = ["BF10 = " + fmt_bf(R["log BF10 (effect)"]), "P(effect) " + fmt_prob(R["P(effect)"], True),
+            "BF = " + fmt_bf(R["log BF (heterogeneity)"]), "P(τ>0) " + fmt_prob(R["P(tau > 0)"], True),
             "Model-averaged effect = " + fmt(R["model-averaged effect"], 4)]
     for w in want:
         n += 1
         if w not in head:
             bad.append(("headline", w, head))
     for row, mdl in zip(dom["rows"], MODELS):
-        for got, exp in ((row[1], fmt(R["posterior prob. " + mdl], 3)), (row[2], fmt_exp_log(R["log marginal lik. " + mdl]))):
+        for got, exp in ((row[1], fmt_prob(R["posterior prob. " + mdl])), (row[2], fmt_exp_log(R["log marginal lik. " + mdl]))):
             n += 1
             if got != exp:
                 bad.append((mdl, got, exp))
