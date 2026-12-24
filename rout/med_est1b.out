@@ -1,5 +1,302 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+NATIVE R version 4.6.0 (2026-04-24 ucrt) estmeansd 1.0.1 metamedian 1.2.2 metaBLUE 1.0.0 meta 9.0.0 
 
+== T1 run-to-run variability (unseeded Monte Carlo) ==
+S2 q1=1 med=3 q3=12 n=20
+  BC  200 calls: mean range 16.817 64.64  CV 0.219 | sd range 48.054 1224.3  CV 0.861 
+  BC  avoid.mc=TRUE (deterministic): mean 23.745748 sd 167.80245 shape 0 
+  MLN 200 calls: mean range 10.997 13.795  CV 0.039 | sd range 34.066 164.26  CV 0.327 
+S2 q1=1 med=3 q3=12 n=200
+  BC  200 calls: mean range 13.422 26.029  CV 0.135 | sd range 35.074 240.03  CV 0.43 
+  BC  avoid.mc=TRUE (deterministic): mean 18.562021 sd 102.14665 shape 0 
+  MLN 200 calls: mean range 15.307 20.443  CV 0.0495 | sd range 49.318 275.28  CV 0.349 
+S2 q1=2 med=3 q3=5 n=50
+  BC  200 calls: mean range 3.7522 4.3502  CV 0.0247 | sd range 2.7412 3.8765  CV 0.0614 
+  BC  avoid.mc=TRUE (deterministic): mean 3.9768331 sd 3.1589339 shape 0 
+  MLN 200 calls: mean range 3.7837 3.9279  CV 0.00736 | sd range 2.7038 3.0244  CV 0.0201 
+
+== T2 tryCatch(error = NULL) ==
+  [ERROR] attempt to apply non-function 
+NULL
+mln with negative q1:
+  [ERROR] attempt to apply non-function 
+mln with zero q1:
+  mean 2.0087457 sd 1.453866 shape 0.69255815 loc 0.77248352 scale 3.159294 
+mln with zero min (S1):
+  mean 2.4847124 sd 2.0886147 shape 0.42523588 
+mln with zero min (S3):
+  mean 2.6543228 sd 2.1928627 shape 0.42683528 
+
+== T3 zero / negative quantiles in bc.mean.sd ==
+q1.val=0 med.val=2 q3.val=5 n=50 
+  [warning] NA/NaN replaced by maximum positive value 
+  mean 2.0943482 sd 1.4452237 shape 0.75647207 loc 0.91127734 scale 3.4092296 
+  [warning] NA/NaN replaced by maximum positive value 
+  avoid.mc: mean 2.144457 sd 1.4501155 
+q1.val=-1 med.val=2 q3.val=5 n=50 
+  [warning] NaNs produced 
+  [ERROR] missing value where TRUE/FALSE needed 
+  [warning] NaNs produced 
+  [ERROR] missing value where TRUE/FALSE needed 
+min.val=0 med.val=2 max.val=10 n=50 
+  [warning] NA/NaN replaced by maximum positive value 
+  mean 2.5465627 sd 2.1289745 shape 0.43067606 loc 0.80771813 scale 1.3950906 
+  [warning] NA/NaN replaced by maximum positive value 
+  avoid.mc: mean 2.5150503 sd 2.0673751 
+min.val=0 q1.val=1 med.val=2 q3.val=4 max.val=10 n=50 
+  [warning] NA/NaN replaced by maximum positive value 
+  mean 2.7440209 sd 2.3937216 shape 0.40030058 loc 0.86109536 scale 1.4070481 
+  [warning] NA/NaN replaced by maximum positive value 
+  avoid.mc: mean 2.7009825 sd 2.299603 
+min.val=-3 med.val=2 max.val=10 n=50 
+  [warning] NaNs produced 
+  [ERROR] missing value where TRUE/FALSE needed 
+  [warning] NaNs produced 
+  [ERROR] missing value where TRUE/FALSE needed 
+
+== T4 qe.fit zero handling: if (min(quants == 0)) ==
+min.val=0 med.val=2 max.val=10 n=50 
+  selected gamma mean 2.7203979 sd 2.5373737 
+   values: normal 6  log-normal 0.13903  gamma 0.0074844  weibull NA  beta NA 
+min.val=0.01 med.val=2 max.val=10 n=50 
+  selected gamma mean 2.721721 sd 2.53713 
+   values: normal 6.02  log-normal 0.13214  gamma 0.0058802  weibull NA  beta NA 
+q1.val=0 med.val=2 q3.val=5 n=50 
+  selected normal mean 2.3333333 sd 3.7065055 
+   values: normal 0.16667  log-normal 0.41558  gamma 0.2218  weibull 0.27283  beta 29 
+q1.val=0.01 med.val=2 q3.val=5 n=50 
+  selected normal mean 2.3366667 sd 3.6990925 
+   values: normal 0.17002  log-normal 0.4049  gamma 0.21393  weibull 0.26394  beta 29 
+min.val=0 q1.val=1 med.val=2 q3.val=4 max.val=10 n=50 
+  selected gamma mean 2.8148916 sd 2.5309965 
+   values: normal 8.7364  log-normal 0.50647  gamma 0.036096  weibull NA  beta NA 
+min.val=0.01 q1.val=1 med.val=2 q3.val=4 max.val=10 n=50 
+  selected gamma mean 2.8154784 sd 2.5307962 
+   values: normal 8.7676  log-normal 0.49767  gamma 0.034032  weibull NA  beta NA 
+
+== T5 unit (scale) equivariance: quantiles x s, report est/s ==
+-- S2 n = 30  base: 2 3 5 
+  s=0.0001 QE: log-normal mean/s=3.3565     sd/s=2.33526    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.88479    sd/s=0.566103   shape=4.4727  
+  s=0.01   QE: log-normal mean/s=3.9613     sd/s=3.16872    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=4.40025    sd/s=0.391073   shape=9.9265  
+  s=0.1    QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.7407     sd/s=0.765454   shape=3.8293  
+  s=1      QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.78282    sd/s=2.753      shape=0.00066107
+  s=10     QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.7825     sd/s=2.75331    shape=0.00066107
+  s=100    QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.78247    sd/s=2.75257    shape=0.00066107
+  s=1000   QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.78319    sd/s=2.75308    shape=0.00066107
+  s=1e+06  QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=4.017029   sd/s=3.271333   shape=0        | MLN(seed 42): mean/s=3.78264    sd/s=2.75269    shape=0.00066107
+-- S2 n = 400  base: 2 3 5 
+  s=0.0001 QE: log-normal mean/s=3.35049    sd/s=2.23203    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.36497    sd/s=1.22361    shape=1.7439  
+  s=0.01   QE: log-normal mean/s=3.96123    sd/s=3.16852    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.60633    sd/s=2.29937    shape=0.41783 
+  s=0.1    QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.88544    sd/s=3.00709    shape=0.00066107
+  s=1      QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.88597    sd/s=3.00741    shape=0.00066107
+  s=10     QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.8862     sd/s=3.00843    shape=0.00066107
+  s=100    QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.88559    sd/s=3.00741    shape=0.00066107
+  s=1000   QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.88628    sd/s=3.00841    shape=0.00066107
+  s=1e+06  QE: log-normal mean/s=3.96124    sd/s=3.16855    | BC(avoid.mc): mean/s=3.927161   sd/s=3.020654   shape=0        | MLN(seed 42): mean/s=3.88606    sd/s=3.00748    shape=0.00066107
+-- S1 n = 30  base: 0.5 3 14 
+  s=0.0001 QE: log-normal mean/s=4.01079    sd/s=3.30838    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=5.88137    sd/s=1.75044    shape=2.3417  
+  s=0.01   QE: log-normal mean/s=4.23026    sd/s=4.35153    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.77706    sd/s=2.44809    shape=0.58533 
+  s=0.1    QE: log-normal mean/s=4.23059    sd/s=4.35127    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.8054     sd/s=2.97747    shape=0.24293 
+  s=1      QE: log-normal mean/s=4.23059    sd/s=4.35128    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.91254    sd/s=3.83685    shape=0.00066107
+  s=10     QE: log-normal mean/s=4.23059    sd/s=4.35128    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.91261    sd/s=3.83661    shape=0.00066107
+  s=100    QE: log-normal mean/s=4.23059    sd/s=4.35128    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.91181    sd/s=3.83515    shape=0.00066107
+  s=1000   QE: log-normal mean/s=4.23059    sd/s=4.35128    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.91248    sd/s=3.83614    shape=0.00066107
+  s=1e+06  QE: log-normal mean/s=4.23059    sd/s=4.35128    | BC(avoid.mc): mean/s=3.986529   sd/s=3.480367   shape=0.090891 | MLN(seed 42): mean/s=3.91297    sd/s=3.83742    shape=0.00066107
+-- S1 n = 400  base: 0.5 3 14 
+  s=0.0001 QE: log-normal mean/s=3.18192    sd/s=2.28398    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001592   shape=0.090891 | MLN(seed 42): mean/s=3.30604    sd/s=1.73098    shape=0.33509 
+  s=0.01   QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.37873    sd/s=1.89836    shape=0.21085 
+  s=0.1    QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.42233    sd/s=2.00539    shape=0.1337  
+  s=1      QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.46313    sd/s=2.11412    shape=0.052078
+  s=10     QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.48545    sd/s=2.17828    shape=0.00058671
+  s=100    QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.48556    sd/s=2.17814    shape=0.00065412
+  s=1000   QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.48534    sd/s=2.17822    shape=0.00035966
+  s=1e+06  QE: log-normal mean/s=3.4403     sd/s=2.06626    | BC(avoid.mc): mean/s=3.447106   sd/s=2.001595   shape=0.090891 | MLN(seed 42): mean/s=3.48564    sd/s=2.17823    shape=0.00066107
+-- S3 n = 30  base: 0.5 2 3 5 14 
+  s=0.0001 QE: log-normal mean/s=3.91712    sd/s=2.82183    | BC(avoid.mc): mean/s=4.050836   sd/s=3.525792   shape=0.022675 | MLN(seed 42): mean/s=7.36396    sd/s=1.35745    shape=4.3741  
+  s=0.01   QE: log-normal mean/s=4.22594    sd/s=4.33071    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.83131    sd/s=1.95706    shape=1.0053  
+  s=0.1    QE: log-normal mean/s=4.22594    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.84091    sd/s=2.65456    shape=0.38179 
+  s=1      QE: log-normal mean/s=4.22595    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.98085    sd/s=3.5251     shape=0.00066107
+  s=10     QE: log-normal mean/s=4.22595    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.98106    sd/s=3.52508    shape=0.00066107
+  s=100    QE: log-normal mean/s=4.22595    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.98138    sd/s=3.52556    shape=0.00066107
+  s=1000   QE: log-normal mean/s=4.22595    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.98183    sd/s=3.52605    shape=0.00066107
+  s=1e+06  QE: log-normal mean/s=4.22595    sd/s=4.33072    | BC(avoid.mc): mean/s=4.050833   sd/s=3.517897   shape=0.022675 | MLN(seed 42): mean/s=3.98077    sd/s=3.5248     shape=0.00066107
+-- S3 n = 400  base: 0.5 2 3 5 14 
+  s=0.0001 QE: log-normal mean/s=3.43868    sd/s=2.258      | BC(avoid.mc): mean/s=3.746676   sd/s=2.558827   shape=0.022675 | MLN(seed 42): mean/s=3.61208    sd/s=2.15155    shape=0.38815 
+  s=0.01   QE: gamma      mean/s=3.70844    sd/s=2.40826    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.67282    sd/s=2.3547     shape=0.20281 
+  s=0.1    QE: gamma      mean/s=3.70842    sd/s=2.40826    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.70935    sd/s=2.49368    shape=0.10645 
+  s=1      QE: gamma      mean/s=3.70846    sd/s=2.40825    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.75196    sd/s=2.67484    shape=0.010046
+  s=10     QE: gamma      mean/s=3.70853    sd/s=2.40821    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.75611    sd/s=2.69594    shape=0.00066107
+  s=100    QE: gamma      mean/s=3.84286    sd/s=2.37596    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.75605    sd/s=2.6954     shape=0.00066107
+  s=1000   QE: log-normal mean/s=3.66409    sd/s=2.08098    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.75662    sd/s=2.69668    shape=0.00066107
+  s=1e+06  QE: log-normal mean/s=3.66409    sd/s=2.08098    | BC(avoid.mc): mean/s=3.746677   sd/s=2.535855   shape=0.022675 | MLN(seed 42): mean/s=3.75616    sd/s=2.69546    shape=0.00066107
+
+== T6 QE parameter box: normal sigma capped at 50 (data with SD > 50) ==
+q1.val=-300 med.val=-100 q3.val=100 n=100 
+  [warning] NaNs produced 
+  selected normal mean -100 sd 50 | normal fit par -100 50 
+   values: normal 55295  log-normal NA  gamma NA  weibull NA  beta NA 
+   Luo mean -100  Wan sd 300.88197 
+q1.val=-30 med.val=-10 q3.val=10 n=100 
+  [warning] NaNs produced 
+  selected normal mean -10 sd 29.652044 | normal fit par -10 29.652 
+   values: normal 0  log-normal NA  gamma NA  weibull NA  beta NA 
+   Luo mean -10  Wan sd 30.088197 
+min.val=-900 med.val=-100 max.val=700 n=100 
+  [warning] NaNs produced 
+  selected normal mean -100 sd 50 | normal fit par -100 50 
+   values: normal 934840  log-normal NA  gamma NA  weibull NA  beta NA 
+   Luo mean -100  Wan sd 320.18051 
+q1.val=432.55 med.val=500 q3.val=567.45 n=100 
+  selected gamma mean 504.50665 sd 99.268327 | normal fit par 500 50 
+   values: normal 2274.8  log-normal 13.757  gamma 7.7042  weibull 489910  beta 759100 
+   Luo mean 500  Wan sd 101.47245 
+q1.val=43.255 med.val=50 q3.val=56.745 n=100 
+  selected normal mean 50 sd 10.000152 | normal fit par 50 10.0002 
+   values: normal 0  log-normal 0.13757  gamma 0.061667  weibull 0.079211  beta 7591 
+   Luo mean 50  Wan sd 10.147245 
+q1.val=150 med.val=250 q3.val=420 n=80 
+  selected log-normal mean 335.79847 sd 299.62451 | normal fit par 273.333 50 
+   values: normal 21330  log-normal 0.5564  gamma 133.96  weibull 75105  beta 261400 
+   Luo mean 274.67062  Wan sd 203.83953 
+q1.val=1.5 med.val=2.5 q3.val=4.2 n=80 
+  selected log-normal mean 3.3579847 sd 2.9962451 | normal fit par 2.73333 2.00151 
+   values: normal 0.081667  log-normal 5.564e-05  gamma 0.0083494  weibull 0.016052  beta 26.14 
+   Luo mean 2.7467062  Wan sd 2.0383953 
+q1.val=0.0015 med.val=0.0025 q3.val=0.0042 n=80 
+  selected weibull mean 0.003019216 sd 0.0020982131 | normal fit par 0.00272885 0.00202346 
+   values: normal 8.2165e-08  log-normal 6.5999e-07  gamma 3.397e-06  weibull 1.6055e-08  beta 2.614e-05 
+   Luo mean 0.0027467062  Wan sd 0.0020383953 
+
+== T7 bc.mean.sd(avoid.mc = TRUE) then get_SE ==
+names: est.mean,est.sd,location,scale,shape,bc.norm.rvs 
+  [ERROR] invalid arguments 
+  default object: est.se 0.63062042 
+
+== T8 n limits ==
+n = 2 :  [ERROR] Value of n must be between 3 and 1,000,000 
+  [ERROR] Value of n must be between 3 and 1,000,000 
+
+n = 3 : QE log-normal 3.96124 3.16855 | BC 6.12582 10.2877
+n = 4 : QE log-normal 3.96124 3.16855 | BC 5.1617 6.77299
+n = 5 : QE log-normal 3.96127 3.16864 | BC 4.77853 5.52632
+n = 1e+06 : QE log-normal 3.96124 3.16855 | BC 3.92034 3.00171
+n = 1000001 :  [ERROR] Value of n must be between 3 and 1,000,000 
+  [ERROR] Value of n must be between 3 and 1,000,000 
+
+n = 2e+06 :  [ERROR] Value of n must be between 3 and 1,000,000 
+  [ERROR] Value of n must be between 3 and 1,000,000 
+
+n = 10.5 : QE log-normal 3.96124 3.16855 | BC 4.23539 3.89155
+Luo/Wan for n = 2e6 (closed forms exist): 3.3500001 2.2239049 
+
+== T9 ties ==
+q1.val=3 med.val=3 q3.val=5 n=50 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 5 
+  QE log-normal mean 3.92157 sd 1.8393456 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 5 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  BC mean 3.7650078 sd 0.91899569 shape 2.999922 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 5 
+  [ERROR] attempt to apply non-function 
+q1.val=2 med.val=5 q3.val=5 n=50 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 2 5 5 
+  QE normal mean 4 sd 2.2239033 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 2 5 5 
+  BC mean 4.1882614 sd 0.99917893 shape 2.999922 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 2 5 5 
+  [ERROR] attempt to apply non-function 
+q1.val=3 med.val=3 q3.val=3 n=50 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 3 
+  QE gamma mean 2.9978753 sd 0.29978753 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 3 
+  [ERROR] missing value where TRUE/FALSE needed 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of q1.val, med.val, and q3.val are: 3 3 3 
+  [ERROR] attempt to apply non-function 
+min.val=1 q1.val=3 med.val=3 q3.val=5 max.val=9 n=50 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of min.val, q1.val, med.val, q3.val, and max.val are: 1 3 3 5 9 
+  QE log-normal mean 3.8579842 sd 1.9110552 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of min.val, q1.val, med.val, q3.val, and max.val are: 1 3 3 5 9 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  [warning] Inf replaced by maximum positive value 
+  BC mean 4.2971133 sd 1.0546704 shape 2.999922 
+  [warning] Some of the quantiles are equal to each other. This can result in unexpected behaviour of the method. The values of min.val, q1.val, med.val, q3.val, and max.val are: 1 3 3 5 9 
+  [ERROR] attempt to apply non-function 
+
+== T10 scenario selection with partial NA ==
+min.val=1 q1.val=2 med.val=3 q3.val=5 max.val=NA n=50 -> scenario S2 
+min.val=1 q1.val=2 med.val=3 q3.val=NA max.val=9 n=50 -> scenario S1 
+min.val=1 q1.val=NA med.val=3 q3.val=5 max.val=NA n=50 ->  [ERROR] Summary measures not in appropriate form. See documentation for
+       appropriate forms. 
+min.val=NA q1.val=2 med.val=NA q3.val=5 max.val=NA n=50 ->  [ERROR] Summary measures not in appropriate form. See documentation for
+       appropriate forms. 
+
+== T11 left-skewed data: BC lambda search includes (-2,3) but round_lambda floors at 0; MLN searches (0,10) ==
+q1.val=10 med.val=17 q3.val=20 n=100 
+  find.lambda raw 2.999922 -> round_lambda 2.999922 
+  BC mean 15.850367 sd 3.8111371 shape 2.999922 
+  MLN mean 16.920812 sd 9.3546568 shape 0.00066106961 
+  QE normal mean 15.666667 sd 7.4130111 
+q1.val=2 med.val=3 q3.val=10 n=100 
+  find.lambda raw -1.4973618 -> round_lambda 0 
+  BC mean 8.2685247 sd 15.089137 shape 0 
+  MLN mean 7.885414 sd 13.196165 shape 0.00066106961 
+  QE log-normal mean 11.378211 sd 34.874764 
+q1.val=2 med.val=2.2 q3.val=10 n=100 
+  find.lambda raw -1.9999342 -> round_lambda 0 
+  BC mean 7.5429943 sd 13.765125 shape 0 
+  MLN mean 7.5077509 sd 13.211561 shape 0.00066106961 
+  QE log-normal mean 15.424631 sd 81.260468 
+Warning messages:
+1: package 'estmeansd' was built under R version 4.6.2 
+2: package 'metaBLUE' was built under R version 4.6.2 
+3: package 'metamedian' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Only fit the normal distribution because of negative quantiles.
+Only fit the normal distribution because of negative quantiles.
+Only fit the normal distribution because of negative quantiles.
+
+--- EXIT  ---
