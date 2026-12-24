@@ -129,3 +129,21 @@ test('row 95, 98: correlation-ma names a line it cannot convert and still conver
   assert.deepEqual(out.map(o => !!o.error), [false, true, true, true, false]);
   for (const o of out.filter(o => o.error)) assert.ok(o.error.length > 10 && o.r === undefined);
 });
+
+// ---- correlation-ma main box: rows it cannot use ----
+test('row 140 (effsize), 95 (esc): correlation-ma lists every row it leaves out, with the reason, and pools the rest', async () => {
+  const { page } = await import('./p17-range-harness.mjs');
+  const p = page();
+  const last = p.run('A, 0.2, 50\nB, 0.3, 60\nC, 1.2, 50\nD, 0.3, 3\nE, , 40\nF, 85, 120\nG, -0.4, 70', 'FE');
+  assert.equal(last.k, 3);
+  assert.equal(Array.from(last.studies, s => s.label).join(' '), 'A B G');
+  const rej = p.window._almCorrRejected();
+  assert.equal(Array.from(rej, r => r.line).join(' '), '3 4 5 6');
+  assert.match(rej[0].reason, /\|r\| >= 1/); assert.match(rej[1].reason, /n <= 3/); assert.match(rej[2].reason, /missing/);
+  assert.match(p.node('f-notice').innerHTML, /4 rows were excluded/);
+  // fixed-effect pooled r by hand: weights n - 3 on Fisher's z
+  const z = [0.2, 0.3, -0.4].map(Math.atanh), w = [47, 57, 67];
+  const mu = z.reduce((s, v, i) => s + v * w[i], 0) / 171;
+  near(last.r, Math.tanh(mu), 1e-12);
+  near(last.r_lo, Math.tanh(mu - 1.959963984540054 / Math.sqrt(171)), 1e-9);
+});
