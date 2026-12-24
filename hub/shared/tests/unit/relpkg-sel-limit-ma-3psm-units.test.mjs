@@ -86,3 +86,54 @@ test('the page loads the check after the engine and shows its text beside the co
   assert.match(ui, /AlmLimitPlusUnitNote\.check\(/); assert.match(ui, /el\('plus-unit-note'\)/);
   assert.match(ui, /textContent/);
 });
+
+// ---- second review (reviewer D) ----
+// A stand-in engine that returns a chosen refit, so the comparison rule is tested apart from the optimiser.
+const stub = (values) => ({ compute: () => ({ selection: { status: 'ok', values } }) });
+const unitData = { te: [0.1, 0.2, 0.3, 0.4], se: [1, 1, 1, 1] }; // median SE 1: the refit is already on the entered unit
+const enteredFit = (delta) => ({ status: 'ok', values: { mu: 3.8, se: 0.7, delta, tau2: 1, logLik: -10 } });
+const differs = (deltaEntered, deltaRefit) => g.AlmLimitPlusUnitNote.check(stub({ mu: 3.8, se: 0.7, delta: deltaRefit, tau2: 1, logLik: -10 }), unitData, 'greater', enteredFit(deltaEntered)).differs;
+
+test('review D nit 2: the weight is compared relative to its size, so a 0.2% change in a large weight raises no note', () => {
+  // dat.senn2013: weight 33.88 as entered against 33.94 after the refit is 0.2%; estimate and SE agree within 1%
+  assert.equal(differs(33.88, 33.94), false, 'weight 33.88 against 33.94 (0.2%) raised a note');
+  assert.equal(differs(8.515, 8.487), false, 'weight 8.515 against 8.487 (0.3%) raised a note');
+  // a weight below 1 keeps the absolute limit of 0.01; larger changes are still reported at any size
+  assert.equal(differs(0.60, 0.62), true);
+  assert.equal(differs(0.600, 0.605), false);
+  assert.equal(differs(33.88, 35.0), true); // 3.3%
+  assert.equal(differs(8.515, 8.2), true); // 3.7%
+});
+
+test('review D nit 1: count on the validation corpus (direction "greater"): 80 fits, 2 disagreements, 2 refits that fail', () => {
+  const corpus = JSON.parse(read('limit-ma/validate/plus/corpus.json'));
+  assert.equal(corpus.length, 169);
+  let fits = 0; const dis = [], failed = [];
+  for (const c of corpus) {
+    const data = { te: c.te, se: c.se };
+    let sel; try { sel = plain(g.AlmLimitPlus.compute(data, null, 0.1, undefined, 'greater').selection); } catch (e) { continue; }
+    if (!sel || sel.status !== 'ok') continue;
+    fits++;
+    const n = g.AlmLimitPlusUnitNote.check(g.AlmLimitPlus, data, 'greater', sel);
+    if (n.refitRefused) failed.push(c.id); else if (n.differs) dis.push(c.id);
+  }
+  assert.equal(fits, 80);
+  assert.deepEqual(dis, ['dat.dagostino1998::002', 'dat.maire2019::001']);
+  assert.deepEqual(failed, ['dat.begg1989::002', 'dat.raudenbush1985::001']);
+});
+
+test('review D nits 3 and 4: the log-likelihoods are printed with enough digits to differ, and the note says which fit is higher either way', () => {
+  // BCG x 0.0001: the two log-likelihoods are 107.19 and 107.22; four significant digits printed "107.2 against 107.2"
+  const f = fit(1e-4), m = /log-likelihood \((-?[\d.]+) against (-?[\d.]+)\)/.exec(f.text);
+  assert.ok(m, 'the note gives both log-likelihoods: ' + f.text);
+  assert.notEqual(m[1], m[2], 'the two log-likelihoods are printed as the same number: ' + m[0]);
+  assert.ok(Number(m[1]) > Number(m[2]));
+  assert.ok(Math.abs(Number(m[1]) - f.note.standardised.logLik) < 0.01 && Math.abs(Number(m[2]) - f.note.entered.logLik) < 0.01);
+  assert.match(f.text, /The second fit has the higher log-likelihood/);
+  // shown fit higher: the note says so instead of staying silent
+  const lo = g.AlmLimitPlusUnitNote.message(g.AlmLimitPlusUnitNote.check(stub({ mu: 3.8, se: 0.9, delta: 0.5, tau2: 1, logLik: -10.0031 }), unitData, 'greater', enteredFit(0.5)));
+  assert.match(lo, /The fit shown has the higher log-likelihood \(-10\.000 against -10\.003\)/);
+  // equal to within 1e-6: no claim either way
+  const eq = g.AlmLimitPlusUnitNote.message(g.AlmLimitPlusUnitNote.check(stub({ mu: 3.8, se: 0.9, delta: 0.5, tau2: 1, logLik: -10 }), unitData, 'greater', enteredFit(0.5)));
+  assert.ok(eq.length > 0); assert.doesNotMatch(eq, /higher log-likelihood/);
+});
