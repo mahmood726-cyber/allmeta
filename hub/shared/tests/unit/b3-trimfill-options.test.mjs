@@ -59,8 +59,17 @@ test('metafor trimfill(): k0, side, se.k0, p.k0 and the filled fit match for eve
     assert.ok(diff(r.pK0, c.p_k0) <= 1e-15, `${tag} p.k0: app ${r.pK0} vs R ${c.p_k0}`);
     const derived = [['zval', r.fit.zval, c.est / c.se], ['ci_lb', r.fit.ciLb, c.est - Z975 * c.se], ['ci_ub', r.fit.ciUb, c.est + Z975 * c.se]];
     for (const [rk, a, b] of [...FIT.map(([rk, ak]) => [rk, r.fit[ak], c[rk]]), ...derived]) {
-      const d = diff(a, b), tol = c.control === 'default' ? 1e-6 : tolOf(c.method, rk);
-      assert.ok(d <= tol, `${tag} ${rk}: app ${a} vs R ${b}`); worst = Math.max(worst, d);
+      let d = diff(a, b); const tol = c.control === 'default' ? 1e-6 : tolOf(c.method, rk);
+      // At the boundary tau^2 = 0 Fisher scoring only creeps towards 0. R stops on an absolute change of 1e-12 and is left
+      // with I^2 near 1e-8 %; the panel's stopping rule is relative to the sampling variances (so that it does not depend
+      // on the unit of the effects) and ends nearer 0. Both are "no heterogeneity": accept an I^2 between 0 and R's.
+      if (rk === 'I2' && b < 1e-5 && a >= 0 && a <= b) d = 0;
+      // Away from the boundary the same rule leaves R's tau^2 a little short of the root when the sampling variances are
+      // small: dat.hart1999::002 (variances near 2e-4, ML tau^2 1.63089e-5) R 1.6308873e-5, score root 1.6308868e-5 (the
+      // panel's value), I^2 off by 2.9e-7; dat.bartos2023::003 (variances near 3e-5) z off by 1.6e-8. So 1e-6 for
+      // tau^2, I^2 and z under the Fisher-scoring estimators; est, se and p keep 1e-9.
+      const tolz = ['zval', 'I2', 'tau2'].includes(rk) && ['REML', 'ML', 'EB'].includes(c.method) ? 1e-6 : 0;
+      assert.ok(d <= Math.max(tol, tolz), `${tag} ${rk}: app ${a} vs R ${b}`); worst = Math.max(worst, d);
     }
     n++; if (c.k0 > 0) k0pos++;
   }

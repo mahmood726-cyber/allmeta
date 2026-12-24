@@ -122,9 +122,12 @@
       else {
         tau2 = Math.max(0, he);
         let change = Infinity;
-        // Stop when the change is below 1e-12, relative to tau^2 once tau^2 > 1 (an absolute 1e-12 is below the
-        // floating-point spacing of a large tau^2, e.g. 1e4 for effects on a scale of hundreds).
-        while (threshold === undefined ? change > THRESHOLD * Math.max(1, tau2) : change > threshold) {
+        // Stop when the change is below 1e-12 relative to the size of the problem: tau^2 itself, or the typical
+        // sampling variance while tau^2 is still smaller than that (capped at 1, so ordinary data stop as before).
+        // An absolute 1e-12 is below the floating-point spacing of a large tau^2 (1e4 for effects in hundreds) and far
+        // too loose for effects in very small units, where tau^2 itself is near 1e-12.
+        const unit = Math.min(1, sum(v) / k);
+        while (threshold === undefined ? change > THRESHOLD * Math.max(unit, tau2) : change > threshold) {
           iter++;
           const old = tau2, f = wfit(y, X, wAt(tau2), method !== 'EB');
           let adj = method === 'ML' ? (f.yPPy - f.sw) / f.sw2
@@ -143,7 +146,7 @@
             return method === 'ML' ? -0.5 * k * Math.log(2 * Math.PI) - 0.5 * sl - 0.5 * f.Q
               : -0.5 * (k - p) * Math.log(2 * Math.PI) - 0.5 * sl - 0.5 * logdet - 0.5 * f.Q;
           };
-          if (ll(0) - ll(tau2) > LL0TOL && tau2 > (threshold === undefined ? THRESHOLD : threshold)) tau2 = 0;
+          if (ll(0) - ll(tau2) > LL0TOL && tau2 > (threshold === undefined ? THRESHOLD * Math.min(1, sum(v) / k) : threshold)) tau2 = 0;
         }
       }
     } else throw Error('Unknown tau^2 estimator "' + method + '".');
