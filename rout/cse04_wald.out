@@ -1,5 +1,327 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse04: Wald_test (HTZ/HTA/HTB/EDF/EDT), constraint helpers #####
+
+== A. lm(y ~ x1 + x2 + x3): joint test of q = 2 and q = 3 slopes; covariates in units x k (k = 1: reference). 'ref' columns = matrix_power cut-off lowered to 1e-300
+-- lm, covariates x1, q=2, CR2 slope SEs 0.1930 0.0879
+     test       F      df        p   F_ref  df_ref    p_ref
+   chi-sq 4.22344     Inf 0.014648 4.22344     Inf 0.014648
+  Naive-F 4.22344 15.0000 0.035079 4.22344 15.0000 0.035079
+ Naive-Fp 4.22344 12.0000 0.040863 4.22344 12.0000 0.040863
+      HTA 3.84113 10.0472 0.057667 3.84113 10.0472 0.057667
+      HTB 3.87235 11.0296 0.053218 3.87235 11.0296 0.053218
+      HTZ 3.84656 10.2062 0.056883 3.84656 10.2062 0.056883
+      EDF 4.06452 13.2241 0.042079 4.06452 13.2241 0.042079
+      EDT 3.12869     Inf 0.043775 3.12869     Inf 0.043775
+-- lm, covariates x1, q=3, CR2 slope SEs 0.1930 0.0879 0.3970
+     test       F       df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84305      Inf 0.036253 2.84305      Inf 0.036253
+  Naive-F 2.84305 15.00000 0.073070 2.84305 15.00000 0.073070
+ Naive-Fp 2.84305 12.00000 0.082431 2.84305 12.00000 0.082431
+      HTA 2.34388  9.39103 0.138430 2.34388  9.39103 0.138430
+      HTB 2.42161 11.49220 0.118800 2.42161 11.49220 0.118800
+      HTZ 2.36083  9.79138 0.134050 2.36083  9.79138 0.134050
+      EDF 2.66991 15.65370 0.083463 2.66991 15.65370 0.083463
+      EDT 2.33311      Inf 0.071919 2.33311      Inf 0.071919
+-- lm, covariates x1000, q=2, CR2 slope SEs 1.93e-04 8.79e-05
+     test       F      df        p   F_ref  df_ref    p_ref
+   chi-sq 4.22344     Inf 0.014648 4.22344     Inf 0.014648
+  Naive-F 4.22344 15.0000 0.035079 4.22344 15.0000 0.035079
+ Naive-Fp 4.22344 12.0000 0.040863 4.22344 12.0000 0.040863
+      HTA 3.84113 10.0472 0.057667 3.84113 10.0472 0.057667
+      HTB 3.87235 11.0296 0.053218 3.87235 11.0296 0.053218
+      HTZ 3.84656 10.2062 0.056883 3.84656 10.2062 0.056883
+      EDF 4.06452 13.2241 0.042079 4.06452 13.2241 0.042079
+      EDT 3.12869     Inf 0.043775 3.12869     Inf 0.043775
+-- lm, covariates x1000, q=3, CR2 slope SEs 1.93e-04 8.79e-05 3.97e-04
+     test       F       df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84305      Inf 0.036253 2.84305      Inf 0.036253
+  Naive-F 2.84305 15.00000 0.073070 2.84305 15.00000 0.073070
+ Naive-Fp 2.84305 12.00000 0.082431 2.84305 12.00000 0.082431
+      HTA 2.34388  9.39103 0.138430 2.34388  9.39103 0.138430
+      HTB 2.42161 11.49220 0.118800 2.42161 11.49220 0.118800
+      HTZ 2.36083  9.79138 0.134050 2.36083  9.79138 0.134050
+      EDF 2.66991 15.65370 0.083463 2.66991 15.65370 0.083463
+      EDT 2.33311      Inf 0.071919 2.33311      Inf 0.071919
+-- lm, covariates x10000, q=2, CR2 slope SEs 1.93e-05 8.79e-06
+     test       F      df        p   F_ref  df_ref    p_ref
+   chi-sq 4.22344     Inf 0.014648 4.22344     Inf 0.014648
+  Naive-F 4.22344 15.0000 0.035079 4.22344 15.0000 0.035079
+ Naive-Fp 4.22344 12.0000 0.040863 4.22344 12.0000 0.040863
+      HTA 3.84113 10.0472 0.057667 3.84113 10.0472 0.057667
+      HTB 3.87235 11.0296 0.053218 3.87235 11.0296 0.053218
+      HTZ 3.84656 10.2062 0.056883 3.84656 10.2062 0.056883
+      EDF 4.06452 13.2241 0.042079 4.06452 13.2241 0.042079
+      EDT 3.12869     Inf 0.043775 3.12869     Inf 0.043775
+-- lm, covariates x10000, q=3, CR2 slope SEs 1.93e-05 8.79e-06 3.97e-05
+     test       F       df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84305      Inf 0.036253 2.84305      Inf 0.036253
+  Naive-F 2.84305 15.00000 0.073070 2.84305 15.00000 0.073070
+ Naive-Fp 2.84305 12.00000 0.082431 2.84305 12.00000 0.082431
+      HTA 2.34388  9.39103 0.138430 2.34388  9.39103 0.138430
+      HTB 2.42161 11.49220 0.118800 2.42161 11.49220 0.118800
+      HTZ 2.36083  9.79138 0.134050 2.36083  9.79138 0.134050
+      EDF 2.66991 15.65370 0.083463 2.66991 15.65370 0.083463
+      EDT 2.33311      Inf 0.071919 2.33311      Inf 0.071919
+-- lm, covariates x100000, q=2, CR2 slope SEs 1.93e-06 8.79e-07
+     test       F      df        p   F_ref  df_ref    p_ref
+   chi-sq 4.22344     Inf 0.014648 4.22344     Inf 0.014648
+  Naive-F 4.22344 15.0000 0.035079 4.22344 15.0000 0.035079
+ Naive-Fp 4.22344 12.0000 0.040862 4.22344 12.0000 0.040862
+      HTA 3.84113 10.0472 0.057667 3.84113 10.0472 0.057667
+      HTB 3.87235 11.0296 0.053218 3.87235 11.0296 0.053218
+      HTZ 3.84656 10.2062 0.056883 3.84656 10.2062 0.056883
+      EDF 4.06453 13.2241 0.042078 4.06453 13.2241 0.042078
+      EDT 3.12869     Inf 0.043775 3.12869     Inf 0.043775
+-- lm, covariates x100000, q=3, CR2 slope SEs 1.93e-06 8.79e-07 3.97e-06
+     test       F       df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84305      Inf 0.036252 2.84305      Inf 0.036252
+  Naive-F 2.84305 15.00000 0.073070 2.84305 15.00000 0.073070
+ Naive-Fp 2.84305 12.00000 0.082431 2.84305 12.00000 0.082431
+      HTA 2.34388  9.39103 0.138430 2.34388  9.39103 0.138430
+      HTB 2.42161 11.49220 0.118800 2.42161 11.49220 0.118800
+      HTZ 2.36083  9.79138 0.134050 2.36083  9.79138 0.134050
+      EDF 2.66991 15.65370 0.083463 2.66991 15.65370 0.083463
+      EDT 2.33311      Inf 0.071919 2.33311      Inf 0.071919
+-- lm, covariates x1e+06, q=2, CR2 slope SEs 1.93e-07 8.79e-08
+     test       F  df        p   F_ref  df_ref    p_ref
+   chi-sq 4.22356 Inf 0.014646 4.22356     Inf 0.014646
+  Naive-F 4.22356  15 0.035076 4.22356 15.0000 0.035076
+ Naive-Fp 4.22356  12 0.040860 4.22356 12.0000 0.040860
+      HTA     NaN NaN       NA 3.84124 10.0472 0.057663
+      HTB     NaN NaN       NA 3.87246 11.0296 0.053215
+      HTZ     NaN Inf      NaN 3.84666 10.2062 0.056880
+      EDF      NA  NA       NA 4.06464 13.2241 0.042076
+      EDT     NaN Inf      NaN 3.12876     Inf 0.043772
+-- lm, covariates x1e+06, q=3, CR2 slope SEs 1.93e-07 8.79e-08 3.97e-07
+     test       F  df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84313 Inf 0.036249 2.84313      Inf 0.036249
+  Naive-F 2.84313  15 0.073066 2.84313 15.00000 0.073066
+ Naive-Fp 2.84313  12 0.082426 2.84313 12.00000 0.082426
+      HTA     NaN NaN       NA 2.34394  9.39112 0.138420
+      HTB     NaN NaN       NA 2.42168 11.49220 0.118790
+      HTZ     NaN Inf      NaN 2.36089  9.79147 0.134040
+      EDF      NA  NA       NA 2.66998 15.65400 0.083457
+      EDT     NaN Inf      NaN 2.33317      Inf 0.071913
+-- lm, covariates x1e+07, q=2, CR2 slope SEs 1.93e-08 8.76e-09
+     test       F  df        p   F_ref  df_ref    p_ref
+   chi-sq 4.24792 Inf 0.014294 4.24792     Inf 0.014294
+  Naive-F 4.24792  15 0.034534 4.24792 15.0000 0.034534
+ Naive-Fp 4.24792  12 0.040280 4.24792 12.0000 0.040280
+      HTA     NaN NaN       NA 3.86318 10.0411 0.056975
+      HTB     NaN NaN       NA 3.89462 11.0235 0.052546
+      HTZ     NaN Inf      NaN 3.86864 10.2001 0.056195
+      EDF      NA  NA       NA 4.08802 13.2160 0.041488
+      EDT     NaN Inf      NaN 3.14229     Inf 0.043184
+-- lm, covariates x1e+07, q=3, CR2 slope SEs 1.93e-08 8.76e-09 3.94e-08
+     test       F  df        p   F_ref   df_ref    p_ref
+   chi-sq 2.85819 Inf 0.035516 2.85819      Inf 0.035516
+  Naive-F 2.85819  15 0.072112 2.85819 15.00000 0.072112
+ Naive-Fp 2.85819  12 0.081437 2.85819 12.00000 0.081437
+      HTA     NaN NaN       NA 2.35713  9.40858 0.136900
+      HTB     NaN NaN       NA 2.43484 11.50290 0.117460
+      HTZ     NaN Inf      NaN 2.37410  9.80865 0.132550
+      EDF      NA  NA       NA 2.68459 15.70540 0.082244
+      EDT     NaN Inf      NaN 2.34609      Inf 0.070688
+
+-- same with CR0 and CR3 (q = 2, covariates x1e6)
+CR0 
+     test       F  df         p   F_ref  df_ref     p_ref
+   chi-sq 4.82177 Inf 0.0080525 4.82177     Inf 0.0080525
+  Naive-F 4.82177  15 0.0241500 4.82177 15.0000 0.0241500
+ Naive-Fp 4.82177  12 0.0290480 4.82177 12.0000 0.0290480
+      HTA     NaN NaN        NA 4.39545 10.3102 0.0416400
+      HTB     NaN NaN        NA 4.43002 11.3083 0.0379550
+      HTZ     NaN Inf       NaN 4.40092 10.4573 0.0410460
+      EDF      NA  NA        NA 4.64323 13.5455 0.0291270
+      EDT     NaN Inf       NaN 3.49260     Inf 0.0304220
+CR1 
+     test       F  df        p   F_ref  df_ref    p_ref
+   chi-sq 4.52041 Inf 0.010885 4.52041     Inf 0.010885
+  Naive-F 4.52041  15 0.029078 4.52041 15.0000 0.029078
+ Naive-Fp 4.52041  12 0.034412 4.52041 12.0000 0.034412
+      HTA     NaN NaN       NA 4.12073 10.3102 0.048401
+      HTB     NaN NaN       NA 4.15314 11.3083 0.044425
+      HTZ     NaN Inf      NaN 4.12586 10.4573 0.047761
+      EDF      NA  NA       NA 4.35303 13.5455 0.034676
+      EDT     NaN Inf      NaN 3.31976     Inf 0.036161
+CR3 
+     test       F  df        p   F_ref   df_ref    p_ref
+   chi-sq 3.68994 Inf 0.024973 3.68994      Inf 0.024973
+  Naive-F 3.68994  15 0.049745 3.68994 15.00000 0.049745
+ Naive-Fp 3.68994  12 0.056361 3.68994 12.00000 0.056361
+      HTA     NaN NaN       NA 3.34755  9.77687 0.078081
+      HTB     NaN NaN       NA 3.37579 10.74580 0.072840
+      HTZ     NaN Inf      NaN 3.35294  9.94943 0.077070
+      EDF      NA  NA       NA 3.54883 12.89920 0.059157
+      EDT     NaN Inf      NaN 2.79199      Inf 0.061299
+
+== B. realistic lm: income in dollars (mean 5e4, sd 2e4) and population (lognormal, ~1e6), joint test of both; reference = both standardised
+as recorded: slope SEs 4.96895e-06 4.25189e-08 
+     test       F       df         p   F_ref   df_ref     p_ref
+   chi-sq 6.17114      Inf 0.0020888 6.17114      Inf 0.0020888
+  Naive-F 6.17114 15.00000 0.0110770 6.17114 15.00000 0.0110770
+ Naive-Fp 6.17114 13.00000 0.0130510 6.17114 13.00000 0.0130510
+      HTA 5.50038  8.20022 0.0305500 5.04316  4.47093 0.0714360
+      HTB 5.50038  8.20022 0.0305500 5.00237  4.27999 0.0758340
+      HTZ 5.94756 26.60070 0.0073286 5.29758  6.06435 0.0466920
+      EDF 6.27984 14.58310 0.0107820 6.51420  5.41645 0.0362070
+      EDT 3.67822      Inf 0.0252680 4.05652      Inf 0.0173090
+(ref columns here = standardised covariates)
+
+== C. lme(y ~ x1 + x2 + x3, random = ~ 1 | id): same scan, q = 3
+-- lme, covariates x1
+     test       F       df         p   F_ref   df_ref     p_ref
+   chi-sq 4.08619      Inf 0.0065479 4.08619      Inf 0.0065479
+  Naive-F 4.08619 15.00000 0.0263170 4.08619 15.00000 0.0263170
+ Naive-Fp 4.08619 12.00000 0.0325670 4.08619 12.00000 0.0325670
+      HTA 3.34245  8.98828 0.0696860 3.34245  8.98828 0.0696860
+      HTB 3.45375 10.92200 0.0553010 3.45375 10.92200 0.0553010
+      HTZ 3.37840  9.54633 0.0648530 3.37840  9.54633 0.0648530
+      EDF 3.83502 14.33220 0.0332830 3.83502 14.33220 0.0332830
+      EDT 2.68119      Inf 0.0451200 2.68119      Inf 0.0451200
+-- lme, covariates x10000
+     test       F       df         p   F_ref   df_ref     p_ref
+   chi-sq 4.08619      Inf 0.0065479 4.08619      Inf 0.0065479
+  Naive-F 4.08619 15.00000 0.0263170 4.08619 15.00000 0.0263170
+ Naive-Fp 4.08619 12.00000 0.0325670 4.08619 12.00000 0.0325670
+      HTA 3.34245  8.98828 0.0696860 3.34245  8.98828 0.0696860
+      HTB 3.45375 10.92200 0.0553010 3.45375 10.92200 0.0553010
+      HTZ 3.37840  9.54633 0.0648530 3.37840  9.54633 0.0648530
+      EDF 3.83502 14.33220 0.0332830 3.83502 14.33220 0.0332830
+      EDT 2.68119      Inf 0.0451200 2.68119      Inf 0.0451200
+-- lme, covariates x1e+06
+     test       F  df         p   F_ref   df_ref     p_ref
+   chi-sq 4.08619 Inf 0.0065479 4.08619      Inf 0.0065479
+  Naive-F 4.08619  15 0.0263170 4.08619 15.00000 0.0263170
+ Naive-Fp 4.08619  12 0.0325670 4.08619 12.00000 0.0325670
+      HTA     NaN NaN        NA 3.34245  8.98828 0.0696860
+      HTB     NaN NaN        NA 3.45375 10.92200 0.0553010
+      HTZ     NaN Inf       NaN 3.37840  9.54633 0.0648530
+      EDF      NA  NA        NA 3.83502 14.33220 0.0332830
+      EDT     NaN Inf       NaN 2.68119      Inf 0.0451200
+-- lme, covariates x1e+07
+     test       F  df         p   F_ref   df_ref     p_ref
+   chi-sq 4.08619 Inf 0.0065479 4.08619      Inf 0.0065479
+  Naive-F 4.08619  15 0.0263170 4.08619 15.00000 0.0263170
+ Naive-Fp 4.08619  12 0.0325670 4.08619 12.00000 0.0325670
+      HTA     NaN NaN        NA 3.34245  8.98828 0.0696860
+      HTB     NaN NaN        NA 3.45375 10.92200 0.0553010
+      HTZ     NaN Inf       NaN 3.37840  9.54633 0.0648530
+      EDF      NA  NA        NA 3.83502 14.33220 0.0332830
+      EDT     NaN Inf       NaN 2.68119      Inf 0.0451200
+
+== D. invariance of the tests to the parametrisation of the SAME hypothesis (lm(y ~ grp + x1), H0: no group differences, q = 3)
+                        parametrisation  df_HTA  df_HTB  df_HTZ df_EDF   p_HTA   p_HTB   p_HTZ   p_EDF   p_EDT
+        constrain_equal (b-a, c-a, d-a) 3.10429 3.95795 5.77817 5.9455 0.40431 0.35184 0.28095 0.20418 0.20333
+          rows permuted (d-a, c-a, b-a) 3.10429 3.95795 5.77817 5.9455 0.40431 0.35184 0.28095 0.20418 0.20333
+          rows permuted (c-a, d-a, b-a) 3.10429 3.95795 5.77817 5.9455 0.40431 0.35184 0.28095 0.20418 0.20333
+ successive differences (b-a, c-b, d-c) 3.10429 4.11167 5.77817 5.9455 0.40431 0.34406 0.28095 0.20418 0.20333
+                           Helmert-type 3.10429 4.10661 5.77817 5.9455 0.40431 0.34431 0.28095 0.20418 0.20333
+      reference level d (a-d, b-d, c-d) 3.10429 3.68887 5.77817 5.9455 0.40431 0.36654 0.28095 0.20418 0.20333
+        rows rescaled (x1, x100, x0.01) 3.10429 3.80392 5.77817 5.9455 0.40431 0.36007 0.28095 0.20418 0.20333
+refit with relevel(grp, 'c') and constrain_zero on the three dummies:
+     test df_ref_a  p_ref_a df_ref_c  p_ref_c
+   chi-sq      Inf 0.085462      Inf 0.085462
+  Naive-F 15.00000 0.130050 15.00000 0.130050
+ Naive-Fp 11.00000 0.145170 11.00000 0.145170
+      HTA  3.10429 0.404310  3.10429 0.404310
+      HTB  3.95795 0.351840  3.49475 0.378130
+      HTZ  5.77817 0.280950  5.77817 0.280950
+      EDF  5.94550 0.204180  5.94550 0.204180
+      EDT      Inf 0.203330      Inf 0.203330
+range of HTB df over 24 orderings x (reference level a..d) parametrisations of the same hypothesis:
+HTA df range 3.10429 3.10429 | HTB df range 3.49475 3.95795  p range 0.3518 0.3781 | HTZ df range 5.77817 5.77817 
+a hypothesis with a real effect (group d shifted by 1.2): HTB p-value range over the same 96 parametrisations
+HTB df range 3.49475 3.95795  p range 0.02852 0.03930 
+
+== E. null_constant: each test at null 0, 0.5 (true difference for the shifted data is 1.2 for d), q = 3
+null_constant = 0 : chi-sq F=14.095 | Naive-F F=14.095 | Naive-Fp F=14.095 | HTA F=8.5721 | HTB F=9.3635 | HTZ F=10.471 | EDF F=13.354 | EDT F=5.3441 
+null_constant = 0.5 : chi-sq F=13.364 | Naive-F F=13.364 | Naive-Fp F=13.364 | HTA F=8.1277 | HTB F=8.878 | HTZ F=9.9278 | EDF F=12.662 | EDT F=5.3441 
+null_constant = 5 : chi-sq F=28.015 | Naive-F F=28.015 | Naive-Fp F=28.015 | HTA F=17.038 | HTB F=18.611 | HTZ F=20.812 | EDF F=26.543 | EDT F=5.3441 
+
+== F. constraint helpers with aliased (NA) coefficients
+(Intercept)          x1         dup          x2          x3 
+ 0.23645339  0.18217409          NA  0.24340179 -0.03828515 
+constrain_zero(c('dup','x2')) ->      [,1] [,2] [,3] [,4]
+[1,]    0    0    0    0
+[2,]    0    0    1    0
+constrain_equal(c('x1','x2','x3')) (no aliased coefficient named) -> 
+     [,1] [,2] [,3] [,4]
+[1,]    0   -1    1    0
+[2,]    0   -1    0    1
+constrain_equal(c('dup','x2','x3')): intended H0 is not estimable; returned matrix tests x2 = 0 and x3 = 0 (q = 2) with no warning -> 
+     [,1] [,2] [,3] [,4]
+[1,]    0    0    1    0
+[2,]    0    0    0    1
+constrain_equal(c('x1','dup','x3')): returned matrix tests x1 = 0 and x3 = x1 (q = 2) -> 
+     [,1] [,2] [,3] [,4]
+[1,]    0   -1    0    0
+[2,]    0   -1    0    1
+Wald_test with constrain_equal(c('dup','x2','x3')):
+     test       F      df        p
+   chi-sq 4.09604     Inf 0.016638
+  Naive-F 4.09604 15.0000 0.038075
+ Naive-Fp 4.09604 12.0000 0.044056
+      HTA 3.73933 10.4829 0.059459
+      HTB 3.77548 11.7780 0.054083
+      HTZ 3.75138 10.8845 0.057644
+      EDF 3.95252 14.6808 0.042336
+      EDT 3.11837     Inf 0.044229
+identical to the test of x2 = x3 = 0:
+     test       F      df        p
+   chi-sq 4.09604     Inf 0.016638
+  Naive-F 4.09604 15.0000 0.038075
+ Naive-Fp 4.09604 12.0000 0.044056
+      HTA 3.73933 10.4829 0.059459
+      HTB 3.77548 11.7780 0.054083
+      HTZ 3.75138 10.8845 0.057644
+      EDF 3.95252 14.6808 0.042336
+      EDT 3.11837     Inf 0.044229
+whereas x2 = x3 (q = 1) gives:
+     test        F      df       p
+   chi-sq 0.528303     Inf 0.46732
+  Naive-F 0.528303 15.0000 0.47851
+ Naive-Fp 0.528303 12.0000 0.48126
+      HTA 0.528303 12.4233 0.48079
+      HTB 0.528303 12.4233 0.48079
+      HTZ 0.528303 12.4233 0.48079
+      EDF 0.528303 12.4233 0.48079
+      EDT 0.497063     Inf 0.48079
+constrain_pairwise(c('x1','x2','x3')) with an aliased coefficient in the model: columns = 5 but Wald_test needs 4 
+   [error] Constraints must be a q X 4 matrix, a list of such matrices, or a call to a constrain_*() function. 
+   linear_contrast + constrain_pairwise [error] Contrasts must be a q X 4 matrix, a list of such matrices, or a call to a constrain_*() function. 
+                 Coef         Est        SE       df       CI_L      CI_U
+Contrast 1 Contrast 1  0.06122771 0.2102867 11.47735 -0.3992723 0.5217277
+Contrast 2 Contrast 2 -0.22045923 0.5254497 12.69737 -1.3583807 0.9174622
+
+== G. factor levels containing regex metacharacters with reg_ex = TRUE
+[1] "(Intercept)" "armA+B"      "armA.B"      "armA(1)"     "x1"         
+constrain_zero('armA+B', reg_ex = TRUE): error: You must specify at least one constraint.
+constrain_zero('armA.B', reg_ex = TRUE): selects armA+B, armA.B
+constrain_zero('armA(1)', reg_ex = TRUE): error: You must specify at least one constraint.
+constrain_zero('armA\(1\)', reg_ex = TRUE): selects armA(1)
+constrain_zero('^arm', reg_ex = TRUE): selects armA+B, armA.B, armA(1)
+
+== H. list of constraints with one that is not positive definite, plus p-value adjustment
+adjustment none: p = A 0.36588  B 0.018452  C NA  D 0.92467
+adjustment holm: p = A 0.73175  B 0.055355  C NA  D 0.92467
+adjustment bonferroni: p = A 1  B 0.055355  C NA  D 1
+bonferroni over the 3 valid hypotheses only: 1  0.055355  1  (the list had 4 hypotheses)
+non-tidy holm A : chi-sq 0.69071 | HTZ 0.73175 
+non-tidy holm B : chi-sq 0.016834 | HTZ 0.055355 
+non-tidy holm C : HTZ NA | chi-sq NA 
+non-tidy holm D : chi-sq 0.92322 | HTZ 0.92467 
+
+== I. EDF / EDT when Omega has an eigenvalue below the cut-off (lm, covariates x1e6, x1e3, x1): warnings and values
+     test       F       df        p   F_ref   df_ref    p_ref
+   chi-sq 2.84305      Inf 0.036253 2.84305      Inf 0.036253
+  Naive-F 2.84305 15.00000 0.073070 2.84305 15.00000 0.073070
+ Naive-Fp 2.84305 12.00000 0.082431 2.84305 12.00000 0.082431
+      HTA 2.34787  9.48295 0.137390 2.34388  9.39103 0.138430
+      HTB 2.39648 10.73280 0.125020 2.42127 11.48120 0.118890
+      HTZ 2.60383 21.76900 0.077809 2.36083  9.79138 0.134050
+      EDF 2.76712 21.43510 0.066590 2.66991 15.65370 0.083463
+      EDT 2.07892      Inf 0.100640 2.33311      Inf 0.071919
+
+--- STDERR ---
