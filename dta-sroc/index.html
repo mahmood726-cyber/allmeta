@@ -161,7 +161,7 @@
             <option value="">No covariate</option>
             <option value="last">Last column is a study-level covariate</option>
           </select>
-          <span class="hint">A numeric covariate enters as it is; text values are treated as categories, with the alphabetically first category as reference (as in R).</span>
+          <span class="hint">A numeric covariate enters as it is; text values are treated as categories; the reference is the first category in character-code order (capital letters sort before lower-case ones, as R does in the C locale) and is named under the coefficient table.</span>
         </label>
       </fieldset>
 
@@ -335,7 +335,7 @@
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
-        meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
+        meta_regression: mr ? { method: mr.method, reference_category: a.design && a.design.kind === "categorical" ? a.design.reference : null, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
           estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r10(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
         errors: a.errors,
         warnings: a.warnings,
@@ -450,7 +450,7 @@
       if (v.every(x => Number.isFinite(Number(x)))) return { X: v.map(x => [1, Number(x)]), names: ["(Intercept)", "covariate"], kind: "numeric" };
       const lev = Array.from(new Set(v)).sort();
       if (lev.length < 2) return { error: "the covariate has a single category" };
-      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev };
+      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev, reference: lev[0] };
     }
 
     // One analysis of the current state, shared by the display, the downloads and the results export.
@@ -594,7 +594,7 @@
 
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
-    function coefTableHtml(mr) {
+    function coefTableHtml(mr, design) {
       const f = (v, d) => fmt(v, d);
       const pv = p => p < 0.0001 ? "< 0.0001" : fmt(p, 4);
       let h = "<table class=\"coef\"><caption>Bivariate meta-regression (" + escapeXml(METHOD_LABEL[mr.method]) + "): coefficients on the logit scale</caption>";
@@ -602,7 +602,10 @@
       mr.coefTable.forEach(function (c) {
         h += "<tr><td>" + escapeXml(c.outcome) + "</td><td>" + escapeXml(c.term) + "</td><td>" + f(c.estimate, 3) + "</td><td>" + f(c.se, 3) + "</td><td>" + f(c.ci[0], 3) + " to " + f(c.ci[1], 3) + "</td><td>" + pv(c.p) + "</td></tr>";
       });
-      return h + "</tbody></table>";
+      h += "</tbody></table>";
+      // The intercept rows are the logits of one category: say which (the sort is by code unit, capitals first).
+      if (design && design.kind === "categorical") h += "<p class=\"hint\" id=\"metareg-reference\">Reference category: " + escapeXml(design.reference) + ". The (Intercept) rows are its logit sensitivity and logit FPR; each other row is the difference of that category from it.</p>";
+      return h;
     }
     function hsrocHtml(b) {
       const h = b.hsroc;
@@ -646,7 +649,7 @@
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
-      if (a.metareg) tables += coefTableHtml(a.metareg);
+      if (a.metareg) tables += coefTableHtml(a.metareg, a.design);
       statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + tables : "";
       const fh = document.getElementById("fagan-host"), dh = document.getElementById("deeks-host");
       if (fh) fh.innerHTML = b ? faganSvg(b) : "";
