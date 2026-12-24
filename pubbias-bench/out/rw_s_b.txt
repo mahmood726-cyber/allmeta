@@ -1,0 +1,33 @@
+﻿selectMeta 1.0.9 (installed), DEoptim 2.2.8 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_s_b: selectMeta 1.0.9 - DearBeggMonotoneCItheta() and DearBeggMonotonePvalSelection() (education data, 10 studies) ====
+reference monotone optimum (nlminb, 20 starts): theta 0.13828 sigma 0.33288 loglik -7.1327
+reference 95% profile-likelihood interval for theta: -0.0810 to 0.5739   [9 s]
+DearBeggMonotone as in the help (seed 1977, CR = 1): theta 0.13828 sigma 0.33288 loglik -7.1327
+-- DearBeggProfileLL(z, res) = profile loglik(z) - loglik(max) + 1.92, evaluated repeatedly at the same z (its root is the CI limit) --
+z = -0.0810 (a reference limit, exact value 0): 0 0 0 0   [58 s]
+z = 0.5739 (a reference limit, exact value 0): 0 0 0 0   [85 s]
+-- DearBeggMonotoneCItheta(res.edu): same fitted object, different RNG seeds --
+seed 1: -0.081 to 0.5739   (110 s) [195 s]
+seed 2: -0.081 to 0.5739   (113 s) [308 s]
+seed 3: -0.081 to 0.5739   (94 s) [403 s]
+-- the maxiter argument of DearBeggMonotoneCItheta (documented: iterations of the differential evolution; it is passed to uniroot(), whose own argument is called maxiter) --
+'maxiter' is a formal argument of uniroot(): TRUE 
+maxiter = 5: -0.081 to 0.5739 (84 s; a 5-iteration DE would take well under 1 s per evaluation) ; warnings: _NOT_ converged in 5 iterations   [486 s]
+-- data in other units: y*50, u*50 (theta-hat*50 is beyond the fixed search box [-20, 20]) --
+DearBeggMonotone: theta/50 0.13828 sigma/50 0.33288 (theta = 6.914)
+DearBeggMonotoneCItheta: ERROR: f() values at end points not of opposite sign   (reference, rescaled: -0.0810 to 0.5739) [564 s]
+
+-- DearBeggMonotonePvalSelection(): null data are generated with rPval() --
+null parameters (DerSimonian-Laird): theta0 0.2635 sigma0 0.5441
+one DearBeggMonotone run with maxiter = 200: 2.4 s, loglik -7.1333 (reference -7.1327)
+M = 100 
+package: p-value 0.089, T0 = min(w) = 0.1656, simulated T: mean 0.6642, quartiles 0.353 0.7698 0.9803   [874 s]
+simulated null effects (ran.num), per study over the 100 replicates: sd / sqrt(u^2+sigma0^2) = 0.51 0.7 0.81 0.76 0.75 0.79 0.76 0.83 0.7 0.61  ; pooled 0.729 (should be 1)
+   share of simulated effects below 0: 0.225  expected 0.336 
+same procedure with null effects drawn as rnorm(theta0, sqrt(u^2+sigma0^2)): p-value 0.149, simulated T: mean 0.5629, quartiles 0.2861 0.47 0.9597   [1095 s]
+two-sample tests of the two simulated null distributions of T: KS p = 0.0243 ; Wilcoxon p = 0.0631 
+T0 (observed statistic; the function computes it with CR = 1 and no seed) for seeds 1-4: 0.165 0.1652 0.1649 0.1653  => p-values 0.089 0.089 0.089 0.089   [1105 s]
+
+-- a meta-analysis with one large study (z about 10) --
+DearBeggMonotonePvalSelection(education + one study y = .30, u = .03; theta0 = .3, sigma0 = .05): ran; simulated effects of the large study: 0.1325 0.4675 (expected about N(.30, .058))   [1106 s]
