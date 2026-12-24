@@ -37,7 +37,11 @@ function unitFree(method, tol) {
 for (const method of ["default", "wan2014", "hozo2005", "walter2007", "bland2015", "bc"]) {
   test(`${method}: mean and SD scale with the unit (x1e-4, x0.01, x100)`, () => unitFree(method, 1e-9));
 }
-const TODO = { todo: "decision: QE and MLN follow estmeansd, whose fits depend on the size of the numbers" };
+// Decision of 24 Dec 2026: QE and MLN keep the estmeansd numbers; the panel adds a unit caution on the rows where the
+// value depends on the unit (pins: rbug-w2-dose-median-to-mean-unit-caution.test.mjs). What is pinned here is that the
+// dependence is real, so the caution is needed: across x1e-4, x0.01 and x100 at least one row moves by more than 1e-3.
 for (const method of ["qe", "mln"]) {
-  test(`${method}: mean and SD scale with the unit (x1e-4, x0.01, x100)`, TODO, () => unitFree(method, 1e-3));
+  test(`${method}: follows estmeansd and is not unit-free (reason for the unit caution on the page)`, () => {
+    assert.throws(() => unitFree(method, 1e-3), /entered unit mean/);
+  });
 }
