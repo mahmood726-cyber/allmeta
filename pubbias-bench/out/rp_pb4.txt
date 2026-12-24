@@ -1,0 +1,84 @@
+﻿==================== C. selection_ratio_max and the '> max' flag (robust) ====================
+
+q=0.135: selection ratio at which the corrected estimate equals q (root search to 1e6): 103.063
+   selection_ratio_max=50: sval_est=> 50 (character) | expected > 50 
+   selection_ratio_max=100: sval_est=> 100 (character) | expected > 100 
+   selection_ratio_max=200: sval_est=103.062550187 (numeric) | expected 103.06254 
+   selection_ratio_max=500: sval_est=103.062547727 (numeric) | expected 103.06254 
+   selection_ratio_max=1000: sval_est=103.062520366 (numeric) | expected 103.06254 
+   selection_ratio_max=5000: sval_est=103.062547434 (numeric) | expected 103.06254 
+   selection_ratio_max=10000: sval_est=103.062534157 (numeric) | expected 103.06254 
+   selection_ratio_max=100000: sval_est=103.06255683 (numeric) | expected 103.06254 
+
+q=0.130: selection ratio at which the corrected estimate equals q (root search to 1e6): 224.770
+   selection_ratio_max=50: sval_est=> 50 (character) | expected > 50 
+   selection_ratio_max=100: sval_est=> 100 (character) | expected > 100 
+   selection_ratio_max=200: sval_est=> 200 (character) | expected > 200 
+   selection_ratio_max=500: sval_est=224.769601397 (numeric) | expected 224.7696 
+   selection_ratio_max=1000: sval_est=224.769591961 (numeric) | expected 224.7696 
+   selection_ratio_max=5000: sval_est=224.769578172 (numeric) | expected 224.7696 
+   selection_ratio_max=10000: sval_est=224.769585579 (numeric) | expected 224.7696 
+   selection_ratio_max=100000: sval_est=224.769589193 (numeric) | expected 224.7696 
+
+q=0.127: selection ratio at which the corrected estimate equals q (root search to 1e6): 743.309
+   selection_ratio_max=50: sval_est=> 50 (character) | expected > 50 
+   selection_ratio_max=100: sval_est=> 100 (character) | expected > 100 
+   selection_ratio_max=200: sval_est=> 200 (character) | expected > 200 
+   selection_ratio_max=500: sval_est=> 500 (character) | expected > 500 
+   selection_ratio_max=1000: sval_est=743.309090835 (numeric) | expected 743.30908 
+   selection_ratio_max=5000: sval_est=743.309103682 (numeric) | expected 743.30908 
+   selection_ratio_max=10000: sval_est=743.309104288 (numeric) | expected 743.30908 
+   selection_ratio_max=100000: sval_est=743.309065063 (numeric) | expected 743.30908 
+
+q=0.126: selection ratio at which the corrected estimate equals q (root search to 1e6): 3137.284
+   selection_ratio_max=50: sval_est=> 50 (character) | expected > 50 
+   selection_ratio_max=100: sval_est=> 100 (character) | expected > 100 
+   selection_ratio_max=200: sval_est=> 200 (character) | expected > 200 
+   selection_ratio_max=500: sval_est=> 500 (character) | expected > 500 
+   selection_ratio_max=1000: sval_est=999.999898703 (numeric) | expected > 1000 <-- numeric value returned although the S-value lies above the maximum
+   selection_ratio_max=5000: sval_est=3137.28386954 (numeric) | expected 3137.2839 
+   selection_ratio_max=10000: sval_est=3137.28389767 (numeric) | expected 3137.2839 
+   selection_ratio_max=100000: sval_est=3137.28388283 (numeric) | expected 3137.2839 
+elapsed 3.76 
+
+==================== D. coverage of pubbias_meta CI under its own model (selection ratio known and correctly specified) ====================
+ model  k  mu tau eta small    n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ fixed 20 0.2   0   5  TRUE 1000                         0   0.2085    0.965 0.0058    0.014     0.021
+  elapsed 4.16 
+ model  k  mu tau eta small    n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ fixed 20 0.2   0   5 FALSE 1000                         0    0.208    0.968 0.0056    0.007     0.025
+  elapsed 5.14 
+ model  k mu tau eta small   n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ fixed 20  0   0  10  TRUE 984                        16    6e-04   0.9787 0.0046   0.0152    0.0061
+  elapsed 6.57 
+  model  k  mu tau eta small   n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ robust 20 0.2 0.2   5  TRUE 600                         0   0.2106   0.9633 0.0077   0.0117     0.025
+  elapsed 8.85 
+  model  k  mu tau eta small   n errors_zero_aff_or_nonaff mean_est coverage  mcse miss_low miss_high
+ robust 20 0.2   0   5  TRUE 600                         0   0.2076     0.96 0.008    0.015     0.025
+  elapsed 11.08 
+  model  k  mu tau eta small   n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ robust 40 0.2 0.2   5  TRUE 400                         0   0.2043     0.95 0.0109    0.025     0.025
+  elapsed 12.91 
+  model  k  mu tau eta small   n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+ robust 20 0.2 0.2   1  TRUE 391                         9   0.2009   0.9668 0.0091   0.0153    0.0179
+  elapsed 14.49 
+
+Full table
+  model  k  mu tau eta small    n errors_zero_aff_or_nonaff mean_est coverage   mcse miss_low miss_high
+  fixed 20 0.2 0.0   5  TRUE 1000                         0   0.2085   0.9650 0.0058   0.0140    0.0210
+  fixed 20 0.2 0.0   5 FALSE 1000                         0   0.2080   0.9680 0.0056   0.0070    0.0250
+  fixed 20 0.0 0.0  10  TRUE  984                        16   0.0006   0.9787 0.0046   0.0152    0.0061
+ robust 20 0.2 0.2   5  TRUE  600                         0   0.2106   0.9633 0.0077   0.0117    0.0250
+ robust 20 0.2 0.0   5  TRUE  600                         0   0.2076   0.9600 0.0080   0.0150    0.0250
+ robust 40 0.2 0.2   5  TRUE  400                         0   0.2043   0.9500 0.0109   0.0250    0.0250
+ robust 20 0.2 0.2   1  TRUE  391                         9   0.2009   0.9668 0.0091   0.0153    0.0179
+
+DONE
+Warning messages:
+1: package 'PublicationBias' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'Matrix' was built under R version 4.6.2 
+4: package 'metadat' was built under R version 4.6.2 
+5: package 'numDeriv' was built under R version 4.6.1 
+6: package 'robumeta' was built under R version 4.6.2 
