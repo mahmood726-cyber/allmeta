@@ -1,0 +1,198 @@
+﻿metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+TYPE stepfun 
+  c=1: b/c=0.06756219 se/c=0.0920886 tau2/c^2=0.05273481 se.tau2/c^2=0.05511387 delta=1,0.7951741 se.d=NA,0.7856224 ll=-18.49239 LRT=0.05312 LRTp=0.81773
+  c= 1e-04  WARNING: Error when trying to invert the Hessian. 
+  c=0.0001: b/c=0.8934378 se/c=NA tau2/c^2=0.8018538 se.tau2/c^2=NA delta=1,74.13226 se.d=NA,NA ll=248.70715 LRT=0.00000 LRTp=1.00000
+  c=0.001: b/c=0.06779048 se/c=0.1019635 tau2/c^2=0.0528201 se.tau2/c^2=0.7286184 delta=1,0.7979595 se.d=NA,0.9154568 ll=188.74026 LRT=0.08944 LRTp=0.76488
+  c=0.01: b/c=0.06750411 se/c=0.09210214 tau2/c^2=0.05270243 se.tau2/c^2=0.05203578 delta=1,0.7944111 se.d=NA,0.7808985 ll=119.66271 LRT=0.08946 LRTp=0.76487
+  c=0.1: b/c=0.06756476 se/c=0.09208871 tau2/c^2=0.05273211 se.tau2/c^2=0.05511161 delta=1,0.7951929 se.d=NA,0.7856686 ll=50.58516 LRT=0.05312 LRTp=0.81771
+  c=10: b/c=0.06755667 se/c=0.09208778 tau2/c^2=0.05273553 se.tau2/c^2=0.05511412 delta=1,0.7951523 se.d=NA,0.7855924 ll=-87.56995 LRT=0.05312 LRTp=0.81773
+  c=100: b/c=0.06734396 se/c=0.09200481 tau2/c^2=0.05265576 se.tau2/c^2=0.05502842 delta=1,0.7936614 se.d=NA,0.7837139 ll=-156.64750 LRT=0.05311 LRTp=0.81774
+  c=1000: b/c=0.08124505 se/c=0.09638823 tau2/c^2=0.05526453 se.tau2/c^2=0.05839629 delta=1,0.871715 se.d=NA,0.8811908 ll=-225.73578 LRT=0.03166 LRTp=0.85878
+TYPE stepfun2 
+  c=1: b/c=0.01281354 se/c=0.1465458 tau2/c^2=0.05751478 se.tau2/c^2=0.05610543 delta=1,0.726269,0.5330942 se.d=NA,0.719658,0.6826723 ll=-18.37645 LRT=0.28500 LRTp=0.86719
+  c= 1e-04  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 1e-04  WARNING: Error when trying to invert the Hessian. 
+  c=0.0001: b/c=3.306165 se/c=NA tau2/c^2=12.6597 se.tau2/c^2=NA delta=1,99.99885,34.03629 se.d=NA,NA,NA ll=234.47623 LRT=0.00000 LRTp=1.00000
+  c=0.001: b/c=0.05884499 se/c=0.1720606 tau2/c^2=0.05777352 se.tau2/c^2=0.7988421 delta=1,0.8517356,0.7308889 se.d=NA,1.118732,1.231197 ll=188.80729 LRT=0.22351 LRTp=0.89426
+  c=0.01: b/c=0.01436047 se/c=0.1464339 tau2/c^2=0.05748201 se.tau2/c^2=0.05743759 delta=1,0.7299024,0.5386382 se.d=NA,0.7526621,0.7124237 ll=119.77860 LRT=0.32124 LRTp=0.85162
+  c=0.1: b/c=0.01282312 se/c=0.1465519 tau2/c^2=0.05751275 se.tau2/c^2=0.05610391 delta=1,0.7262748,0.5331276 se.d=NA,0.7196792,0.6827572 ll=50.70110 LRT=0.28501 LRTp=0.86718
+  c=10: b/c=0.01281608 se/c=0.146546 tau2/c^2=0.05751573 se.tau2/c^2=0.05610646 delta=1,0.7262729,0.5331023 se.d=NA,0.7196553,0.6826785 ll=-87.45400 LRT=0.28500 LRTp=0.86719
+  c=100: b/c=0.012171 se/c=0.1468197 tau2/c^2=0.05757094 se.tau2/c^2=0.05610188 delta=1,0.7253554,0.5314876 se.d=NA,0.7192722,0.6819057 ll=-156.53157 LRT=0.28498 LRTp=0.86720
+  c=1000: b/c=0.02324645 se/c=0.1467533 tau2/c^2=0.05732534 se.tau2/c^2=0.05660532 delta=1,0.7513312,0.5717089 se.d=NA,0.7510389,0.7377529 ll=-225.61164 LRT=0.27994 LRTp=0.86938
+TYPE beta 
+  c=1: b/c=0.2265375 se/c=0.139091 tau2/c^2=2.010559e-05 se.tau2/c^2=NA delta=0.937431,0.3533167 se.d=0.2901427,0.2289969 ll=-16.68802 LRT=3.66187 LRTp=0.16026
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.001  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.01  WARNING: Error when trying to invert the Hessian. 
+  c=0.01: b/c=-1.04301 se/c=NA tau2/c^2=1.025558 se.tau2/c^2=NA delta=1.227204,1.655461 se.d=NA,NA ll=119.63335 LRT=0.03072 LRTp=0.98476
+  c= 0.1  WARNING: Error when trying to invert the Hessian. 
+  c=0.1: b/c=0.2276102 se/c=NA tau2/c^2=5.564418e-05 se.tau2/c^2=NA delta=0.9398813,0.3524115 se.d=NA,NA ll=52.38874 LRT=3.66029 LRTp=0.16039
+  c= 10  WARNING: Error when trying to invert the Hessian. 
+  c=10: b/c=0.2280627 se/c=NA tau2/c^2=0.0002206304 se.tau2/c^2=NA delta=0.9410812,0.3533051 se.d=NA,NA ll=-85.76914 LRT=3.65474 LRTp=0.16084
+  c= 100  WARNING: Error when trying to invert the Hessian. 
+  c=100: b/c=0.2052661 se/c=NA tau2/c^2=5.667821e-05 se.tau2/c^2=NA delta=0.8978702,0.3760049 se.d=NA,NA ll=-154.85551 LRT=3.63710 LRTp=0.16226
+  c=1000: b/c=0.08238998 se/c=0.2113004 tau2/c^2=2.340233e-05 se.tau2/c^2=0.04266539 delta=0.6808638,0.5452609 se.d=0.2477414,0.7510989 ll=-224.48276 LRT=2.53769 LRTp=0.28116
+TYPE halfnorm 
+  c=1: b/c=-0.03544894 se/c=0.4238019 tau2/c^2=0.09041012 se.tau2/c^2=0.110271 delta=0.8234721 se.d=2.608728 ll=-18.48471 LRT=0.06849 LRTp=0.79355
+  c= 1e-04  WARNING: Error when trying to compute the Hessian. 
+  c=0.0001: b/c=-23.62863 se/c=NA tau2/c^2=16.56015 se.tau2/c^2=NA delta=60.67303 se.d=NA ll=917.37282 LRT=1319.19947 LRTp=0.00000
+  c= 0.001  WARNING: Error when trying to invert the Hessian. 
+  c=0.001: b/c=-6.795667 se/c=NA tau2/c^2=0.2083251 se.tau2/c^2=NA delta=92.49327 se.d=NA ll=674.66926 LRT=971.94745 LRTp=0.00000
+  c= 0.01  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c=0.1: b/c=-0.03527625 se/c=0.4220748 tau2/c^2=0.09038214 se.tau2/c^2=0.1097675 delta=0.8223483 se.d=2.599293 ll=50.59285 LRT=0.06850 LRTp=0.79354
+  c=10: b/c=-0.03577307 se/c=0.3955772 tau2/c^2=0.09045592 se.tau2/c^2=0.1040484 delta=0.8255687 se.d=2.429907 ll=-87.56226 LRT=0.06849 LRTp=0.79355
+  c=100: b/c=-0.01047733 se/c=0.4393586 tau2/c^2=0.08469868 se.tau2/c^2=0.1158619 delta=0.6693166 se.d=2.83011 ll=-156.64152 LRT=0.06507 LRTp=0.79865
+  c=1000: b/c=0.0810568 se/c=0.5556394 tau2/c^2=0.06191885 se.tau2/c^2=0.1572379 delta=0.03132101 se.d=4.445066 ll=-225.75077 LRT=0.00167 LRTp=0.96737
+TYPE negexp 
+  c=1: b/c=-0.1858389 se/c=0.298249 tau2/c^2=0.08613798 se.tau2/c^2=0.05412961 delta=1.874695 se.d=1.877129 ll=-18.08424 LRT=0.86942 LRTp=0.35111
+  c= 1e-04  WARNING: Error when trying to invert the Hessian. 
+  c=0.0001: b/c=-0.02241777 se/c=NA tau2/c^2=1.212066 se.tau2/c^2=NA delta=1.411613 se.d=NA ll=5276.33874 LRT=10037.13130 LRTp=0.00000
+  c= 0.001  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c=0.01: b/c=-0.1623917 se/c=0.007020435 tau2/c^2=0.08451166 se.tau2/c^2=0.04460729 delta=1.752745 se.d=0.07544364 ll=120.06966 LRT=0.90335 LRTp=0.34189
+  c=0.1: b/c=-0.1856331 se/c=0.2980346 tau2/c^2=0.08612093 se.tau2/c^2=0.05408743 delta=1.873486 se.d=1.876422 ll=50.99331 LRT=0.86943 LRTp=0.35111
+  c= 10  WARNING: Error when trying to invert the Hessian. 
+  c=10: b/c=-0.184612 se/c=NA tau2/c^2=0.08621015 se.tau2/c^2=NA delta=1.865707 se.d=NA ll=-87.16179 LRT=0.86943 LRTp=0.35111
+  c= 100  WARNING: Error when trying to invert the Hessian. 
+  c=100: b/c=-0.1257123 se/c=NA tau2/c^2=0.07979083 se.tau2/c^2=NA delta=1.520101 se.d=NA ll=-156.25993 LRT=0.82825 LRTp=0.36278
+  c= 1000  ERROR: Optimizer (optim) did not achieve convergence (convergence = 1). 
+TYPE logistic 
+  c=1: b/c=-0.171068 se/c=0.3771898 tau2/c^2=0.09417557 se.tau2/c^2=0.06187046 delta=2.31392 se.d=2.473464 ll=-18.18595 LRT=0.66600 LRTp=0.41445
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.001  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c=0.01: b/c=-0.1633998 se/c=0.3197224 tau2/c^2=0.09382574 se.tau2/c^2=0.06375695 delta=2.265587 se.d=2.092224 ll=119.96882 LRT=0.70168 LRTp=0.40222
+  c=0.1: b/c=-0.1708803 se/c=0.3312018 tau2/c^2=0.09415058 se.tau2/c^2=0.06401412 delta=2.31269 se.d=2.133389 ll=50.89160 LRT=0.66601 LRTp=0.41445
+  c=10: b/c=-0.1710865 se/c=0.330792 tau2/c^2=0.09417296 se.tau2/c^2=0.06390816 delta=2.314139 se.d=2.130855 ll=-87.26350 LRT=0.66600 LRTp=0.41445
+  c= 100  ERROR: Optimizer (optim) did not achieve convergence (convergence = 1). 
+  c= 1000  ERROR: Optimizer (optim) did not achieve convergence (convergence = 1). 
+TYPE power 
+  c= 1  WARNING: Error when trying to invert the Hessian. 
+  c=1: b/c=0.08109608 se/c=NA tau2/c^2=0.06124222 se.tau2/c^2=NA delta=0.0001692015 se.d=NA ll=-18.51929 LRT=0.00000 LRTp=1.00000
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.001  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.01  WARNING: Error when trying to invert the Hessian. 
+  c=0.01: b/c=-5.458659 se/c=NA tau2/c^2=2.028797 se.tau2/c^2=NA delta=1.252726 se.d=NA ll=117.79376 LRT=0.00000 LRTp=1.00000
+  c=0.1: b/c=-0.5632853 se/c=0.1203283 tau2/c^2=0.3076821 se.tau2/c^2=0.06605851 delta=0.5587406 se.d=0.08039338 ll=50.27248 LRT=0.00000 LRTp=1.00000
+  c= 10  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c=10: b/c=0.08121342 se/c=0.06168211 tau2/c^2=0.06109313 se.tau2/c^2=0.0401121 delta=1.301826e-09 se.d=0.2058034 ll=-87.59649 LRT=0.00002 LRTp=0.99604
+  c= 100  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 100  WARNING: Error when trying to invert the Hessian. 
+  c=100: b/c=0.081254 se/c=NA tau2/c^2=0.06109655 se.tau2/c^2=NA delta=3.446116e-09 se.d=NA ll=-156.67406 LRT=0.00000 LRTp=0.99937
+  c= 1000  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 1000  WARNING: Error when trying to invert the Hessian. 
+  c=1000: b/c=0.08121283 se/c=NA tau2/c^2=0.06109212 se.tau2/c^2=NA delta=3.44476e-09 se.d=NA ll=-225.75161 LRT=0.00000 LRTp=1.00000
+TYPE negexppow 
+  c=1: b/c=-0.1781529 se/c=0.2588032 tau2/c^2=0.06319873 se.tau2/c^2=0.06165077 delta=2.212041,1.693391 se.d=2.124807,2.059004 ll=-17.98106 LRT=1.07579 LRTp=0.58398
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.001  WARNING: Error when trying to invert the Hessian. 
+  c=0.001: b/c=-0.3571754 se/c=NA tau2/c^2=0.1857484 se.tau2/c^2=NA delta=6.436508,0.002602428 se.d=NA,NA ll=258.85278 LRT=140.31448 LRTp=0.00000
+  c= 0.01  WARNING: Error when trying to invert the Hessian. 
+  c=0.01: b/c=0.04219607 se/c=NA tau2/c^2=0.09732665 se.tau2/c^2=NA delta=98.15103,0.001036993 se.d=NA,NA ll=120.20312 LRT=1.17027 LRTp=0.55703
+  c= 0.1  WARNING: Error when trying to invert the Hessian. 
+  c=0.1: b/c=-0.1774773 se/c=NA tau2/c^2=0.06326594 se.tau2/c^2=NA delta=2.204963,1.691269 se.d=NA,NA ll=51.09649 LRT=1.07578 LRTp=0.58398
+  c=10: b/c=-0.1782229 se/c=0.2588638 tau2/c^2=0.06322613 se.tau2/c^2=0.06167915 delta=2.212006,1.692822 se.d=2.124287,2.05833 ll=-87.05861 LRT=1.07579 LRTp=0.58398
+  c=100: b/c=-0.1704752 se/c=0.2585121 tau2/c^2=0.06257709 se.tau2/c^2=0.06119173 delta=2.163632,1.712205 se.d=2.146987,2.115375 ll=-156.13660 LRT=1.07491 LRTp=0.58423
+  c= 1000  ERROR: Optimizer (optim) did not achieve convergence (convergence = 1). 
+TYPE halfnorm_prec 
+  c=1: b/c=0.08116464 se/c=0.191735 tau2/c^2=0.06111425 se.tau2/c^2=0.06635426 delta=0.0009568583 se.d=1.935951 ll=-18.51946 LRT=0.00000 LRTp=1.00000
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 0.001  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c=0.01: b/c=0.08117107 se/c=0.1824024 tau2/c^2=0.06111165 se.tau2/c^2=0.06594079 delta=0.0008939683 se.d=1.852475 ll=119.63568 LRT=0.03539 LRTp=0.85079
+  c= 0.1  WARNING: Error when trying to invert the Hessian. 
+  c=0.1: b/c=0.07276386 se/c=NA tau2/c^2=0.05937878 se.tau2/c^2=NA delta=0.1008478 se.d=NA ll=50.49948 LRT=0.00000 LRTp=1.00000
+  c=10: b/c=0.08087035 se/c=0.2398805 tau2/c^2=0.06105496 se.tau2/c^2=0.03433827 delta=0.004541625 se.d=2.200787 ll=-87.59893 LRT=0.00000 LRTp=1.00000
+  c=100: b/c=0.08083115 se/c=0.2426574 tau2/c^2=0.06114196 se.tau2/c^2=0.07894742 delta=0.00234905 se.d=2.396922 ll=-156.67532 LRT=0.00000 LRTp=1.00000
+  c=1000: b/c=0.08112267 se/c=0.1923267 tau2/c^2=0.06111618 se.tau2/c^2=0.06647515 delta=0.001142506 se.d=1.942785 ll=-225.75222 LRT=0.00000 LRTp=1.00000
+TYPE halfnorm_prec_noscale 
+  c=1: b/c=0.08122164 se/c=0.1926659 tau2/c^2=0.06110485 se.tau2/c^2=0.06654234 delta=0.001010797 se.d=4.377615 ll=-18.51919 LRT=0.00000 LRTp=1.00000
+  c= 1e-04  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c=0.001: b/c=0.03782229 se/c=0.02685968 tau2/c^2=0.000123276 se.tau2/c^2=NA delta=0.9877958 se.d=2429.508 ll=828.55502 LRT=1279.71897 LRTp=0.00000
+  c=0.01: b/c=0.1053084 se/c=0.08381137 tau2/c^2=0 se.tau2/c^2=NA delta=0.2159696 se.d=288.3724 ll=117.81882 LRT=0.00000 LRTp=1.00000
+  c=0.1: b/c=0.07863037 se/c=0.1903364 tau2/c^2=0.05967817 se.tau2/c^2=0.06443865 delta=0.7503919 se.d=43.32256 ll=50.53950 LRT=0.00000 LRTp=1.00000
+  c= 10  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c=10: b/c=0.08120664 se/c=0.05830398 tau2/c^2=0.06109334 se.tau2/c^2=0.03524558 delta=4.087204e-11 se.d=0.2037829 ll=-87.59649 LRT=0.00002 LRTp=0.99605
+  c= 100  ERROR: Error during the optimization. Use verbose=TRUE and see
+       help(selmodel) for more details on the optimization routines. 
+  c= 1000  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 1000  WARNING: Error when trying to invert the Hessian. 
+  c=1000: b/c=0.1176843 se/c=NA tau2/c^2=0.006979719 se.tau2/c^2=NA delta=0 se.d=NA ll=-227.05056 LRT=0.00000 LRTp=1.00000
+TYPE negexp_step 
+  c=1: b/c=-0.1799473 se/c=0.2957669 tau2/c^2=0.0872594 se.tau2/c^2=0.05530116 delta=1.83815 se.d=1.85444 ll=-18.09123 LRT=0.85544 LRTp=0.35502
+  c= 1e-04  WARNING: Error when trying to invert the Hessian. 
+  c=0.0001: b/c=-2.363723 se/c=NA tau2/c^2=59.08454 se.tau2/c^2=NA delta=0.8527121 se.d=NA ll=188.73574 LRT=0.00000 LRTp=1.00000
+  c=0.001: b/c=-0.03947665 se/c=0.01683283 tau2/c^2=3.722254e-05 se.tau2/c^2=NA delta=3.138672 se.d=0.9785262 ll=864.86453 LRT=1352.33799 LRTp=0.00000
+  c= 0.01  WARNING: Error when trying to invert the Hessian. 
+  c=0.01: b/c=-0.1667208 se/c=NA tau2/c^2=0.08505997 se.tau2/c^2=NA delta=1.765475 se.d=NA ll=120.06268 LRT=0.88938 LRTp=0.34564
+  c= 0.1  WARNING: Error when trying to invert the Hessian. 
+  c=0.1: b/c=-0.1800097 se/c=NA tau2/c^2=0.087515 se.tau2/c^2=NA delta=1.836796 se.d=NA ll=50.98635 LRT=0.85551 LRTp=0.35500
+  c=10: b/c=-0.1656584 se/c=0.03255764 tau2/c^2=0.08507684 se.tau2/c^2=0.01584446 delta=1.760784 se.d=0.3216799 ll=-87.16985 LRT=0.85331 LRTp=0.35562
+  c= 100  WARNING: Error when trying to invert the Hessian. 
+  c=100: b/c=-0.1143399 se/c=NA tau2/c^2=0.08107867 se.tau2/c^2=NA delta=1.44308 se.d=NA ll=-156.27097 LRT=0.80618 LRTp=0.36925
+  c= 1000  ERROR: Optimizer (optim) did not achieve convergence (convergence = 1). 
+TYPE trunc 
+  c=1: b/c=0.03639801 se/c=0.1334271 tau2/c^2=0.06839765 se.tau2/c^2=0.05194591 delta=0.7640354 se.d=0.481525 ll=-18.42738 LRT=0.18313 LRTp=0.66870
+  c=0.0001: b/c=0.07070809 se/c=0.1242886 tau2/c^2=0.06299667 se.tau2/c^2=27.82667 delta=0.8993338 se.d=0.5575272 ll=257.84521 LRT=0.14424 LRTp=0.70411
+  c=0.001: b/c=0.05276314 se/c=0.121448 tau2/c^2=0.06559407 se.tau2/c^2=0.5108172 delta=0.7883692 se.d=0.4580831 ll=188.79397 LRT=0.19686 LRTp=0.65727
+  c=0.01: b/c=0.03759057 se/c=0.1307531 tau2/c^2=0.06820131 se.tau2/c^2=0.053896 delta=0.767477 se.d=0.4772221 ll=119.72768 LRT=0.21939 LRTp=0.63950
+  c=0.1: b/c=0.03640283 se/c=0.1334277 tau2/c^2=0.0683979 se.tau2/c^2=0.05194639 delta=0.764055 se.d=0.481542 ll=50.65017 LRT=0.18314 LRTp=0.66869
+  c=10: b/c=0.03639824 se/c=0.133427 tau2/c^2=0.0683976 se.tau2/c^2=0.05194587 delta=0.7640356 se.d=0.4815246 ll=-87.50494 LRT=0.18313 LRTp=0.66870
+  c=100: b/c=0.03852885 se/c=0.1329339 tau2/c^2=0.06805963 se.tau2/c^2=0.05179821 delta=0.7700182 se.d=0.4846246 ll=-156.58262 LRT=0.18288 LRTp=0.66891
+  c=1000: b/c=0.07895837 se/c=0.1270437 tau2/c^2=0.06314293 se.tau2/c^2=0.05028194 delta=0.9114706 se.d=0.5747017 ll=-225.71370 LRT=0.07582 LRTp=0.78304
+TYPE truncest 
+  c= 1  WARNING: Error when trying to invert the Hessian. 
+  c=1: b/c=-0.1618857 se/c=NA tau2/c^2=0.09257635 se.tau2/c^2=NA delta=0.2576879,-0.02937279 se.d=NA,NA ll=-16.82980 LRT=3.37830 LRTp=0.06606
+  c= 1e-04  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 1e-04  WARNING: Error when trying to invert the Hessian. 
+  c=0.0001: b/c=0.03251191 se/c=NA tau2/c^2=0.07290521 se.tau2/c^2=NA delta=0.004327904,-0.0001417936 se.d=NA,NA ll=257.61162 LRT=0.00000 LRTp=1.00000
+  c= 0.001  WARNING: One or more 'delta' estimates are (almost) equal to their lower or upper bound.
+Treat results with caution (or consider adjusting 'delta.min' and/or 'delta.max'). 
+  c= 0.001  WARNING: Error when trying to invert the Hessian. 
+  c=0.001: b/c=0.07547622 se/c=NA tau2/c^2=0.06554352 se.tau2/c^2=NA delta=0.003933416,-0.001417936 se.d=NA,NA ll=188.72661 LRT=0.06214 LRTp=0.80315
+  c= 0.01  WARNING: Error when trying to invert the Hessian. 
+  c=0.01: b/c=0.07516379 se/c=NA tau2/c^2=0.1209599 se.tau2/c^2=NA delta=0.8975945,-0.00962386 se.d=NA,NA ll=119.17271 LRT=0.00000 LRTp=1.00000
+  c= 0.1  WARNING: Error when trying to invert the Hessian. 
+  c=0.1: b/c=-0.06553947 se/c=NA tau2/c^2=0.07942856 se.tau2/c^2=NA delta=0.4179074,-0.006407776 se.d=NA,NA ll=52.21837 LRT=3.31954 LRTp=0.06846
+  c=10: b/c=-0.01739498 se/c=0.140158 tau2/c^2=0.06976712 se.tau2/c^2=0.04949166 delta=0.5562484,0.6720289 se.d=0.3704235,0.002608178 ll=-87.13539 LRT=0.92223 LRTp=0.33689
+  c=100: b/c=0.07008854 se/c=0.1397009 tau2/c^2=0.05980574 se.tau2/c^2=0.04593445 delta=0.7670274,6.726051 se.d=0.5634689,0.04406187 ll=-156.44017 LRT=0.46777 LRTp=0.49402
+  c=1000: b/c=0.0711729 se/c=0.1441855 tau2/c^2=0.06232173 se.tau2/c^2=0.04755063 delta=0.776767,67.26687 se.d=0.5893218,0.4610885 ll=-225.52207 LRT=0.45908 LRTp=0.49805
+
+== EE models ==
+TYPE stepfun (EE)
+  c=1: b/c=0.06584079 se/c=0.06158704 tau2/c^2=0 se.tau2/c^2=NA delta=1,0.3768254 se.d=NA,0.2856702 ll=-19.59909 LRT=1.47138 LRTp=0.22513
+  c=0.0001: b/c=0.07937471 se/c=0.05984565 tau2/c^2=0 se.tau2/c^2=NA delta=1,0.3496571 se.d=NA,0.2262565 ll=256.64471 LRT=1.33857 LRTp=0.24729
+  c=0.01: b/c=0.06460394 se/c=0.06153567 tau2/c^2=0 se.tau2/c^2=NA delta=1,0.3734261 se.d=NA,0.2830692 ll=118.55581 LRT=1.47098 LRTp=0.22519
+  c=10: b/c=0.06584108 se/c=0.06158701 tau2/c^2=0 se.tau2/c^2=NA delta=1,0.3768252 se.d=NA,0.2856693 ll=-88.67664 LRT=1.47138 LRTp=0.22513
+  c=1000: b/c=0.06836902 se/c=0.06169545 tau2/c^2=0 se.tau2/c^2=NA delta=1,0.3839303 se.d=NA,0.2911597 ll=-226.83259 LRT=1.46970 LRTp=0.22539
+TYPE beta (EE)
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+TIMEOUT
