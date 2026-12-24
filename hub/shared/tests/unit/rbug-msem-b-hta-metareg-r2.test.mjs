@@ -1,6 +1,8 @@
 // allmeta vs metaSEM 2.0 register, lane B, class M2 (rows 2, 9-11: R2 compares two models that are not fitted the
 // same way) and M3 (absolute pivot in the matrix inverse). TEST ONLY: red on main 0426cb1, no fix on this branch
 // (the fix needs a decision on the estimator; see the lane report).
+// 24 Dec: decision taken, fix added on this branch: the function delegates to the MetaRegression class of
+// advancedStatistics.js (loaded below, as HTA/index.html loads it); estimators it lacks fall back to REML with a note.
 // HTA/src/engine/metaMethods.js MetaAnalysisMethods.metaRegression:
 //   1. the weights of the regression are 1 / (se^2 + tau2 of the model WITHOUT moderators), so the coefficient
 //      standard errors use the total, not the residual, heterogeneity;
@@ -22,7 +24,7 @@ import vm from 'node:vm';
 const root = new URL('../../../../', import.meta.url);
 const ctx = vm.createContext({ console, Math, performance, document: { addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } } });
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
-for (const f of ['shared/upper-tail.js', 'shared/ma-core.js', 'HTA/src/utils/kahan.js', 'HTA/src/engine/metaMethods.js']) vm.runInContext(fs.readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
+for (const f of ['shared/upper-tail.js', 'shared/ma-core.js', 'HTA/src/utils/kahan.js', 'HTA/src/engine/metaMethods.js', 'HTA/src/engine/advancedStatistics.js']) vm.runInContext(fs.readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
 const { MetaAnalysisMethods } = vm.runInContext('({ MetaAnalysisMethods })', ctx);
 
 const CC = [['S01', 1.1777, 0.128, 9.6], ['S02', -0.4737, 0.153, 1.7], ['S04', 0.7828, 0.108, 4.9], ['S05', 0.4744, 0.079, 3.8], ['S07', 0.9098, 0.117, 9.5], ['S08', 0.545, 0.087, 4.1],
@@ -57,4 +59,13 @@ test('M3: effects x 1e7 (costs) or a moderator x 1e-8 do not make the design "si
     let b; assert.doesNotThrow(() => { b = mm.metaRegression(studies(cx, cy), ['x']); }, 'x' + cx + ' y' + cy);
     assert.ok(Math.abs(b.modelFit.R2 - a.modelFit.R2) < 1e-6 && Math.abs(b.coefficients[1].z / a.coefficients[1].z - 1) < 1e-6, 'x' + cx + ' y' + cy);
   }
+});
+
+test('an estimator the regression engine lacks (PM, SJ, HE) falls back to REML and says so; REML, DL, ML do not', () => {
+  for (const method of ['PM', 'SJ', 'HE']) {
+    const f = new MetaAnalysisMethods({ method }).metaRegression(studies(), ['x']).modelFit;
+    assert.equal(f.tauSquaredMethod, 'REML'); assert.match(f.note, new RegExp(method + '.*REML'));
+    assert.ok(Math.abs(f.R2 - 76.31) < 0.02 && Math.abs(f.tauSquaredNull - 0.101035) < 2e-6);
+  }
+  for (const method of ['REML', 'DL', 'ML']) { const f = new MetaAnalysisMethods({ method }).metaRegression(studies(), ['x']).modelFit; assert.equal(f.tauSquaredMethod, method); assert.equal(f.note, null); }
 });
