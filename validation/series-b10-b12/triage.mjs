@@ -10,7 +10,7 @@ const uncovered = (stdout, base) => {
   const report = stdout.match(/^# start of coverage report\r?\n([\s\S]*?)^# end of coverage report\s*$/m);
   if (!report) return null;
   const rows = report[1].split('\n').map(line => line.replace(/^#\s*/, '').split('|').map(s => s.trim()))
-    .filter(cells => cells[0] === base);
+    .filter(cells => cells[0] === base || cells[0].endsWith('/' + base) || cells[0].endsWith('\\' + base)); // Node 20 prints flat path rows, Node 22+ a tree
   if (rows.length !== 1) return null;
   const cells = rows[0];
   if (cells.length !== 5 || !cells.slice(1, 4).every(s => /^\d+(?:\.\d+)?$/.test(s) && Number(s) <= 100)) return null;
