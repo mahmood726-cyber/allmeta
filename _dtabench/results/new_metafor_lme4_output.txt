@@ -1,0 +1,43 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'lme4' was built under R version 4.6.2
+
+### [sanity] metafor::rma.mv | AuditC ML estimates equal mada::reitsma ML (same model) | defect=FALSE | -1.26245 2.07626 2.07626 -1.26245
+
+### [a_order] metafor::rma.mv | shuffle long-format rows (15x) | defect=FALSE | 6.1259e-11
+
+### [a_order] metafor::rma.mv | shuffle studies (15x) | defect=FALSE | 3.44831e-11
+
+### [d_swap] metafor::rma.mv | swap roles: sens' = -logit fpr, fpr' = -logit sens | defect=FALSE | -1.26245 2.07626 -2.07626 1.26245
+
+### [b_zero] metafor::rma.mv | uncorrected logits with +/-Inf yi: error message | defect=FALSE | infinite or missing values in 'x'
+
+### [e_NA] metafor::rma.mv | NA in one outcome: study kept with the other outcome? | defect=FALSE | 27
+
+### [f_smallk] metafor::rma.mv | k = 1 | defect=FALSE | converged-ish; tau2: 0,0 rho: 0
+
+### [f_smallk] metafor::rma.mv | k = 2 | defect=FALSE | converged-ish; tau2: 0.012,0.0932 rho: -1
+
+### [f_smallk] metafor::rma.mv | k = 3 | defect=FALSE | converged-ish; tau2: 0.1109,0.0013 rho: 1
+
+### [g_boundary] metafor::rma.mv | true rho 0.99, k=15 (30 datasets) | defect=FALSE | 0
+
+### [a_order] lme4::glmer | shuffle studies (10x): max |logLik diff|, |fixef diff| | defect=FALSE | 4.52913e-06
+
+### [d_swap] lme4::glmer | swap roles: (mu_se, mu_sp) swap | defect=FALSE | 2.51116 1.27619 1.27620 2.51116
+
+### [b_zero] lme4::glmer | FN=0 in every study: separation, messages? | defect=FALSE | 27.74916 1.28145 2.00000
+
+### [e_NA] lme4::glmer | NA in a count (cbind response row) | defect=TRUE | glmer error; messages: 
+
+### [f_smallk] lme4::glmer | k = 2 | defect=FALSE | 1.21780 1.84998 1.00000 1.00000
+
+### [f_smallk] lme4::glmer | k = 3 | defect=FALSE | 1.00900 2.08869 1.00000 1.00000
+
+### [g_boundary] lme4::glmer | true rho 0.99, k=15 (30 datasets): fit failures, flagged | defect=FALSE | 0 14
+DONE

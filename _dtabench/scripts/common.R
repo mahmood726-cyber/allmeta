@@ -21,3 +21,13 @@ logit <- function(p) log(p / (1 - p)); expit <- function(x) 1 / (1 + exp(-x))
 data(AuditC, Dementia, IAQ, SAQ, skin_tests, smoking, package = "mada")
 MADA_DATA <- list(AuditC = AuditC, Dementia = Dementia, IAQ = IAQ, SAQ = SAQ, skin_tests = skin_tests, smoking = smoking)
 `%+%` <- function(a, b) paste0(a, b)
+## ---- Part 3 helpers: a battery records every test; only failures with defect=TRUE become findings ----
+BAT <- NULL
+chk <- function(topic, package, fn, test, defect, evidence, location = "", how = "ran", severity = "Medium", type = "code") {
+  f <- function(x) paste(format(x, digits = 6, trim = TRUE), collapse = " ")
+  BAT <<- rbind(BAT, data.frame(topic = topic, package = package, fn = fn, test = test, defect = isTRUE(defect), severity = severity, type = type,
+                                evidence = f(evidence), location = location, how_found = how, stringsAsFactors = FALSE))
+  cat(sprintf("\n### [%s] %s::%s | %s | defect=%s | %s\n", topic, package, fn, test, isTRUE(defect), f(evidence)))
+}
+save_bat <- function(name) write.csv(BAT, file.path(BENCH, "results", paste0("battery_", name, ".csv")), row.names = FALSE)
+shuffle_rows <- function(d, seed) d[sample(nrow(d)), , drop = FALSE]

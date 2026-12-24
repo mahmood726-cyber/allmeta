@@ -1,0 +1,147 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+
+### [a_order] mada::reitsma | AuditC reml | defect=FALSE | 1.42819e-10 7.10543e-15
+
+### [a_order] mada::reitsma | AuditC ml | defect=FALSE | 3.08110e-10 7.10543e-15
+
+### [a_order] mada::madauni | AuditC DSL | defect=FALSE | 0
+
+### [a_order] mada::reitsma | Dementia reml | defect=FALSE | 2.13181e-11 1.42109e-14
+
+### [a_order] mada::reitsma | Dementia ml | defect=FALSE | 2.22045e-15 1.42109e-14
+
+### [a_order] mada::madauni | Dementia DSL | defect=FALSE | 0
+
+### [a_order] mada::reitsma | IAQ reml | defect=FALSE | 2.66454e-15 1.42109e-14
+
+### [a_order] mada::reitsma | IAQ ml | defect=FALSE | 6.49201e-10 7.10543e-15
+
+### [a_order] mada::madauni | IAQ DSL | defect=FALSE | 0
+
+### [a_order] mada::reitsma | SAQ reml | defect=FALSE | 5.77316e-15 2.84217e-14
+
+### [a_order] mada::reitsma | SAQ ml | defect=FALSE | 3.70925e-10 1.42109e-14
+
+### [a_order] mada::madauni | SAQ DSL | defect=FALSE | 0
+
+### [a_order] mada::reitsma | skin_tests reml | defect=FALSE | 1.77636e-15 7.10543e-15
+
+### [a_order] mada::reitsma | skin_tests ml | defect=FALSE | 1.98173e-09 0.00000e+00
+
+### [a_order] mada::madauni | skin_tests DSL | defect=FALSE | 0
+
+### [a_order] mada::reitsma | smoking reml | defect=FALSE | 1.95790e-10 5.68434e-14
+
+### [a_order] mada::reitsma | smoking ml | defect=FALSE | 1.58456e-09 2.84217e-14
+
+### [a_order] mada::madauni | smoking DSL | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | AuditC reml | defect=FALSE | 5.65526e-07 2.09974e+00 -1.26369e+00 1.26369e+00 -2.09974e+00
+
+### [d_swap] mada::madad | AuditC sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | AuditC ml | defect=FALSE | 1.18631e-08 2.07626e+00 -1.26245e+00 1.26245e+00 -2.07626e+00
+
+### [d_swap] mada::madad | AuditC sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | Dementia reml | defect=FALSE | 7.07884e-08 1.31733e+00 -2.05232e+00 2.05232e+00 -1.31733e+00
+
+### [d_swap] mada::madad | Dementia sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | Dementia ml | defect=FALSE | 7.60834e-09 1.31528e+00 -2.04871e+00 2.04871e+00 -1.31528e+00
+
+### [d_swap] mada::madad | Dementia sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | IAQ reml | defect=FALSE | 6.91556e-08 3.00189e+00 -2.50380e+00 2.50380e+00 -3.00189e+00
+
+### [d_swap] mada::madad | IAQ sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | IAQ ml | defect=FALSE | 7.38787e-11 2.99584e+00 -2.50051e+00 2.50051e+00 -2.99584e+00
+
+### [d_swap] mada::madad | IAQ sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | SAQ reml | defect=FALSE | 3.36061e-07 2.03174e+00 -2.34789e+00 2.34789e+00 -2.03174e+00
+
+### [d_swap] mada::madad | SAQ sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | SAQ ml | defect=FALSE | 2.06333e-11 2.02965e+00 -2.34549e+00 2.34549e+00 -2.02965e+00
+
+### [d_swap] mada::madad | SAQ sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | skin_tests reml | defect=FALSE | 2.26478e-06 -1.05223e+00 -3.48065e+00 3.48065e+00 1.05223e+00
+
+### [d_swap] mada::madad | skin_tests sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | skin_tests ml | defect=FALSE | 5.37186e-11 -1.05573e+00 -3.46994e+00 3.46994e+00 1.05573e+00
+
+### [d_swap] mada::madad | skin_tests sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | smoking reml | defect=FALSE | 5.28853e-08 2.44398e+00 -2.40459e+00 2.40459e+00 -2.44398e+00
+
+### [d_swap] mada::madad | smoking sens<->spec | defect=FALSE | 0
+
+### [d_swap] mada::reitsma | smoking ml | defect=FALSE | 1.58122e-09 2.44246e+00 -2.40330e+00 2.40330e+00 -2.44246e+00
+
+### [d_swap] mada::madad | smoking sens<->spec | defect=FALSE | 0
+
+### [b_zero] mada::reitsma | one zero cell changes ALL studies' corrected logits (documented 'all' rule) - effect size on pooled sens/spec when a single count 9->0 | defect=FALSE | 2.09974 -1.26369 2.16276 -1.26571
+
+### [b_zero] mada::reitsma | FN=0 in every study | defect=FALSE | 5.12566 -1.27370
+
+### [b_zero] mada::reitsma | double zero (TP=0 & FP=0) in one study | defect=FALSE | 1.82720 -1.48053
+
+### [b_zero] mada::reitsma | a study with three zero cells (stop vs drop) | defect=FALSE | Some study with three or more zeroes in 2x2 table! Row: 2
+
+### [b_zero] mada::madad | three zero cells | defect=FALSE | Some study with three or more zeroes in 2x2 table! Row: 2
+
+### [b_zero] mada::reitsma | correction.control='none' with zero cells -> obscure mvmeta error | defect=TRUE | missing pattern in 'y' and S' is not consistent
+
+### [b_zero] mada::reitsma | correction=0 with zero cells -> obscure mvmeta error | defect=TRUE | missing pattern in 'y' and S' is not consistent
+
+### [c_exact] mada::madad | sens CI when sens=1 for every study (Wilson upper bound) | defect=FALSE | 0.799547 0.999931
+Warning in cor(as.matrix(data.frame(sens = sens, spec = spec, fpr = fpr))) :
+  the standard deviation is zero
+Warning in cor(sens, fpr) : the standard deviation is zero
+
+### [c_exact] mada::madad | DOR/LR with FN=0 uncorrected: Inf returned (expected) | defect=FALSE | Inf Inf Inf
+
+### [e_NA] mada::reitsma | NA in one count | defect=TRUE | missing value where TRUE/FALSE needed
+
+### [e_NA] mada::madad | NA in one count | defect=TRUE | missing value where TRUE/FALSE needed
+
+### [e_NA] mada::madauni | NA in one count | defect=TRUE | missing value where TRUE/FALSE needed
+
+### [f_smallk] mada::reitsma | k = 1 | defect=FALSE | 1.65292, -1.98882 TRUE 1e-08, 1e-08
+
+### [f_smallk] mada::summary.reitsma | k = 1 | defect=FALSE | ok
+
+### [f_smallk] mada::madauni | k = 1 | defect=TRUE | x needs to have length at least 2
+
+### [f_smallk] mada::reitsma | k = 2 | defect=FALSE | 1.24648, -1.85486 TRUE 0.2433214, 0.0278331
+
+### [f_smallk] mada::summary.reitsma | k = 2 | defect=FALSE | ok
+
+### [f_smallk] mada::madauni | k = 2 | defect=FALSE | 21.8706
+
+### [f_smallk] mada::reitsma | k = 3 | defect=FALSE | 1.01303, -2.11049 TRUE 0.134863, 0.221782
+
+### [f_smallk] mada::summary.reitsma | k = 3 | defect=FALSE | ok
+
+### [f_smallk] mada::madauni | k = 3 | defect=FALSE | 23.4555
+
+### [g_boundary] mada::reitsma | true rho -0.99 tau 0.05 (40 datasets, k=15) | defect=FALSE | 0 0
+
+### [g_boundary] mada::reitsma | true rho -0.99 tau 1 (40 datasets, k=15) | defect=FALSE | 0 0
+
+### [g_boundary] mada::reitsma | true rho 0.99 tau 0.05 (40 datasets, k=15) | defect=FALSE | 0 0
+
+### [g_boundary] mada::reitsma | true rho 0.99 tau 1 (40 datasets, k=15) | defect=FALSE | 0 0
+
+### [g_boundary] mada::reitsma | tau=0 data: Psi estimate | defect=FALSE | 0.00653951 0.00318488
+DONE
