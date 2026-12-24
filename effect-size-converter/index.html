@@ -789,7 +789,15 @@
       let omitNote = "";
       if (type === "RD" && Number.isFinite(p0) && !(p0 + est > 0 && p0 + est < 1))
         omitNote = " Implied p₁ = p₀ + RD = " + (p0 + est).toFixed(3) + " is outside (0,1), so the implied RR and OR are not shown.";
-      const warn = (warn0 + rangeNote + omitNote).trim();
+      // A Wald interval for a risk difference can leave [-1, 1]: say so (the limits are shown as computed).
+      let rdNote = "";
+      if (type === "RD") {
+        const rdLo = est - Z95 * se, rdHi = est + Z95 * se;
+        if (rdLo < -1 || rdHi > 1)
+          rdNote = " The Wald 95% " + (rdLo < -1 && rdHi > 1 ? "limits are" : rdLo < -1 ? "lower limit is" : "upper limit is") +
+            " outside the possible range of a risk difference (-1 to 1): the normal approximation is poor this close to the boundary.";
+      }
+      const warn = (warn0 + rangeNote + omitNote + rdNote).trim();
       render(rows, warn);
       return true;
     }

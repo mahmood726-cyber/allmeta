@@ -193,6 +193,10 @@
           r = E.eValuesRD(c[0], c[1], c[2], c[3], { "true": tv, grid: grid });
           rows = "<tr><td>Risk difference (95% CI)</td><td><code>" + fmt(r.rd) + "</code> (CI <code>" + fmt(r.rdLo) + "</code>&ndash;<code>" + fmt(r.rdHi) + "</code>)</td></tr>"
             + "<tr><td>Bias factor to reach the true value</td><td><code>" + fmt(r.biasFactor) + "</code></td></tr>";
+          // The Wald interval of a risk difference can leave [-1, 1] (EValue's evalues.RD prints the same limits): say so.
+          if (r.rdHi > 1)
+            rows += "<tr id='rd-range-note'><td>Note</td><td>The Wald 95% upper limit is above 1, outside the possible range of a " +
+              "risk difference: the normal approximation is poor this close to the boundary. The E-values do not use the upper limit.</td></tr>";
           what = "risk difference";
         } else {
           var point = num("point"), se = (measure === "SMD" || measure === "OLS") ? num("se") : null;
