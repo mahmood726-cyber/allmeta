@@ -480,6 +480,15 @@
         try { out.bivar = B.fit(rows, opts); } catch (e) { errors.push("Bivariate model: " + e.message); }
         const b = out.bivar;
         if (b && b.negeigen) out.warnings.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
+        // A second look from other starting values. The fit shown stays mada's; the note says when a higher likelihood exists.
+        if (b && (b.method === "ml" || b.method === "reml") && typeof B.startCheck === "function") {
+          try {
+            const sc = B.startCheck(rows, opts); out.startCheck = sc ? { higher: sc.higher, gap: sc.gap, logLik: sc.logLik, sens: sc.sens, spec: sc.spec, starts: sc.starts } : null;
+            if (sc && sc.higher) out.warnings.push("A search from " + sc.starts + " other starting values found a higher likelihood than the fit shown (log-likelihood " + sc.logLik.toFixed(3) + " against " + b.logLik.toFixed(3) +
+              "). At that point the pooled sensitivity is " + sc.sens.toFixed(3) + " and the specificity " + sc.spec.toFixed(3) + ", against " + b.sens.toFixed(3) + " and " + b.spec.toFixed(3) +
+              " shown. The page shows the fit that mada::reitsma returns, which stops at the first maximum it reaches. Treat the pooled values with caution: this usually means one study lies far from the others.");
+          } catch (e) { out.startCheck = null; }
+        }
         if (state.cov === "last") {
           const d = designFor(parsed.studies); out.design = d;
           if (d.error) errors.push("Meta-regression: " + d.error + ".");

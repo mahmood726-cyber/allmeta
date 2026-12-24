@@ -33,3 +33,15 @@ test('startCheck is silent where mada is at the maximum (AuditC), and for method
   assert.equal(B.startCheck(AUDITC, { method: 'mm' }), null);
   assert.equal(B.startCheck(AUDITC, { method: 'fixed' }), null);
 });
+
+// The page: same numbers as before, plus a note when the second search finds a higher likelihood.
+test('dta-sroc shows the note on sim01 and not on a set where the fit is the maximum', async () => {
+  const { loadDtaSroc } = await import('./helpers/dta-sroc-app.mjs');
+  const row = (l, s) => [l, s.tp, s.fp, s.fn, s.tn].join(', ');
+  const app = loadDtaSroc({ data: SIM01.map((s, i) => row('S' + (i + 1), s)).join('\n'), method: 'ml' });
+  assert.ok(Math.abs(app.fit().logLik - 2.55457459321047) < 1e-8, 'the fit shown is still mada\'s');
+  assert.match(app.notes(), /found a higher likelihood than the fit shown \(log-likelihood 11\.139 against 2\.555\)/);
+  assert.match(app.notes(), /pooled sensitivity is 0\.466 and the specificity 0\.907, against 0\.788 and 0\.756 shown/);
+  const calm = loadDtaSroc({ data: AUDITC.map((s, i) => row('S' + (i + 1), s)).join('\n'), method: 'ml' });
+  assert.doesNotMatch(calm.notes(), /higher likelihood/);
+});
