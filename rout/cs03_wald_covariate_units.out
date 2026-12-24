@@ -1,5 +1,119 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+== (a) covariate units: year as given (1976-2000), n as given; test H0: slope(year)=slope(n)=0 ==
+rma.uni CR0 year x 1  n x 1  | chi-sq F 0.255723 | HTZ F,df,p: 0.215572 5.36903 0.812732 | EDF F,df,p: 0.259466 5.07508 0.781109 | EDT p: 0.804257 
+rma.uni CR2 year x 1  n x 1  | chi-sq F 0.161238 | HTZ F,df,p: 0.129648 4.10405 0.881865 | EDF F,df,p: 0.171336 4.21187 0.848129 | EDT p: 0.875081 
+rma.uni CR0 year x 1  n x 1000  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: 0.309941 4.93819 0.746786 | EDT p: NaN 
+rma.uni CR2 year x 1  n x 1000  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96928 0.866956 | EDF F,df,p: 0.210743 4.15185 0.818142 | EDT p: NaN 
+rma.uni CR0 year x 1  n x 1e+05  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR2 year x 1  n x 1e+05  | chi-sq F 0.162029 | HTZ F,df,p: 0.145858 9.01963 0.866278 | EDF F,df,p: 0.211778 4.15185 0.817374 | EDT p: NaN 
+rma.uni CR0 year x 10  n x 1  | chi-sq F 0.255723 | HTZ F,df,p: 0.215572 5.36903 0.812732 | EDF F,df,p: 0.259466 5.07508 0.781109 | EDT p: 0.804257 
+rma.uni CR2 year x 10  n x 1  | chi-sq F 0.161238 | HTZ F,df,p: 0.129648 4.10405 0.881865 | EDF F,df,p: 0.171336 4.21187 0.848129 | EDT p: 0.875081 
+rma.uni CR0 year x 10  n x 1000  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR2 year x 10  n x 1000  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96928 0.866956 | EDF F,df,p: 0.210743 4.15185 0.818142 | EDT p: NaN 
+rma.uni CR0 year x 10  n x 1e+05  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: 0.309941 4.93819 0.746786 | EDT p: NaN 
+rma.uni CR2 year x 10  n x 1e+05  | chi-sq F 0.161242 | HTZ F,df,p: 0.145068 8.96954 0.866952 | EDF F,df,p: 0.210749 4.15185 0.818138 | EDT p: 0.87988 
+rma.uni CR0 year x 100  n x 1  | chi-sq F 0.255723 | HTZ F,df,p: 0.215572 5.36903 0.812732 | EDF F,df,p: 0.259466 5.07508 0.781109 | EDT p: 0.804257 
+rma.uni CR2 year x 100  n x 1  | chi-sq F 0.161238 | HTZ F,df,p: 0.129648 4.10405 0.881865 | EDF F,df,p: 0.171336 4.21187 0.848129 | EDT p: 0.875081 
+rma.uni CR0 year x 100  n x 1000  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR2 year x 100  n x 1000  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96928 0.866956 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR0 year x 100  n x 1e+05  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: 0.309941 4.93819 0.746786 | EDT p: 0.805029 
+rma.uni CR2 year x 100  n x 1e+05  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96928 0.866956 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR0 year x 1000  n x 1  | chi-sq F 0.255723 | HTZ F,df,p: 0.215572 5.36903 0.812732 | EDF F,df,p: 0.259466 5.07508 0.781109 | EDT p: 0.804257 
+rma.uni CR2 year x 1000  n x 1  | chi-sq F 0.161238 | HTZ F,df,p: 0.129648 4.10405 0.881865 | EDF F,df,p: 0.171336 4.21187 0.848129 | EDT p: 0.875081 
+rma.uni CR0 year x 1000  n x 1000  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7584 0.792284 | EDF F,df,p: 0.309939 4.93828 0.746787 | EDT p: 0.805029 
+rma.uni CR2 year x 1000  n x 1000  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96941 0.866955 | EDF F,df,p: 0.210743 4.15185 0.818142 | EDT p: NaN 
+rma.uni CR0 year x 1000  n x 1e+05  | chi-sq F 0.255723 | HTZ F,df,p: 0.237136 12.7582 0.792285 | EDF F,df,p: 0.309941 4.93819 0.746786 | EDT p: NaN 
+rma.uni CR2 year x 1000  n x 1e+05  | chi-sq F 0.161238 | HTZ F,df,p: 0.145064 8.96928 0.866956 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR0 year x 10000  n x 1  | chi-sq F 0.255723 | HTZ F,df,p: 0.242173 17.8733 0.787454 | EDF F,df,p: 0.274715 8.16111 0.766544 | EDT p: NaN 
+rma.uni CR2 year x 10000  n x 1  | chi-sq F 0.161238 | HTZ F,df,p: 0.15092 14.6276 0.861238 | EDF F,df,p: 0.183719 6.04463 0.836648 | EDT p: NaN 
+rma.uni CR0 year x 10000  n x 1000  | chi-sq F 0.255723 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR2 year x 10000  n x 1000  | chi-sq F 0.161238 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR0 year x 10000  n x 1e+05  | chi-sq F 0.255723 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.uni CR2 year x 10000  n x 1e+05  | chi-sq F 0.161238 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR0 year x 1  n x 1  | chi-sq F 0.547558 | HTZ F,df,p: 0.465874 5.70334 0.649525 | EDF F,df,p: 0.52182 8.39259 0.611502 | EDT p: 0.613439 
+rma.mv CR2 year x 1  n x 1  | chi-sq F 0.494655 | HTZ F,df,p: 0.415054 5.2142 0.680348 | EDF F,df,p: 0.471059 7.78881 0.641031 | EDT p: 0.642785 
+rma.mv CR0 year x 1  n x 1000  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840063 
+rma.mv CR2 year x 1  n x 1000  | chi-sq F 0.494655 | HTZ F,df,p: 0.455292 11.5667 0.645159 | EDF F,df,p: 0.636096 4.28984 0.572888 | EDT p: NaN 
+rma.mv CR0 year x 1  n x 1e+05  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840063 
+rma.mv CR2 year x 1  n x 1e+05  | chi-sq F 0.494607 | HTZ F,df,p: 0.455003 11.489 0.645402 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR0 year x 10  n x 1  | chi-sq F 0.547558 | HTZ F,df,p: 0.465874 5.70334 0.649525 | EDF F,df,p: 0.52182 8.39259 0.611502 | EDT p: 0.613439 
+rma.mv CR2 year x 10  n x 1  | chi-sq F 0.494655 | HTZ F,df,p: 0.415054 5.21416 0.680349 | EDF F,df,p: 0.471059 7.78877 0.641031 | EDT p: 0.642785 
+rma.mv CR0 year x 10  n x 1000  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840063 
+rma.mv CR2 year x 10  n x 1000  | chi-sq F 0.494655 | HTZ F,df,p: 0.455292 11.5667 0.645159 | EDF F,df,p: 0.636096 4.28984 0.572888 | EDT p: 0.879937 
+rma.mv CR0 year x 10  n x 1e+05  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR2 year x 10  n x 1e+05  | chi-sq F 0.494655 | HTZ F,df,p: 0.455291 11.5665 0.645159 | EDF F,df,p: 0.636103 4.28973 0.572885 | EDT p: NaN 
+rma.mv CR0 year x 100  n x 1  | chi-sq F 0.547558 | HTZ F,df,p: 0.465874 5.70334 0.649525 | EDF F,df,p: 0.52182 8.39259 0.611502 | EDT p: 0.613439 
+rma.mv CR2 year x 100  n x 1  | chi-sq F 0.494655 | HTZ F,df,p: 0.415054 5.21416 0.680349 | EDF F,df,p: 0.471059 7.78877 0.641031 | EDT p: 0.642785 
+rma.mv CR0 year x 100  n x 1000  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: NaN 
+rma.mv CR2 year x 100  n x 1000  | chi-sq F 0.494655 | HTZ F,df,p: 0.455292 11.5667 0.645159 | EDF F,df,p: 0.636096 4.28984 0.572888 | EDT p: NaN 
+rma.mv CR0 year x 100  n x 1e+05  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840063 
+rma.mv CR2 year x 100  n x 1e+05  | chi-sq F 0.494655 | HTZ F,df,p: 0.455292 11.5667 0.645159 | EDF F,df,p: 0.636096 4.28984 0.572888 | EDT p: NaN 
+rma.mv CR0 year x 1000  n x 1  | chi-sq F 0.547558 | HTZ F,df,p: 0.465874 5.70334 0.649525 | EDF F,df,p: 0.52182 8.39259 0.611502 | EDT p: 0.613439 
+rma.mv CR2 year x 1000  n x 1  | chi-sq F 0.494655 | HTZ F,df,p: 0.415054 5.21416 0.680349 | EDF F,df,p: 0.471059 7.78877 0.641031 | EDT p: 0.642785 
+rma.mv CR0 year x 1000  n x 1000  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840062 
+rma.mv CR2 year x 1000  n x 1000  | chi-sq F 0.496375 | HTZ F,df,p: 0.460962 13.0168 0.640587 | EDF F,df,p: 0.595363 5.08516 0.585711 | EDT p: NaN 
+rma.mv CR0 year x 1000  n x 1e+05  | chi-sq F 0.547558 | HTZ F,df,p: 0.50858 13.048 0.612791 | EDF F,df,p: 0.655958 5.10303 0.557788 | EDT p: 0.840063 
+rma.mv CR2 year x 1000  n x 1e+05  | chi-sq F 0.494655 | HTZ F,df,p: 0.455292 11.5667 0.645159 | EDF F,df,p: 0.636096 4.28984 0.572888 | EDT p: NaN 
+rma.mv CR0 year x 10000  n x 1  | chi-sq F 0.547558 | HTZ F,df,p: 0.522569 20.9118 0.600538 | EDF F,df,p: 0.571671 10.3029 0.581515 | EDT p: NaN 
+rma.mv CR2 year x 10000  n x 1  | chi-sq F 0.494655 | HTZ F,df,p: 0.470258 19.2752 0.631824 | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR0 year x 10000  n x 1000  | chi-sq F 0.547558 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR2 year x 10000  n x 1000  | chi-sq F 0.494655 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR0 year x 10000  n x 1e+05  | chi-sq F 0.547558 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
+rma.mv CR2 year x 10000  n x 1e+05  | chi-sq F 0.494655 | HTZ F,df,p: NaN Inf NaN | EDF F,df,p: NA NA NA | EDT p: NaN 
 
+== (b) rma.uni with user weights (weights = 1/vi), outcome rescaled: CR2 SE/s and df ==
+s= 1  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 0.1  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 0.01  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 0.003  CR2 SE/s: 0.00849230 0.00501853  df: 1.29430 1.88024  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 0.002  CR2 SE/s: 0 0  df: NaN NaN  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 0.001  CR2 SE/s: 0 0  df: NaN NaN  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 1e-04  CR2 SE/s: 0 0  df: NaN NaN  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 1000  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 1e+06  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+s= 1e+08  CR2 SE/s: 0.1420850 0.0187994  df: 1.12883 1.15107  | CR0 SE/s: 0.0643252 0.0214515  df: 1.72656 1.83040 
+
+== (c) fine grid, rma.mv three-level, CR2: SE/s relative to the scale-1 value, and HTZ ==
+s= 0.01  SE ratio: 1 1  df: 9.85995 6.03721  p: 0.0567333 0.4915100  | HTZ F, df, p: 2.0997 6.85644 0.194387 
+s= 0.007  SE ratio: 1 1  df: 9.85995 6.03721  p: 0.0567333 0.4915100  | HTZ F, df, p: 2.0997 6.85644 0.194387 
+s= 0.005  SE ratio: 0.990904 0.819340  df: 9.86287 6.16908  p: 0.0548678 0.4050530  | HTZ F, df, p: 2.11064 7.03559 0.191408 
+s= 0.004  SE ratio: 0.959026 0.470112  df: 9.86531 5.39995  p: 0.0485596 0.1758090  | HTZ F, df, p: 3.75068 6.18515 0.0857511 
+s= 0.003  SE ratio: 0.958702 0.265860  df: 9.86422 7.06523  p: 0.0485002 0.0280860  | HTZ F, df, p: 7.46198 6.3404 0.0215748 
+s= 0.0025  SE ratio: 0.958579 0.257899  df: 9.86418 6.64887  p: 0.0484766 0.0264932  | HTZ F, df, p: 7.84017 6.07422 0.0207615 
+s= 0.002  SE ratio: 0.636048 0.185356  df: 8.18736 4.74150  p: 0.00915512 0.01205520  | HTZ F, df, p: 16.9551 4.34322 0.00887432 
+s= 0.0015  SE ratio: 0.4228520 0.0541054  df: 1.97419 1.42614  p: 0.0373229 0.0176968  | HTZ F, df, p: 37.3546 0.5 0.285545 
+s= 0.0012  SE ratio: 0.3364650 0.0285728  df: 1 1  p: 0.0984925 0.0248320  | HTZ F, df, p: NA NA NA 
+s= 0.001  SE ratio: 0 0  df: NaN NaN  p: NaN NaN  | HTZ F, df, p: NA NA NA 
+s= 5e-04  SE ratio: 0 0  df: NaN NaN  p: NaN NaN  | HTZ F, df, p: NA NA NA 
+s= 1e+07  SE ratio: 1 1  df: 9.85995 6.03721  p: 0.0567333 0.4915100  | HTZ F, df, p: 2.0997 6.85644 0.194387 
+s= 3e+07  SE ratio: 0.953060 0.950643  df: 9.88185 6.62746  p: 0.0473749 0.4677610  | HTZ F, df, p: 2.33114 7.21494 0.165595 
+s= 1e+08  SE ratio: 0.953060 0.950643  df: 9.88185 6.62746  p: 0.0473749 0.4677610  | HTZ F, df, p: 2.33114 7.21494 0.165595 
+s= 1e+09  SE ratio: 0.953060 0.950643  df: 9.88185 6.62746  p: 0.0473749 0.4677610  | HTZ F, df, p: 2.33114 7.21494 0.165595 
+scale 1: df 9.85995 6.03721  p 0.0567333 0.4915100 
+
+== (d) realistic small-unit data: risk differences for a rare adverse event, 14 trials x 2 time points ==
+study SEs range: 0.000481387 0.001346700 
+risk as proportion   CR0  est/s  0.001299250 -0.000154019  SE/s 0.000133406 0.000210103  df 10.41860  9.23475  p 1.47514e-06 4.81712e-01 
+risk as proportion   CR1  est/s  0.001299250 -0.000154019  SE/s 0.000138442 0.000218034  df 10.41860  9.23475  p 2.09265e-06 4.97374e-01 
+risk as proportion   CR2  est/s  0.001299250 -0.000154019  SE/s 7.95491e-05 1.05233e-04  df 7.79544 4.98890  p 2.61925e-07 2.03303e-01 
+risk as proportion   CR3  est/s  0.001299250 -0.000154019  SE/s 0.000144334 0.000228716  df 9.79270 8.43548  p 4.7823e-06 5.1871e-01 
+percentage points    CR0  est/s  0.001299250 -0.000154019  SE/s 0.000133406 0.000210103  df 10.41860  9.23475  p 1.47514e-06 4.81712e-01 
+percentage points    CR1  est/s  0.001299250 -0.000154019  SE/s 0.000138442 0.000218034  df 10.41860  9.23475  p 2.09265e-06 4.97374e-01 
+percentage points    CR2  est/s  0.001299250 -0.000154019  SE/s 0.000138674 0.000219145  df 10.10680  8.83087  p 2.66265e-06 5.00274e-01 
+percentage points    CR3  est/s  0.001299250 -0.000154019  SE/s 0.000144334 0.000228716  df 9.79270 8.43548  p 4.7823e-06 5.1871e-01 
+per 1,000 people     CR0  est/s  0.001299250 -0.000154019  SE/s 0.000133406 0.000210103  df 10.41860  9.23475  p 1.47514e-06 4.81712e-01 
+per 1,000 people     CR1  est/s  0.001299250 -0.000154019  SE/s 0.000138442 0.000218034  df 10.41860  9.23475  p 2.09265e-06 4.97374e-01 
+per 1,000 people     CR2  est/s  0.001299250 -0.000154019  SE/s 0.000138674 0.000219145  df 10.10680  8.83087  p 2.66265e-06 5.00274e-01 
+per 1,000 people     CR3  est/s  0.001299250 -0.000154019  SE/s 0.000144334 0.000228716  df 9.79270 8.43548  p 4.7823e-06 5.1871e-01 
+
+--- STDERR ---
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'robumeta' was built under R version 4.6.2 
+There were 13 warnings (use warnings() to see them)
+Warning messages:
+1: One or more SMD values are unusually large (i.e., abs(yi) > 2).
+Maybe SEs were used in place of SDs to compute them? 
+2: One or more SMD values are unusually large (i.e., abs(yi) > 2).
+Maybe SEs were used in place of SDs to compute them? 
+3: One or more SMD values are unusually large (i.e., abs(yi) > 2).
+Maybe SEs were used in place of SDs to compute them? 
