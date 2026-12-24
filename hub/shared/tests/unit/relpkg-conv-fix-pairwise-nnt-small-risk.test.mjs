@@ -51,3 +51,68 @@ for (const file of ['Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Truthc
     assert.equal(ct(-0.05, 0.2, 'RD').nnt, 20);
   });
 }
+
+// ---- second review (reviewer B): the same pages have a SECOND "Clinical Translation" card, filled by
+// computeClinical() (button "Compute Clinical"), and it kept the 0.001 cut-off. With OR 0.6 at a control event rate
+// of 0.2% one card said NNT 1252 and the other showed no NNT and "An NNT needs a binary outcome (OR, RR or RD) and
+// a control event rate", although both had been given. The -dist, -min and -fast builds of Pairwise Pro have the
+// same cut-off in both functions (and multiplied the Zhang-Yu risk ratio by an extra (1 - CER)).
+function runComputeClinical(file, theta, se, measure, cer) {
+  const box = { innerHTML: '' }, toasts = [];
+  const c = vm.createContext({
+    Math, console: { log() {}, error() {} }, event: undefined,
+    AppState: { results: { pooled: { theta, se }, measure } },
+    document: { getElementById: id => id === 'clinicalCER' ? { value: String(cer) } : id === 'clinical-results' ? box : null },
+    showToast: (m, k) => toasts.push(k + ': ' + m),
+    pnorm: () => 0.5,
+  });
+  vm.runInContext(fnSrc(read(file), 'computeClinical') + '\ncomputeClinical();', c);
+  assert.deepEqual(toasts, ['success: Clinical translation complete']);
+  const m = /stat-card__label">(NN[TH] \((?:benefit|harm)\))<\/div>\s*<div class="stat-card__value">([^<]+)</.exec(box.innerHTML);
+  return { label: m ? m[1] : null, nnt: m ? m[2] : null, html: box.innerHTML };
+}
+const FALSE_SENTENCE = 'An NNT needs a binary outcome';
+const BUILDS = ['Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Truthcert1/TruthCert-PairwisePro-v1.0-production.html',
+  'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-fast.html'];
+for (const file of BUILDS) {
+  const name = file.split('/').pop();
+  test(`${name}: "Compute Clinical" card gives the NNT of a rare outcome (was: no NNT and a false "needs a control event rate")`, () => {
+    // OR 0.6 at 0.2%: RR = 0.6 / (1 - 0.002 + 0.002 x 0.6) = 0.600480..., ARR = 0.002 (1 - RR) = 0.00079904, NNT = 1251.5
+    const rr = 0.6 / (1 - 0.002 + 0.002 * 0.6), arr = 0.002 * (1 - rr);
+    let r = runComputeClinical(file, Math.log(0.6), 0.1, 'OR', 0.002);
+    assert.equal(r.label, 'NNT (benefit)'); assert.equal(r.nnt, (1 / arr).toFixed(1)); assert.equal(r.nnt, '1251.5');
+    assert.ok(!r.html.includes(FALSE_SENTENCE));
+    // RR 0.5 at 0.1%: ARR 0.0005, NNT 2000
+    r = runComputeClinical(file, Math.log(0.5), 0.1, 'RR', 0.001);
+    assert.equal(r.label, 'NNT (benefit)'); assert.equal(r.nnt, '2000.0');
+    // RR 2 at 0.05%: the risk rises by 0.0005, NNH 2000
+    r = runComputeClinical(file, Math.log(2), 0.1, 'RR', 0.0005);
+    assert.equal(r.label, 'NNH (harm)'); assert.equal(r.nnt, '2000.0');
+    // risk difference -0.0005 entered directly
+    r = runComputeClinical(file, -0.0005, 0.0002, 'RD', 0.2);
+    assert.equal(r.label, 'NNT (benefit)'); assert.equal(r.nnt, '2000.0');
+  });
+  test(`${name}: "Compute Clinical" card: ordinary cases, and no NNT at exactly no effect`, () => {
+    // OR 0.5 at 20%: RR = 0.5 / 0.9 = 0.5556, ARR = 0.2 x 0.4444 = 0.08889, NNT 11.25 (11.3 with one decimal)
+    let r = runComputeClinical(file, Math.log(0.5), 0.1, 'OR', 0.2);
+    assert.equal(r.nnt, (1 / (0.2 * (1 - 0.5 / 0.9))).toFixed(1)); assert.equal(r.nnt, '11.3');
+    r = runComputeClinical(file, Math.log(0.7), 0.1, 'RR', 0.2); assert.equal(r.nnt, '16.7');   // 1 / 0.06
+    r = runComputeClinical(file, -0.05, 0.01, 'RD', 0.2); assert.equal(r.nnt, '20.0');
+    for (const m of ['OR', 'RR', 'RD']) assert.equal(runComputeClinical(file, 0, 0.1, m, 0.2).nnt, null);
+    assert.equal(runComputeClinical(file, 0.3, 0.1, 'SMD', 0.2).nnt, null);                     // not a binary measure
+  });
+}
+// The "Translate" card of the three older builds: clinicalTranslation(effect, se, cer) reads the estimate as a log odds ratio.
+for (const file of BUILDS.slice(2)) {
+  const name = file.split('/').pop();
+  test(`${name}: "Translate" card gives the NNT of a rare outcome, with the Zhang-Yu risk ratio`, () => {
+    const c = vm.createContext({ Math });
+    vm.runInContext('function pnorm(x){return 0.5}' + fnSrc(read(file), 'clinicalTranslation'), c);
+    const ct = (effect, cer) => { c.a = [effect, cer]; return vm.runInContext('clinicalTranslation(a[0], 0.1, a[1])', c); };
+    assert.equal(ct(Math.log(0.6), 0.002).nnt, 1252);                 // 1251.5
+    assert.equal(ct(Math.log(0.5), 0.2).nnt, 11);                     // 11.25 (was 9: the extra (1 - CER) factor)
+    assert.ok(Math.abs(ct(Math.log(0.5), 0.2).riskRatio - 0.5 / 0.9) < 1e-12);
+    assert.equal(ct(0, 0.2).nnt, Infinity);
+    assert.equal(ct(0, 0.002).nnt, Infinity);
+  });
+}
