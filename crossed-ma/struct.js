@@ -34,7 +34,9 @@
   "use strict";
   var C = (typeof module !== "undefined" && module.exports) ? require("../shared/crossed-ma.js") : global.AlmCrossedMa;
   var D = C._dist;
-  var STRUCTS = ["ID", "CS", "HCS", "DIAG", "UN", "AR", "HAR", "CAR"];
+  var SPATIAL = ["SPEXP", "SPGAU", "SPLIN", "SPRAT", "SPSPH"];
+  var STRUCTS = ["ID", "CS", "HCS", "DIAG", "UN", "AR", "HAR", "CAR"].concat(SPATIAL);
+  var isSP = function (st) { return SPATIAL.indexOf(st) >= 0; };
   var HETERO = { HCS: true, UN: true, HAR: true };
 
   function fail(msg) { var e = new Error(msg); e.userMessage = msg; throw e; }
@@ -133,6 +135,51 @@
     return { struct: struct, m: m, q: q, nt: nt, nr: nr, G: G, dG: dG, lo: lo, hi: hi, kind: kind, pairIndex: pairIndex, sd: sd, corr: corr };
   }
 
+  // Spatial structures (rma.mv struct = SPEXP, SPGAU, SPLIN, SPRAT, SPSPH): the true effects of the rows of one
+  // outer level are correlated by their distance d between "locations" (the levels of the inner term):
+  //   G_ab = tau2 * f(d_ab / rho),  f = exp(-u), exp(-u^2), (1 - u)+, 1 / (1 + u^2), (1 - 3u/2 + u^3/2)+
+  // theta = (tau2, rho), rho > 0 is the range. Two rows at the same location have correlation 1.
+  function spatialF(struct, d, rho) {
+    var u = d / rho;
+    switch (struct) {
+      case "SPEXP": return Math.exp(-u);
+      case "SPGAU": return Math.exp(-u * u);
+      case "SPLIN": return d < rho ? 1 - u : 0;
+      case "SPRAT": return 1 / (1 + u * u);
+      default: return d < rho ? 1 - 1.5 * u + 0.5 * u * u * u : 0;
+    }
+  }
+  function spatialDF(struct, d, rho, rangeRight) {     // d f / d rho (right derivative at a SPLIN cutoff when requested)
+    var u = d / rho;
+    switch (struct) {
+      case "SPEXP": return Math.exp(-u) * u / rho;
+      case "SPGAU": return Math.exp(-u * u) * 2 * u * u / rho;
+      case "SPLIN": return d < rho || (rangeRight && d === rho) ? u / rho : 0;
+      case "SPRAT": return 2 * u * u / (rho * (1 + u * u) * (1 + u * u));
+      default: return d < rho ? (1.5 * u - 1.5 * u * u * u) / rho : 0;
+    }
+  }
+  function makeStructSP(struct, m, Dm, pairs) {
+    function G(th) { var g = new Float64Array(m * m), i, j; for (i = 0; i < m; i++) for (j = 0; j < m; j++) g[i * m + j] = th[0] * (i === j ? 1 : spatialF(struct, Dm[i * m + j], th[1])); return g; }
+    function dG(th, rangeRight) {
+      var a = new Float64Array(m * m), b = new Float64Array(m * m), i, j;
+      for (i = 0; i < m; i++) for (j = 0; j < m; j++) { a[i * m + j] = i === j ? 1 : spatialF(struct, Dm[i * m + j], th[1]); b[i * m + j] = i === j ? 0 : th[0] * spatialDF(struct, Dm[i * m + j], th[1], rangeRight); }
+      return [a, b];
+    }
+    var pos = [], i, j;
+    // Only within-outer-level distances enter the likelihood, starts, or numerical scale.
+    for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) if (pairs[i][j] > 0) pos.push(Dm[i * m + j]);
+    pos.sort(function (a, b) { return a - b; });
+    var lowPos = pos.filter(function (x) { return x > 0; });
+    if (!lowPos.length) fail("The spatial range is not identifiable: there is no positive within-study distance. Use the structure ID, or the main analysis above.");
+    var q25 = pos[Math.min(pos.length - 1, Math.floor(0.25 * (pos.length - 1) + 1e-9))];
+    var scaleR = lowPos[Math.floor(lowPos.length / 2)];
+    return { struct: struct, m: m, q: 2, nt: 1, nr: 1, G: G, dG: dG, lo: [0, 1e-9 * scaleR], hi: [Infinity, Infinity], kind: ["tau2", "range"], pairIndex: [], spatial: true, D: Dm, q25: q25, rangeScale: scaleR,
+      maxDistance: lowPos[lowPos.length - 1],
+      onePositiveDistance: lowPos[lowPos.length - 1] - lowPos[0] <= 1e-12 * scaleR,
+      corr: function (th, a, b) { return a === b ? 1 : spatialF(struct, Dm[a * m + b], th[1]); } };
+  }
+
   // Unstructured G = L L' on the "active" levels (those seen in at least two outer levels); theta holds the
   // lower triangle of L row by row. No bounds: every theta gives a positive semi-definite G.
   function makeStructChol(m, active) {
@@ -179,21 +226,31 @@
     if (!xx) fail("The fixed effects cannot be separated (a level without data, or two columns that carry the same information).");
     var constant = reml ? -0.5 * (n - p) * Math.log(2 * Math.PI) + 0.5 * xx.logdet : -0.5 * n * Math.log(2 * Math.PI);
 
-    function evaluate(th, wantGrad) {
-      var G = S.G(th), dGs = wantGrad ? S.dG(th) : null, q = S.q, logdet = 0, bi, k;
-      var XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), ytWy = 0, store = [];
+    function evaluate(th, wantGrad, rangeRight) {
+      var G = S.G(th), dGs = wantGrad ? S.dG(th, rangeRight) : null, q = S.q, logdet = 0, bi, k;
+      var XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), ytWy = 0, store = [], reliable = true;
       for (bi = 0; bi < blocks.length; bi++) {
         var rows = blocks[bi].rows, nb = rows.length, M = new Float64Array(nb * nb), Vb = blocks[bi].V;
-        for (i = 0; i < nb; i++) for (j = 0; j < nb; j++) M[i * nb + j] = Vb[i * nb + j] + G[innerIdx[rows[i]] * m + innerIdx[rows[j]]];
+        var normM = 0;
+        for (i = 0; i < nb; i++) {
+          var rowNorm = 0;
+          for (j = 0; j < nb; j++) { M[i * nb + j] = Vb[i * nb + j] + G[innerIdx[rows[i]] * m + innerIdx[rows[j]]]; rowNorm += Math.abs(M[i * nb + j]); }
+          normM = Math.max(normM, rowNorm);
+        }
         var ld = chol(M, nb);
         if (ld !== ld) return { ll: -Infinity };
         logdet += ld;
         var W = cholInv(M, nb), WX = new Float64Array(nb * p), Wy = new Float64Array(nb);
+        var normW = 0;
         for (i = 0; i < nb; i++) {
-          var sy = 0;
-          for (j = 0; j < nb; j++) { var w = W[i * nb + j]; sy += w * y[rows[j]]; for (a = 0; a < p; a++) WX[i * p + a] += w * X[rows[j]][a]; }
+          var sy = 0, sumW = 0;
+          for (j = 0; j < nb; j++) { var w = W[i * nb + j]; sumW += Math.abs(w); sy += w * y[rows[j]]; for (a = 0; a < p; a++) WX[i * p + a] += w * X[rows[j]][a]; }
+          normW = Math.max(normW, sumW);
           Wy[i] = sy;
         }
+        // A finite Cholesky result can still lose the small residual contrasts at huge spatial
+        // variances/ranges. Require a conservative roundoff budget before using it as a CI edge.
+        if (!(Number.EPSILON * nb * normM * normW < 1e-8)) reliable = false;
         for (i = 0; i < nb; i++) {
           ytWy += y[rows[i]] * Wy[i];
           for (a = 0; a < p; a++) { XtWy[a] += X[rows[i]][a] * Wy[i]; for (b = 0; b < p; b++) XtWX[a * p + b] += X[rows[i]][a] * WX[i * p + b]; }
@@ -206,7 +263,7 @@
       for (a = 0; a < p; a++) { for (b = 0; b < p; b++) beta[a] += vb[a * p + b] * XtWy[b]; }
       for (a = 0; a < p; a++) rss -= beta[a] * XtWy[a];
       var ll = constant - 0.5 * logdet - 0.5 * rss - (reml ? 0.5 * xi.logdet : 0);
-      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet };
+      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
       if (!wantGrad) return out;
       var grad = new Float64Array(q);
       for (bi = 0; bi < blocks.length; bi++) {
@@ -293,7 +350,21 @@
       if (input.outer[i] == null || String(input.outer[i]).trim() === "") fail("Row " + (i + 1) + ": the outer column is empty.");
     }
     var innerS = input.inner.map(function (s) { return String(s).trim(); }), outerS = input.outer.map(function (s) { return String(s).trim(); });
-    var numeric = innerS.every(isNum), timeStruct = struct === "AR" || struct === "HAR" || struct === "CAR";
+    var spatial = isSP(struct), coordOf = null;
+    if (spatial) {
+      if (input.coords) {
+        if (input.coords.length !== n) fail("coords must have one row of coordinates per effect size.");
+        var nc = input.coords[0].length;
+        if (!nc) fail("Give at least one coordinate column.");
+        input.coords.forEach(function (c, r) {
+          if (c.length !== nc) fail("Row " + (r + 1) + ": the number of coordinates differs from row 1.");
+          c.forEach(function (x, k) { if (typeof x !== "number" || !isFinite(x)) fail("Row " + (r + 1) + ": coordinate " + (k + 1) + " is not a number."); });
+        });
+        innerS = input.coords.map(function (c) { return c.join(" | "); });
+        coordOf = input.coords;
+      } else if (!input.dist) fail("The spatial structures need coordinates (coords) or a distance matrix (dist).");
+    }
+    var numeric = spatial ? false : innerS.every(isNum), timeStruct = struct === "AR" || struct === "HAR" || struct === "CAR";
     if (timeStruct && !numeric) fail("For the structures AR, HAR and CAR the inner column must hold numbers (time points such as 1, 2, 3), so that their order is known.");
     var levels = [], seen = Object.create(null);
     innerS.forEach(function (s) { var key = numeric ? String(+s) : s; if (!(key in seen)) { seen[key] = true; levels.push(key); } });
@@ -301,6 +372,31 @@
     var m = levels.length, lix = Object.create(null); levels.forEach(function (l, k) { lix[l] = k; });
     var innerIdx = innerS.map(function (s) { return lix[numeric ? String(+s) : s]; });
     if (m < 2 && struct !== "ID") fail("The inner column has one level only, so there is no covariance structure to estimate. Use the structure ID, or the main analysis above.");
+    var Dsp = null;
+    if (spatial) {
+      Dsp = new Float64Array(m * m);
+      if (input.dist) {
+        var dl = input.dist.labels, dm = input.dist.matrix, dpos = Object.create(null), a0, b0;
+        if (!dl || !dm || dm.length !== dl.length) fail("The distance matrix and its labels must have the same size.");
+        dl.forEach(function (l, k) { var key = String(l).trim(); if (key in dpos) fail('Distance matrix: the label "' + key + '" appears twice.'); dpos[key] = k; });
+        for (a0 = 0; a0 < dl.length; a0++) {
+          if (!dm[a0] || dm[a0].length !== dl.length) fail("The distance matrix is not square.");
+          for (b0 = 0; b0 < dl.length; b0++) { var dv = dm[a0][b0]; if (typeof dv !== "number" || !isFinite(dv) || dv < 0) fail("Distance matrix: entry (" + (a0 + 1) + ", " + (b0 + 1) + ") is not a number of at least 0."); if (a0 === b0 && dv > 1e-12) fail("Distance matrix: the distance of a location to itself must be 0 (entry (" + (a0 + 1) + ", " + (a0 + 1) + ") is " + dv + ")."); }
+        }
+        for (a0 = 0; a0 < dl.length; a0++) for (b0 = 0; b0 < a0; b0++) if (Math.abs(dm[a0][b0] - dm[b0][a0]) > 1e-10 * Math.max(dm[a0][b0], dm[b0][a0])) fail("The distance matrix is not symmetric (" + dl[a0] + " and " + dl[b0] + ").");
+        levels.forEach(function (l) { if (!(l in dpos)) fail('Distance matrix: the location "' + l + '" of the data is not in the matrix (labels: ' + dl.slice(0, 8).join(", ") + (dl.length > 8 ? ", …" : "") + ")."); });
+        for (a0 = 0; a0 < m; a0++) for (b0 = 0; b0 < m; b0++) Dsp[a0 * m + b0] = dm[dpos[levels[a0]]][dpos[levels[b0]]];
+      } else {
+        var meth = input.distance || "euclidean", rep = new Array(m);
+        if (["euclidean", "manhattan", "maximum"].indexOf(meth) < 0) fail("Unknown distance: " + meth);
+        innerIdx.forEach(function (a, r) { if (!rep[a]) rep[a] = coordOf[r]; });
+        for (var a1 = 0; a1 < m; a1++) for (var b1 = 0; b1 < m; b1++) {
+          var acc = 0, mx = 0;
+          for (var k1 = 0; k1 < rep[a1].length; k1++) { var df = Math.abs(rep[a1][k1] - rep[b1][k1]); acc += meth === "manhattan" ? df : df * df; mx = Math.max(mx, df); }
+          Dsp[a1 * m + b1] = meth === "euclidean" ? Math.sqrt(acc) : meth === "manhattan" ? acc : mx;
+        }
+      }
+    }
     var rhoW = input.rhoW == null ? 0 : +input.rhoW;
     if (!(rhoW > -1 && rhoW < 1)) fail("The correlation between sampling errors must lie between -1 and 1.");
     var omap = Object.create(null), blocks = [];
@@ -310,7 +406,8 @@
       for (i = 0; i < nb; i++) for (j = 0; j < nb; j++) b.V[i * nb + j] = i === j ? v[b.rows[i]] : rhoW * Math.sqrt(v[b.rows[i]] * v[b.rows[j]]);
       if (rhoW !== 0 && nb > 1) { var t = Float64Array.from(b.V); if (chol(t, nb) !== chol(t, nb) && false) fail(""); var t2 = Float64Array.from(b.V); if (isNaN(chol(t2, nb))) fail('With a sampling-error correlation of ' + rhoW + ' the covariance matrix of "' + b.name + '" (' + nb + " rows) is not positive definite. Use a correlation nearer to 0."); }
     });
-    var fixed = input.fixed === "levels" ? "levels" : "intercept", X = [], names;
+    if (spatial && blocks.every(function (b) { return b.rows.length === 1; })) fail("Every " + (input.outerName || "outer level") + " has one row only, so there is no distance between rows inside a level and the range cannot be estimated. Use the structure ID, or the main analysis above.");
+    var fixed = input.fixed === "levels" && !spatial ? "levels" : "intercept", X = [], names;
     if (fixed === "levels") { names = levels.slice(); for (i = 0; i < n; i++) { var row = new Array(m).fill(0); row[innerIdx[i]] = 1; X.push(row); } }
     else { names = ["intercept"]; for (i = 0; i < n; i++) X.push([1]); }
     var p = names.length;
@@ -323,7 +420,7 @@
     });
     // metafor constructs L L' before replacing missing-pair correlations with zero. Those
     // entries never enter an observed block; describe() masks them in the reported G and R.
-    var S = struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
+    var S = spatial ? makeStructSP(struct, m, Dsp, pairs) : struct === "UN" && m >= 3 ? makeStructChol(m, sLevel.map(function (c) { return c >= 2; })) : makeStruct(struct, m, levels.map(Number));
     var nfix = 0; unidentified({ S: S, m: m, sLevel: sLevel, pairs: pairs, blocks: blocks }).forEach(function (v) { if (v != null) nfix++; });
     var nVc = S.q - nfix;
     // Feasibility counts only observed covariance coordinates between active levels.
@@ -365,13 +462,19 @@
       var Gm = []; for (i = 0; i < P.m; i++) { Gm.push([]); for (var j = 0; j < P.m; j++) Gm[i].push(i === j ? st.t2 : st.t2 * st.r); }
       return S.fromG(Gm);
     });
+    if (S.spatial) {
+      var r0 = S.q25 > 0 ? S.q25 : S.rangeScale, sl = [];
+      [0.25, 1, 4].forEach(function (fr) { [1, 4].forEach(function (mt) { sl.push([t2 * mt, r0 * fr]); }); });
+      [0.3, 1, 3].forEach(function (fr) { sl.push([t2, S.rangeScale * fr]); });
+      return sl;
+    }
     var all = S.struct === "CAR" ? list([0.5, 0.9, 0.1], 1).concat(list([0.5, 0.9], 4)) : S.nr ? list([0.5, 0, -0.3, 0.9], 1).concat(list([0.5, 0.9], 4)) : list([0], 1).concat(list([0], 4));
     var out = all.map(function (st) { var th = []; for (i = 0; i < S.nt; i++) th.push(S.kind[i] === "tau" ? Math.sqrt(st.t2) : st.t2); for (i = 0; i < S.nr; i++) th.push(st.r); return th; });
     return out;
   }
 
   function optimise(P, model, fixedIn, startList) {
-    var S = P.S, typ = typical(P.v), scale = S.kind.map(function (kd) { return kd === "tau" || kd === "chol" ? Math.sqrt(typ) : kd === "tau2" ? typ : 1; });
+    var S = P.S, typ = typical(P.v), scale = S.kind.map(function (kd) { return kd === "tau" || kd === "chol" ? Math.sqrt(typ) : kd === "tau2" ? typ : kd === "range" ? S.rangeScale : 1; });
     var fixed = unidentified(P); (fixedIn || []).forEach(function (val, i) { if (val != null) fixed[i] = val; });
     var best = null;
     (startList || starts(P, typ)).forEach(function (st) {
@@ -389,6 +492,39 @@
       if (!best || r.fit.ll > best.fit.ll + 1e-11 * Math.abs(best.fit.ll) || (r.converged && !best.converged && r.fit.ll >= best.fit.ll - 1e-11 * Math.abs(best.fit.ll))) best = r;
     });
     if (!best) fail("The likelihood could not be evaluated at any starting point.");
+    // Try nearby within-block cutoffs. SPLIN can have a corner maximum; SPSPH is differentiable there.
+    if ((S.struct === "SPLIN" || S.struct === "SPSPH") && !(fixedIn && fixedIn[1] != null)) {
+      var ds = [], seenD = Object.create(null);
+      for (var ia = 0; ia < P.m; ia++) for (var ib = ia + 1; ib < P.m; ib++) { var dd = S.D[ia * P.m + ib]; if (P.pairs[ia][ib] > 0 && dd > 0 && !seenD[dd]) { seenD[dd] = true; ds.push(dd); } }
+      ds.sort(function (a, b) { return a - b; });
+      var rr = best.theta[1], at = 0; while (at < ds.length && ds[at] < rr) at++;
+      for (var cj = Math.max(0, at - 6); cj < Math.min(ds.length, at + 6); cj++) {
+        var fx2 = fixed.slice(); fx2[1] = ds[cj];
+        var st2 = best.theta.slice(); st2[1] = ds[cj];
+        var rk = maximise(model, S, st2, fx2, scale);
+        if (!rk) continue;
+        // A conditional optimum is not joint convergence: include the free range direction.
+        var left = rk.fit.grad[1], right = S.struct === "SPLIN" ? model.evaluate(rk.theta, true, true).grad[1] : left;
+        var rangeError = S.struct === "SPLIN" ? Math.max(0, -left, right) : Math.abs(left);
+        rk.gradMax = Math.max(rk.gradMax, rangeError * Math.max(rk.theta[1], scale[1]));
+        rk.converged = rk.converged && rk.gradMax < 1e-7;
+        rk.atKink = S.struct === "SPLIN";
+        var candidates = [rk];
+        if (!rk.converged) {
+          candidates.push(maximise(model, S, rk.theta, fixed, scale));
+          if (S.struct === "SPLIN" && right > 0) {
+            var rightStart = rk.theta.slice(), step = 1e-6 * rk.theta[1];
+            if (cj + 1 < ds.length) step = Math.min(step, (ds[cj + 1] - ds[cj]) / 2);
+            rightStart[1] += step;
+            candidates.push(maximise(model, S, rightStart, fixed, scale));
+          }
+        }
+        var tol = 1e-12 * Math.abs(best.fit.ll);
+        candidates.forEach(function (candidate) {
+          if (candidate && (candidate.fit.ll > best.fit.ll + tol || (!best.converged && candidate.converged && candidate.fit.ll >= best.fit.ll - tol))) best = candidate;
+        });
+      }
+    }
     best.fixed = fixed; best.scale = scale;
     return best;
   }
@@ -415,13 +551,40 @@
 
   function fit(input) {
     var P = prepare(input), S = P.S, n = P.n, p = P.p, m = P.m, i, j, a, b;
+    // For one study with a single positive distance d, G = tau2*((1-f)*A + f*11'),
+    // where A marks zero-distance pairs and f = f(d/rho). REML removes 11', leaving
+    // only tau2*(1-f) identifiable, while the mean's SE still depends on tau2*f.
+    // Keep logLikAt available for diagnostics, but never report inference from this ridge.
+    if (S.spatial && P.method === "REML" && P.blocks.length === 1 && S.onePositiveDistance)
+      fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
-    // metafor floors residual denominator df at one for t/F inference, including n === p.
+    // With one study and rho >= max(d), SPLIN gives G = tau2*11' - (tau2/rho)*D.
+    // REML removes 11', so increasing tau2 and rho together preserves the likelihood
+    // while changing the mean's variance. This includes the largest-distance cutoff.
+    if (S.struct === "SPLIN" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 && th[1] >= S.maxDistance)
+      fail("The spatial variance and range are not identifiable under REML: one study's SPLIN range reaches or exceeds the largest within-study distance. Only tau2/rho is identified; the likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
+    // Beyond all distances, SPSPH gives G = tau2*11' - 1.5*(tau2/rho)*D
+    // + 0.5*(tau2/rho^3)*D^3 (entrywise powers). REML removes 11'. The cubic
+    // correction relative to the linear term is at most (max(d)/rho)^2/3.
+    // Below the covariance roundoff budget (1e-8 above), this is numerically
+    // the same unbounded tau2/rho ridge as SPLIN, despite a small optimizer gradient.
+    // Use a dimensionless check; a finite optimizer stop cannot determine mean precision.
+    if (S.struct === "SPSPH" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
+        Math.pow(S.maxDistance / th[1], 2) / 3 <= 1e-8)
+      fail("The single-study SPSPH REML fit is numerically indistinguishable from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
+    // SPEXP has the same limit: G = tau2*11' - (tau2/rho)*D + O(tau2*D^2/rho^2).
+    // The remainder relative to the linear term is at most max(d)/(2*rho).
+    // Refuse both an unresolved correction and a long-range fit whose covariance
+    // calculation already exceeds the roundoff budget; a small gradient there is
+    // not evidence of a finite optimum. These checks use no outcome or distance units.
+    if (S.struct === "SPEXP" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
+        th[1] > S.maxDistance && (S.maxDistance / th[1] / 2 <= 1e-8 || e.reliable === false))
+      fail("The single-study SPEXP REML fit cannot reliably distinguish a finite optimum from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
-      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
+      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
     out.beta = Array.from(e.beta); out.vb = []; for (a = 0; a < p; a++) { out.vb.push([]); for (b = 0; b < p; b++) out.vb[a].push(e.vb[a * p + b]); }
     out.se = out.beta.map(function (_, k) { return Math.sqrt(e.vb[k * p + k]); });
     out.statistic = out.beta.map(function (bv, k) { return bv / out.se[k]; });
@@ -462,6 +625,7 @@
       return "";
     };
     if (S.struct === "UN") { for (a = 0; a < m; a++) for (b = a + 1; b < m; b++) { out.params.push({ name: "rho (" + P.levels[a] + ", " + P.levels[b] + ")", kind: "rho", estimate: d.rho[pr], note: rhoNote(d.rho[pr], a, b, S.nt + pr), index: S.chol ? -1 : S.nt + pr }); pr++; } }
+    else if (S.spatial) out.params.push({ name: "range rho", kind: "range", estimate: d.rho[0], note: !anyTau ? "not identified (all variances are 0)" : opt.atKink ? "the likelihood has a corner here: the range equals a within-study distance" + (opt.converged ? "; the one-sided range derivatives satisfy the maximum conditions" : "; joint convergence was not established") : "", index: S.nt });
     else if (d.rho.length) out.params.push({ name: "rho", kind: "rho", estimate: d.rho[0], note: rhoNote(d.rho[0], null, null, S.nt), index: S.nt });
     if (S.chol) {                       // is the estimated G on the edge of the positive semi-definite matrices?
       var piv = S.act.map(function (lv, r) { return Math.abs(th[r * (r + 1) / 2 + r]) / Math.sqrt(Math.max(d.tau2[lv], 1e-300)); });
@@ -473,16 +637,24 @@
       var pos = d.tau2.filter(function (t) { return t > 0; }).length, mEff = S.struct === "CS" ? (d.tau2[0] > 0 ? m : 0) : pos;
       out.indefiniteG = mEff >= 2 && d.rho[0] < -1 / (mEff - 1) - 1e-12;
     }
-    if (S.struct === "UN") {
+    if (S.struct === "UN" || S.spatial) {
       // On positive-variance levels G and R have the same definiteness. Check R so the
       // diagnostic is independent of effect units. Treat numerical zero-variance boundaries
       // relative to the sampling-variance scale, since Cholesky fits approach zero continuously.
       // A small diagonal shift accepts singular PSD boundaries and floating-point noise.
       var active = [];
-      for (a = 0; a < m; a++) if (d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
-      var na = active.length, checkR = new Float64Array(na * na);
-      for (a = 0; a < na; a++) for (b = 0; b < na; b++) checkR[a * na + b] = d.R[active[a]][active[b]] + (a === b ? 1e-12 * na : 0);
-      out.indefiniteG = isNaN(chol(checkR, na));
+      for (a = 0; a < m; a++) if (S.spatial ? d.tau2[0] > 0 : d.tau2[a] > 1e-12 * typical(P.v)) active.push(a);
+      // Spatial random effects in different studies are independent. Only each
+      // observed study block must be PSD; cross-study distances never enter G's
+      // contribution to the likelihood. Keep the reported UN matrix check intact.
+      var checkLevels = S.spatial ? P.blocks.map(function (block) {
+        return active.filter(function (lv) { return block.rows.some(function (r) { return P.innerIdx[r] === lv; }); });
+      }) : [active];
+      out.indefiniteG = checkLevels.some(function (levels) {
+        var na = levels.length, checkR = new Float64Array(na * na);
+        for (var a = 0; a < na; a++) for (var b = 0; b < na; b++) checkR[a * na + b] = d.R[levels[a]][levels[b]] + (a === b ? 1e-12 * na : 0);
+        return isNaN(chol(checkR, na));
+      });
     }
     // metafor counts the variance and correlation parameters that are not fixed
     var nFixed = 0; opt.fixed.forEach(function (v) { if (v != null) nFixed++; });
@@ -494,27 +666,36 @@
 
     // profile-likelihood interval of one parameter (index into out.params)
     var cut = D.qchisq(level, 1) / 2;
+    function profileOK(r) { return !!r && isFinite(r.fit.ll) && !!r.converged && (!S.spatial || r.fit.reliable !== false); }
     function profLL(idx, val, warm) {     // val on the reporting scale (tau2 or rho)
       if (S.chol) return { fit: { ll: NaN } }; // reporting-scale constraints are not Cholesky coordinates
       var fx = []; fx[idx] = S.kind[idx] === "tau" ? Math.sqrt(Math.max(val, 0)) : val;
       var st = (warm || th).slice(); st[idx] = fx[idx];
+      // A short-range plateau can converge below the profile maximum. Compare the
+      // distance-based range starts even when the first nuisance fit converges.
+      var profileStarts = [st];
+      if (S.spatial && idx < S.nt) starts(P, typical(P.v)).forEach(function (s) {
+        if (!profileStarts.some(function (t) { return t[S.nt] === s[S.nt]; })) {
+          var s2 = st.slice(); s2[S.nt] = s[S.nt]; profileStarts.push(s2);
+        }
+      });
       // The fitted variances are not always a valid start at another correlation (V + G can fail to be positive
       // definite): that returned -Infinity and cut the interval short. On failure or nonconvergence, try smaller standard
       // deviations (down to 0, where G = 0 is always valid) and, when profiling a variance, correlations nearer 0.
       // Non-Cholesky UN profiles can switch correlation-sign maxima while the first fit remains finite.
       // Compare the same deterministic starts used for the main fit at every profile point.
-      var profileStarts = S.struct === "UN" && S.nr > 1 ? [st].concat(starts(P, typical(P.v))) : [st];
+      if (S.struct === "UN" && S.nr > 1) starts(P, typical(P.v)).forEach(function (t) { profileStarts.push(t); });
       var first; try { first = optimise(P, model, fx, profileStarts); } catch (err) { first = null; }
-      if (first && first.converged && isFinite(first.fit.ll)) return first;
+      if (profileOK(first)) return first;
       var best = first || { fit: { ll: -Infinity } };
       [0.5, 0.25, 0.05, 0].forEach(function (f) {
         var s2 = st.slice(); for (var i = 0; i < S.nt; i++) if (i !== idx) s2[i] = th[i] * f;
-        if (idx < S.nt) for (var j = S.nt; j < th.length; j++) s2[j] = th[j] * f;
+        if (idx < S.nt) for (var j = S.nt; j < th.length; j++) if (S.kind[j] === "rho") s2[j] = th[j] * f;
         var r; try { r = optimise(P, model, fx, [s2]); } catch (err) { return; }
-        // Use the main optimiser's likelihood tie tolerance: rounding noise must not
-        // replace a converged fit with an effectively identical unconverged result.
-        if (!isFinite(best.fit.ll) || r.fit.ll > best.fit.ll + 1e-11 * Math.abs(best.fit.ll) ||
-            (r.converged && !best.converged && r.fit.ll >= best.fit.ll - 1e-11 * Math.abs(best.fit.ll))) best = r;
+        // A converged, reliable fit within rounding of the best likelihood replaces it (the profile must not keep a
+        // worse unreliable start); tolerance matches the main optimiser's tie rule.
+        var tie = 1e-11 * Math.max(1, Math.abs(best.fit.ll));
+        if (!isFinite(best.fit.ll) || (profileOK(r) && r.fit.ll >= best.fit.ll - tie) || (!profileOK(best) && r.fit.ll > best.fit.ll + tie)) best = r;
       });
       return best;
     }
@@ -524,13 +705,9 @@
     Object.defineProperty(out, "profileInterval", { enumerable: false, value: function (idx) {
       var pmeta = out.params[idx], est = pmeta.estimate; idx = pmeta.index;
       if (idx < 0 || opt.fixed[idx] != null || /not identified|not estimable|held at 0/.test(pmeta.note)) return { lower: NaN, upper: NaN };
-      var isRho = idx >= S.nt, loB = isRho ? S.lo[idx] : 0, hiB = isRho ? 1 : Infinity;
-      var failed = 0;      // a failed nuisance fit is not evidence of a likelihood crossing
-      var g = function (val) {
-        var r = profLL(idx, val);
-        if (!r.converged || !isFinite(r.fit.ll)) { failed++; return NaN; }
-        return ll - r.fit.ll - cut;
-      };
+      var isRho = idx >= S.nt && S.kind[idx] === "rho", loB = isRho ? S.lo[idx] : (S.kind[idx] === "range" ? S.lo[idx] : 0), hiB = isRho ? 1 : Infinity;
+      var failed = 0;      // unresolved profile points must never become interval edges
+      var g = function (val) { var r = profLL(idx, val); if (!profileOK(r)) { failed++; return NaN; } return ll - r.fit.ll - cut; };
       var solve = function (x0, x1, f0, f1) {      // f0 < 0 at x0 (near the estimate), f1 > 0 at x1
         if (!isFinite(f0) || !isFinite(f1)) return NaN;
         for (var it2 = 0; it2 < 200; it2++) {
@@ -540,10 +717,9 @@
           if (fm < 0) { x0 = xm; f0 = fm; } else { x1 = xm; f1 = fm; }
           if (Math.abs(x1 - x0) <= 1e-10 * Math.max(Math.abs(x0), isRho ? 1 : opt.scale[idx] * (S.kind[idx] === "tau" ? opt.scale[idx] : 1))) break;
         }
-        var limit = 0.5 * (x0 + x1), residual = g(limit);
-        if (!isFinite(residual)) return NaN;
-        if (Math.abs(residual) > 1e-6) { failed++; return NaN; }
-        return limit;
+        var edge = 0.5 * (x0 + x1), residual = g(edge);
+        if (!isFinite(residual) || Math.abs(residual) > 1e-6) { failed++; return NaN; }
+        return edge;
       };
       var res = {}, f;
       // lower
@@ -556,6 +732,7 @@
         for (var grow = 0; grow < 60; grow++) { x = x * 2 + sc2; f = g(x); if (!isFinite(f) || f > 0) break; prev = x; fp = f; }
         res.upper = !isFinite(f) ? NaN : f > 0 ? solve(prev, x, fp, f) : Infinity;
       }
+      if (S.kind[idx] === "range" && res.lowerAtBound) res.lower = 0;       // the range has no lower limit: the profile never reaches the cut-off
       res.unreliable = failed > 0;
       return res;
     } });
