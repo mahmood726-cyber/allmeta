@@ -13,6 +13,8 @@
  * fit(yi, vi, X, Z) — X/Z are k×p / k×q design matrices INCLUDING the intercept column.
  *   Returns { beta, betaSE, alpha, alphaSE, tau2: [...], logLik, k }.
  * Reduces to standard ML rma when Z is intercept-only (τ² = exp(α₀)).
+ * A Z without an intercept column (scale = ~ 0 + x, or one indicator per level) is fitted as given:
+ *   its columns are rescaled for the optimiser but never centred.
  * No external dependency; no network.
  */
 (function (global) {
@@ -169,12 +171,27 @@
       if (vr < 1e-12) { isIntercept[j] = true; mean[j] = 0; sd[j] = 1; } // constant column (intercept)
       else { mean[j] = mu; sd[j] = Math.sqrt(vr); }
     }
+    // Centring a column is only the same model when an intercept column absorbs the shift. Without one
+    // (scale = ~ 0 + x, or one indicator column per level) the columns are rescaled only, by their root mean
+    // square: centring fitted log tau2 = a (z - mean)/sd while alpha = a/sd was returned as the coefficient of z.
+    var hasIntercept = isIntercept.indexOf(true) >= 0;
+    if (!hasIntercept) for (j = 0; j < q; j++) {
+      var ms = Z.reduce(function (a, z) { return a + z[j] * z[j]; }, 0) / k;
+      mean[j] = 0; sd[j] = ms > 0 ? Math.sqrt(ms) : 1;
+    }
     var Zs = Z.map(function (z) { return z.map(function (v, jj) { return isIntercept[jj] ? v : (v - mean[jj]) / sd[jj]; }); });
     // warm-start α (std space): intercept col = log(DL-ish τ²), others 0.
     var sw = 0, swy = 0; for (i = 0; i < k; i++) { var w0 = 1 / vi[i]; sw += w0; swy += w0 * yi[i]; }
     var mu0 = swy / sw, Q = 0; for (i = 0; i < k; i++) Q += (1 / vi[i]) * (yi[i] - mu0) * (yi[i] - mu0);
     var t0 = Math.max(1e-3, (Q - (k - 1)) / sw);
     var a0 = new Array(q).fill(0); for (j = 0; j < q; j++) if (isIntercept[j]) a0[j] = Math.log(t0);
+    if (!hasIntercept) { // least-squares start: Zs a0 as close as the columns allow to the constant log(t0)
+      var G0 = [], r0 = [], jj2;
+      for (j = 0; j < q; j++) { G0.push(new Array(q).fill(0)); r0.push(0); }
+      for (i = 0; i < k; i++) for (j = 0; j < q; j++) { r0[j] += Zs[i][j] * Math.log(t0); for (jj2 = 0; jj2 < q; jj2++) G0[j][jj2] += Zs[i][j] * Zs[i][jj2]; }
+      var G0inv = _matInv(G0);
+      if (G0inv) { var s0 = _matVec(G0inv, r0); if (s0.every(function (x) { return isFinite(x); })) a0 = s0; }
+    }
     var obj = function (al) { return _negLL(yi, X, Zs, al); };
     var opt = _nelderMead(obj, a0, 0.4, 1500);
     opt = _nelderMead(obj, opt.x, 0.05, 1000);
