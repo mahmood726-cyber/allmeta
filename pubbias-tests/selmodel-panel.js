@@ -450,17 +450,22 @@
     const vmin = Math.min(...vi), tau2tol = Math.min(vmin / 10, 1e-4);
     const tau2Free = !(est.tau2 < tau2tol);
     const dFree = fi.filter((j) => !(sp.type === 'stepfun' && est.delta[j] < 1e-4));
-    const hx = [est.mu].concat(tau2Free ? [est.tau2] : [], dFree.map((j) => est.delta[j]));
-    const gidx = [0].concat(tau2Free ? [1] : [], dFree.map((j) => 2 + j));
-    if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
-    const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(tau2Free ? 2 : 1) + q]; }); const r = nll(M, x[0], tau2Free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
-    let iH = null;
-    // step scales: mu in units of the smallest sampling SD; tau^2 relative and never across 0 (the likelihood sets
-    // tau^2 < 0 to 0, so it is not smooth there); delta as before (the weight functions are smooth through delta.min).
-    const hScale = [Math.sqrt(vmin)].concat(tau2Free ? [est.tau2] : [], dFree.map(() => 1));
-    const hLb = [-Infinity].concat(tau2Free ? [0] : [], dFree.map(() => -Infinity));
-    try { iH = cholInv(hessianFromGrad(hg, hx, hScale, hLb)); } catch (e) { iH = null; }
-    M.freeze = null;
+    // Inverse Hessian with tau^2 estimated (free = true) or held fixed (free = false).
+    const invHessian = (free) => {
+      const hx = [est.mu].concat(free ? [est.tau2] : [], dFree.map((j) => est.delta[j]));
+      const gidx = [0].concat(free ? [1] : [], dFree.map((j) => 2 + j));
+      if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
+      const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(free ? 2 : 1) + q]; }); const r = nll(M, x[0], free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
+      // step scales: mu in units of the smallest sampling SD; tau^2 relative and never across 0 (the likelihood sets
+      // tau^2 < 0 to 0, so it is not smooth there); delta as before (the weight functions are smooth through delta.min).
+      const hScale = [Math.sqrt(vmin)].concat(free ? [est.tau2] : [], dFree.map(() => 1));
+      const hLb = [-Infinity].concat(free ? [0] : [], dFree.map(() => -Infinity));
+      let out = null;
+      try { out = cholInv(hessianFromGrad(hg, hx, hScale, hLb)); } catch (e) { out = null; }
+      M.freeze = null;
+      return out;
+    };
+    const iH = invHessian(tau2Free);
     if (!iH) warnings.push('Error when trying to invert the Hessian (standard errors not available).');
     const se = iH ? Math.sqrt(iH[0][0]) : NaN;
     const seTau2 = iH && tau2Free ? Math.sqrt(iH[1][1]) : NaN;
@@ -478,6 +483,21 @@
       return { estimate: d, se: s, lower: l, upper: u, z: zz, p: 2 * pnorm(-Math.abs(zz)), fixed, interval: sp.type === 'stepfun' ? M.counts[j] : null };
     });
     const LRT = Math.max(0, -2 * (ml.ll - ll)), LRTdf = nfree, notes = [];
+    // metafor's rule above compares tau^2 with min(min(vi) / 10, 1e-4). The second number is absolute, so for
+    // 0 < tau^2 < min(vi) / 10 the branch taken depends on the unit of the effects: in a large enough unit tau^2 is
+    // estimated in the Hessian, in a small enough one it is held fixed, and the standard errors differ. The printed
+    // values stay metafor's for the unit entered; the standard error of the mean under the other branch is given too.
+    let unitRule = null;
+    if (est.tau2 > 0 && est.tau2 < vmin / 10 && iH) {
+      const other = invHessian(!tau2Free), seOther = other ? Math.sqrt(other[0][0]) : NaN;
+      if (Number.isFinite(seOther) && Math.abs(seOther - se) > 1e-3 * se) {
+        unitRule = { tau2Fixed: !tau2Free, se, seOther, tol: tau2tol };
+        notes.push('The standard errors depend on the unit of measurement here. metafor holds tau\u00b2 fixed when it computes them if tau\u00b2 is below min(smallest sampling variance / 10, 0.0001), and tau\u00b2 (' + est.tau2.toPrecision(3) +
+          ') is below a tenth of the smallest sampling variance (' + (vmin / 10).toPrecision(3) + '). In the unit entered tau\u00b2 is ' + (tau2Free ? 'estimated' : 'held fixed') + ', so the SE of \u03bc is ' + se.toPrecision(6) +
+          '; with the same studies in a ' + (tau2Free ? 'smaller' : 'larger') + ' unit tau\u00b2 would be ' + (tau2Free ? 'held fixed' : 'estimated') + ' and the SE would be ' + seOther.toPrecision(6) +
+          ' (in the unit entered). The estimates and the likelihood-ratio test do not change with the unit.');
+      }
+    }
     // Starts that ended below the model without selection did not converge; they are not local maxima.
     // numDeriv's step for |x| < zero.tol is 0.1 |x| + 1e-4, which crosses tau^2 = 0 (where metafor's likelihood sets
     // tau^2 to 0): selmodel()'s SEs are then unreliable (dat.begg1989 rescaled by 1/100, tau^2 7.3e-7: R SE(tau^2)
@@ -491,7 +511,7 @@
       mu: est.mu, se, lower: est.mu - Z975 * se, upper: est.mu + Z975 * se, z, p: 2 * pnorm(-Math.abs(z)),
       tau2: est.tau2, seTau2, tau2Lower: Math.max(0, est.tau2 - Z975 * seTau2), tau2Upper: est.tau2 + Z975 * seTau2,
       delta: deltaRows, ll, ll0: ml.ll, LRT, LRTdf, LRTp: pchisq(LRT, LRTdf),
-      ml, warnings, notes, optima, rcall: rCall(type, sp.steps), intervals: M.counts || null,
+      ml, warnings, notes, optima, unitRule, rcall: rCall(type, sp.steps), intervals: M.counts || null,
     };
     return res;
   }
