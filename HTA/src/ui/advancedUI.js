@@ -2508,7 +2508,7 @@ class AdvancedFeaturesUI {
             if (tableBody) {
                 tableBody.innerHTML = Object.values(byStudy).map(row => {
                     const failed = [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag =>
-                        flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE'
+                        flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE' && flag !== 'NOT_CHECKED'
                     );
                     return `
                         <tr>
@@ -2525,10 +2525,14 @@ class AdvancedFeaturesUI {
 
             const flagged = Object.values(byStudy).filter(row =>
                 [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag =>
-                    flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE'
+                    flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE' && flag !== 'NOT_CHECKED'
                 )
             ).length;
-            this.app.showToast(`Fabrication screening completed (${flagged} flagged studies)`, flagged > 0 ? 'warning' : 'success');
+            // StatCheck needs t, df, p (or F, df1, df2, p) columns. Without them nothing is tested; say so.
+            const scNote = statcheck && statcheck.summary.notChecked > 0
+                ? `; StatCheck tested ${statcheck.summary.checked} of ${statcheck.summary.total} studies (it needs columns t, df, p or F, df1, df2, p)`
+                : '';
+            this.app.showToast(`Fabrication screening completed (${flagged} flagged studies${scNote})`, (flagged > 0 || scNote) ? 'warning' : 'success');
         } catch (e) {
             this.app.showToast(`Fabrication detection failed: ${e.message}`, 'error');
         }
