@@ -132,7 +132,7 @@ test('review D nits 3 and 4: the log-likelihoods are printed with enough digits 
   assert.match(f.text, /The second fit has the higher log-likelihood/);
   // shown fit higher: the note says so instead of staying silent
   const lo = g.AlmLimitPlusUnitNote.message(g.AlmLimitPlusUnitNote.check(stub({ mu: 3.8, se: 0.9, delta: 0.5, tau2: 1, logLik: -10.0031 }), unitData, 'greater', enteredFit(0.5)));
-  assert.match(lo, /The fit shown has the higher log-likelihood \(-10\.000 against -10\.003\)/);
+  assert.match(lo, /The fit shown has the higher log-likelihood \(-10\.0000 against -10\.0031\)/);
   // equal to within 1e-6: no claim either way
   const eq = g.AlmLimitPlusUnitNote.message(g.AlmLimitPlusUnitNote.check(stub({ mu: 3.8, se: 0.9, delta: 0.5, tau2: 1, logLik: -10 }), unitData, 'greater', enteredFit(0.5)));
   assert.ok(eq.length > 0); assert.doesNotMatch(eq, /higher log-likelihood/);
