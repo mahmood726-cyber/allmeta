@@ -17,6 +17,7 @@
 
   // ----- qnorm via Beasley-Springer-Moro (Wichura AS241 short form) -------
   function qnorm(p) {
+    if (p < 0 || p > 1) return NaN;   // a probability outside [0, 1] has no quantile (was -Infinity / Infinity)
     if (p <= 0) return -Infinity;
     if (p >= 1) return Infinity;
     var q = p - 0.5;
@@ -103,7 +104,7 @@
 
   // ----- qt via Hill (1970) -----------------------------------------------
   function qt(p, df) {
-    if (Number.isNaN(p) || Number.isNaN(df)) return NaN;   // qt(NaN, 3) returned -0.99999...
+    if (Number.isNaN(p) || Number.isNaN(df) || p < 0 || p > 1) return NaN;   // qt(NaN, 3) returned -0.99999..., qt(1.5, 3) Infinity
     if (p <= 0) return -Infinity;
     if (p >= 1) return Infinity;
     if (p === 0.5) return 0;

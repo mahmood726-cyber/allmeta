@@ -48,6 +48,9 @@ test('AlmStats.pchisq is right for large df and at the ends of the support', () 
 test('AlmStats.qt and pt do not turn NaN or infinite df into a plausible number', () => {
   assert.ok(Number.isNaN(S.qt(NaN, 3)), `qt(NaN, 3) = ${S.qt(NaN, 3)}`);
   assert.ok(Number.isNaN(S.qt(0.975, NaN)));
+  // a probability outside [0, 1] has no quantile (qnorm(1.5) and qt(1.5, 3) returned Infinity, qnorm(-0.2) -Infinity)
+  for (const v of [S.qnorm(1.5), S.qnorm(-0.2), S.qt(1.5, 3), S.qt(-0.2, 3)]) assert.ok(Number.isNaN(v), String(v));
+  assert.equal(S.qnorm(0), -Infinity); assert.equal(S.qnorm(1), Infinity); assert.equal(S.qt(0, 3), -Infinity); assert.equal(S.qt(1, 3), Infinity);
   rel(S.pt(2, Infinity), 0.9772498680518208, 1e-12, 'pt(2, Inf)');
   rel(S.pt(-2, Infinity), 0.02275013194817921, 1e-12, 'pt(-2, Inf)');
   rel(S.pt(2, 1e15), 0.9772498680518207, 1e-12, 'pt(2, 1e15)');
