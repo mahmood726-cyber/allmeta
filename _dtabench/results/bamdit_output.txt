@@ -1,0 +1,150 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'bamdit' was built under R version 4.6.2
+Warning: package 'R2jags' was built under R version 4.6.2
+Warning: package 'rjags' was built under R version 4.6.2
+Warning: package 'coda' was built under R version 4.6.2
+telomerase rows: 10 
+   tp  n1 fp  n2
+34 25  33  1  26
+35 17  21  3  14
+36 88 104 16  47
+37 16  26  3  83
+38 40  57  1 138
+39 38  47  6  30
+40 23  42  0  12
+41 27  33  2  20
+42 14  17  3  32
+43 37  44 22  29
+module glm loaded
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 218
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 50
+   Total graph size: 338
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 39
+   Total graph size: 254
+
+Initializing model
+
+median_curve_at_pooled_fpr_pkg             median_curve_fixed             pooled_sens_median 
+                     0.7998303                      0.7741201                      0.7741201 
+
+>>> [B1] reproduced : bsroc DS uses mu.D as intercept; curve misses pooled summary point (0.799 vs sens 0.774) | pkg=0.799830 0.030486 | ref=7.7412e-01 2.4647e-17
+[1] "BAUC 0.852 0.048 0.74 0.829 0.859 0.884 0.924"
+[1] "BAUC 0.783 0.039 0.703 0.759 0.785 0.809 0.853"
+[1] "BAUC 0.877 0.042 0.777 0.858 0.884 0.905 0.938"
+[1] "BAUC 0.79 0.042  0.7 0.764 0.793 0.819 0.866"
+
+>>> [B2] partly : AUC differs between DS (0.878) and SeSp (0.790) on the same data; partly the B1 intercept, partly different curves | pkg=BAUC 0.852 0.048 0.74 0.829 0.859 0.884 0.924  BAUC 0.783 0.039 0.703 0.759 0.785 0.809 0.853 | ref=0.808791 0.831616
+Warning: `aes_string()` was deprecated in ggplot2 3.0.0.
+ℹ Please use tidy evaluation idioms with `aes()`.
+ℹ See also `vignette("ggplot2-in-packages")` for more information.
+ℹ The deprecated feature was likely used in the bamdit package.
+  Please report the issue to the authors.
+centre_x_from_layers           obs_mean_x          post_mean_x 
+                 NaN                 -Inf            -2.109405 
+
+>>> [B3] reproduced : plotcredibility fits the ellipse to observed study points (variable-name slip), so different models give identical contours; zero cell gives NaN | pkg=contour data identical across DS-normal and SM-split fits: TRUE | ref=observed-rate means (logit x,y): -Inf 1.196 vs posterior means -2.109 1.208
+             post_se.new.97.5%       simulated_code_def.97.5% simulated_likelihood_def.97.5% 
+                      4.034433                       4.109478                       5.739448 
+
+>>> [B4] reproduced : split.w predictions divide variance by w where the study likelihood multiplies it (95% width of logit sens 2.03 vs 2.68) | pkg=4.03443 4.10948 | ref=5.73945
+
+>>> [B5] reproduced : sd.mu.D/sd.mu.S passed as precision 1/sd^2 to dlogis (JAGS expects inverse scale): sd=2 gives prior SD 7.2, default 1 gives 1.81 | pkg=1.816 7.264 | ref=1 2
+             sd_z  sd_fisher_of_rho tanh_half_z_check 
+     7.030745e-01      3.515373e-01      3.330669e-16 
+
+>>> [B6] reproduced : correlation is tanh(z/2), not Fisher tanh(z); default prior SD on Fisher scale is 0.35 not documented 0.71 | pkg=0.703075 0.351537 | ref=0.707107
+
+>>> [B7] by reading : split-weights DS models use a normal prior on the means; every other variant uses logistic | pkg=dnorm at metadiag.R lines 863,1126 | ref=dlogis at lines 651,742,995
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+
+>>> [B8] reproduced : n.1.new/n.2.new hard-coded to 50: with 1000 requested predicted counts never exceed 50 | pkg=50 50 | ref=1000
+
+>>> [B9] reproduced : bsroc ignores lower.auc/upper.auc; full range is [0.001,0.999]; default is partial AUC | pkg=Integration interval: [0.001, 0.999]           BAUC 0.877 0.042 0.777 0.858 0.884 0.905 0.938 BAUC 0.877 0.042 0.777 0.858 0.884 0.905 0.938 | ref=different BAUC for [0.3,0.6]
+
+>>> [B10] reproduced : bsroc needs exactly 3 levels (2 -> subscript out of bounds); returns nothing | pkg=subscript out of bounds return value NULL: TRUE | ref=an interval and a returned object
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Deleting model
+
+
+>>> [B11] reproduced : re='normal' with df.estimate=TRUE silently switches to the t model and fails to compile | pkg=RUNTIME ERROR:
+Compilation error on line 49.
+Unknown variable df.lower
+Either supply values for this variable with the data
+or define it  on the left hand side of a relation.
+
+ | ref=an informative error
+class of returned object: metadiag ; names:   link re re.model data two.by.two split.w 
+NULL
+
+>>> [B12] reproduced : r2jags=FALSE ignores nr.burnin/nr.thin, passes DS inits to the SeSp model; print returns NULL, summary crashes | pkg=1000                                                      1                                                         none                                                      attempt to set 'rownames' on an object with no dimensions | ref=1000 5
+
+>>> [B13] reproduced : summary.metadiag prints empty 'Degrees of freedom' line and returns NULL | pkg=  Degrees of freedom:  returned NULL: TRUE    | ref=df = 4 printed; summary object returned
+
+>>> [B14] reproduced : plotw plots w under label 'Variance inflation factor (1/w)'; split DS facets say TPR/FPR but hold D and S weights | pkg=Variance inflation factor (1/w) TRUE                            TPR/FPR                         | ref=w is already the variance multiplier (precision pre/w), so VIF = w; weights w1 -> D, w2 -> S in DS
+[1]   1 500
+[1] 6000
+
+>>> [B15] reproduced : plot.metadiag shows a shuffle of the first 500 draws, not a sample of all draws | pkg=max row index of plotted draws: 500 of 6000 | ref=expected spread over 1: 6000
+
+>>> [B16] reproduced : generic default re.model='DS' (documented) but the method that runs defaults to 'SeSp' | pkg=DS   SeSp | ref=same default
+
+>>> [B17] reproduced : ChangeLog announces forest_plot_sesp(), not in package | pkg=exported: FALSE | ref=TRUE expected
+
+>>> [B18] reproduced : each fit leaves a text connection open | pkg=3 7 | ref=0           no increase
+
+>>> [B19] by reading : AUC table drops draws with |B| >= 0.99 while the plotted curve uses all draws; for SeSp the filter serves no purpose | pkg=draws dropped: DS 10 of 6000 ; SeSp 0 of 6000 | ref=no draws should be dropped for the SeSp slope in (-1,1) parametrisation unless |rho * s.se/s.sp| >= .99 is a modelling choice
+
+>>> [B20] partly : parametric predictive contours assume normality on the link scale, poor for heavy-tailed models | pkg=0.934333 0.680500 | ref=0.95 0.50
+
+>>> [B21] reproduced : 'Probability of outlier' P(w>0.99) is about 0.59 a priori at df=4 | pkg=0.599435 0.599480 | ref=0.59
+
+DONE bamdit rows: 21 

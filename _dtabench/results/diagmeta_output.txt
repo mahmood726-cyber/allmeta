@@ -1,0 +1,59 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'diagmeta' was built under R version 4.6.2
+Warning: package 'meta' was built under R version 4.6.2
+rows 150 studies 29 
+*** Results of multiple cutoffs model ***
+
+Total number of studies: 26
+Total number of cutoffs: 150
+Number of different cutoffs: 53
+
+Model: CICS
+
+Type of distribution: logistic
+
+Cutoffs log transformed: FALSE
+
+The optimal cutoff value: 32.166
+
+Sensitivity and specificity at optimal cutoff:
+ Sens: 0.5518 [0.4481; 0.6513]
+ Spec: 0.8244 [0.7518; 0.8792]
+
+Area under the curve (AUC): 
+ 0.7154 [0.6490; 0.7773] - confidence region for sensitivity given specificity
+ 0.7151 [0.6716; 0.7524] - confidence region for specificity given sensitivity
+
+>>> [D1] reproduced : a single NA count aborts the fit with '0 (non-NA) cases' | pkg=0 (non-NA) cases | ref=fit with the row dropped or a clear error
+
+>>> [D2] partly : warning handler in saveIterate refers to `w` where the argument is `wa` | pkg=diagmeta.R:311 | ref=warning(wa$message)
+first assignment of w at diagmeta.R line 376 ; saveIterate defined at line 301 
+what `w$message` does when w is the weight vector: $ operator is invalid for atomic vectors 
+lambda 0.9 : optcut NA 
+lambda 1.5 : optcut NA 
+lambda 0.99 : optcut NA 
+
+>>> [D3] reproduced : lambda has no upper bound: 1.5 accepted and returns NA; valid lambda=0.9 also returned NA | pkg=NA NA | ref=-34.0456
+
+>>> [D4] by reading : non-convergence message recommends distribution = 'normal' (argument is distr) | pkg=diagmeta.R:329 | ref=distr = "normal"
+
+>>> [D5] reproduced : ipd2diag applies every observed value as a cutoff to every study; many rows have an empty test-positive or test-negative group | pkg=162 of 360 rows with an empty positive or negative group | ref=cutoffs restricted to each study's own range (or at least dropped when degenerate)
+
+>>> [D6] partly : within-study variance is k/sum(weights) with k studies but the sum over all study-cutoff rows: ~5x smaller than a mean of per-row variances | pkg=0.0157239 0.0157239 0.0907148 5.7692308 | ref=26 150
+
+>>> [D7] reproduced : V <- cov(varcor) takes the covariance of a covariance matrix and is never used | pkg=lines mentioning V: 486 | ref=one assignment, no use
+
+>>> [D8a] by reading : intervals for sens, spec and the curve leave out the between-study variances | pkg=diagmeta-internal.R:64 | ref=se including random-effect variances (a prediction interval)
+
+>>> [D8b] by reading : AUC 'interval' is the area under the pointwise bands, not an interval for the AUC | pkg=diagmeta.R:718 | ref=interval from the sampling distribution of the AUC (delta method / simulation)
+
+>>> [D8c] reproduced : logistic model gives no interval for the optimal cutoff | pkg=32.1662 NA NA | ref=finite limits
+
+>>> [D8d] reproduced : 0.5 added to every cell regardless of zeros | pkg=0.656250 0.666667 | ref=incr=0.5 default applies to every row
+DONE diagmeta rows: 11 
