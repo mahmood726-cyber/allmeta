@@ -1,0 +1,65 @@
+Warning: package 'rpact' was built under R version 4.6.2
+Warning: package 'gsDesign' was built under R version 4.6.2
+rpact 5.0.0 ; gsDesign 4.0.0 ; ggplot2 4.0.5 ; R version 4.6.0 (2026-04-24 ucrt)
+
+### R9 enrichment means dataset: full-population SD must exceed subset SD
+full population values 0 10 0 10 5 5 5 5 5 5 5 5  mean 5  SD 3.015113446 
+  [ERROR] Conflicting arguments: 'stDev' F (3.015) must be > 'stDev' S1 (5.774) in group 1 at stage 1
+
+### R10 enrichment survival, two subsets, stratified
+[1] "DatasetSurvival" "Dataset"         "ParameterSet"    "FieldSet"        "R6"             
+  [warning] The default value of 'directionUpper' for survival endpoints has changed from TRUE to FALSE. Please specify 'directionUpper' explicitly to avoid this warning.
+  [ERROR] attempt to apply non-function
+getStageResults class: NULL 
+  [warning] The default value of 'directionUpper' for survival endpoints has changed from TRUE to FALSE. Please specify 'directionUpper' explicitly to avoid this warning.
+  [ERROR] attempt to apply non-function
+getAnalysisResults class: NULL 
+same layout, rates:
+rates getAnalysisResults class: AnalysisResultsEnrichmentInverseNormal 
+
+### R11 conditional Dunnett design plots
+available: 1 3 4 5 6 7 8 9 
+plot type default : ERROR: non-finite location and/or size for viewport 
+plot type 1 : ERROR: non-finite location and/or size for viewport 
+plot type 3 : ERROR: non-finite location and/or size for viewport 
+plot type 4 : ERROR: missing value where TRUE/FALSE needed 
+plot type all : ERROR: missing value where TRUE/FALSE needed 
+
+### R12 plot(design, type = 'all') without nMax
+ERROR: Missing argument: 'nMax' must be defined because 'addPowerAndAverageSampleNumber', 'theta' are defined 
+with nMax: ok 
+
+### R13 multi-arm rates, zero events everywhere, Fisher design
+Fisher : ok AnalysisResultsMultiArmFisher 
+InverseNormal : ok AnalysisResultsMultiArmInverseNormal 
+
+### G8 gsDesign(k = 1)
+test.type 1 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+test.type 2 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+test.type 3 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+test.type 4 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+test.type 5 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+test.type 6 : ERROR: input timing of interim analyses must be increasing strictly between 0 and 1 
+
+### G9 gsCPOS / gsBoundSummary(POS = TRUE) for one-sided design
+test.type 1 gsCPOS: ERROR: non-conformable arguments 
+test.type 1 gsBoundSummary POS: ERROR: non-conformable arguments 
+test.type 4 gsCPOS: 0.5315989683 
+test.type 4 gsBoundSummary POS: ok 15 rows 
+
+### G10 power plot with a single theta
+ggplot: ERROR: undefined columns selected 
+base: ok 
+gsProbability one theta: ERROR: undefined columns selected 
+
+### G11 as_table(gsBinomialExact) with a single theta
+theta 0.2 : ERROR: ℹ In argument: `theta = theta`.
+Caused by error:
+! `theta` must be size 1, not 0. 
+theta 0.1 0.2 : ok 2 rows 
+
+### G12 xtable for a one-sided design
+gsSurv test.type 1 : ok xtable 
+gsSurv test.type 4 : ok xtable 
+
+DONE
