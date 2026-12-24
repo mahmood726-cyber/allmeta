@@ -104,7 +104,8 @@ test('decision: a visible note beside the BLUP table says mvmeta and mixmeta sta
   const m = html.match(/<p id="est-blup-se-note"([^>]*)>([\s\S]*?)<\/p>/); assert.ok(m, 'note element present');
   assert.ok(!/\bhidden\b|display\s*:\s*none/.test(m[1]), 'not hidden');
   const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  assert.match(text, /narrower than those from R's blup\(\) in mvmeta and mixmeta/);
+  assert.match(text, /not those from R's blup\(\) in mvmeta and mixmeta; most of them are narrower/);
+  assert.match(text, /for some studies the value shown here is the larger one/);
   assert.match(text, /carries only part of the uncertainty of the pooled mean/);
   assert.match(text, /mvmeta and mixmeta add all of that uncertainty/);
   assert.match(text, /estimates themselves are the same/);
@@ -134,4 +135,27 @@ test('decision: the engine reports what mvmeta / mixmeta would print (seR), and 
   assert.match(cells[4], /\(0\.0276\)/); assert.ok(!cells.join(' ').includes('0.0921'));
   // no stale ratio when there is no fit
   window.AlmMvEstimatorsUI.update(null, null); assert.equal(ratio.textContent, '');
+});
+
+// Second review: mvmeta's SE is not always the wider one. With two outcomes (I - A) C (I - A)' also carries the other
+// outcome's pooled-mean error, which C + G - A G leaves out. Six studies below (simulated, REML G rank one): for study 6,
+// outcome 1 the predictor error SE is 0.0707 and mvmeta's is 0.0634; in a simulation with G known the 95% interval
+// covered 94.9% with the first and 92.0% with the second. The note must not claim "narrower" for such a value.
+test('review: where mvmeta\'s SE is the narrower one, the page says so (ratio below 1, counted)', () => {
+  const D = [[0.3303, 0.00722, 0.2473, 0.05227, 0.01360], [0.1037, 0.04824, -0.0176, 0.07120, -0.03516], [0.3490, 0.04292, -0.0414, 0.02628, 0.00672],
+    [0.4844, 0.01357, -0.1137, 0.00470, 0.00399], [0.2924, 0.06221, -0.3844, 0.08762, 0.05168], [0.3633, 0.07319, -0.2499, 0.00318, -0.00915]];
+  const rw = D.map(r => ({ y: [r[0], r[2]], v: [r[1], r[3]], cov: r[4] })), ft = engine.fit(rw.map(r => ({ y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] })));
+  const e = est.compute(rw, ft, 95).estimators.REML, b = e.blup[5];
+  assert.ok(b.seR[0] < b.se[0], 'mvmeta SE ' + b.seR[0] + ' is below the predictor error SE ' + b.se[0]);
+  // independent check of the larger value: stacked-model algebra, as in the tests above
+  const direct = stacked(rw, e.G); near(b.se[0], Math.sqrt(direct.theta[10][10]), 1e-9, 'study 6 outcome 1 SE');
+  class El { constructor() { this.value = ''; this.textContent = ''; this.children = []; this.hidden = false; this._h = ''; } set innerHTML(s) { this._h = s; this.children = []; } get innerHTML() { return this._h; }
+    appendChild(c) { this.children.push(c); return c; } setAttribute() {} removeAttribute() {} addEventListener() {} }
+  const els = new Map(), document = { getElementById: id => { if (!els.has(id)) els.set(id, new El()); return els.get(id); }, createElement: () => new El(), querySelectorAll: () => [] };
+  document.getElementById('est-level').value = '95'; document.getElementById('est-blup-method').value = 'REML';
+  const window = { AlmMvEstimators: est }, ctx = vm.createContext({ window, document, Blob, isFinite, console });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'estimators-ui.js'), 'utf8'), ctx);
+  window.AlmMvEstimatorsUI.update({ rows: rw.map((x, i) => Object.assign({ label: 's' + (i + 1) }, x)), outcomes: ['A', 'B'] }, ft);
+  const t = document.getElementById('est-blup-se-ratio').textContent;
+  assert.match(t, /^For these data and this estimator, the mvmeta and mixmeta standard errors would be 0\.\d\d to \d+\.\d\d times those shown \(below 1, that is narrower than shown, for \d+ of the 12 values\)\.$/, t);
 });

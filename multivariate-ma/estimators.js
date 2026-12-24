@@ -17,7 +17,7 @@
  *   BLUP   point value as mvmeta::blup: mu + A_i r_i, A_i = G(S_i+G)^-1. Its error variance is that of the linear
  *          predictor of mu + u_i: (I - A_i) vcov(mu) (I - A_i)' + G - A_i G (univariate: lambda v + (1 - lambda)^2
  *          Var(mu-hat), as metafor::blup). PI = BLUP +- z SE. mvmeta::blup and mixmeta::blup use
- *          vcov(mu) + G - A_i G, which leaves out the shrinkage of the pooled mean's error and is too wide
+ *          vcov(mu) + G - A_i G, which leaves out the shrinkage of the pooled mean's error and is too wide in most cases, too narrow in some
  *          (mixmeta 1.2.2 fault register, row 5); the page does not follow them here.
  *   deviation  A_i r_i (as mixmeta::blup(type="residual")), error variance G - A_i G + A_i vcov(mu) A_i'
  *          (metafor::ranef on rma.mv). mixmeta's SE, from G - A_i G alone, omits the pooled mean's error.
@@ -249,13 +249,13 @@
     rows.forEach(function (r) {
       var W = inv2(add(S_(r), G)); if (!W) { bad = true; return; }
       var e = [r.y[0] - mu[0], r.y[1] - mu[1]], GW = mul(G, W), dv = mv(GW, e);
-      // Error variances of the linear predictors (not mvmeta's vcov(mu) + G - A G, which is too wide):
+      // Error variances of the linear predictors (not mvmeta's vcov(mu) + G - A G, which is too wide in most cases and too narrow in some):
       //   BLUP of mu + u_i:  (I - A) C (I - A)' + G - A G        deviation u_i:  G - A G + A C A'      (A = G W)
       var D = sub(G, mul(GW, G)), IA = sub(I2, GW), tp = function (M) { return [[M[0][0], M[1][0]], [M[0][1], M[1][1]]]; };
       var V = add(mul(mul(IA, C), tp(IA)), D), U = add(D, mul(mul(GW, C), tp(GW)));
       var bs = [Math.sqrt(Math.max(0, V[0][0])), Math.sqrt(Math.max(0, V[1][1]))], b = [mu[0] + dv[0], mu[1] + dv[1]];
       // seR: what mvmeta::blup / mixmeta::blup print as the SE (vcov(mu) + G - A G). Not used for any interval; the page
-      // only uses it to tell the reader how much wider the R packages' SEs are for these data.
+      // only uses it to tell the reader how the R packages' SEs compare with those shown for these data.
       var VR = add(C, D), seR = [Math.sqrt(Math.max(0, VR[0][0])), Math.sqrt(Math.max(0, VR[1][1]))];
       blup.push({ blup: b, se: bs, seR: seR, cov: 0.5 * (V[0][1] + V[1][0]), lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
       ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, U[0][0])), Math.sqrt(Math.max(0, U[1][1]))] });
@@ -397,7 +397,7 @@
       "  if (m == \"ML\") print(c(ML.logLik = mlLogLik(G_ML)))",
       "  if (m %in% c(\"MM\", \"VC\")) print(c(negeigen = o$negeigen)); if (m == \"VC\") print(c(niter = o$niter, converged = o$converged))",
       "  print(mvmeta::blup(o))  # BLUP point values. The SEs of mvmeta::blup / mixmeta::blup are NOT the page's: they use",
-      "  # vcov(mu) + G - A G, which omits the shrinkage of the pooled mean's error and is too wide. The page's SEs are the",
+      "  # vcov(mu) + G - A G, which omits the shrinkage of the pooled mean's error (too wide in most cases, too narrow in some). The page's SEs are the",
       "  # error variances of the linear predictors, by direct algebra (A = G (S_i + G)^-1, C = vcov of the pooled means):",
       "  G <- o$Psi; C <- unname(vcov(o)); mu <- as.numeric(coef(o)); zc <- qnorm(1 - (1 - level / 100) / 2)",
       "  print(t(sapply(seq_len(k), function(i) { A <- G %*% solve(S[[i]] + G); b <- mu + drop(A %*% (Y[i, ] - mu))",
