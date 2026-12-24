@@ -35,7 +35,33 @@
   }
 
   // lfk(TE, seTE) → { lfk, interpretation, points:[{te,z}], TEj }.
+  // lfk(TE, seTE) keeps the metasens-matching value. When studies share an effect but not an SE,
+  // the value depends on the order in which those rows were entered (metasens::lfkindex does the
+  // same). tieRange reports the index with tied rows ordered by SE both ways, so a page can say so.
   function lfk(TE, seTE) {
+    var res = _lfk(TE, seTE);
+    var tied = false, seen = {};
+    for (var q = 0; q < TE.length; q++) { var key = String(TE[q]); if (seen[key] !== undefined && seen[key] !== seTE[q]) tied = true; if (seen[key] === undefined) seen[key] = seTE[q]; }
+    if (tied) {
+      // each group of tied effects ordered by SE ascending or descending: 2^groups orders (capped)
+      var groups = {}, keys = [];
+      TE.forEach(function (t, i) { var k2 = String(t); if (!groups[k2]) { groups[k2] = []; keys.push(k2); } groups[k2].push(i); });
+      var multi = keys.filter(function (k2) { return groups[k2].length > 1; }).slice(0, 8);
+      var lo = res.lfk, hi = res.lfk;
+      for (var mask = 0; mask < (1 << multi.length); mask++) {
+        var dir = {}; multi.forEach(function (k2, b) { dir[k2] = (mask >> b) & 1 ? -1 : 1; });
+        var ord = TE.map(function (_, i) { return i; }).sort(function (a, b) {
+          return TE[a] - TE[b] || (dir[String(TE[a])] || 1) * (seTE[a] - seTE[b]);
+        });
+        var v = _lfk(ord.map(function (i) { return TE[i]; }), ord.map(function (i) { return seTE[i]; })).lfk;
+        if (v < lo) lo = v; if (v > hi) hi = v;
+      }
+      if (hi - lo > 1e-9) res.tieRange = { min: lo, max: hi };
+    }
+    return res;
+  }
+
+  function _lfk(TE, seTE) {
     var K = TE.length;
     var ord = TE.map(function (_, i) { return i; }).sort(function (a, b) { return TE[a] - TE[b]; });
     var te = ord.map(function (i) { return TE[i]; }), se = ord.map(function (i) { return seTE[i]; });
