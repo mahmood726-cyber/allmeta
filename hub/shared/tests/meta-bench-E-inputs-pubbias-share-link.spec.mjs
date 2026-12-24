@@ -31,7 +31,7 @@ test('60 studies: the link opens the same 60 studies and the same trim-and-fill 
 test('data too long for a link: no data in the address, a note on the page, and the note goes when the data fit again', async ({ page, browser }) => {
   await run(page, rows(8));
   const small = page.url();
-  await page.locator('#src').fill(rows(400));
+  await page.locator('#src').fill(rows(150));
   await page.locator('#btn-run').click();
   await expect(page.locator('#share-data-note')).toHaveText(note);
   expect(page.url()).not.toBe(small);
