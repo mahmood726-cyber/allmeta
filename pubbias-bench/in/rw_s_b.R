@@ -28,6 +28,9 @@ if (HAVE_DE) {
   for (z in c(lo, up)) if (is.finite(z)) { vals <- sapply(1:4, function(s) { set.seed(s); DearBeggProfileLL(z, res.edu, lam=2) }); cat(sprintf("z = %.4f (a reference limit, exact value 0): %s   [%d s]\n", z, paste(round(vals, 4), collapse=" "), el())) }
   cat("-- DearBeggMonotoneCItheta(res.edu): same fitted object, different RNG seeds --\n")
   for (s in 1:3) { set.seed(s); tm <- system.time(ci <- quiet(tc(DearBeggMonotoneCItheta(res.edu, lam=2, conf.level=.95))))[3]; cat(sprintf("seed %d: %s   (%.0f s) [%d s]\n", s, if (iserr(ci)) paste("ERROR:", ci$err) else paste(round(ci$ci.theta, 4), collapse=" to "), tm, el())) }
+  cat("-- the maxiter argument of DearBeggMonotoneCItheta (documented: iterations of the differential evolution; it is passed to uniroot(), whose own argument is called maxiter) --\n")
+  cat("'maxiter' is a formal argument of uniroot():", "maxiter" %in% names(formals(uniroot)), "\n")
+  set.seed(1); tm <- system.time(ci5 <- quiet(tc(DearBeggMonotoneCItheta(res.edu, lam=2, maxiter=5))))[3]; cat(sprintf("maxiter = 5: %s (%.0f s; a 5-iteration DE would take well under 1 s per evaluation) ; warnings: %s   [%d s]\n", if (iserr(ci5)) paste("ERROR:", ci5$err) else paste(round(ci5$ci.theta, 4), collapse=" to "), tm, paste(unique(attr(ci5, "warn")), collapse=" | "), el()))
   cat("-- data in other units: y*50, u*50 (theta-hat*50 is beyond the fixed search box [-20, 20]) --\n")
   set.seed(1); r50 <- quiet(tc(DearBeggMonotone(y*50, u*50, trace=FALSE))); if (iserr(r50)) cat("DearBeggMonotone ERROR:", r50$err, "\n") else { cat(sprintf("DearBeggMonotone: theta/50 %.5f sigma/50 %.5f (theta = %.3f)\n", r50$theta/50, r50$sigma/50, r50$theta))
     set.seed(1); ci <- quiet(tc(DearBeggMonotoneCItheta(r50, lam=2))); cat("DearBeggMonotoneCItheta:", if (iserr(ci)) paste("ERROR:", ci$err) else paste(round(ci$ci.theta/50, 4), collapse=" to "), sprintf("  (reference, rescaled: %.4f to %.4f) [%d s]\n", lo, up, el())) }
