@@ -30,3 +30,6 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## Anytime-valid view
+For rows given as `y_cum, se_cum, n_cum` the page also shows a confidence sequence that stays valid when you look after every trial and stop for any reason (`shared/anytime-valid.js`; method, assumptions, simulation and the R check in `benchmark/beyond-r/anytime-valid/`). It assumes a common effect with known trial variances; it is wider than TSA's boundary when a TSA plan is fixed in advance and valid where such a plan is exceeded or re-estimated from the data. Rows given as `t, z` have no SE, so the view is not shown.
