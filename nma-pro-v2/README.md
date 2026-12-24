@@ -44,3 +44,6 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
+
+## R references beyond the first fixture (24 Dec 2026)
+Besides `tests/test_netmeta_compare.py`, the page has netmeta/meta/metafor references for decomposition, node-splitting, multi-arm networks, leave-one-out, scale, Knapp-Hartung, prediction intervals and more (`tests/nmapro3`..`nmapro6`, `secondary`, `floor`; see the headers of the `*_reference.R` files). Added: `hub/shared/tests/unit/nma-pro-v2-contribution-r-validation.*` for the evidence-contribution table against `netmeta::netcontrib` (11 networks). The table equals netcontrib on star networks and differs by up to 28 percentage points of a cell where indirect paths exist; the page now says what it computes. Not checked against R: POTH (netmeta 3.4 has no `poth`), the net heat plot, and the Bayesian ranking panels.
