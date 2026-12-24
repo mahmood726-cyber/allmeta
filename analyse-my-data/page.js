@@ -115,6 +115,7 @@
       [s.label, fmt(bk(s.yi)), fmt(bk(s.yi - z * Math.sqrt(s.vi))) + " to " + fmt(bk(s.yi + z * Math.sqrt(s.vi))), fmt(100 * w[i] / wsum)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); body.appendChild(tr); });
     var tp = el("tr", "pooled"); ["Pooled", fmt(S.est), fmt(S.lo) + " to " + fmt(S.hi), "100"].forEach(function (c) { tp.appendChild(el("td", null, c)); }); body.appendChild(tp);
     tb.appendChild(body); tw.appendChild(tb); p4.appendChild(tw);
+    var rn = A.rangeNote ? A.rangeNote(fx, an) : ""; if (rn) { var rne = msg("warn", rn); rne.id = "range-note"; p4.appendChild(rne); }
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
     // 5 plain English
