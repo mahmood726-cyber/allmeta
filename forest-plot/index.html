@@ -295,6 +295,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         <tbody></tbody>
       </table>
     </div>
+    <p class="hint" id="fpo-null-note" hidden></p>
     <pre id="fpo-het" hidden style="white-space:pre-wrap"></pre>
     <div style="overflow-x:auto">
       <table id="fpo-weights" class="loo-table" hidden>
@@ -329,7 +330,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         result = null; usedSig = null; svgText = null;
         el("fpo-csv").disabled = true; el("fpo-svg").disabled = true; el("fpo-svg").hidden = true;
         sumT.tBodies[0].replaceChildren(); wT.tBodies[0].replaceChildren();
-        sumT.hidden = wT.hidden = het.hidden = rPre.hidden = el("fpo-r-label").hidden = plot.hidden = true;
+        sumT.hidden = wT.hidden = het.hidden = rPre.hidden = el("fpo-r-label").hidden = plot.hidden = el("fpo-null-note").hidden = true;
         het.textContent = rPre.textContent = ""; plot.replaceChildren();
         message.textContent = why;
       }
@@ -338,6 +339,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // The page re-renders its plot on every input change (typing, import, example, hero data, reset, undo, axis).
       new MutationObserver(() => { if (usedSig !== null && sig() !== usedSig) invalidate(changed); })
         .observe(el("svg-host"), { childList: true, subtree: true });
+      // The page's "Null value" field: the pooled rows are tested against it (meta's null.effect). Blank or not a number: 0.
+      const nullOf = () => { const x = parseFloat(el("f-null") ? el("f-null").value : "0"); return Number.isFinite(x) ? x : 0; };
       const f4 = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
       const fp = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? "< 0.0001" : p.toFixed(4);
       const ci = (lo, hi) => lo === null || hi === null ? "n/a" : "[" + f4(lo) + "; " + f4(hi) + "]";
@@ -367,7 +370,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         try {
           const studies = (window._almLastStudies ? window._almLastStudies() : []).map(x => ({ label: x.label, est: x.est, se: x.se, v: x.v }));
           if (studies.length < 2) throw new RangeError("random-effects pooling needs at least 2 valid study rows above.");
-          const opts = { method: el("fpo-method").value, ci: el("fpo-ci").value, pi: el("fpo-pi").value };
+          const opts = { method: el("fpo-method").value, ci: el("fpo-ci").value, pi: el("fpo-pi").value, nullEffect: nullOf() };
           const P = window.AlmForestPooling, r = P.analyze(studies, opts);
           const tb = sumT.tBodies[0];
           [r.common, r.random].forEach(m => addRow(tb, m.label, [f4(m.est), ci(m.lo, m.hi), m.stat.toFixed(2), fp(m.p)]));
@@ -382,7 +385,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             (r.predict ? "; prediction interval t(df = " + r.predict.df + ")" : "") + ".\n" +
             "(For comparison: tau^2-based I^2, as metafor and the page's stats: " + h.I2_tau2.toFixed(1) + "%.)";
           r.weights.forEach(w => addRow(wT.tBodies[0], w.label, [f4(w.est), ci(w.est - 1.959963984540054 * w.se, w.est + 1.959963984540054 * w.se), w.w_common.toFixed(1), w.w_random.toFixed(1)]));
-          sumT.hidden = wT.hidden = het.hidden = false;
+          el("fpo-null-note").textContent = "z|t and p-value: test of the pooled estimate against " + r.nullEffect + ", the page's Null value" + (r.nullEffect === 0 ? "." : " (null.effect in the R call).");
+          sumT.hidden = wT.hidden = het.hidden = el("fpo-null-note").hidden = false;
           rPre.textContent = P.rCode(studies, opts); rPre.hidden = el("fpo-r-label").hidden = false;
           result = r; usedSig = s;
           el("fpo-csv").disabled = false;

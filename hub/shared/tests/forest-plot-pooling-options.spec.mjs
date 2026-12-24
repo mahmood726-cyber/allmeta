@@ -97,3 +97,27 @@ test('fewer than 2 valid studies: refused, nothing shown', async ({ page }) => {
   await expect(page.locator('#fpo-summary tbody tr')).toHaveCount(0);
   await expect(page.locator('#fpo-csv')).toBeDisabled();
 });
+
+test('the pooled rows are tested against the page\'s Null value, and the R call and CSV say so', async ({ page }) => {
+  await open(page);
+  await page.click('#fpo-run');
+  await expect(page.locator('#fpo-null-note')).toContainText('against 0, the page\'s Null value.');
+  await expect(page.locator('#fpo-r')).not.toContainText('null.effect');
+  const z0 = await page.locator('#fpo-summary tbody tr').nth(1).locator('td').nth(2).textContent();
+  await page.fill('#f-null', '0.3');
+  await page.locator('#f-null').dispatchEvent('change');
+  await expect(page.locator('#fpo-message')).toHaveText('Inputs changed. Pool again to update the results.');
+  await expect(page.locator('#fpo-null-note')).toBeHidden();
+  await page.click('#fpo-run');
+  const expected = await page.evaluate(() => {
+    const r = AlmForestPooling.analyze(window._almLastStudies(), { method: 'REML', ci: 'classic', pi: 'V' });
+    return { c: ((r.common.est - 0.3) / r.common.se).toFixed(2), r: ((r.random.est - 0.3) / r.random.se).toFixed(2), est: r.random.est.toFixed(4) };
+  });
+  const rows = page.locator('#fpo-summary tbody tr');
+  await expect(rows.nth(0).locator('td').nth(2)).toHaveText(expected.c);
+  await expect(rows.nth(1).locator('td').nth(2)).toHaveText(expected.r);
+  await expect(rows.nth(1).locator('td').nth(0)).toHaveText(expected.est);
+  expect(expected.r).not.toBe(z0);
+  await expect(page.locator('#fpo-null-note')).toContainText('against 0.3, the page\'s Null value (null.effect in the R call).');
+  await expect(page.locator('#fpo-r')).toContainText('null.effect = 0.3,');
+});

@@ -115,6 +115,8 @@
     if (METHODS.indexOf(method) < 0) throw new RangeError("Unknown tau squared estimator " + method + ".");
     if (!CIS.hasOwnProperty(ci)) throw new RangeError("Unknown interval method " + ci + ".");
     if (!PIS.hasOwnProperty(pim)) throw new RangeError("Unknown prediction interval " + pim + ".");
+    // The value the z|t test is made against (meta's null.effect); the estimates and intervals do not depend on it.
+    var nul = finite(opts.nullEffect) ? opts.nullEffect : 0;
     if (!Array.isArray(studies) || studies.length < 2) throw new RangeError("Random-effects pooling needs at least 2 valid studies.");
     var y = [], v = [], i;
     studies.forEach(function (s, j) {
@@ -130,7 +132,7 @@
     var mu0 = sw0y / sw0, se0 = Math.sqrt(1 / sw0), Q = 0;
     for (i = 0; i < k; i++) Q += (y[i] - mu0) * (y[i] - mu0) / v[i];
     var common = { label: "Common effect model", est: mu0, se: se0, lo: mu0 - Z975 * se0, hi: mu0 + Z975 * se0,
-      stat: mu0 / se0, dist: "z", df: null, p: pNorm2(mu0 / se0) };
+      stat: (mu0 - nul) / se0, dist: "z", df: null, p: pNorm2((mu0 - nul) / se0) };
     // Random effects.
     var t2 = tau2Of(y, v, method), sw = 0, swy = 0;
     for (i = 0; i < k; i++) { var w = 1 / (v[i] + t2); sw += w; swy += w * y[i]; }
@@ -151,7 +153,7 @@
         if ((mu + tq * seHK) - (mu - tq * seHK) < (muDL + Z975 * seDL) - (muDL - Z975 * seDL)) se = seC;
       }
     }
-    var stat = mu / se;
+    var stat = (mu - nul) / se;
     var random = { label: "Random effects model" + (mrc === "classic" ? "" : " (HK" + (adhoc ? "-" + adhoc.slice(0, 2).toUpperCase() : "") + ")"),
       est: mu, se: se, lo: mu - crit * se, hi: mu + crit * se, stat: stat, dist: dist, df: dist === "t" ? df : null,
       p: dist === "t" ? pT2(Math.abs(stat), df) : pNorm2(stat) };
@@ -175,7 +177,7 @@
       return { label: s.label == null ? "Study " + (j + 1) : String(s.label), est: y[j], se: Math.sqrt(v[j]),
         w_common: 100 * (1 / v[j]) / sw0, w_random: 100 * (1 / (v[j] + t2)) / sw };
     });
-    return { method: method, ci: ci, pi: pim, k: k, common: common, random: random, predict: predict, het: het, weights: weights };
+    return { method: method, ci: ci, pi: pim, k: k, nullEffect: nul, common: common, random: random, predict: predict, het: het, weights: weights };
   }
 
   // Labels for the separately drawn forest plot (the page's buildSvg).
@@ -224,6 +226,7 @@
     if (c[1]) args.push('adhoc.hakn.ci = "' + c[1] + '"');
     if (p) { args.push("prediction = TRUE", 'method.predict = "' + p[0] + '"'); if (p[1]) args.push('adhoc.hakn.pi = "' + p[1] + '"'); }
     else args.push("prediction = FALSE");
+    if (finite(opts.nullEffect) && opts.nullEffect !== 0) args.push("null.effect = " + f(opts.nullEffect));
     var t2init = null, t2hi = null;
     try {
       var het = analyze(studies, { method: method, ci: "classic", pi: "V" }).het;
@@ -252,6 +255,7 @@
     row({ section: "settings", name: "interval", value: res.ci });
     row({ section: "settings", name: "prediction", value: res.pi });
     row({ section: "settings", name: "k", value: res.k });
+    if (finite(res.nullEffect) && res.nullEffect !== 0) row({ section: "settings", name: "null.effect", value: res.nullEffect });
     [res.common, res.random].forEach(function (r) {
       row({ section: "summary", name: r.label, value: r.est, lower: r.lo, upper: r.hi, se: r.se, statistic: r.stat, dist: r.dist, df: r.df, p: r.p });
     });
