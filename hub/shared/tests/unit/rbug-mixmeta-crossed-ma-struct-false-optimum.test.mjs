@@ -274,3 +274,28 @@ test("the three built-in examples: no warning, no change, with or without the op
   assert.doesNotMatch(p.html, /almst-higher|almst-restarted/);
   assert.deepEqual({ kind: p.status.kind, text: p.status.text }, { kind: "ok", text: "Fitted for the current input." });
 });
+
+// Second review (review-d): the sentence about how the default fit stopped must agree with the convergence message.
+// Own simulated set (24 rows, 8 studies, 4 levels), HCS REML: the default fit is NOT converged (the panel prints
+// "The optimiser did not bring the gradient below 1e-10") and the wider search reaches 9.810179 (metafor 4.8-0
+// evaluates the same value at that point). The warning must not say there that the optimiser stopped with a
+// gradient of zero. Where every variance is 0 the stopping point is called a lower point, not a local maximum.
+test("panel: the warning does not claim a zero gradient when the default fit did not converge", () => {
+  const d = { yi: [-0.0307, 0.1361, 0.2945, -0.116, -0.1026, 0.3418, 0.4173, 0.0197, 0.3373, 0.3777, 0.1231, 0.413, 0.3197, -0.135, 0.1808, 0.1498, 0.1299, 0.3014, -0.124, 0.1184, 0.5224, 0.5728, -0.2024, 0.3836],
+    vi: [0.0043, 0.0041, 0.014, 0.0048, 0.0235, 0.0068, 0.0161, 0.0139, 0.0272, 0.0055, 0.0096, 0.0231, 0.0071, 0.0095, 0.0226, 0.0094, 0.0092, 0.0044, 0.0062, 0.005, 0.026, 0.0227, 0.027, 0.0053],
+    inner: "1,2,3,1,2,3,4,1,2,3,1,2,3,1,2,1,2,3,1,2,3,4,2,4".split(","), outer: "0,0,0,1,1,1,1,2,2,2,3,3,3,4,4,5,5,5,6,6,6,6,7,7".split(",").map((x) => "o" + x), fixed: "intercept", rhoW: 0 };
+  const p = panelRun(d, "HCS", "REML");
+  assert.equal(p.fit.converged, false);
+  assert.equal(p.fit.higherMaximum.defaultConverged, false);
+  assert.ok(Math.abs(p.fit.higherMaximum.logLik - 9.810178933) < 1e-7);
+  assert.match(p.html, /id="almst-notconv"/);
+  assert.match(p.html, /id="almst-higher"/);
+  assert.doesNotMatch(p.html, /stopped with a gradient of zero/);
+  assert.match(p.html, /The optimiser did not converge at that lower point/);
+  const zero = panelRun(A, "AR", "ML");
+  assert.match(zero.html, /stopped with a gradient of zero at a lower point \(with every variance at 0/);
+  assert.doesNotMatch(zero.html, /lower local maximum/);
+  const reg = panelRun(simulated(93), "HAR", "ML");
+  assert.match(reg.html, /stopped with a gradient of zero, but at a lower local maximum;/);
+  assert.match(reg.r, /metafor's default start may give either, or another value\./);
+});
