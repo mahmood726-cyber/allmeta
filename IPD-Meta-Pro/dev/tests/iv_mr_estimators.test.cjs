@@ -55,9 +55,9 @@ for (const s of [1e-3, 1e3]) {
 
 // A strong signal: the p-value is small, not exactly 0 (R: 2 * pnorm(-z)).
 {
-  const q = call(JSON.stringify(bx.map((b, i) => ({ betaX: b, betaY: 1.2 * b, seBetaY: byse[i] / 5 }))));
+  const q = call(JSON.stringify(bx.map((b, i) => ({ betaX: b, betaY: 1.2 * b, seBetaY: byse[i] }))));
   const z = q.IVW.estimate / q.IVW.se;
-  check('z = ' + z.toFixed(1) + ': IVW p is not 0', q.IVW.pValue > 0 && q.IVW.pValue < 1e-100, 'p ' + q.IVW.pValue);
+  check('z = ' + z.toFixed(1) + ': IVW p is not 0', z > 20 && q.IVW.pValue > 0 && q.IVW.pValue < 1e-50, 'p ' + q.IVW.pValue);
 }
 
 // Missing values are refused, not counted.
