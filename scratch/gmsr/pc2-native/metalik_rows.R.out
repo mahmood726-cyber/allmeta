@@ -1,0 +1,388 @@
+metaLik 0.44.0 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== M1a tau2 capped at 10000 (large-scale outcome) ====
+ERROR:  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. 
+
+==== M1b small-scale outcome coarse tolerance ====
+scale 1  metaLik tau2 0.0094985345  metafor ML 0.0095087261  rel diff % -0.107  | beta 0.2289047107 0.2289020674  | se 0.06489146279 0.06477050725 
+scale 0.1  metaLik tau2 0.0001144115  metafor ML 9.5087261e-05  rel diff % 20.323  | beta 0.02284294937 0.02289020674  | se 0.006642031853 0.006477050723 
+scale 0.03  metaLik tau2 7.0710194e-05  metafor ML 8.5578533e-06  rel diff % 726.261  | beta 0.006696273454 0.006867062024  | se 0.00317441886 0.001943115214 
+scale 0.01  metaLik tau2 7.0710194e-05  metafor ML 9.5087249e-07  rel diff % 7336.349  | beta 0.002208959057 0.002289020677  | se 0.002722172624 0.0006477050633 
+scale 0.001  metaLik tau2 7.0710194e-05  metafor ML 9.5089049e-09  rel diff % 743520.795  | beta 0.0002205219183 0.0002289020211  | se 0.002659778356 6.477065027e-05 
+optimize default tol: 0.0001220703125 
+
+==== M2 tau2 never exactly 0 ====
+metaLik_tau2 = 7.071019424e-05 
+metafor_ML = 0 
+DL = NULL 
+logLik df: 3 
+
+Likelihood inference in random-effects meta-analysis models
+
+Call:
+metaLik(formula = y ~ 1, data = d, sigma2 = v)
+
+Estimated heterogeneity parameter tau2 = 7.071019e-05
+
+Fixed-effects:
+             estimate   std.err.  signed logLRT    p-value  Skovgaard    p-value
+(Intercept)       0.2  0.0817218      2.4493691  0.0143107  2.4521655  0.0141999
+
+Log-likelihood: 9.6388509 
+
+Call:
+metaLik(formula = y ~ 1, data = d, sigma2 = v)
+
+Coefficients:
+(Intercept)  
+        0.2  
+
+Variance/covariance matrix:
+[1]  0.006678452
+
+Maximum likelihood estimate of tau^2:
+[1]  7.071019e-05
+
+Maximized log-likelihood:
+[1]  9.638851
+
+DL coefficients:
+             [,1]
+(Intercept)  0.2 
+
+DL Variance/covariance matrix:
+             (Intercept)
+(Intercept)  0.006666667
+
+DL tau^2 estimate:
+[1]  0
+
+Number of studies K:
+[1] 6
+
+y:
+   1     2     3     4     5     6  
+0.20  0.21  0.19  0.20  0.22  0.18  
+
+X:
+   (Intercept)
+1  1          
+2  1          
+3  1          
+4  1          
+5  1          
+6  1          
+
+offset:
+[1]  0  0  0  0  0  0
+
+Within-study variances:
+   1     2     3     4     5     6  
+0.04  0.04  0.04  0.04  0.04  0.04  
+$r
+[1] 2.449369056
+
+$pvalue.r
+[1] 0.01431067336
+
+$rskov
+[1] 2.452165547
+
+$pvalue.rskov
+[1] 0.01419993161
+
+
+==== M3 logLik df and constant ====
+metaLik_logLik = -0.7188754188 
+metaLik_df = 3 
+metaLik_AIC = 7.437750838 
+metafor_logLik = -12.66507635 
+metafor_df = 2 
+metafor_AIC = 29.3301527 
+difference in logLik: -11.94620093   -(k/2)*log(2*pi) = -11.94620093 
+length of object$mle: 2  names: (Intercept)  
+tau2_metaLik = 0.2800377583 
+tau2_metafor = 0.2800281373 
+with one moderator: df 4  (expected 3)
+
+==== M4 try-error assigned into a numeric vector ====
+class after assignment: character 
+[1] "1.5"                                                  "Error in try(stop(\"boom\"), silent = TRUE) : boom\n" NA                                                    
+inherits(us[2], 'try-error'): FALSE 
+[1] "non-numeric argument to binary operator"
+
+==== M4b try to trigger it through the package (profile with extreme data) ====
+[1] 7.071019424e-05
+[1] "no applicable method for 'profile' applied to an object of class \"metaLik\""
+
+==== M5 rare events input ====
+metaLik takes y and sigma2 only (normal-normal model); by reading. Zero-cell log OR is not finite without a correction:
+WARNING:  Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs. 
+
+  yi vi 
+1 NA NA 
+
+
+==== MX1 Skovgaard and LRT test on BCG vs metafor profile-likelihood CI ====
+
+Likelihood inference in random-effects meta-analysis models
+
+Call:
+metaLik(formula = y ~ 1, data = d, sigma2 = v)
+
+Estimated heterogeneity parameter tau2 = 0.2800378
+
+Fixed-effects:
+               estimate   std.err.  signed logLRT    p-value   Skovgaard    p-value
+(Intercept)  -0.7112002  0.1726527     -3.3322838  0.0008614  -3.1258681  0.0017728
+
+Log-likelihood: -0.7188754 
+
+Call:
+metaLik(formula = y ~ 1, data = d, sigma2 = v)
+
+Coefficients:
+(Intercept)  
+ -0.7112002  
+
+Variance/covariance matrix:
+[1]  0.02980895
+
+Maximum likelihood estimate of tau^2:
+[1]  0.2800378
+
+Maximized log-likelihood:
+[1]  -0.7188754
+
+DL coefficients:
+             [,1]      
+(Intercept)  -0.7141172
+
+DL Variance/covariance matrix:
+             (Intercept)
+(Intercept)  0.03194873 
+
+DL tau^2 estimate:
+[1]  0.3087603
+
+Number of studies K:
+[1] 13
+
+y:
+          1            2            3            4            5            6            7            8            9           10           11           12           13  
+-0.88931133  -1.58538866  -1.34807315  -1.44155119  -0.21754732  -0.78611559  -1.62089822   0.01195233  -0.46941765  -1.37134480  -0.33935883   0.44591340  -0.01731395  
+
+X:
+    (Intercept)
+1   1          
+2   1          
+3   1          
+4   1          
+5   1          
+6   1          
+7   1          
+8   1          
+9   1          
+10  1          
+11  1          
+12  1          
+13  1          
+
+offset:
+ [1]  0  0  0  0  0  0  0  0  0  0  0  0  0
+
+Within-study variances:
+          1            2            3            4            5            6            7            8            9           10           11           12           13  
+0.325584765  0.194581121  0.415367965  0.020010032  0.051210172  0.006905618  0.223017248  0.003961579  0.056434210  0.073024794  0.012412214  0.532505845  0.071404660  
+
+Signed profile log-likelihood ratio test for parameter (Intercept)
+
+First-order statistic
+r:-3.332284, p-value:0.0008613636
+Skovgaard's statistic
+rSkov:-3.125868, p-value:0.001772811
+alternative hypothesis: parameter is different from 0
+$r
+[1] -3.332283833
+
+$pvalue.r
+[1] 0.000861363581
+
+$rskov
+[1] -3.125868086
+
+$pvalue.rskov
+[1] 0.001772810548
+
+List of 7
+ $ beta.mle: Named num -0.711
+  ..- attr(*, "names")= chr "(Intercept)"
+ $ tau2.mle: num 0.28
+ $ vcov    : num [1:2, 1:2] 0.02981 -0.00236 -0.00236 0.02146
+  ..- attr(*, "dimnames")=List of 2
+  .. ..$ : chr [1:2] "(Intercept)" "tau^2"
+  .. ..$ : chr [1:2] "(Intercept)" "tau^2"
+ $ max.lik : num -0.719
+ $ NA      : NULL
+ $ NA      : NULL
+ $ NA      : NULL
+NULL
+[1] "no applicable method for 'profile' applied to an object of class \"metaLik\""
+
+==== MX2 k = 2 and k = 3 ====
+                (Intercept) 
+0.03709268095 0.32986880288 
+
+Likelihood inference in random-effects meta-analysis models
+
+Call:
+metaLik(formula = y ~ 1, data = data.frame(y, v), sigma2 = v)
+
+Estimated heterogeneity parameter tau2 = 0.03709268
+
+Fixed-effects:
+              estimate   std.err.  signed logLRT    p-value  Skovgaard    p-value
+(Intercept)  0.3298688  0.1767851       1.457312  0.1450303  0.9233435  0.3558282
+
+Log-likelihood: 1.77582 
+
+Call:
+metaLik(formula = y ~ 1, data = data.frame(y, v), sigma2 = v)
+
+Coefficients:
+(Intercept)  
+  0.3298688  
+
+Variance/covariance matrix:
+[1]  0.03125296
+
+Maximum likelihood estimate of tau^2:
+[1]  0.03709268
+
+Maximized log-likelihood:
+[1]  1.77582
+
+DL coefficients:
+             [,1]
+(Intercept)  0.34
+
+DL Variance/covariance matrix:
+             (Intercept)
+(Intercept)  0.0624     
+
+DL tau^2 estimate:
+[1]  0.1
+
+Number of studies K:
+[1] 2
+
+y:
+  1    2  
+0.1  0.6  
+
+X:
+   (Intercept)
+1  1          
+2  1          
+
+offset:
+[1]  0  0
+
+Within-study variances:
+   1     2  
+0.02  0.03  
+              (Intercept) 
+0.0215979222 0.3175344960 
+
+Likelihood inference in random-effects meta-analysis models
+
+Call:
+metaLik(formula = y ~ 1, data = data.frame(y, v), sigma2 = v)
+
+Estimated heterogeneity parameter tau2 = 0.02159792
+
+Fixed-effects:
+              estimate   std.err.  signed logLRT    p-value  Skovgaard    p-value
+(Intercept)  0.3175345  0.1329337      1.8595881  0.0629438  1.4540236  0.1459398
+
+Log-likelihood: 3.0462348 
+
+Call:
+metaLik(formula = y ~ 1, data = data.frame(y, v), sigma2 = v)
+
+Coefficients:
+(Intercept)  
+  0.3175345  
+
+Variance/covariance matrix:
+[1]  0.01767136
+
+Maximum likelihood estimate of tau^2:
+[1]  0.02159792
+
+Maximized log-likelihood:
+[1]  3.046235
+
+DL coefficients:
+             [,1]     
+(Intercept)  0.3237587
+
+DL Variance/covariance matrix:
+             (Intercept)
+(Intercept)  0.02599281 
+
+DL tau^2 estimate:
+[1]  0.0465
+
+Number of studies K:
+[1] 3
+
+y:
+  1    2    3  
+0.1  0.6  0.3  
+
+X:
+   (Intercept)
+1  1          
+2  1          
+3  1          
+
+offset:
+[1]  0  0  0
+
+Within-study variances:
+   1     2     3  
+0.02  0.03  0.05  
+
+==== MX3 weights argument without sigma2 ====
+                  (Intercept) 
+0.007116971524 0.346864552929 
+                  (Intercept) 
+0.007116971524 0.346864552929 
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8  LC_CTYPE=English_United Kingdom.utf8    LC_MONETARY=English_United Kingdom.utf8 LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] metafor_5.2-1       numDeriv_2016.8-1.1 metadat_1.6-0       Matrix_1.7-8        metaLik_0.44.0     
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.0 tools_4.6.0    mathjaxr_2.0-0 nlme_3.1-169   grid_4.6.0     digest_0.6.39  stats4_4.6.0   lattice_0.22-9
+Warning: package 'metaLik' was built under R version 4.6.1
+Warning: package 'metafor' was built under R version 4.6.2
+Warning: package 'Matrix' was built under R version 4.6.2
+Warning: package 'metadat' was built under R version 4.6.2
+Warning: package 'numDeriv' was built under R version 4.6.1

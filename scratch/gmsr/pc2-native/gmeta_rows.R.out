@@ -1,0 +1,248 @@
+gmeta 2.3.1 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== G1 MH CI on raw OR scale ====
+gmeta_MH_mean = 0.1546937675 
+gmeta_MH_ci = 0.007374335194 0.302013199824 
+gmeta_MH_sd = 0.07516435683 
+WARNING:  Some 'yi' and/or 'vi' values equal to +-Inf. Recoded to NAs. 
+WARNING:  Some yi/vi values are NA. 
+metafor_OR = 0.1546937675 
+metafor_ci = 0.0596872248 0.4009260237 
+metafor_logOR = -1.86630781 
+metafor_se_log = 0.4858913067 
+gmeta sd / gmeta mean (should equal metafor log-scale se if delta method on raw scale): 0.4858913067 
+gmeta_Peto_mean = -1.477695668 
+gmeta_Peto_ci = -2.1387511732 -0.8166401635 
+metafor_peto_logOR = -1.477695668 
+metafor_peto_ci_log = -2.1387511732 -0.8166401635 
+gmeta_exact1_mean = -1.773102564 
+gmeta_exact1_ci = -3.0540842165 -0.8408593158 
+summary() of MH object:
+		Exact Meta-Analysis Approach through CD-Framework
+
+Call:
+gmeta.default(gmi = rare, gmi.type = "2x2", method = "MH", gmo.xgrid = seq(-5, 
+    5, by = 0.01))
+
+Summary of Combined CD:
+                    mean       median        stddev       ci.lower     ci.upper
+Combined CD 0.1546937675 0.1546937675 0.07516435683 0.007374335194 0.3020131998
+
+Confidence level = 0.95 
+
+Summary of Individual CDs:
+                mean       median       stddev      ci.lower     ci.upper
+study-1 0.1899159664 0.1899159664 0.2095327390 -0.2207606556 0.6005925884
+study-2 0.0000000000 0.0000000000          NaN           NaN          NaN
+study-3 0.2381756757 0.2381756757 0.1903691192 -0.1349409416 0.6112922930
+study-4 0.1633165829 0.1633165829 0.1771680089 -0.1839263337 0.5105594996
+study-5 0.0000000000 0.0000000000          NaN           NaN          NaN
+study-6 0.1376146789 0.1376146789 0.1483148715 -0.1530771276 0.4283064854
+
+Confidence level = 0.95 
+
+==== G2 exact2 ignores ci.level ====
+ci.level 0.95  combined.ci: -0.006877494  0.038972466  mean: 0.01111650949  median: 0.006776847775 
+ci.level 0.5  combined.ci: -0.006877494  0.038972466  mean: 0.01111650949  median: 0.006776847775 
+ci.level 0.99  combined.ci: -0.006877494  0.038972466  mean: 0.01111650949  median: 0.006776847775 
+summary at ci.level 0.5:
+		Exact Meta-Analysis Approach through CD-Framework
+
+Call:
+gmeta.default(gmi = d2, gmi.type = "2x2", method = "exact2", 
+    gmo.xgrid = seq(-0.2, 0.2, by = 0.002), ci.level = 0.5, mc.iteration = 2000)
+
+Summary of Combined CD:
+                     mean         median       stddev        ci.lower      ci.upper
+Combined CD 0.01111650949 0.006776847775 0.0174567047 -0.006877494029 0.03897246616
+
+Confidence level = 0.5 
+
+Summary of Individual CDs:
+                    mean           median        stddev        ci.lower      ci.upper
+study-1  0.0191345111036  1.771153778e-02 0.02534177985  0.004628234870 0.03881377639
+study-2 -0.0104186489749 -1.858783989e-02 0.03331094645 -0.031546190039 0.01338959385
+study-3  0.0253499870487  3.052785978e-02 0.02313576062  0.011070693909 0.04228036071
+study-4  0.0226403292866  2.383173170e-02 0.02058312121  0.009259265861 0.03702547443
+study-5  0.0003055118874 -1.648476849e-05 0.01807439587 -0.012220013915 0.01216197559
+
+Confidence level = 0.5 
+exact1 ci.level 0.95 : -0.3734459816 2.613786603 
+exact1 ci.level 0.5 : 0.4510060021 1.428437309 
+
+==== G3 default grid -1..1 ====
+fixed-mle  default grid: mean 0.9884655767 median NA sd NA ci NA NA 
+fixed-mle  grid 0..4 : mean 1.779420541 median 1.779420542 sd 0.09823080686 ci 1.586892521 1.971948101 
+random-mm  default grid: mean 0.9884655767 median NA sd NA ci NA NA 
+random-mm  grid 0..4 : mean 1.779420541 median 1.779420542 sd 0.09823080686 ci 1.586892521 1.971948101 
+random-reml  default grid: mean 0.9884655767 median NA sd NA ci NA NA 
+random-reml  grid 0..4 : mean 1.779420541 median 1.779420542 sd 0.09823080686 ci 1.586892521 1.971948101 
+inverse-variance fixed truth: 1.779420541  metafor FE: 1.779420541 
+summary default grid:
+		Model-Based Meta-Analysis through CD-Framework
+
+Call:
+gmeta.default(gmi = piv, gmi.type = "pivot", method = "fixed-mle")
+
+Summary of Combined CD:
+                    mean median stddev ci.lower ci.upper
+Combined CD 0.9884655767     NA     NA       NA       NA
+
+Confidence level = 0.95 
+
+Summary of Individual CDs:
+        mean median stddev ci.lower ci.upper
+study-1  1.6     NA   0.20       NA       NA
+study-2  1.9     NA   0.25       NA       NA
+study-3  2.1     NA   0.30       NA       NA
+study-4  1.7     NA   0.22       NA       NA
+study-5  1.8     NA   0.18       NA       NA
+
+Confidence level = 0.95 
+exact1 default grid: mean 2.578514503 median NA sd NA ci 1.93855985 3.337210023 
+exact1 wide grid: mean 2.578514503 median 2.578516011 sd 0.3532704575 ci 1.93855985 3.337210023 
+
+==== G4 exact1 CI limits tolerance for small OR ====
+gmeta_ci_log = -11.512925465  -2.643852091 
+gmeta_ci_OR = 0.00001000000 0.07108690825 
+gmeta_mean_log = -4.240787503 
+p = 0 
+same_CD_tight_ci_log = -11.472863443  -2.646426715 
+same_CD_tight_ci_OR = 1.040875329e-05 7.090412157e-02 
+same_CD_median_log = -4.249361078 
+ratio gmeta lower OR / tight lower OR: 0.9607298508 
+CD at gmeta limits: 0.02467236409 0.975267256 
+rare_gmeta_ci_OR = 0.04716589475 0.43133970711 
+rare_tight_ci_OR = 0.04697200994 0.43136136412 
+
+==== G5 REML is an approximation ====
+gmeta_tau2 = 0.02762057951 
+metafor_REML = 0.02897593439 
+metafor_DL = 0.03113704025 
+metafor_ML = 0.02288623235 
+gmeta_mean = 0.253633518 
+metafor_REML_mu = 0.254334774 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+gmeta internal REML: 0.02762057951  internal ML: 0.02288623235 
+equal variances gmeta: 0.01316964286  metafor: 0.01316964286 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+BCG gmeta REML: 0.3105555136  metafor REML: 0.313243326  gmeta ML fn: 0.280028171  metafor ML: 0.280028171 
+
+==== G6 Fisher underflow and weights ignored ====
+gmeta_fisher = 0 
+true_fisher = 1.848180606e-29 
+fisher  unweighted: 0.006451911117  weight=c(100,1,1,1): 0.006451911117  R formula: 0.006451911117 
+normal  unweighted: 0.003249045515  weight=c(100,1,1,1): 0.003249045515  R formula: 0.003249045515 
+stouffer  unweighted: 0.003249045515  weight=c(100,1,1,1): 0.003249045515  R formula: 0.003249045515 
+min  unweighted: 0.03940399  weight=c(100,1,1,1): 0.03940399  R formula: 0.03940399 
+max  unweighted: 0.0081  weight=c(100,1,1,1): 0.0081  R formula: 0.0081 
+sum  unweighted: 0.003812760417  weight=c(100,1,1,1): 0.003812760417  R formula: 0.003812760417 
+fisher 1e-05 1e-06 1e-04 -> 6.320499679e-13  true 6.320023138e-13 | normal -> 9.625157563e-14  true 9.625157563e-14 
+fisher 1e-17 0.5 -> 2.220446049e-16  true 2.041854688e-16 | normal -> 9.506708504e-10  true 9.506708504e-10 
+fisher 1e-20 1e-20 -> 0  true 9.310340372e-39 | normal -> 1.66972725e-39  true 1.66972725e-39 
+
+==== G7 row names overwritten ====
+[1] "study-1" "study-2" "study-3"
+[1] "Smith 2001" "Jones 2005" "Lee 2010"  
+length(unique(x) == 3) for 3 names: 3 
+
+==== G8a exact1 single study ====
+ERROR:  incorrect number of dimensions 
+
+==== G8b exact1 identical control rates ====
+ERROR:  error in evaluating the argument 'x' in selecting a method for function 'print': non-finite value supplied by optim 
+
+==== G8c exact1 identical control rates, different sizes ====
+ERROR:  error in evaluating the argument 'x' in selecting a method for function 'print': non-finite value supplied by optim 
+
+==== G8d exact1 identical arms in every study (OR 1) ====
+ERROR:  error in evaluating the argument 'x' in selecting a method for function 'print': non-finite value supplied by optim 
+
+==== G10 double-zero trials change exact1 ====
+p_without = 4.073363811e-05 
+p_with10dz = 0.0001156085285 
+ci_without = -3.0540842165 -0.8408593158 
+ci_with = -3.0299321047 -0.7733270745 
+mean_without = -1.773102564 
+mean_with = -1.728411669 
+padj_without = 4.542635756e-08 
+padj_with = 1.563250835e-07 
+weights with dz: 0.7862693262 0.54503539 1.017934784 0.8733335491 0.47403135 0.883915102 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 0.2308251576 
+MH with double-zero rows: 0.1546937675 0.007374335194 0.3020131998 
+Peto with double-zero rows: -1.477695668 -2.138751173 -0.8166401635 
+
+==== GX1 MH with a zero cell in one study (individual CIs) ====
+              [,1]         [,2]
+[1,]           NaN          NaN
+[2,] -0.2770369878 1.4349317246
+[3,] -0.1993189245 0.8156711258
+mean = 0.3118548639 
+ci = -0.01219413832  0.63590386619 
+weight =          NaN 0.8634332984 0.6231112262 
+
+==== GX2 Peto estimate vs metafor on balanced ordinary data ====
+gmeta = -0.5153261765 -0.9055533575 -0.1250989955 
+metafor = -0.5153261765 -0.9055533575 -0.1250989955 
+gmeta_MH = 0.5919328259 0.3557390778 0.8281265740 
+metafor_MH_OR = 0.5919328259 0.3971730007 0.8821960951 
+
+==== GX3 ci.level out of range silently reset ====
+ci.level 0.9 -> 0.1050338629 0.2949661371 
+ci.level 95 -> 0.08683914852 0.3131608515 
+ci.level -1 -> 0.08683914852 0.3131608515 
+
+==== GX4 pivot fixed vs random CI vs metafor (grid resolution) ====
+fixed-mle gmeta 0.2302365757 0.1552555523 0.3052170173  metafor 0.2302365757 0.1552604559 0.3052126956 
+random-mm gmeta 0.3238948853 0.1195448567 0.5282443153  metafor 0.3238948853 0.1195471866 0.528242584 
+scaled /100 gmeta 0.002319130672 0.001115107186 0.003266873468  metafor 0.002302365757 0.001552604559 0.003052126956 
+
+==== GX5 exact1 p-value against no-effect data and zero-total-event study ====
+mean = -1.01052305 
+ci = -7.418580903  1.801381496 
+p = 0.5054626511 
+w = 0.404414203 0.404414203 0.404414203 
+
+==== GX6 exact2 risk difference vs simple pooled RD; study order / seed dependence ====
+seed 1 ci -0.006877494029 0.04355746218 mean 0.01087690826 
+seed 2 ci -0.006877494029 0.04355746218 mean 0.01121389218 
+seed 3 ci -0.01146249005 0.04355746218 mean 0.01078865567 
+WARNING:  Some yi/vi values are NA. 
+metafor MH RD 0.01333270461 -0.002785128716 0.02945053793 
+default grid ci -0.01346484199 0.03948165532 
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8  LC_CTYPE=English_United Kingdom.utf8    LC_MONETARY=English_United Kingdom.utf8 LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] metafor_5.2-1       numDeriv_2016.8-1.1 metadat_1.6-0       Matrix_1.7-8        gmeta_2.3-1         binom_1.1-2         BiasedUrn_2.0.12   
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.0 tools_4.6.0    mathjaxr_2.0-0 nlme_3.1-169   grid_4.6.0     digest_0.6.39  lattice_0.22-9
+Warning: package 'binom' was built under R version 4.6.2
+Warning: package 'metafor' was built under R version 4.6.2
+Warning: package 'Matrix' was built under R version 4.6.2
+Warning: package 'metadat' was built under R version 4.6.2
+Warning: package 'numDeriv' was built under R version 4.6.1

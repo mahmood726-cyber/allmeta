@@ -1,0 +1,40 @@
+
+==== G9 np.gmeta len = 10 (default) ====
+List of 5
+ $ percentiles: num [1:3, 1:2] -1.148 -1.148 -1.148 -0.382 -0.382 ...
+  ..- attr(*, "dimnames")=List of 2
+  .. ..$ : chr [1:3] "min.unif" "max.smooth" "mean.smooth"
+  .. ..$ : chr [1:2] "0.025" "0.975"
+ $ shrink     : num 0.0855
+ $ smoothlist : num [1:10] 0.00474 0.00894 0.01685 0.03175 0.05985 ...
+ $ distance   : num [1:10, 1:10] 0.52 0.52 0.52 0.52 0.52 ...
+ $ elig.ind   : int[0 , 1:2] 
+NULL
+
+==== G9 np.gmeta len = 5 ====
+List of 5
+ $ percentiles: num [1:3, 1:2] -1.179 -1.179 -1.179 -0.411 -0.411 ...
+  ..- attr(*, "dimnames")=List of 2
+  .. ..$ : chr [1:3] "min.unif" "max.smooth" "mean.smooth"
+  .. ..$ : chr [1:2] "0.025" "0.975"
+ $ shrink     : num 0.0855
+ $ smoothlist : num [1:5] 0.00474 0.01974 0.08216 0.34193 1.42302
+ $ distance   : num [1:10, 1:10] 0.491 0.491 0.491 0.491 0.491 ...
+ $ elig.ind   : int[0 , 1:2] 
+NULL
+
+==== G9 np.gmeta len = 20 ====
+WARNING:  data length differs from size of matrix: [400 != 10 x 10] 
+List of 5
+ $ percentiles: num [1:3, 1:2] -1.069 -1.802 -1.802 -0.497 -0.911 ...
+  ..- attr(*, "dimnames")=List of 2
+  .. ..$ : chr [1:3] "min.unif" "max.smooth" "mean.smooth"
+  .. ..$ : chr [1:2] "0.025" "0.975"
+ $ shrink     : num 0.0855
+ $ smoothlist : num [1:20] 0.00474 0.0064 0.00865 0.01167 0.01576 ...
+ $ distance   : num [1:10, 1:10] 0.491 0.491 0.491 0.491 0.491 ...
+ $ elig.ind   : int [1:20, 1:2] 1 2 3 4 5 6 7 8 9 10 ...
+NULL
+Loading required package: BiasedUrn
+Loading required package: binom
+Warning: package 'binom' was built under R version 4.6.2

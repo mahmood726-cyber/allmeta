@@ -1,0 +1,228 @@
+gmeta 2.3.1 
+metaLik 0.44.0 
+statcheck 1.6.1 
+robvis 0.3.1 
+metafor 5.2.1 
+ggplot2 4.0.5 
+R version 4.6.0 (2026-04-24 ucrt) 
+
+==== G1 ====
+[1] 0.1955756662
+[1] -0.01546095677  0.40661228910
+      intrcpt                             
+0.19557566616 0.06647950886 0.57536287275 
+Peto mean: -1.351262511  exact1 mean: -1.55118344 
+
+==== G2 ====
+[1] -0.1658291457  0.0000000000
+[1] -0.1658291457  0.0000000000
+
+==== G3 ====
+[1] 0.9566341441
+[1] NA
+[1] NA NA
+
+Fixed-Effects Model (k = 3)
+
+I^2 (total heterogeneity / total variability):   0.00%
+H^2 (total variability / sampling variability):  0.44
+
+Test for Heterogeneity:
+Q(df = 2) = 0.8867, p-val = 0.6419
+
+Model Results:
+
+estimate      se    zval    pval   ci.lb   ci.ub      
+  1.8095  0.1979  9.1419  <.0001  1.4215  2.1974  *** 
+
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+exact1 default grid median, sd: NA NA  mean: -1.55118344  ci: -3.097687337 -0.480970612 
+
+==== G4 ====
+[1] -11.51292546  -3.00112071
+[1] 0.00001000000 0.04973130277
+[1] -9.684742984
+[1] -2.999264713
+mean -4.547554017 p 0 weights 0.2346774961 0.2874200598 0.2032366734 
+
+==== G5 ====
+[1] 0.009324189222
+[1] 0.01468359464
+[1] 0.01468433265
+th: -0.28858002477596478 -0.08775771686353996  0.07763646487237544 -0.34563956577453975  0.05873484788591261  0.00903718338048946 
+
+==== G6 ====
+[1] 0
+[1] 2.61994218e-28
+[1] 0.2731833573
+[1] 0.2731833573
+
+==== G7 ====
+[1] "study-1" "study-2" "study-3"
+
+==== G8a ====
+ERROR:  incorrect number of dimensions 
+
+==== G8b ====
+ERROR:  non-finite value supplied by optim 
+
+==== G10 (second paste) GtauML2 recycling ====
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+WARNING:  Recycling array of length 1 in vector-array arithmetic is deprecated.
+  Use c() or as.vector() instead. 
+[1] 0.006124422627
+[1] 0.006124422627
+
+==== zero-zero trials ====
+p without: 0.002818026103  with ten 0/200 v 0/200: 0.007203165891 
+ ci without: -3.097687337 -0.480970612  with: -3.128121603 -0.3669813464 
+ mean without: -1.55118344  with: -1.499011216 
+ weights with: 0.7557157635 0.5817353077 0.9774122139 0.7399202981 0.5242880319 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 0.2530454241 
+
+==== M1 ====
+[1] 9999.999779
+[1] 78486.25283
+[1] 0.0001851216919
+[1] 0.000145
+closed form (equal variances) max(0, mean((y-ybar)^2) - s2): 0.000145 
+
+==== M2 ====
+[1] 7.071019424e-05
+[1] 0
+
+==== M3 ====
+'log Lik.' -1.126558624 (df=3)
+'log Lik.' -13.07275956 (df=2)
+[1] 8.253117247
+[1] 30.14551911
+
+==== M4 ====
+[1] "character"
+[1] FALSE
+
+==== M smaller points ====
+WARNING: 
+assumed test for intercept 
+
+Signed profile log-likelihood ratio test for parameter (Intercept)
+
+First-order statistic
+r:-3.349251, p-value:0.0008103043
+Skovgaard's statistic
+rSkov:-3.143848, p-value:0.001667418
+alternative hypothesis: parameter is different from 0
+$r
+[1] -3.349250733
+
+$pvalue.r
+[1] 0.0008103043061
+
+$rskov
+[1] -3.143848409
+
+$pvalue.rskov
+[1] 0.001667417921
+
+ num 0.0319
+NULL
+[1] "no applicable method for 'profile' applied to an object of class \"metaLik\""
+
+==== S1 ====
+                    raw test_type test_value    computed_p error decision_error
+1 t(60) > 2.0, p = .047         t          2 0.05003304365  TRUE          FALSE
+                    raw test_type test_value    computed_p error decision_error
+1 t(60) < 2.0, p = .053         t          2 0.05003304365  TRUE          FALSE
+
+==== S2 ====
+                        raw test_type test_value      computed_p error decision_error
+1 t(100) = 4.50, p = 1.8e-5         t        4.5 1.838461155e-05  TRUE          FALSE
+
+==== S3 ====
+WARNING:  NaNs produced 
+ERROR:  missing value where TRUE/FALSE needed 
+
+==== S4 ====
+                    raw test_type test_value computed_p error decision_error
+1 t(30) = 0.0, p = 1.00         t          0          1  TRUE          FALSE
+                      raw test_type test_value computed_p error decision_error
+1 t(30) = 0.00, p = 1.000         t          0          1  TRUE          FALSE
+
+==== S5 ====
+                     raw test_type test_value    computed_p error decision_error
+1 t(28) = 1.80, p = .041         t        1.8 0.04132248056 FALSE          FALSE
+                     raw test_type test_value    computed_p error decision_error
+1 t(28) = 1.80, p = .041         t        1.8 0.08264496112  TRUE           TRUE
+
+==== S6 ====
+                     raw test_type test_value computed_p error decision_error
+1 d(28) = 0.50, p = .013      Chi2        0.5          1  TRUE           TRUE
+                    raw test_type test_value   computed_p error decision_error
+1 R2(3) = .25, p < .001      Chi2       0.25 0.9691404042  TRUE           TRUE
+                         raw test_type test_value computed_p error decision_error
+1 F(1, 20) = +4.50, p = .047         F       -4.5          1  TRUE           TRUE
+
+==== R1 ====
+[1] "function"
+[1] "ERROR: object 'trafficlightplot' not found"
+
+==== R2 ====
+WARNING:  The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the robvis package.
+  Please report the issue at <https://github.com/mcguinlu/robvis/issues>. 
+< table of extent 0 >
+< table of extent 0 x 0 >
+
+==== R3 ====
+ERROR:  no applicable method for 'ggplot_build' applied to an object of class "NULL" 
+
+==== R4 ====
+NULL
+[1] 0
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8  LC_CTYPE=English_United Kingdom.utf8    LC_MONETARY=English_United Kingdom.utf8 LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+ [1] robvis_0.3.1        statcheck_1.6.1     metaLik_0.44.0      metafor_5.2-1       numDeriv_2016.8-1.1 metadat_1.6-0       Matrix_1.7-8        gmeta_2.3-1         binom_1.1-2        
+[10] BiasedUrn_2.0.12   
+
+loaded via a namespace (and not attached):
+ [1] gtable_0.3.6       dplyr_1.2.1        compiler_4.6.0     tidyselect_1.2.1   tidyr_1.3.2        scales_1.4.0       fastmap_1.2.0      lattice_0.22-9     ggplot2_4.0.5      R6_2.6.1          
+[11] generics_0.1.4     htmlwidgets_1.6.4  tibble_3.3.1       pillar_1.11.1      RColorBrewer_1.1-3 rlang_1.3.0        DT_0.34.0          mathjaxr_2.0-0     S7_1.0.1           cli_3.6.6         
+[21] withr_3.0.3        magrittr_2.0.5     digest_0.6.39      grid_4.6.0         lifecycle_1.0.5    nlme_3.1-169       vctrs_0.7.4        glue_1.8.1         farver_2.1.2       stats4_4.6.0      
+[31] purrr_1.3.0        tools_4.6.0        pkgconfig_2.0.3    htmltools_0.5.9   
+Warning: package 'binom' was built under R version 4.6.2
+Warning: package 'metafor' was built under R version 4.6.2
+Warning: package 'Matrix' was built under R version 4.6.2
+Warning: package 'metadat' was built under R version 4.6.2
+Warning: package 'numDeriv' was built under R version 4.6.1
+Warning: package 'metaLik' was built under R version 4.6.1
+Warning: package 'statcheck' was built under R version 4.6.2
+Warning: package 'robvis' was built under R version 4.6.2

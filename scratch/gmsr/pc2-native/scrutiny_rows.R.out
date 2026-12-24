@@ -1,0 +1,125 @@
+﻿Rscript.exe : Warning: package 'scrutiny' was built under R version 4.6.2
+At line:8 char:1
++ & Rscript.exe scrutiny_rows.R *> scrutiny_rows.R.out
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: packag...R version 4.6.2:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+scrutiny 1.0.0 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== SC2 old calls ====
+[1] "ERROR: Need to specify `digits_x` to state the number of decimal places in `x`.\nℹ For example, with 1.40 (two decimal places): `grim(x = 1.4, n = 29, digits_x = 2, items_averaged = 1, data_type = \"integer\")`\nℹ This was introduced in scrutiny 1.0.0 to ensure the number of decimal places is stated correctly.\nℹ It replaces the quotes around `x`, so please specify `x` as a number, not a string.\nℹ For more information, visit scrutiny's changelog (<https://lhdjung.github.io/scrutiny/news/index.html>)."
+[1] "ERROR: Need to specify `digits_x` to state the number of decimal places in `x`.\nℹ For example, with 1.40 (two decimal places): `grim_map(tibble::tibble(x = 1.4, n = 29), digits_x = 2, items_averaged = 1, data_type = \"integer\")`\nℹ Or give `data` a `digits_x` column for values that differ by row.\nℹ This was introduced in scrutiny 1.0.0 to ensure the number of decimal places is stated correctly.\nℹ It replaces the quotes around `x`.\nℹ For more information, visit scrutiny's changelog (<https://lhdjung.github.io/scrutiny/news/index.html>)."
+function (x, n, digits_x, items_averaged, data_type, x_meaning = c("mean", 
+    "percentage"), rounding = "up_or_down", threshold = 5, symmetric = FALSE, 
+    percent = deprecated()) 
+NULL
+[1] "ERROR: The `x` argument of `grim()` must be numeric as of scrutiny 1.0.0.\nℹ Count its decimal places with `decimal_places()` while it is still a string, give them as `digits_x`, and convert it with `as.numeric()`.\nℹ This is to ensure a correct number of decimal places. Apologies for the inconvenience."
+$x
+
+
+$n
+
+
+$digits_x
+
+
+$items_averaged
+
+
+$data_type
+
+
+$x_meaning
+c("mean", "percentage")
+
+$rounding
+[1] "up_or_down"
+
+$threshold
+[1] 5
+
+$symmetric
+[1] FALSE
+
+$show_rec
+[1] FALSE
+
+# A tibble: 6 × 2
+      x     n
+  <dbl> <dbl>
+1  7.22    32
+2  4.74    25
+3  5.23    29
+4  2.57    24
+5  6.77    27
+6  2.68    28
+
+==== find working call form ====
+form 1 -> FALSE 
+form 2 -> FALSE 
+form 3 -> ERROR: `data_type` must be one of "integer" or "continuous", not "discrete". 
+form 4 -> ERROR: `data_type` must be one of "integer" or "continuous", not "count". 
+help for data_type:
+ [1] "     that compose the mean. The mean of 'n * items_averaged' integers"   "     is a whole number divided by 'n * items_averaged', so only certain"
+ [3] "       digits_x,"                                                        "       items_averaged,"                                                 
+ [5] "       data_type,"                                                       "digits_x: Integer. The number of decimal places in 'x', including"      
+ [7] "items_averaged: Integer. The number of items averaged into each"         "data_type: String. The kind of data that 'x' summarizes. No default."   
+ [9] "          If 'data_type' is 'NA', the result is 'NA' unless both types"  "     'items_averaged' must be specified because a mean over several"    
+[11] "     of 1 would let multi-item scales pass unnoticed. 'data_type' must"  "     'x', 'n', 'digits_x', 'items_averaged', and 'data_type' are"       
+
+==== SC1a GRIM: every real integer data set mean (2 dp), n 1..150, passes ====
+real means tested: 71210  wrongly rejected: 0 
+
+==== SC1b GRIM: impossible means flagged, n 1..99 ====
+impossible means tested: 34090  wrongly passed: 0 
+
+==== SC1c GRIMMER: enumerated real samples (n 2..9, values 1..5), mean and SD to 2 dp ====
+grimmer form -> TRUE 
+grimmer form -> ERROR: `data_type` must be one of "integer" or "continuous", not "discrete". 
+real (mean, sd) pairs tested: 2424  wrongly rejected: 0 
+known-impossible examples:  FALSE FALSE FALSE 
+
+==== SC1d DEBIT: enumerated binary samples ====
+debit form -> ERROR: `data_type` must be one of "integer" or "continuous", not "binary". 
+debit form -> TRUE 
+real binary (mean, sd) tested: 45448  wrongly rejected: 0 
+impossible example 0.50/0.20/30: FALSE 
+
+==== SCX1 edge cases ====
+grim( 0.00 , 10 ) -> TRUE 
+grim( 5.19 , 0 ) -> NA 
+grim( 5.19 , 1 ) -> FALSE 
+grim( -1.25 , 4 ) -> TRUE 
+grim( 1.5 , 2 ) -> TRUE 
+grim( 5.190 , 28 ) -> FALSE 
+grim( 1e1 , 4 ) -> TRUE 
+grim( 5,19 , 28 ) -> WARNING: NAs introduced by coercion 
+grim( 5.19 , 28.5 ) -> NA 
+grim( 5.19 , 100 ) -> TRUE 
+grim( 5.19 , 1000 ) -> TRUE 
+numeric x (trailing zero lost) 5.10 vs '5.10', n = 25: FALSE FALSE 
+n > 100 with 2 dp (GRIM uninformative): TRUE TRUE 
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8  LC_CTYPE=English_United Kingdom.utf8    LC_MONETARY=English_United Kingdom.utf8 LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] scrutiny_1.0.0
+
+loaded via a namespace (and not attached):
+ [1] tidyselect_1.2.1 compiler_4.6.0   roundwork_0.2.0  magrittr_2.0.5   R6_2.6.1         generics_0.1.4   cli_3.6.6        tools_4.6.0      pillar_1.11.1    glue_1.8.1       dplyr_1.2.1     
+[12] tibble_3.3.1     vctrs_0.7.4      lifecycle_1.0.5  pkgconfig_2.0.3  rlang_1.3.0     

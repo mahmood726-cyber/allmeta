@@ -1,0 +1,429 @@
+robvis 0.3.1 ggplot2 4.0.5 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== R1 mistyped tool name ====
+rob_summary tool = RoB2 -> class: function  identical to graphics::plot: TRUE 
+rob_summary tool = rob2 -> class: function  identical to graphics::plot: TRUE 
+rob_summary tool = ROB 2 -> class: function  identical to graphics::plot: TRUE 
+rob_summary tool = ROBINS-E -> class: function  identical to graphics::plot: TRUE 
+rob_summary tool = Robins-I -> class: function  identical to graphics::plot: TRUE 
+rob_traffic_light tool = RoB2 -> class: character  identical to graphics::plot: FALSE 
+rob_traffic_light tool = ROBINS-E -> class: character  identical to graphics::plot: FALSE 
+
+==== R2a 'Some concerns' in ROBINS-I data ====
+
+Critical      Low Moderate  Serious 
+      27       30       19       20 
+WARNING:  invalid factor level, NA generated 
+after setting 4 studies' D1 to 'Some concerns':
+WARNING:  The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the robvis package.
+  Please report the issue at <https://github.com/mcguinlu/robvis/issues>. 
+plot data judgement table:
+                                                    
+                                                     c s m l <NA>
+  Overall risk of bias                               2 4 2 4    0
+  Bias in selection of the reported result           4 5 1 2    0
+  Bias in measurement of outcomes                    1 2 3 6    0
+  Bias due to missing data                           4 1 3 4    0
+  Bias due to deviations from intended interventions 7 2 0 3    0
+  Bias in classification of interventions            2 2 4 4    0
+  Bias due to selection of participants              1 3 2 6    0
+  Bias due to confounding                            5 1 2 0    4
+  judgement     Weights
+1         c 755.9588744
+2         s 784.9906205
+3         m 758.3997114
+4         l 403.6017316
+fill scale:
+$breaks
+[1] "c" "s" "m" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4 5
+
+$labels
+[1] "Critical risk  " " Serious risk  " " Moderate risk " " Low risk  "     NA               
+attr(,"pos")
+[1] 1 2 3 4 5
+
+$limits
+[1] "c" "s" "m" "l" NA 
+
+original:
+plot data judgement table:
+                                                    
+                                                     c s m l
+  Overall risk of bias                               2 4 2 4
+  Bias in selection of the reported result           4 5 1 2
+  Bias in measurement of outcomes                    1 2 3 6
+  Bias due to missing data                           4 1 3 4
+  Bias due to deviations from intended interventions 7 2 0 3
+  Bias in classification of interventions            2 2 4 4
+  Bias due to selection of participants              1 3 2 6
+  Bias due to confounding                            6 1 4 1
+  judgement     Weights
+1         c 789.2922078
+2         s 784.9906205
+3         m 791.8759019
+4         l 412.6926407
+fill scale:
+$breaks
+[1] "c" "s" "m" "l"
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "Critical risk  " " Serious risk  " " Moderate risk " " Low risk  "    
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "c" "s" "m" "l"
+
+
+==== R2b 'Moderate' / 'No information' / 'Unclear' in RoB 2 data ====
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                                                    
+                                                     h s l <NA>
+  Overall risk of bias                               2 3 4    0
+  Bias in selection of the reported result           0 2 7    0
+  Bias in measurement of the outcome                 1 0 8    0
+  Bias due to missing outcome data                   2 3 4    0
+  Bias due to deviations from intended interventions 2 2 5    0
+  Bias arising from the randomization process        0 0 3    6
+  judgement     Weights
+1         h 257.9040404
+2         s 682.9877345
+3         l 899.4437229
+fill scale:
+$breaks
+[1] "h" "s" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   " NA                     
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "h" "s" "l" NA 
+
+
+   h    s    l <NA> 
+   7   10   31    6 
+WARNING:  All aesthetics have length 1, but the data has 54 rows.
+ℹ Please consider using `annotate()` or provide this layer with data containing a single row. 
+colour scale limits: h s l NA  labels: High Some concerns Low NA 
+shape scale limits: h s l NA  labels: High Some concerns Low NA 
+
+==== R2c 'Serious' and 'Critical' typed into RoB 2; 'No information' in ROBINS-I; 'Selection' typo ====
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                                                    
+                                                     h s l <NA>
+  Bias in selection of the reported result           0 2 7    0
+  Bias in measurement of the outcome                 1 0 8    0
+  Bias due to missing outcome data                   2 3 4    0
+  Bias due to deviations from intended interventions 2 2 5    0
+  Bias arising from the randomization process        1 0 4    4
+  judgement     Weights
+1         h 260.2020202
+2         s 457.8448773
+3         l 834.1659451
+fill scale:
+$breaks
+[1] "h" "s" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   " NA                     
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "h" "s" "l" NA 
+
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                                                    
+                                                     c s m l <NA>
+  Bias in selection of the reported result           4 5 1 2    0
+  Bias in measurement of outcomes                    1 2 3 6    0
+  Bias due to missing data                           4 1 3 4    0
+  Bias due to deviations from intended interventions 7 2 0 3    0
+  Bias in classification of interventions            2 2 4 4    0
+  Bias due to selection of participants              1 3 2 6    0
+  Bias due to confounding                            5 1 2 0    4
+  judgement     Weights
+1         c 710.1255411
+2         s 738.2568543
+3         m 547.2886003
+4         l 359.9235209
+fill scale:
+$breaks
+[1] "c" "s" "m" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4 5
+
+$labels
+[1] "Critical risk  " " Serious risk  " " Moderate risk " " Low risk  "     NA               
+attr(,"pos")
+[1] 1 2 3 4 5
+
+$limits
+[1] "c" "s" "m" "l" NA 
+
+
+==== R3 NA weight dropped ====
+'data.frame':	13 obs. of  7 variables:
+ $ x    : 'mapped_discrete' num  1 1 2 2 3 3 3 4 4 4 ...
+ $ y    : num  1 0.917 1 0.227 1 ...
+ $ ymin : num  0.917 0 0.227 0 0.961 ...
+ $ ymax : num  1 0.917 1 0.227 1 ...
+ $ fill : chr  "#E2DF07" "#02C100" "#BF0000" "#02C100" ...
+ $ count: num  21.6 237.2 200 58.8 10.2 ...
+ $ prop : num  1 1 1 1 1 1 1 1 1 1 ...
+NULL
+rows in plot data: 45  with NA weight: 15 
+sum of bar heights by domain:
+1 2 3 4 5 
+1 1 1 1 1 
+[1] "printed without warning"
+all weights 0: 0 0 
+negative weight: 0 1 
+
+==== R3b weighted = FALSE path: rep(1, length(nrow(data))) ====
+
+ 1 
+45 
+plot data judgement table:
+                                                    
+                                                     h s l
+  Bias in selection of the reported result           0 2 7
+  Bias in measurement of the outcome                 1 0 8
+  Bias due to missing outcome data                   2 3 4
+  Bias due to deviations from intended interventions 2 2 5
+  Bias arising from the randomization process        1 2 6
+  judgement Weights
+1         h       6
+2         s       9
+3         l      30
+fill scale:
+$breaks
+[1] "h" "s" "l"
+attr(,"pos")
+[1] 1 2 3
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   "
+attr(,"pos")
+[1] 1 2 3
+
+$limits
+[1] "h" "s" "l"
+
+with a weight column present and weighted = FALSE, weights used:
+
+ 1 
+45 
+
+==== R4 duplicate study names ====
+WARNING:  invalid factor level, NA generated 
+input rows: 9  facet rows (unique Study levels): 8 
+ERROR:  level sets of factors are different 
+
+==== RX1 column order / missing overall / extra columns ====
+Overall column placed second; no check on names. Domain 'Overall risk of bias' counts:
+                                                    
+                                                     h s l
+  Overall risk of bias                               0 2 7
+  Bias in selection of the reported result           1 0 8
+  Bias in measurement of the outcome                 2 3 4
+  Bias due to missing outcome data                   2 2 5
+  Bias due to deviations from intended interventions 1 2 6
+  Bias arising from the randomization process        2 3 4
+[1] "character"
+[1] "ERROR subscript out of bounds"
+ROBINS data passed as ROB2 to traffic light: ggplot2::ggplot ggplot ggplot2::gg S7_object gg 
+         
+          c m l <NA>
+  D1      6 4 1    1
+  D2      1 2 6    3
+  D3      2 4 4    2
+  D4      7 0 3    2
+  D5      4 3 4    1
+  Overall 1 3 6    2
+
+==== RX2 leading spaces, case, factors ====
+plot data judgement table:
+                                                    
+                                                     h s l
+  Bias in selection of the reported result           0 2 7
+  Bias in measurement of the outcome                 1 0 8
+  Bias due to missing outcome data                   2 3 4
+  Bias due to deviations from intended interventions 2 2 5
+  Bias arising from the randomization process        1 2 6
+  judgement     Weights
+1         h 260.2020202
+2         s 491.3210678
+3         l 876.5901876
+fill scale:
+$breaks
+[1] "h" "s" "l"
+attr(,"pos")
+[1] 1 2 3
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   "
+attr(,"pos")
+[1] 1 2 3
+
+$limits
+[1] "h" "s" "l"
+
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                                                    
+                                                     h s l <NA>
+  Bias in selection of the reported result           0 2 7    0
+  Bias in measurement of the outcome                 1 0 8    0
+  Bias due to missing outcome data                   2 3 4    0
+  Bias due to deviations from intended interventions 2 2 5    0
+  Bias arising from the randomization process        1 1 5    2
+  judgement     Weights
+1         h 260.2020202
+2         s 457.9877345
+3         l 843.2568542
+fill scale:
+$breaks
+[1] "h" "s" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   " NA                     
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "h" "s" "l" NA 
+
+
+==== RX3 overall argument as string and weights as character ====
+[1] "Overall risk of bias"                               "Bias in selection of the reported result"           "Bias in measurement of the outcome"                
+[4] "Bias due to missing outcome data"                   "Bias due to deviations from intended interventions" "Bias arising from the randomization process"       
+WARNING:  Computation failed in `stat_count()`.
+Caused by error in `rowsum.default()`:
+! 'x' must be numeric 
+WARNING:  No shared levels found between `names(values)` of the manual scale and the data's fill values. 
+[1] "built"
+
+==== RX4 QUADAS-2 and ROB1 first-letter collisions ====
+
+0.142857143           1 1.111111111           2           3 9.090909091 11.11111111        12.5          25 33.33333333         200 
+          2          10           1          36          14           2           1           1           1           3           1 
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                    
+                      h  s  l <NA>
+  Flow & timing       2  0 10    0
+  Reference standard  2  4  6    0
+  Index test          3  2  7    0
+  Patient selection   1  3  6    2
+  judgement Weights
+1         h       8
+2         s       9
+3         l      29
+fill scale:
+$breaks
+[1] "h" "s" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "  High risk of bias   " "  Some concerns      "  "  Low risk of bias  "   NA                      
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "h" "s" "l" NA 
+
+    Study Random.sequence.generation. Allocation.concealment. Blinding.of.participants.and.personnel. Blinding.of.outcome.assessment Incomplete.outcome.data Selective.reporting.
+1 Study 1                         Low                     Low                                     Low                            Low                     Low                  Low
+2 Study 2                     Unclear                     Low                                     Low                            Low                     Low                  Low
+3 Study 3                     Unclear                     Low                                     Low                        Unclear                     Low                  Low
+  Other.sources.of.bias. Overall       Weight
+1                Unclear     Low 33.333333330
+2                Unclear     Low 33.333333330
+3                    Low Unclear  0.142857143
+WARNING:  invalid factor level, NA generated 
+WARNING:  invalid factor level, NA generated 
+plot data judgement table:
+                                         
+                                          h s l <NA>
+  Other sources of bias                   2 4 3    0
+  Selective reporting                     0 2 7    0
+  Incomplete outcome data                 1 0 8    0
+  Blinding of outcome assessment          2 3 4    0
+  Blinding of participants and personnel  2 2 5    0
+  Allocation concealment                  2 2 5    0
+  Random sequence generation              1 1 5    2
+  judgement      Weights
+1         h  317.9040404
+2         s  806.4559884
+3         l 1121.5223665
+fill scale:
+$breaks
+[1] "h" "s" "l" NA 
+attr(,"pos")
+[1] 1 2 3 4
+
+$labels
+[1] "  High risk of bias  " "  Some concerns      " "  Low risk of bias   " NA                     
+attr(,"pos")
+[1] 1 2 3 4
+
+$limits
+[1] "h" "s" "l" NA 
+
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8  LC_CTYPE=English_United Kingdom.utf8    LC_MONETARY=English_United Kingdom.utf8 LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] ggplot2_4.0.5 robvis_0.3.1 
+
+loaded via a namespace (and not attached):
+ [1] labeling_0.4.3     tidyr_1.3.2        RColorBrewer_1.1-3 R6_2.6.1           tidyselect_1.2.1   farver_2.1.2       magrittr_2.0.5     gtable_0.3.6       glue_1.8.1         tibble_3.3.1      
+[11] pkgconfig_2.0.3    dplyr_1.2.1        generics_0.1.4     lifecycle_1.0.5    cli_3.6.6          S7_1.0.1           scales_1.4.0       grid_4.6.0         vctrs_0.7.4        withr_3.0.3       
+[21] compiler_4.6.0     purrr_1.3.0        pillar_1.11.1      rlang_1.3.0       
+Warning: package 'robvis' was built under R version 4.6.2
+Warning: package 'ggplot2' was built under R version 4.6.2
