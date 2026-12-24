@@ -792,6 +792,11 @@
   }
   function analyseFinite(rows, opts) {
     opts = opts || {};
+    // An option this function does not know was silently read as the default: smallValues "Undesirable", "bad" or -1
+    // ranked the treatments with small values desirable, the wrong way round. Unknown values are refused, as
+    // netmeta's setsv() does.
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable")
+      return { ok: false, error: "unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable)" };
     var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals });   // ref matters only to netmeta's REML/ML
     if (!fe.ok) return fe;
     var method = String(opts.method || "DL").toUpperCase();

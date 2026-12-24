@@ -351,6 +351,7 @@
    *   mode "netmeta" (exact, independence model) or "mvn" (needs fit = AlmNmaMultiarm.fit(...) of the same model). */
   function rankogram(trts, TE, seTE, opts) {
     opts = opts || {};
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable") throw new RangeError("Unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable).");
     var n = trts.length, sign = opts.smallValues === "undesirable" ? -1 : 1, mode = opts.mode || "netmeta", P, note = null;
     if (mode === "netmeta") {
       var V = TE.map(function (_, i) { return TE.map(function (_2, j) { return seTE[i][j] * seTE[i][j]; }); });
