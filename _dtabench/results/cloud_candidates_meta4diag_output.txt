@@ -1,0 +1,15 @@
+meta4diag version 2.1.1 
+CANDIDATE C-m4d-1: REPRODUCED   package=[0.101959 0.101959] reference=[0.897998 0.897998] hand-made objects, same bivariate normal expressed in the four parametrisations; AUC() for model.type 1,2,3,4 = 0.89795 0.89795 0.101959 0.101959; reference AUC 0.89800 by integrate(). INLA fits of one simulated data set (20 studies): AUC() with model.type 1, 3, 4 = 0.910307 0.0895978 0.0896025.
+CANDIDATE C-m4d-9: REPRODUCED   package=[0.566725] reference=[0.900712] hand-made object, rho = -0.005, sroc.type = 4; reference = same trapezoid rule with plogis(); 931 of 2001 grid points are NaN in the package's inverse link
+CANDIDATE C-m4d-4: REPRODUCED   package=[4 1 1 0] reference=[30 20 20 0.5] static: wishart.par is a formal argument: TRUE; it occurs in the function body: FALSE. INLA: posterior of the variance parameters identical for default and wishart.par = c(30,20,20,0.5): TRUE (posterior median var1 0.332016 vs 0.332016).
+CANDIDATE C-m4d-2: REPRODUCED   package=[3.71196 6.00751] reference=[0.268392 0.168246] median of samples.hyperpar rows 'var_phi','var_psi' vs posterior median variances from summary.hyperpar; product sample*variance = 0.996259 1.01074 (1 means the samples are precisions). AUC(sroc.type=2) point estimate (variances) and summary of the sampled AUCs (precisions used as variances): est=0.9073 mean=0.8782 sd=0.02065 0.025quant=0.8331 0.5quant=0.8828 0.975quant=0.9088
+CANDIDATE C-m4d-3: REPRODUCED   package=[2.70451 0.937292] reference=[0.446107 0.609713] row 'mean(logit.Se.CT)' of summary.expected.logit.accuracy (logit, then back-transformed) vs the fixed effect mu.CT; mu.CT + mu.CTA = 2.7045. Raw pooled Se of the CT studies: 0.606. Control with levels CT/MR: difference 0
+CANDIDATE C-m4d-10: REPRODUCED   package=[0.583831 0.947321] reference=[0.947377 0.671159] median of samples.overall.Sp for levels manual, auto vs inverse logit of the fixed effects nu.manual, nu.auto. Package values match (Se manual, Sp manual) = 0.584113 0.947377. Fixed-effect names: mu.manual,mu.auto,nu.manual,nu.auto
+CANDIDATE C-m4d-5: REPRODUCED   package=[error: dim(X) must have a positive length] reference=[5000] meta4diag(nsample = TRUE) fails; the message in the code promises 5000 samples
+CANDIDATE C-m4d-6: REPRODUCED   package=[error: 'length = 2' in coercion to 'logical(1)'] reference=[a fit with two covariates] R version 4.6.0 (2026-04-24 ucrt); control with one covariate: ran
+CANDIDATE C-m4d-7: REPRODUCED   package=[0 -1] reference=[1 1] getOption('warn') after makePriors() and after makePriors(var.prior='nonsense') (which stops); it was 1 before each call
+CANDIDATE C-m4d-8: REPRODUCED   package=[error: Covariates are given! Please give correct names of covariates!!!] reference=[accepted] makeData(covariates = 'Year') with a column 'Year'; covariates = 'year': accepted; modality = 'Type' (column 'Type'): accepted
+results written to F:\claude-temp\dtabench\repo/_dtabench/results/cloud_candidates_meta4diag.csv 
+
+REPRODUCED 
+        10 

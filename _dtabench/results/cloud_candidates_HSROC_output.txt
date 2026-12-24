@@ -1,0 +1,19 @@
+HSROC version 2.1.9 
+CANDIDATE C-hsroc-1: REPRODUCED   package=[0.00633819] reference=[0.253361] correlation implied by the plotted prediction ellipse (probit scale); posterior-mean-only correlation r=0.0063; correct total correlation (r*sA*sB + sigma_AB)/sqrt((sA^2+sigA^2)(sB^2+sigB^2))=0.2534
+CANDIDATE C-hsroc-2: REPRODUCED   package=[0.434394 0.701014 0.842488 0.956741 0.99928] reference=[0.414536 0.731399 0.864762 0.943229 0.99144] quantiles 5/25/50/75/95% of Sens1_new; max abs distance to posterior-beta reference 0.0304, to prior-beta emulation 0.0078; prior-beta quantiles 0.426596 0.70182 0.847618 0.958013 0.999332; cor(Sens1_new chain, beta chain)=0.230 (reference version 0.108)
+CANDIDATE C-hsroc-3: REPRODUCED   package=[40/60] reference=[10/20/30/40] subject-level reference-standard index for sub_rs=list(2,c(1,3),c(2,4)), n=c(10,20,30,40): 40 of 100 subjects get the wrong standard (package: first 40 subjects = standard 1). Values shown are run lengths of the index vector. Sampler: posterior mean S2 (std1,std2) interleaved rows = (0.000, 0.000); same studies sorted by standard = (0.678, 0.535); simulated truth (0.97, 0.60).
+CANDIDATE C-hsroc-4: REPRODUCED   package=[SPref only: Please respecify and call HSROC() again.
+ || SEref only: object 'init.C2' not found] reference=[both calls describe a valid model (one imperfect property, one prior range, one reference standard) and should run] expected by code reading: (0+0)/2 != 1 stops the first call; 'init.C2' not found stops the second
+CANDIDATE C-hsroc-5: REPRODUCED   package=[fresh path: cannot open the connection | stale path: iter.txt in path says 300, chain files hold 1000 iterations] reference=[run succeeds with all files in 'path'; iter.txt in path = 1000] after the failed call getwd() was F:\claude-temp\Rtmpyo2iqB\lanec_hsroc_3124\path_target (cwd before the call: F:\claude-temp\Rtmpyo2iqB\lanec_hsroc_3124\path_cwd). HSROCSummary(chain=path) reads iter.txt and would summarise only the first 300 draws.
+CANDIDATE C-hsroc-6: REPRODUCED   package=[0.00432758 0.00280403 0.0062194 0.00327935] reference=[0.00408407 0.00242084 0.00606878 0.00321216] MC error of S1 for studies 1-4 with 2430 kept draws (48.6 per batch). ratio package/correct over all studies: min 1.01 max 1.36. Reference = sd of true batch means / sqrt(50).
+CANDIDATE C-hsroc-7: REPRODUCED   package=[first.run=FALSE: no lines available in input] reference=[continues the chain from the last saved state] sizes of Restore.txt/Restore2.txt/Restore3.txt after a completed run: 0/0/0 bytes
+CANDIDATE C-hsroc-8: REPRODUCED   package=[files in path: 0; files in cwd: True_values.txt,True_values_index.txt,True_values2.txt] reference=[True_values*.txt written to 'path'] 
+CANDIDATE C-hsroc-9: REPRODUCED   package=[-0.263605] reference=[-0.0947529] posterior mean of beta, 6 studies x 20 subjects, prior U(-0.75,0.75), 18000 draws. R emulation of the C++ (shape n0/2, stale alpha): -0.2615 (z vs package -0.09); shape n0/2+1 only: -0.0954; valid sampler: -0.0948 (z vs package -6.40). Prior-only check by formula: uniform prior mean 0, exp(-beta)-tilted prior mean -0.1808. This block uses 20000 iterations instead of 3000 because the contrast is a mean difference.
+CANDIDATE C-hsroc-10: REPRODUCED   package=[1e-05 1e-05] reference=[0.34214 0.855684 1.38205] range of the sigma_alpha chain (1000 draws) vs 2.5/50/97.5% quantiles of sigma under the correct conditional evaluated at sum((alpha-LAMBDA)^2) = 0.5; the between-study SD of accuracy is pinned at 1e-5
+results written to F:\claude-temp\dtabench\repo/_dtabench/results/cloud_candidates_HSROC.csv 
+
+REPRODUCED 
+        10 
+Warning message:
+In file(file, "rt") :
+  cannot open file 'model.txt': No such file or directory

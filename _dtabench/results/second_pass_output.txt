@@ -1,0 +1,198 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'lme4' was built under R version 4.6.2
+pkg_lnLRp.lnposLR          mf_lnLRp pkg_lnLRn.lnnegLR                mf 
+         1.378351          1.378351         -1.453601         -1.453601 
+
+>>> [M31] reproduced : MH variances for LR+ and LR- wrong (wrong cells summed) | pkg=0.0648667 0.0106492 | ref=0.0279895 0.0601591 0.0279895 0.0601591
+Warning in plot.reitsma(fr, predict = TRUE) :
+  Not plotting any SROC for meta-regression
+null device 
+          1 
+
+>>> [M32] reproduced : plot.reitsma(predict=TRUE) on a meta-regression fails 'non-conformable arrays' | pkg=non-conformable arrays | ref=a plot (or an informative error)
+
+>>> [M33a] reproduced : NA count gives 'missing value where TRUE/FALSE needed' | pkg=missing value where TRUE/FALSE needed | ref=a message naming NA
+
+>>> [M33b] reproduced : NA covariate gives 'subscript out of bounds' | pkg=subscript out of bounds | ref=message naming the NA covariate
+
+>>> [M33c] reproduced : correction.control='none' with zero cell gives mvmeta pattern error | pkg=missing pattern in 'y' and S' is not consistent | ref=clear message
+Warning in calc_hsroc_coef(fit) :
+  Can only compute coefficients for SROC curves without covariates. Returning NULL.
+
+>>> [M33d] reproduced : sroc() on meta-regression: 'invalid argument to unary operator' | pkg=invalid argument to unary operator | ref=clear message
+
+>>> [M33e] reproduced : mcsroc with small lambda: "'delta' must be finite" | pkg='delta' must be finite and > 0 | ref=works or clear message
+
+>>> [M34] reproduced : reitsma pooled sens 0.891 vs glmer 0.925 on AuditC; sparse sims true 0.961: glmer 0.958, reitsma 0.920 | pkg=0.890878 0.890878 0.925943 | ref=0.924920 0.960345 0.961000
+Warning: package 'bamdit' was built under R version 4.6.2
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 218
+
+Initializing model
+
+
+>>> [B22] reproduced : cloglog+SeSp: pooled/predicted specificity wrong (inverse link applied to mu.Sp; cloglog asymmetric) | pkg=0.999792 0.999754 | ref=0.888749 0.870941 0.867749
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+
+>>> [B23] reproduced : nr.chains=1 fails; nr.iterations <= nr.burnin fails because count includes burn-in (contrary to docs) | pkg=2 or more parallel chains required n.iter must be a positive integer  | ref=works / documented behaviour
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 12
+   Unobserved stochastic nodes: 20
+   Total graph size: 128
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 12
+   Unobserved stochastic nodes: 20
+   Total graph size: 128
+
+Initializing model
+
+
+>>> [B24a] reproduced : two.by.two=TRUE fails on a matrix | pkg=$ operator is invalid for atomic vectors | ref=works
+
+>>> [B24b] reproduced : TP/FN/FP/TN table without two.by.two silently read as tp,n1,fp,n2 when TP<=FN | pkg=0.468638 | ref=0.313153 0.323529
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 20
+   Unobserved stochastic nodes: 28
+   Total graph size: 180
+
+Initializing model
+
+
+>>> [B25] not reproduced : plotsesp drops histogram bars at 0 and 1 (xlim(0,1) with binwidth 0.03) | pkg= | ref=no removed rows
+Warning: package 'diagmeta' was built under R version 4.6.2
+Warning: package 'meta' was built under R version 4.6.2
+Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  Model failed to converge with max|grad| = 0.0198472 (tol = 0.002, component 1)
+  See ?lme4::convergence and ?lme4::troubleshooting.
+optcut formula check: 23.87782 23.87782 
+
+>>> [D9] reproduced : normal+equalvar: gradient of optimal cutoff wrong, so CI wrong | pkg=-22.0250 23.0250 550.5857 19.3777 28.3779 | ref=-11.5292 -11.5292 -550.5857 20.4199 27.3358
+  model       AUC      AIC
+1    CI 0.7486043 901.7311
+2    DI 0.7721310 769.1507
+3    CS 0.7507269 791.5869
+4    DS 0.6271148 673.8834
+5  CICS 0.7474171 793.0331
+6  DICS 0.7761581 711.8179
+7  CIDS 0.6189973 672.7836
+8  DIDS 0.7864703 658.2854
+
+>>> [D10] partly : equalvar=TRUE: models DS and CIDS give AUC 0.54/0.51 vs 0.76-0.81 for others; lowest AIC | pkg=CI 0.749; DI 0.772; CS 0.751; DS 0.627; CICS 0.747; DICS 0.776; CIDS 0.619; DIDS 0.786 | ref=AIC: CI 902; DI 769; CS 792; DS 674; CICS 793; DICS 712; CIDS 673; DIDS 658
+
+>>> [D12] reproduced : log.cutoff with zero/negative cutoffs and incr=0 with a zero cell fail with low-level errors; duplicate study-cutoff rows accepted silently | pkg=NA/NaN/Inf in foreign function call (arg 1) NA/NaN/Inf in 'y'                           accepted                                    | ref=clear messages
+null device 
+          1 
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-180-#'
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-181-#' @method plot diagmeta
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-182-#' @export
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-183-#' @export plot.diagmeta
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-184-#'
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-185-#' @importFrom grDevices colours cm.colors heat.colors rainbow rgb
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-186-#'   terrain.colors topo.colors
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-187-#' @importFrom graphics abline curve par plot polygon text
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R:188:#' @importFrom stats qchisq
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-189-
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-190-
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-191-plot.diagmeta <- function(x,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-192-                          which = c("survival", "youden", "roc", "sroc"),
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-193-                          xlab = "Threshold",
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-194-                          main,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-195-                          ci = FALSE, ciSens = FALSE, ciSpec = FALSE,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-196-                          mark.optcut = FALSE, mark.cutpoints = FALSE,
+--
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-992-    x.upper.Se <- 1 - Spec.cuts
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-993-    x.upper.Sp <- 1 - upperSpec.cuts
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-994-    ##
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-995-    if (log.cutoff)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-996-      ocut <- log(optcut)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-997-    else
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-998-      ocut <- optcut
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-999-    ##
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R:1000:    ce <- ciEllipse(ocut, 
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1001-                    alpha0, var.alpha0, beta0, var.beta0,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1002-                    alpha1, var.alpha1, beta1, var.beta1,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1003-                    cov.alpha0.beta0, cov.alpha1.beta1,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1004-                    cov.alpha0.alpha1, cov.alpha0.beta1,
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1005-                    cov.alpha1.beta0, cov.beta0.beta1, 
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1006-                    var.nondiseased, var.diseased, level)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1007-    
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1008-    ##
+--
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1078-           text.cuts, cex = cex.marks)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1079-    }
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1080-    ##
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1081-    ## Add ellipse
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1082-    ##
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1083-    if (ellipse) {
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1084-      n <- 2 * pi * 100 
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1085-      xx <- yy <- rep(0, n) 
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R:1086:      q <- sqrt(qchisq(0.05, 2, lower.tail = FALSE))
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1087-      ##
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1088-      for (t in 1:n) {
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1089-        xx[t] <- pdiag(-ce$logit.spec +
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1090-                       q * ce$se.y0 * cos(t / 100 + acos(ce$r)), distr)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1091-        yy[t] <- pdiag(ce$logit.sens +
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1092-                       q * ce$se.y1 * cos(t / 100), distr)
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1093-      }
+F:/claude-temp/dtabench/src/diagmeta/R/plot.diagmeta.R-1094-      lines(xx, yy)
+/usr/bin/grep: |: No such file or directory
+/usr/bin/grep: head: No such file or directory
+
+>>> [D11a] by reading : SROC ellipse fixed at 95% whatever level | pkg=see plot.diagmeta.R ciEllipse calls | ref=level from fit
+
+>>> [D11b] partly : Youden plot axis fixed 0..1 hides study points | pkg=study Youden values outside [0,1]: 3 of 150 | ref=0
+
+>>> [D11c] by reading : each study's line redrawn once per row | pkg=NA | ref=NA
+DONE second pass rows 19 

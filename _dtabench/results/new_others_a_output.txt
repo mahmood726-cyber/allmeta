@@ -1,0 +1,125 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'bamdit' was built under R version 4.6.2
+Warning: package 'diagmeta' was built under R version 4.6.2
+Warning: package 'meta' was built under R version 4.6.2
+Warning: package 'CopulaREMADA' was built under R version 4.6.2
+Warning: package 'statmod' was built under R version 4.6.2
+Warning: package 'matlab' was built under R version 4.6.1
+Warning: package 'tensor' was built under R version 4.6.1
+Warning: package 'mc2d' was built under R version 4.6.2
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 28
+   Unobserved stochastic nodes: 36
+   Total graph size: 232
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 28
+   Unobserved stochastic nodes: 36
+   Total graph size: 232
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 28
+   Unobserved stochastic nodes: 36
+   Total graph size: 232
+
+Initializing model
+
+
+### [d_swap] bamdit::metadiag | swap roles: posterior of mu.Se vs mu.Sp of swapped data (difference in posterior SD units) | defect=FALSE | 2.3947124 0.5425420 2.3805159 0.5350484 0.0261668
+
+### [d_swap] bamdit::metadiag | swap roles: posterior of mu.Sp vs mu.Se of swapped data (difference in posterior SD units) | defect=FALSE | 1.2944572 0.1864581 1.3017957 0.1905516 0.0393573
+
+### [d_swap] bamdit::metadiag | swap roles: posterior of sigma.Se vs sigma.Sp of swapped data (difference in posterior SD units) | defect=FALSE | 1.8826250 0.5328814 1.8647743 0.5289999 0.0334984
+
+### [d_swap] bamdit::metadiag | swap roles: posterior of sigma.Sp vs sigma.Se of swapped data (difference in posterior SD units) | defect=FALSE | 0.68103546 0.15289473 0.68168205 0.15182917 0.00422898
+
+### [d_swap] bamdit::metadiag | swap roles: rho flips sign? posterior mean rho | defect=FALSE | -0.495538 -0.491288
+
+### [a_order] bamdit::metadiag | shuffle studies: mu.Se posterior mean within 0.25 SD | defect=FALSE | 2.394712 0.542542 2.406087 0.533826
+
+### [e_NA] bamdit::metadiag | NA in one count: error message mentions NA? | defect=FALSE | missing value where TRUE/FALSE needed
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 4
+   Unobserved stochastic nodes: 12
+   Total graph size: 76
+
+Initializing model
+
+
+### [f_smallk] bamdit::metadiag | k = 2 | defect=FALSE | fit ok; mu.Se mean 0.76
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 6
+   Unobserved stochastic nodes: 14
+   Total graph size: 89
+
+Initializing model
+
+
+### [f_smallk] bamdit::metadiag | k = 3 | defect=FALSE | fit ok; mu.Se mean 0.88
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 28
+   Unobserved stochastic nodes: 36
+   Total graph size: 232
+
+Initializing model
+
+
+### [c_exact] bamdit::metadiag | sens = 1 in every study | defect=FALSE | se.pool mean 0.9993
+Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  Model failed to converge with max|grad| = 0.00606683 (tol = 0.002, component 1)
+  See ?lme4::convergence and ?lme4::troubleshooting.
+Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  Model failed to converge with max|grad| = 0.0172238 (tol = 0.002, component 1)
+  See ?lme4::convergence and ?lme4::troubleshooting.
+Warning in checkConv(attr(opt, "derivs"), opt$par, ctrl = control$checkConv,  :
+  Model failed to converge with max|grad| = 0.00527677 (tol = 0.002, component 1)
+  See ?lme4::convergence and ?lme4::troubleshooting.
+
+### [a_order] diagmeta::diagmeta | shuffle rows (10x): optcut, AUC | defect=TRUE | 0.00227584
+
+### [f_smallk] diagmeta::diagmeta | number of studies = 1 | defect=TRUE | grouping factors must have > 1 sampled level
+boundary (singular) fit: see help('isSingular')
+
+### [f_smallk] diagmeta::diagmeta | number of studies = 2 | defect=FALSE | optcut 25.95
+boundary (singular) fit: see help('isSingular')
+
+### [f_smallk] diagmeta::diagmeta | number of studies = 3 | defect=FALSE | optcut 30.44
+
+### [c_exact] diagmeta::diagmeta | reversed biomarker direction gives informative error | defect=FALSE | Regression yields a negative correlation between increasing cutoffs and sensitivity. This may happen, for example, if disease is associated with smaller (not larger) values. In this case, all values have to be multiplied with -1. Another possible explanation is large between-study heterogeneity, or many studies with only one cutoff.
+class list 
+List of 6
+ $ minimum   : num 123
+ $ estimate  : num [1:5] 0.941 0.771 1.614 0.749 -0.562
+ $ gradient  : num [1:5] -1.54e-05 -1.57e-05 5.25e-07 3.31e-06 1.60e-06
+ $ hessian   : num [1:5, 1:5] 20228.7 2751.4 -1223.7 -288.4 -79.3 ...
+ $ code      : int 1
+ $ iterations: int 38
+DONE part A

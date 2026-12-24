@@ -1,0 +1,64 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'diagmeta' was built under R version 4.6.2
+Warning: package 'meta' was built under R version 4.6.2
+== C1
+       author year
+104 Schneider 2009
+110 Schneider 2013
+       author year cutpoint tpos fneg  N1 fpos tneg  N0
+110 Schneider 2013        9  148    6 154  208   31 239
+111 Schneider 2013       12  131   23 154  170   69 239
+112 Schneider 2013       16  108   46 154  127  112 239
+113 Schneider 2013       20   92   62 154   88  151 239
+114 Schneider 2013       25   75   79 154   60  179 239
+115 Schneider 2013       35   51  103 154   29  210 239
+116 Schneider 2013       41   42  112 154   19  220 239
+117 Schneider 2013       42   40  114 154   19  220 239
+118 Schneider 2013       43   39  116 155   19  220 239
+119 Schneider 2013       44   39  116 155   19  220 239
+120 Schneider 2013       45   39  116 155   19  220 239
+121 Schneider 2013       46   35  119 154   19  220 239
+122 Schneider 2013       71   28  126 154    7  232 239
+
+154 155 
+ 10   3 
+== C2
+boundary (singular) fit: see help('isSingular')
+Warning: Some predictor variables are on very different scales: consider rescaling. 
+You may also use (g)lmerControl(autoscale = TRUE) to improve numerical stability.
+boundary (singular) fit: see help('isSingular')
+Warning in deviance.merMod(l) :
+  deviance() is deprecated for REML fits; use REMLcrit for the REML criterion or deviance(.,REML=FALSE) for deviance calculated at the REML fit
+Warning in deviance.merMod(l) :
+  deviance() is deprecated for REML fits; use REMLcrit for the REML criterion or deviance(.,REML=FALSE) for deviance calculated at the REML fit
+          REMLcrit      dev    logLik      AIC
+unshifted 226.2394 226.2394 -113.1197 242.2394
+shifted   287.1220 287.1220 -143.5610 303.1220
+optcut 24.13609 28.98696 
+Warning: Some predictor variables are on very different scales: consider rescaling. 
+You may also use (g)lmerControl(autoscale = TRUE) to improve numerical stability.
+boundary (singular) fit: see help('isSingular')
+Warning in deviance.merMod(l) :
+  deviance() is deprecated for REML fits; use REMLcrit for the REML criterion or deviance(.,REML=FALSE) for deviance calculated at the REML fit
+Warning in deviance.merMod(l) :
+  deviance() is deprecated for REML fits; use REMLcrit for the REML criterion or deviance(.,REML=FALSE) for deviance calculated at the REML fit
+                 REMLcrit      dev    logLik      AIC
+normal_unshifted 111.3502 111.3502 -55.67509 127.3502
+normal_shifted   177.2519 177.2519 -88.62596 193.2519
+== C3
+    w1.iv <- (N1 + 2 * incr)^3 *
+      dnorm(qnorm((TP + incr) /
+                  (N1 + 2 * incr)))^2 / ((TP + incr) *
+                                         (FN + incr))
+  }
+  ##
+  ## Variance component within studies for both models
+  ##
+  var.nondiseased <- k / sum(w0.iv)
+  var.diseased <- k / sum(w1.iv)
