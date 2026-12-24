@@ -1,5 +1,56 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse03: covariates in LARGE units (eigen of U'WU), plm, and optional packages #####
+
+== A. lm(y ~ trt + x): x multiplied by c (large units). SE(Intercept), SE(trt) and SE(x)*c should not change. M_U = matrix_power(U'WU, -1) at clubSandwich.R:259
+c=1 eigen(X'X) 93.2 64.0 11.9 | CR2 SE(int) 0.535794 SE(trt) 0.656249 SE(x)*c 0.0896134 df 4.443 8.811 6.735 | p_Satt(trt) 0.8382 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.656249
+c=1000 eigen(X'X) 8.31e+07 7.18e+01 1.19e+01 | CR2 SE(int) 0.535794 SE(trt) 0.656249 SE(x)*c 0.0896134 df 4.443 8.811 6.735 | p_Satt(trt) 0.8382 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.656249
+c=100000 eigen(X'X) 8.31e+11 7.18e+01 1.19e+01 | CR2 SE(int) 0.535794 SE(trt) 0.656249 SE(x)*c 0.0896134 df 4.443 8.811 6.735 | p_Satt(trt) 0.8382 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.656249
+c=1e+06 eigen(X'X) 8.31e+13 7.18e+01 1.19e+01 | CR2 SE(int) 0.535751 SE(trt) 0.656199 SE(x)*c 0.0896095 df 4.443 8.812 6.735 | p_Satt(trt) 0.8382 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.656199
+c=1e+07 eigen(X'X) 8.31e+15 7.19e+01 1.24e+01 | CR2 SE(int) 0.53647 SE(trt) 0.657031 SE(x)*c 0.0896748 df 4.441 8.806 6.737 | p_Satt(trt) 0.8384 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.657031
+c=3e+07 eigen(X'X) 7.48e+16 7.15e+01 1.09e+01 | CR2 SE(int) 0.538698 SE(trt) 0.659606 SE(x)*c 0.0898779 df 4.434 8.788 6.740 | p_Satt(trt) 0.8391 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.659606
+c=1e+08 eigen(X'X)  8.31e+17  6.67e+01 -1.64e+01 | CR2 SE(int) 0.502869 SE(trt) 0.622671 SE(x)*c 0.0872984 df 4.535 8.928 6.701 | p_Satt(trt) 0.8296 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.622671
+c=1e+09 eigen(X'X)  8.31e+19  5.98e+01 -3.93e+02 | CR2 SE(int) 0.50869 SE(trt) 0.625574 SE(x)*c 0.0873035 df 4.518 8.990 6.693 | p_Satt(trt) 0.8303 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.625574
+c=1e+12 eigen(X'X)  8.31e+25  5.98e+01 -3.94e+02 | CR2 SE(int) 0.50869 SE(trt) 0.625574 SE(x)*c 0.0873034 df 4.518 8.990 6.693 | p_Satt(trt) 0.8303 | CR0 SE(trt) 0.59582 | CR3 SE(trt) 0.724935 | CR2 with cut 1e-300: SE(trt) 0.625574
+
+== B. realistic: population (~ e^15) and GDP (~ e^25) as recorded, vs the same model with both standardised (trt row is the same hypothesis)
+as recorded:
+                   Coef         beta          SE null_value     tstat df_Satt   p_Satt p_saddle
+(Intercept) (Intercept)  6.59146e-01 6.06712e-01          0  1.086424 5.03556 0.326539 0.326591
+trt                 trt -1.36251e-01 5.84046e-01          0 -0.233289 9.00490 0.820754 0.809293
+pop                 pop -1.38820e-07 1.31570e-07          0 -1.055101 5.10764 0.338709 0.338541
+gdp                 gdp  5.20124e-12 5.48358e-12          0  0.948511 4.14402 0.394836 0.397973
+standardised:
+                   Coef      beta       SE null_value     tstat df_Satt   p_Satt p_saddle
+(Intercept) (Intercept)  0.554526 0.463021          0  1.197627 4.62380 0.288827 0.290641
+trt                 trt -0.136251 0.612797          0 -0.222343 8.78138 0.829132 0.817900
+scale(pop)   scale(pop) -0.632799 0.601833          0 -1.051452 5.13979 0.339952 0.339659
+scale(gdp)   scale(gdp)  0.596713 0.630625          0  0.946224 4.17930 0.395465 0.398521
+pop in millions, gdp in 1e11:
+                     Coef      beta       SE null_value     tstat df_Satt   p_Satt p_saddle
+(Intercept)   (Intercept)  0.659146 0.630717          0  1.045074 4.95416 0.344276 0.343515
+trt                   trt -0.136251 0.612797          0 -0.222343 8.78138 0.829132 0.817900
+I(pop/1e+06) I(pop/1e+06) -0.138820 0.132027          0 -1.051452 5.13979 0.339952 0.339659
+I(gdp/1e+11) I(gdp/1e+11)  0.520124 0.549683          0  0.946224 4.17930 0.395465 0.398521
+as recorded, CR0 / CR3 SE(trt): 0.556253 0.677069  standardised CR0 / CR3: 0.556253 0.677069 
+eigenvalues of X'X as recorded:  1.492e+24  1.332e+14  2.745e+01 -2.687e+08 
+
+== C. glm (poisson) and lme with the same large-unit covariate
+c=1: glm poisson CR2 SE(trt) 0.209849 df 8.904 | lme CR2 SE(trt) 0.760291 df 9.983
+c=1e+06: glm poisson CR2 SE(trt) 0.209856 df 8.904 | lme CR2 SE(trt) 0.760592 df 9.983
+c=1e+08: glm poisson CR2 SE(trt) 0.200551 df 9.016 | lme CR2 SE(trt) 0.727017 df 9.986
+c=1e+10: glm poisson CR2 SE(trt) 0.200604 df 9.071 | lme CR2 SE(trt) 0.726049 df 9.986
+
+== D. plm ==
+plm not installed: skipped
+
+== E. estimatr::lm_robust / iv_robust ==
+estimatr not installed: skipped
+
+== F. ivreg (AER or ivreg) ==
+ivreg/AER not installed: skipped
+
+== G. geepack::geeglm ==
+geepack not installed: skipped
+
+--- STDERR ---
