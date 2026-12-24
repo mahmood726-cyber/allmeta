@@ -1,0 +1,14 @@
+"case","n","events","censored"
+"K1 even table tot.events=105",200,106,94
+"K1 even table tot.events=106",200,106,94
+"K1 even table tot.events=135",200,106,94
+"K1 even table tot.events=NULL",200,106,94
+"K1 no table totalpts=200 tot.events=105",200,100,100
+"K1 no table totalpts=200 tot.events=106",200,100,100
+"K1 no table totalpts=200 tot.events=135",200,113,87
+"K2 even table",200,106,94
+"K2 uneven table 0,3,6,36",200,112,88
+"K2 table 0,3,6 (curve runs to 36)",200,92,108
+"K2 table 0,2,4,6 (curve runs to 36)",200,92,108
+"K2 table 0,5,6 (curve runs to 36)",200,78,122
+"K3 even table without the time-0 row",156,99,57
