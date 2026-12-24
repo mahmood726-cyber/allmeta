@@ -26,7 +26,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -37,6 +37,7 @@
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.55rem; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    .table-scroll { overflow-x: auto; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
@@ -96,10 +97,10 @@
     <section class="panel">
       <h2>Posterior summary</h2>
       <div id="input-warn" role="alert" style="display:none;margin:0 0 0.75rem;padding:0.6rem 0.8rem;background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:4px;font-weight:600"></div>
-      <table>
+      <div class="table-scroll"><table>
         <thead><tr><th>Parameter</th><th>Mean</th><th>SD</th><th>95% CrI</th><th>R-hat</th><th>ESS</th></tr></thead>
         <tbody id="body"></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:0.5rem">Posterior of μ</h2>
       <svg id="mu-density" viewBox="0 0 600 200" role="img" aria-label="Posterior density of the pooled mean"></svg>
       <h2 style="margin-top:0.4rem">Posterior of τ</h2>
