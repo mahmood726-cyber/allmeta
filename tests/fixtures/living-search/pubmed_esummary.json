@@ -1,0 +1,3 @@
+{"header":{"type":"esummary","version":"0.3"},"result":{"uids":["35380600","12345678"],
+"35380600":{"uid":"35380600","pubdate":"2022 May 24","source":"JAMA","authors":[{"name":"Larkin HD","authtype":"Author"}],"title":"FDA Expands Empagliflozin Heart Failure Indication.","articleids":[{"idtype":"pubmed","value":"35380600"},{"idtype":"doi","value":"10.1001/jama.2022.3970"}]},
+"12345678":{"uid":"12345678","pubdate":"2019","source":"Test J","authors":[{"name":"Doe J"},{"name":"Roe R"}],"title":"A fixture record without a DOI","articleids":[{"idtype":"pubmed","value":"12345678"}]}}}
