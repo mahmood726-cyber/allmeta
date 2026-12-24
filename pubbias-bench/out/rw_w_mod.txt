@@ -1,0 +1,23 @@
+﻿weightr 2.0.2 (installed)  metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_w_mod: weightfunct() with a moderator on its natural scale (publication year, sample size) ====
+The unadjusted model is an ordinary ML meta-regression, so metafor rma(method='ML') is the exact reference; the adjusted model is compared with metafor selmodel() and with the same weightfunct() call after centring/scaling the moderator (the model is equivalent, the fitted values must agree).
+
+year 1990-2020: 200 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.55, 90% 1.71, max 2.9 ; |prediction at mean x - rma|/SE median 0.02, max 0.6 ; tau - tau_rma median 0.003 ; negative log-lik minus the standardised fit's: median 0.15, max 3.69 ; QM p<.05: weightr 0.0% vs rma 6.5%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.61, 90% 1.67, max 2.7 ; |prediction at mean x diff|/SE median 0.88, 90% 1.96, max 3.2 ; neg. log-lik gap median 1.15, max 8.36 ; SE(slope) ratio 5%/50%/95% 0.00/0.00/0.01 ; LRT difference median -1.21, range -14.5 to 1.85 ; optim convergence code != 0: 34.5%
+  example: unadjusted intercept, slope: weightr 0.37428, 7.8918e-06 (SE 0.00679) ; rma ML 18.046, -0.0088109 (SE 0.00462) ; weightr with standardised moderator, back-transformed slope -0.0088097 ; optim message: CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH, 33 iterations
+           adjusted intercept, slope, weight: weightr 0.38309, -2.4821e-05 (SE NaN), 0.4591 ; with standardised moderator (slope back-transformed) -0.0079161 (SE 0.00472), weight 0.2812 ; metafor selmodel slope -0.0079177 (SE 0.00472), weight 0.2812 ; weightr LRT 4.996 vs 5.990
+           data: y <- c(0.686, -0.131, 0.075, 0.684, 0.417, 0.708, 0.42, 0, 1.034, 0.541, 0.541, 0.568, -0.123, -0.143, 0.244, 0.437, 0.578, 0.15, 0.201, 0.227, 0.929, 0.968, 0.139, 0.435, 0.636, -0.064, 0.662, 0.436, 0.453, 0.473, 0.492, 0.963, -0.008, 0.371, 0.412, -0.159, 0.195, 0.439, -0.431, 0.514) ; v <- c(0.0698, 0.162, 0.0337, 0.0739, 0.0353, 0.0532, 0.0242, 0.1456, 0.1159, 0.0764, 0.0301, 0.0712, 0.1428, 0.1634, 0.0864, 0.0433, 0.0354, 0.1497, 0.0741, 0.1635, 0.1896, 0.1924, 0.0847, 0.0291, 0.0661, 0.0273, 0.0257, 0.0298, 0.0378, 0.1028, 0.0899, 0.1206, 0.107, 0.1379, 0.1397, 0.0688, 0.1459, 0.1678, 0.1251, 0.1871) ; x <- c(2005, 2003, 2018, 2012, 2004, 2003, 1994, 2002, 1996, 2013, 1997, 2000, 1992, 1995, 2010, 1994, 1997, 1994, 2011, 2010, 2015, 2018, 2019, 2011, 1992, 2020, 2004, 1996, 1995, 1997, 1998, 2007, 2014, 2017, 1996, 2008, 1991, 2010, 1994, 1990) 
+
+total sample size 20-800: 200 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.2 ; |prediction at mean x - rma|/SE median 0.00, max 0.1 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median -9.66e-12, max 0.0248 ; QM p<.05: weightr 5.0% vs rma 5.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.28, 90% 0.82, max 3.1 ; |prediction at mean x diff|/SE median 0.68, 90% 1.92, max 4.0 ; neg. log-lik gap median 0.492, max 7.51 ; SE(slope) ratio 5%/50%/95% 0.71/1.17/2.13 ; LRT difference median -0.984, range -15 to -9.5e-05 ; optim convergence code != 0: 27.0%
+
+mean age 20-70: 200 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x - rma|/SE median 0.00, max 0.0 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median 3.38e-14, max 2e-05 ; QM p<.05: weightr 9.0% vs rma 9.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.02, 90% 0.05, max 0.2 ; |prediction at mean x diff|/SE median 0.00, 90% 0.01, max 0.1 ; neg. log-lik gap median 0.000169, max 0.0314 ; SE(slope) ratio 5%/50%/95% 0.99/1.00/1.01 ; LRT difference median -0.000337, range -0.0628 to 7.68e-08 ; optim convergence code != 0: 6.5%
+
+dose 0-1 (control): 200 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x - rma|/SE median 0.00, max 0.0 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median -2.2e-11, max 1.24e-06 ; QM p<.05: weightr 6.5% vs rma 6.5%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x diff|/SE median 0.00, 90% 0.00, max 0.0 ; neg. log-lik gap median 1.22e-09, max 1.07e-05 ; SE(slope) ratio 5%/50%/95% 1.00/1.00/1.00 ; LRT difference median -4.37e-09, range -2.15e-05 to 2.47e-06 ; optim convergence code != 0: 1.0%
