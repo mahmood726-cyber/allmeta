@@ -1,9 +1,20 @@
+MAd 0.8.4 metafor 5.2.1 
+g: 0.3 0.495 0.17 0.313 0.404 0.105 
+   omni random: est 0.332709 se 0.04910564 ci 0.2364619 0.4289561 p 1.240861e-11 Q 3.336951 df 5 
+   metafor DL : est 0.3198227 se 0.06523281 ci 0.1919687 0.4476766 p 9.448542e-07 tau2 0   FE se 0.06523281 
+g: 0.3 0.5175 0.155 0.3145 0.416 0.0825 
+   omni random: est 0.3272635 se 0.05798019 ci 0.2136223 0.4409047 p 1.657569e-08 Q 4.151443 df 5 
+   metafor DL : est 0.3221099 se 0.06523281 ci 0.194256 0.4499639 p 7.898787e-07 tau2 0   FE se 0.06523281 
+g: 0.3 0.5325 0.145 0.3155 0.424 0.0675 
+   omni random: est 0.3250223 se 0.06318054 ci 0.2011885 0.4488562 p 2.684601e-07 Q 4.743802 df 5 
+   metafor DL : est 0.3236348 se 0.06523281 ci 0.1957808 0.4514887 p 7.004934e-07 tau2 0   FE se 0.06523281 
+g: 0.3 0.675 0.05 0.325 0.5 -0.075 
+   omni random: est 0.3149908 se 0.1054943 ci 0.1082221 0.5217596 p 0.002827842 Q 12.34079 df 5 
+   metafor DL : est 0.3149908 se 0.1054943 ci 0.1082259 0.5217558 p 0.002827842 tau2 0.03872732   FE se 0.06523281 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'MAd' was built under R version 4.6.2 
 
---- STDERR ---
-Error in library(MAd) : there is no package called 'MAd'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
-
---- EXIT 1 ---
+--- EXIT  ---
