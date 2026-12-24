@@ -61,3 +61,13 @@ test('fewer than two usable studies: refused, no table', async ({ page }) => {
   expect(out.text).not.toContain('Path Coefficients');
   expect(out.text).toMatch(/at least 2 studies/i);
 });
+
+test('a mediator whose first rows are blank is still offered in the variable lists', async ({ page }) => {
+  // On main the lists were built from the first 10 rows: one blank there and the column silently disappeared.
+  await openPage(page);
+  const full = csv(base).split('\n');
+  const deleted = await both(page, [full[0], ...full.slice(1).filter((_, i) => !(i < 5))].join('\n'));
+  const got = await both(page, csv(base.map((s, i) => (i === 0 ? { ...s, mutate: (o, ri) => { if (ri < 5) o.M = ''; } } : s))));
+  expect(got.out.text).not.toContain('NaN');
+  sameAs(got.e, deleted.e, 'blank M in the first 5 rows');
+});
