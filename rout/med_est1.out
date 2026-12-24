@@ -1,5 +1,13 @@
-﻿
+WEBR (sourced CRAN R files) R version 4.6.0 (2026-04-24 ucrt) 
+
+== T1 run-to-run variability (unseeded Monte Carlo) ==
+
 --- STDERR ---
-Error: unexpected input in "ï»¿"
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+Error in bc.mean.sd(q1.val = cs$q1, med.val = cs$med, q3.val = cs$q3,  : 
+  could not find function "bc.mean.sd"
+Calls: replicate -> sapply -> lapply -> FUN
 Execution halted
 
+--- EXIT 1 ---
