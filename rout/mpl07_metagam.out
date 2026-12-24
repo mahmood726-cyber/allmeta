@@ -1,5 +1,7 @@
-﻿
+
 --- STDERR ---
-Error: unexpected input in "ï»¿"
+Error in library(metagam) : there is no package called 'metagam'
+Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
 Execution halted
 
+--- EXIT 1 ---
