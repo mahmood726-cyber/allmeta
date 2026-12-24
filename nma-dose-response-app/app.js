@@ -8535,6 +8535,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   // Best ED50 (and Hill slope) of every Emax / Hill curve for the whole network at once: study offsets and all linear
   // parameters are profiled out by weighted least squares (variable projection), one treatment at a time until stable.
+  // A search limit "fits as well" as the optimiser's stopping point when its weighted residual sum of squares is not
+  // larger by more than this fraction. The optimiser stops about 1e-12 short of a limit the objective is still falling
+  // towards; there the two sums differ only by floating-point rounding, and which one came out smaller used to depend
+  // on the order of the rows and on the dose unit (the same data gave df 5 or 6, and the warning or no warning).
+  const LIMIT_TIE = 1e-12;
   function jointCurveSearch(baseData, fits, freeBaseline, options) {
     const out = { ...fits };
     const rows = baseData.filter(r => out[r.treatment] && jointDesign(out[r.treatment], r.dose, freeBaseline));
@@ -8614,7 +8619,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           limits.forEach(limit => {
             const x = best.x.slice(); x[k] = limit;
             const fx = rss(x);
-            if (fx <= best.fx) best = { x, fx };
+            if (fx <= best.fx + LIMIT_TIE * Math.abs(best.fx)) best = { x, fx };
           });
         });
         out[t] = fitAt(best.x);
@@ -8649,7 +8654,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       limits.forEach((ends, k) => ends.forEach(limit => {
         const candidate = x.slice(); candidate[k] = limit;
         const value = rssAll(candidate);
-        if (value <= fx) { x = candidate; fx = value; }
+        if (value <= fx + LIMIT_TIE * Math.abs(fx)) { x = candidate; fx = value; }
       }));
       split(x).forEach((part, a) => { out[search[a]] = fitOf(search[a], part); });
     }
