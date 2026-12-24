@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-network-synthesis.js"></script>
+  <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
   <script src="../shared/hero-examples.js"></script>
@@ -89,6 +90,12 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         </div>
       </fieldset>
       <button type="button" id="btn-run" class="primary" style="width:100%">Run bias-corrected synthesis</button>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-top:0.5rem">
+        <button type="button" id="btn-bus-load" style="flex:1;border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit" title="Fill the evidence box from the shared study list (ma-comparisons-v1): two-arm studies, one row each, marked with the design you choose.">Load from shared study list</button>
+        <label for="bus-design" style="font-size:0.84rem;white-space:normal">Design of the shared studies</label>
+        <select id="bus-design" style="max-width:100%;min-width:0" aria-label="Design of the shared studies"><option value="">choose&hellip;</option><option value="rct">rct</option><option value="ipd">ipd</option><option value="obs">obs</option></select>
+      </div>
+      <div id="bus-status" role="status" aria-live="polite" style="margin-top:0.4rem;font-size:0.85rem"></div>
       <div class="note">
         Each contrast is processed independently. The bias offsets δ_ipd, δ_obs are estimated per-contrast — observational data may be biased in different directions for different comparisons. References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. "GetReal in network meta-analysis" (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226). Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about μ, whatever σ² is: the synthesis is the RCT anchor plus a combination of the non-RCT rows whose weights sum to zero (shifting every non-RCT estimate by the same amount leaves it unchanged). When σ² = 0 the synthesis equals the RCT anchor, with the anchor's SE. When σ² &gt; 0 the non-RCT rows add variance but no information: the synthesis differs from the anchor only by noise, its SE is larger than the anchor's, and it is never more precise than the RCT anchor alone. To let the non-RCT rows move the estimate, give a bias mean and SD from outside the data in the box above: the bias is then known up to that SD, the stream is pooled after subtracting the bias mean, and the bias SD (shared by all rows of the stream) is carried into the SE.
       </div>
@@ -187,6 +194,93 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       document.getElementById("warnings").innerHTML = rows.warns.concat(r.warnings || []).map(function (w) { return "⚠ " + esc(w); }).join("<br>");
       window.__almLastCrossNetwork = function () { return r; };
     }
+
+    // ---- Load from the shared study list (ma-comparisons-v1, arm-level events/n or mean/sd/n) -------------------
+    // Only fills this page's input; no computed number is touched. Says what it loaded, what the list cannot supply
+    // for this page, and refuses an empty or mismatched list in words, leaving the input unchanged.
+    function busStatus(msg, ok) {
+      var el = document.getElementById("bus-status");
+      el.textContent = msg;
+      el.style.color = ok ? "var(--muted)" : "var(--bad)";
+    }
+    function busEmptyMsg() {
+      var n = 0;
+      try { var o = JSON.parse(window.localStorage.getItem("ma-studies-v1") || "null"); if (o && Array.isArray(o.studies)) n = o.studies.length; } catch (e) { n = 0; }
+      return n
+        ? "The shared study list holds " + n + " pairwise effect row" + (n === 1 ? "" : "s") + " with no treatment labels and no arm data, so this page cannot build a network from them. Nothing was loaded. Send arm-level network data to the list from a network page first."
+        : "The shared study list is empty. Nothing was loaded. Enter arm-level network data on a page that sends it to the shared list, then load again.";
+    }
+    // { env } or { refuse }.
+    function busRead() {
+      if (!window.MaComparisons || typeof MaComparisons.read !== "function") return { refuse: "The shared study list code did not load, so nothing was loaded." };
+      var env = MaComparisons.read();
+      if (!env || !Array.isArray(env.studies) || !env.studies.length) return { refuse: busEmptyMsg() };
+      var v = MaComparisons.validate(env);
+      if (!v.ok) return { refuse: "The shared study list does not pass its own check (" + v.errors[0] + "). Nothing was loaded." };
+      return { env: env };
+    }
+
+    var BUS_SCALE = { OR: "log odds ratio (OR)", RR: "log risk ratio (RR)", MD: "mean difference (MD)", SMD: "standardised mean difference (SMD, Hedges g)" };
+    // Contrasts from the list, or a refusal naming what cannot be converted: a smaller network is never loaded in silence.
+    function busContrasts(env) {
+      if (!BUS_SCALE[env.effectMeasure]) return { refuse: "The shared study list is on the " + env.effectMeasure + " scale. Contrasts can only be built from arm data for OR, RR, MD and SMD, so nothing was loaded." };
+      var d = MaComparisons.toContrastsDetailed(env);
+      if (d.omissions.length) {
+        var o = d.omissions[0];
+        return { refuse: "Study " + o.study + " (" + o.treatment1 + " vs " + o.treatment2 + "): " + o.reason + (d.omissions.length > 1 ? " (" + d.omissions.length + " pairs in all)" : "") + " Nothing was loaded." };
+      }
+      for (var i = 0; i < env.studies.length; i++) {
+        var s = env.studies[i], hub = s.arms[0].treatment;
+        var seen = {};
+        for (var a = 0; a < s.arms.length; a++) {
+          if (seen[s.arms[a].treatment]) return { refuse: "Study " + s.id + " lists treatment " + s.arms[a].treatment + " twice. Nothing was loaded." };
+          seen[s.arms[a].treatment] = 1;
+        }
+        var n = d.rows.filter(function (r) { return r.study === s.id && r.treatment1 === hub; }).length;
+        if (n !== s.arms.length - 1) return { refuse: "Study " + s.id + " could not be turned into a contrast against its first arm (" + hub + "), for example a zero standard error. Nothing was loaded." };
+      }
+      return { rows: d.rows };
+    }
+    // The row of study s against its first arm: { study, t1: first arm, t2: other arm, te: t1 relative to t2, se }.
+    function busHubRows(env, rows) {
+      var out = [];
+      env.studies.forEach(function (s) {
+        rows.forEach(function (r) { if (r.study === s.id && r.treatment1 === s.arms[0].treatment) out.push(r); });
+      });
+      return out;
+    }
+    function busBadName(env) {
+      for (var i = 0; i < env.studies.length; i++) {
+        var s = env.studies[i], names = [s.id].concat(s.arms.map(function (a) { return a.treatment; }));
+        for (var j = 0; j < names.length; j++) if (/[,\r\n]/.test(names[j]) || /^#/.test(names[j])) return names[j];
+      }
+      return null;
+    }
+
+    function busLoad() {
+      var r = busRead(); if (r.refuse) { busStatus(r.refuse, false); return; }
+      var env = r.env, design = document.getElementById("bus-design").value;
+      if (!/^(rct|ipd|obs)$/.test(design)) { busStatus("The shared study list does not record whether a study is a randomised trial (rct), individual-patient data (ipd) or observational (obs), and every row of this page needs one. Choose the design of the shared studies in the box beside the button, then load again. Nothing was loaded.", false); return; }
+      var c = busContrasts(env); if (c.refuse) { busStatus(c.refuse, false); return; }
+      var bad = busBadName(env);
+      if (bad) { busStatus("The name \u201c" + bad + "\u201d holds a comma, a line break or starts with #, so it cannot be written as a row of this page. Nothing was loaded.", false); return; }
+      var two = env.studies.filter(function (s) { return s.arms.length === 2; });
+      var multi = env.studies.filter(function (s) { return s.arms.length > 2; }).map(function (s) { return s.id; });
+      if (!two.length) { busStatus("Every study in the shared study list has more than two arms (" + multi.join(", ") + "). This page treats its rows as independent, so a multi-arm study cannot be entered here. Nothing was loaded.", false); return; }
+      var ids = {}; two.forEach(function (s) { ids[s.id] = 1; });
+      var lines = c.rows.filter(function (x) { return ids[x.study]; }).map(function (x) {
+        // Contrast label T1_vs_T2 with the names in alphabetical order; the effect is the first-named treatment relative to the second.
+        var flip = x.treatment1 > x.treatment2, y = flip ? -x.te : x.te; if (y === 0) y = 0;
+        return [(flip ? x.treatment2 + "_vs_" + x.treatment1 : x.treatment1 + "_vs_" + x.treatment2), y, x.se * x.se, design].join(", ");
+      });
+      document.getElementById("src").value = lines.join("\n");
+      run();
+      busStatus("Loaded " + two.length + " two-arm studies as " + lines.length + " rows from the shared study list, all marked " + design + " (the list does not record the design: this is the one you chose), on the " + BUS_SCALE[env.effectMeasure] + " scale. " +
+        "Each row is labelled with the two treatment names in alphabetical order, e.g. A_vs_B is A relative to B; the variance is the SE squared." +
+        (multi.length ? " Left out: " + multi.join(", ") + " (more than two arms; this page treats its rows as independent, so a multi-arm study cannot be entered row by row)." : "") +
+        " Rows of the other designs are not in the shared study list: type or paste them under the loaded rows with rct, ipd or obs. The evidence box was replaced.", true);
+    }
+    document.getElementById("btn-bus-load").addEventListener("click", busLoad);
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   })();
