@@ -1,5 +1,70 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse02: matrix_power 1e-12 cut-off in gls / lme / lmer #####
+
+== A. gls + varFixed(~ vi) (known sampling variances): outcome x s, vi x s^2
+s=1 (vi ~ 1.2): CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=0.01 (vi ~ 0.00012): CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=0.003 (vi ~ 1.1e-05): CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=0.001 (vi ~ 1.2e-06): CR2 SE(trt)/s 0.155616 (df 10.4, p_saddle 0.582) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=0.0003 (vi ~ 1.1e-07): CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=0.0001 (vi ~ 1.2e-08): CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=1000 (vi ~ 1200000): CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=1e+06 (vi ~ 1.2e+12): CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR3 0.514787 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+
+== B. gls + corAR1(form = ~ tm | id) + varFixed: same rescaling
+s=1: phi 0.1383 | CR2 SE(trt)/s 0.482151 (df 10.68, p_saddle 0.813) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+s=0.01: phi 0.1383 | CR2 SE(trt)/s 0.482151 (df 10.68, p_saddle 0.813) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+s=0.001: phi 0.1383 | CR2 SE(trt)/s 0.204007 (df 10.74, p_saddle 0.593) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+s=0.0003: phi 0.1383 | CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+s=0.0001: phi 0.1383 | CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+s=1000: phi 0.1383 | CR2 SE(trt)/s 0.482151 (df 10.68, p_saddle 0.813) | CR0 0.443128 | CR2 cut 1e-300 0.482151 (df 10.68, p_saddle 0.813)
+
+== C. gls + varPower(form = ~ z) with fixed power 1: variance covariate z rescaled (z = e.g. a dose in g vs microg, or 1/sqrt(n))
+z x1: sigma 1.107 | CR2 SE(trt) 0.367501 (df 8.36, p_saddle 0.562) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x0.01: sigma 110.7 | CR2 SE(trt) 0.367501 (df 8.36, p_saddle 0.562) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x0.003: sigma 369.1 | CR2 SE(trt) 0.367501 (df 8.36, p_saddle 0.562) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x0.001: sigma 1107 | CR2 SE(trt) 0.205073 (df 10.94, p_saddle 0.308) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x0.0003: sigma 3691 | CR2 SE(trt) 0 (df NaN, p_saddle NA) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x0.0001: sigma 11070 | CR2 SE(trt) 0 (df NaN, p_saddle NA) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x1e-06: sigma 1107000 | CR2 SE(trt) 0 (df NaN, p_saddle NA) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x1000: sigma 0.001107 | CR2 SE(trt) 0.367501 (df 8.36, p_saddle 0.562) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+z x1e+06: sigma 1.107e-06 | CR2 SE(trt) 0.367501 (df 8.36, p_saddle 0.562) | CR0 0.341474 | CR2 cut 1e-300 0.367501 (df 8.36, p_saddle 0.562)
+
+== D. gls + varIdent(form = ~ 1 | grp): one stratum far more precise than the other (sd ratio r)
+sd ratio 1: estimated ratio 0.776 | CR2 SE(trt) 0.590577 (df 10.59, p_saddle 0.569) | CR0 0.541384 | CR2 cut 1e-300 0.590577 (df 10.59, p_saddle 0.569)
+sd ratio 0.01: estimated ratio 0.00782 | CR2 SE(trt) 0.00861763 (df 4.357, p_saddle 1.27e-07) | CR0 0.00719928 | CR2 cut 1e-300 0.00861763 (df 4.357, p_saddle 1.27e-07)
+sd ratio 0.001: estimated ratio 0.000782 | CR2 SE(trt) 0.000861916 (df 4.356, p_saddle 5.45e-14) | CR0 0.000719981 | CR2 cut 1e-300 0.000861916 (df 4.356, p_saddle 5.45e-14)
+sd ratio 0.0003: estimated ratio 0.000235 | CR2 SE(trt) 0.000258577 (df 4.356, p_saddle 4.87e-18) | CR0 0.000215995 | CR2 cut 1e-300 0.000258577 (df 4.356, p_saddle 4.87e-18)
+sd ratio 0.0001: estimated ratio 7.82e-05 | CR2 SE(trt) 8.61927e-05 (df 4.356, p_saddle 2.57e-21) | CR0 7.19985e-05 | CR2 cut 1e-300 8.61927e-05 (df 4.356, p_saddle 2.57e-21)
+
+== E. lme random intercept + varFixed(~ vi) (meta-analysis by nlme): outcome x s, vi x s^2
+s=1: sigma 1.03 tau/sigma 0.6861 | CR2 SE(trt)/s 0.470169 (df 11.82, p_saddle 0.734) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=0.01: sigma 1.03 tau/sigma 0.006861 | CR2 SE(trt)/s 0.470169 (df 11.82, p_saddle 0.734) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=0.003: sigma 1.03 tau/sigma 0.002058 | CR2 SE(trt)/s 0.470169 (df 11.82, p_saddle 0.734) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=0.001: sigma 1.03 tau/sigma 0.0006861 | CR2 SE(trt)/s 0.477793 (df 11.91, p_saddle 0.738) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=0.0003: sigma 1.03 tau/sigma 0.0002058 | CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=0.0001: sigma 1.03 tau/sigma 6.861e-05 | CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.435007 | CR2 cut 1e-300 0.470169 (df 11.82, p_saddle 0.734)
+s=1e-06: sigma 1.215 tau/sigma 4.44e-27 | CR2 SE(trt)/s 0 (df NaN, p_saddle NA) | CR0 0.43302 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+s=1000: sigma 1.215 tau/sigma 0.5071 | CR2 SE(trt)/s 0.472003 (df 10.53, p_saddle 0.848) | CR0 0.43302 | CR2 cut 1e-300 0.472003 (df 10.53, p_saddle 0.848)
+
+== F. lme, no varStruct: random intercept; random slope; corAR1; outcome x s and slope covariate x c
+outcome x1: RI CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671) | RI+AR1 0.765976 (df 11.98, p_saddle 0.648)
+outcome x1e-06: RI CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671) | RI+AR1 0.765976 (df 11.98, p_saddle 0.648)
+outcome x1e+06: RI CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671) | RI+AR1 0.765976 (df 11.98, p_saddle 0.648)
+random slope, time x1: logLik -76.42862 | CR2 SE(trt) 0.430445  SE(time)*c 0.0961995 df 12.84 | cut 1e-300: SE(trt) 0.430445 SE(time)*c 0.0961995 df 12.84
+random slope, time x0.001: logLik -69.52097 | CR2 SE(trt) 0.430577  SE(time)*c 0.0962145 df 12.84 | cut 1e-300: SE(trt) 0.430577 SE(time)*c 0.0962145 df 12.84
+random slope, time x1e-06: logLik -62.61321 | CR2 SE(trt) 0.430584  SE(time)*c 0.0962134 df 12.84 | cut 1e-300: SE(trt) 0.430584 SE(time)*c 0.0962134 df 12.84
+random slope, time x1e-08: logLik -58.00804 | CR2 SE(trt) 0.431343  SE(time)*c 0.0924554 df 12.86 | cut 1e-300: SE(trt) 0.430584 SE(time)*c 0.0962134 df 12.84
+random slope, time x10000: logLik -85.63906 | CR2 SE(trt) 0.430604  SE(time)*c 0.0962006 df 12.84 | cut 1e-300: SE(trt) 0.430604 SE(time)*c 0.0962006 df 12.84
+
+== G. lmer: random intercept and random slope; outcome x s; covariate x c
+outcome x1: CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671)
+outcome x1e-06: CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671)
+outcome x1e+06: CR2 SE(trt)/s 0.75107 (df 12, p_saddle 0.671)
+random intercept, time x1: CR2 SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21 | cut 1e-300: SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21
+random intercept, time x0.001: CR2 SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21 | cut 1e-300: SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21
+random intercept, time x1e-06: CR2 SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21 | cut 1e-300: SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21
+random intercept, time x1e-08: CR2 SE(trt) 0.750746 SE(time)*c 0.103906 df 10.56 | cut 1e-300: SE(trt) 0.75107 SE(time)*c 0.109023 df 10.21
+
+--- STDERR ---
