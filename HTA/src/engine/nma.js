@@ -936,8 +936,24 @@ class NetworkMetaAnalysis {
         const nContrasts = this.contrasts.length;
         const nParams = this.treatments.length - 1;
 
-        // Weighted least squares: d = (X'WX)^-1 X'Wy
-        // where W = diag(1/V)
+        // Generalised least squares: d = (X'WX)^-1 X'Wy, with W the inverse of the covariance of the contrasts.
+        // Two-arm studies give a diagonal entry 1/V. The contrasts of a multi-arm study share its baseline arm,
+        // so they are correlated: their block of W is the inverse of that study's covariance matrix (built in
+        // calculateContrasts). Treating them as independent changed the estimates, understated the SEs and
+        // made the fit depend on which arm was listed first.
+        const W = Array(nContrasts).fill(null).map(() => Array(nContrasts).fill(0));
+        for (let k = 0; k < nContrasts; k++) W[k][k] = 1 / V[k];
+        if (this.contrastCovariances) {
+            for (const block of this.contrastCovariances.values()) {
+                const idx = block.contrasts.map(c => this.contrasts.indexOf(c));
+                if (idx.includes(-1)) continue;
+                for (let a = 0; a < idx.length; a++) {
+                    for (let b = 0; b < idx.length; b++) W[idx[a]][idx[b]] = block.precisionMatrix[a][b];
+                }
+            }
+        }
+        const WX = W.map(row => Array(nParams).fill(0).map((_, j) => row.reduce((acc, w, k) => acc + w * X[k][j], 0)));
+        const Wy = W.map(row => row.reduce((acc, w, k) => acc + w * y[k], 0));
 
         // Build X'WX
         const XtWX = Array(nParams).fill(null).map(() => Array(nParams).fill(0));
@@ -946,11 +962,11 @@ class NetworkMetaAnalysis {
         for (let i = 0; i < nParams; i++) {
             for (let j = 0; j < nParams; j++) {
                 for (let k = 0; k < nContrasts; k++) {
-                    XtWX[i][j] += X[k][i] * X[k][j] / V[k];
+                    XtWX[i][j] += X[k][i] * WX[k][j];
                 }
             }
             for (let k = 0; k < nContrasts; k++) {
-                XtWy[i] += X[k][i] * y[k] / V[k];
+                XtWy[i] += X[k][i] * Wy[k];
             }
         }
 
@@ -969,13 +985,10 @@ class NetworkMetaAnalysis {
         const varD = XtWXinv;
 
         // Calculate Q statistic for heterogeneity
+        const resid = y.map((yk, k) => yk - X[k].reduce((acc, x, j) => acc + x * d[j], 0));
         let Q = 0;
         for (let k = 0; k < nContrasts; k++) {
-            let fitted = 0;
-            for (let j = 0; j < nParams; j++) {
-                fitted += X[k][j] * d[j];
-            }
-            Q += (y[k] - fitted) ** 2 / V[k];
+            for (let l = 0; l < nContrasts; l++) Q += resid[k] * W[k][l] * resid[l];
         }
 
         const df = nContrasts - nParams;
