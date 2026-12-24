@@ -118,6 +118,21 @@
 
     var results = Object.create(null);
     var warnings = [];
+    // Contrast labels are compared as written, so one comparison under two labels is pooled as two. Nothing can be
+    // merged safely (a reversed label needs the sign of its rows reversed, which only the user can confirm), so the
+    // pairs are named: labels that differ only in capitals, spaces or underscores, and labels that are each other's
+    // reverse ("A_vs_B" and "B_vs_A"; also "A vs B", "A versus B", "A v B").
+    (function () {
+      function norm(x) { return String(x).toLowerCase().replace(/[\s_]+/g, " ").trim(); }
+      function sides(x) { var m = /^(.+?)\s+(?:vs\.?|versus|v\.?)\s+(.+)$/.exec(norm(x)); return m ? [m[1].trim(), m[2].trim()] : null; }
+      for (var a = 0; a < contrastOrder.length; a++) for (var b = a + 1; b < contrastOrder.length; b++) {
+        var x = contrastOrder[a], y = contrastOrder[b], sx = sides(x), sy = sides(y);
+        if (norm(x) === norm(y))
+          warnings.push("\u201c" + x + "\u201d and \u201c" + y + "\u201d differ only in capitals, spaces or underscores and were pooled as two separate contrasts. If they are one comparison, write the label the same way on every row.");
+        else if (sx && sy && sx[0] === sy[1] && sx[1] === sy[0])
+          warnings.push("\u201c" + x + "\u201d and \u201c" + y + "\u201d look like one comparison written in both directions and were pooled as two separate contrasts. If they are one comparison, use one label and reverse the sign of the effects on the rows that were the other way round.");
+      }
+    })();
     for (var c = 0; c < contrastOrder.length; c++) {
       var cname = contrastOrder[c];
       var streams = byContrast[cname];
