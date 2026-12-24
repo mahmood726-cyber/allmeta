@@ -188,11 +188,18 @@ class NetworkMetaAnalysis {
             const isMultiArm = studyArms.length > 2;
             const studyContrastList = [];
 
-            // Calculate baseline variance for multi-arm correlation
+            // Calculate baseline variance for multi-arm correlation.
+            // In a multi-arm study every contrast shares the baseline arm, so the 0.5 increment has to be one
+            // decision for the whole study (as meta::pairwise does): if any arm has a zero cell, every arm gets it.
+            // Otherwise the contrasts of one study would not add up (TE_AC != TE_AB + TE_BC) and their covariance
+            // would not be the variance of the baseline arm.
+            const studyAdj = (isMultiArm && outcomeType === 'binary' &&
+                studyArms.some(a => a.events === 0 || a.events === a.n)) ? 0.5 : 0;
+            const studyN = studyArms.reduce((t, a) => t + (Number(a.n) || 0), 0);
             let baselineVariance = 0;
             if (outcomeType === 'binary') {
                 const a = baseline.events, b = baseline.n - baseline.events;
-                const adj = (a === 0 || b === 0) ? 0.5 : 0;
+                const adj = isMultiArm ? studyAdj : ((a === 0 || b === 0) ? 0.5 : 0);
                 baselineVariance = 1/(a + adj) + 1/(b + adj);
             } else if (outcomeType === 'continuous') {
                 baselineVariance = 1 / baseline.n;
@@ -204,10 +211,14 @@ class NetworkMetaAnalysis {
 
                 if (outcomeType === 'binary') {
                     // Log odds ratio
-                    const or = this.calculateOddsRatio(
-                        baseline.events, baseline.n - baseline.events,
-                        arm.events, arm.n - arm.events
-                    );
+                    const or = isMultiArm
+                        ? this.calculateOddsRatio(
+                            baseline.events + studyAdj, baseline.n - baseline.events + studyAdj,
+                            arm.events + studyAdj, arm.n - arm.events + studyAdj)
+                        : this.calculateOddsRatio(
+                            baseline.events, baseline.n - baseline.events,
+                            arm.events, arm.n - arm.events
+                        );
                     // calculateOddsRatio returns baseline/arm, whereas X models
                     // d_arm - d_baseline. Match the design matrix and league
                     // table convention: log odds(arm) / odds(baseline).
@@ -238,7 +249,8 @@ class NetworkMetaAnalysis {
                     n2: arm.n,
                     multiArm: isMultiArm,
                     armIndex: i,
-                    baselineVariance: baselineVariance // For covariance calculation
+                    baselineVariance: baselineVariance, // For covariance calculation
+                    studyN: studyN
                 };
 
                 contrasts.push(contrast);
@@ -263,8 +275,12 @@ class NetworkMetaAnalysis {
                         if (i === j) {
                             row.push(contrastList[i].variance);
                         } else {
-                            // Covariance = baseline variance (shared baseline arm)
-                            row.push(contrastList[i].baselineVariance);
+                            // Covariance = baseline variance (shared baseline arm). For SMDs the large-sample
+                            // covariance of two effects sharing a control is 1/n_c + g_i g_j / (2N)
+                            // (Gleser & Olkin 2009), N the study's total sample size.
+                            row.push(contrastList[i].baselineVariance +
+                                (outcomeType === 'continuous' && contrastList[i].studyN > 0
+                                    ? contrastList[i].effect * contrastList[j].effect / (2 * contrastList[i].studyN) : 0));
                         }
                     }
                     covMatrix.push(row);
@@ -981,21 +997,45 @@ class NetworkMetaAnalysis {
         const nContrasts = this.contrasts.length;
         const nParams = this.treatments.length - 1;
 
-        // Weighted least squares: d = (X'WX)^-1 X'Wy
-        // where W = diag(1/V)
+        // Generalised least squares: d = (X'WX)^-1 X'Wy, W = Sigma^-1.
+        // Sigma is diag(V) plus, for the contrasts of one multi-arm study, their covariance (the variance of the
+        // shared baseline arm, from calculateContrasts). Until 2026-12-24 W was diag(1/V): the contrasts of a
+        // multi-arm study were treated as independent studies, the shared arm was counted once per contrast, and
+        // the estimates changed with which arm of the study was listed first.
+        const Sigma = Array(nContrasts).fill(null).map((_, k) => {
+            const row = Array(nContrasts).fill(0); row[k] = V[k]; return row;
+        });
+        let hasCov = false;
+        if (this.contrastCovariances) {
+            for (const block of this.contrastCovariances.values()) {
+                const idx = block.contrasts.map(c => this.contrasts.indexOf(c));
+                if (idx.some(k => k < 0)) continue;
+                for (let a = 0; a < idx.length; a++) {
+                    for (let b = 0; b < idx.length; b++) {
+                        if (a !== b) { Sigma[idx[a]][idx[b]] = block.covarianceMatrix[a][b]; hasCov = true; }
+                    }
+                }
+            }
+        }
+        // W: the inverse of Sigma (exactly diag(1/V) when there is no multi-arm study, as before)
+        const W = hasCov ? this.invertMatrix(Sigma)
+            : Sigma.map((row, k) => row.map((_, m) => (k === m ? 1 / V[k] : 0)));
 
         // Build X'WX
         const XtWX = Array(nParams).fill(null).map(() => Array(nParams).fill(0));
         const XtWy = Array(nParams).fill(0);
 
         for (let i = 0; i < nParams; i++) {
-            for (let j = 0; j < nParams; j++) {
-                for (let k = 0; k < nContrasts; k++) {
-                    XtWX[i][j] += X[k][i] * X[k][j] / V[k];
-                }
-            }
             for (let k = 0; k < nContrasts; k++) {
-                XtWy[i] += X[k][i] * y[k] / V[k];
+                if (X[k][i] === 0) continue;
+                for (let m = 0; m < nContrasts; m++) {
+                    const w = W[k][m];
+                    if (w === 0) continue;
+                    XtWy[i] += X[k][i] * w * y[m];
+                    for (let j = 0; j < nParams; j++) {
+                        XtWX[i][j] += X[k][i] * w * X[m][j];
+                    }
+                }
             }
         }
 
@@ -1014,13 +1054,19 @@ class NetworkMetaAnalysis {
         const varD = XtWXinv;
 
         // Calculate Q statistic for heterogeneity
-        let Q = 0;
+        const resid = [];
         for (let k = 0; k < nContrasts; k++) {
             let fitted = 0;
             for (let j = 0; j < nParams; j++) {
                 fitted += X[k][j] * d[j];
             }
-            Q += (y[k] - fitted) ** 2 / V[k];
+            resid.push(y[k] - fitted);
+        }
+        let Q = 0;
+        for (let k = 0; k < nContrasts; k++) {
+            for (let m = 0; m < nContrasts; m++) {
+                if (W[k][m] !== 0) Q += resid[k] * W[k][m] * resid[m];
+            }
         }
 
         const df = nContrasts - nParams;
