@@ -64,3 +64,13 @@ for (const file of FILES) {
     pa.forEach((p, i) => assert.ok(Math.abs(p.projectedPower - pb[i].projectedPower) < 1e-9));
   });
 }
+
+// With the corrected noncentrality the search for "studies needed" reaches its limit of 100 studies far more often.
+// The result then has achievedPower < 0.80, and the dashboard must say "more than", not state the limit as the answer.
+test('IPD-Meta-Pro/ipd-meta-pro.html: a search that stops at 100 studies below 80% power is shown as "more than"', () => {
+  const ctx = load('IPD-Meta-Pro/ipd-meta-pro.html');
+  const need = ctx.PowerMonitor.calculateStudiesFor80Power({ currentStudies: 10, totalParticipants: 1000, pooledEffect: 0.03, pooledSE: 0.2 / Math.sqrt(10), tau2: 0, currentPower: 0.06 });
+  assert.equal(need.studiesNeeded, 100); assert.ok(need.achievedPower < 0.80 && need.achievedPower <= zPower(0.03 / (0.2 / 10)) + 1e-9);   // z test at k = 100: 0.323
+  const src = readFileSync(join(root, 'IPD-Meta-Pro/ipd-meta-pro.html'), 'utf8');
+  assert.match(src, /target80\.achievedPower < 0\.80 \? 'more than ' : ''\}\+\$\{target80\.additionalStudies\} studies needed/);
+});

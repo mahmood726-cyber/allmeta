@@ -8898,7 +8898,10 @@ const PowerMonitor = {
 
         // Power calculation using non-central t-distribution approximation
 
-        const effectSize = Math.abs(pooledEffect) / Math.sqrt(pooledSE * pooledSE + tau2);
+        // The noncentrality of the pooled test is |pooled| / SE(pooled), SE(pooled)^2 = (vbar + tau2) / k with vbar = k * pooledSE^2
+        // the typical within-study variance. (It used to divide by sqrt(pooledSE^2 + tau2) and then multiply by sqrt(k): pooledSE
+        // already shrinks with sqrt(k), so the studies were counted twice: 98.9% shown where the z test has 35%.)
+        const effectSize = Math.abs(pooledEffect) / Math.sqrt(k * pooledSE * pooledSE + tau2);
 
         const df = k - 1;
 
@@ -8956,7 +8959,7 @@ const PowerMonitor = {
 
             const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / newK);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newK * newSE * newSE + currentStats.tau2);
 
             const df = newK - 1;
 
@@ -9008,7 +9011,7 @@ const PowerMonitor = {
 
             const newSE = currentStats.pooledSE * Math.sqrt(currentStats.currentStudies / k);
 
-            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(newSE * newSE + currentStats.tau2);
+            const effectSize = Math.abs(currentStats.pooledEffect) / Math.sqrt(k * newSE * newSE + currentStats.tau2);
 
             const df = k - 1;
 

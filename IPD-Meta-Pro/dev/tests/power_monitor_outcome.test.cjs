@@ -8,6 +8,8 @@
 // difference), and an outcome type it does not support is refused with a message instead of a number.
 // Reference: power_monitor_outcome_reference.R (R 4.6.0, metafor 5.2-1, survival 3.8-6): per-study estimates,
 // fixed-effect pool and SE, Q-based I2, DerSimonian-Laird tau2, and the page's power approximation in R.
+// 2026-12-24: the power formula was corrected (ncp = |est| / sqrt(se^2 + tau2/k); it multiplied the pooled z by
+// sqrt(k) again). The three reference powers were recomputed by formula, not by R: see power_note in the JSON.
 //   node dev/tests/power_monitor_outcome.test.cjs [path/to/ipd-meta-pro.html]
 const path = require('node:path');
 const { loadPage } = require('./p60_page_loader.cjs');
