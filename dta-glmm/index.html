@@ -211,7 +211,7 @@
         ["Variance of logit sensitivity", v0(b.varSens) + " (SD " + v0(b.sdSens) + ")"], ["Variance of logit specificity", v0(b.varSpec) + " (SD " + v0(b.sdSpec) + ")"],
         ["Correlation of logit sensitivity and logit specificity", b.corr == null ? "not defined (a variance is 0)" : b.corr.toFixed(4)]], { id: "tbl-between" });
       if (b.onBoundary) h += '<p class="msg warn" id="boundary">The between-study covariance matrix is on the boundary (a variance of 0 or a correlation of ±1). This is common with few studies. The summary point is still the maximum-likelihood estimate, but the regions and the correlation should be read with caution.</p>';
-      h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + "; AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + " (5 parameters).</p>";
+      h += '<p class="hint" id="fitstats">Log-likelihood ' + K.fmt(fit.logLik, 7) + "; AIC " + K.fmt(fit.AIC, 6) + "; BIC " + K.fmt(fit.BIC, 6) + " (5 parameters; BIC with n = " + fit.nobs + " rows, one for the sensitivity and one for the specificity of each study, as R lme4).</p>";
       $("result").innerHTML = h;
       $("plot").innerHTML = rocPlot(S, fit);
       var w = function (o) { return o ? pc(o.estimate) + " (" + pc(o.lower) + " to " + pc(o.upper) + ")" : "no participants"; };
@@ -234,7 +234,7 @@
         ["between-study", "variance of logit sensitivity", f.between.varSens, "", "", "", "", ""], ["between-study", "variance of logit specificity", f.between.varSpec, "", "", "", "", ""],
         ["between-study", "covariance", f.between.cov, "", "", "", "", ""], ["between-study", "correlation", n(f.between.corr), "", "", "", "", ""],
         ["fit", "covariance of logit sensitivity and logit specificity estimates", n(f.covFixed), "", "", "", "", ""],
-        ["fit", "log-likelihood", f.logLik, "", "", "", "", ""], ["fit", "AIC", f.AIC, "", "", "", "", ""], ["fit", "BIC", f.BIC, "", "", "", "", ""], ["fit", "quadrature points per dimension", f.nAGQ, "", "", "", "", ""]];
+        ["fit", "log-likelihood", f.logLik, "", "", "", "", ""], ["fit", "AIC", f.AIC, "", "", "", "", ""], ["fit", "BIC", f.BIC, "", "", "", "", ""], ["fit", "BIC sample size (rows, as R lme4)", f.nobs, "", "", "", "", ""], ["fit", "quadrature points per dimension", f.nAGQ, "", "", "", "", ""]];
       last.studies.forEach(function (d, j) { var o = f.studies[j];
         if (o.sens) rows.push(["study sensitivity", d.label, o.sens.estimate, o.sens.lower, o.sens.upper, "", "", "Wilson interval"]);
         if (o.spec) rows.push(["study specificity", d.label, o.spec.estimate, o.spec.lower, o.spec.upper, "", "", "Wilson interval"]); });

@@ -398,7 +398,7 @@
     var fineLL = -negLogLik(margin, family, par, data, QUAD_CHECK_RULE || (QUAD_CHECK_RULE = legendre01(QUAD_CHECK_NODES)));
     var quadDiff = -best.f - fineLL;
     var quadratureCheck = { nodes: QUAD_CHECK_NODES, logLik: fineLL, difference: quadDiff, threshold: QUAD_CHECK_LIMIT, flagged: !(Math.abs(quadDiff) <= QUAD_CHECK_LIMIT) };
-    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]), quadratureCheck: quadratureCheck };
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), bicN: n, se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]), quadratureCheck: quadratureCheck };
   }
 
   var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };
