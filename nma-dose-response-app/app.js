@@ -11577,7 +11577,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
     const noCurve = state.treatments.filter(t => !state.fits[t] && !notIdentified.includes(t));
     if (noCurve.length) {
-      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model.`);
+      const unusedRows = state.data.filter(row => noCurve.includes(row.treatment));
+      const unusedStudies = new Set(unusedRows.map(row => row.study)).size;
+      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model. Its ${unusedRows.length} arm${unusedRows.length === 1 ? "" : "s"} in ${unusedStudies} stud${unusedStudies === 1 ? "y" : "ies"} take no part in the fit, so those studies add nothing to the other treatments' curves through that comparison. A model that anchors every curve at dose 0 (dosresmeta, MBNMAdose) does use such arms and can give a different slope, even of opposite sign when few studies remain.`);
     }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
