@@ -604,7 +604,7 @@
       if (!b || !b.auc || !b.auc.exact || !isFinite(b.auc.exact.rg[0])) return "";
       const x = b.auc.exact.rg;
       return "<p class=\"auc-note\" id=\"auc-exact-note\">" + escapeXml("AUC (mada rule) " + fmt(b.auc.rg[0], 3) + "; exact area " + fmt(x[0], 3) + "." +
-        (isFinite(x[1]) ? " Partial AUC (mada rule) " + fmt(b.auc.rg[1], 3) + "; exact " + fmt(x[1], 3) + " (mean sensitivity over the observed false-positive range)." : "") +
+        (isFinite(x[1]) ? " Partial AUC (mada rule) " + fmt(b.auc.rg[1], 3) + "; exact " + fmt(x[1], 3) + " (mean sensitivity over the observed false-positive range, cut to 0.01 to 0.99 as in mada)." : "") +
         " The cards show the mada-rule figures, as R prints them: mada::AUC divides its trapezoid sum by the 99 grid points, which gives a slightly lower figure than the area under the fitted curve.") + "</p>";
     }
 
@@ -649,7 +649,7 @@
         // are below the areas under the fitted curve; those are shown in the line under the cards (aucExactNote),
         // in the tooltip and in the results JSON (auc_exact, pauc_exact).
         if (b.auc) parts.push(statCard("AUC (partial AUC)", fmt(b.auc.rg[0], 3) + " (" + fmt(b.auc.rg[1], 3) + ")",
-          b.auc.exact ? "As R prints them (mada::AUC: trapezoid sum over 99 points divided by 99; FPR 0.01 to 0.99). Exact area under the fitted curve over FPR 0 to 1: " + fmt(b.auc.exact.rg[0], 3) + "; exact mean sensitivity over the observed FPR range: " + fmt(b.auc.exact.rg[1], 3) + "." : ""));
+          b.auc.exact ? "As R prints them (mada::AUC: trapezoid sum over 99 points divided by 99; FPR 0.01 to 0.99). Exact area under the fitted curve over FPR 0 to 1: " + fmt(b.auc.exact.rg[0], 3) + "" + (isFinite(b.auc.exact.rg[1]) ? "; exact mean sensitivity over the observed FPR range (cut to 0.01 to 0.99 as in mada): " + fmt(b.auc.exact.rg[1], 3) + "." : ". No exact partial figure: every observed false-positive rate is below 0.01 or above 0.99.") : ""));
         if (b.AIC != null) parts.push(statCard("AIC", fmt(b.AIC, 2)));
       } else if (a.mean) {
         parts.push(statCard("Mean Se", fmt(a.mean.se, 3)));
