@@ -267,6 +267,10 @@
     return (c - 1) * integrate(function (u) { return 2 * Math.pow(u, 2 * c - 3) / (y + x * u * u); }, 0, 1);
   }
 
+  // Raw-scale measures bounded by -1 and 1, with the advice shown when a Wald limit leaves that range.
+  var ZADV = function (z) { return "Use " + z + " and back-transform its limits with tanh for an interval inside the range."; };
+  var RANGE_ALT = { PHI: ZADV("ZPHI"), RTET: ZADV("ZTET"), RPB: ZADV("ZPB"), PCOR: ZADV("ZPCOR"), SPCOR: ZADV("ZSPCOR"),
+    UCOR: "Use ZCOR (in \"From study data\") and back-transform its limits with tanh for an interval inside the range.", YUQ: "", YUY: "" };
   function rtoz(r) { return Math.atanh(r > 1 ? 1 : r < -1 ? -1 : r); }
   function zvar(vi, yi) { var y2 = yi * yi > 1 ? 1 : yi * yi; return vi / ((1 - y2) * (1 - y2)); }
 
@@ -389,14 +393,24 @@
         yi = rtoz(rr); vi = 1 / (N - m - 2);
       } else {
         var R2 = v.r2i; yi = rr;
+        // A predictor's squared semi-partial correlation is the R² it adds, so it cannot exceed the model R².
+        // escalc computes anyway; the numbers are kept and the inconsistency is said.
+        if (rr * rr > R2 * (1 + 1e-9) + 1e-12)
+          notes.push("Check the inputs: the squared semi-partial correlation (" + (rr * rr).toPrecision(4) + ") is larger than the model R² (" +
+            R2.toPrecision(4) + "), which is impossible for a predictor in that model. escalc still computes, so the numbers are shown.");
         vi = (R2 * R2 - 2 * R2 + (R2 - yi * yi) + 1 - (R2 - yi * yi) * (R2 - yi * yi)) / N;
         if (measure === "ZSPCOR") { vi = zvar(vi, yi); yi = rtoz(yi); }
       }
     }
     if (!Number.isFinite(yi) || !Number.isFinite(vi)) refuse("The estimate or its variance is not finite for these inputs (escalc gives NA/NaN/Inf).");
     if (!(vi > 0)) refuse("The sampling variance is zero or negative for these inputs, so no Wald interval exists.");
-    var sei = Math.sqrt(vi);
-    return { measure: measure, vtype: vtype, source: source, inputs: v, yi: yi, vi: vi, sei: sei, lb: yi - Z95 * sei, ub: yi + Z95 * sei,
+    var sei = Math.sqrt(vi), lb = yi - Z95 * sei, ub = yi + Z95 * sei;
+    // A Wald interval on the raw scale can run past the measure's limits of -1 and 1. The numbers are escalc's and are
+    // kept; the page says so and names the transformed measure whose back-transformed interval stays inside.
+    if (RANGE_ALT.hasOwnProperty(measure) && (lb < -1 || ub > 1))
+      notes.push("The Wald 95% " + (ub > 1 ? "upper limit is above 1" : "lower limit is below -1") + ", outside the possible range of this measure: " +
+        "the normal approximation is poor this close to the boundary." + (RANGE_ALT[measure] ? " " + RANGE_ALT[measure] : ""));
+    return { measure: measure, vtype: vtype, source: source, inputs: v, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub,
       extra: extra, notes: notes };
   }
 
