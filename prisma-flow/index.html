@@ -420,6 +420,8 @@
       warnEl.classList.add("is-visible");
     }
 
+    // PRISMA2020 (R) prints counts with thousands separators ("n = 2,019"); do the same.
+    function fmtN(n) { return (typeof n === "number" && isFinite(n)) ? n.toLocaleString("en-US") : n; }
     function escapeXml(s) {
       return String(s)
         .replace(/&/g, "&amp;")
@@ -508,18 +510,18 @@
       // Row 1: two identification boxes
       const idRowY = 90;
       const idBoxW = 160;
-      parts.push(box(mainX, idRowY, idBoxW, boxH, ["Records identified from:", "Databases (n = " + s.db + ")"], {fill: "#f4f8fc"}));
-      parts.push(box(mainX + idBoxW + 20, idRowY, idBoxW, boxH, ["Records identified from:", "Registers (n = " + s.reg + ")"], {fill: "#f4f8fc"}));
+      parts.push(box(mainX, idRowY, idBoxW, boxH, ["Records identified from:", "Databases (n = " + fmtN(s.db) + ")"], {fill: "#f4f8fc"}));
+      parts.push(box(mainX + idBoxW + 20, idRowY, idBoxW, boxH, ["Records identified from:", "Registers (n = " + fmtN(s.reg) + ")"], {fill: "#f4f8fc"}));
 
       // Combined total line
-      parts.push("<text x=\"" + (mainX + mainW / 2) + "\" y=\"" + (idRowY + boxH + 18) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5c6470\">Total identified (n = " + idTotal + ")</text>");
+      parts.push("<text x=\"" + (mainX + mainW / 2) + "\" y=\"" + (idRowY + boxH + 18) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5c6470\">Total identified (n = " + fmtN(idTotal) + ")</text>");
 
       // Arrow down to removed
       const removedY = idRowY + boxH + 40;
       parts.push(arrow(mainX + mainW / 2, idRowY + boxH + 22, mainX + mainW / 2, removedY - 2));
 
       // Records removed box
-      const removedLines = ["Records removed before screening:", "Total (n = " + s.removed + ")"];
+      const removedLines = ["Records removed before screening:", "Total (n = " + fmtN(s.removed) + ")"];
       if (s.removedBreakdown && s.removedBreakdown.trim()) {
         const extra = wrapText(s.removedBreakdown.trim(), 40);
         for (const e of extra) removedLines.push(e);
@@ -530,24 +532,24 @@
       // Screening — records screened
       const screenedY = removedY + removedH + 40;
       parts.push(arrow(mainX + mainW / 2, removedY + removedH, mainX + mainW / 2, screenedY - 2));
-      parts.push(box(mainX, screenedY, mainW, boxH, ["Records screened", "(n = " + s.screened + ")"]));
+      parts.push(box(mainX, screenedY, mainW, boxH, ["Records screened", "(n = " + fmtN(s.screened) + ")"]));
       // Side: excluded
       parts.push(arrow(mainX + mainW, screenedY + boxH / 2, sideX - 2, screenedY + boxH / 2));
-      parts.push(box(sideX, screenedY, sideW, boxH, ["Records excluded", "(n = " + s.excludedScreen + ")"], {fill: "#fbeedd"}));
+      parts.push(box(sideX, screenedY, sideW, boxH, ["Records excluded", "(n = " + fmtN(s.excludedScreen) + ")"], {fill: "#fbeedd"}));
 
       // Reports sought
       const soughtY = screenedY + boxH + 40;
       parts.push(arrow(mainX + mainW / 2, screenedY + boxH, mainX + mainW / 2, soughtY - 2));
-      parts.push(box(mainX, soughtY, mainW, boxH, ["Reports sought for retrieval", "(n = " + s.sought + ")"]));
+      parts.push(box(mainX, soughtY, mainW, boxH, ["Reports sought for retrieval", "(n = " + fmtN(s.sought) + ")"]));
       parts.push(arrow(mainX + mainW, soughtY + boxH / 2, sideX - 2, soughtY + boxH / 2));
-      parts.push(box(sideX, soughtY, sideW, boxH, ["Reports not retrieved", "(n = " + s.notRetrieved + ")"], {fill: "#fbeedd"}));
+      parts.push(box(sideX, soughtY, sideW, boxH, ["Reports not retrieved", "(n = " + fmtN(s.notRetrieved) + ")"], {fill: "#fbeedd"}));
 
       // Reports assessed
       const assessedY = soughtY + boxH + 40;
       parts.push(arrow(mainX + mainW / 2, soughtY + boxH, mainX + mainW / 2, assessedY - 2));
-      parts.push(box(mainX, assessedY, mainW, boxH, ["Reports assessed for eligibility", "(n = " + s.assessed + ")"]));
+      parts.push(box(mainX, assessedY, mainW, boxH, ["Reports assessed for eligibility", "(n = " + fmtN(s.assessed) + ")"]));
       // Side: excluded with reasons
-      const excludedLines = ["Reports excluded:", "With reasons (n = " + s.excludedEligible + ")"];
+      const excludedLines = ["Reports excluded:", "With reasons (n = " + fmtN(s.excludedEligible) + ")"];
       if (s.excludedBreakdown && s.excludedBreakdown.trim()) {
         const extra = wrapText(s.excludedBreakdown.trim(), 30);
         for (const e of extra) excludedLines.push(e);
@@ -560,8 +562,8 @@
       const includedY = Math.max(assessedY + boxH + 40, assessedY + excludedH + 20);
       parts.push(arrow(mainX + mainW / 2, assessedY + boxH, mainX + mainW / 2, includedY - 2));
       parts.push(box(mainX, includedY, mainW, boxH + 10, [
-        "Studies included in review (n = " + s.studies + ")",
-        "Reports of included studies (n = " + s.reports + ")"
+        "Studies included in review (n = " + fmtN(s.studies) + ")",
+        "Reports of included studies (n = " + fmtN(s.reports) + ")"
       ], {fill: "#e8f0f7"}));
 
       // Section labels — derived from dynamic box positions so they track the boxes.
