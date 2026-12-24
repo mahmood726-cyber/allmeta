@@ -1,5 +1,47 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.1 
 
+##### cse10: mlm with weights / zero weights / NA; HC equivalences; CR1p; degenerate clusters #####
+
+== A. mlm
+mlm unweighted                                                     SE 0.453464 0.815701 0.200452 0.378977 0.576462 0.109463 | df 3.9418 7.9157 7.2121 3.9418 7.9157 7.2121
+   separate lm fits (CR2 SEs must match the mlm blocks): 0.453464 0.815701 0.200452 | 0.378977 0.576462 0.109463 
+mlm weighted                                                       SE 0.393881 0.762213 0.161856 0.431869 0.647268 0.143373 | df 3.9189 7.5909 6.1698 3.9189 7.5909 6.1698
+   separate WLS lm fits: 0.393881 0.762213 0.161856 | 0.431869 0.647268 0.143373 
+REFERENCE mlm weighted, refit on w > 0 rows                        SE 0.330014 0.680738 0.151564 0.459169 0.681812 0.159494 | df 3.8024 7.2165 5.8582 3.8024 7.2165 5.8582
+mlm zero weights, cluster full length                              SE 0.330014 0.680738 0.151564 0.459169 0.681812 0.159494 | df 3.8024 7.2165 5.8582 3.8024 7.2165 5.8582
+mlm zero weights, cluster of fitted length                         ERROR: Clustering variable cannot have missing values.
+mlm zero weights, no cluster (default 1:N)                         SE 0.224536 0.415409 0.151643 0.250625 0.393161 0.165848 | df 14.7710 23.6920  9.9125 14.7710 23.6920  9.9125
+REFERENCE for default cluster: refit, cluster = row                SE 0.224536 0.415409 0.151643 0.250625 0.393161 0.165848 | df 14.7710 23.6920  9.9125 14.7710 23.6920  9.9125
+REFERENCE mlm refit on complete rows                               SE 0.433006 0.804889 0.198364 0.390463 0.583571 0.110641 | df 3.8493 7.8299 7.1254 3.8493 7.8299 7.1254
+mlm NA rows, cluster full length                                   SE 0.433006 0.804889 0.198364 0.390463 0.583571 0.110641 | df 3.8493 7.8299 7.1254 3.8493 7.8299 7.1254
+mlm NA rows, cluster of fitted length                              SE 0.433006 0.804889 0.198364 0.390463 0.583571 0.110641 | df 3.8493 7.8299 7.1254 3.8493 7.8299 7.1254
+REFERENCE mlm NA + zero weights, refit                             SE 0.302224 0.668442 0.147068 0.481320 0.696534 0.165994 | df 3.6764 7.1380 5.8219 3.6764 7.1380 5.8219
+mlm NA + zero weights, cluster full length                         SE 0.302224 0.668442 0.147068 0.481320 0.696534 0.165994 | df 3.6764 7.1380 5.8219 3.6764 7.1380 5.8219
+mlm NA + zero weights, cluster of na.omit length                   SE 0.302224 0.668442 0.147068 0.481320 0.696534 0.165994 | df 3.6764 7.1380 5.8219 3.6764 7.1380 5.8219
+mlm NA + zero weights, cluster of fitted length                    ERROR: Clustering variable cannot have missing values.
+
+== B. lm, every observation its own cluster: CR0 = HC0, CR2 = HC2, CR3 = HC3 (hand formulas)
+CR0 clubSandwich: 0.243803 0.410760 0.177855 | hand HC: 0.243803 0.410760 0.177855 
+CR2 clubSandwich: 0.255878 0.426609 0.192010 | hand HC: 0.255878 0.426609 0.192010 
+CR3 clubSandwich: 0.269286 0.443872 0.207886 | hand HC: 0.269286 0.443872 0.207886 
+CR1S vs hand (J/(J-1))(N-1)/(N-p) x CR0, clustered: 0.427861 0.777577 0.191384 | 0.427861 0.777577 0.191384 
+
+== C. CR1p / naive-tp when the number of clusters is not larger than the number of coefficients
+3 clusters, 3 coefficients, CR1p SE: NaN NaN NaN 
+   [warning] NaNs produced 
+2 clusters, 3 coefficients, CR1p SE: NaN NaN NaN 
+   [warning] NaNs produced 
+                   Coef      beta         SE null_value     tstat df_t         p_t df_tp p_tp
+(Intercept) (Intercept)  1.844600 0.02338032          0  78.89542    1 0.008068728    -1  NaN
+trt                 trt -3.645225 0.05777776          0 -63.09046    1 0.010089743    -1  NaN
+x                     x  0.760724 0.05371884          0  14.16121    1 0.044880668    -1  NaN
+2 clusters, CR2 + Satterthwaite:
+                   Coef      beta         SE null_value     tstat df_Satt      p_Satt
+(Intercept) (Intercept)  1.844600 0.02348236          0  78.55259       1 0.008103939
+trt                 trt -3.645225 0.05802992          0 -62.81631       1 0.010133770
+x                     x  0.760724 0.05395329          0  14.09968       1 0.045075888
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+
+--- EXIT  ---
