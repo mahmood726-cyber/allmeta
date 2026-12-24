@@ -1,5 +1,45 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+NATIVE R version 4.6.0 (2026-04-24 ucrt) estmeansd 1.0.1 metamedian 1.2.2 metaBLUE 1.0.0 meta 9.0.0 
 
+== P. cd(): study with mean/sd AND median/quartiles ==
+$yi
+[1] 4.4 5.0 4.0
+
+$sei
+[1] 0.5515433 0.6708204 0.6454972
+
+get.scenario.cd for study 1: C4 
+
+== Q. cd(): the four sei values pinned in the allmeta test ==
+10 0.790569 
+12 0.866025 
+14 0.935414 
+16 0.750000 
+pooled RE: 3.625418005 2.69467769 4.55615832 
+
+== R. estmeansd zero-quantile reference values for the allmeta pin (QE) ==
+gamma 2.720397896 2.537373714 | values 6 0.139033937 0.00748437567 NA NA | lnorm par 0.62576969 0.8170571 
+normal 2.333333333 3.706505546 | values 0.166666667 0.415582265 0.22179897 0.272831952 29 | lnorm par 0.5002972 1.6612781 
+gamma 2.814891634 2.53099647 | values 8.73644995 0.506474479 0.0360959129 NA NA | lnorm par 0.75072523 0.75970224 
+
+== S. BC avoid.mc reference values for the allmeta pin ==
+2 3 5 50 -> 3.97683306 3.158933881 0 
+1 3 12 20 -> 23.74574757 167.802449 0 
+10 17 20 100 -> 15.85036742 3.811137141 2.999921971 
+
+== T. MLN lambda (deterministic part) for the allmeta pin ==
+8/10/12 x 0.01 shape 9.99933893 location -0.100006611 scale 4.53098559e-11 
+8/10/12 x 0.1 shape 0.724830387 location -0.00613227045 scale 0.287717976 
+8/10/12 x 1 shape 0.000661069614 location 2.28773816 scale 0.29150835 
+8/10/12 x 10 shape 0.000661069614 location 4.59557935 scale 0.291925314 
+8/10/12 x 100 shape 0.000661069614 location 6.90687488 scale 0.292447112 
+0.5/1.5/4 x 0.1 shape 1.15257077 location -0.730295525 scale 0.197128657 
+0.5/1.5/4 x 1 shape 0.000661069614 location 0.309232087 scale 1.48094237 
+Warning messages:
+1: package 'estmeansd' was built under R version 4.6.2 
+2: package 'metaBLUE' was built under R version 4.6.2 
+3: package 'metamedian' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+
+--- EXIT  ---
