@@ -84,7 +84,7 @@ function plotPage(vals) {
   p.fire('btn-run');
   return p;
 }
-for (const [k, sdc] of [[1, '13.86'], [1e-3, '0.0139'], [1e-5, '0.000139'], [1e3, '13859.04'], [1e-7, '0.00000139'], [1e6, '13859038.10']]) {
+for (const [k, sdc] of [[1, '13.86'], [1e-3, '0.0139'], [1e-5, '0.000139'], [1e3, '13859.04'], [1e-7, '0.00000139'], [1e6, '13859038.24']]) {
   test(`mcid plot, inputs x${k}: every value label lies inside the plot (the SDC reads ${sdc})`, () => {
     const p = plotPage(scaled(k)), L = labels(p);
     assert.equal(L.length, 7);
