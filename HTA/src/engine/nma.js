@@ -144,19 +144,27 @@ class NetworkMetaAnalysis {
     }
 
     /**
-     * Find most connected treatment for reference
+     * Find most connected treatment for reference.
+     * A tie between equally connected treatments is broken by the label (smallest in plain string order),
+     * never by the position of the rows: the same arms in another row order must give the same reference,
+     * because the common-interaction network meta-regression is a different model for each reference.
      */
     findMostConnectedTreatment(data) {
-        const connections = {};
-
-        for (const study of this.studies) {
-            const studyTreatments = data.filter(d => d.study === study).map(d => d.treatment);
+        const byStudy = new Map(), connections = new Map();
+        for (const d of data) {
+            if (!byStudy.has(d.study)) byStudy.set(d.study, []);
+            byStudy.get(d.study).push(d.treatment);
+        }
+        for (const studyTreatments of byStudy.values()) {
             for (const t of studyTreatments) {
-                connections[t] = (connections[t] || 0) + studyTreatments.length - 1;
+                connections.set(t, (connections.get(t) || 0) + studyTreatments.length - 1);
             }
         }
-
-        return Object.entries(connections).sort((a, b) => b[1] - a[1])[0]?.[0] || data[0]?.treatment;
+        let best;
+        for (const [t, n] of connections) {
+            if (best === undefined || n > connections.get(best) || (n === connections.get(best) && String(t) < String(best))) best = t;
+        }
+        return best !== undefined ? best : data[0]?.treatment;
     }
 
     /**
