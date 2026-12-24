@@ -98,7 +98,7 @@ for (const file of BUILDS) {
     assert.equal(r.nnt, (1 / (0.2 * (1 - 0.5 / 0.9))).toFixed(1)); assert.equal(r.nnt, '11.3');
     r = runComputeClinical(file, Math.log(0.7), 0.1, 'RR', 0.2); assert.equal(r.nnt, '16.7');   // 1 / 0.06
     r = runComputeClinical(file, -0.05, 0.01, 'RD', 0.2); assert.equal(r.nnt, '20.0');
-    for (const m of ['OR', 'RR', 'RD']) assert.equal(runComputeClinical(file, 0, 0.1, m, 0.2).nnt, null);
+    for (const m of ['OR', 'RR', 'RD']) { const z = runComputeClinical(file, 0, 0.1, m, 0.2); assert.equal(z.nnt, null); assert.ok(!z.html.includes(FALSE_SENTENCE)); }
     assert.equal(runComputeClinical(file, 0.3, 0.1, 'SMD', 0.2).nnt, null);                     // not a binary measure
   });
 }
