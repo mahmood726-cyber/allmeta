@@ -1,5 +1,98 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+NATIVE R version 4.6.0 (2026-04-24 ucrt) estmeansd 1.0.1 metamedian 1.2.2 metaBLUE 1.0.0 meta 9.0.0 
+meta 9.0.0 
 
+== I1. method.sd with IQR-only and range-only data ==
+  IQR only,  method.sd=Shi         sd = 2.302379 3.414264 4.524887   (stored method.sd: Shi; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=Wan         sd = 2.302379 3.414264 4.524887   (stored method.sd: Wan; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=Cai         sd = 2.302379 3.414264 4.524887   (stored method.sd: Cai; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=QE-McGrath  sd = 2.302379 3.414264 4.524887   (stored method.sd: QE-McGrath; approx.sd: iqr,iqr,iqr)
+  IQR only,  method.sd=BC-McGrath  sd = 2.302379 3.414264 4.524887   (stored method.sd: BC-McGrath; approx.sd: iqr,iqr,iqr)
+  range only, method.sd=Shi         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=Wan         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=Cai         sd = 3.123554 4.194487 5.99497
+  range only, method.sd=QE-McGrath  sd = 3.123554 4.194487 5.99497
+  range only, method.sd=BC-McGrath  sd = 3.123554 4.194487 5.99497
+  IQR+range,  method.sd=Shi         sd = 2.808849 3.845504 5.273373
+  IQR+range,  method.sd=Wan         sd = 2.712967 3.804376 5.259928
+  IQR+range,  method.sd=Cai         sd = 3.200825 4.682586 5.909811
+  IQR+range,  method.sd=QE-McGrath  sd = 3.769756 4.662052 6.48473
+  IQR+range,  method.sd=BC-McGrath  sd = 3.479145 4.928588 6.210815
+  estmeansd directly, study 1 IQR-only: QE sd 3.168555  BC(avoid.mc) sd 3.200335 
+  metacont, IQR only, method.sd = QE-McGrath vs Wan:
+    Wan  sd.e 2.302379 3.414264 4.524887  sd.c 3.837299 4.931715 6.033183 
+    QE-McGrath  sd.e 2.302379 3.414264 4.524887  sd.c 3.837299 4.931715 6.033183 
+
+== I2. approx.mean / approx.sd of length 1 ==
+  scalar 'iqr': mean 3.354875 NA NA  sd 2.302379 NA NA  k = 1 
+  vector 'iqr': mean 3.354875 4.529875 5.704875  sd 2.302379 3.414264 4.524887  k = 3 
+
+== I3. mean reported without SD, quartiles given, mean outside [q1, q3] ==
+  [ERROR] Median must be smaller than third quartile. 
+  mean inside: sd 5.372218 3.414264 
+
+== I4. Wan table step function vs Wan's own approximation, IQR scenario ==
+  n=5    meta sd 5.05051   Wan formula sd 5.02815   ratio 1.0044
+  n=6    meta sd 4.37063   Wan formula sd 4.76735   ratio 0.9168
+  n=7    meta sd 4.37063   Wan formula sd 4.59271   ratio 0.9516
+  n=8    meta sd 4.37063   Wan formula sd 4.46754   ratio 0.9783
+  n=9    meta sd 4.37063   Wan formula sd 4.37340   ratio 0.9994
+  n=10   meta sd 4.14594   Wan formula sd 4.30002   ratio 0.9642
+  n=11   meta sd 4.14594   Wan formula sd 4.24120   ratio 0.9775
+  n=12   meta sd 4.14594   Wan formula sd 4.19300   ratio 0.9888
+  n=13   meta sd 4.14594   Wan formula sd 4.15278   ratio 0.9984
+  n=14   meta sd 4.03551   Wan formula sd 4.11871   ratio 0.9798
+  n=15   meta sd 4.03551   Wan formula sd 4.08947   ratio 0.9868
+  n=16   meta sd 4.03551   Wan formula sd 4.06411   ratio 0.9930
+  n=17   meta sd 4.03551   Wan formula sd 4.04190   ratio 0.9984
+  n=18   meta sd 3.96825   Wan formula sd 4.02229   ratio 0.9866
+  n=19   meta sd 3.96825   Wan formula sd 4.00485   ratio 0.9909
+  n=20   meta sd 3.96825   Wan formula sd 3.98923   ratio 0.9947
+  n=21   meta sd 3.96825   Wan formula sd 3.97517   ratio 0.9983
+  n=50   meta sd 3.80807   Wan formula sd 3.81652   ratio 0.9978
+  n=100  meta sd 3.75940   Wan formula sd 3.76102   ratio 0.9996
+  n=200  meta sd 3.73134   Wan formula sd 3.73364   ratio 0.9994
+  n=201  meta sd 3.73134   Wan formula sd 3.73351   ratio 0.9994
+  n=202  meta sd 3.73337   Wan formula sd 3.73337   ratio 1.0000
+range scenario: n = 50, 51: 2.0008893 1.9991775  formula: 2.0059476 1.9991775 
+simulation, normal(0,1), type-7 quartiles, 40000 samples: mean of IQR-based SD
+  n=5   meta (table) 1.0008   formula 0.9963
+  n=6   meta (table) 0.9299   formula 1.0143
+  n=7   meta (table) 0.9707   formula 1.0201
+  n=8   meta (table) 0.9921   formula 1.0141
+  n=9   meta (table) 0.9982   formula 0.9988
+  n=10  meta (table) 0.9724   formula 1.0085
+  n=11  meta (table) 0.9841   formula 1.0067
+  n=12  meta (table) 0.9947   formula 1.0060
+  n=13  meta (table) 1.0016   formula 1.0033
+  n=17  meta (table) 1.0006   formula 1.0021
+  n=18  meta (table) 0.9907   formula 1.0042
+  n=25  meta (table) 0.9989   formula 1.0004
+  n=26  meta (table) 0.9949   formula 1.0020
+
+== I5. closed forms in meta vs formulas ==
+Luo iqr: 4.3695 4.35325 4.35065 | ref 4.3695 4.35325 4.35065 
+Luo range: 4.6234794 4.2347579 4.0788599 | ref 4.6234794 4.2347579 4.0788599 
+Luo iqr.range: 4.670349 4.451027 4.3787965 | ref 4.670349 4.451027 4.3787965 
+Shi sd: 3.2125827 2.7783949 3.0395576 | ref 3.2125827 2.7783949 3.0395576 
+Wan mean iqr / range / iqr.range: 4.3333333 4.3333333 4.3333333 / 4.825 4.7625 4.7525 / 4.625 4.625 4.625 
+NA n: NA 3.7936267  NA q1: NA 4.35325 
+
+== I6. pass-through to estmeansd: reproducibility of metamean(method.mean='BC-McGrath'/'Cai') ==
+  BC-McGrath  call 1: mean 4.14239 5.43596 7.03325 | sd 3.6186 4.03712 6.04937 | pooled(random) 5.50517 [3.90322, 7.10711]
+  BC-McGrath  call 2: mean 3.90314 5.40154 6.62776 | sd 3.26994 4.593 6.37134 | pooled(random) 5.25331 [3.71236, 6.79425]
+  Cai         call 1: mean 3.93928 5.33606 6.75571 | sd 3.19154 4.92686 5.88677 | pooled(random) 5.30152 [3.69257, 6.91046]
+  Cai         call 2: mean 3.85384 5.34985 6.67811 | sd 3.22772 4.66197 5.97923 | pooled(random) 5.25005 [3.64599, 6.85411]
+  QE-McGrath  call 1: mean 4.08836 5.43189 7.06168 | sd 3.76976 4.66205 6.48473 | pooled(random) 5.48794 [3.82772, 7.14817]
+  QE-McGrath  call 2: mean 4.08836 5.43189 7.06168 | sd 3.76976 4.66205 6.48473 | pooled(random) 5.48794 [3.82772, 7.14817]
+Warning messages:
+1: package 'estmeansd' was built under R version 4.6.2 
+2: package 'metaBLUE' was built under R version 4.6.2 
+3: package 'metamedian' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+
+--- EXIT  ---
