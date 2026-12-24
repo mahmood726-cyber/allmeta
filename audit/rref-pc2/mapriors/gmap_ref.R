@@ -15,7 +15,7 @@ add <- function(id, family, ...) cfg[[length(cfg) + 1]] <<- c(list(id = id, fami
 add("AS", "binary", r = AS$r, n = AS$n, tau = 1, beta = 2)
 add("colitis", "binary", r = colitis$r, n = colitis$n, tau = 1, beta = 2)
 add("transplant", "binary", r = transplant$r, n = transplant$n, tau = 1, beta = 2)
-add("crohn", "normal", y = crohn$y, se = crohn$y.se, sigma = 88, tau = 44, beta = 88, n = crohn$n)
+add("crohn", "normal", y = crohn$y, se = 88 / sqrt(crohn$n), sigma = 88, tau = 44, beta = 88, n = crohn$n)   # crohn has no y.se column: se = sigma / sqrt(n) as in the RBesT vignette
 ## 2b grid
 zq <- function(k) if (k == 1) 0 else qnorm((seq_len(k) - 0.5) / k)
 for (k in c(1, 2, 3, 5, 10)) for (p0 in c(0.05, 0.2, 0.5)) for (s in c(0, 0.3, 1.5)) {

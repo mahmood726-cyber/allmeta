@@ -5,7 +5,7 @@
 //       ess moment / morita / elir (MAP and robust), postmix on new data.  Tolerances (PREREG): robustify / summary / moment 1e-9,
 //       quantiles 1e-7, morita 1e-4, elir 1e-6; relative error |page - R| / max(1, |R|).
 // No result here is tuned: tolerances are the pre-registered ones, copied from mapriors/validate/PREREG.md.
-//   node audit/rref-pc2/mapriors/compare.cjs   -> compare_results.json, compare_summary.txt
+//   node audit/rref-pc2/mapriors/compare.cjs [first,last [tag]]  -> compare_results<tag>.json, compare_summary<tag>.txt (parts are merged by merge_compare.cjs)
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..', '..', '..');
@@ -20,8 +20,10 @@ const E = vm.runInContext('MAPEngine', sandbox);
 const ref = JSON.parse(fs.readFileSync(path.join(__dirname, 'gmap_ref.json'), 'utf8'));
 const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(b));
 const rows = [], arr = v => (Array.isArray(v) ? v : [v]);
-const mixOf = (family, m, sigma) => ({ family, sigma, comps: m.w.map((w, i) => family === 'beta' ? { w, a: arr(m.p1)[i], b: arr(m.p2)[i] } : { w, m: arr(m.p1)[i], s: arr(m.p2)[i] }) });
-for (const c of Object.values(ref.results)) {
+const mixOf = (family, m, sigma) => ({ family, sigma, comps: arr(m.w).map((w, i) => family === 'beta' ? { w, a: arr(m.p1)[i], b: arr(m.p2)[i] } : { w, m: arr(m.p1)[i], s: arr(m.p2)[i] }) });
+const SEL = (process.argv[2] || '').split(',').map(Number); const LIST = Object.values(ref.results).filter(c => !SEL[0] || (c.index >= SEL[0] && c.index <= SEL[1]));
+const TAG = process.argv[3] || '';
+for (const c of LIST) { const t0 = Date.now(); process.stderr.write(`[${c.index}] ${c.id} ... `);
   const fam = c.family === 'binary' ? 'binomial' : 'normal';
   const row = { id: c.id, index: c.index, k: arr(c.data.r || c.data.y).length, checks: [] };
   const add = (scope, name, page, rv, tol, mcse) => { const d = Math.abs(page - rv); const lim = tol != null ? tol * Math.max(1, Math.abs(rv)) : 4 * (mcse || 0) + 1e-6 * Math.max(1, Math.abs(rv)); const ok = Number.isFinite(page) && Number.isFinite(rv) && (tol != null ? rel(page, rv) <= tol : d <= lim);
@@ -43,7 +45,7 @@ for (const c of Object.values(ref.results)) {
       S(mixOf(c.family === 'binary' ? 'beta' : 'normal', R, sg), R, 'robust.'); }
     if (c.mixture.postmix && c.mixture.postmix.mix) { const P = c.mixture.postmix; const pm = E.postmix(mm, c.family === 'binary' ? { r: P.r, n: P.n } : { m: P.m, n: P.n, sigma: sg }); const s = E.summary(pm);
       add('A2', 'postmix.mean', s.mean, P.summary.mean, 1e-9); add('A2', 'postmix.sd', s.sd, P.summary.sd, 1e-9); } }
-  row.status = 'compared'; rows.push(row);
+  row.status = 'compared'; rows.push(row); process.stderr.write(((Date.now() - t0) / 1000).toFixed(1) + 's\n');
 }
 const all = rows.flatMap(r => r.checks.map(x => ({ id: r.id, flag: r.oracleFlag, ...x })));
 const agg = (f) => { const x = all.filter(f); return { n: x.length, ok: x.filter(y => y.ok).length, maxAbsZ: Math.max(0, ...x.filter(y => y.z != null).map(y => Math.abs(y.z))) }; };
@@ -52,7 +54,7 @@ const byName = {}; all.forEach(x => { const k = x.scope + ' ' + x.name.replace(/
 const failing = all.filter(x => !x.ok);
 const summary = { configurations: rows.length, compared: rows.filter(r => r.status === 'compared').length, notCompared: rows.filter(r => r.status !== 'compared').map(r => r.id + ': ' + r.status), oracleFlagged: rows.filter(r => r.oracleFlag).map(r => r.id + ' ' + r.oracleFlag),
   B1: agg(x => x.scope === 'B1'), A2: agg(x => x.scope === 'A2'), byCheck: byName, failingChecks: failing.length };
-fs.writeFileSync(path.join(__dirname, 'compare_results.json'), JSON.stringify({ versions: ref.versions, summary, rows }, null, 1));
+fs.writeFileSync(path.join(__dirname, 'compare_results' + TAG + '.json'), JSON.stringify({ versions: ref.versions, summary, rows }, null, 1));
 const lines = [JSON.stringify(summary, null, 1), '', 'worst B1 (|z|):', ...all.filter(x => x.scope === 'B1' && x.z != null).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 10).map(x => `  ${x.id} ${x.name}: page ${x.page.toPrecision(6)} R ${x.R.toPrecision(6)} z=${x.z.toFixed(2)} ${x.flag || ''}`),
   'worst A2 (relative):', ...all.filter(x => x.scope === 'A2').sort((a, b) => b.relDiff - a.relDiff).slice(0, 10).map(x => `  ${x.id} ${x.name}: page ${x.page} R ${x.R} rel ${x.relDiff.toExponential(2)} tol ${x.tol}`)];
-fs.writeFileSync(path.join(__dirname, 'compare_summary.txt'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
+fs.writeFileSync(path.join(__dirname, 'compare_summary' + TAG + '.txt'), lines.join('\n') + '\n'); console.log(lines.join('\n'));

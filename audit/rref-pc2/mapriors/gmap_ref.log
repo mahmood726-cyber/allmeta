@@ -167,4 +167,180 @@ Using default prior reference scale 1
 Using default prior reference scale 1
 Using default prior reference scale 1
  55s div=0 Rhat=1.0002
-[63/85] cont_k3_m0_s0.2 ...
+[63/85] cont_k3_m0_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 130s div=0 Rhat=1.0001
+[64/85] cont_k3_m0_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 57s div=0 Rhat=1.0001
+[65/85] cont_k3_m5_s0 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 61s div=0 Rhat=1.0001
+[66/85] cont_k3_m5_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 80s div=0 Rhat=1.0002
+[67/85] cont_k3_m5_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 59s div=0 Rhat=1.0002
+[68/85] cont_k5_m0_s0 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 62s div=0 Rhat=1.0002
+[69/85] cont_k5_m0_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 89s div=0 Rhat=1.0003
+[70/85] cont_k5_m0_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 55s div=0 Rhat=1.0001
+[71/85] cont_k5_m5_s0 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 58s div=0 Rhat=1.0003
+[72/85] cont_k5_m5_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 77s div=0 Rhat=1.0003
+[73/85] cont_k5_m5_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 49s div=0 Rhat=1.0001
+[74/85] cont_k10_m0_s0 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 62s div=0 Rhat=1.0002
+[75/85] cont_k10_m0_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 69s div=0 Rhat=1.0001
+[76/85] cont_k10_m0_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 49s div=0 Rhat=1.0001
+[77/85] cont_k10_m5_s0 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 59s div=0 Rhat=1.0001
+[78/85] cont_k10_m5_s0.2 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 69s div=0 Rhat=1.0001
+[79/85] cont_k10_m5_s1 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 49s div=0 Rhat=1.0002
+[80/85] P1_allzero ... 31s div=0 Rhat=1.0002
+[81/85] P2_allevents ... 28s div=0 Rhat=1.0001
+[82/85] P3_tinystudy ... 17s div=0 Rhat=1.0001
+[83/85] P4_k10_s1.5_tau0.5 ... 20s div=0 Rhat=1.0002
+[84/85] P5_k1_largese ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 48s div=0 Rhat=1.0001
+[85/85] P6_k10_s3 ...Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+Using default prior reference scale 1
+ 53s div=0 Rhat=1.0001
+There were 50 or more warnings (use warnings() to see the first 50)
+done
