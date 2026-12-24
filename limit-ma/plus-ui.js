@@ -19,8 +19,13 @@ function directionWarning(results){
   ?'Direction check: the pooled random-effects estimate is negative, but 3PSM is modelling selection for significantly positive effects. If lower values are favourable (for example log RR or log OR below 0), choose "Negative effects favourable" for the 3PSM selection direction.'
   :'Direction check: the pooled random-effects estimate is positive, but 3PSM is modelling selection for significantly negative effects. If higher values are favourable, choose "Positive effects favourable" for the 3PSM selection direction.'):'';
 }
+function unitNote(results,c){
+ const box=el('plus-unit-note');if(!box)return;let text='';
+ try{if(typeof AlmLimitPlusUnitNote!=='undefined'&&c&&results&&results.selection)text=AlmLimitPlusUnitNote.message(AlmLimitPlusUnitNote.check(AlmLimitPlus,c,direction(results),results.selection));}catch(e){text='';}
+ box.textContent=text;box.hidden=!text;
+}
 function render(results,c,limit){
- state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);
+ state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);unitNote(results,c);
  for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}
@@ -98,7 +103,7 @@ function current(){
  return c;
 }
 function clear(message='Run comparisons using the current input. Independent validation is separate below.'){
- state=null;const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}
+ state=null;const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}const un=el('plus-unit-note');if(un){un.hidden=true;un.textContent='';}
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
  el('plus-status').textContent=message;
 }
