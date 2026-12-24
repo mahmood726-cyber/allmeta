@@ -12,7 +12,7 @@
 //   neighbour      results do not change with the unit of the outcome
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { single, prepost, refused, near, exactJ } from './_relpkg-conv-helpers.mjs';
+import { single, prepost, refused, near, exactJ, rd } from './_relpkg-conv-helpers.mjs';
 
 test('row 126, 138: one sample, mean 0.5, SD 1, n 20: variance 1/n + d^2/(2n); J has 19 degrees of freedom', () => {
   const S = single(), raw = S.compute('SMN', { mi: 0.5, sdi: 1, ni: 20 }, false);
@@ -82,7 +82,20 @@ test('row 104: the change is time 1 minus time 2 in both panels and the labels s
   assert.ok(a.yi < 0 && b.yi < 0); assert.equal(c.yi, -2);
   const m = P.compute('SMCC', { ...v, m1i: 10, m2i: 8 });
   near(m.yi, -a.yi, 1e-15); near(m.vi, a.vi, 1e-15); near(m.lb, -a.ub, 1e-15);
-  assert.match(P.LABELS ? P.LABELS.m1i : 'Time 1 (pre) mean', /Time 1/);
+  // The field labels are not exported, so they are read from the two panel sources and evaluated (second review,
+  // reviewer D: the earlier line matched its own fallback string and could not fail).
+  const labelsOf = (file, re) => { const m = re.exec(rd(file)); assert.ok(m, file + ': label table found'); return Function('return {' + m[1] + '}')(); };
+  const LP = labelsOf('effect-size-converter/prepost-escalc.js', /var LABELS = \{([\s\S]*?)\};/);
+  const LS = labelsOf('effect-size-converter/parity-b3.js', /const labels = \{([\s\S]*?)\};/);
+  for (const [name, L] of [['pre-post panel', LP], ['one-group panel', LS]]) {
+    assert.match(L.m1i, /Time 1\b.*mean/, name); assert.match(L.m2i, /Time 2\b.*mean/, name);
+    assert.match(L.sd1i, /Time 1\b.*SD/, name); assert.match(L.sd2i, /Time 2\b.*SD/, name);
+    assert.doesNotMatch(L.m1i, /Time 2|post/i, name); assert.doesNotMatch(L.m2i, /Time 1|\bpre\b/i, name);
+  }
+  assert.match(LP.m1i, /\(pre\)/); assert.match(LP.m2i, /\(post\)/);
+  // and these tables are what the panels put beside the inputs
+  assert.match(rd('effect-size-converter/prepost-escalc.js'), /span\.textContent = LABELS\[k\]/);
+  assert.match(rd('effect-size-converter/parity-b3.js'), /span\.textContent=labels\[k\]/);
 });
 
 test('neighbour: pre-post results do not change with the unit of the outcome (x 1e-4, x 1e3)', () => {

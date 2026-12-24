@@ -28,7 +28,35 @@ const V = [0.3256, 0.1946, 0.4154, 0.0200, 0.0512, 0.0069, 0.2230, 0.0040, 0.056
 // Independent log-likelihood of the one-sided step model (Vevea & Hedges 1995), written from the formula:
 // p_i = 1 - Phi(y_i / s_i); interval j is (steps[j-1], steps[j]]; weight delta[j];
 // l = sum_i [ log delta_j(i) + log phi(y_i; mu, v_i + tau2) - log sum_j delta_j P(p in interval j) ].
-const Phi = (z) => Panel.pnorm(z), PhiUp = (z) => Panel.pnorm(z, false);
+// The normal distribution used by this likelihood is written here, not taken from the page (second review, reviewer D:
+// with Panel.pnorm and Panel.qnorm a fault in those would have cancelled out).
+//   upper tail, 0 <= z < 3:  1/2 - phi(z) (z + z^3/3 + z^5/(3*5) + z^7/(3*5*7) + ...)
+//   upper tail, z >= 3:      phi(z) / (z + 1/(z + 2/(z + 3/(z + ...))))   (continued fraction for Mills' ratio)
+//   upper-tail quantile:     bisection on that function
+const phiDens = (z) => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+function PhiUp(z) {
+  if (z < 0) return 1 - PhiUp(-z);
+  if (z < 3) { let term = z, sum = z; for (let n = 1; n < 200; n++) { term *= z * z / (2 * n + 1); sum += term; if (term < 1e-18 * sum) break; } return 0.5 - phiDens(z) * sum; }
+  let cf = z; for (let n = 60; n >= 1; n--) cf = z + n / cf;
+  return phiDens(z) / cf;
+}
+function qnormUp(p) { // z with PhiUp(z) = p, 0 < p < 1
+  let lo = -40, hi = 40;
+  for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (PhiUp(mid) > p) lo = mid; else hi = mid; }
+  return 0.5 * (lo + hi);
+}
+
+test('the test\'s own normal tail and quantile agree with tabulated values', () => {
+  // standard values: P(Z > 0) = .5, P(Z > 1) = .158655253931457, P(Z > 1.959963984540054) = .025,
+  // P(Z > 3) = .001349898031630, P(Z > 5) = 2.866515718791940e-7; z(.025) = 1.959963984540054, z(.5) = 0, z(.975) = -z(.025)
+  const close = (a, b) => assert.ok(Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(b), 1e-3), a + ' against ' + b);
+  close(PhiUp(0), 0.5); close(PhiUp(1), 0.158655253931457); close(PhiUp(1.959963984540054), 0.025);
+  close(PhiUp(3), 0.00134989803163009); close(PhiUp(5), 2.86651571879194e-7); close(PhiUp(-1), 1 - 0.158655253931457);
+  close(qnormUp(0.025), 1.959963984540054); close(qnormUp(0.975), -1.959963984540054); assert.ok(Math.abs(qnormUp(0.5)) < 1e-12);
+  // the tail is continuous where the two formulas meet
+  assert.ok(Math.abs(PhiUp(3 - 1e-9) - PhiUp(3)) < 1e-11);
+});
+
 function stepLogLik(y, v, steps, delta, mu, tau2) {
   let ll = 0;
   for (let i = 0; i < y.length; i++) {
@@ -36,7 +64,7 @@ function stepLogLik(y, v, steps, delta, mu, tau2) {
     let j = 0; while (j < steps.length - 1 && p > steps[j]) j++;
     let A = 0, prev = 0; // P(p <= a) = P(Y >= s * z_a) for each cut a
     for (let m = 0; m < steps.length; m++) {
-      const cum = steps[m] >= 1 ? 1 : PhiUp((s * Panel.qnorm(steps[m], false) - mu) / eta);
+      const cum = steps[m] >= 1 ? 1 : PhiUp((s * qnormUp(steps[m]) - mu) / eta);
       A += delta[m] * (cum - prev); prev = cum;
     }
     const r = (y[i] - mu) / eta;
