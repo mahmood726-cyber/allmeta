@@ -266,15 +266,21 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
       return C;
     }
     function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => checkedNumber(s + x * v[j]), 0)); }
+    // Gauss-Jordan with partial pivoting. A pivot is "zero" relative to the size of the matrix (1e-12 x its largest
+    // entry), not below a fixed 1e-14: X'WX is in inverse-variance units, so with large SEs (about 3e7 and above)
+    // every entry was below the fixed floor and identifiable components were refused as "singular".
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      let big = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));
+      const tiny = 1e-12 * big;
       for (let i = 0; i < n; i++) {
-        let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
-        }
-        if (Math.abs(piv) < 1e-14) throw new Error("singular — check that components are identifiable from the contrasts");
+        let pr = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[pr][i])) pr = k;
+        if (pr !== i) [A[i], A[pr]] = [A[pr], A[i]];
+        const piv = A[i][i];
+        if (!(Math.abs(piv) > tiny)) throw new Error("singular — check that components are identifiable from the contrasts");
         for (let j = 0; j < 2 * n; j++) A[i][j] = checkedNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i];
@@ -540,7 +546,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           if (b > 0) x[b - 1] -= 1;
           return x;
         });
-        // Same inverse-variance weights and solver as fit() (no rescaling: invert() has an absolute pivot floor).
+        // Same inverse-variance weights and solver as fit() (invert() judges pivots relative to the matrix).
         const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
         const dfs = m - (n - 1);
         let Qs = 0; // a spanning tree (df 0) fits exactly: Q.standard = 0 without a solve
