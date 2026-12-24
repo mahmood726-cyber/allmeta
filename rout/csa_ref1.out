@@ -1,5 +1,157 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+clubSandwich 0.7.0 
+robumeta 2.1 
+metafor 5.2.1 
+R version 4.6.0 (2026-04-24 ucrt) 
 
+==== A. predictor non-zero in ONE cluster (robu CORR, small = TRUE) ====
+
+# dummy for studyid 1  (effects in that study: 3 )
+robu b: 0.233172591517 0.0162527551354 
+robu SE: 0.0646929362146 0.0646929362146 
+robu df: 35.5377912925 35.5377912925 
+robu p: 0.000950538350073 0.803083942472 
+tau2: 0.161443714324 
+
+## coef_test(robu, CR2) 
+                     Coef          beta            SE null_value        tstat     df_Satt          p_Satt
+X.Intercept. X.Intercept. 0.23317259152 0.06469293621          0 3.6042975503 35.53779129 0.0009505383501
+dum                   dum 0.01625275514 0.06469293621          0 0.2512292081 35.53779129 0.8030839424724
+
+## coef_test(robu, CR3) 
+ERROR: system is computationally singular: reciprocal condition number = 8.32667e-17 
+
+## coef_test(robu, CR0) 
+                     Coef          beta            SE null_value        tstat     df_Satt          p_Satt
+X.Intercept. X.Intercept. 0.23317259152 0.06382237443          0 3.6534615578 35.60119387 0.0008261498006
+dum                   dum 0.01625275514 0.06382237443          0 0.2546560713 35.60119387 0.8004540323140
+robu small=FALSE SE: 0.0655246031055 0.0655246031055  df: 37 37  p: 0.00104374541447 0.805474540919 
+HIER b: 0.221326747916 0.0280530968141  SE: 0.0509714349719 0.0509714552528  df: 21.639110524 21.6410553251  p: 0.00027017737458 0.587703033566 
+
+# dummy for studyid 4  (effects in that study: 6 )
+robu b: 0.22841159455 0.170871707777 
+robu SE: 0.064110275343 0.064110275343 
+robu df: 35.4728901348 35.4728901348 
+robu p: 0.00106965999275 0.0115033642106 
+tau2: 0.15728892882 
+
+## coef_test(robu, CR2) 
+                     Coef         beta            SE null_value       tstat     df_Satt         p_Satt
+X.Intercept. X.Intercept. 0.2284115945 0.06411027534          0 3.562792288 35.47289013 0.001069659993
+dum                   dum 0.1708717078 0.06411027534          0 2.665278021 35.47289013 0.011503364211
+
+## coef_test(robu, CR3) 
+ERROR: system is computationally singular: reciprocal condition number = 1.9984e-16 
+
+## coef_test(robu, CR0) 
+                     Coef         beta            SE null_value       tstat     df_Satt         p_Satt
+X.Intercept. X.Intercept. 0.2284115945 0.06325129303          0 3.611176683 35.53842437 0.000932308134
+dum                   dum 0.1708717078 0.06325129303          0 2.701473750 35.53842437 0.010509880539
+robu small=FALSE SE: 0.0649382901972 0.0649382901972  df: 37 37  p: 0.00117240775784 0.0123293210462 
+HIER b: 0.215281326606 0.182059394568  SE: 0.0512024581186 0.0512374511905  df: 21.4049648381 21.7615055101  p: 0.000384779698229 0.00180366810698 
+
+# the same coefficient from first principles: mean of study 4 minus the RVE pooled mean of the other studies
+rest: b 0.228174283925 SE 0.0640957127506 tau2 0.156130999529 
+study 4: mean 0.399283302327  mean v 0.0652755536139 
+SE of the difference if study 4's mean has variance tau2 + mean(v) (rho = 1 upper bound): 0.474884000084 
+
+==== B. covariate units (robu CORR): males x a, and males/10 + shift ====
+a = 0.001  SE*a: 0.00410240959144  df: 15.4702194354  p: 0.771831506419 
+a = 1  SE*a: 0.00410240959144  df: 15.4702194354  p: 0.771831506419 
+a = 1000  SE*a: 0.00410240959144  df: 15.4702194354  p: 0.771831506419 
+a = 1e+06 robu ERROR: system is computationally singular: reciprocal condition number = 5.08787e-18 
+a = 1e+09 robu ERROR: system is computationally singular: reciprocal condition number = 5.08787e-24 
+shift = 0  SE: 0.0410240959144  df: 15.4702194354  p: 0.771831506419 
+shift = 1976  SE: 0.0410240958905  df: 15.4702194356  p: 0.771831506389 
+shift = 1e+05 robu ERROR: system is computationally singular: reciprocal condition number = 1.77495e-20 
+shift = 1e+07 robu ERROR: system is computationally singular: reciprocal condition number = 1.76452e-28 
+shift = 1e+09 robu ERROR: system is computationally singular: reciprocal condition number = 1.51408e-34 
+
+==== C. CHE working model (vcalc + rma.mv ~1|study/esid) + coef_test CR2: outcome x s, variance components fixed at s^2 x scale-1 values ====
+scale 1: mu 0.367754885734  sigma2 0.0807329881304 0.154543205767 
+s = 1e-06 CR2  SE/s: 0  df: NaN  p: NaN 
+s = 1e-06 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1e-06 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 1e-04 CR2  SE/s: 0  df: NaN  p: NaN 
+s = 1e-04 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1e-04 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 0.001 CR2  SE/s: 0.0881136874784  df: 3.73386915894  p: 0.0161357558013 
+s = 0.001 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 0.001 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 0.003 CR2  SE/s: 0.0969720180337  df: 14.5333375844  p: 0.00186320837132 
+s = 0.003 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 0.003 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 0.01 CR2  SE/s: 0.0969720180337  df: 14.5333375844  p: 0.00186320837132 
+s = 0.01 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 0.01 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 1 CR2  SE/s: 0.0969720180337  df: 14.5333375844  p: 0.00186320837132 
+s = 1 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 1000 CR2  SE/s: 0.0969720180337  df: 14.5333375844  p: 0.00186320837132 
+s = 1000 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1000 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 1e+06 CR2  SE/s: 0.0969720180337  df: 14.5333375844  p: 0.00186320837132 
+s = 1e+06 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1e+06 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 3e+07 CR2  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 3e+07 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 3e+07 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+s = 1e+08 CR2  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1e+08 CR0  SE/s: 0.0933721036339  df: 14.6577031961  p: 0.0013682040852 
+s = 1e+08 CR1  SE/s: 0.0962457614422  df: 14.6577031961  p: 0.00173442355336 
+
+# three-level model with diagonal V (multilevel-ma main / extras panel): rma.mv(yi, vi, random = ~1|study/esid)
+s = 1e-04 CR2 SE/s: 0  df: NaN  p: NaN 
+s = 0.001 CR2 SE/s: 0.111933444654  df: 9.54412152975  p: 0.00371361712902 
+s = 0.003 CR2 SE/s: 0.118649606337  df: 15.4476153974  p: 0.00253426979113 
+s = 0.01 CR2 SE/s: 0.118649606337  df: 15.4476153974  p: 0.00253426979113 
+s = 1 CR2 SE/s: 0.118649606337  df: 15.4476153974  p: 0.00253426979113 
+s = 1000 CR2 SE/s: 0.118649606337  df: 15.4476153974  p: 0.00253426979113 
+s = 3e+07 CR2 SE/s: 0.114772259622  df: 15.4952340178  p: 0.00195956170904 
+
+==== D. Wald_test HTZ on robu CORR (the reference of open PR 883): outcome x s; covariate x a ====
+s = 1e-06 HTZ  F: NaN  df_num: 2  df_denom: Inf  p: NaN 
+s = 1e-06 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 1e-06 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 1e-04 HTZ  F: NaN  df_num: 2  df_denom: Inf  p: NaN 
+s = 1e-04 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 1e-04 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 0.001 HTZ  F: NaN  df_num: 2  df_denom: Inf  p: NaN 
+s = 0.001 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 0.001 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 0.01 HTZ  F: 0.839657878007  df_num: 2  df_denom: 66.5523941123  p: 0.436381142225 
+s = 0.01 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 0.01 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 1 HTZ  F: 0.809749134355  df_num: 2  df_denom: 19.0416134023  p: 0.459714243017 
+s = 1 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 1 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 1000 HTZ  F: 0.809749134355  df_num: 2  df_denom: 19.0416134023  p: 0.459714243017 
+s = 1000 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 1000 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+s = 1e+06 HTZ  F: 0.809749134355  df_num: 2  df_denom: 19.0416134023  p: 0.459714243017 
+s = 1e+06 Naive-F  F: 0.852274371962  df_num: 2  df_denom: 38  p: 0.434433503515 
+s = 1e+06 chi-sq  F: 0.852274371962  df_num: 2  df_denom: Inf  p: 0.426443936033 
+a = 0.001 HTZ F: 0.809749134355  df_denom: 19.0416134023  p: 0.459714243017 
+a = 1 HTZ F: 0.809749134355  df_denom: 19.0416134023  p: 0.459714243017 
+a = 1000 HTZ F: 0.809749134355  df_denom: 19.0416134023  p: 0.459714243017 
+a = 10000 HTZ F: 0.839664996141  df_denom: 66.5905281963  p: 0.436375551701 
+a = 1e+05 HTZ F: 0.839664996141  df_denom: 66.5905281967  p: 0.436375551701 
+
+# null value: Wald_test(constrain_equal / null_constant) for HTZ and EDT, null 0 vs 0.5
+null = 0 HTZ  F: 0.809749134355  df_denom: 19.0416134023  p: 0.459714243017 
+null = 0 EDT  F: 0.797439625775  df_denom: Inf  p: 0.450480888465 
+null = 0 chi-sq  F: 0.852274371962  df_denom: Inf  p: 0.426443936033 
+null = 0.5 HTZ  F: 12605.0624378  df_denom: 19.0416134023  p: 1.87994577573e-30 
+null = 0.5 EDT  F: 0.797439625775  df_denom: Inf  p: 0.450480888465 
+null = 0.5 chi-sq  F: 13267.0369339  df_denom: Inf  p: 0 
+null = 5 HTZ  F: 1245772.27192  df_denom: 19.0416134023  p: 1.92414915188e-49 
+null = 5 EDT  F: 0.797439625775  df_denom: Inf  p: 0.450480888465 
+null = 5 chi-sq  F: 1311195.94404  df_denom: Inf  p: 0 
+
+DONE
+
+--- STDERR ---
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'robumeta' was built under R version 4.6.2 
+Warning message:
+In sqrt(eigenval) : NaNs produced
