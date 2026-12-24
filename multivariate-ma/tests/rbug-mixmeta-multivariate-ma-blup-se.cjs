@@ -109,6 +109,9 @@ test('decision: a visible note beside the BLUP table says mvmeta and mixmeta sta
   assert.match(text, /carries only part of the uncertainty of the pooled mean/);
   assert.match(text, /mvmeta and mixmeta add all of that uncertainty/);
   assert.match(text, /estimates themselves are the same/);
+  // second review: with G estimated (simulation shaped like Berkey, 2,500 sets) the 95% intervals covered 82% and 89% at k = 5,
+  // 90% and 94% at k = 15, 94% and 95% at k = 40; the note must say that the intervals are too narrow with few studies
+  assert.match(text, /treat the estimated between-study covariance as if it were known exactly; with few studies it is not, and the intervals shown here are then too narrow/);
   assert.ok(!/[λΣ]|&lambda;|<sub>|<sup>/.test(m[2]), 'plain words, no formula');
   // beside the table: after the estimator selector and directly before the BLUP table
   const at = html.indexOf('id="est-blup-se-note"'), sel = html.indexOf('id="est-blup-method"'), tab = html.indexOf('id="est-blup-body"'), res = html.indexOf('<h3>Residuals (REML fit)</h3>');
