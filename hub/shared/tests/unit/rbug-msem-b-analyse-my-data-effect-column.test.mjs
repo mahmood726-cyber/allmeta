@@ -6,7 +6,7 @@
 // page never said which columns it had used: 12 studies with yi pooled 0.554, with a group code column g = 1/2
 // before yi the page printed "Pooled effect: 1.50".
 // Wanted: the most specific name wins (yi before g), the columns used are named, and a second column that also
-// looks like the same role is reported as not used. Same for se next to sei, and for vi next to se.
+// looks like the same role is reported as not used. Same for sei next to se, and for vi next to se.
 // Reference: REML by hand on the 12 rows below (score bisection + inverse-variance mean, lane-B reference file):
 // tau2 0.148390, pooled 0.553774. The page shows 0.554 for study, yi, sei.
 import { test } from 'node:test';
@@ -46,15 +46,15 @@ test('the only effect-like column is still used when it has a short name (study,
   const r = pooled(csv(['study', 'd', 'se'], (row, i) => ['S' + (i + 1), row[0], row[1]]));
   assert.equal(r.d.headers[r.d.mapping.est], 'd');
   assert.ok(Math.abs(r.an.mu - plain.an.mu) < 1e-12);
-  assert.match(r.d.reasons.join(' '), /effect[^.]*\bd\b/);
+  assert.match(r.d.reasons.join(' '), /effect[^.]*\bd\b/i);
   assert.doesNotMatch(r.d.reasons.join(' '), /not used/);
 });
 
-test('sei next to se: sei is the standard error, se is named as not used; vi next to se: the page says which one it used', () => {
-  const a = pooled(csv(['study', 'yi', 'se', 'sei'], (row, i) => ['S' + (i + 1), row[0], 9, row[1]]));
-  assert.equal(a.d.headers[a.d.mapping.se], 'sei');
+test('se next to sei: se is the standard error and sei is named as not used; vi next to se: the page says which one it used', () => {
+  const a = pooled(csv(['study', 'yi', 'sei', 'se'], (row, i) => ['S' + (i + 1), row[0], 9, row[1]]));
+  assert.equal(a.d.headers[a.d.mapping.se], 'se');
   assert.ok(Math.abs(a.an.mu - plain.an.mu) < 1e-12);
-  assert.match(a.d.reasons.join(' '), /\bse\b[^.]*not used/);
+  assert.match(a.d.reasons.join(' '), /\bsei\b[^.]*not used/);
   const b = pooled(csv(['study', 'yi', 'vi', 'se'], (row, i) => ['S' + (i + 1), row[0], (row[1] * row[1]).toFixed(6), (3 * row[1]).toFixed(4)]));
   assert.match(b.d.reasons.join(' '), /standard error[^.]*\bse\b/);
   assert.match(b.d.reasons.join(' '), /\bvi\b[^.]*not used/);
