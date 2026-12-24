@@ -60,7 +60,16 @@
     for (i = 0; i < n; i++) for (j = 0; j < n; j++) inv[i][j] += 1 / n;
     return inv;
   }
-  var pairLabel = function (trts, i, j, sep) { return trts[i] + (sep || ":") + trts[j]; };
+  /* Separator between treatment names in a comparison or design label. ":" unless a treatment name contains it:
+   * "X:Y" + "Z" and "X" + "Y:Z" would both read "X:Y:Z" and two different comparisons or designs would become one.
+   * Then the first of netmeta's alternatives (its sep.trts rule: "-", "_", "/", "+", ".", "|", "*") that is in no
+   * name is used, so a label always reads back as one list of treatments. If every one is used, the analysis is refused. */
+  var SEPS = [":", "-", "_", "/", "+", ".", "|", "*"];
+  function sepFor(trts) {
+    for (var s = 0; s < SEPS.length; s++) if (!trts.some(function (t) { return String(t).indexOf(SEPS[s]) >= 0; })) return SEPS[s];
+    throw new RangeError("Treatment names use every separator character (: - _ / + . | *), so comparison and design labels would be ambiguous. Rename a treatment so that at least one of these characters is free.");
+  }
+  var pairLabel = function (trts, i, j, sep) { return trts[i] + (sep || sepFor(trts)) + trts[j]; };
 
   // ---- data as netmeta holds it ----
   /* rows: [{study, t1, t2, est, se}] (est = t2 - t1). trts: sorted treatment names. tau2: 0 for the common effect model.
@@ -416,7 +425,7 @@
       var exactCentre = !(tau2 > 0);
       tests = { egger: egger(y, se), begg: exactCentre ? begg(y, se, 0) : begg(y, se), thompson: thompson(y, se) };
     }
-    var comps = []; pts.forEach(function (p) { var c = p.treat1 + ":" + p.treat2; if (comps.indexOf(c) < 0) comps.push(c); p.comparison = c; });
+    var sep = sepFor(trts), comps = []; pts.forEach(function (p) { var c = p.treat1 + sep + p.treat2; if (comps.indexOf(c) < 0) comps.push(c); p.comparison = c; });
     return { order: order.slice(), points: pts, comparisons: comps, k: k, tests: tests, testsNote: why, belowKmin: k < 10,
       beggExactCentre: !!tests.begg && !(tau2 > 0) && y.some(function (v) { return v === 0; }) };
   }
@@ -467,7 +476,7 @@
   }
 
   var api = { prepare: prepare, hatMatrix: hatMatrix, contribution: contribution, shortestPathRow: shortestPathRow, randomWalkRow: randomWalkRow,
-    independentVariances: independentVariances, exactRanks: exactRanks, mvnRanks: mvnRanks, rankSummary: rankSummary, rankogram: rankogram,
+    sepFor: sepFor, independentVariances: independentVariances, exactRanks: exactRanks, mvnRanks: mvnRanks, rankSummary: rankSummary, rankogram: rankogram,
     funnel: funnel, egger: egger, begg: begg, thompson: thompson, forest: forest, analyse: analyse, _rng: rng, Z975: Z975 };
 
   // ---- drawings and exports ----
