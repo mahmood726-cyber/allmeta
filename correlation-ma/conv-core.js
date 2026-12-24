@@ -82,6 +82,7 @@
   // x / sqrt(x^2 + a). x * x overflows above about 1.3e154 and the quotient then came out as 0, so a huge
   // statistic was entered as no correlation; in that range the same value is taken from x / hypot(x, sqrt(a)).
   function ratio(x, a) { var q = x * x + a; return isFinite(q) ? x / Math.sqrt(q) : x / Math.hypot(x, Math.sqrt(a)); }
+  // (F: sqrt(F / (F + df2)); when F + df2 overflows the same value is 1 / sqrt(1 + df2 / F).)
   function convert(line) {
     var t = String(line || "").trim(); if (!t || t.charAt(0) === "#") return null;
     var p = t.split(/\s*,\s*/), k = -1;
@@ -98,7 +99,7 @@
       if (v.length !== 2) return Object.assign(res, { error: "F(1, df2) needs a value and df2: label, F, 5.3, 48" });
       if (!(v[1] > 1)) return Object.assign(res, { error: "df2 must be above 1" });
       var Fv = Math.abs(v[0]);
-      res.r = (v[0] < 0 || Object.is(v[0], -0) ? -1 : 1) * (isFinite(Fv + v[1]) ? Math.sqrt(Fv / (Fv + v[1])) : 1); res.n = v[1] + 2; res.from = "F(1, " + v[1] + ") = " + Fv + (v[0] < 0 ? " (negative direction)" : "");
+      res.r = (v[0] < 0 || Object.is(v[0], -0) ? -1 : 1) * (isFinite(Fv + v[1]) ? Math.sqrt(Fv / (Fv + v[1])) : 1 / Math.sqrt(1 + v[1] / Fv)); res.n = v[1] + 2; res.from = "F(1, " + v[1] + ") = " + Fv + (v[0] < 0 ? " (negative direction)" : "");
     } else {
       if (v.length === 3) {
         if (!(v[1] > 0 && v[2] > 0)) return Object.assign(res, { error: "group sizes must be positive" });
