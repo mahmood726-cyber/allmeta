@@ -235,7 +235,7 @@
       liveTimer = setTimeout(function () {
         liveTimer = null;
         var el = document.getElementById("re-detail-live");
-        if (el && livePending && el.textContent !== livePending) el.textContent = livePending;
+        if (el && el.textContent !== livePending) el.textContent = livePending;
       }, 700);
     }
     document.getElementById("btn-run").addEventListener("click", run);
@@ -247,5 +247,8 @@
     run();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="user-weights.js"></script>
+<script src="user-weights-ui.js"></script>
 </body>
 </html>

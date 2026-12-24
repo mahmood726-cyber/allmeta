@@ -157,9 +157,23 @@ test('R code and CSV carry the settings and every model', () => {
   const s = ref.sets.find((q) => q.id === 'bcg'), data = { y: s.y, v: s.v, names: s.ML.terms, cols: s.M };
   const res = M.allSubsets(data, { method: 'ML', crit: 'BIC', variance: 'buckland', level: 0.9 }), code = M.rCode(data, res.options), csv = M.toCSV(res);
   assert.match(code, /eval\(metafor:::\.MuMIn\)/); assert.match(code, /mods = ~ ablat \+ year \+ random \+ systematic, data = dat, method = "ML"/);
-  assert.match(code, /dredge\(full, rank = "BIC"/); assert.match(code, /model\.avg\(res, revised\.var = FALSE\)/); assert.match(code, /level = 0\.9\)/);
+  assert.match(code, /dredge\(full, rank = "BIC"/); assert.match(code, /model\.avg\(res, revised\.var = FALSE\)/); assert.match(code, /qnorm\(1 - \(1 - 0\.9\) \/ 2\)/); assert.doesNotMatch(code, /confint\(avg/);
   assert.equal(csv.split('\n').filter((l) => /^\d+,/.test(l)).length, 16); assert.match(csv, /criterion BIC; variance buckland; level 0\.9; studies 13/);
   assert.match(M.rCode(data, { method: 'REML' }), /REML: restricted likelihoods/);
+});
+
+test('parser refuses repeated column names and both se and sei', () => {
+  assert.throws(() => M.parse('yi,vi,yi\n0.1,0.02,1\n0.2,0.03,2\n0.3,0.02,3'), /"yi" appears more than once/);
+  assert.throws(() => M.parse('yi,vi,x,X\n0.1,0.02,1,2\n0.2,0.03,2,3\n0.3,0.02,3,1'), /"X" appears more than once/);
+  assert.throws(() => M.parse('yi,se,sei\n0.1,0.1,0.1\n0.2,0.2,0.2\n0.3,0.1,0.1'), /either/i);
+  assert.throws(() => M.parse('yi,sei,sei,x\n0.1,0.1,0.1,1\n0.2,0.2,0.2,2\n0.3,0.1,0.1,3'), /more than once/);
+});
+
+test('Buckland R code builds the interval from the Buckland standard errors (MuMIn confint() uses the revised formula)', () => {
+  const data = { y: [0.1, 0.2, 0.4], v: [0.01, 0.02, 0.03], names: ['x'], cols: [[1, 2, 3]] };
+  const bu = M.rCode(data, { variance: 'buckland' }), re = M.rCode(data, { variance: 'revised' });
+  assert.match(bu, /coefmat\.full/); assert.match(bu, /qnorm\(1 - \(1 - 0\.95\) \/ 2\)/); assert.doesNotMatch(bu, /confint\(avg/);
+  assert.match(re, /confint\(avg, full = TRUE\)/);
 });
 
 test('normal quantile and tail used for the intervals and p-values', () => {
