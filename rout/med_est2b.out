@@ -1,5 +1,144 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+NATIVE R version 4.6.0 (2026-04-24 ucrt) estmeansd 1.0.1 metamedian 1.2.2 metaBLUE 1.0.0 meta 9.0.0 
 
+== A. MLN: dependence on the unit of measurement ==
+  creatinine 0.7/0.9/1.2 mg/dL n=60  s=1        shape=0.024772   mean/s=0.973928   sd/s=0.394171  
+  creatinine 0.7/0.9/1.2 mg/dL n=60  s=88.4     shape=0.00066107 mean/s=0.975279   sd/s=0.396843  
+  CRP 0.5/1.5/4 mg/L n=40            s=1        shape=0.00066107 mean/s=4.13124    sd/s=10.583    
+  CRP 0.5/1.5/4 mg/L n=40            s=0.1      shape=1.1526     mean/s=1.98741    sd/s=0.99369   
+  CRP 0.5/1.5/4 mg/L n=40            s=1000     shape=0.00066107 mean/s=4.13431    sd/s=10.594    
+  stay 2/4/9 h n=120 (h -> min)      s=1        shape=0.00066107 mean/s=7.60232    sd/s=11.4574   
+  stay 2/4/9 h n=120 (h -> min)      s=60       shape=0.00066107 mean/s=7.60248    sd/s=11.4577   
+  symmetric 8/10/12 n=50             s=0.01     shape=9.9993     mean/s=10.7398    sd/s=0.91666   
+  symmetric 8/10/12 n=50             s=0.1      shape=0.72483    mean/s=10.0612    sd/s=2.88053   
+  symmetric 8/10/12 n=50             s=1        shape=0.00066107 mean/s=10.2724    sd/s=3.07768   
+  symmetric 8/10/12 n=50             s=10       shape=0.00066107 mean/s=10.2725    sd/s=3.07742   
+  symmetric 8/10/12 n=50             s=100      shape=0.00066107 mean/s=10.2723    sd/s=3.0782    
+  symmetric 8/10/12 n=1000           s=0.01     shape=2.282      mean/s=9.77599    sd/s=2.51846   
+  symmetric 8/10/12 n=1000           s=0.1      shape=1.0083     mean/s=10.0022    sd/s=2.96251   
+  symmetric 8/10/12 n=1000           s=1        shape=0.00066107 mean/s=10.3189    sd/s=3.19344   
+  symmetric 8/10/12 n=1000           s=10       shape=0.00066107 mean/s=10.3204    sd/s=3.19455   
+  symmetric 8/10/12 n=1000           s=100      shape=0.00066107 mean/s=10.32      sd/s=3.19422   
+-- lambda-hat from the package's profile criterion vs the same criterion plus the Box-Cox Jacobian (lambda-1)*sum(log x) --
+  q=(2,3,5)*0.01   n=30: package criterion lambda=9.9265     with Jacobian lambda=0.00066107
+  q=(2,3,5)*0.1    n=30: package criterion lambda=3.8293     with Jacobian lambda=0.00066107
+  q=(2,3,5)*1      n=30: package criterion lambda=0.00066107  with Jacobian lambda=0.00066107
+  q=(2,3,5)*10     n=30: package criterion lambda=0.00066107  with Jacobian lambda=0.00066107
+  q=(2,3,5)*100    n=30: package criterion lambda=0.00066107  with Jacobian lambda=0.00066107
+  q=(8,10,12)*0.01   n=50: package criterion lambda=9.9993     with Jacobian lambda=0.58718  
+  q=(8,10,12)*0.1    n=50: package criterion lambda=0.72483    with Jacobian lambda=0.58718  
+  q=(8,10,12)*1      n=50: package criterion lambda=0.00066107  with Jacobian lambda=0.58718  
+  q=(8,10,12)*10     n=50: package criterion lambda=0.00066107  with Jacobian lambda=0.58718  
+  q=(8,10,12)*100    n=50: package criterion lambda=0.00066107  with Jacobian lambda=0.58718  
+
+== B. get_SE: shift.val = 0.5 is in data units ==
+  QE q=(-0.5,1,2.5)*0.01  n=30: normal mean/s=1 sd/s=2.2239  bootstrap SE/s=0.54319  (naive sd/sqrt(n)/s=0.40603)
+  QE q=(-0.5,1,2.5)*1     n=30: normal mean/s=1 sd/s=2.2239  bootstrap SE/s=0.53673  (naive sd/sqrt(n)/s=0.40603)
+  QE q=(-0.5,1,2.5)*100   n=30: normal mean/s=1 sd/s=0.5  bootstrap SE/s=0.10082  (naive sd/sqrt(n)/s=0.091287)
+  QE S1 q=(0.2,3,6)*0.01  n=20: normal mean/s=3.0667 sd/s=1.7631  bootstrap SE/s=0.42308
+  QE S1 q=(0.2,3,6)*1     n=20: normal mean/s=3.0667 sd/s=1.7631  bootstrap SE/s=0.4706
+  QE S1 q=(0.2,3,6)*100   n=20: gamma mean/s=3.0297 sd/s=1.5523  bootstrap SE/s=0.41061
+
+== C. metamedian::describe_studies skewness test ==
+group 1 (symmetric) skew test:
+  test_stat critical_value reject
+1         0         0.2644  FALSE
+2         0         0.2644  FALSE
+3         0         0.2644  FALSE
+group 2 (very skewed: 1/2/20) skew test as returned:
+  test_stat critical_value reject
+1         0         0.2644  FALSE
+2         0         0.2644  FALSE
+3         0         0.2644  FALSE
+Bowley g2: 0.89473684 0.89473684 0.89473684 
+expected for group 2: T = 0.89473684 0.89473684 0.89473684  critical 0.2644 
+S3: row 1 = left-skewed quartiles (10,17,20), row 2 = its mirror image (14,17,24):
+  test_stat critical_value reject
+1       0.0        0.29996  FALSE
+2       0.4        0.29996   TRUE
+
+== D. metamean(mean_method = 'yang') with a zero or negative quantile ==
+  [ERROR] missing value where TRUE/FALSE needed 
+  [ERROR] missing value where TRUE/FALSE needed 
+$yi
+[1] 2.540199 4.358799 5.188562
+
+$sei
+[1] 0.3465501 0.3588147 0.2670406
+
+BLUE_s directly on (-1,2,10), n=50: 2.3987532 2.4326368 0.16161784 
+
+== E. study reporting BOTH mean/sd and median/quartiles ==
+$yi
+[1] 3.353900 5.704875
+
+$sei
+[1] 0.3238427 0.5064434
+
+reported mean/SE of study 1: 4.4 / 0.55154329 
+$yi
+[1] 3 5
+
+$sei
+[1] 0.3855931 0.5976695
+
+
+== F. metamedian QE (two.sample.default box): variance of the median vs units ==
+  s=0.001  (2,3,5): weibull    var/s^2=0.0759423   | (8,10,12): normal     var/s^2=0.138111   
+  s=0.01   (2,3,5): log-normal var/s^2=0.0743407   | (8,10,12): normal     var/s^2=0.138111   
+  s=0.1    (2,3,5): log-normal var/s^2=0.074341    | (8,10,12): normal     var/s^2=0.138111   
+  s=1      (2,3,5): log-normal var/s^2=0.074341    | (8,10,12): normal     var/s^2=0.138111   
+  s=10     (2,3,5): log-normal var/s^2=0.074341    | (8,10,12): normal     var/s^2=0.138111   
+  s=100    (2,3,5): log-normal var/s^2=0.074341    | (8,10,12): log-normal var/s^2=0.134492   
+  s=1000   (2,3,5): log-normal var/s^2=0.074341    | (8,10,12): log-normal var/s^2=0.134492   
+  reference for N(10, sd=2.965) n=100: var(median) = pi*sd^2/(2n) = 0.13811128 
+  pooled median (QE) units x0.01 : est/s=4.47653 se/s=0.664055 tau2/s^2=1.51581
+  pooled median (QE) units x1    : est/s=4.47654 se/s=0.664121 tau2/s^2=1.51616
+  pooled median (QE) units x100  : est/s=4.47654 se/s=0.664121 tau2/s^2=1.51616
+
+== G. metamean default (MLN + bootstrap): two identical calls ==
+  call 1: pooled=5.78008 se=0.78766 ci=[4.23629, 7.32387] tau2=2.12763
+  call 2: pooled=5.74226 se=0.81066 ci=[4.15340, 7.33112] tau2=2.20084
+  call 3: pooled=5.73055 se=0.78768 ci=[4.18672, 7.27438] tau2=2.06922
+
+== H. cd(): C5 variance uses round(n/4), round(3n/4) (R rounds half to even) ==
+  n=6   r=2 s=4  sei=1.837117  sei*sqrt(n)=4.500000
+  n=8   r=2 s=6  sei=1.060660  sei*sqrt(n)=3.000000
+  n=10  r=2 s=8  sei=0.790569  sei*sqrt(n)=2.500000
+  n=12  r=3 s=9  sei=0.866025  sei*sqrt(n)=3.000000
+  n=14  r=4 s=10  sei=0.935414  sei*sqrt(n)=3.500000
+  n=16  r=4 s=12  sei=0.750000  sei*sqrt(n)=3.000000
+  n=18  r=4 s=14  sei=0.636396  sei*sqrt(n)=2.700000
+  n=20  r=5 s=15  sei=0.670820  sei*sqrt(n)=3.000000
+  n=22  r=6 s=16  sei=0.703562  sei*sqrt(n)=3.300000
+
+== J. closed forms against the published formulas (own implementation) ==
+metaBLUE Luo.mean / Wan.std vs formulas, max rel diff over n grid: 0 
+
+== K. simulation bias under the stated model (20000 samples each; quantile type 7) ==
+normal(0,1): mean of estimates [Luo S1,S2,S3 mean | Wan S1,S2,S3 sd | Shi S3 sd | sample sd | sample mean]
+  n=5      0.0017   0.0008   0.0010   0.9885   0.9900   0.9892   0.9887   0.9412   0.0010 
+  n=6      0.0025   0.0023   0.0026   0.9869   1.0110   0.9989   0.9910   0.9496   0.0025 
+  n=8     -0.0000   0.0020   0.0008   0.9924   1.0130   1.0027   0.9964   0.9652   0.0011 
+  n=10    -0.0016  -0.0014  -0.0016   0.9918   1.0064   0.9991   0.9950   0.9700  -0.0016 
+  n=13     0.0005   0.0021   0.0013   0.9984   1.0007   0.9995   0.9989   0.9799   0.0011 
+  n=25    -0.0022  -0.0006  -0.0013   0.9996   1.0006   1.0001   1.0000   0.9890  -0.0012 
+  n=100    0.0004   0.0008   0.0007   1.0051   0.9997   1.0024   1.0023   0.9973   0.0005 
+  n=400   -0.0008  -0.0005  -0.0005   1.0043   1.0000   1.0021   1.0012   0.9991  -0.0004 
+  lognormal(0,0.5) n=20   true mean 1.1331 sd 0.6039 | shi_lognormal mean,sd: S1 1.1370 0.5806  S2 1.1344 0.5581  S3 1.1377 0.5850 | sample mean 1.1352 sd 0.5817
+  lognormal(0,1) n=20   true mean 1.6487 sd 2.1612 | shi_lognormal mean,sd: S1 1.6566 1.9293  S2 1.6449 1.7858  S3 1.6652 1.9594 | sample mean 1.6513 sd 1.8604
+  lognormal(0,0.5) n=100  true mean 1.1331 sd 0.6039 | shi_lognormal mean,sd: S1 1.1341 0.5972  S2 1.1339 0.5942  S3 1.1343 0.5986 | sample mean 1.1340 sd 0.5988
+  lognormal(0,1) n=100  true mean 1.6487 sd 2.1612 | shi_lognormal mean,sd: S1 1.6495 2.1206  S2 1.6445 2.0316  S3 1.6479 2.1066 | sample mean 1.6434 sd 2.0234
+  lognormal(0,0.5) n=400  true mean 1.1331 sd 0.6039 | shi_lognormal mean,sd: S1 1.1342 0.6024  S2 1.1335 0.6009  S3 1.1335 0.6014 | sample mean 1.1338 sd 0.6027
+  lognormal(0,1) n=400  true mean 1.6487 sd 2.1612 | shi_lognormal mean,sd: S1 1.6545 2.1804  S2 1.6482 2.1277  S3 1.6479 2.1450 | sample mean 1.6491 sd 2.1184
+Warning messages:
+1: package 'estmeansd' was built under R version 4.6.2 
+2: package 'metaBLUE' was built under R version 4.6.2 
+3: package 'metamedian' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Only fit the normal distribution because of negative quantiles.
+Only fit the normal distribution because of negative quantiles.
+Only fit the normal distribution because of negative quantiles.
+
+--- EXIT  ---
