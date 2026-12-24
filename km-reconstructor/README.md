@@ -15,6 +15,11 @@ Reconstructs individual participant data from published Kaplan-Meier curves usin
   numbers, an at-risk count that is negative, not whole or rising, a cohort of 0, or a reported total of events outside
   0..cohort is refused with a message rather than reconstructed.
 
+- **Cautions next to the result**: inputs on which IPDfromKM 0.1.10 itself misleads are reproduced as IPDfromKM gives
+  them and stated under the plot: an at-risk table that does not start at time 0, a reported total of events the
+  reconstruction does not reach, a large final fall discarded by the clean-up of digitised points, and unevenly spaced
+  at-risk times with the curve running past the last one (`tests/rbug_surv_cautions.test.cjs`).
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/km-reconstructor/
