@@ -1,0 +1,57 @@
+﻿weightr 2.0.2 (installed)  metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_w_scale: is weightfunct() invariant to the unit of the effect size? ====
+
+## A. one data set (k = 22 ), effect*c and v*c^2. Columns are back-scaled, so every row should be identical.
+tight optimum of weightr's likelihood: tau2=0 mu=0.186652 w=0.241731 se(mu)=0.0670329 nll=-13.723581
+metafor selmodel:                       tau2=3.69658e-06 mu=0.186651 w=0.241742 se(mu)=0.0721551
+c=0.0001 ERROR: non-finite finite-difference value [1]
+c=0.01   ERROR: non-finite finite-difference value [1]
+c=0.1    ERROR: non-finite finite-difference value [1]
+c=0.3    ERROR: non-finite finite-difference value [1]
+c=1      unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24174 se(mu)=0.066964 | LRT=3.8691 | optim conv 0/0, iterations 18/23, nll gap to tight 6.8e-10
+c=10     unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24173 se(mu)=0.067031 | LRT=3.8691 | optim conv 0/0, iterations 6/23, nll gap to tight 2.9e-10
+c=100    unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24173 se(mu)=0.067032 | LRT=3.8691 | optim conv 0/0, iterations 20/44, nll gap to tight 6.78e-11
+c=1000   unadj tau2=0.027587 mu=0.28509 | adj tau2=0.027587 mu=0.17273 w=0.30119 se(mu)=0.097794 | LRT=2.6402 | optim conv 0/0, iterations 2/28, nll gap to tight 1.43
+
+## B. cause of the error: optim(hessian=TRUE) differentiates with fixed absolute steps ndeps = 1e-3 and ignores the lower bound,
+##    so the likelihood is evaluated at tau2 - 0.002 < -min(v)  => sqrt(negative) => 'non-finite finite-difference value'
+8 log odds ratios, SE .02-.04 (min v = 4e-04 ):  ERROR: non-finite finite-difference value [1] 
+same data multiplied by 10:  ran, adj mu/10 = 0.05776, unadj mu/10 = 0.03796 
+rma(y, se^2, method='ML') on the same data: mu = 0.03796 
+
+## C. realistic scales: 300 data sets per scenario from the 3-parameter selection model (k = 30, weight .3 for one-sided p > .025).
+##    'std' = the same data divided by sqrt(median v) before weightfunct (results scaled back) ; 'tight' = tight optimum of weightr's likelihood.
+scenario                                        err% NaNse | medians over runs that returned: |mu-tight|/SE, max same, share >0.25 SE | SE(mu)/tight SE: 5%,50%,95% | |LRT-tight| median, max | p flips at .05 | conv!=0 | same 3 summaries for 'std' fit: |mu-tight|/SE max, SE ratio 50%, LRT max
+SMD (v .01-.2, tau .2, mu .2)                    0.0   0.7 | 0.000, 0.00, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.00 | 0.0% | 7.0% | std: 0.001, 1.000, 0.001
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -9.189e-06, range -0.00297 to 0.0001888 ; SE(mu)/rma SE median 1.003 | adjusted: |log(w/w_tight)| median 0.000 max 0.01 ; |tau-tau_tight|/true tau median 0.000 max 0.03
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x287 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x13 
+log OR, mid-size trials (SE .05-.3, tau .1)      0.0   0.7 | 0.001, 0.35, 0.7% | 0.98, 1.00, 1.01 | 0.000, 0.14 | 0.0% | 14.7% | std: 0.001, 1.000, 0.006
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.18 ; tau-tau_rma median 7.862e-05, range -0.02052 to 0.01024 ; SE(mu)/rma SE median 1.005 | adjusted: |log(w/w_tight)| median 0.001 max 0.34 ; |tau-tau_tight|/true tau median 0.002 max 0.49
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x274 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x26 
+log OR, large trials (SE .02-.05, tau .03)      88.3   0.0 | 1.045, 3.13, 65.7% | 0.78, 0.91, 1.04 | 1.233, 11.12 | 22.9% | 88.6% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.088 max 0.53 ; tau-tau_rma median 0.001736, range -0.000109 to 0.003281 ; SE(mu)/rma SE median 1.027 | adjusted: |log(w/w_tight)| median 0.768 max 2.11 ; |tau-tau_tight|/true tau median 0.069 max 0.21
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x12 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x23 
+      most frequent error: non-finite finite-difference value [1] 
+log OR, large trials, tau 0 (SE .02-.1)         99.0   0.0 | 0.655, 1.28, 66.7% | 0.94, 1.01, 1.29 | 1.253, 1.68 | 0.0% | 100.0% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.036 max 0.13 ; tau-tau_rma median 0.001024, range 0.0003287 to 0.001776 ; SE(mu)/rma SE median 1.015 | adjusted: |log(w/w_tight)| median 0.707 max 0.84 ; |tau-tau_tight|/true tau median Inf max Inf
+      optim messages (adjusted fit): ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x3 
+      most frequent error: non-finite finite-difference value [1] 
+Fisher z (n 100-1000, tau .05, mu .05)          11.0   0.0 | 0.065, 2.71, 31.5% | 0.91, 1.01, 1.04 | 0.053, 7.50 | 7.1% | 68.2% | std: 0.001, 1.000, 0.001
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.090 max 1.05 ; tau-tau_rma median 0.000905, range -0.000104 to 0.00451 ; SE(mu)/rma SE median 1.013 | adjusted: |log(w/w_tight)| median 0.031 max 1.63 ; |tau-tau_tight|/true tau median 0.033 max 0.20
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x159 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x108 
+      most frequent error: non-finite finite-difference value [1] 
+Fisher z (n 30-300, tau .1, mu .1)               0.0   0.0 | 0.003, 0.81, 1.7% | 1.00, 1.00, 1.01 | 0.000, 1.21 | 0.0% | 20.0% | std: 0.001, 1.000, 0.001
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.001 max 0.08 ; tau-tau_rma median 0.0001308, range -0.00683 to 0.001135 ; SE(mu)/rma SE median 1.002 | adjusted: |log(w/w_tight)| median 0.001 max 0.70 ; |tau-tau_tight|/true tau median 0.002 max 0.11
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x271 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x29 
+risk difference (SE .005-.03, tau .01)         100.0   -   | all runs stopped: non-finite finite-difference value [1]
+mean diff mmHg (SE 1-5, tau 2, mu 2)             0.0   0.0 | 0.000, 0.00, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.00 | 0.0% | 0.0% | std: 0.001, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -2.558e-06, range -0.002823 to 0.0003414 ; SE(mu)/rma SE median 1.004 | adjusted: |log(w/w_tight)| median 0.000 max 0.00 ; |tau-tau_tight|/true tau median 0.000 max 0.00
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x300 
+mean diff, score 0-100 (SE 2-10, tau 5, mu 4)    0.0   0.0 | 0.000, 0.13, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.08 | 0.0% | 0.3% | std: 0.005, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -1.406e-06, range -0.002835 to 0.0004219 ; SE(mu)/rma SE median 1.003 | adjusted: |log(w/w_tight)| median 0.000 max 0.01 ; |tau-tau_tight|/true tau median 0.000 max 0.06
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x299 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x1 
+mean diff, grams (SE 20-100, tau 40, mu 40)      0.0   0.3 | 0.024, 1.15, 15.3% | 0.81, 1.00, 1.23 | 0.043, 8.83 | 5.7% | 0.0% | std: 0.001, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.01 ; tau-tau_rma median -6.526e-06, range -0.2823 to 0.07995 ; SE(mu)/rma SE median 1.004 | adjusted: |log(w/w_tight)| median 0.012 max 0.87 ; |tau-tau_tight|/true tau median 0.065 max 0.89
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x300 
+There were 25 warnings (use warnings() to see them)
