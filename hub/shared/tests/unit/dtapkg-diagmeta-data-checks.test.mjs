@@ -13,11 +13,15 @@ const C = require('../../../../dta-sroc/cutoffs.js');
 const base = () => C.EXAMPLES.simA.rows.map((r) => ({ study: r[0], cutoff: r[1], TP: r[2], FP: r[3], FN: r[4], TN: r[5] }));
 const clean = C.analyse(base(), {});
 
-test('a consistent table gets no data note (the three examples of the panel)', () => {
-  for (const id of Object.keys(C.EXAMPLES)) {
-    const rows = C.EXAMPLES[id].rows.map((r) => ({ study: r[0], cutoff: r[1], TP: r[2], FP: r[3], FN: r[4], TN: r[5] }));
-    assert.deepEqual(C.fit(rows, { logCutoff: C.EXAMPLES[id].log, model: 'CI' }).dataNotes, [], id);
-  }
+test('a consistent table gets no data note (the two simulated examples); diagmeta\'s own example has one study with 154 and 155 diseased', () => {
+  const rowsOf = (id) => C.EXAMPLES[id].rows.map((r) => ({ study: r[0], cutoff: r[1], TP: r[2], FP: r[3], FN: r[4], TN: r[5] }));
+  for (const id of ['simA', 'simD']) assert.deepEqual(C.fit(rowsOf(id), { logCutoff: C.EXAMPLES[id].log, model: 'CI' }).dataNotes, [], id);
+  // Schneider2017 as shipped with diagmeta: "Schneider 2013" has TP + FN = 154 in ten rows and 155 at cutoffs 43, 44 and 45
+  const s = rowsOf('schneider.log').filter((r) => r.study.trim() === 'Schneider 2013'), tot = s.map((r) => r.TP + r.FN);
+  assert.equal(s.length, 13); assert.equal(tot.filter((v) => v === 154).length, 10); assert.equal(tot.filter((v) => v === 155).length, 3);
+  assert.deepEqual(s.filter((r) => r.TP + r.FN === 155).map((r) => r.cutoff), [43, 44, 45]);
+  const notes = C.fit(rowsOf('schneider.log'), { logCutoff: true, model: 'CI' }).dataNotes;
+  assert.equal(notes.length, 1); assert.match(notes[0], /Schneider 2013: 154, 155 diseased/);
 });
 
 test('the same study and cutoff entered twice: fitted as two observations (optimal cutoff 26.557 -> 26.528), and now said', () => {

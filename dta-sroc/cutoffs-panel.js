@@ -179,7 +179,7 @@
         '</span>, residual SD <span data-key="sigma" data-value="' + F.sigma + '">' + sig(F.sigma, 4) + '</span>. Study effects: ' +
         F.reNames.map((nm, i) => 'SD of ' + esc(nm) + ' <span data-key="resd-' + i + '" data-value="' + F.reSD[i] + '">' + sig(F.reSD[i], 4) + '</span>').join(', ') +
         (F.reNames.length > 1 ? '; correlations ' + F.reNames.map((nm, i) => F.reNames.slice(0, i).map((n2, j) => sig(F.reCorr[i][j], 3)).join(', ')).filter(Boolean).join(', ') : '') + '.</p>';
-      const notes = [];
+      const notes = (F.dataNotes || []).slice();
       if (F.singular) notes.push('The estimated covariance of the study effects is on the boundary (a variance of 0 or a correlation of ±1), a "singular fit" in lme4. The model has more study effects than these data can separate; a simpler model may serve as well.');
       if (!F.startsAgree) notes.push('The REML criterion of this model has more than one local minimum for these data. The lowest one found from ' + F.startValues.length + ' starts is reported; R (lmer) uses one start and can end in another.');
       if (R.refused) { h += '<p class="dtacut-warn" id="dtacut-refused">' + esc(R.refused) + '</p>'; }
