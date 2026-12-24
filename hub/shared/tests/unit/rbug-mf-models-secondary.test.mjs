@@ -167,6 +167,28 @@ test('M13 crossed-ma: the penalty counts the coefficients and every variance com
   }
 });
 
+test('M13 meta-regression multimodel panel: logLik, AIC, BIC, AICc of every candidate model = metafor fitstats()', () => {
+  // metafor 4.8-0: rma(y, v, mods = f, method = m, control = list(threshold = 1e-12, maxiter = 10000)); fitstats()
+  const MM = require('../../../../meta-regression/multimodel.js');
+  const y = [-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173];
+  const v = [0.3256, 0.1946, 0.4154, 0.0200, 0.0512, 0.0069, 0.2230, 0.0040, 0.0564, 0.0732, 0.0124, 0.5325, 0.0714];
+  const ablat = [44, 55, 42, 52, 13, 44, 19, 13, 27, 42, 18, 33, 33], year = [48, 49, 60, 77, 73, 53, 73, 80, 68, 61, 74, 69, 76];
+  const R = { // [logLik, AIC, BIC, AICc]
+    ML: { '': [-12.6651699873827, 29.3303399747654, 30.4602386896884, 30.5303399747654], ablat: [-7.68587351421858, 21.37174702843716, 23.06659510082176, 24.03841369510382],
+      year: [-11.2365103575284, 28.4730207150569, 30.1678687874415, 31.1396873817235], 'ablat+year': [-7.64604163690082, 23.29208327380163, 25.55188070364778, 28.29208327380163] },
+    REML: { '': [-12.2024729340714, 28.4049458681427, 29.3747591677187, 29.7382792014760], ablat: [-8.08752821868913, 22.17505643737825, 23.36874225577336, 25.60362786594968],
+      year: [-10.4713152119433, 26.9426304238865, 28.1363162422816, 30.3712018524580], 'ablat+year': [-8.10716749680547, 24.21433499361093, 25.42467536558712, 32.21433499361093] } };
+  for (const method of ['ML', 'REML']) {
+    const r = MM.allSubsets({ y, v, names: ['ablat', 'year'], cols: [ablat, year] }, { method, crit: 'AIC' });
+    assert.equal(r.models.length, 4);
+    for (const m of r.models) {
+      const ref = R[method][m.terms.join('+')];
+      assert.equal(m.df, m.terms.length + 2, 'intercept + moderators + tau^2 are all counted');
+      [m.ll, m.AIC, m.BIC, m.AICc].forEach((x, i) => { const d = rel(x, ref[i]); bump('M13 multimodel fit statistics vs metafor', d); assert.ok(d < 1e-9, `${method} ${m.terms.join('+')} [${i}]: ${x} vs ${ref[i]}`); });
+    }
+  }
+});
+
 // ---- M14 / M15 / M53 ----------------------------------------------------------------------------------------------
 test('M14/M53 cumulative-subgroup: each cumulative step is a refit with its own tau^2 (= metafor cumul, order = year)', () => {
   const st = yi.map((y, i) => ({ yi: y, vi: vi[i], year: REF.bcg.year[i], label: 'S' + (k - i) }));   // labels sort the other way
