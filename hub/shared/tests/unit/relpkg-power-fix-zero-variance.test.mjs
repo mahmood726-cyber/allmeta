@@ -54,10 +54,12 @@ test('row 116, one-sided test with an odds ratio below 1: the noncentrality is m
   assert.match(t2.notes.find((t) => /rounds to 0/.test(t)), /exactly 1/);
 });
 
-test('the random-effects power is never below 0 (one-sided, effect far on the wrong side)', () => {
-  for (const es of [-0.5, -1, -3]) for (const k of [2, 5, 20]) for (const i2 of [0, 0.5, 0.9]) {
-    const r = M.mpower({ effectSize: es, studySize: 200, k, i2, esType: 'd', testType: 'one-tailed' });
-    for (const w of ['r', 'exact']) { assert.ok(r[w].random >= 0 && !Object.is(r[w].random, -0), `d ${es} k ${k} I2 ${i2} ${w}: ${r[w].random}`); assert.ok(r[w].fixed >= 0); }
+test('the power is never below 0 (one-sided test, odds ratio far below 1)', () => {
+  // metapower takes d and r as sizes (0 or above), so only odds ratios can sit on the wrong side of a one-sided test
+  for (const tab of [[5, 15, 10, 10], [1, 19, 10, 10], [100, 300, 200, 200], [19900, 20100, 20100, 19900], [19000, 21000, 21000, 19000]]) for (const k of [2, 5, 20]) for (const i2 of [0, 0.5, 0.9]) {
+    const n = tab.reduce((a, b) => a + b, 0);
+    const r = M.mpower({ studySize: n, k, i2, esType: 'or', conTable: tab, testType: 'one-tailed' });
+    for (const w of ['r', 'exact']) for (const m of ['fixed', 'random']) assert.ok(r[w][m] >= 0 && r[w][m] <= 1 && !Object.is(r[w][m], -0), `${tab} k ${k} I2 ${i2} ${w} ${m}: ${r[w][m]}`);
   }
 });
 
