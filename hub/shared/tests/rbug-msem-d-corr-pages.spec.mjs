@@ -2,6 +2,7 @@
 // through the page itself. These pin that the pages do NOT show the metaSEM faults on the tested inputs.
 //   correlation-ma           M6 rows 35, 32, 79: SE of an average correlation; negative n; |r| > 1
 //   multivariate-ma          M6 rows 4, 79-81: units of a covariance input; |r| > 1; non-positive-definite study matrix
+//   surrogate-validation     M3/M6: units of the bivariate model; within-trial correlation outside (-1, 1)
 //   nma-global-inconsistency M8 rows 3, 70: df and p of a test between a constrained and an unconstrained model
 // References are hand calculations, given beside each check.
 import { test, expect } from '@playwright/test';
@@ -90,4 +91,30 @@ test('nma-global-inconsistency: df of the consistency constraints, Q difference 
   // a disconnected network: refused, no table with a wrong df
   r = await run([['A', 'B', .1, .1], ['A', 'C', .2, .1], ['B', 'C', .3, .1], ['D', 'E', .1, .1], ['D', 'E', .4, .1]]);
   expect(r.cmp).toBe(''); expect(r.lr).toMatch(/singular/i);
+});
+
+test('surrogate-validation: bivariate model is unit-free and a within-trial correlation of 1.7 or 1 is refused by line', async ({ page }) => {
+  test.setTimeout(90_000);   // five fits with profile intervals
+  await page.goto('/surrogate-validation/index.html');
+  await page.waitForSelector('#btn-run');
+  await page.selectOption('#f-format', '6');
+  // label, surrogate, final, SE(surrogate), SE(final), within-trial r (fresh numbers)
+  const T = [['T1', -.30, -.22, .10, .08, .4], ['T2', -.10, -.05, .12, .10, .3], ['T3', -.52, -.41, .15, .11, .5], ['T4', .05, .08, .09, .07, .4], ['T5', -.25, -.12, .11, .09, .2], ['T6', -.61, -.50, .14, .12, .5], ['T7', -.15, -.18, .10, .08, .3], ['T8', -.40, -.25, .13, .10, .4]];
+  // the page's column order is label, surrogate, final, SE(final), SE(surrogate), r
+  const mk = (c, rr) => T.map((t, i) => [t[0], t[1] * c, t[2] * c, t[4] * c, t[3] * c, rr && i === 1 ? rr : t[5]].join(', ')).join('\n');
+  const run = async (txt) => { await page.fill('#f-data', txt); await page.click('#btn-run'); await page.waitForTimeout(2500);
+    return page.evaluate(() => ({ issues: document.getElementById('input-issues').innerText, biv: document.getElementById('biv-result').innerText.replace(/\s+/g, ' ') })); };
+  const grab = (s, label) => { const m = s.match(new RegExp(label + ' (-?[\\d.]+)(?: to (-?[\\d.]+))?')); return m ? m.slice(1).filter(Boolean).map(Number) : null; };
+  const a = await run(mk(1)), b = await run(mk(30000));
+  // every effect and SE x 30000: R2, the correlation, their intervals and the slope are unchanged; the intercept scales
+  for (const label of ['TRIAL-LEVEL R² \\(REML\\)', '95% INTERVAL FOR R²', 'BETWEEN-TRIAL CORRELATION', 'SLOPE \\(TRUE EFFECTS\\)']) {
+    expect(grab(a.biv, label), label).not.toBeNull();
+    expect(grab(b.biv, label), label).toEqual(grab(a.biv, label));
+  }
+  expect(Math.abs(grab(b.biv, 'INTERCEPT')[0] / 30000 - grab(a.biv, 'INTERCEPT')[0])).toBeLessThan(1e-4);
+  expect(a.issues).toBe('');
+  for (const rr of [1.7, 1, -1.2]) {
+    const bad = await run(mk(1, rr));
+    expect(bad.issues, String(rr)).toContain('line 2: within-trial correlation must lie strictly between -1 and 1');
+  }
 });
