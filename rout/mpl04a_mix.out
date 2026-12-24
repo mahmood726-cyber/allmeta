@@ -1,9 +1,24 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== A. mixture fits; different seeds (random starting sets) =====
+out mixture seed 1           mu=0.297224 ci=[0.184675, 0.4099] p=2.149e-05 tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [54.4s] 
+     outlier probs: 0.00568 0.00803 0.01200 0.01110 0.01060 0.01170 0.01390 0.01650 0.00767 0.00982 0.01240 1.00000 
+out mixture seed 2           mu=0.297224 ci=[0.184675, 0.4099] p=2.149e-05 tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [43.4s] 
+     outlier probs: 0.00568 0.00803 0.01200 0.01110 0.01060 0.01170 0.01390 0.01650 0.00767 0.00982 0.01240 1.00000 
+out mixture seed 3           mu=0.297224 ci=[0.184675, 0.4099] p=2.149e-05 tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [41.4s] 
+     outlier probs: 0.00568 0.00803 0.01200 0.01110 0.01060 0.01170 0.01390 0.01650 0.00767 0.00982 0.01240 1.00000 
+out mixture reversed         mu=0.297224 ci=[0.184675, 0.4099] p=2.149e-05 tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [45.2s] 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== data without outliers: which component is labelled 'outlier'? =====
+nrm mixture seed 1           mu=0.287458 ci=[0.174111, 0.41118] p=0.0001049 tau2/s2=0.0013573 tau2out/s2=0.169055 pout=1.07484e-06 ll=3.248273 [108.9s] 
+     outlier probs: 7.77e-07 5.80e-07 4.49e-07 9.21e-07 9.08e-07 5.93e-07 6.15e-07 6.66e-07 6.51e-07 4.99e-07 7.67e-07 6.68e-07 
+nrm mixture seed 2           mu=0.287458 ci=[0.174111, 0.41118] p=0.0001049 tau2/s2=0.0013573 tau2out/s2=0.169055 pout=1.07484e-06 ll=3.248273 [99.4s] 
+     outlier probs: 7.77e-07 5.80e-07 4.49e-07 9.21e-07 9.08e-07 5.93e-07 6.15e-07 6.66e-07 6.51e-07 4.99e-07 7.67e-07 6.68e-07 
+bcg mixture                  mu=-0.711199 ci=[-1.08892, -0.354702] p=0.0008618 tau2/s2=0.280028 tau2out/s2=0.279997 pout=6.19801e-05 ll=-12.66508 [187.4s] 
+     outlier probs: 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 6.2e-05 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
 
---- EXIT 1 ---
+--- EXIT  ---
