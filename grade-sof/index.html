@@ -328,6 +328,10 @@
         if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
         vals.push(v);
       }
+      // An interval contains its estimate: RR 0.5 with limits 0.8 to 0.9 printed "50 per 1,000 (80 to 90)".
+      // (Limits typed in the other order are still read as the same interval, as before.)
+      const loV = Math.min(vals[1], vals[2]), hiV = Math.max(vals[1], vals[2]);
+      if (vals[0] < loV || vals[0] > hiV) return no("Cannot compute: the estimate (" + vals[0] + ") lies outside its confidence limits (" + loV + " to " + hiV + "). Check the three numbers.");
       const pts = vals.map((x) => absoluteEffect(type, x, p));
       for (let i = 0; i < 3; i++) {
         if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
