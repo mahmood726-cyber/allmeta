@@ -95,11 +95,13 @@
     <section class="panel">
       <h2>Summary</h2>
       <div class="metrics">
+        <div class="card"><span class="k">Studies used</span><span class="v" id="m-k">—</span></div>
         <div class="card"><span class="k">Subsets</span><span class="v" id="m-n">0</span></div>
         <div class="card"><span class="k">Median β</span><span class="v" id="m-b">—</span></div>
         <div class="card"><span class="k">β SD</span><span class="v" id="m-sd">—</span></div>
         <div class="card"><span class="k">β sign consistent</span><span class="v" id="m-sign">—</span></div>
       </div>
+      <p class="note" id="m-skip" role="status" hidden></p>
       <h2>β × I² scatter</h2>
       <svg id="plot" viewBox="0 0 600 360" role="img" aria-label="GOSH meta-regression scatter"></svg>
       <div class="note"><strong>Reading the plot:</strong> a horizontal cloud of β values near zero means the moderator does not robustly predict effect size. A diagonal gradient from high-β / low-I² to low-β / high-I² indicates the moderator captures most of the heterogeneity. Vertical streaks suggest one or two outlier studies drive the moderator coefficient.</div>
@@ -111,16 +113,48 @@
     Adapted from Olkin–Dahabreh–Trikalinos GOSH (<em>Res Synth Methods</em> 2012) with a meta-regression layer per <em>Cochrane Handbook v6.5 §10.11</em>. Random-effects DerSimonian–Laird τ² estimated from the <strong>moderated residual</strong> Q with the trace denominator (the standard meta-regression DL, not the intercept-only Q); for k&lt;10 prefer REML or Paule–Mandel (DL underestimates τ² with few studies — see <em>§10.10.4</em>). Test of moderator effect is z (large k); for small k consider HKSJ-corrected SE. <strong>R-parity:</strong> τ², β, SE(β) match <code>metafor::rma(mods=~mod, method="DL")</code> to 1e-6 for residual τ²=0 and τ²&gt;0 (<code>hub/shared/tests/gosh-metareg-parity.spec.mjs</code>).
   </footer>
   <script>
+    // A line is a study only when effect, SE and moderator are plain numbers and SE > 0. Any other line is
+    // not used and is named (parse(...).skipped): parseFloat used to read "6 mg" as 6 and "0.63 (0.4 to 0.9)"
+    // as 0.63, and a line with a blank or NA moderator vanished without a message. A first line with no
+    // number in its first three fields is a header and is not reported.
     function parse(text) {
-      return text.trim().split(/\n/).map((l, i) => {
+      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, MISSING = /^(|na|n\/a|nan|null|\.|-|\?)$/i;
+      const rows = [], skipped = [];
+      let first = true, nLines = 0;
+      String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
+        if (!l.trim()) return;
         const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[0]), se = parseFloat(parts[1]), mod = parseFloat(parts[2]);
-        if (![te, se, mod].every(Number.isFinite) || se <= 0) return null;
+        const three = [parts[0], parts[1], parts[2]].map(s => (s === undefined ? "" : s));
+        const isHeader = first && three.every(s => s !== "" && !MISSING.test(s) && !/\d/.test(s));
+        first = false;
+        if (isHeader) return;
+        nLines++;
+        const names = ["effect", "SE", "moderator"];
+        let why = "";
+        for (let j = 0; j < 3 && !why; j++) {
+          if (MISSING.test(three[j])) why = names[j] + " missing";
+          else if (!NUM.test(three[j]) || !Number.isFinite(Number(three[j]))) why = names[j] + ' "' + three[j].slice(0, 24) + '" is not a number';
+        }
+        const te = Number(three[0]), se = Number(three[1]), mod = Number(three[2]);
+        if (!why && !(se > 0)) why = "SE must be greater than 0";
+        if (why) { skipped.push({ line: i + 1, why }); return; }
         // The label is everything after the third comma, so a label may itself contain commas
         // ("Smith, 2010"); it used to be cut at its first comma.
         const label = l.split(",").slice(3).join(",").trim();
-        return { te, se, mod, label: label || `S${i + 1}` };
-      }).filter(Boolean);
+        rows.push({ te, se, mod, label: label || `S${i + 1}` });
+      });
+      rows.skipped = skipped; rows.nLines = nLines;
+      return rows;
+    }
+    // "4 of 14 lines were not used: line 3 (moderator missing); ..." under the summary; hidden when every line was read.
+    function showSkipped(rows) {
+      const el = document.getElementById("m-skip"), sk = rows.skipped || [];
+      if (!el) return;
+      if (!sk.length) { el.hidden = true; el.textContent = ""; return; }
+      el.hidden = false;
+      el.textContent = sk.length + " of " + rows.nLines + " lines " + (sk.length === 1 ? "was" : "were") + " not used: " +
+        sk.slice(0, 12).map(x => "line " + x.line + " (" + x.why + ")").join("; ") + (sk.length > 12 ? "; and " + (sk.length - 12) + " more" : "") +
+        ". Each study needs effect, SE and moderator as plain numbers.";
     }
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
@@ -215,12 +249,14 @@
       const msg = document.getElementById("m-n");
       // A refused run shows no result: the previous summary and plot must not stay on screen.
       const clearSummary = () => {
-        ["m-b", "m-sd", "m-sign"].forEach(i => { document.getElementById(i).textContent = "—"; });
+        ["m-k", "m-b", "m-sd", "m-sign"].forEach(i => { document.getElementById(i).textContent = "—"; });
         document.getElementById("plot").innerHTML = "";
       };
+      showSkipped(rows);
       if (rows.length < 3) { clearSummary(); msg.textContent = "Need at least 3 studies."; return; }
       if (rows.length > 18) { clearSummary(); msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
       const k = rows.length;
+      document.getElementById("m-k").textContent = String(k);
       const total = 1 << k;
       const results = [];
       const btn = document.getElementById("btn-run");
@@ -257,7 +293,7 @@
       document.getElementById("m-b").textContent = fmt(median);
       document.getElementById("m-sd").textContent = fmt(sd);
       document.getElementById("m-sign").textContent = signCons ? "yes" : `no (${(pos * 100).toFixed(0)}% positive)`;
-      _lastMetaregGosh = { _schema: "gosh-metareg-results-v1", k: k, n_subsets_fitted: results.length,
+      _lastMetaregGosh = { _schema: "gosh-metareg-results-v1", k: k, n_lines_not_used: rows.skipped.length, n_subsets_fitted: results.length,
         slope_median: median, slope_mean: mean, slope_sd: sd, prop_positive: pos, sign_consistent: signCons };
       _analysedRows = rows.map(r => ({ label: r.label, est: r.te, se: r.se, mod: r.mod }));
       draw(results);
