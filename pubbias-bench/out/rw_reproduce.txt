@@ -1,0 +1,394 @@
+﻿weightr 2.0.2 (installed)  metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+######## weightr: units of the effect size (reg 13, 14)  [elapsed 17 s] ########
+
+==== rw_w_scale: is weightfunct() invariant to the unit of the effect size? ====
+
+## [reg 13, 14] A. one data set (k = 22 ), effect*c and v*c^2. Columns are back-scaled, so every row should be identical.
+tight optimum of weightr's likelihood: tau2=0 mu=0.186652 w=0.241731 se(mu)=0.0670329 nll=-13.723581
+metafor selmodel:                       tau2=3.69658e-06 mu=0.186651 w=0.241742 se(mu)=0.0721551
+c=0.0001 ERROR: non-finite finite-difference value [1]
+c=0.01   ERROR: non-finite finite-difference value [1]
+c=0.1    ERROR: non-finite finite-difference value [1]
+c=0.3    ERROR: non-finite finite-difference value [1]
+c=1      unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24174 se(mu)=0.066964 | LRT=3.8691 | optim conv 0/0, iterations 18/23, nll gap to tight 6.8e-10
+c=10     unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24173 se(mu)=0.067031 | LRT=3.8691 | optim conv 0/0, iterations 6/23, nll gap to tight 2.9e-10
+c=100    unadj tau2=0 mu=0.28452 | adj tau2=0 mu=0.18665 w=0.24173 se(mu)=0.067032 | LRT=3.8691 | optim conv 0/0, iterations 20/44, nll gap to tight 6.78e-11
+c=1000   unadj tau2=0.027587 mu=0.28509 | adj tau2=0.027587 mu=0.17273 w=0.30119 se(mu)=0.097794 | LRT=2.6402 | optim conv 0/0, iterations 2/28, nll gap to tight 1.43
+
+## [reg 13] B. cause of the error: optim(hessian=TRUE) differentiates with fixed absolute steps ndeps = 1e-3 and ignores the lower bound,
+##    so the likelihood is evaluated at tau2 - 0.002 < -min(v)  => sqrt(negative) => 'non-finite finite-difference value'
+8 log odds ratios, SE .02-.04 (min v = 4e-04 ):  ERROR: non-finite finite-difference value [1] 
+same data multiplied by 10:  ran, adj mu/10 = 0.05776, unadj mu/10 = 0.03796 
+the same optim() call without hessian=TRUE runs: tau2 = 0  mu = 0.03796 ; optimHess() at that point: ERROR: non-finite finite-difference value [1] ; likelihood at tau2 - 0.002 = NaN 
+rma(y, se^2, method='ML') on the same data: mu = 0.03796 
+
+## [reg 13, 14] C. realistic scales: 100 data sets per scenario from the 3-parameter selection model (k = 30, weight .3 for one-sided p > .025).
+##    'std' = the same data divided by sqrt(median v) before weightfunct (results scaled back) ; 'tight' = tight optimum of weightr's likelihood.
+scenario                                        err% NaNse | medians over runs that returned: |mu-tight|/SE, max same, share >0.25 SE | SE(mu)/tight SE: 5%,50%,95% | |LRT-tight| median, max | p flips at .05 | conv!=0 | same 3 summaries for 'std' fit: |mu-tight|/SE max, SE ratio 50%, LRT max
+SMD (v .01-.2, tau .2, mu .2)                    0.0   1.0 | 0.000, 0.00, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.00 | 0.0% | 4.0% | std: 0.001, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -8.878e-06, range -0.00249 to 0.0001888 ; SE(mu)/rma SE median 1.004 | adjusted: |log(w/w_tight)| median 0.000 max 0.01 ; |tau-tau_tight|/true tau median 0.000 max 0.03
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x97 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x3 
+log OR, mid-size trials (SE .05-.3, tau .1)      0.0   0.0 | 0.002, 0.06, 0.0% | 0.99, 1.00, 1.01 | 0.000, 0.03 | 0.0% | 18.0% | std: 0.001, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.09 ; tau-tau_rma median 8.446e-05, range -0.01653 to 0.00107 ; SE(mu)/rma SE median 1.006 | adjusted: |log(w/w_tight)| median 0.001 max 0.06 ; |tau-tau_tight|/true tau median 0.002 max 0.21
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x90 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x10 
+log OR, large trials (SE .02-.05, tau .03)      90.0   0.0 | 1.403, 3.13, 80.0% | 0.72, 0.85, 1.02 | 1.407, 11.12 | 30.0% | 100.0% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.089 max 0.27 ; tau-tau_rma median 0.001874, range 0.0002611 to 0.003281 ; SE(mu)/rma SE median 1.030 | adjusted: |log(w/w_tight)| median 1.043 max 2.11 ; |tau-tau_tight|/true tau median 0.079 max 0.18
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x1 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x9 
+      most frequent error: non-finite finite-difference value [1] 
+log OR, large trials, tau 0 (SE .02-.1)        100.0   -   | all runs stopped: non-finite finite-difference value [1]
+Fisher z (n 100-1000, tau .05, mu .05)          13.0   0.0 | 0.061, 2.36, 33.3% | 0.90, 1.01, 1.04 | 0.075, 3.75 | 6.9% | 69.0% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.112 max 0.79 ; tau-tau_rma median 0.0009035, range -6.842e-05 to 0.004226 ; SE(mu)/rma SE median 1.014 | adjusted: |log(w/w_tight)| median 0.025 max 1.57 ; |tau-tau_tight|/true tau median 0.032 max 0.17
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x48 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x39 
+      most frequent error: non-finite finite-difference value [1] 
+Fisher z (n 30-300, tau .1, mu .1)               0.0   0.0 | 0.003, 0.81, 2.0% | 1.00, 1.00, 1.00 | 0.000, 1.21 | 0.0% | 12.0% | std: 0.001, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.001 max 0.08 ; tau-tau_rma median 0.0001263, range -0.005597 to 0.0008424 ; SE(mu)/rma SE median 1.002 | adjusted: |log(w/w_tight)| median 0.002 max 0.70 ; |tau-tau_tight|/true tau median 0.002 max 0.08
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x92 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x8 
+risk difference (SE .005-.03, tau .01)         100.0   -   | all runs stopped: non-finite finite-difference value [1]
+mean diff mmHg (SE 1-5, tau 2, mu 2)             0.0   0.0 | 0.000, 0.00, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.00 | 0.0% | 0.0% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -2.693e-06, range -0.001598 to 0.0002695 ; SE(mu)/rma SE median 1.005 | adjusted: |log(w/w_tight)| median 0.000 max 0.00 ; |tau-tau_tight|/true tau median 0.000 max 0.00
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x100 
+mean diff, score 0-100 (SE 2-10, tau 5, mu 4)    0.0   0.0 | 0.000, 0.00, 0.0% | 1.00, 1.00, 1.00 | 0.000, 0.00 | 0.0% | 1.0% | std: 0.005, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -1.355e-06, range -0.002835 to 0.0003008 ; SE(mu)/rma SE median 1.004 | adjusted: |log(w/w_tight)| median 0.000 max 0.00 ; |tau-tau_tight|/true tau median 0.000 max 0.00
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x99 ; ERROR: ABNORMAL_TERMINATION_IN_LNSRCH x1 
+mean diff, grams (SE 20-100, tau 40, mu 40)      0.0   1.0 | 0.048, 0.98, 20.0% | 0.81, 1.00, 1.29 | 0.081, 4.85 | 4.0% | 0.0% | std: 0.000, 1.000, 0.000
+      unadjusted model vs metafor rma(method='ML'): |mu-rma|/SE median 0.000 max 0.00 ; tau-tau_rma median -7.222e-06, range -0.004364 to 0.07995 ; SE(mu)/rma SE median 1.005 | adjusted: |log(w/w_tight)| median 0.015 max 0.42 ; |tau-tau_tight|/true tau median 0.089 max 0.86
+      optim messages (adjusted fit): CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH x100 
+
+######## weightr: moderators on their natural scale (reg 15)  [elapsed 319 s] ########
+
+==== [reg 15] rw_w_mod: weightfunct() with a moderator on its natural scale (publication year, sample size) ====
+The unadjusted model is an ordinary ML meta-regression, so metafor rma(method='ML') is the exact reference; the adjusted model is compared with metafor selmodel() and with the same weightfunct() call after centring/scaling the moderator (the model is equivalent, the fitted values must agree).
+
+year 1990-2020: 100 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.49, 90% 1.66, max 2.8 ; |prediction at mean x - rma|/SE median 0.02, max 0.2 ; tau - tau_rma median 0.002 ; negative log-lik minus the standardised fit's: median 0.122, max 3.49 ; QM p<.05: weightr 0.0% vs rma 7.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.56, 90% 1.66, max 2.3 ; |prediction at mean x diff|/SE median 0.87, 90% 1.74, max 3.1 ; neg. log-lik gap median 1.15, max 6.7 ; SE(slope) ratio 5%/50%/95% 0.00/0.00/0.01 ; LRT difference median -1.3, range -11 to 0.656 ; optim convergence code != 0: 34.0%
+  example: unadjusted intercept, slope: weightr 0.37428, 7.8918e-06 (SE 0.00679) ; rma ML 18.046, -0.0088109 (SE 0.00462) ; weightr with standardised moderator, back-transformed slope -0.0088097 ; optim message: CONVERGENCE: REL_REDUCTION_OF_F <= FACTR*EPSMCH, 33 iterations
+           adjusted intercept, slope, weight: weightr 0.38309, -2.4821e-05 (SE NaN), 0.4591 ; with standardised moderator (slope back-transformed) -0.0079161 (SE 0.00472), weight 0.2812 ; metafor selmodel slope -0.0079177 (SE 0.00472), weight 0.2812 ; weightr LRT 4.996 vs 5.990
+           data: y <- c(0.686, -0.131, 0.075, 0.684, 0.417, 0.708, 0.42, 0, 1.034, 0.541, 0.541, 0.568, -0.123, -0.143, 0.244, 0.437, 0.578, 0.15, 0.201, 0.227, 0.929, 0.968, 0.139, 0.435, 0.636, -0.064, 0.662, 0.436, 0.453, 0.473, 0.492, 0.963, -0.008, 0.371, 0.412, -0.159, 0.195, 0.439, -0.431, 0.514) ; v <- c(0.0698, 0.162, 0.0337, 0.0739, 0.0353, 0.0532, 0.0242, 0.1456, 0.1159, 0.0764, 0.0301, 0.0712, 0.1428, 0.1634, 0.0864, 0.0433, 0.0354, 0.1497, 0.0741, 0.1635, 0.1896, 0.1924, 0.0847, 0.0291, 0.0661, 0.0273, 0.0257, 0.0298, 0.0378, 0.1028, 0.0899, 0.1206, 0.107, 0.1379, 0.1397, 0.0688, 0.1459, 0.1678, 0.1251, 0.1871) ; x <- c(2005, 2003, 2018, 2012, 2004, 2003, 1994, 2002, 1996, 2013, 1997, 2000, 1992, 1995, 2010, 1994, 1997, 1994, 2011, 2010, 2015, 2018, 2019, 2011, 1992, 2020, 2004, 1996, 1995, 1997, 1998, 2007, 2014, 2017, 1996, 2008, 1991, 2010, 1994, 1990) 
+
+total sample size 20-800: 100 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.1 ; |prediction at mean x - rma|/SE median 0.00, max 0.1 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median 1.59e-10, max 0.0109 ; QM p<.05: weightr 5.0% vs rma 5.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.26, 90% 0.94, max 2.5 ; |prediction at mean x diff|/SE median 0.85, 90% 1.88, max 4.0 ; neg. log-lik gap median 0.723, max 8.65 ; SE(slope) ratio 5%/50%/95% 0.61/1.13/1.89 ; LRT difference median -1.45, range -17.3 to -1.15e-05 ; optim convergence code != 0: 30.0%
+
+mean age 20-70: 100 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x - rma|/SE median 0.00, max 0.0 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median -2.54e-11, max 3.12e-07 ; QM p<.05: weightr 7.0% vs rma 7.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.01, 90% 0.04, max 0.1 ; |prediction at mean x diff|/SE median 0.00, 90% 0.01, max 0.0 ; neg. log-lik gap median 0.000106, max 0.012 ; SE(slope) ratio 5%/50%/95% 1.00/1.00/1.01 ; LRT difference median -0.000212, range -0.024 to 2.44e-07 ; optim convergence code != 0: 4.0%
+
+dose 0-1 (control): 100 data sets (k = 40), errors 0 
+  unadjusted vs rma ML: |slope - rma|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x - rma|/SE median 0.00, max 0.0 ; tau - tau_rma median -0.000 ; negative log-lik minus the standardised fit's: median -8.62e-11, max 1e-07 ; QM p<.05: weightr 10.0% vs rma 10.0%
+  adjusted vs the same call with the standardised moderator: |slope diff|/SE median 0.00, 90% 0.00, max 0.0 ; |prediction at mean x diff|/SE median 0.00, 90% 0.00, max 0.0 ; neg. log-lik gap median -1.71e-10, max 1.7e-06 ; SE(slope) ratio 5%/50%/95% 1.00/1.00/1.00 ; LRT difference median 5.22e-10, range -3.41e-06 to 2.54e-06 ; optim convergence code != 0: 6.0%
+
+######## weightr: pasted rows 1-10 and further checks (reg 1-10, 16, 17)  [elapsed 500 s] ########
+
+==== rw_w_misc: weightr 2.0.2, pasted rows 1-10 re-run and further checks ====
+data: k = 22 , significant (one-sided p<.025): 7 
+
+## [reg 1; paste 1] QEp uses df = k
+no moderators : QE 29.5738  weightr QEp 0.12920 | pchisq(QE, k-1) 0.10089 (metafor QEp 0.10089) | pchisq(QE, k) 0.12920
+one moderator : QE 28.0184  weightr QEp 0.17507 | pchisq(QE, k-2) 0.10896 (metafor QEp 0.10896) | pchisq(QE, k) 0.17507
+printed line:  Q(df = 20) = 28.0184, p-val = 0.175072 
+
+## [reg 2; paste 2] user weights are not reordered when steps are given unsorted
+steps .025,.5,1 weights 1,.5,.1 : adj mu 0.05706372  stored weights 1 0.5 0.1 
+steps .5,.025,1 weights .5,1,.1 : adj mu 0.01889479  stored steps 0.025 0.5 1  stored weights 0.5 1 0.1  (same model, should give the same mu)
+
+## [reg 3; paste 3] pval is not subset when a row with NA is dropped
+effect[3] = NA with pval supplied: k = 21 but length(p) = 22 ; adj mu 0.15801 ; correct (row dropped everywhere) 0.20148
+adjusted mean differs from the correct one for 7 of 22 choices of the missing row (the likelihood uses the first k-1 p-values, i.e. drops the LAST study's p-value instead of the missing one)
+NA in pval itself: ERROR: missing value where TRUE/FALSE needed 
+
+## [reg 4; paste 4] Vevea-Woods fit returns placeholder weight parameters 0.01 in adj_est / output_adj$par
+output_adj$par: 0.05002714 0.05706372 0.01 0.01  | adj_est: 0.05002714 0.05706372 0.01 0.01  | user weights: 1 0.5 0.1 
+
+## [reg 16; new] likelihood with user-supplied pval: interval counts come from pval, normalising constants from one-sided z cutpoints
+this data set, steps=.05: computed p: adj mu 0.2234 w 0.4453 | pval = two-sided p: adj mu 0.2584 w 0.6985 | pval = the same one-sided p: adj mu 0.2234
+simulation, NO selection, true mu .3, tau2 0, k 60, 500 replicates (fe=TRUE, steps=.05):
+  mean adjusted mu: p computed by weightr 0.3018 | user two-sided p 0.3917 | unadjusted 0.3003  (MC SE 0.0024)
+  mean weight with two-sided p 3.681 (should be near 1) ; LRT rejects no-selection at .05 in 68.2% (computed p: 4.8%)
+  one-sided p from a t-test with 20 df (steps=.025): mean adjusted mu 0.3327 vs 0.3035 with weightr's own z-based p
+
+## [reg 4, 5, 6; paste 4, 5, 6] density(): what is drawn
+fit: unadj tau2 0.0846 mu 0.5309 | adj tau2 0.0899 mu 0.3770 w 0.3595 | median v 0.0931
+discontinuity of the 'Adjusted' curve at x = 0.838 ; the model's cutpoint for a study with the median v is 1.96*sqrt(v) = 0.598 ; 1.96*sqrt(v + adj tau2) = 0.838
+right of the cutpoint the 'Adjusted' curve is proportional to the UNADJUSTED normal density: ratio adjusted/unadjusted has range 1.96464 to 1.96464 (constant => same mean and variance as unadjusted)
+ratio to a normal density with the ADJUSTED mean and variance (what the help describes): range 2.787 to 6.775
+Vevea-Woods fit with weights 1, .5, .1: density ratio across the two cutpoints (right/left): 95.46  ; expected from the user's weights 1/.5 = 2 and .5/.1 = 5 ; from the placeholders .01: 1 and 100
+fe=TRUE fit (unadj par = 0.2845226 ; adj par = 0.1866545 0.2417372 ): density() -> data rows 0 ; unadjusted rows 0 ; adjusted curve peaks at x =  
+same data in units * 0.01 : density() -> non-finite finite-difference value [1] 
+same data in units * 100 : density() -> plotted points per curve: 17913 / 18469 ; x range of the grid -36.46 to 155.28 ; data range -60.72 to 156.01 
+
+## [reg 7; paste 7] masking
+search order: package:weightr > package:metafor > package:stats 
+density(rnorm(50)) with weightr attached: ERROR: Argument 'x' must be an object of class "weightfunct". 
+funnel(rma(eff, v)) with weightr attached after metafor: ERROR: argument "v" is missing, with no default 
+
+## [reg 8, 9; paste 8, 9] start values (weights start at 0 without moderators, at 1 with) and LRT uses abs()
+8 cutpoints of the help example, k=100, 60 data sets: errors 0 ; weightr adjusted nll minus tight optimum: median 2.3e-06, 95% 8.4e-05, max 0.000457 ; share with gap > 0.05: 0.0% ; adjusted fit worse than unadjusted: 0
+small sets (k 8-15, 3 cutpoints, units x1/x30/x100/x1000): adjusted model has a HIGHER negative log-likelihood than the unadjusted one in 19 of 113 fits
+  by unit multiplier (worse / fits): x1: 0/31 ; x30: 1/28 ; x100: 5/26 ; x1000: 13/28 
+  example (unit x 1000 ): unadj nll 55.01021  adj nll 55.03646  => true 2*(l_adj - l_unadj) = -0.05250018 ; printed: X^2(df = 3) = 0.05250018, p-val = 0.99685 
+  dput: effect <- c(-148.957, -337.208, -411.008, -496.374, 524.178, 269.72, 1395.05, -181.003) ; v <- c(141976, 103935, 47363.5, 146663, 162044, 114516, 161544, 239463) 
+
+## [reg 10; paste 10] adjusted-model moderator test QM2 uses a weighted-least-squares covariance, not the selection model's Hessian
+k=21: adjusted slope 0.1868, SE from the adjusted Hessian 0.1257 => Wald chi2 2.209 (p 0.1372) ; weightr QM2 2.686 (p 0.1012) ; metafor selmodel QM 2.207 (p 0.1374)
+  the same print() shows both:  QM(df = 1) = 0.0820, p-val = 0.7745791 || xm         0.03425    0.1233 0.2777    0.78124 -0.2074 0.2759 || QM(df = 1) = 2.6862, p-val = 0.1012203 || xm             0.18677   0.12568  1.486 0.13724 -0.05955 0.4331 
+type I error of the moderator test, true slope 0, moderator related to study precision, strong selection (weight .1), k=40, 600 usable replicates:
+  adjusted model QM2 as printed 0.025 | Wald test from the adjusted model's own Hessian 0.033 | unadjusted QM 0.177  (nominal .05, MC SE 0.009)
+
+## [reg 17; new] z-test printed for each weight tests H0: weight = 0
+weight 0.2417, SE 0.1684: weightr z 1.435, p 0.1512  | test of weight = 1 (no selection): z -4.503, p 0.0000 | LRT p 0.0492 | metafor delta.2 zval -4.459 pval 0.0000
+
+## [checks, no defect] mirror: -effect with steps = .975 must give -mu, same tau2, weight 1/w
+original: tau2 0.00000 mu 0.18665 w 0.24174 | mirrored: tau2 0.00000 mu -0.18665 w 4.13681 (1/w = 0.24173) | LRT 3.8691 vs 3.8691
+
+## [checks, no defect] fe = TRUE and moderators vs metafor selmodel
+fe=TRUE: mu 0.18665 se 0.07215 w 0.24174 se 0.17003 | metafor: mu 0.18665 se 0.07215 w 0.24173 se 0.17003
+moderator model (k=21): weightr tau2 0.00202 b0 0.21072 b1 0.18677 w 0.09639 ; se 0.12351 0.12568 0.07557 | metafor tau2 0.00199 b0 0.21082 b1 0.18668 w 0.09640 ; se 0.12351 0.12566 0.07560
+
+## [checks, no defect] predict()
+unadjusted: weightr pred 0.45937 0.49361 se 0.10576 0.0638 | metafor ML pred 0.45933 0.49362 se 0.10574 0.05577 
+            exact observed-information SE (numDeriv on the unadjusted likelihood): 0.10576 0.06386 
+adjusted:   weightr pred 0.21072 0.39749 se 0.12351 0.06305 | metafor selmodel pred 0.21082 0.3975 se 0.12351 0.06298 
+
+## [minor, not counted] edge cases
+one study with v = 0                  : ERROR: L-BFGS-B needs finite values of 'fn'
+steps = c(0, .025, 1)                 : adj: 0 0.18674 0.064131 0.015514 | se: NaN 0.06696 0.2561 0.06098 | conv 0 | warnings: 3 At least one of the p-value intervals contains no effect siz
+steps = 1 only                        : ERROR: missing value where TRUE/FALSE needed
+steps = c(.5, .025) unsorted, no weights: adj: 0 0.26158 0.29441 0.82691 | se: NaN 0.08048 0.2013 0.8303 | conv 0 | warnings: 2 NaNs produced
+k = 1                                 : ERROR: system is computationally singular: reciprocal condition number = 2.98864e-20 | warnings: 3 At least one of the p-value intervals contains no effect siz
+k = 2                                 : ERROR: system is computationally singular: reciprocal condition number = 3.44069e-21 | warnings: 3 At least one of the p-value intervals contains no effect siz
+k = 3                                 : adj: 0 0.17518 0.38688 | se: NaN 0.1235 0.748 | conv 0 | warnings: 3 At least one of the p-value intervals contains three or fewe
+all significant (k=5)                 : adj: 0.010079 0.69993 0.01 | se: 0.004805 0.05892 NaN | conv 52 | warnings: 2 At least one of the p-value intervals contains no effect siz
+none significant (k=5)                : adj: 0 0.023042 22752 | se: NaN 0.0936 16780 | conv 0 | warnings: 3 At least one of the p-value intervals contains no effect siz
+one study exactly at z = 1.96         : adj: 0.0019683 0.22834 0.97298 | se: 0.006122 0.06454 1.204 | conv 0 | warnings: 1 At least one of the p-value intervals contains three or fewe
+one study z = 50 (tiny SE)            : adj: 0.021038 0.26738 0.48521 | se: 0.01801 0.09442 0.3342 | conv 0
+one study SE = 1e-6                   : ERROR: non-finite finite-difference value [1] | warnings: 1 NaNs produced
+two tied studies                      : adj: 0 0.19091 0.28728 | se: NaN 0.06505 0.1933 | conv 0 | warnings: 2 NaNs produced
+effect identical to v (legit data)    : ERROR: Your vector of effect sizes is exactly the same as your vector of sampling variances. Please check your data.
+row order:  0 0.1866544 0.2417372  vs  0 0.1866544 0.2417372 
+table=TRUE labels: p-values <0.025                7 | 0.025 < p-values < 0.5         8 | 0.5 < p-values < 1             7 
+
+######## weightr: Shiny app (reg 11, 12, 19)  [elapsed 960 s] ########
+
+==== [reg 11, 12, 19; second paste rows 1, 2] rw_w_shiny: the model code of the bundled Shiny app (inst/shiny/weightfunction.R), called as server.R calls it ====
+R version: R version 4.6.0 (2026-04-24 ucrt) 
+unadjusted, no moderators   (server.R:121)                 ran: 0 0.28452
+adjusted, no moderators     (server.R:194)                 ERROR: 'length = 2' in coercion to 'logical(1)'
+unadjusted, one moderator   (server.R:168)                 ERROR: 'length = 44' in coercion to 'logical(1)'
+adjusted, one moderator     (server.R:241)                 ERROR: 'length = 2' in coercion to 'logical(1)'
+Vevea-Woods, no moderators  (server.R:191)                 ERROR: 'length = 3' in coercion to 'logical(1)'
+likelihood-ratio table, no moderators (server.R:642)       ran: -11.789 -13.724 3.8691 1 0.049183
+likelihood-ratio table, one moderator (server.R:659)       ERROR: 'length = 44' in coercion to 'logical(1)'
+
+-- the same code with the length-1 conditions repaired (steps == 600 -> identical(steps, 600) etc.), to see what the app computed on R < 4.2 --
+adjusted, no moderators: app 0 0.186654 0.241734 | package weightfunct() 0 0.186654 0.241737 
+adjusted, one moderator: app 0 0.202786 0.0602132 0.247531 | package 0 0.202786 0.0602132 0.247531 
+LRT: app 2*Difference 3.8691 | package 3.8691 
+
+-- [reg 12] the app's density plot (server.R makeDensityPlot), run with stubbed reactives and intercepted lines() --
+fit: unadj tau2 0.0846 mu 0.5309 | adj tau2 0.0899 mu 0.3770 w 0.3595 | median v 0.0931
+discontinuity of the adjusted curve at x = 0.838 ; model cutpoint 1.96*sqrt(v) = 0.598 ; 1.96*sqrt(v + adj tau2) = 0.838
+right of it, adjusted/unadjusted curve ratio: 1.96464 to 1.96464 (constant => the 'adjusted' curve uses the unadjusted mean and variance) ; ratio to N(adj mu, v + adj tau2): 2.787 to 6.775
+
+-- [reg 19] cutpoints typed into the app are sorted as text (server.R:179 sort(input$steps) before as.numeric) --
+as.numeric(sort(c("0.025", ".5")))   = 0.5 0.025 
+as.numeric(sort(c("0.025", "1e-3"))) = 0.025 0.001 
+
+######## weightr: coverage of the Wald CI (reg 18)  [elapsed 963 s] ########
+
+==== [reg 18] rw_w_cov: coverage of weightfunct()'s 95% Wald CI for the adjusted mean, data generated from the model it fits (3PSM, cutpoint .025) ====
+v ~ U(.01,.2) (standardised mean differences). 'weightr' = ci.lb_adj/ci.ub_adj as returned; 'exact-H' = same Wald CI from a tight optimum and numDeriv Hessian of weightr's likelihood;
+'LR' = likelihood-ratio (profile) interval membership of the true mean, from the tight optimiser. Monte-Carlo SE of a coverage near .95 with R replicates = sqrt(.95*.05/R).
+
+truth                                 k     R | weightr exact-H      LR |   err%   NaN% | bias mu  med mu |   cov w LRT rej | tau2hat=0 %, coverage of weightr CI when tau2hat=0 / >0
+mu=0.2 tau2=0.04 weight=0.3             20   400 |   0.915   0.934   0.963 |    0.0    2.2 |  -0.001   0.196 |   0.862  0.350 | 18.0%, 0.694 / 0.963
+mu=0.2 tau2=0.04 weight=0.3             50   400 |   0.942   0.942   0.948 |    0.0    0.0 |  -0.001   0.198 |   0.917  0.667 | 2.5%, 0.800 / 0.946
+mu=0.2 tau2=0.04 weight=0.3            100   400 |   0.930   0.930   0.938 |    0.0    0.0 |   0.002   0.203 |   0.920  0.935 | 0.0%, NaN / 0.930
+mu=0.3 tau2=0.00 weight=0.3             20   400 |   0.860   0.937   0.973 |    0.0    8.5 |  -0.012   0.293 |   0.889  0.442 | 70.8%, 0.813 / 0.974
+mu=0.3 tau2=0.00 weight=0.3             50   400 |   0.917   0.963   0.958 |    0.0    4.8 |  -0.007   0.293 |   0.899  0.790 | 65.8%, 0.909 / 0.934
+mu=0.3 tau2=0.00 weight=0.3            100   400 |   0.955   0.967   0.965 |    0.0    1.2 |  -0.004   0.296 |   0.940  0.960 | 62.5%, 0.944 / 0.973
+
+(LRT rej = share of weightr likelihood-ratio tests with p < .05; with weight = 1 this is the type I error rate and should be .05.)
+
+######## selectMeta (reg 20-28)  [elapsed 1313 s] ########
+selectMeta 1.0.9 (installed), DEoptim 2.2.8 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_s_a: selectMeta 1.0.9 - p-value distribution functions, Iyengar-Greenhouse, Dear-Begg ====
+
+## [reg 20] P1 pPval() against the closed form P(p<=q) = pnorm((-u z - theta)/eta) + 1 - pnorm((u z - theta)/eta), z = qnorm(1-q/2)
+u=0.2  theta=0   sigma2=0    (theta/eta= 0.0): pPval(q) = 1e-06 1e-03 5e-02 5e-01 1e+00 | exact = 1e-06 1e-03 5e-02 5e-01 1e+00 | class numeric
+u=0.2  theta=0.3 sigma2=0.04 (theta/eta= 1.1): pPval(q) = 0.0082399 0.1030926 0.3797096 0.7823708 1.0000006 | exact = 0.0082399 0.1030926 0.3797096 0.7823706 1.0000000 | class numeric
+u=0.2  theta=1   sigma2=0    (theta/eta= 5.0): pPval(q) = 0.54315 0.95632 0.99881 1.00001 1.00002 | exact = 0.54315 0.95632 0.99882 0.99999 1.00000 | class numeric
+u=0.2  theta=1.6 sigma2=0    (theta/eta= 8.0): pPval(q) = 0.999082762879791 1.00000807653124  0.5               0.5               0.5               | exact = 0.99906 1.00000 1.00000 1.00000 1.00000 | class character
+u=0.1  theta=1   sigma2=0    (theta/eta=10.0): pPval(q) = 0.5 0.5 0.5 0.5 0.5 | exact = 1 1 1 1 1 | class character
+u=0.05 theta=1   sigma2=0    (theta/eta=20.0): pPval(q) = 1.8246e-43 4.5109e-51 1.1603e-56 1.1133e-60 4.8484e-62 | exact = 1 1 1 1 1 | class numeric
+u=0.05 theta=0.4 sigma2=0.01 (theta/eta= 3.6): pPval(q) = 0.91887 0.98235 0.99645 0.99939 0.99986 | exact = 0.91775 0.98240 0.99655 0.99953 1.00000 | class numeric
+u=0.02 theta=0.3 sigma2=0    (theta/eta=15.0): pPval(q) = 1.0908e-18 1.1821e-23 2.0042e-27 3.4472e-30 3.9065e-31 | exact = 1 1 1 1 1 | class numeric
+u=0.1  theta=0.5 sigma2=0.25 (theta/eta= 1.0): pPval(q) = 0.53715 0.68581 0.81319 0.93734 1.00257 | exact = 0.53467 0.68327 0.81061 0.93475 1.00000 | class numeric
+u=1    theta=0   sigma2=25   (theta/eta= 0.0): pPval(q) = 0.33731 0.51838 0.70025 0.89456 0.99979 | exact = 0.33739 0.51872 0.70070 0.89476 1.00000 | class numeric
+dPval() against the derivative of the closed-form cdf at p = 1e-4, .01, .2, .7 (max relative difference; the density itself is right): 4.3e-09  2.1e-08  3e-09  
+
+## [reg 21] P2 qPval()
+u=0.2 theta=0.3 sigma2=0.04 prob=0.01: qPval = 1.66714e-06  exact quantile = 1.6663e-06   P(p < 1e-10) = 0.000222
+u=0.2 theta=0.3 sigma2=0.04 prob=0.3 : qPval = 0.0239649    exact quantile = 0.023965     P(p < 1e-10) = 0.000222
+u=0.2 theta=0.3 sigma2=0.04 prob=0.9 : qPval = 0.755969     exact quantile = 0.75597      P(p < 1e-10) = 0.000222
+u=0.2 theta=1   sigma2=0    prob=0.01: qPval = 1e-05        exact quantile = 2.3828e-13   P(p < 1e-10) = 0.0712
+u=0.2 theta=1   sigma2=0    prob=0.3 : qPval = 3.3677e-08   exact quantile = 3.3061e-08   P(p < 1e-10) = 0.0712
+u=0.2 theta=1   sigma2=0    prob=0.9 : qPval = 0.000200465  exact quantile = 0.00020045   P(p < 1e-10) = 0.0712
+u=0.2 theta=1.6 sigma2=0    prob=0.01: qPval = 1e-05        exact quantile = 1e-300       P(p < 1e-10) = 0.937
+u=0.2 theta=1.6 sigma2=0    prob=0.3 : qPval = 1e-05        exact quantile = 8.0251e-15   P(p < 1e-10) = 0.937
+u=0.2 theta=1.6 sigma2=0    prob=0.9 : qPval = 1e-05        exact quantile = 1.8369e-11   P(p < 1e-10) = 0.937
+u=0.1 theta=0.5 sigma2=0.25 prob=0.01: qPval = 1e-05        exact quantile = 1e-300       P(p < 1e-10) = 0.399
+u=0.1 theta=0.5 sigma2=0.25 prob=0.3 : qPval = 1e-05        exact quantile = 9.7058e-15   P(p < 1e-10) = 0.399
+u=0.1 theta=0.5 sigma2=0.25 prob=0.9 : qPval = 0.288807     exact quantile = 0.30119      P(p < 1e-10) = 0.399
+
+## [reg 22] P3 rPval(): rn = p-values, yn = effect sizes; yn should be N(theta, u^2+sigma2) and have two-sided p-value rn
+u=0.5 theta=0   sigma2=0    n=1500: mean(yn) 0.011 (exp 0.000) sd(yn) 0.494 (exp 0.500) P(yn<0) 0.471 (exp 0.500) KS p vs N(theta,eta) 7.0e-02 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 1.000
+u=0.5 theta=0.5 sigma2=0    n=1500: mean(yn) 0.489 (exp 0.500) sd(yn) 0.400 (exp 0.500) P(yn<0) 0.077 (exp 0.159) KS p vs N(theta,eta) 2.0e-10 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 0.529
+u=0.5 theta=0.5 sigma2=0.25 n=1500: mean(yn) 0.491 (exp 0.500) sd(yn) 0.537 (exp 0.707) P(yn<0) 0.122 (exp 0.240) KS p vs N(theta,eta) 1.6e-18 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 0.529
+u=0.5 theta=1   sigma2=0    n=1500: mean(yn) 0.985 (exp 1.000) sd(yn) 0.474 (exp 0.500) P(yn<0) 0.013 (exp 0.023) KS p vs N(theta,eta) 1.5e-01 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 0.529
+u=0.2 theta=0.3 sigma2=0.04 n=1500: mean(yn) 0.294 (exp 0.300) sd(yn) 0.229 (exp 0.283) P(yn<0) 0.073 (exp 0.144) KS p vs N(theta,eta) 1.9e-09 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 0.529
+u=0.2 theta=0.1 sigma2=0.01 n=1500: mean(yn) 0.100 (exp 0.100) sd(yn) 0.172 (exp 0.224) P(yn<0) 0.205 (exp 0.327) KS p vs N(theta,eta) 2.0e-20 | rn vs exact cdf: KS p 0.93 | share of yn whose p-value equals rn: 0.529
+one large study, u = .03, theta = .3, sigma = .05 (expected z = 10): rPval -> rn 1e-05 yn 0.4674848  (a typical draw has |y|/u near 10, p near 1e-23; exact median p = 1.11e-16 ) 
+u = .02, theta = .3, sigma = 0 (z = 15): rPval -> ERROR: f() values at end points not of opposite sign 
+u = .1, theta = 1, sigma = 0 (z = 10): rPval -> rn 1e-05 yn 1.558283 
+rPval() resets the session's RNG (seed = 1 by default): runif(3) after rPval = 0.2017 0.8984 0.9447  ; without the call = 0.9925 0.535 0.9666  ; two calls give identical draws: TRUE 
+
+## [reg 23] I  IyenGreenMLE() on the education data (10 studies)
+type 1: theta 0.02686 beta 1.33282 loglik -29.32746
+   alpha = .5: theta 0.02686 beta 1.33282 ; alpha = .001: theta 0.02686 beta 1.33282  (identical to alpha = .05 => argument ignored)
+   mirrored t (expect -theta, same beta): theta -0.02686 beta 1.33262 loglik -29.32746
+   rows reordered: theta 0.02686 beta 1.33282
+   multi-start Nelder-Mead on the package's log-likelihood: theta 0.02686 beta 1.33282 loglik -29.32746
+type 2: theta 0.02167 beta 2.52455 loglik -27.79793
+   alpha = .5: theta 0.02167 beta 2.52455 ; alpha = .001: theta 0.02167 beta 2.52455  (identical to alpha = .05 => argument ignored)
+   mirrored t (expect -theta, same beta): theta -0.02167 beta 2.52453 loglik -27.79793
+   rows reordered: theta 0.02167 beta 2.52455
+   multi-start Nelder-Mead on the package's log-likelihood: theta 0.02167 beta 2.52455 loglik -27.79793
+type 1: normalising integral as computed (one integrate() over the whole line, discontinuous integrand) vs piecewise: max relative error 3.02e-05
+type 2: normalising integral as computed (one integrate() over the whole line, discontinuous integrand) vs piecewise: max relative error 6.80e-03
+returned p (2*pnorm(-|t|)) : 9.23e-05 0.0168 0.000933 0.000868 0.0615 0.49 0.857 0.18 0.43 0.242 
+ t-distribution p          : 0.000131 0.0193 0.00148 0.00194 0.0685 0.499 0.859 0.197 0.432 0.245 
+
+## [reg 24, 25] D  DearBegg() (coordinate-wise optimisation) on the education data
+DearBegg: theta 0.13967 sigma 0.33462 loglik -7.13040 w 0.1685 0.282 0.2632 0.2833 1 1
+multi-start reference (nlminb, same likelihood): theta 0.13967 sigma 0.33462 loglik -7.13039 w 0.1685 0.282 0.2632 0.2833 1 1
+-- units: y*c, u*c (expect theta/c, sigma/c, w and loglik + n*log(c) unchanged) --
+c=0.0001 theta/c 0.16248 sigma/c 0.39859 loglik+n*log(c) -7.1472 w 0.258 0.42 0.372 0.35 1 0.765
+c=0.01   theta/c 0.13951 sigma/c 0.33430 loglik+n*log(c) -7.1304 w 0.168 0.281 0.262 0.283 1 1
+c=0.1    theta/c 0.13969 sigma/c 0.33465 loglik+n*log(c) -7.1304 w 0.169 0.282 0.263 0.283 1 1
+c=10     theta/c 0.13967 sigma/c 0.33462 loglik+n*log(c) -7.1304 w 0.169 0.282 0.263 0.283 1 1
+c=30     theta/c 0.13967 sigma/c 0.33462 loglik+n*log(c) -7.1304 w 0.169 0.282 0.263 0.283 1 1
+c=1000   theta/c 0.01000 sigma/c 0.10000 loglik+n*log(c) -9.1850 w 0.005 0.009 0.011 0.028 1 1
+mirrored (-y): theta -0.13967 sigma 0.33462 loglik -7.13040 w 0.169 0.282 0.263 0.283 1 1
+rows reordered: theta 0.13967 sigma 0.33462 loglik -7.13040
+all effects + 15 (e.g. a mean on a 0-100 scale; mean y = 15.2921 ): theta = 9.999993 
+-- small n, zero effect, duplicates --
+n = 2 : ERROR: replacement has length zero 
+n = 3 : ERROR: replacement has length zero 
+n = 4 : theta 0.2585 sigma 0.4907 w 0.172 1 0.459 
+n = 5 : theta 0.2695 sigma 0.4441 w 0.306 1 1 
+one y = 0: theta 0.29928 w 1 0.554 0.691 0.504 1 0.656 
+3 duplicated studies: theta 0.1156 w 0.128 0.213 0.197 0.399 0.421 1 1 
+passive smoking (n=37): DearBegg theta 0.29152 sigma 0.19813 loglik -4.42174 | reference theta 0.29152 sigma 0.19814 loglik -4.42173
+  DearBegg w : 0.331 0.2 0.771 0.945 0.329 0.387 0.21 0.267 0.483 0.255 0.291 0.475 1 1 0.221 0.206 0.855 0.389 0.093 
+  reference w: 0.331 0.2 0.771 0.945 0.329 0.387 0.21 0.267 0.483 0.255 0.291 0.475 1 1 0.221 0.206 0.855 0.389 0.093 
+sum of the log-weight multiplicities lambda (lam = 2): 38 for n = 37 ; 11 for n = 10
+
+## [reg 26, 27] E  effectBias(): E[Y_i - theta | published] by direct numerical integration vs the function
+           y      u    bias direct.integration sign.agrees
+ [1,]  0.081 0.4472  0.0515             0.0515           1
+ [2,]  0.308 0.4472  0.0515             0.0515           1
+ [3,] -0.178 0.2265 -0.1033             0.1033           0
+ [4,] -0.234 0.2000 -0.1106             0.1106           0
+ [5,]  0.598 0.4472  0.0515             0.0515           1
+ [6,]  0.563 0.3015  0.0789             0.0789           1
+ [7,]  0.535 0.2236  0.1042             0.1042           1
+ [8,]  0.779 0.2357  0.1003             0.1003           1
+ [9,]  1.052 0.3162  0.0748             0.0748           1
+[10,] -0.583 0.1491 -0.1127             0.1127           0
+called with the ORIGINAL data order (y, u as given to DearBegg) instead of res$y, res$u: bias = -0.0633 0.09 0.0936 0.1124 0.1095 0.1295 0.1295 0.1295 -0.0909 -0.0824 
+   same studies from the sorted call:  -0.1127 0.1042 0.1003 0.0748 0.0789 0.0515 0.0515 0.0515 -0.1033 -0.1106 
+
+## [reg 24, 28] M  DearBeggMonotone() (differential evolution): seed dependence, units, mirror, against a deterministic constrained optimum of the same likelihood
+education, reference monotone optimum (nlminb, 20 starts): theta 0.13828 sigma 0.33288 loglik -7.1327 w 0.1651 0.2672 0.2672 0.2797 1 1
+education default, seed 1          theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (13 s)
+education default, seed 2          theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (16 s)
+education default, seed 3          theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (16 s)
+education default, seed 1977       theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (16 s)
+help example (seed 1977, CR=1)     theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (21 s)
+   w: 0.1651 0.2672 0.2672 0.2797 1 1 
+education * 1e-04, seed 1          theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (16 s)
+education * 0.01, seed 1           theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (15 s)
+education * 10, seed 1             theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (16 s)
+education * 100, seed 1            theta/c   0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (19 s)
+education * 1000, seed 1           theta/c   0.01956 sigma/c  0.05000 loglik+n*log(c)   -10.2115  min w 0.0025  monotone TRUE  (28 s)
+education mirrored (-y), seed 1    theta/c  -0.13828 sigma/c  0.33288 loglik+n*log(c)    -7.1327  min w 0.1651  monotone TRUE  (18 s)
+education + 25: ERROR: NaN value of objective function! 
+Perhaps adjust the bounds. 
+n = 2 : ERROR: replacement has length zero 
+n = 3 : ERROR: replacement has length zero 
+n = 4 : theta 0.1997 w 0.178 1 1 
+passive smoking (n=37, 21 parameters), reference monotone optimum: theta 0.16865 sigma 0.10852 loglik -9.2382
+   w 0.412 0.412 0.636 0.636 0.636 0.636 0.636 0.636 0.636 0.636 0.636 0.982 0.982 0.982 0.982 0.982 1 1 1
+passive smoking default, seed 1    theta/c   0.15506 sigma/c  0.09812 loglik+n*log(c)    -9.4226  min w 0.3399  monotone TRUE  (52 s)
+   w: 0.34 0.349 0.526 0.527 0.528 0.529 0.536 0.541 0.576 0.578 0.604 0.815 0.831 0.845 0.848 0.848 0.962 0.963 0.967 
+passive smoking default, seed 2    theta/c   0.15522 sigma/c  0.09612 loglik+n*log(c)    -9.3731  min w 0.3346  monotone TRUE  (50 s)
+   w: 0.335 0.339 0.5 0.506 0.506 0.514 0.517 0.518 0.537 0.539 0.564 0.815 0.844 0.847 0.849 0.855 0.988 0.988 0.993 
+passive smoking default, seed 3    theta/c   0.16880 sigma/c  0.10461 loglik+n*log(c)    -9.4205  min w 0.3989  monotone TRUE  (45 s)
+   w: 0.399 0.405 0.599 0.604 0.605 0.608 0.61 0.611 0.627 0.656 0.689 0.886 0.949 0.963 0.97 0.982 0.984 0.984 0.987 
+help example (seed 1, 2000, CR=1)  theta/c   0.16867 sigma/c  0.10853 loglik+n*log(c)    -9.2382  min w 0.4124  monotone TRUE  (57 s)
+
+######## selectMeta: confidence interval and selection test (reg 29-31)  [elapsed 2128 s] ########
+
+==== [reg 29, 30, 31] rw_s_b: selectMeta 1.0.9 - DearBeggMonotoneCItheta() and DearBeggMonotonePvalSelection() (education data, 10 studies) ====
+reference monotone optimum (nlminb, 20 starts): theta 0.13828 sigma 0.33288 loglik -7.1327
+reference 95% profile-likelihood interval for theta: -0.0810 to 0.5739   [6 s]
+DearBeggMonotone as in the help (seed 1977, CR = 1): theta 0.13828 sigma 0.33288 loglik -7.1327
+-- DearBeggProfileLL(z, res) = profile loglik(z) - loglik(max) + 1.92, evaluated repeatedly at the same z (its root is the CI limit) --
+z = -0.0810 (a reference limit, exact value 0): 0 0 0 0   [36 s]
+z = 0.5739 (a reference limit, exact value 0): 0 0 0 0   [50 s]
+-- DearBeggMonotoneCItheta(res.edu): same fitted object, different RNG seeds --
+seed 1: -0.081 to 0.5739   (79 s) [128 s]
+seed 2: -0.081 to 0.5739   (99 s) [227 s]
+seed 3: -0.081 to 0.5739   (116 s) [343 s]
+-- the maxiter argument of DearBeggMonotoneCItheta (documented: iterations of the differential evolution; it is passed to uniroot(), whose own argument is called maxiter) --
+'maxiter' is a formal argument of uniroot(): TRUE 
+maxiter = 5: -0.081 to 0.5739 (100 s; a 5-iteration DE would take well under 1 s per evaluation) ; warnings: _NOT_ converged in 5 iterations   [443 s]
+-- data in other units: y*50, u*50 (theta-hat*50 is beyond the fixed search box [-20, 20]) --
+DearBeggMonotone: theta/50 0.13828 sigma/50 0.33288 (theta = 6.914)
+DearBeggMonotoneCItheta: ERROR: f() values at end points not of opposite sign   (reference, rescaled: -0.0810 to 0.5739) [546 s]
+
+-- DearBeggMonotonePvalSelection(): null data are generated with rPval() --
+null parameters (DerSimonian-Laird): theta0 0.2635 sigma0 0.5441
+one DearBeggMonotone run with maxiter = 200: 3.8 s, loglik -7.1333 (reference -7.1327)
+M = 63 
+Warning messages:
+1: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+2: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+3: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+4: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+5: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+6: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+7: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+8: Fisher scoring algorithm may have gotten stuck at a local maximum.
+Setting tau^2 = 0. Check the profile likelihood plot with profile(). 
+Warning messages:
+1: In sqrt(diag(solve(x[[1]]$hessian))) : NaNs produced
+2: In print.weightfunct(fm) :
+  The adjusted variance component is so close to zero that a border condition prevents a meaningful iterative solution. As long as other model estimates are still 
+reasonable, the results are identical to those from a fixed-effect analysis.
+Warning message:
+In sqrt(diag(solve(output1$hessian))) : NaNs produced
+Warning messages:
+1: In sqrt(diag(solve(output2$hessian))) : NaNs produced
+2: In sqrt(diag(solve(output2$hessian))) : NaNs produced
+TIMEOUT
