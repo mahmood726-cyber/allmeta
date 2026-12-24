@@ -7231,6 +7231,7 @@ S4,DrugC,35,1.02,0.16`;
     globalTau2: NaN,
     globalI2: NaN,
     globalH2: NaN,
+    residualDf: NaN,
     networkMetrics: { density: NaN, components: NaN, meanDegree: NaN },
     directEstimates: new Map(),
     loopMetrics: { count: NaN, maxAbs: NaN, q: NaN, p: NaN },
@@ -7788,10 +7789,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   function parseCSV(text) {
     try {
       const trimmed = text.trim();
-      if (!trimmed) return [];
+      if (!trimmed) return refuseInput("The data box is empty.");
       const delimiter = detectDelimiter(trimmed);
       const rows = parseRows(trimmed, delimiter).filter(row => row.some(cell => cell.trim().length));
-      if (rows.length < 2) return [];
+      if (rows.length < 2) return refuseInput("The data need a header row and at least one data row.");
 
       // Validate row count
       Validator.validateRowCount(rows.length - 1);
@@ -7859,18 +7860,33 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       return data;
     } catch (error) {
-      state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
-      state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
-      state.globalTau2 = state.globalI2 = state.globalH2 = NaN;
-      state.validation = { summary: {}, warnings: [error.message] };
-      renderDataQuality(state.validation);
-      clearBootstrap("Input refused; bootstrap cleared.");
-      if (dom.summaryBody) dom.summaryBody.innerHTML = "";
-      updateDiagnostics([]);
-      updateCharts([], []);
+      refuseInput(error.message);
       handleError(error, "parseCSV");
       return [];
     }
+  }
+
+  // Refused input: nothing from the data loaded before may stay on the page.
+  function refuseInput(message) {
+    state.rawData = [];
+    state.validation = { summary: {}, warnings: [message] };
+    renderDataQuality(state.validation);
+    clearBootstrap("Input refused; bootstrap cleared.");
+    clearResults();
+    refreshTau2Panel();
+    return [];
+  }
+
+  function clearResults() {
+    state.data = []; state.fits = {}; state.treatments = [];
+    state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {}; state.tau2NotEstimable = [];
+    state.globalTau2 = state.globalI2 = state.globalH2 = state.residualDf = NaN;
+    state.covariateBeta = state.covariateMean = NaN;
+    state.inconsistency = state.designByTreatment = state.networkMetrics = state.loopMetrics = null;
+    if (dom.summaryBody) dom.summaryBody.innerHTML = "";
+    updateDiagnostics([]);
+    Object.keys(dom).filter(key => /^diag[A-Z]/.test(key) && dom[key]).forEach(key => { dom[key].textContent = "-"; });
+    updateCharts([], []);
   }
 
   function groupByTreatment(data) {
@@ -8226,7 +8242,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (fit.model === "log_linear") return freeBaseline ? [1, Math.log(dose + fit.shift)] : [Math.log(dose + fit.shift)];
     if (fit.model === "rcs") return buildRcsBasis(dose, fit.knots, fit.includeIntercept);
     if (fit.model === "fp") {
-      const x = dose + fit.shift;
+      const x = (dose + fit.shift) / (fit.doseScale || 1);
       const row = [];
       if (fit.includeIntercept) row.push(1);
       const t1 = buildFpTerm(x, fit.powers[0]);
@@ -8439,20 +8455,44 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // Fixed-effect linear dose-response models: the alternating sweeps converge (slowly) to the joint weighted
   // least-squares solution of effect = study offset + curve(dose); solve it directly with a QR decomposition
   // (modified Gram-Schmidt with re-orthogonalisation; dependent columns get coefficient 0).
-  function jointLinearSolve(baseData, fits, freeBaseline) {
-    const rows = baseData.filter(r => fits[r.treatment] && linearDesign(fits[r.treatment], r.dose, freeBaseline));
+  // options: tau2ByTreatment (random-effects weights 1 / (v + tau2)), useCovariate + covariateMean (one common slope).
+  function jointWeight(row, options) {
+    const base = Number.isFinite(row.baseWeight) ? row.baseWeight : row.weight;
+    const tau2 = options.tau2ByTreatment ? (options.tau2ByTreatment[row.treatment] || 0) : 0;
+    return tau2 > 0 ? 1 / (1 / base + tau2) : base;
+  }
+
+  function jointCovariate(row, options) {
+    return options.useCovariate && Number.isFinite(options.covariateMean) && Number.isFinite(row.covariate)
+      ? row.covariate - options.covariateMean : 0;
+  }
+
+  // The linear columns of one treatment's curve (for Emax and Hill: with ED50 and the Hill slope held as they are in fit)
+  function jointDesign(fit, dose, freeBaseline) {
+    if (!fit) return null;
+    if (fit.model === "emax" || fit.model === "hill") {
+      const g = hillFrac(dose, fit.ed50, fit.model === "hill" ? fit.hill : 1);
+      return freeBaseline ? [1, g] : [g];
+    }
+    return linearDesign(fit, dose, freeBaseline);
+  }
+
+  function jointLinearSolve(baseData, fits, freeBaseline, options = {}) {
+    const rows = baseData.filter(r => fits[r.treatment] && jointDesign(fits[r.treatment], r.dose, freeBaseline));
     if (!rows.length) return null;
     const studies = Array.from(new Set(rows.map(r => r.study)));
     const trts = Array.from(new Set(rows.map(r => r.treatment)));
     const width = {}; let p = studies.length; const start = {};
-    trts.forEach(t => { start[t] = p; width[t] = linearDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
+    trts.forEach(t => { start[t] = p; width[t] = jointDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
+    const covCol = options.useCovariate ? p++ : -1;
     const n = rows.length;
-    const sw = rows.map(r => Math.sqrt(Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    const sw = rows.map(r => Math.sqrt(jointWeight(r, options)));
     const cols = [];
     for (let j = 0; j < p; j += 1) cols.push(new Float64Array(n));
     rows.forEach((r, i) => {
       cols[studies.indexOf(r.study)][i] = sw[i];
-      linearDesign(fits[r.treatment], r.dose, freeBaseline).forEach((x, k) => { cols[start[r.treatment] + k][i] = x * sw[i]; });
+      jointDesign(fits[r.treatment], r.dose, freeBaseline).forEach((x, k) => { cols[start[r.treatment] + k][i] = x * sw[i]; });
+      if (covCol >= 0) cols[covCol][i] = jointCovariate(r, options) * sw[i];
     });
     const yw = rows.map((r, i) => r.effect * sw[i]);
     const Q = []; const keep = []; const Rm = [];
@@ -8485,10 +8525,362 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const c = beta.slice(start[t], start[t] + width[t]);
       const f = { ...fits[t] };
       if (f.model === "log_linear") { if (freeBaseline) { f.e0 = c[0]; f.slope = c[1]; } else { f.slope = c[0]; } }
+      else if (f.model === "emax" || f.model === "hill") { f.e0 = freeBaseline ? c[0] : 0; f.emax = freeBaseline ? c[1] : c[0]; }
       else f.betas = c;
       out[t] = f;
     });
-    return { offsets, fits: out };
+    // covariateBeta is NaN when the covariate column is a combination of the others (for example, constant within every study)
+    return { offsets, fits: out, n, rank: keep.length, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
+  }
+
+  // Best ED50 (and Hill slope) of every Emax / Hill curve for the whole network at once: study offsets and all linear
+  // parameters are profiled out by weighted least squares (variable projection), one treatment at a time until stable.
+  function jointCurveSearch(baseData, fits, freeBaseline, options) {
+    const out = { ...fits };
+    const rows = baseData.filter(r => out[r.treatment] && jointDesign(out[r.treatment], r.dose, freeBaseline));
+    const search = Object.keys(out).filter(t => ["emax", "hill"].includes(out[t].model) && rows.some(r => r.treatment === t && r.dose > 0));
+    if (!search.length) return out;
+    const n = rows.length;
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const sid = rows.map(r => studies.indexOf(r.study));
+    const w = rows.map(r => jointWeight(r, options));
+    const sumW = new Array(studies.length).fill(0);
+    sid.forEach((s, i) => { sumW[s] += w[i]; });
+    const centre = col => {       // take out the weighted study mean, then weight
+      const m = new Array(studies.length).fill(0);
+      for (let i = 0; i < n; i += 1) m[sid[i]] += w[i] * col[i];
+      return Float64Array.from(col, (x, i) => Math.sqrt(w[i]) * (x - m[sid[i]] / sumW[sid[i]]));
+    };
+    const project = (v, q) => { let d = 0; for (let i = 0; i < n; i += 1) d += q[i] * v[i]; for (let i = 0; i < n; i += 1) v[i] -= d * q[i]; };
+    const norm2 = v => { let a = 0; for (let i = 0; i < n; i += 1) a += v[i] * v[i]; return a; };
+    const basisOf = (cols, start) => {
+      const Q = start.slice();
+      cols.forEach(c => {
+        const v = Float64Array.from(c);
+        const n0 = Math.sqrt(norm2(v));
+        if (!(n0 > 0)) return;
+        Q.forEach(q => project(v, q)); Q.forEach(q => project(v, q));
+        const nr = Math.sqrt(norm2(v));
+        if (nr <= 1e-10 * n0) return;
+        for (let i = 0; i < n; i += 1) v[i] /= nr;
+        Q.push(v);
+      });
+      return Q;
+    };
+    const colsOf = (t, fit) => jointDesign(fit, 1, freeBaseline).map((_, j) =>
+      centre(rows.map(r => (r.treatment === t ? jointDesign(fit, r.dose, freeBaseline)[j] : 0))));
+    const y = centre(rows.map(r => r.effect));
+    const fixedCols = [];
+    Object.keys(out).filter(t => !search.includes(t) && rows.some(r => r.treatment === t)).forEach(t => fixedCols.push(...colsOf(t, out[t])));
+    if (options.useCovariate) fixedCols.push(centre(rows.map(r => jointCovariate(r, options))));
+    const fixedQ = basisOf(fixedCols, []);
+    const curveCols = {};
+    search.forEach(t => { curveCols[t] = colsOf(t, out[t]); });
+    // Search scale per curve: log(ED50 / highest dose) within [lo, hi], and log(Hill slope) within [log 0.1, log 100].
+    const spec = {};
+    search.forEach(t => {
+      const doses = rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose);
+      const unit = Math.max(...doses);
+      spec[t] = { unit, hill: out[t].model === "hill", lo: Math.log(Math.min(...doses) / unit) + Math.log(0.01), hi: Math.log(5) };
+    });
+    const inBounds = (t, x) => x[0] >= spec[t].lo && x[0] <= spec[t].hi && (!spec[t].hill || (x[1] >= Math.log(0.1) && x[1] <= Math.log(100)));
+    const fitOf = (t, x) => ({ ...out[t], ed50: Math.exp(x[0]) * spec[t].unit, ...(spec[t].hill ? { hill: Math.exp(x[1]) } : {}) });
+    let current = Infinity;
+    for (let pass = 0; pass < 40; pass += 1) {
+      const before = current;
+      search.forEach(t => {
+        const { unit, hill, lo, hi } = spec[t];
+        const base = basisOf(search.filter(u => u !== t).flatMap(u => curveCols[u]), fixedQ);
+        const fitAt = x => fitOf(t, x);
+        const rss = x => {
+          if (!inBounds(t, x)) return Number.MAX_VALUE;
+          const v = Float64Array.from(y);
+          basisOf(colsOf(t, fitAt(x)), base).forEach(q => project(v, q));
+          return norm2(v);
+        };
+        const start = [Math.min(hi, Math.max(lo, Math.log(out[t].ed50 / unit)))].concat(hill ? [Math.log(Math.min(100, Math.max(0.1, out[t].hill)))] : []);
+        let best = { x: start, fx: rss(start) };
+        if (pass === 0) {
+          for (let i = 0; i <= 40; i += 1) {
+            const e = lo + (hi - lo) * i / 40;
+            (hill ? [-0.9, -0.5, 0, 0.5, 0.9, 1.3, 1.7, 2.5] : [0]).forEach(h => { const x = hill ? [e, h] : [e]; const fx = rss(x); if (fx < best.fx) best = { x, fx }; });
+          }
+        }
+        const res = nelderMead(rss, best.x, { maxIterations: 400, tolerance: 1e-10, initialStep: pass === 0 ? 0.1 : 0.02 });
+        if (res.fx < best.fx) best = res;
+        // Evaluate exact endpoints: the optimiser can stop just inside an active
+        // constraint. Fix it there only if the endpoint actually fits as well.
+        [ [lo, hi], ...(hill ? [[Math.log(0.1), Math.log(100)]] : []) ].forEach((limits, k) => {
+          limits.forEach(limit => {
+            const x = best.x.slice(); x[k] = limit;
+            const fx = rss(x);
+            if (fx <= best.fx) best = { x, fx };
+          });
+        });
+        out[t] = fitAt(best.x);
+        curveCols[t] = colsOf(t, out[t]);
+        current = best.fx;
+      });
+      // the first pass has no previous objective to compare with (Infinity - x is not a small change)
+      if (search.length === 1 || (Number.isFinite(before) && before - current <= 1e-12 * before)) break;
+    }
+    if (search.length > 1) {
+      // Moving one curve at a time creeps when the curves share studies (their parameters are correlated through the
+      // study offsets): finish with a search over all the curve parameters together, restarted until it stops improving.
+      const sizes = search.map(t => (spec[t].hill ? 2 : 1));
+      const split = x => { let i = 0; return search.map((t, a) => { const part = x.slice(i, i + sizes[a]); i += sizes[a]; return part; }); };
+      const rssAll = x => {
+        const parts = split(x);
+        if (!search.every((t, a) => inBounds(t, parts[a]))) return Number.MAX_VALUE;
+        const v = Float64Array.from(y);
+        basisOf(search.flatMap((t, a) => colsOf(t, fitOf(t, parts[a]))), fixedQ).forEach(q => project(v, q));
+        return norm2(v);
+      };
+      let x = search.flatMap(t => [Math.log(out[t].ed50 / spec[t].unit)].concat(spec[t].hill ? [Math.log(out[t].hill)] : []));
+      let fx = rssAll(x);
+      for (let restart = 0; restart < 50; restart += 1) {
+        const res = nelderMead(rssAll, x, { maxIterations: 2000 * x.length, tolerance: 1e-12, initialStep: restart === 0 ? 0.05 : 0.01 });
+        const improved = res.fx < fx;
+        const small = !(fx - res.fx > 1e-12 * fx);
+        if (improved) { x = res.x; fx = res.fx; }
+        if (small) break;
+      }
+      const limits = search.flatMap(t => [[spec[t].lo, spec[t].hi]].concat(spec[t].hill ? [[Math.log(0.1), Math.log(100)]] : []));
+      limits.forEach((ends, k) => ends.forEach(limit => {
+        const candidate = x.slice(); candidate[k] = limit;
+        const value = rssAll(candidate);
+        if (value <= fx) { x = candidate; fx = value; }
+      }));
+      split(x).forEach((part, a) => { out[search[a]] = fitOf(search[a], part); });
+    }
+    return out;
+  }
+
+  // ED50 / Hill parameters of an Emax / Hill curve that sit at a limit of jointCurveSearch (ED50 from 1% of the lowest
+  // positive dose to 5 times the highest, Hill slope 0.1 to 100). Such a parameter is not estimated, it is held at the
+  // limit: it gets no column in the heterogeneity design and no residual df, and the page warns about it.
+  function curveParamsAtBound(fit, doses) {
+    const out = { ed50: false, hill: false };
+    const pos = (doses || []).filter(d => d > 0);
+    if (!fit || !["emax", "hill"].includes(fit.model) || !pos.length) return out;
+    // Allow only accumulated floating-point roundoff at an endpoint, not an optimisation tolerance:
+    // a nearby interior estimate still consumes df and a Jacobian column.
+    const near = (x, b) => Math.abs(x / b - 1) <= 512 * Number.EPSILON;
+    out.ed50 = near(fit.ed50, 5 * Math.max(...pos)) || near(fit.ed50, 0.01 * Math.min(...pos));
+    out.hill = fit.model === "hill" && (near(fit.hill, 100) || near(fit.hill, 0.1));
+    return out;
+  }
+  const curveFreeParams = (fit, doses) => {
+    if (!fit || !["emax", "hill"].includes(fit.model) || !(doses || []).some(d => d > 0)) return 0;
+    const b = curveParamsAtBound(fit, doses);
+    return (b.ed50 ? 0 : 1) + (fit.model === "hill" && !b.hill ? 1 : 0);
+  };
+
+  // Joint weighted least-squares fit of effect = study offset + curve(dose) (+ covariate) with the curve types in fits.
+  // df = rows - independent columns (study offsets included) - the ED50 / Hill parameters searched for.
+  function jointSolve(baseData, fits, freeBaseline, options = {}) {
+    const joint = jointLinearSolve(baseData, jointCurveSearch(baseData, fits, freeBaseline, options), freeBaseline, options);
+    if (!joint) return null;
+    // a parameter held at a search limit is not estimated, so it uses no df (curveParamsAtBound)
+    const curved = t => curveFreeParams(joint.fits[t], baseData.filter(r => r.treatment === t).map(r => r.dose));
+    joint.rss = baseData.filter(r => joint.fits[r.treatment]).reduce((a, r) => {
+      const cov = Number.isFinite(joint.covariateBeta) ? joint.covariateBeta * jointCovariate(r, options) : 0;
+      return a + jointWeight(r, options) * (r.effect - joint.offsets.get(r.study) - cov - predictModel(joint.fits[r.treatment], r.dose)) ** 2;
+    }, 0);
+    joint.df = joint.n - joint.rank - Object.keys(joint.fits).reduce((a, t) => a + curved(t), 0);
+    joint.unidentified = unidentifiedCurves(baseData, joint.fits, freeBaseline, options);
+    return joint;
+  }
+
+  // A free-baseline level column (1 at every dose): with the study offsets one level is always a combination of the others,
+  // so it is part of the reference, not of the curve.
+  function isLevelColumn(fit, k, freeBaseline) {
+    return [0.37, 1, 7.3].every(d => (jointDesign(fit, d, freeBaseline) || [])[k] === 1);
+  }
+
+  // Columns of the Jacobian of a curve at dose with respect to its own parameters, level excluded:
+  // Emax / Hill: d/dEmax, d/dlog ED50 (and d/dlog Hill); linear models: their dose columns.
+  function curveJacobian(fit, dose, freeBaseline) {
+    if (fit.model === "emax" || fit.model === "hill") {
+      const h = fit.model === "hill" ? fit.hill : 1;
+      const g = hillFrac(dose, fit.ed50, h);
+      const s = g * (1 - g);
+      const cols = [g, -fit.emax * h * s];
+      if (fit.model === "hill") cols.push(dose > 0 ? fit.emax * h * s * Math.log(dose / fit.ed50) : 0);
+      return cols;
+    }
+    const d = jointDesign(fit, dose, freeBaseline) || [];
+    return d.filter((_, k) => !isLevelColumn(fit, k, freeBaseline));
+  }
+
+  // Treatments whose curve the whole-network fit does not identify (local identifiability at the fitted values): only
+  // differences between arms of the same study carry information on a curve, so a curve is identified when its Jacobian
+  // columns, taken within studies (weighted), are independent of the covariate, the free-baseline levels and the other
+  // curves. Judged one treatment at a time: first against the covariate and levels alone (a curve the studies absorb by
+  // themselves, e.g. one arm per study, or two doses compared and an ED50 to find); only when there is none, against the
+  // other curves too (curves that are confounded with each other). fitNetwork drops the ones returned and asks again.
+  function unidentifiedCurves(baseData, fits, freeBaseline, options = {}) {
+    const rows = baseData.filter(r => fits[r.treatment] && jointDesign(fits[r.treatment], r.dose, freeBaseline));
+    const n = rows.length;
+    if (!n) return [];
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const sid = rows.map(r => studies.indexOf(r.study));
+    const w = rows.map(r => jointWeight(r, options));
+    const sumW = new Array(studies.length).fill(0);
+    sid.forEach((s, i) => { sumW[s] += w[i]; });
+    const centre = col => {
+      const m = new Array(studies.length).fill(0);
+      for (let i = 0; i < n; i += 1) m[sid[i]] += w[i] * col[i];
+      return col.map((x, i) => Math.sqrt(w[i]) * (x - m[sid[i]] / sumW[sid[i]]));
+    };
+    const rawNorm = col => Math.sqrt(col.reduce((a, x, i) => a + w[i] * x * x, 0));
+    // adds col to the orthonormal basis Q; false when it is (relative to its own size) a combination of Q
+    const addTo = (Q, col, tol = 1e-7) => {
+      const v = centre(col); const n0 = rawNorm(col);
+      for (let pass = 0; pass < 2; pass += 1) {
+        Q.forEach(q => { let d = 0; for (let i = 0; i < n; i += 1) d += q[i] * v[i]; for (let i = 0; i < n; i += 1) v[i] -= d * q[i]; });
+      }
+      const nr = Math.sqrt(v.reduce((a, x) => a + x * x, 0));
+      if (!(n0 > 0) || !(nr > tol * n0)) return false;
+      Q.push(v.map(x => x / nr));
+      return true;
+    };
+    const trts = Object.keys(fits).filter(t => rows.some(r => r.treatment === t));
+    const base = [];
+    if (options.useCovariate) base.push(rows.map(r => jointCovariate(r, options)));
+    trts.forEach(t => {
+      const width = (jointDesign(fits[t], 1, freeBaseline) || []).length;
+      for (let k = 0; k < width; k += 1) {
+        if (isLevelColumn(fits[t], k, freeBaseline)) base.push(rows.map(r => (r.treatment === t ? 1 : 0)));
+      }
+    });
+    const curved = trts.filter(t => rows.some(r => r.treatment === t && r.dose > 0));
+    const block = t => {
+      const jac = rows.map(r => (r.treatment === t ? curveJacobian(fits[t], r.dose, freeBaseline) : null));
+      const width = curveJacobian(fits[t], 1, freeBaseline).length;
+      return Array.from({ length: width }, (_, k) => jac.map(x => (x ? x[k] : 0)));
+    };
+    const blocks = {};
+    curved.forEach(t => { blocks[t] = block(t); });
+    const basisOf = cols => { const Q = []; cols.forEach(c => addTo(Q, c)); return Q; };
+    // Emax / Hill: the ED50 / Hill-slope columns are derivatives of a nonlinear curve. With many different doses a near-step
+    // response (the 'plateau' network of b4-dose-response-hill-scale: one ED50 anywhere between two doses fits equally well,
+    // derivative ~1e-8 of the column's size) is a flat optimum, not a structural rank deficiency, so those columns are judged
+    // against 1e-9 instead of lm's 1e-7; the page still warns that the doses do not pin such a curve down. With few doses
+    // (two compared within studies and nothing else) the 1e-7 rule stays: that dependence is structural.
+    const identifiedGiven = (t, cols) => {
+      const Q = basisOf(cols);
+      if (!["emax", "hill"].includes(fits[t].model)) return blocks[t].every(c => addTo(Q, c));
+      // only when the doses could identify it (more different positive doses than curve parameters + 1): a near-flat
+      // optimum, not too few doses
+      const levels = new Set(rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose)).size;
+      const tol = levels >= blocks[t].length + 4 ? 1e-9 : 1e-7;
+      return blocks[t].every((c, k) => addTo(Q, c, k === 0 ? 1e-7 : tol));
+    };
+    const alone = curved.filter(t => !identifiedGiven(t, base));
+    if (alone.length) return alone;
+    return curved.filter(t => !identifiedGiven(t, base.concat(...curved.filter(u => u !== t).map(u => blocks[u]))));
+  }
+
+  // Residual heterogeneity of the whole-network model: one tau2 for every arm, estimated with the study offsets, the
+  // curves (their Jacobian at the fit: for Emax / Hill the ED50 and Hill slope too) and the covariate all profiled out,
+  // as metafor rma(effect, se^2, mods = that design, intercept = FALSE, method) -- equivalently rma.mv with
+  // random = ~ 1 | arm. (The per-treatment estimates of computeTau2ByTreatment treat the study offsets as known.)
+  function jointTau2(baseData, fits, freeBaseline, options, method, info) {
+    const rows = baseData.filter(r => fits[r.treatment] && jointDesign(fits[r.treatment], r.dose, freeBaseline));
+    if (!rows.length) { if (info) info.notEstimable = 'no rows'; return NaN; }
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const trts = Array.from(new Set(rows.map(r => r.treatment)));
+    // Emax / Hill: the Jacobian of the fitted curve, without the column of a parameter held at a search limit. At a limit
+    // the fitted curve is not a stationary point in that direction, so the linearised model would take up residual the
+    // bounded curve cannot (PR #918 review: tau2 0 with Q 238 on 6 df).
+    const bound = {};
+    trts.forEach(t => { bound[t] = curveParamsAtBound(fits[t], baseData.filter(r => r.treatment === t).map(r => r.dose)); });
+    const colsOf = (t, dose) => {
+      const fit = fits[t];
+      if (!["emax", "hill"].includes(fit.model)) return jointDesign(fit, dose, freeBaseline);
+      const j = curveJacobian(fit, dose, freeBaseline).filter((_, k) => !(k === 1 && bound[t].ed50) && !(k === 2 && bound[t].hill));
+      return (freeBaseline ? [1] : []).concat(j);
+    };
+    const width = {}; trts.forEach(t => { width[t] = colsOf(t, 1).length; });
+    const useCov = options.useCovariate && Number.isFinite(options.covariateMean);
+    const X = rows.map(r => {
+      const x = studies.map(s => (r.study === s ? 1 : 0));
+      trts.forEach(t => { const c = r.treatment === t ? colsOf(t, r.dose) : new Array(width[t]).fill(0); x.push(...c); });
+      if (useCov) x.push(jointCovariate(r, options));
+      return x;
+    });
+    const v = rows.map(r => 1 / (Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    return residualTau2(rows.map(r => r.effect), v, X, method, info);
+  }
+
+  // AICc of the joint fixed-effect fit, as metafor's fitstats() for rma(..., method = "FE"): the sampling variances are
+  // known (1 / weight), so -2 log L = sum(log(2 pi v)) + Q (no residual scale is estimated), and
+  // AICc = -2 log L + 2 p max(n, p + 2) / (max(n, p + 2) - p - 1), with p = every estimated parameter (study offsets, curve
+  // coefficients, covariate slope, and the ED50 / Hill slopes searched for). Infinity when a curve is not identified.
+  function jointAICc(baseData, fits, freeBaseline, options = {}) {
+    const j = jointSolve(baseData, fits, freeBaseline, options);
+    if (!j || j.unidentified.length || !Number.isFinite(j.rss)) return { aicc: Infinity, joint: j };
+    const used = baseData.filter(r => j.fits[r.treatment]);
+    const m2ll = used.reduce((a, r) => a + Math.log(2 * Math.PI / jointWeight(r, options)), 0) + j.rss;
+    const p = j.n - j.df;
+    const nn = Math.max(j.n, p + 2);
+    return { aicc: m2ll + 2 * p * nn / (nn - p - 1), joint: j };
+  }
+
+  // "auto": fit the whole network with each model, then choose each treatment's model by the AICc of the joint network fit
+  // (its k counts every parameter, the study offsets included). Starts from the best single model for all treatments.
+  function autoSelect(baseData, options, iterations) {
+    const models = ["log_linear", "emax", "hill", "rcs", "fp"];
+    const candidates = {};
+    const notIdentified = new Set();
+    models.forEach(model => {
+      const network = fitNetwork(baseData, model, options, iterations);
+      (network.notIdentified || []).forEach(t => notIdentified.add(t));
+      const fits = network.fits;
+      Object.keys(fits).forEach(t => {
+        // with dose 0 only (placebo) there is no curve to choose
+        const dosed = baseData.some(r => r.treatment === t && r.dose > 0);
+        // Conditional AICc can be unavailable in small networks with an identified
+        // joint fit. Let the joint scorer below determine eligibility and ranking.
+        if (!(dosed || model === "log_linear")) return;
+        (candidates[t] = candidates[t] || {})[model] = fits[t];
+      });
+    });
+    const covRows = baseData.filter(r => candidates[r.treatment] && Number.isFinite(r.covariate));
+    const covW = r => (Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight);
+    const covWeight = covRows.reduce((a, r) => a + covW(r), 0);
+    // the same centring as computeCovariateEffect (it only moves the study offsets, not the fit)
+    const scoreOptions = options.useCovariate && covRows.length >= 3 && covWeight > 0
+      ? { useCovariate: true, covariateMean: covRows.reduce((a, r) => a + covW(r) * r.covariate, 0) / covWeight }
+      : {};
+    const score = fits => {
+      // the joint model that fitNetwork then reports: with the covariate when it is used (its slope is counted in p).
+      // Always the fixed-effect likelihood with the given sampling variances, also when random effects are on: the curve
+      // shapes are chosen first, and tau2 is then estimated for the chosen shapes (fitNetwork), so every candidate is
+      // compared on the same known variances.
+      return jointAICc(baseData, fits, state.freeBaseline, scoreOptions).aicc;
+    };
+    const treatments = Object.keys(candidates);
+    let best = null;
+    models.forEach(model => {
+      const fits = {};
+      treatments.forEach(t => { fits[t] = candidates[t][model] || candidates[t].log_linear || Object.values(candidates[t])[0]; });
+      const aicc = score(fits);
+      if (!best || aicc < best.aicc - 1e-9) best = { fits, aicc };
+    });
+    for (let pass = 0; pass < 3; pass += 1) {
+      const before = best.aicc;
+      treatments.forEach(t => Object.values(candidates[t]).forEach(c => {
+        if (c.model === best.fits[t].model) return;
+        const fits = { ...best.fits, [t]: c };
+        const aicc = score(fits);
+        if (aicc < best.aicc - 1e-9) best = { fits, aicc };
+      }));
+      if (!(best.aicc < before)) break;
+    }
+    // treatments no model could identify are reported as such by fitNetwork
+    return { fits: best.fits, notIdentified: Array.from(notIdentified).filter(t => !candidates[t]) };
   }
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
@@ -8506,9 +8898,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let globalTau2 = NaN;
     let globalI2 = NaN;
     let globalH2 = NaN;
+    let residualDf = NaN;
+    let globalQ = NaN;
+
+    let autoPick = null;
+    if (modelChoice === "hill") iterations = 1; // slow search; the joint solution below refines it, so one sweep is enough
+    if (modelChoice === "auto") {
+      const picked = autoSelect(baseData, options, iterations);
+      autoPick = { fits: picked.fits, treatments: Array.from(groupByTreatment(baseData).keys()), candidates: {}, notIdentified: picked.notIdentified };
+      iterations = 1;
+    }
 
     for (let iter = 0; iter < iterations; iter += 1) {
-      const fitResults = fitAllTreatments(adjusted, modelChoice);
+      const fitResults = autoPick || fitAllTreatments(adjusted, modelChoice);
       fits = fitResults.fits;
       treatments = fitResults.treatments;
       candidateFits = fitResults.candidates;
@@ -8538,8 +8940,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalI2 = tau2Result.i2;
       globalH2 = tau2Result.h2;
 
+      // The sweeps only choose the curve types (FP powers, spline knots, starting values) and use the sampling weights, so
+      // the model is the same with and without random effects; tau2 is estimated for the joint model below.
       adjusted = applyStudyOffsets(baseData, offsets, {
-        randomEffects,
+        randomEffects: false,
         tau2ByTreatment,
         useCovariate,
         covariateBeta,
@@ -8547,24 +8951,88 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
     }
 
-    // ... and replace it by the exact joint solution for fixed-effect linear models (structure from the sweeps)
+    // The sweeps only choose the curves. Replace their (unconverged) estimates by the joint solution for the whole network;
+    // with random effects, repeat with the new tau2 until it settles.
     let jointSolved = false;
-    if (!randomEffects && !useCovariate && ["log_linear", "rcs", "fp"].includes(modelChoice)) {
-      const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
-      if (joint) {
-        jointSolved = true;
-        const studySet = new Set(baseData.map(r => r.study));
-        offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
-        missingStudies = studySet.size - offsets.size;
-        Object.assign(fits, joint.fits);
-        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
-        Object.keys(joint.fits).forEach(t => {
-          const pts = adjusted.filter(r => r.treatment === t);
-          fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
-          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
-        });
-      }
+    const jointOptions = { useCovariate, covariateMean, tau2ByTreatment: null };
+    // Curves the whole-network fit cannot identify are dropped (and named), never reported as an estimated zero.
+    const notIdentified = autoPick ? autoPick.notIdentified.slice() : [];
+    fits = { ...fits };
+    for (let guard = Object.keys(fits).length; guard > 0; guard -= 1) {
+      const probe = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
+      if (!probe || !probe.unidentified.length) break;
+      probe.unidentified.forEach(t => { delete fits[t]; delete candidateFits[t]; notIdentified.push(t); });
     }
+    // One tau2 for every arm, from the joint model (jointTau2). With random effects the fit is repeated with weights
+    // 1 / (v + tau2) until tau2 settles (one repeat for linear curves; Emax / Hill move their ED50 with the weights).
+    const feOptions = { useCovariate, covariateMean };
+    const treatmentsWithFits = () => Object.keys(fits);
+    const uniform = t2 => Object.fromEntries(treatmentsWithFits().map(t => [t, t2]));
+    let tau2 = 0;
+    let tau2Info = {};
+    tau2ByTreatment = uniform(0);
+    jointOptions.tau2ByTreatment = null;
+    let feJoint = null;
+    let jointConverged = false;
+    for (let round = 0; round < (randomEffects ? 100 : 1); round += 1) {
+      const joint = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
+      if (!joint) break;
+      if (round === 0) feJoint = joint;
+      jointSolved = true;
+      const studySet = new Set(baseData.map(r => r.study));
+      offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
+      missingStudies = studySet.size - offsets.size;
+      fits = { ...fits, ...joint.fits };
+      if (useCovariate) covariateBeta = joint.covariateBeta;
+      adjusted = applyStudyOffsets(baseData, offsets, { randomEffects, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
+      Object.keys(joint.fits).forEach(t => {
+        const pts = adjusted.filter(r => r.treatment === t);
+        fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
+        candidateFits[t] = [fits[t]]; // The selected model is now the joint solution.
+      });
+      tau2Info = {};
+      const next = jointTau2(baseData, joint.fits, state.freeBaseline, feOptions, tau2Method, tau2Info);
+      const settled = round > 0 && Number.isFinite(next) && Math.abs(next - tau2) <= 1e-10 * Math.max(next, 1e-12);
+      if (!randomEffects) { tau2 = next; break; }
+      // Keep the tau2 used by this solution, not the next proposed value. This also
+      // keeps the reported tau2 exactly consistent with adjustedData's weights.
+      if (settled) { jointConverged = true; break; }
+      if (!Number.isFinite(next)) {
+        // An unestimable tau2 permits only the existing sampling-weight fallback.
+        jointConverged = tau2 === 0;
+        tau2 = next;
+        break;
+      }
+      tau2 = next;
+      tau2ByTreatment = uniform(tau2);
+      jointOptions.tau2ByTreatment = tau2 > 0 ? tau2ByTreatment : null;
+    }
+    if (randomEffects && !jointConverged) {
+      // Exhaustion or a failed joint solve is not a fitted model. Bootstrap and
+      // auto-selection also consume this result, so withhold it at the source.
+      return {
+        fits: {}, treatments, candidates: {}, adjustedData: [], offsets: new Map(), missingStudies: 0,
+        covariateBeta: NaN, covariateMean, tau2ByTreatment: {}, tau2NotEstimable: [],
+        globalTau2: NaN, globalI2: NaN, globalH2: NaN, residualDf: NaN, globalQ: NaN,
+        jointSolved: false, notIdentified, nonConverged: true
+      };
+    }
+    // without an estimate (no residual df, or no root) the weights stay the sampling weights, and the page says so
+    tau2NotEstimable = Number.isFinite(tau2) && !tau2Info.notEstimable ? [] : treatmentsWithFits();
+    if (!Number.isFinite(tau2)) tau2 = 0;
+    tau2ByTreatment = uniform(tau2);
+    globalTau2 = tau2;
+    // Q, df, p and I2 are those of the fixed-effect joint fit (sampling-variance weights), whatever the random-effects
+    // setting: the heterogeneity test must not be computed after the heterogeneity was absorbed into the weights.
+    // (feJoint is round 0, fitted with the sampling weights before any tau2 was applied)
+    globalQ = feJoint ? feJoint.rss : NaN;
+    residualDf = feJoint ? feJoint.df : NaN;
+    globalI2 = residualDf > 0 ? (globalQ > residualDf ? (globalQ - residualDf) / globalQ : 0) : NaN;
+    globalH2 = residualDf > 0 ? globalQ / residualDf : NaN;
+    // Auto selects a joint fit, but has no retained, jointly scored ensemble.
+    // Conditional refits at its offsets can revive unidentified curves. Withhold
+    // averaging candidates (including the selected model) until that ensemble exists.
+    if (autoPick) candidateFits = {};
 
     return {
       fits,
@@ -8580,7 +9048,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalTau2,
       globalI2,
       globalH2,
-      jointSolved
+      residualDf,
+      globalQ,
+      jointSolved,
+      notIdentified
     };
   }
 
@@ -8761,12 +9232,24 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const minPosDose = Math.min(...doses.filter(d => d > 0));
     const maxDose = Math.max(...doses);
     const shift = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1);
-    const x = doses.map(d => d + shift);
+    // Work in units of the largest dose: a log term without an intercept depends on the dose unit (mg or mcg).
+    const doseScale = maxDose > 0 ? maxDose : 1;
+    const x = doses.map(d => (d + shift) / doseScale);
     const powers = [-2, -1, -0.5, 0, 0.5, 1, 2, 3];
     let best = null;
 
     const includeIntercept = options.freeBaseline;
+    if (!(maxDose > 0)) {
+      // Dose 0 only (placebo): no curve, so 0 (or the baseline) at every dose, as in the other models. A power fitted to
+      // these rows was read at the target dose of the other drug, which is not a dose of placebo.
+      return finalizeFit(points, { betas: includeIntercept ? [weightedMean(points, "value"), 0] : [0], powers: [0], shift, doseScale,
+        includeIntercept, n: points.length, k: includeIntercept ? 2 : 1, fpType: "fp1", modelDetail: "FP(0)" }, "fp");
+    }
+    const levels = new Set(doses).size;
     const tryCandidate = (p1, p2, isDouble) => {
+      // With no more doses than parameters every choice of powers passes through the points, so the curve between
+      // the doses is arbitrary (and changed with the dose unit).
+      if (levels <= (isDouble ? 2 : 1) + (includeIntercept ? 1 : 0)) return;
       const design = [];
       for (let i = 0; i < x.length; i += 1) {
         const row = [];
@@ -8785,6 +9268,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         betas: result.betas,
         powers: [p1, isDouble ? p2 : null].filter(v => v !== null),
         shift,
+        doseScale,
         includeIntercept,
         sse: result.sse,
         n: points.length,
@@ -8812,7 +9296,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function predictFP(fit, dose) {
-    const x = dose + fit.shift;
+    const x = (dose + fit.shift) / (fit.doseScale || 1);
     const terms = [];
     if (fit.includeIntercept) terms.push(1);
     const term1 = buildFpTerm(x, fit.powers[0]);
@@ -9373,6 +9857,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
    */
   function fitModel(points, model) {
     if (model === "hill") {
+      // Without a free baseline the curve is 0 at dose 0, so Emax, ED50 and the Hill slope need 3 different doses above 0
+      // (with one, 4 different doses). With fewer, many curves fit equally well and the answer is arbitrary.
+      const levels = new Set(points.map(p => p.dose).filter(d => d > 0 || state.freeBaseline)).size;
+      if (points.some(p => p.dose > 0) && levels < (state.freeBaseline ? 4 : 3)) return null;
       // [B4] a Hill fit with a NaN parameter is a failed fit, not a result (an infinite ED50 is still a flat curve)
       const fit = fitHill(points, { freeBaseline: state.freeBaseline });
       return fit && ["e0", "emax", "ed50", "hill"].every(key => !Number.isNaN(fit[key])) ? finalizeFit(points, fit, "hill") : null;
@@ -9387,6 +9875,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (model === "fp") {
       return fitFracPoly(points, { freeBaseline: state.freeBaseline });
     }
+    // Emax and ED50 need 2 different doses above 0 (3 doses with a free baseline); with fewer, every ED50 fits
+    // equally well and the curve is arbitrary.
+    const levels = new Set(points.map(p => p.dose).filter(d => d > 0 || state.freeBaseline)).size;
+    if (points.some(p => p.dose > 0) && levels < (state.freeBaseline ? 3 : 2)) return null;
     return finalizeFit(points, fitEmax(points, { freeBaseline: state.freeBaseline }), "emax");
   }
 
@@ -9418,9 +9910,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const modelList = modelChoice === "auto"
         ? ["emax", "hill", "log_linear", "rcs", "fp"]
         : [modelChoice];
-      const fitList = modelList
+      let fitList = modelList
         .map(model => fitModel(points, model))
         .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
+      // A reference arm (dose 0 only) has no curve to fit under any model, but its rows are the comparison every other
+      // curve is measured against: give it the curve with no dose parameter (log-linear at dose 0, as "auto" does).
+      if (!fitList.length && modelChoice !== "auto" && points.every(p => p.dose === 0)) {
+        const reference = fitModel(points, "log_linear");
+        if (reference) fitList = [reference];
+      }
       if (!fitList.length) return;
       let fit = fitList[0];
       if (modelChoice === "auto") {
@@ -9776,6 +10274,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
       ? dose => {
+        if (state.modelChoice === "auto") return NaN;
         const avg = computeModelAveragePrediction(referenceCandidates, dose);
         return Number.isFinite(avg) ? avg : predictModel(referenceFit, dose);
       }
@@ -9791,6 +10290,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fit = fits[treatment];
       if (!fit) return;
       const avgPredict = dose => {
+        if (state.modelChoice === "auto") return NaN;
         const avg = computeModelAveragePrediction(state.fitCandidates?.[treatment], dose);
         return Number.isFinite(avg) ? avg : predictModel(fit, dose);
       };
@@ -9854,8 +10354,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         dispersion: fit.df ? fit.sse / fit.df : NaN,
         logLik: fit.logLik,
         tau2,
-        tau2Estimator: ["emax", "hill"].includes(fit.model)
-          ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment") : state.tau2Method,
+        tau2Estimator: state.tau2Method,   // one joint estimate for every curve type (jointTau2)
         rmse: fit.rmse,
         r2: fit.r2,
         auc,
@@ -10314,8 +10813,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // never Q = 0 on df = 0 with I² = 0% or a state.globalI2 left from an earlier run (agy, #565).
   function diagnosticsHeterogeneity(stats) {
     const valid = (stats || []).filter(item => Number.isFinite(item.q));
-    const totalQ = valid.reduce((sum, item) => sum + item.q, 0);
-    const totalDf = valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
+    // the fixed-effect Q of the joint fit (fitNetwork), not the per-treatment Qs at the random-effects weights
+    const totalQ = Number.isFinite(state.globalQ) ? state.globalQ : valid.reduce((sum, item) => sum + item.q, 0);
+    // The study offsets are estimated too, so the df of the joint fit, not the sum of the per-treatment n - k.
+    const totalDf = Number.isFinite(state.residualDf) ? state.residualDf
+      : valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
     if (!valid.length || !(totalDf > 0)) return { valid, computed: false, Q: NaN, df: NaN, Qp: NaN, I2: NaN };
     const i2 = Number.isFinite(state.globalI2) ? state.globalI2 : (totalQ > totalDf ? (totalQ - totalDf) / totalQ : 0);
     return { valid, computed: true, Q: totalQ, df: totalDf, Qp: chiSquarePValue(totalQ, totalDf), I2: i2 };
@@ -10380,7 +10882,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     dom.diagTreatAicc.textContent = formatNumber(detail.aicc);
     dom.diagTreatBic.textContent = formatNumber(detail.bic);
     dom.diagTreatQ.textContent = formatNumber(detail.q);
-    dom.diagTreatQp.textContent = formatNumber(chiSquarePValue(detail.q, detail.df));
+    dom.diagTreatQp.textContent = "-"; // one treatment's Q has no chi-square df of its own: it shares the study offsets
     dom.diagTreatDf.textContent = formatNumber(detail.df);
     dom.diagTreatDispersion.textContent = formatNumber(detail.dispersion);
     dom.diagTreatLogLik.textContent = formatNumber(detail.logLik);
@@ -11046,6 +11548,37 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalTau2 = networkResult.globalTau2;
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
+    state.residualDf = networkResult.residualDf;
+    state.globalQ = networkResult.globalQ;
+    if (networkResult.nonConverged) {
+      state.validation.warnings.push("Random-effects fit did not converge; results withheld. Try another model or fixed effects.");
+      clearResults();
+      state.fitCandidates = {};
+      clearBootstrap("Fit did not converge; bootstrap cleared.");
+      renderDataQuality(state.validation);
+      refreshTau2Panel();
+      setStatus("Random-effects fit did not converge; results withheld.", "warn");
+      return;
+    }
+    if (state.modelChoice === "auto") {
+      state.validation.warnings.push("Auto: Target MA, AUC MA and model weights are withheld because a jointly fitted, identified and jointly scored model ensemble is not available. Target and AUC describe the selected joint fit.");
+    }
+    // the same rule (curveParamsAtBound) that holds the parameter fixed in the df and the heterogeneity design
+    const atLimit = Object.keys(state.fits).filter(t => {
+      const b = curveParamsAtBound(state.fits[t], state.data.filter(row => row.treatment === t).map(row => row.dose));
+      return b.ed50 || b.hill;
+    });
+    if (atLimit.length) {
+      state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit. It is held at that limit: it counts no residual df and tau2 is estimated with it fixed.`);
+    }
+    const notIdentified = networkResult.notIdentified || [];
+    if (notIdentified.length) {
+      state.validation.warnings.push(`No curve for ${notIdentified.join(", ")}: the data do not identify it in the whole-network fit (its arms have no other arm in the same study to be compared with, or there are more curve parameters than rows).`);
+    }
+    const noCurve = state.treatments.filter(t => !state.fits[t] && !notIdentified.includes(t));
+    if (noCurve.length) {
+      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model.`);
+    }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
       if (missingCov) {
@@ -11061,7 +11594,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
 
     if (!state.data.length) {
-      dom.summaryBody.innerHTML = "";
+      clearResults();
       setStatus("No usable rows after filtering.", "warn");
       clearBootstrap();
       return;
@@ -11170,7 +11703,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         for (let i = 0; i < studies.length; i += 1) {
           const pick = studies[Math.floor(rng() * studies.length)];
           const rows = studyRows.get(pick) || [];
-          rows.forEach(row => sampled.push(row));
+          // Each draw is a separate study replicate, even when its source was
+          // already sampled. Keep all its arms together without changing rawData.
+          rows.forEach(row => sampled.push({ ...row, study: `bootstrap-${i}` }));
         }
 
         const prepared = prepareData(sampled, { multiArmAdjust: state.multiArmAdjust });
@@ -11443,11 +11978,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       item.q,
       item.df,
       item.dispersion,
-      chiSquarePValue(item.q, item.df),
+      NaN, // q_p per treatment: no chi-square df of its own (it shares the study offsets)
       item.tau2,
-      ["emax", "hill"].includes(item.model)
-        ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment")
-        : state.tau2Method,
+      state.tau2Method, // one joint estimate for every curve type (jointTau2)
       item.piLow,
       item.piHigh,
       item.rmse,
@@ -11599,6 +12132,35 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return { rows };
   }
 
+  // For buttons that pool every row as one study: say why and stop, unless pairwiseRows() accepts the data.
+  function refuseArms(resultId) {
+    const pw = pairwiseRows();
+    if (pw.refusal) showRefusal(document.getElementById(resultId), pw.refusal);
+    return Boolean(pw.refusal);
+  }
+
+  // Buttons, by the result line they write, whose handlers pool every row of the data.
+  const EVERY_ROW_CONTROLS = {
+    heterogeneityResult: ["runBetaBinomial", "runCopula", "runMixtureModel", "runJointModel", "runGLMM"],
+    nmaResult: ["runNetworkMR", "runIPDNMA", "runDisconnectedNetworks"],
+    bayesianResult: ["runBayesianHM", "runSpatialMA", "runDynamicPrediction", "runDTA"],
+    mlResult: ["runDeepLearning", "runRandomForest", "runSVM", "runNeuralNetwork"],
+    rareEventResult: ["runExactLogistic", "runZeroInflated"],
+    thresholdResult: ["runYoudenIndex", "runCostBenefit", "runROCBased"],
+    powerResult: ["runAdaptivePower", "runPrecisionPower", "runConditionalPower"],
+    subgroupResult: ["runLatentClass", "runSpikeSlab", "runChangePoint"],
+    biasResult: ["runWeightFunction"],
+    ensembleResult: ["runStacking"],
+    multilevelResult: ["runIPDMA"]
+  };
+
+  function guardEveryRow(button, resultId) {
+    if (!button) return;
+    const add = button.addEventListener.bind(button);
+    button.addEventListener = (type, handler, ...rest) => add(type, type === "click"
+      ? event => { if (!refuseArms(resultId)) handler(event); } : handler, ...rest);
+  }
+
   function showRefusal(el, message) {
     if (el) el.textContent = message;
     if (dom.exportStatus && el !== dom.exportStatus) dom.exportStatus.textContent = message;
@@ -11682,6 +12244,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     runHierarchicalSelection: "hierarchical model selection fails (model.select is not a function)",
     runPredictiveSelection: "predictive model selection fails (model.select is not a function)",
     runMultilevelNested: "the multilevel nested model fails (model.estimate is not a function)",
+    runPETPEESE: "PET-PEESE uses the same PET and PEESE fits that are refused above (dat.bcg: 95% CI from a normal quantile, not from t on 11 df)",
+    runPETPEESESelection: "PET-PEESE uses the same PET and PEESE fits that are refused above (dat.bcg: 95% CI from a normal quantile, not from t on 11 df)",
+    runPermutation: "the permutation test uses the same rank correlation as the Begg-Mazumdar test, which does not reproduce metafor::ranktest (dat.bcg: tau -0.179 against 0.026)",
+    run3PSM: "the three-parameter selection model does not reproduce metafor::selmodel (dat.bcg: adjusted -0.932 against -0.652)",
+    runSatterthwaite: "the Satterthwaite interval ignores the differences between studies (dat.bcg: [-0.472, -0.393] against [-1.109, -0.321] from metafor)",
+    runKenwardRoger: "the Kenward-Roger correction starts from the same wrong Satterthwaite fit",
+    runBootstrapI2: "the bootstrap interval for I² has not been checked against R; use Q-profile",
     runRobustBayesian: "the robust Bayesian meta-analysis fails (Cannot read properties of undefined)",
   };
 
@@ -12541,6 +13110,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           alert("Load data first.");
           return;
         }
+        if (refuseArms("eggerResult")) return;
         try {
           const studies = state.rawData.map(r => ({
             effect: r.effect,
@@ -15009,6 +15579,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // P-Curve Analysis
     if (document.getElementById("runPCurve")) {
       document.getElementById("runPCurve").addEventListener("click", () => {
+        if (refuseArms("pcurveResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 3) {
             showNotification("Need at least 3 studies", "warn");
@@ -15053,6 +15624,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Failsafe N - Rosenthal
     if (document.getElementById("runRosenthal")) {
       document.getElementById("runRosenthal").addEventListener("click", () => {
+        if (refuseArms("failsafeResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 2) {
             showNotification("Need at least 2 studies", "warn");
@@ -15077,6 +15649,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Failsafe N - Orwin
     if (document.getElementById("runOrwin")) {
       document.getElementById("runOrwin").addEventListener("click", () => {
+        if (refuseArms("failsafeResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 2) {
             showNotification("Need at least 2 studies", "warn");
@@ -15101,6 +15674,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Failsafe N - Rosenberg
     if (document.getElementById("runRosenberg")) {
       document.getElementById("runRosenberg").addEventListener("click", () => {
+        if (refuseArms("failsafeResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 2) {
             showNotification("Need at least 2 studies", "warn");
@@ -15125,6 +15699,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Excess Significance Test
     if (document.getElementById("runExcessSig")) {
       document.getElementById("runExcessSig").addEventListener("click", () => {
+        if (refuseArms("excessSigResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 3) {
             showNotification("Need at least 3 studies", "warn");
@@ -15199,6 +15774,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Radial/Galbraith Plot
     if (document.getElementById("runRadialPlot")) {
       document.getElementById("runRadialPlot").addEventListener("click", () => {
+        if (refuseArms("radialResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 3) {
             showNotification("Need at least 3 studies", "warn");
@@ -15242,6 +15818,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Harbord's Test
     if (document.getElementById("runHarbord")) {
       document.getElementById("runHarbord").addEventListener("click", () => {
+        if (refuseArms("harbordResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 5) {
             showNotification("Need at least 5 studies", "warn");
@@ -15275,6 +15852,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // I2 Confidence Interval - Q-Profile
     if (document.getElementById("runQProfile")) {
       document.getElementById("runQProfile").addEventListener("click", () => {
+        if (refuseArms("i2ciResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 3) {
             showNotification("Need at least 3 studies", "warn");
@@ -15371,6 +15949,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Meta-Regression VIF
     if (document.getElementById("runVIF")) {
       document.getElementById("runVIF").addEventListener("click", () => {
+        if (refuseArms("mrDiagResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 5) {
             showNotification("Need at least 5 studies", "warn");
@@ -15404,6 +15983,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Meta-Regression Residuals
     if (document.getElementById("runMRResiduals")) {
       document.getElementById("runMRResiduals").addEventListener("click", () => {
+        if (refuseArms("mrDiagResult")) return;
         try {
           if (!state.rawData || state.rawData.length < 5) {
             showNotification("Need at least 5 studies", "warn");
@@ -15611,6 +16191,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // CUTTING-EDGE STATISTICAL METHODS (2018-2025) EVENT HANDLERS
     // 50 Advanced methods beyond standard R packages
     // =========================================================================
+
+    // These handlers read every row as one study; some also fill in numbers the data do not carry. One shared guard
+    // stops each click on dose-arm data before the handler runs.
+    for (const [resultId, ids] of Object.entries(EVERY_ROW_CONTROLS)) {
+      ids.forEach(id => guardEveryRow(dom[id], resultId));
+    }
 
     // ============================================================================
     // 1. ADVANCED HETEROGENEITY MODELING (2018-2025)
@@ -17259,8 +17845,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumZ = zScores.reduce((a, b) => a + b, 0);
       const combinedZ = sumZ / Math.sqrt(this.n);
 
-      // Critical z for alpha
-      const zCrit = getCriticalZ(0.95); // Two-tailed 0.05
+      // One-tailed critical z, as metafor::fsn(type = "Rosenthal"): qnorm(1 - alpha), 1.645 for alpha = 0.05
+      const zCrit = alpha === 0.05 ? 1.6448536269514722 : getCriticalZ(1 - 2 * alpha);
 
       // Failsafe N: number of null studies to bring combined z below critical
       // (sumZ + 0*Nfs) / sqrt(n + Nfs) = zCrit
@@ -17268,7 +17854,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // sumZ² = zCrit² * (n + Nfs)
       // Nfs = sumZ²/zCrit² - n
 
-      const Nfs = Math.max(0, Math.pow(sumZ / zCrit, 2) - this.n);
+      // rounded up, as metafor
+      const Nfs = Math.max(0, Math.ceil(Math.pow(sumZ / zCrit, 2) - this.n));
 
       // Tolerance level (Rosenthal's 5k + 10 rule)
       const toleranceLevel = 5 * this.n + 10;
@@ -17327,7 +17914,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Weighted failsafe N
       const zCrit = getCriticalZ(0.95);
-      const Nfs = Math.max(0, (z * z - zCrit * zCrit) * sumW / (zCrit * zCrit));
+      const Nfs = Math.ceil(Math.max(0, this.n * (z * z / (zCrit * zCrit) - 1)));  // as metafor fsn(type = "Rosenberg")
 
       return {
         method: 'Rosenberg',
@@ -17596,22 +18183,27 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // I² point estimate
       const I2 = Math.max(0, (Q - df) / Q);
 
-      // Find tau² values that correspond to chi-square bounds
-      const chiLower = this.chiSquareQuantile(alpha / 2, df);
-      const chiUpper = this.chiSquareQuantile(1 - alpha / 2, df);
+      // tau² where the generalised Q(tau²) = sum of w (y - mean)², w = 1 / (v + tau²), meets each chi-square bound
+      // (Viechtbauer 2007; metafor confint.rma). Q falls as tau² grows, so its upper-tail p rises.
+      const tailAt = t2 => {
+        const w = this.variances.map(v => 1 / (v + t2));
+        const sw = w.reduce((a, b) => a + b, 0);
+        const m = w.reduce((a, wi, i) => a + wi * this.effects[i], 0) / sw;
+        return AlmTail.pchisqUpper(w.reduce((a, wi, i) => a + wi * (this.effects[i] - m) ** 2, 0), df);
+      };
+      const tau2At = p => {
+        if (tailAt(0) >= p) return 0;
+        let lo = 0; let hi = 1;
+        while (tailAt(hi) < p && hi < 1e300) hi *= 2;
+        if (!(tailAt(hi) >= p)) return Infinity;
+        for (let it = 0; it < 1100 && hi - lo > 1e-14 * hi; it += 1) { const mid = lo + (hi - lo) / 2; if (tailAt(mid) < p) lo = mid; else hi = mid; }
+        return (lo + hi) / 2;
+      };
+      const tau2Lower = tau2At(alpha / 2);
+      const tau2Upper = tau2At(1 - alpha / 2);
 
-      // tau² = (Q - df) / C
-      // Q follows chi-square under null, scaled chi-square otherwise
-      // I² = tau² / (tau² + typical_v)
-
-      // Lower bound: when Q = chiUpper (conservative tau²)
-      const tau2Lower = Math.max(0, (Q - chiUpper) / C);
-      // Upper bound: when Q = chiLower
-      const tau2Upper = Q > chiLower ? (Q - chiLower) / C : Infinity;
-
-      // Convert to I²
-      const typicalV = (this.n - 1) * C / Math.pow(C, 2) * this.variances.reduce((a, b) => a + b, 0) / this.n;
-
+      // I² = tau² / (tau² + s²), s² the typical within-study variance (Higgins & Thompson)
+      const typicalV = df / C;
       const I2Lower = tau2Lower / (tau2Lower + typicalV);
       const I2Upper = tau2Upper === Infinity ? 1 : tau2Upper / (tau2Upper + typicalV);
 

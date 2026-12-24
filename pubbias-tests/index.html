@@ -286,6 +286,63 @@
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
       <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
+    <section id="alm-fixw" class="panel" data-alm-noautosave aria-labelledby="fixw-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-fixw .fixw-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-fixw .fixw-actions label { flex:0 1 14rem; }
+        #alm-fixw [hidden] { display:none !important; }
+        #alm-fixw button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-fixw button.primary { background:var(--accent); color:#fff; }
+        #alm-fixw button:focus-visible, #alm-fixw select:focus-visible, #alm-fixw input:focus-visible, #alm-fixw summary:focus-visible, #alm-fixw pre:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-fixw button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-fixw table { font-size:0.8rem; margin:0.4rem 0; }
+        #alm-fixw caption { text-align:left; font-weight:600; padding-bottom:0.3rem; }
+        #alm-fixw th, #alm-fixw td { white-space:nowrap; }
+        #alm-fixw tr.fixw-notfit td { white-space:normal; color:var(--warn); }
+        #alm-fixw pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+        #alm-fixw .fixw-legend { list-style:none; padding:0; margin:0.2rem 0 0.6rem; display:flex; flex-wrap:wrap; gap:0.3rem 1.2rem; font-size:0.8rem; }
+        #alm-fixw .fixw-legend li { display:flex; align-items:center; gap:0.4rem; }
+        #alm-fixw .fixw-legend svg { flex:0 0 46px; width:46px; height:10px; }
+        #alm-fixw #fixw-notes { font-size:0.85rem; }
+        #fixw-status.fixw-refused { color:var(--warn); font-weight:600; }
+      </style>
+      <h2 id="fixw-title">Sensitivity analysis with fixed selection weights (Vevea and Woods)</h2>
+      <p id="fixw-note">Optional. Asks how far the mean effect moves if studies were published with given relative probabilities that depend on their p-values. The weights are fixed in advance and only the mean (and the between-study variance) are estimated, so it also works when there are too few studies to estimate a selection model. This is <code>metafor::selmodel(type = "stepfun", steps = , delta = )</code> with every weight given, and <code>weightr::weightfunct(weights = )</code>. The four standard sets are those of Vevea and Woods (2005): moderate and severe selection, one-tailed and two-tailed.</p>
+      <div class="fixw-actions">
+        <label for="fixw-set"><span>Weights</span>
+          <select id="fixw-set" aria-describedby="fixw-note">
+            <option value="vw" selected>Vevea and Woods: all four sets</option>
+            <option value="custom">My own cut-points and weights</option>
+          </select></label>
+        <label for="fixw-alt"><span>p-values</span>
+          <select id="fixw-alt">
+            <option value="greater" selected>One-sided, selection favours positive effects</option>
+            <option value="less">One-sided, selection favours negative effects</option>
+            <option value="two.sided">Two-sided</option>
+          </select></label>
+        <label for="fixw-model"><span>Model</span>
+          <select id="fixw-model">
+            <option value="RE" selected>Random effects (maximum likelihood)</option>
+            <option value="EE">Equal effects</option>
+          </select></label>
+        <label for="fixw-level"><span>Confidence level</span>
+          <input id="fixw-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="fixw-actions" id="fixw-custom" hidden>
+        <label for="fixw-steps" style="flex:1 1 18rem"><span>Cut-points on the p-value scale, increasing (1 is added as the last)</span>
+          <input id="fixw-steps" type="text" value="0.025, 0.5" inputmode="decimal" autocomplete="off"></label>
+        <label for="fixw-delta" style="flex:1 1 18rem"><span>One weight for each interval (relative probability of publication)</span>
+          <input id="fixw-delta" type="text" value="1, 0.7, 0.4" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="fixw-actions">
+        <button type="button" id="fixw-run" class="primary">Run sensitivity analysis</button>
+        <button type="button" id="fixw-csv" disabled>Download sensitivity analysis (CSV)</button>
+      </div>
+      <p id="fixw-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="fixw-out"></div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same analysis (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
+      <pre id="fixw-rcall" role="region" tabindex="0" aria-label="R code for this sensitivity analysis"></pre>
+    </section>
     <section id="alm-metabias-binary" class="panel" aria-labelledby="mb-title" style="grid-column:1/-1;min-width:0">
       <h2 id="mb-title">More tests for two-by-two data (meta::metabias)</h2>
       <p>Small-study-effect tests in <code>meta::metabias</code> for odds-ratio data that the table above does not run: R&uuml;cker&rsquo;s arcsine test (Egger&rsquo;s regression on the arcsine difference, which needs no continuity correction), Schwarzer&rsquo;s rank correlation on the non-central hypergeometric scale, and the Macaskill (total sample size), Deeks (effective sample size) and Pustejovsky (modified standard error) regressions; t tests on k&minus;2 degrees of freedom except Schwarzer (z). Same studies as the table above; when that leaves out studies with no events (or only events) in both groups, the arcsine test is also shown on all input studies, because R keeps them for the arcsine difference. Checked against meta 8.3-0 on 114 two-by-two data sets (<code>validate/b3-metabias-binary.R</code>), except Macaskill, which uses the published weights 1/(1/events + 1/non-events) and is checked against R <code>lm</code> (<code>validate/b3-macaskill-fpv.R</code>): meta 8.3-0 weighted it by inverse variance, which its authors list as a bug.</p>
@@ -1396,6 +1453,8 @@
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
 <script src="selmodel-panel.js"></script>
+<script src="fixed-weights.js"></script>
+<script src="fixed-weights-ui.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="fsn.js"></script>
 <script src="fsn-ui.js"></script>

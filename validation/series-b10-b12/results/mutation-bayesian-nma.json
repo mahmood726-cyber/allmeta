@@ -1,0 +1,453 @@
+{
+ "id": "bayesian-nma",
+ "file": "bayesian-nma/index.html",
+ "candidateSites": 187,
+ "mutants": [
+  {
+   "line": 146,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 246,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));",
+   "reached": null
+  },
+  {
+   "line": 228,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const wRE = rows.map(r => 1 / (r.se * r.se + tau2));",
+   "reached": null
+  },
+  {
+   "line": 194,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;",
+   "reached": null
+  },
+  {
+   "line": 226,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;",
+   "reached": null
+  },
+  {
+   "line": 224,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];",
+   "reached": null
+  },
+  {
+   "line": 292,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (seen.size < allTrts.length) {",
+   "reached": null
+  },
+  {
+   "line": 341,
+   "change": "const 32 -> 33",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 211,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));",
+   "reached": null
+  },
+  {
+   "line": 194,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (iA > 0) X[i][iA - 1] = +1;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 246,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));",
+   "reached": null
+  },
+  {
+   "line": 143,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));",
+   "reached": null
+  },
+  {
+   "line": 378,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const w = 1 + Math.log2(count + 1) * 1.2;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 371,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "tally.set(key, (tally.get(key) || 0) + 1);",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 242,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;",
+   "reached": null
+  },
+  {
+   "line": 219,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const sumW = w.reduce((a, b) => a + b, 0);",
+   "reached": null
+  },
+  {
+   "line": 314,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const pBetter = rk.pBetter[i + 1][0];",
+   "reached": null
+  },
+  {
+   "line": 249,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "pBetter[i][j] = sd > 0 ? pUpper((direction === \"negative\" ? diff : -diff) / sd) : (diff === 0 ? 0.5 : ((direction === \"negative\" ? diff < 0 ",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 226,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;",
+   "reached": null
+  },
+  {
+   "line": 341,
+   "change": "Math.max( -> Math.min(",
+   "status": "survived",
+   "text": "const W = 600, H = Math.max(150, 30 + ranked.length * 32);",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 230,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };",
+   "reached": null
+  },
+  {
+   "line": 251,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));",
+   "reached": null
+  },
+  {
+   "line": 251,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const sucraScores = pBetter.map((row, i) => row.reduce((s, x, j) => j === i ? s : s + x, 0) / (n - 1));",
+   "reached": null
+  },
+  {
+   "line": 320,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 396,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 347,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "const y = 20 + i * 30;",
+   "reached": null,
+   "kind": "drawing position"
+  },
+  {
+   "line": 145,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "function diagInv(vec) { return vec.map(v => 1 / v); }",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 246,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));",
+   "reached": null
+  },
+  {
+   "line": 274,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (rows.length < 10 && rows.length >= 2) {",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 360,
+   "change": "Math.min( -> Math.max(",
+   "status": "survived",
+   "text": "const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.35;",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 244,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {",
+   "reached": null
+  },
+  {
+   "line": 157,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) {",
+   "reached": null
+  },
+  {
+   "line": 226,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;",
+   "reached": null
+  },
+  {
+   "line": 230,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };",
+   "reached": null
+  },
+  {
+   "line": 246,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const sd = Math.sqrt(Math.max(0, C(i, i) + C(j, j) - 2 * C(i, j)));",
+   "reached": null
+  },
+  {
+   "line": 225,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const denomDL = sumW - trTerm;",
+   "reached": null
+  },
+  {
+   "line": 224,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let a = 0; a < nBasic; a++) for (let b = 0; b < nBasic; b++) trTerm += XtWXinv0[a][b] * XtW2X[b][a];",
+   "reached": null
+  },
+  {
+   "line": 213,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const df = Math.max(0, n - nBasic);",
+   "reached": null
+  },
+  {
+   "line": 163,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;",
+   "reached": null
+  },
+  {
+   "line": 166,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];",
+   "reached": null
+  },
+  {
+   "line": 226,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;",
+   "reached": null
+  },
+  {
+   "line": 163,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;",
+   "reached": null
+  },
+  {
+   "line": 166,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];",
+   "reached": null
+  },
+  {
+   "line": 241,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "const n = beta.length + 1, d = [0, ...beta];",
+   "reached": null
+  },
+  {
+   "line": 226,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const tau2 = df > 0 && denomDL > 0 ? Math.max(0, (Q - df) / denomDL) : 0;",
+   "reached": null
+  },
+  {
+   "line": 195,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (iB > 0) X[i][iB - 1] = -1;",
+   "reached": null
+  },
+  {
+   "line": 128,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "if (!parts[0] || !parts[1] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;",
+   "reached": null,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 139,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];",
+   "reached": null
+  },
+  {
+   "line": 134,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }",
+   "reached": null
+  },
+  {
+   "line": 139,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];",
+   "reached": null
+  },
+  {
+   "line": 202,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const XtW = Xt.map(r => r.map((x, j) => x * W[j]));",
+   "reached": null
+  },
+  {
+   "line": 230,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };",
+   "reached": null
+  },
+  {
+   "line": 153,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);",
+   "reached": null
+  },
+  {
+   "line": 164,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (let k = 0; k < n; k++) if (k !== i) {",
+   "reached": null
+  },
+  {
+   "line": 359,
+   "change": "const 600 -> 601",
+   "status": "survived",
+   "text": "const W = 600, H = 340;",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 396,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "est[t] = i === 0 ? { est: 0, se: 0 }",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 371,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "tally.set(key, (tally.get(key) || 0) + 1);",
+   "reached": null,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 334,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 364,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "return { t, x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };",
+   "reached": null,
+   "kind": "drawing position"
+  },
+  {
+   "line": 155,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) big = Math.max(big, Math.abs(M[i][j]));",
+   "reached": null,
+   "kind": "constant (tolerance, cap, index or display)"
+  }
+ ],
+ "killed": 40,
+ "survived": 20,
+ "syntax": 0,
+ "survivedReached": 0,
+ "survivedUnreached": 0,
+ "coverageKnown": false
+}

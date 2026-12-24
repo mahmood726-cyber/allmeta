@@ -416,7 +416,7 @@ test('stale state: editing any input withdraws the fit, its plot, its exports an
     await expect(page.locator('#rcheck-status')).toHaveText('Run an analysis first: there is nothing to check in R yet.');
   }
   const json = await download(page, exportBar(page).locator('[data-action="json"]'));
-  expect(JSON.parse(json.buf.toString('utf8'))).toEqual({});
+  expect(JSON.parse(json.buf.toString('utf8'))).toBeNull();
   const report = await download(page, exportBar(page).locator('[data-action="report-md"]'));
   expect(report.buf.toString('utf8')).toContain('No results yet');
 });

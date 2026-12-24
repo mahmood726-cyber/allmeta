@@ -1,0 +1,453 @@
+{
+ "id": "living-rob-pool",
+ "file": "shared/living-rob-pool.js",
+ "candidateSites": 62,
+ "mutants": [
+  {
+   "line": 117,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 151,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (typeof d !== \"string\" || d.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) return true;",
+   "reached": true
+  },
+  {
+   "line": 155,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "return new Date(t).toISOString().slice(0, 10) !== d;",
+   "reached": true
+  },
+  {
+   "line": 98,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "if (bias >= 1) continue;   // exclusion",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 165,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (_badDate(String(h.date))) problems.push(\"study \" + (i + 1) + ': RoB rating date \"' + h.date + '\" is not a date (use yyyy-mm-dd)');",
+   "reached": true
+  },
+  {
+   "line": 55,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (typeof rob !== \"string\") return 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 120,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sww2 += w * w * (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 162,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "problems.push(\"study \" + (i + 1) + ': published date \"' + r.published_date + '\" is not a date (use yyyy-mm-dd)');",
+   "reached": true
+  },
+  {
+   "line": 115,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;",
+   "reached": true
+  },
+  {
+   "line": 151,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "if (typeof d !== \"string\" || d.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) return true;",
+   "reached": true
+  },
+  {
+   "line": 101,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (prepared.length < 2) {",
+   "reached": true
+  },
+  {
+   "line": 187,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "? (snap.mu - prev.mu) : 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 128,
+   "change": "const 0.95 -> 1.045",
+   "status": "survived",
+   "text": "var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 115,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;",
+   "reached": true
+  },
+  {
+   "line": 165,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (_badDate(String(h.date))) problems.push(\"study \" + (i + 1) + ': RoB rating date \"' + h.date + '\" is not a date (use yyyy-mm-dd)');",
+   "reached": true
+  },
+  {
+   "line": 208,
+   "change": "const 3600 -> 3601",
+   "status": "survived",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 117,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 187,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "? (snap.mu - prev.mu) : 0;",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 208,
+   "change": "const 1000 -> 1001",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "reached": false
+  },
+  {
+   "line": 209,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "out.push(new Date(t).toISOString().slice(0, 10));",
+   "reached": false
+  },
+  {
+   "line": 57,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "return isFinite(v) ? v : 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 211,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 212,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "out.push(new Date(hi).toISOString().slice(0, 10));",
+   "reached": false
+  },
+  {
+   "line": 199,
+   "change": "const 90 -> 91",
+   "status": "survived",
+   "text": "intervalDays = intervalDays || 90;",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 125,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var se = Math.sqrt(sww2) / sw;",
+   "reached": true
+  },
+  {
+   "line": 211,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 151,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (typeof d !== \"string\" || d.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) return true;",
+   "reached": true
+  },
+  {
+   "line": 69,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!latest || rd > new Date(latest.date).getTime()) latest = robHistory[i];",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 115,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;",
+   "reached": true
+  },
+  {
+   "line": 86,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (eligible.length < 2) {",
+   "reached": true
+  },
+  {
+   "line": 66,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < robHistory.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 120,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "sww2 += w * w * (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 117,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 209,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "out.push(new Date(t).toISOString().slice(0, 10));",
+   "reached": false
+  },
+  {
+   "line": 208,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 151,
+   "change": "const 4 -> 5",
+   "status": "killed",
+   "text": "if (typeof d !== \"string\" || d.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) return true;",
+   "reached": true
+  },
+  {
+   "line": 101,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (prepared.length < 2) {",
+   "reached": true
+  },
+  {
+   "line": 132,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 102,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "return { date: asOf, mu: NaN, se: NaN, k: 0, tau2: NaN,",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 122,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mu = swy / sw;",
+   "reached": true
+  },
+  {
+   "line": 132,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 94,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < eligible.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 212,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "out.push(new Date(hi).toISOString().slice(0, 10));",
+   "reached": false
+  },
+  {
+   "line": 116,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var m = 0; m < prepared.length; m++) {",
+   "reached": true
+  },
+  {
+   "line": 84,
+   "change": "<= -> <",
+   "status": "killed",
+   "text": "return pubMs <= asOfMs;",
+   "reached": true
+  },
+  {
+   "line": 132,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 162,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "problems.push(\"study \" + (i + 1) + ': published date \"' + r.published_date + '\" is not a date (use yyyy-mm-dd)');",
+   "reached": true
+  },
+  {
+   "line": 155,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return new Date(t).toISOString().slice(0, 10) !== d;",
+   "reached": true
+  },
+  {
+   "line": 89,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "warning: \"fewer than 2 studies available at this snapshot\" };",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 208,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "reached": false
+  },
+  {
+   "line": 208,
+   "change": "const 24 -> 25",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "reached": false
+  },
+  {
+   "line": 119,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swy += w * prepared[m].yi;",
+   "reached": true
+  },
+  {
+   "line": 211,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 97,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var bias = rob ? biasFromRob(rob.rob, biasMap) : 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 117,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);",
+   "reached": true
+  },
+  {
+   "line": 66,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < robHistory.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 98,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (bias >= 1) continue;   // exclusion",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 94,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < eligible.length; i++) {",
+   "reached": true
+  },
+  {
+   "line": 116,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var m = 0; m < prepared.length; m++) {",
+   "reached": true
+  },
+  {
+   "line": 68,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (rd > asOfMs) continue;",
+   "reached": true
+  }
+ ],
+ "killed": 40,
+ "survived": 20,
+ "syntax": 0,
+ "survivedReached": 13,
+ "survivedUnreached": 7,
+ "coverageKnown": true
+}

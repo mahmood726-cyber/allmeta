@@ -609,7 +609,7 @@
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: document.getElementById('src').value });
+        window.alm.urlState.write({ src: document.getElementById('src').value }, { dropStaleOnOversize: true });
       }
     }
 
@@ -819,7 +819,7 @@
       // The #alm-plus extras and the #alm-lik likelihood panel are kept out of the original autosave
       // so its keys and positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'multilevel-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *)'; }) });
     }
   });
 })();
@@ -853,5 +853,9 @@
 <script src="validate/plus-adapter.js"></script>
 <section id="alm-lik" class="panel" style="margin:1.5rem"></section>
 <script src="likelihood-panel.js"></script>
+<!-- Correlated and hierarchical effects working model with cluster-robust (CR2) inference: metafor vcalc + rma.mv + clubSandwich. -->
+<section id="alm-che" class="panel" style="margin:1.5rem"></section>
+<script src="che-engine.js"></script>
+<script src="che-panel.js"></script>
 </body>
 </html>
