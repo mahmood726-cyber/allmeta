@@ -142,7 +142,7 @@ test('per-study table, captions and plots follow the measure; every table is in 
   await expect(page.locator('#forest .forest-axis-label')).toContainText('Risk ratio (log scale)');
   await page.locator('#measure').selectOption('RD');
   await expect(page.locator('#per-effect-h')).toHaveText('RD');
-  await expect(page.locator('#per-caption')).toHaveText('Per-study risk differences with 95% CIs (uncorrected counts)');
+  await expect(page.locator('#per-caption')).toHaveText('Per-study risk differences with 95% CIs (counts as entered; the interval adds 0.5 to every cell of a table with a zero)');
   await expect(page.locator('#forest .forest-axis-label')).toHaveText('Risk difference; dashed line: no difference');
   await expect(page.locator('#forest rect')).toHaveCount(18);
   await expect(page.locator('#zero-note')).toContainText('add a risk difference of 0');

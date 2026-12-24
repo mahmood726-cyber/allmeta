@@ -114,7 +114,7 @@ test.describe('estimability and zero cells are stated, never silent', () => {
     await expect(note).toContainText('MH.exact = TRUE');
     await expect(note).toContainText('add 0.5 to every cell of a table that contains a zero');
     await page.selectOption('#measure', 'RD');
-    await expect(note).toContainText('risk differences use the uncorrected counts');
+    await expect(note).toContainText('risk differences are those of the counts as entered; their intervals add 0.5 to every cell of a table that contains a zero');
   });
 });
 
