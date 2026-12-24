@@ -191,8 +191,10 @@
     // Calibrated: true effects fixed with variance SD^2 v between them (divisor k - 1): Q ~ chi-square(df, df SD^2),
     // Hedges and Pigott (2001); true effects drawn from a normal distribution: Q ~ (1 + SD^2) chi-square(df).
     out.calibrated = { fixedEffects: sds.map(function (sd) { return pchisqNcUpper(crit, df, df * sd * sd); }), randomDraws: sds.map(function (sd) { return pchisqUpper(crit / (1 + sd * sd), df); }) };
+    var pc = function (x) { return (100 * x).toFixed(1) + '%'; };
+    if (df === 1) out.notes.push('Common-effect lines with two studies: these are right when the two true effects are fixed (noncentrality SD²). If the true effects are drawn from a normal distribution the power is lower: ' +
+      sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.randomDraws[i]); }).join(', ') + '.');
     if (df > 1) {
-      var pc = function (x) { return (100 * x).toFixed(1) + '%'; };
       out.notes.push('Common-effect lines: metapower uses a noncentrality of SD² (1, 4, 9, 16, 25) whatever the number of studies, so these lines fall as studies are added; they are shown as R returns them, in both columns, and are not calibrated. When the true effects differ with a variance of SD² sampling variances, the noncentrality is (k − 1) × SD² (Hedges and Pigott 2001). With k = ' + o.k + ' the power is then (in brackets: if the true effects are drawn from a normal distribution) ' +
         sds.map(function (sd, i) { return 'SD = ' + sd + ': ' + pc(out.calibrated.fixedEffects[i]) + ' (' + pc(out.calibrated.randomDraws[i]) + ')'; }).join(', ') + '.');
     }

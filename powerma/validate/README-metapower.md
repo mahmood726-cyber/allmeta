@@ -66,7 +66,8 @@ function at 288 points by a second quadrature that does not use metapower, and r
   (1 + SD²) times a chi-square with k − 1 degrees of freedom. For 30 studies and SD = 1 that is 0.887 and 0.849
   (seeded simulations of 200,000 meta-analyses: `hub/shared/tests/unit/relpkg-power-fix-homogen-fixed.test.mjs`);
   metapower gives 0.067. The page states both calibrated values in a note under the table (`calibrated` in the
-  engine's result). With two studies the lines are right.
+  engine's result). With two studies the lines are right for fixed true effects; for true effects drawn from a
+  normal distribution they are too high (SD = 2: 0.516 shown, 0.381 calibrated), and the page says so in a note.
 
 Two calls are refused by both R and the page (a sample size that is not a multiple of the number of groups; a number
 of studies that is not a multiple of the number of moderator levels).
