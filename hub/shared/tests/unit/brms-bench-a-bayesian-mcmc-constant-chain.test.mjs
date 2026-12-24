@@ -25,7 +25,8 @@ const gate = (mu, tau) => {
   assert.ok(ctx.gate, 'convergenceGate() not found in bayesian-mcmc/index.html');
   const all = (c) => c.flat();
   return ctx.gate({ chains: mu.length, rMu: mu.length > 1 ? ctx.rhat(mu) : NaN, rTau: tau.length > 1 ? ctx.rhat(tau) : NaN,
-    essMu: ctx.ess(all(mu)), essTau: ctx.ess(all(tau)), sdMu: ctx.summary(all(mu)).sd, sdTau: ctx.summary(all(tau)).sd });
+    essMu: ctx.ess(all(mu)), essTau: ctx.ess(all(tau)), sdMu: ctx.summary(all(mu)).sd, sdTau: ctx.summary(all(tau)).sd,
+    meanMu: ctx.summary(all(mu)).mean, meanTau: ctx.summary(all(tau)).mean });
 };
 const noise = (n, seed) => { let s = seed; return Array.from({ length: n }, () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }); };
 const N = 2000, good = [noise(N, 1), noise(N, 2)];
@@ -39,6 +40,22 @@ test('tau constant and equal in every chain (0.5 exactly): not converged, and th
   const g = gate(good, [Array(N).fill(0.5), Array(N).fill(0.5)]);
   assert.equal(g.converged, false);
   assert.match(g.message, /did not move/);
+});
+test('tau = 0.1 in every draw (its mean is not exactly 0.1, so the SD is 1e-17, not 0): the message still says the chain did not move', () => {
+  const tau = [Array(20000).fill(0.1), Array(20000).fill(0.1)];
+  assert.ok(ctx.summary(tau.flat()).sd > 0, 'this case needs a rounding-level SD');
+  const g = gate([noise(20000, 5), noise(20000, 6)], tau);
+  assert.equal(g.converged, false);
+  assert.match(g.message, /did not move/);
+});
+test('the page run itself (uniform(0, 0.03) prior on the default example, where main leaves tau at its start value 0.1): never a pass', () => {
+  const rows = [[0.25, 0.08], [0.18, 0.10], [0.40, 0.15], [0.30, 0.09], [0.12, 0.07], [0.22, 0.08], [0.32, 0.12], [0.45, 0.17], [0.28, 0.10]].map(([te, se]) => ({ te, se }));
+  const chains = [0, 1].map((c) => ctx.gibbs(rows, 4000, 1000, 0.03, (7 + c * 0x9E3779B1) >>> 0, 'uniform'));
+  const g = gate(chains.map((c) => c.mu), chains.map((c) => c.tau));
+  const inside = chains.every((c) => c.tau.every((t) => t <= 0.03));
+  // either the sampler works inside the prior (after draft PR #1522) or the gate must refuse the result
+  assert.ok(inside || !g.converged, 'tau draws lie above the uniform limit and the gate passed them');
+  if (!inside) assert.match(g.message, /did not move|Not converged/);
 });
 test('tau constant at a different value in each chain (R-hat is infinite): not converged', () => {
   const g = gate(good, [Array(N).fill(0.5), Array(N).fill(0.25)]);
