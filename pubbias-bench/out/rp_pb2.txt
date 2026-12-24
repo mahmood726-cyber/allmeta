@@ -1,0 +1,108 @@
+﻿
+==================== A. fixed-effects S-value when the naive CI already contains q ====================
+
+--- naive fixed meta ---
+    model   estimate        se   ci_lower  ci_upper   p_value
+1 pubbias 0.06397744 0.1222496 -0.2754419 0.4033968 0.6283944
+
+--- pubbias_svalue fixed (expected: sval_ci = '--' with the message that the naive CI already contains q) ---
+  [warning] NaNs produced 
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': missing value where TRUE/FALSE needed 
+
+--- pubbias_svalue fixed small=FALSE ---
+  [message] sval_ci is not applicable because the naive confidence interval already contains q
+  sval_est sval_ci
+1 6.066613      --
+
+--- pubbias_svalue robust, same data ---
+  [message] sval_ci is not applicable because the naive confidence interval already contains q
+  sval_est sval_ci
+1 6.066855      --
+random meta-analyses with positive pooled estimate: 408 ; naive 95% CI contains 0 in 133 ; of those pubbias_svalue(model_type='fixed') stops with an error in 37 and returns '--' in 96 
+msgs
+missing value where TRUE/FALSE needed 
+                                   37 
+
+==================== B. S-values vs brute force over random data ====================
+MISMATCH dataset 30 k 8 q 0.1 : pkg est Not possible brute Inf | pkg ci 500.972 brute Inf 
+  yi <- c(0.3381, 0.6184, 0.5494, 0.6783, 0.7269, 0.7283, 0.4246, 0.4147
+)
+  vi <- c(0.0272, 0.0857, 0.0468, 0.0582, 0.1434, 0.0272, 0.0587, 0.0656
+)
+MISMATCH dataset 32 k 12 q 0.1 : pkg est 358.2322 brute Inf | pkg ci -- brute 1 
+  yi <- c(0.1931, 0.3762, 0.3078, 0.0181, -0.2915, 0.0519, 0.249, 0.3474, 
+0.2087, -0.2551, -0.2719, 0.1567)
+  vi <- c(0.1128, 0.1129, 0.0125, 0.1274, 0.0892, 0.0629, 0.1182, 0.017, 
+0.0212, 0.0911, 0.1473, 0.0228)
+
+model fixed : datasets 129 ; sval_est agrees with brute force: 128 disagrees: 1 ; sval_ci agrees: 116 disagrees: 1  ('--': 12 )
+non-monotone corrected estimate in eta: 1 ; non-monotone CI lower limit: 1 
+              brute_finite
+est            FALSE TRUE
+  Not possible   123    0
+  numeric          1    5
+              brute_finite
+ci             FALSE TRUE
+  --               0   12
+  Not possible    71    0
+  numeric          1   45
+    i  k   q       pk_est bf_est ok_est   pk_ci bf_ci ok_ci nonmono_est nonmono_ci
+28 30  8 0.1 Not possible    Inf   TRUE 500.972   Inf FALSE       FALSE      FALSE
+30 32 12 0.1     358.2322    Inf  FALSE      --     1    NA       FALSE      FALSE
+elapsed min 9.72 
+
+model robust : datasets 65 ; sval_est agrees with brute force: 65 disagrees: 0 ; sval_ci agrees: 44 disagrees: 0  ('--': 21 )
+non-monotone corrected estimate in eta: 0 ; non-monotone CI lower limit: 13 
+              brute_finite
+est            FALSE TRUE
+  Not possible    50    0
+  numeric          0   15
+              brute_finite
+ci             FALSE TRUE
+  --               0   21
+  > 200            1    0
+  Not possible    22    0
+  numeric          0   21
+ [1] i           k           q           pk_est      bf_est      ok_est      pk_ci       bf_ci       ok_ci       nonmono_est nonmono_ci 
+<0 rows> (or 0-length row.names)
+elapsed min 33.06 
+
+==================== C. selection_ratio_max and the '> max' flag (robust) ====================
+
+--- robust default max=200 ---
+      sval_est      sval_ci
+1 Not possible Not possible
+               1       5      20      50     100     200     500    1000    5000   10000   1e+05
+estimate 0.46497 0.26772 0.17035 0.14452 0.13528 0.13053 0.12764 0.12666 0.12588 0.12579 0.12570
+ci_lower 0.35195 0.15557 0.08764 0.06617 0.05726 0.05238 0.04930 0.04824 0.04739 0.04728 0.04718
+selection_ratio_max=2: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=5: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=20: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=50: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=100: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=200: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=500: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=1000: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=5000: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=10000: sval_est=Not possible (class character)  sval_ci=Not possible
+selection_ratio_max=100000: sval_est=Not possible (class character)  sval_ci=Not possible
+worst-case:
+       model  estimate         se  ci_lower  ci_upper      p_value
+1    pubbias 0.4649741 0.05515439 0.3519526 0.5779957 3.864698e-09
+2 worst_case 0.1256887 0.03457156 0.0471724 0.2042050 5.675472e-03
+
+==================== D. coverage of pubbias_meta CI under its own model (selection ratio known) ====================
+done fixed 20 elapsed min 34.45 
+done fixed 20 elapsed min 35.61 
+done fixed 50 elapsed min 36.76 
+done fixed 20 elapsed min 37.88 
+done robust 20 elapsed min 41 
+done robust 20 elapsed min 44.17 
+Warning messages:
+1: package 'PublicationBias' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'Matrix' was built under R version 4.6.2 
+4: package 'metadat' was built under R version 4.6.2 
+5: package 'numDeriv' was built under R version 4.6.1 
+6: package 'robumeta' was built under R version 4.6.2 
+TIMEOUT
