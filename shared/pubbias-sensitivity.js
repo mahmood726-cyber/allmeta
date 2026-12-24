@@ -168,16 +168,40 @@
       for (a = 0; a < k; a++) col[m[a]] += aw[a] / W;
       G.push(col);
     });
-    var trB = 0, fro = 0;
+    // Satterthwaite df = tr(B)^2 / tr(B^2). robumeta 2.1 forms B = G'G on this path: the working
+    // variances are left out (the line that used them is commented out in robu.R), and
+    // PublicationBias::pubbias_meta reports that df. With the working variances, B = G'VG, which is
+    // what clubSandwich::coef_test reports for the same fit. Both are returned; see README fault 8.
+    var trB = 0, fro = 0, trV = 0, froV = 0;
     for (a = 0; a < N; a++) for (b = a; b < N; b++) {
-      var d = 0; for (i = 0; i < M; i++) d += G[a][i] * G[b][i];
-      if (a === b) { trB += d; fro += d * d; } else fro += 2 * d * d;
+      var d = 0, dv = 0; for (i = 0; i < M; i++) { var gg = G[a][i] * G[b][i]; d += gg; dv += gg * vbar[i]; }
+      if (a === b) { trB += d; fro += d * d; trV += dv; froV += dv * dv; } else { fro += 2 * d * d; froV += 2 * dv * dv; }
     }
-    return { estimate: est, se: Math.sqrt(meat) / W, df: trB * trB / fro, N: N, M: M };
+    var dfR = trB * trB / fro, dfW = trV * trV / froV;
+    return { estimate: est, se: Math.sqrt(meat) / W, df: opts.satterthwaite === "working" ? dfW : dfR, dfRobumeta: dfR, dfWorking: dfW, N: N, M: M };
   }
   function stats(est, se, df, lvl) {
     var c = crit(lvl, df);
     return { estimate: est, se: se, ciLower: est - c * se, ciUpper: est + c * se, pValue: p2(est / se, df), df: df };
+  }
+  // robust small-sample fit: the reported df (package value by default), with both df and the other set of limits attached
+  function robustStats(f, lvl) {
+    var st = stats(f.estimate, f.se, f.df, lvl);
+    if (f.dfWorking === undefined) return st;
+    var w = stats(f.estimate, f.se, f.dfWorking, lvl), r = stats(f.estimate, f.se, f.dfRobumeta, lvl);
+    st.dfRobumeta = f.dfRobumeta; st.dfWorking = f.dfWorking;
+    st.working = { df: w.df, ciLower: w.ciLower, ciUpper: w.ciUpper, pValue: w.pValue };
+    st.robumeta = { df: r.df, ciLower: r.ciLower, ciUpper: r.ciUpper, pValue: r.pValue };
+    return st;
+  }
+  function sig(x) { return Math.abs(x) >= 1e-3 && Math.abs(x) < 1e5 ? Number(x.toPrecision(4)).toString() : x.toExponential(3); }
+  function dfNote(st, what, reported) {
+    if (!st || st.dfWorking === undefined || Math.abs(st.dfWorking - st.dfRobumeta) < 0.05) return null;
+    return reported === "working"
+      ? "Degrees of freedom (" + what + "): " + st.dfWorking.toFixed(1) + ", from the working variances (as clubSandwich reports). robumeta 2.1 and PublicationBias report " +
+        st.dfRobumeta.toFixed(1) + ", which would give the interval " + sig(st.robumeta.ciLower) + " to " + sig(st.robumeta.ciUpper) + " (p = " + sig(st.robumeta.pValue) + ")."
+      : "Degrees of freedom (" + what + "): " + st.dfRobumeta.toFixed(1) + ", as robumeta 2.1 and PublicationBias report. robumeta leaves the working variances out of this calculation; with them (as clubSandwich reports) the degrees of freedom are " +
+        st.dfWorking.toFixed(1) + ", the interval is " + sig(st.working.ciLower) + " to " + sig(st.working.ciUpper) + " and p = " + sig(st.working.pValue) + ". The estimate and its standard error are the same.";
   }
 
   function prepare(o) {
@@ -206,7 +230,14 @@
     if ((naive > 0) !== favorPositive) warnings.push("The favoured direction is opposite to the pooled estimate.");
     return { yi: yi, vi: vi, k: k, cluster: cluster, modelType: modelType, alphaSelect: alphaSelect, favorPositive: favorPositive, tails: tails,
              affirm: affirm, kAffirmative: kA, kNonaffirmative: k - kA, small: o.small !== false, ciLevel: level(o), naive: naive, warnings: warnings, eigTol: o.eigTol,
+             satterthwaite: satt(o),
              _t2: Number.isFinite(o.tau2Naive) && o.tau2Naive >= 0 ? o.tau2Naive : undefined };
+  }
+  // which Satterthwaite df the robust small-sample model reports: "robumeta" (the package value, default) or "working"
+  function satt(o) {
+    var v = o.satterthwaite === undefined || o.satterthwaite === null ? "robumeta" : o.satterthwaite;
+    if (v !== "robumeta" && v !== "working") fail('satterthwaite must be "robumeta" or "working".');
+    return v;
   }
   function needBoth(d) {
     if (d.kAffirmative === 0) fail("There are no affirmative studies (significant, in the favoured direction), so the correction cannot be estimated.", "no-affirmative");
@@ -226,8 +257,8 @@
     }
     var t2 = tau2Naive(d);
     var w = d.vi.map(function (v, r) { return (d.affirm[r] ? 1 : eta) / (v + t2); });
-    var f = robu(d.yi, d.vi, d.cluster, w, d.small, { eigTol: d.eigTol });
-    return stats(f.estimate, f.se, f.df, d.ciLevel);
+    var f = robu(d.yi, d.vi, d.cluster, w, d.small, { eigTol: d.eigTol, satterthwaite: d.satterthwaite });
+    return robustStats(f, d.ciLevel);
   }
   // worst case: the nonaffirmative studies only (the limit of an infinite selection ratio)
   function worst(d) {
@@ -240,8 +271,8 @@
       return stats(swy / sw, Math.sqrt(1 / sw), null, d.ciLevel);
     }
     var t2 = tau2Naive(d);
-    var f = robu(y, v, idx.map(function (r) { return d.cluster[r]; }), v.map(function (x) { return 1 / (x + t2); }), d.small, { eigTol: d.eigTol });
-    return stats(f.estimate, f.se, f.df, d.ciLevel);
+    var f = robu(y, v, idx.map(function (r) { return d.cluster[r]; }), v.map(function (x) { return 1 / (x + t2); }), d.small, { eigTol: d.eigTol, satterthwaite: d.satterthwaite });
+    return robustStats(f, d.ciLevel);
   }
 
   function meta(o) {
@@ -253,6 +284,11 @@
                 alphaSelect: d.alphaSelect, ciLevel: d.ciLevel, small: d.small, k: d.k, kAffirmative: d.kAffirmative, kNonaffirmative: d.kNonaffirmative,
                 affirmative: d.affirm.slice(), warnings: d.warnings, tau2Naive: d.modelType === "robust" ? tau2Naive(d) : null };
     if (o.returnWorstMeta) out.worst = worst(d);
+    out.satterthwaite = d.satterthwaite;
+    out.warnings = d.warnings.slice();
+    var n1 = dfNote(out.stats, "corrected estimate", d.satterthwaite), n2 = dfNote(out.worst, "worst case", d.satterthwaite);
+    if (n1) out.warnings.push(n1);
+    if (n2) out.warnings.push(n2);
     return out;
   }
 
