@@ -215,3 +215,24 @@ test('all eight models, both distributions, equal and unequal spread: a fit or a
   }
   assert.equal(n, 32); assert.ok(singular >= 2, 'boundary fits: ' + singular);
 });
+
+test('D4 (a message that names an argument the function does not have): every argument in the R script the panel writes exists in diagmeta 0.5-1', () => {
+  require('../../../../dta-sroc/cutoffs-panel.js');
+  // formals copied from the package source: R/diagmeta.R l.181-190, R/diagstats.R l.77-81, plot types from R/plot.diagmeta.R l.97-98
+  const FORMALS = { diagmeta: ['TP', 'FP', 'TN', 'FN', 'cutoff', 'studlab', 'data', 'distr', 'model', 'equalvar', 'lambda', 'log.cutoff', 'method.weights', 'level', 'incr', 'n.iter.max', 'tol', 'silent'],
+    diagstats: ['x', 'cutoff', 'sens', 'spec', 'prevalence', 'level'] };
+  const PLOTS = ['regression', 'cdf', 'survival', 'youden', 'roc', 'sroc', 'density', 'sensspec'];
+  const code = C.rCode(rowsOf('simA'), { distr: 'normal', model: 'DIDS', equalvar: true, lambda: 0.3, logCutoff: true, weights: 'size', level: 0.9, incr: 0.25 }, { cutoffs: [20, 25], sens: 0.9, spec: 0.8, prevalence: 0.1 });
+  const call = (name) => { const out = []; let i = -1; while ((i = code.indexOf(name + '(', i + 1)) >= 0) { let d = 0, j = i + name.length; for (; j < code.length; j++) { if (code[j] === '(') d++; else if (code[j] === ')') { d--; if (d === 0) break; } } out.push(code.slice(i + name.length + 1, j)); } return out; };
+  const named = (args) => { const names = []; let d = 0, cur = ''; for (const ch of args + ',') { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { const m = /^\s*([A-Za-z.][A-Za-z0-9.]*)\s*=[^=]/.exec(cur); if (m) names.push(m[1]); cur = ''; } else cur += ch; } return names; };
+  const dm = call('fit <- diagmeta'); assert.equal(dm.length, 1);
+  for (const nm of named(dm[0])) assert.ok(FORMALS.diagmeta.includes(nm), 'diagmeta has no argument ' + nm);
+  assert.deepEqual(named(dm[0]).sort(), ['data', 'distr', 'equalvar', 'incr', 'lambda', 'level', 'log.cutoff', 'method.weights', 'model', 'studlab'].sort());
+  const ds = call('diagstats'); assert.ok(ds.length >= 3);
+  for (const a of ds) for (const nm of named(a)) assert.ok(FORMALS.diagstats.includes(nm), 'diagstats has no argument ' + nm);
+  const pl = /plot\(fit, which = c\(([^)]*)\)/.exec(code); assert.ok(pl);
+  for (const w of pl[1].split(',').map((s) => s.trim().replace(/"/g, ''))) assert.ok(PLOTS.includes(w), 'plot.diagmeta has no plot ' + w);
+  assert.match(code, /distr = "normal"/); assert.ok(!/distribution\s*=/.test(code));
+  // the values are the ones chosen
+  assert.match(code, /lambda = 0\.3/); assert.match(code, /log\.cutoff = TRUE/); assert.match(code, /method\.weights = "size"/); assert.match(code, /level = 0\.9, incr = 0\.25/);
+});
