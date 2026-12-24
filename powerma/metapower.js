@@ -167,11 +167,11 @@
     if (o.testType !== 'two-tailed' && o.testType !== 'one-tailed') fail('The test must be "two-tailed" or "one-tailed".');
     var two = o.testType === 'two-tailed', crit = qnormUpper(two ? o.p / 2 : o.p), s = single(o, 2);
     var out = { call: 'mpower', esType: o.esType, k: o.k, studySize: o.studySize, i2: o.i2, p: o.p, testType: o.testType, critical: crit, notes: [] };
+    // Register row 116: for large studies metapower's rounded variance is 0; the noncentrality is then infinite and R returns 1.
+    if (s.r.v === 0) out.notes.push('metapower rounds the variance (' + s.exact.v.toPrecision(3) + ') to ' + (o.esType === 'or' ? 3 : 5) + ' decimals; here that rounds to 0, so R returns a power of exactly 1 whatever the size of the effect (no value if the rounded effect is 0). Use the column without rounding.');
     ['r', 'exact'].forEach(function (w) { var a = powerMain(o.k, s[w].es, s[w].v, o.i2, crit, two); out[w] = { effect: s[w].es, variance: s[w].v, ncp: a.ncp, fixed: a.fixed, random: a.random }; });
     if (o.esType === 'r' && s.r.es !== s.exact.es) out.notes.push('metapower rounds Fisher’s z to 2 decimals (' + s.r.es + ' for ' + s.exact.es.toPrecision(6) + ') before computing the power.');
     if (o.esType === 'or') out.notes.push('metapower rounds the odds ratio, its logarithm and the variance to 3 decimals.');
-    // Register row 116: for large studies metapower's rounded variance is 0; the noncentrality is then infinite and R returns 1.
-    if (s.r.v === 0) out.notes.push('metapower rounds the variance (' + s.exact.v.toPrecision(3) + ') to ' + (o.esType === 'or' ? 3 : 5) + ' decimals; here that rounds to 0, so R returns a power of exactly 1 whatever the size of the effect (no value if the rounded effect is 0). Use the column without rounding.');
     out.curve = function (ks) { return ks.map(function (kk) { var a = powerMain(kk, s.exact.es, s.exact.v, o.i2, crit, two); return { k: kk, fixed: a.fixed, random: a.random }; }); };
     return out;
   }
