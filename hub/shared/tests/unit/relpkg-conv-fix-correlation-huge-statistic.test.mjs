@@ -41,3 +41,18 @@ test('ordinary lines are unchanged to the last digit', () => {
     assert.equal(o.r, Number(r.toPrecision(12)), line); assert.equal(o.n, n);
   }
 });
+
+// ---- second review (reviewer B): the F branch did not get the same care as t. When F + df2 overflows, r was set
+// to 1 and the line refused ("r would be 1 to 12 digits"), although r = sqrt(F / (F + df2)) = 1 / sqrt(1 + df2 / F)
+// is an ordinary number: F = df2 = 1e308 gives r = 1 / sqrt(2) = 0.707106781187.
+test('F with F + df2 beyond the largest number: r = 1 / sqrt(1 + df2 / F), not a refusal', () => {
+  let r = C.convert('A, F, 1e308, 1e308');
+  assert.equal(r.error, undefined, r.error); assert.equal(r.r, Number((1 / Math.sqrt(2)).toPrecision(12))); assert.equal(r.r, 0.707106781187);
+  r = C.convert('A, F, -1e308, 1e308'); assert.equal(r.r, -0.707106781187);
+  r = C.convert('A, F, 4e307, 1.6e308');                       // F / (F + df2) = 0.2
+  assert.equal(r.error, undefined, r.error); assert.equal(r.r, Number(Math.sqrt(0.2).toPrecision(12)));
+  // still refused when r really is 1 to 12 digits
+  assert.match(C.convert('A, F, 1e308, 20').error, /too large: r would be 1 to 12 digits/);
+  // ordinary F lines are untouched: F(1, 48) = 5.3
+  assert.equal(C.convert('A, F, 5.3, 48').r, Number(Math.sqrt(5.3 / 53.3).toPrecision(12)));
+});
