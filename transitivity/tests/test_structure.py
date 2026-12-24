@@ -36,3 +36,11 @@ def test_screen_not_test_framing_and_links_transport():
 
 def test_test_hook_present():
     assert "__almTransitivity" in _h()
+
+
+def test_permutation_panel_wired():
+    h = _h()
+    assert "../shared/transitivity-test.js" in h and "AlmTransitivityTest.assessTransitivityTest" in h
+    assert 'id="perm-out"' in h and 'id="pair-out"' in h
+    assert "not evidence that transitivity holds" in h or "not evidence that transitivity holds" in (Path(__file__).parent.parent.parent / "shared" / "transitivity-test.js").read_text(encoding="utf-8")
+    assert "<caption" in h and 'scope="col"' in h      # table semantics for the new tables
