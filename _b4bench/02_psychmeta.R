@@ -32,9 +32,9 @@ chk("P1 mixed NA / non-NA in ne", {
   cat("one by one  2:", format(c(var_error_delta(.5,100,NA,correct_bias=FALSE), var_error_delta(.5,50,50,correct_bias=FALSE), var_error_delta(.5,30,90,correct_bias=FALSE)), digits = 6), "\n")
 })
 chk("P2 convert_es delta input, n_effective", {
-  r1 <- convert_es(es = .5, input_es = "delta", output_es = "d", n1 = 50, n2 = 50); print(as.data.frame(r1$meta_input)); print(as.data.frame(r1$conf_int))
-  r2 <- convert_es(es = .5, input_es = "d", output_es = "d", n1 = 50, n2 = 50); print(as.data.frame(r2$meta_input))
-  r3 <- convert_es(es = .5, input_es = "delta", output_es = "r", n1 = 50, n2 = 50); print(as.data.frame(r3$meta_input))
+  r1 <- convert_es(es = .5, input_es = "delta", output_es = "d", n1 = 50, n2 = 50); print(as.data.frame(unclass(r1))); 
+  r2 <- convert_es(es = .5, input_es = "d", output_es = "d", n1 = 50, n2 = 50); print(as.data.frame(unclass(r2)))
+  r3 <- convert_es(es = .5, input_es = "delta", output_es = "r", n1 = 50, n2 = 50); print(as.data.frame(unclass(r3)))
 })
 chk("P3 var_error_spearman ignores correct_bias", {
   cat("TRUE :", format(var_error_spearman(r = .3, n = 30, correct_bias = TRUE), digits = 10), "\n")
@@ -42,23 +42,23 @@ chk("P3 var_error_spearman ignores correct_bias", {
   cat("1.06 * var_error_r TRUE :", format(1.06 * var_error_r(.3, 30, correct_bias = TRUE), digits = 10), "\n")
   cat("1.06 * var_error_r FALSE:", format(1.06 * var_error_r(.3, 30, correct_bias = FALSE), digits = 10), "\n")
 })
-chk("P4a AUC to r", { print(as.data.frame(convert_es(es = .64, input_es = "auc", output_es = "r", n1 = 50, n2 = 50)$meta_input)) })
-chk("P4a AUC to r with sd1 sd2", { print(as.data.frame(convert_es(es = .64, input_es = "auc", output_es = "r", n1 = 50, n2 = 50, sd1 = 1, sd2 = 1)$meta_input)) })
-chk("P4a AUC to d (for comparison)", { print(as.data.frame(convert_es(es = .64, input_es = "auc", output_es = "d", n1 = 50, n2 = 50)$meta_input)) })
-chk("P4b delta to AUC", { print(as.data.frame(convert_es(es = .5, input_es = "delta", output_es = "auc", n1 = 50, n2 = 50)$meta_input)) })
-chk("P4b d to AUC (for comparison)", { print(as.data.frame(convert_es(es = .5, input_es = "d", output_es = "auc", n1 = 50, n2 = 50)$meta_input)) })
+chk("P4a AUC to r", { print(as.data.frame(unclass(convert_es(es = .64, input_es = "auc", output_es = "r", n1 = 50, n2 = 50)))) })
+chk("P4a AUC to r with sd1 sd2", { print(as.data.frame(unclass(convert_es(es = .64, input_es = "auc", output_es = "r", n1 = 50, n2 = 50, sd1 = 1, sd2 = 1)))) })
+chk("P4a AUC to d (for comparison)", { print(as.data.frame(unclass(convert_es(es = .64, input_es = "auc", output_es = "d", n1 = 50, n2 = 50)))) })
+chk("P4b delta to AUC", { print(as.data.frame(unclass(convert_es(es = .5, input_es = "delta", output_es = "auc", n1 = 50, n2 = 50)))) })
+chk("P4b d to AUC (for comparison)", { print(as.data.frame(unclass(convert_es(es = .5, input_es = "d", output_es = "auc", n1 = 50, n2 = 50)))) })
 chk("P5 g to d", {
   for (n in c(20, 10, 100)) { r <- convert_es(es = .5, input_es = "g", output_es = "d", n1 = n/2, n2 = n/2); df <- n - 2
     Jex <- exp(lgamma(df/2) - log(sqrt(df/2)) - lgamma((df-1)/2))
-    cat(sprintf("n=%g | psychmeta d %.6f | g/(1-3/(4*df-1)) %.6f | g/J exact %.6f | g/(1-3/(4*(n-3))) %.6f\n", n, as.data.frame(r$meta_input)$d, .5/(1-3/(4*df-1)), .5/Jex, .5/(1-3/(4*(n-3)))))
-    print(as.data.frame(r$meta_input)) }
+    cat(sprintf("n=%g | psychmeta d %.6f | g/(1-3/(4*df-1)) %.6f | g/J exact %.6f | g/(1-3/(4*(n-3))) %.6f\n", n, r$d, .5/(1-3/(4*df-1)), .5/Jex, .5/(1-3/(4*(n-3)))))
+    print(as.data.frame(unclass(r))) }
   cat("var_error_g(g = .5, 10, 10):", var_error_g(.5, 10, 10), " ; var_error_g fed the already un-corrected d (what convert_es does):", var_error_g(.5/(1-3/(4*17)), 10, 10), "\n")
 })
 chk("P6 n2 length not checked", {
-  r <- convert_es(es = c(.5,.5,.5,.5), input_es = "d", output_es = "r", n1 = c(50,50,50,50), n2 = c(50, 10)); print(as.data.frame(r$meta_input))
+  r <- convert_es(es = c(.5,.5,.5,.5), input_es = "d", output_es = "r", n1 = c(50,50,50,50), n2 = c(50, 10)); print(as.data.frame(unclass(r)))
 })
 chk("P6 n1 length mismatch (is checked?)", {
-  r <- convert_es(es = c(.5,.5,.5,.5), input_es = "d", output_es = "r", n1 = c(50,50,50,50), n2 = c(50,50,50,50), sd1 = c(1,1)); print(as.data.frame(r$meta_input))
+  r <- convert_es(es = c(.5,.5,.5,.5), input_es = "d", output_es = "r", n1 = c(50,50,50,50), n2 = c(50,50,50,50), sd1 = c(1,1)); print(as.data.frame(unclass(r)))
 })
 chk("Clean check: bare-bones ma_r DL tau2 vs metafor", {
   set.seed(3); k <- 12; n <- sample(40:300, k); r <- tanh(rnorm(k, .3, .15))
