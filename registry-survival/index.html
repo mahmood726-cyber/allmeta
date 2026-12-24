@@ -68,7 +68,7 @@
     <aside aria-label="Trial input">
       <section class="panel">
         <h2>Registry trial (JSON, AACT-structured)</h2>
-        <label class="hint" style="display:block;margin:0 0 .3rem">Per arm: <code>km_points</code> [{t,S}], <code>number_at_risk</code> [{t,n}], <code>total_events</code>, <code>median</code>, <code>hr</code>. Load an example to see the shape.</label>
+        <label class="hint" style="display:block;margin:0 0 .3rem">Per arm: <code>km_points</code> [{t,S}], <code>nar_points</code> [{t,n}] (number at risk; <code>number_at_risk</code> is read as the same field), <code>total_events</code>, <code>median</code>, <code>hr</code>. Load an example to see the shape.</label>
         <textarea id="f-trial" aria-label="Registry trial JSON"></textarea>
       </section>
     </aside>
@@ -135,6 +135,43 @@
       return svg;
     }
 
+    // Inputs the engine accepts without a message although they cannot be a trial: an at-risk table of zeros gave
+    // 200 patients with 0 events and a "silver" badge; N = 500 with 200 at risk at time 0 gave 500 patients; a negative
+    // or rising at-risk number and a total of events outside 0..N were used as entered. (The same kind of input checks
+    // are missing in R IPDfromKM::preprocess; register row K13, tests/rbug_surv_registry_checks.test.cjs.)
+    function inputProblems(trial) {
+      var out = [];
+      (trial.arms || []).forEach(function (a, i) {
+        if (!a) return;
+        var name = "Arm " + (a.label || a.arm_id || (i + 1)) + ": ";
+        var nar = Array.isArray(a.nar_points) ? a.nar_points.slice().sort(function (x, y) { return x.t - y.t; }) : [];
+        for (var j = 0; j < nar.length; j++) {
+          var q = nar[j];
+          if (!q || !isFinite(q.t) || !isFinite(q.n) || q.n < 0) { out.push(name + "the at-risk table has an entry that is not a time and a number of 0 or more."); return; }
+          if (j > 0 && q.n > nar[j - 1].n) { out.push(name + "the number at risk rises from " + nar[j - 1].n + " (time " + nar[j - 1].t + ") to " + q.n + " (time " + q.t + ")."); return; }
+        }
+        if (nar.length && !(nar[0].n >= 1)) out.push(name + "the first number at risk (time " + nar[0].t + ") is 0, so there is no cohort to reconstruct.");
+        if (nar.length && a.N != null && nar[0].t <= 0 && Math.round(nar[0].n) !== Math.round(a.N))
+          out.push(name + "N is " + a.N + " but the number at risk at time 0 is " + nar[0].n + "; they must agree.");
+        if (a.N != null && !(a.N >= 1)) out.push(name + "N must be 1 or more.");
+        if (a.total_events != null && (!(a.total_events >= 0) || (a.N != null && a.total_events > a.N)))
+          out.push(name + "the total of events (" + a.total_events + ") must be between 0 and N" + (a.N != null ? " (" + a.N + ")" : "") + ".");
+      });
+      return out;
+    }
+    // A posted total of events that the reconstruction does not reproduce is stated, with both numbers.
+    function eventCautions(trial, r) {
+      var out = [];
+      (r.arms || []).forEach(function (arm, i) {
+        var src = (trial.arms || []).filter(function (a) { return a && a.arm_id === arm.arm_id; })[0] || (trial.arms || [])[i];
+        if (!src || src.total_events == null || !arm.ipd) return;
+        var ev = arm.ipd.filter(function (x) { return x.status === 1; }).length;
+        if (ev !== src.total_events) out.push("Arm " + (arm.label || arm.arm_id || (i + 1)) + ": the registry total is " + src.total_events +
+          " events; the reconstruction has " + ev + " (method " + (r.method || "tier " + r.tier) + ").");
+      });
+      return out;
+    }
+    window.__almRegistryInputProblems = inputProblems;
     function parseTrial() { try { return JSON.parse($("f-trial").value); } catch (e) { return null; } }
 
     function run() {
@@ -143,6 +180,15 @@
       var vb = $("verdict-box");
       if (!trial || !trial.arms) { vb.innerHTML = '<p class="badge none">Invalid trial JSON — load an example to see the shape.</p>'; $("km").innerHTML = ""; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
+      // The engine reads the at-risk table from `nar_points`. This page's own hint named it `number_at_risk`, and a table
+      // entered under that name was ignored without a message (the reconstruction then ran with no at-risk table).
+      trial.arms.forEach(function (a) { if (a && a.nar_points == null && Array.isArray(a.number_at_risk)) a.nar_points = a.number_at_risk; });
+      var problems = inputProblems(trial);
+      if (problems.length) {
+        vb.innerHTML = '<div class="verdict bad"><strong>Not reconstructed.</strong> ' + problems.map(esc).join(" ") + "</div>";
+        $("km").innerHTML = ""; var ss = $("surv-summary"); if (ss) ss.innerHTML = ""; var cp = $("cif-panel"); if (cp) cp.style.display = "none";
+        return;
+      }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       var r;
@@ -156,7 +202,10 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      vb.innerHTML = head + verdict + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
+      var cautions = refused ? [] : eventCautions(trial, r);
+      r.cautions = cautions;
+      vb.innerHTML = head + verdict + (cautions.length ? '<div class="verdict bad" id="event-cautions"><strong>Check before use.</strong> ' + cautions.map(esc).join(" ") + "</div>" : "")
+        + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
       if (r.arms && r.arms.length && r.exportable) {
@@ -267,6 +316,7 @@
     }
 
     $("btn-run").addEventListener("click", run);
+    window.__almRegistryRun = run; window.__almRegistryLast = function () { return lastResult; };   // test hooks
     $("btn-ex-a").addEventListener("click", function () { loadExample("A"); });
     $("btn-ex-b").addEventListener("click", function () { loadExample("B"); });
     $("btn-ex-c").addEventListener("click", function () { loadExample("C"); });
