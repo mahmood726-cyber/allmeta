@@ -110,7 +110,7 @@ R source references (R 4.6.0, robumeta 2.1):
   `La_rg`.
 - `base::isSymmetric.matrix`: `100 * .Machine$double.eps` and the four edge-row
   prechecks with eight times that tolerance.
-- `robumeta::robu` (`R/robu.R`): eigen decomposition, cutoff at `1e-10`, and
+- `robumeta::robu` (`R/robu.R`): eigen decomposition, cutoff at `1e-10` (kept for CORR only), and
   `V diag(d) V'` reconstruction.
 
 The native entry points and workspace convention can also be inspected in
@@ -167,7 +167,11 @@ unchanged hash-pinned repository payloads.
 
 The CR2 `m<=p` guard follows the adjustment matrices, preserving R's complex
 comparison error precedence. CR1 retains its early cluster-count guard.
-The inverse-square-root cutoff remains 1e-10. The full comparison's numeric
+The inverse-square-root cutoff remains 1e-10 for the CORR model, whose matrix is
+dimensionless. For the HIER model, whose matrix has squared variance units, the
+cutoff is 1e-12 of the block's largest eigenvalue (robumeta 2.1 uses the absolute
+1e-10 there too, which makes its HIER standard errors depend on the unit of the
+effect size; see `hub/shared/tests/unit/rbug-robu-rve-hier-units.test.mjs`). The full comparison's numeric
 tolerance remains 1e-9; undefined results are classified only in the audit
 comparator, not in this kernel.
 
