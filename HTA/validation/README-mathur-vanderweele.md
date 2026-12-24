@@ -66,7 +66,9 @@ estimate, because `rma.uni` stops at its default threshold of 1e-5 (tau2 right t
 
 Also noted: R's "Not possible" rule looks at the worst-case interval, which is not the limit of the corrected intervals
 as the selection ratio grows (the corrected interval's width does not tend to the worst-case width); the page decides
-from the corrected results themselves. metafor's absolute REML threshold means tau2 is not iterated at all for effects
+from the corrected results themselves: when the interval limit has not reached q at the largest ratio searched, the
+corrected interval is followed up to 10 million times that ratio, and the answer is "above the maximum" if it gets
+there and "not possible" if it does not (`hub/shared/tests/unit/rbug-pb-mv-svalue-interval-status.test.mjs`). metafor's absolute REML threshold means tau2 is not iterated at all for effects
 in very small units.
 
 ## Deliberate differences from the package
