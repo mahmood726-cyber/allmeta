@@ -49,15 +49,33 @@
 
   var DEFAULT_BIAS_MAP = {
     low: 0, "some": 0.25, "some-concerns": 0.25, moderate: 0.25,
-    high: 0.5, critical: 0.5, "very-high": 0.7,
-    unclear: 0.25, "no-info": 0.25,
+    high: 0.5, serious: 0.5, critical: 0.5, "very-high": 0.7,
+    unclear: 0.25, "no-info": 0.25, "no-information": 0.25,
   };
 
-  function biasFromRob(rob, customMap) {
-    var m = customMap || DEFAULT_BIAS_MAP;
-    if (typeof rob !== "string") return 0;
+  // "Some concerns", "some_concerns" and "High risk" are the same ratings as some-concerns and high
+  // (they were looked up verbatim and fell through to bias 0, i.e. low risk).
+  function robKey(rob) {
+    return rob.toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/-risk(-of-bias)?$/, "");
+  }
+  // The rating as written (lower case, as main looked it up), else its normalised form, else a map key
+  // that normalises to the same rating: a custom map keyed "some concerns" keeps working.
+  function lookupRob(rob, m) {
+    if (typeof rob !== "string") return undefined;
     var v = m[rob.toLowerCase().trim()];
+    if (isFinite(v)) return v;
+    var k = robKey(rob);
+    if (isFinite(m[k])) return m[k];
+    for (var key in m) if (Object.prototype.hasOwnProperty.call(m, key) && robKey(key) === k && isFinite(m[key])) return m[key];
+    return undefined;
+  }
+  function biasFromRob(rob, customMap) {
+    var v = lookupRob(rob, customMap || DEFAULT_BIAS_MAP);
     return isFinite(v) ? v : 0;
+  }
+  // True when the rating is in the map; an unknown rating would otherwise count as low risk.
+  function isKnownRob(rob, customMap) {
+    return isFinite(lookupRob(rob, customMap || DEFAULT_BIAS_MAP));
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
@@ -162,7 +180,7 @@
     return new Date(t).toISOString().slice(0, 10) !== d;
   }
 
-  function _checkDates(rows, snapshotDates) {
+  function _checkDates(rows, snapshotDates, biasMap) {
     var problems = [];
     rows.forEach(function (r, i) {
       if (_badDate(r.published_date)) {
@@ -170,6 +188,8 @@
       }
       (r.rob_history || []).forEach(function (h) {
         if (_badDate(String(h.date))) problems.push("study " + (i + 1) + ': RoB rating date "' + h.date + '" is not a date (use yyyy-mm-dd)');
+        // An unknown rating would count as low risk (bias 0) without a word: refuse it and name it.
+        if (!isKnownRob(h.rob, biasMap)) problems.push("study " + (i + 1) + ': RoB rating "' + h.rob + '" is not in the bias map');
       });
     });
     snapshotDates.forEach(function (d) {
@@ -185,13 +205,14 @@
    */
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
-    _checkDates(rows, snapshotDates);
+    _checkDates(rows, snapshotDates, opts && opts.biasMap);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
       var snap = _poolSnapshot(rows, d, opts);
+      // No change is defined next to a snapshot without a pooled estimate (null, not 0).
       snap.drift_vs_prev = (prev && isFinite(snap.mu) && isFinite(prev.mu))
-        ? (snap.mu - prev.mu) : 0;
+        ? (snap.mu - prev.mu) : (prev ? null : 0);
       prev = snap;
       return snap;
     });
@@ -233,7 +254,7 @@
   // search says so (jump: true) instead of reporting a smooth root.
   function biasSensitivity(rows, asOf, opts) {
     opts = opts || {};
-    _checkDates(rows, [asOf]);
+    _checkDates(rows, [asOf], opts.biasMap);
     var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];
     var nullV = (opts.null == null) ? 0 : Number(opts.null);
     var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;
@@ -327,6 +348,7 @@
     biasSensitivity: biasSensitivity,
     sequentialOverlay: sequentialOverlay,
     biasFromRob: biasFromRob,
+    isKnownRob: isKnownRob,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     poolOverTime: poolOverTime,
     defaultSnapshots: defaultSnapshots,
