@@ -109,3 +109,46 @@ The delta-method variance for the optimal cutoff and the coefficient covariance 
    * 0.5 is added to every cell regardless of zeros.
 
 The reproduction scripts are in the workspace. I can turn this into a document, or draft issue reports for the three maintainers, if you want either.
+
+---
+
+# Second pass (pasted by Mahmood, 24 Dec 2026 13:31Z): 12 more rows, 71 in all
+
+Row ids: M31-M34 (mada; M33a-e bullets), B22-B25 (bamdit; B24a-b), D9-D12 (diagmeta; D11a-c). Saved verbatim.
+
+The second pass found 12 more problems, bringing the total to 71. The most serious are wrong Mantel-Haenszel standard errors in mada, a wrong pooled specificity in bamdit's cloglog model, and a wrong confidence interval in diagmeta's equal-variance normal model. Numbering continues from the first list; everything was run unless marked "by reading".
+
+## mada 0.5.12
+
+31. The MH variances for the likelihood ratios are wrong; the code sums the wrong cells. On the 12 zero-free `AuditC` studies the point estimates match metafor, but the positive LR's standard error is 0.065 against 0.028, and the negative LR's is 0.011 against 0.060.
+32. `plot.reitsma(predict=TRUE)` on a meta-regression fails with "non-conformable arrays".
+33. Several inputs fail with cryptic errors instead of a clear message:
+   * An NA count gives "missing value where TRUE/FALSE needed".
+   * An NA covariate gives "subscript out of bounds".
+   * `correction.control="none"` with a zero cell gives an mvmeta pattern error.
+   * `sroc()` on a meta-regression gives "invalid argument to unary operator".
+   * `mcsroc` with a small `lambda` gives "'delta' must be finite".
+34. Methodology, quantifying items 27 and 28: on `AuditC`, `reitsma` gives a pooled sensitivity of 0.891, where a binomial mixed model (lme4) gives 0.925. On simulated sparse data with a true sensitivity of 0.961, the binomial model gave 0.958 and `reitsma` gave 0.920. `reitsma` matches metafor exactly on identical inputs, so the gap comes from the model and the correction, not the fitting.
+
+One suspect cleared: `phm(hetero=FALSE)` returns theta 0.0046 on `AuditC` (AUC 0.995), which looked like a bug but is the true maximiser of its likelihood.
+
+## bamdit 3.6.0
+
+22. With `link="cloglog"` and `re.model="SeSp"`, pooled and predicted specificity are wrong. The code applies the inverse link to `mu.Sp`, but cloglog is not symmetric. The telomerase data give 0.9998; the model implies 0.888, and the observed pooled value is 0.868. The "DS" parametrisation gives 0.868.
+23. `nr.chains=1` fails with "2 or more parallel chains required". `nr.iterations` no larger than `nr.burnin` fails with "n.iter must be a positive integer", because the count includes burn-in, contrary to the docs.
+24. Two input-handling problems:
+   * `two.by.two=TRUE` fails on a matrix.
+   * A TP/FN/FP/TN table passed without `two.by.two` is silently read as tp, n1, fp, n2 whenever TP ≤ FN. A test set returned pooled sensitivity 0.444 where the truth was 0.308.
+25. `plotsesp` drops the histogram bars at 0 and 1, which matters when specificity sits near 1.
+
+## diagmeta 0.5-1
+
+9. With `distr="normal"` and `equalvar=TRUE`, the gradient for the optimal cutoff is wrong, so its confidence interval is wrong. On `Schneider2017` the package gradient is (1.34, -0.34, 2.43) and the numerical one is (-0.39, -0.39, -2.43). The interval is 18.7–26.5 where the correct one is 19.4–25.6. The unequal-variance case is correct.
+10. Methodology: with `equalvar=TRUE`, models "DS" and "CIDS" give AUC 0.54 and 0.51 on `Schneider2017`, against 0.76–0.81 for the other six. The fixed group effect collapses to near zero while a random group-by-cutoff slope absorbs it. These fits also have the lowest AIC (370 against 663 for the default), so AIC selection would pick them.
+11. Plot defects:
+   * The SROC ellipse is fixed at 95% whatever `level` was (by reading).
+   * The Youden plot's axis is fixed at 0 to 1, hiding 3 of 150 study points.
+   * Each study's line is redrawn once per row (by reading).
+12. Zero or negative cutoffs with `log.cutoff=TRUE`, and `incr=0` with a zero cell, fail with low-level errors. Duplicate study-cutoff rows are accepted silently.
+
+Checks that passed: the optimal cutoff equals the numerical maximiser of the weighted Youden index for both distributions at lambda 0.5 to 0.7, and all 32 model combinations run. I have now read the plot function apart from its last repeated block.
