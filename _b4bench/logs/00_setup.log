@@ -1,0 +1,75 @@
+﻿Rscript.exe : also installing the dependency 'nnls'
+At line:3 char:1
++ & $rs 00_setup.R *> 00_setup.log
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (also installing the dependency 'nnls':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/nnls_1.6.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/nmathresh_0.1.6.zip'
+package 'nnls' successfully unpacked and MD5 sums checked
+package 'nmathresh' successfully unpacked and MD5 sums checked
+
+The downloaded binary packages are in
+	F:\claude-temp\Rtmp82sQuS\downloaded_packages
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/psychmeta_2.7.0.zip'
+Content type 'application/zip' length 3048015 bytes (2.9 MB)
+==================================================
+downloaded 2.9 MB
+
+package 'psychmeta' successfully unpacked and MD5 sums checked
+
+The downloaded binary packages are in
+	F:\claude-temp\Rtmp82sQuS\downloaded_packages
+also installing the dependencies 'zip', 'htmlTable', 'openxlsx', 'rematch', 'compareDF', 'estimraw', 'rio', 
+'cellranger', 'metaConvert', 'pwr', 'powerSurvEpi', 'readxl', 'writexl'
+
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/zip_3.0.2.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/htmlTable_2.5.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/openxlsx_4.2.9.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/rematch_2.0.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/compareDF_2.3.5.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/estimraw_1.0.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/rio_1.3.1.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/cellranger_1.1.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/metaConvert_2.0.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/pwr_1.3-0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/powerSurvEpi_0.1.5.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/readxl_1.6.0.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/writexl_2.0.1.zip'
+trying URL 'https://cloud.r-project.org/bin/windows/contrib/4.6/metaumbrella_1.1.0.zip'
+package 'zip' successfully unpacked and MD5 sums checked
+package 'htmlTable' successfully unpacked and MD5 sums checked
+package 'openxlsx' successfully unpacked and MD5 sums checked
+package 'rematch' successfully unpacked and MD5 sums checked
+package 'compareDF' successfully unpacked and MD5 sums checked
+package 'estimraw' successfully unpacked and MD5 sums checked
+package 'rio' successfully unpacked and MD5 sums checked
+package 'cellranger' successfully unpacked and MD5 sums checked
+package 'metaConvert' successfully unpacked and MD5 sums checked
+package 'pwr' successfully unpacked and MD5 sums checked
+package 'powerSurvEpi' successfully unpacked and MD5 sums checked
+package 'readxl' successfully unpacked and MD5 sums checked
+package 'writexl' successfully unpacked and MD5 sums checked
+package 'metaumbrella' successfully unpacked and MD5 sums checked
+
+The downloaded binary packages are in
+	F:\claude-temp\Rtmp82sQuS\downloaded_packages
+nmathresh 0.1.6 
+psychmeta 2.7.0 
+metaumbrella 1.1.0 
+MBNMAdose 0.5.1 
+zoo 1.8.15 
+nnls 1.6 
+metafor 5.0.1 
+rjags 5.6 
+R2jags 0.9.0 
+R version 4.6.0 (2026-04-24 ucrt) 
+Loading required package: coda
+Linked to JAGS 5.0.3
+Loaded modules: basemod,bugs,diag
+JAGS: 5.0.3 
+Warning messages:
+1: package 'rjags' was built under R version 4.6.2 
+2: package 'coda' was built under R version 4.6.2 

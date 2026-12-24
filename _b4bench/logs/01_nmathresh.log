@@ -1,0 +1,112 @@
+﻿Rscript.exe : Warning message:
+At line:4 char:80
++ ... lla','01_nmathresh','02_psychmeta'){ & $rs "$n.R" *> "$n.log"; "$n ex ...
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning message::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+package 'nmathresh' was built under R version 4.6.2 
+nmathresh 0.1.6 
+
+==== T1 recon_vcov row order ====
+Likelihood precisions found using NNLS.
+Residual Sum of Squares: 0
+             --------------------
+              RSS fixed: 0
+             RSS fitted: 2.2877e-29
+             --------------------
+Kullback-Leibler Divergence of fitted from 'true' posterior: 0.915323001501473
+true variances in row order of X: 0.4 0.1 0.3 0.2 
+recon_vcov diagonal            : 0.1 0.2 0.4 0.3 
+mean.dk: 0.51666667 0.76666667 1.00000000 
+Likelihood for N = 4 data points.
+Number of treatments is K = 4.
+Current optimal treatment is k* = 4.
+Likelihood for N = 4 data points.
+Number of treatments is K = 4.
+Current optimal treatment is k* = 4.
+thresholds with TRUE likelihood covariance:
+          lo lo.newkstar   hi hi.newkstar
+1 -0.2333333           3  Inf          NA
+2       -Inf          NA 0.58           2
+3 -2.9000000           2 0.70           3
+4       -Inf          NA 0.35           3
+thresholds with recon_vcov output:
+           lo lo.newkstar        hi hi.newkstar
+1 -0.05833333           3       Inf          NA
+2        -Inf          NA 1.1600000           2
+3 -3.86666667           2 0.9333333           3
+4        -Inf          NA 0.5250000           3
+Likelihood precisions found using NNLS.
+Residual Sum of Squares: 0
+             --------------------
+              RSS fixed: 0
+             RSS fitted: 2.2877e-29
+             --------------------
+Kullback-Leibler Divergence of fitted from 'true' posterior: 0
+canonical row order, recon diag: 0.1 0.2 0.4 0.3  true: 0.1 0.2 0.4 0.3 
+brute-force thresholds (shift each data point until the best treatment changes):
+             lo   hi
+[1,] -0.2333333  Inf
+[2,]       -Inf 0.58
+[3,] -2.9000000 0.70
+[4,]       -Inf 0.35
+
+==== T2 MCID decision rule, missed threshold ====
+Likelihood for N = 2 data points.
+Number of treatments is K = 3.
+Current optimal treatment set is k* = 2, 3.
+    lo lo.newkstar  hi hi.newkstar
+1 -0.4           3 Inf          NA
+2 -1.6           2 0.4           3
+kstar: 2 3 
+shift data point 2 by 0 -> optimal set: 2 3 
+shift data point 2 by -0.3 -> optimal set: 2 3 
+shift data point 2 by -0.59 -> optimal set: 2 3 
+shift data point 2 by -0.61 -> optimal set: 2 
+shift data point 2 by -1 -> optimal set: 2 
+shift data point 2 by -1.59 -> optimal set: 2 
+shift data point 2 by -1.61 -> optimal set: 2 
+
+==== T3 empty optimal set ====
+Likelihood for N = 2 data points.
+Number of treatments is K = 3.
+Current optimal treatment set is k* = .
+    lo lo.newkstar  hi hi.newkstar
+1 -Inf          NA Inf          NA
+2 -Inf          NA Inf          NA
+kstar:   length: 0 
+shift data point 2 by +0.2 -> optimal set: 3 
+
+==== T4 rss.fixed counts one structural zero ====
+attributes: dim, rss.total, rss.fixed, rss.fitted, kl.divergence 
+rss.total: 1.950524  rss.fixed: 1.255739  rss.fitted: 0.6947854  rss.free: NULL 
+fixed + fitted = 1.950524 
+off-diagonal precision elements: -1.120598 -0.04268943 -0.832444 
+hand value of fixed RSS (sum of squares of all three): 1.950524 
+first one only: 1.255739 
+fit residual of the diagonal elements (true 'fitted' RSS): -2.220446e-16 
+
+==== T5 thresh_2d labels with trt.code ====
+WARNING: package 'ggplot2' was built under R version 4.6.2 
+d vs treatment 1: 0.5369 0.8321 0.7021 1.1779 1.007 
+WARNING: `aes_string()` was deprecated in ggplot2 3.0.0.
+ℹ Please use tidy evaluation idioms with `aes()`.
+ℹ See also `vignette("ggplot2-in-packages")` for more information.
+ℹ The deprecated feature was likely used in the nmathresh package.
+  Please report the issue to the authors. 
+data points 1 2 
+  labels with trt.code 10..60: paste(tilde(k),'* = ',1) | paste(tilde(k),'* = ',2) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',5) 
+  labels with default codes   : paste(tilde(k),'* = ',1) | paste(tilde(k),'* = ',2) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',6) 
+  new optimum named by nma_thresh for these two points, with codes:  60 10 20 30  ; default:  6 1 2 3 
+data points 3 5 
+  labels with trt.code 10..60: paste(tilde(k),'* = ',2) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',4) | paste(tilde(k),'* = ',5) 
+  labels with default codes   : paste(tilde(k),'* = ',2) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',4) | paste(tilde(k),'* = ',6) 
+  new optimum named by nma_thresh for these two points, with codes:  20 60 30 40  ; default:  2 6 3 4 
+data points 8 9 
+  labels with trt.code 10..60: paste(tilde(k),'* = ',1) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',5) 
+  labels with default codes   : paste(tilde(k),'* = ',1) | paste(tilde(k),'* = ',3) | paste(tilde(k),'* = ',6) 
+  new optimum named by nma_thresh for these two points, with codes:  10 NA 60 60  ; default:  1 NA 6 6 
+kstar with codes: 50  ; default: 5 
+
+DONE nmathresh

@@ -1,0 +1,95 @@
+﻿Rscript.exe : Warning message:
+At line:4 char:80
++ ... lla','01_nmathresh','02_psychmeta'){ & $rs "$n.R" *> "$n.log"; "$n ex ...
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning message::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+package 'metaumbrella' was built under R version 4.6.2 
+metaumbrella 1.1.0  meta 9.0.0  metaConvert 2.0.0 
+
+==== U1 study-specific r ignored + U2 n_sample summed ====
+study B r = 0.1 
+          author year     value        se n_sample n_cases n_controls   r
+A.2001.F1      A 2001 0.4465458 0.1471854      100      50         50 0.1
+B.2002.F1      B 2002 0.3717933 0.1102917       90      45         45 0.1
+C.2003.F1      C 2003 0.1993110 0.0996555      220     110        110 0.5
+D.2004.F1      D 2004 0.3483355 0.1194293      160      80         80 0.5
+                  multiple_es
+A.2001.F1 aggregated_outcomes
+B.2002.F1 aggregated_outcomes
+C.2003.F1                <NA>
+D.2004.F1                <NA>
+ hand SE of the mean of B's two outcomes with r = 0.1 : 0.111243 
+study B r = 0.9 
+          author year     value        se n_sample n_cases n_controls   r
+A.2001.F1      A 2001 0.4465458 0.1471854      100      50         50 0.1
+B.2002.F1      B 2002 0.3717933 0.1102917       90      45         45 0.9
+C.2003.F1      C 2003 0.1993110 0.0996555      220     110        110 0.5
+D.2004.F1      D 2004 0.3483355 0.1194293      160      80         80 0.5
+                  multiple_es
+A.2001.F1 aggregated_outcomes
+B.2002.F1 aggregated_outcomes
+C.2003.F1                <NA>
+D.2004.F1                <NA>
+ hand SE of the mean of B's two outcomes with r = 0.9 : 0.1462019 
+A and B both r = 0.9:
+          author        se n_sample
+A.2001.F1      A 0.1934396      100
+B.2002.F1      B 0.1449517       90
+C.2003.F1      C 0.0996555      220
+D.2004.F1      D 0.1194293      160
+
+==== U2 n_sample with unequal group sizes ====
+          author     value         se n_sample n_cases n_controls
+A.2001.F1      A 0.4461520 0.18889639      310      30         60
+B.2002.F1      B 0.3737081 0.12082588      310     100        120
+C.2003.F1      C 0.1993142 0.09965708      221     110        111
+largest:
+                        ci_lo     ci_up
+Bias-corrected SMD 0.07076013 0.8215439
+  studies cases controls total_n
+n       3   240      291     531
+
+==== U3 single-study factor p-value depends on an unrelated factor ====
+first row of dataset has n = 6 -> single-study factor p: 0.244382  z: 1.363636 
+first row of dataset has n = 14 -> single-study factor p: 0.197716  z: 1.363636 
+first row of dataset has n = 302 -> single-study factor p: 0.173704  z: 1.363636 
+single study alone: p: 0.176369  ; hand 2*pt(-|z|, 83): 0.1763692 
+
+==== U4 true_effect = pooled ====
+ERROR: argument is of length zero 
+
+==== U4 true_effect = largest (comparison) ====
+[1] 0.9719473
+
+==== U5 hksj: z vs p, prediction interval ====
+k = 21 
+hksj:
+                       value        z      p.value     ci_lo    ci_up
+Bias-corrected SMD 0.7456731 4.472135 0.0005189665 0.3690613 1.122285
+                        pi_lo    pi_up
+Bias-corrected SMD -0.8637687 2.355115
+DL:
+                       value        z      p.value     ci_lo    ci_up
+Bias-corrected SMD 0.7456731 4.472135 7.744237e-06 0.4188734 1.072473
+                        pi_lo    pi_up
+Bias-corrected SMD -0.8637687 2.355115
+p implied by the reported z (normal): 7.744237e-06  ; reported p: 0.0005189665 
+Pharmacological hksj z 4.4721 p 0.000519 CI 0.3691 1.1223 PI -0.8638 2.3551 | DL z 4.4721 p 7.74e-06 CI 0.4189 1.0725 PI -0.8638 2.3551
+Surgical       hksj z -0.5487 p 0.652 CI -0.3230 0.2107 PI -0.8116 0.6993 | DL z -0.5487 p 0.583 CI -0.2567 0.1444 PI -0.8116 0.6993
+
+==== U6 HR mixed with OR/RR ====
+Analyzing factor: Mix 
+WARNING: The 'measure' argument of es_from_user_crude() is deprecated; use 'user_es_target_measure_crude'. 
+             value        z     p.value     ci_lo     ci_up       pi_lo
+log (OR) 0.4540163 4.022295 5.76338e-05 0.2327855 0.6752471 -0.03164536
+            pi_up
+log (OR) 0.939678
+[1] "OR"
+           author measure     value        se
+A.2001.Mix      A   logor 0.5877867 0.2068738
+B.2002.Mix      B   logor 0.4054651 0.1588115
+C.2003.Mix      C   logor 0.3764158 0.2542244
+
+DONE metaumbrella

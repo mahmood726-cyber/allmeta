@@ -1,0 +1,95 @@
+﻿Rscript.exe : Warning message:
+At line:4 char:80
++ ... lla','01_nmathresh','02_psychmeta'){ & $rs "$n.R" *> "$n.log"; "$n ex ...
++                                          ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning message::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+package 'psychmeta' was built under R version 4.6.2 
+psychmeta 2.7.0 
+
+==== P1 var_error_delta, both group sizes ====
+nc=50 ne=50 delta=0.5 | psychmeta correct_bias=FALSE 0.06520, TRUE 0.06303 | large-sample 0.04255 | exact 0.04446 | simulation 0.04449
+nc=20 ne=80 delta=0.5 | psychmeta correct_bias=FALSE 0.12457, TRUE 0.11674 | large-sample 0.06908 | exact 0.07795 | simulation 0.07792
+nc=80 ne=20 delta=0.5 | psychmeta correct_bias=FALSE 0.12457, TRUE 0.11674 | large-sample 0.06408 | exact 0.06578 | simulation 0.06585
+nc=10 ne=200 delta=0.8 | psychmeta correct_bias=FALSE 0.59814, TRUE 0.45407 | large-sample 0.14056 | exact 0.19154 | simulation 0.19215
+nc=200 ne=10 delta=0.8 | psychmeta correct_bias=FALSE 0.59814, TRUE 0.45407 | large-sample 0.10661 | exact 0.10770 | simulation 0.10777
+nc=30 ne=30 delta=0 | psychmeta correct_bias=FALSE 0.09630, TRUE 0.09630 | large-sample 0.06667 | exact 0.07160 | simulation 0.07165
+
+==== P1 var_error_delta, ne = NA (nc documented as total n, equal groups) ====
+total n=100 delta=0.5 | psychmeta FALSE 0.01153, TRUE 0.01151 | large-sample (n/2 per group) 0.04255 | exact 0.04446 | simulation 0.04449
+total n=60 delta=0.3 | psychmeta FALSE 0.01808, TRUE 0.01806 | large-sample (n/2 per group) 0.06822 | exact 0.07338 | simulation 0.07344
+total n=40 delta=0.8 | psychmeta FALSE 0.03565, TRUE 0.03530 | large-sample (n/2 per group) 0.11684 | exact 0.13248 | simulation 0.13242
+nc = 50, ne = NA, delta 0.5: 0.02367005  ; nc = 50 and ne = 50: 0.06519533 
+
+==== P1 mixed NA / non-NA in ne ====
+WARNING: number of items to replace is not a multiple of replacement length 
+vector call : 0.0651953 0.0115327 0.0445211 
+one by one  : 0.0651953 0.0115327 0.0651953 
+WARNING: number of items to replace is not a multiple of replacement length 
+vector call 2: 0.0115327 0.0445211 0.0705754 
+one by one  2: 0.0115327 0.0651953 0.0751002 
+
+==== P2 convert_es delta input, n_effective ====
+    d n_effective   n n1 n2      var_e
+1 0.5    65.30251 100 50 50 0.04210052
+    d n_effective   n n1 n2      var_e
+1 0.5         100 100 50 50 0.04210052
+          r n_effective   n n1 n2       var_e
+1 0.2425356    65.30251 100 50 50 0.008947608
+
+==== P3 var_error_spearman ignores correct_bias ====
+TRUE : 0.0300606069 
+FALSE: 0.0300606069 
+1.06 * var_error_r TRUE : 0.0300606069 
+1.06 * var_error_r FALSE: 0.03026848276 
+
+==== P4a AUC to r ====
+ERROR: argument "sd1" is missing, with no default 
+
+==== P4a AUC to r with sd1 sd2 ====
+ERROR: argument "sd1" is missing, with no default 
+
+==== P4a AUC to d (for comparison) ====
+          d n_effective   n n1 n2      var_e
+1 0.5069373         100 100 50 50 0.04213616
+
+==== P4b delta to AUC ====
+Group SDs = 1 assumed.
+ERROR: object 'd' not found 
+
+==== P4b d to AUC (for comparison) ====
+Group SDs = 1 assumed.
+          A n_effective   n n1 n2       var_e
+1 0.6381632         100 100 50 50 0.003366667
+
+==== P5 g to d ====
+n=20 | psychmeta d 0.523077 | g/(1-3/(4*df-1)) 0.522059 | g/J exact 0.522113 | g/(1-3/(4*(n-3))) 0.523077
+          d n_effective  n n1 n2     var_e
+1 0.5230769    23.83078 20 10 10 0.2311744
+n=10 | psychmeta d 0.560000 | g/(1-3/(4*df-1)) 0.553571 | g/J exact 0.553892 | g/(1-3/(4*(n-3))) 0.560000
+     d n_effective  n n1 n2     var_e
+1 0.56    14.31775 10  5  5 0.5344457
+n=100 | psychmeta d 0.503896 | g/(1-3/(4*df-1)) 0.503866 | g/J exact 0.503868 | g/(1-3/(4*(n-3))) 0.503896
+          d n_effective   n n1 n2      var_e
+1 0.5038961    103.5241 100 50 50 0.04212048
+var_error_g(g = .5, 10, 10): 0.1896673  ; var_error_g fed the already un-corrected d (what convert_es does): 0.1902576 
+
+==== P6 n2 length not checked ====
+          r n_effective   n n1 n2       var_e
+1 0.2425356         100 100 50 50 0.008947608
+2 0.1831858          60  60 50 10 0.015830712
+3 0.2425356         100 100 25 25 0.008947608
+4 0.1831858          60  60 25 25 0.015830712
+
+==== P6 n1 length mismatch (is checked?) ====
+ERROR: All arguments that are not NULL or of length 1 must be of equal length 
+
+==== Clean check: bare-bones ma_r DL tau2 vs metafor ====
+ **** Running ma_r: Meta-analysis of correlations **** 
+  analysis_id pair_id construct_x construct_y analysis_type  k    N    mean_r
+1           1       1           X           Y       Overall 12 2326 0.2822034
+       var_r       var_e   var_res      sd_r
+1 0.02122414 0.005334642 0.0158895 0.1456851
+
+DONE psychmeta
