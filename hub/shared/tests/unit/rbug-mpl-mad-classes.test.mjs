@@ -5,7 +5,7 @@
 //   MAd omni(): the DerSimonian-Laird tau2 is not truncated at 0, so homogeneous data give a random-effects SE below
 //     the fixed-effect SE (0.0491 against 0.0652 in the example) or NaN; a missing effect keeps its weight.
 //   MAd Kappa(): the raters' category sets are not aligned (kappa -0.167 where Cohen's kappa is 0.778).
-// R values: R 4.6.0, MAd 0.8-4, metafor 5.2-1 on pc2 (evidence csmed-evidence/mpl/mpl06_mad.out, mpl06b_mad.out, mpl08_ref.out).
+// R values: cloud webR (R 4.5.1, metafor 4.8-0) running the CRAN source of MAd 0.8-4; not native pc2 output (evidence csmed-evidence/mpl/webr-out/mpl06_mad.out, mpl06b_mad.out, mpl08_ref.out).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

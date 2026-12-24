@@ -4,7 +4,7 @@
 //     dat.bcg log RR x 1000 gives mu -0.71412, tau2 0.30876 and p 6.5e-05 (natural units: -0.71120, 0.28003, 8.6e-04).
 //   metaplus fault 2: a moderator far from zero (year) gives no profile-likelihood CI (NA, NA).
 //   metaplus fault 3: a missing value gives the start value with CI NA and p = 1 instead of a stop or a row drop.
-// References: R 4.6.0, metafor 5.2-1 on pc2 (evidence csmed-evidence/mpl/mpl08_ref.out), rma(method = "ML",
+// References: cloud webR (R 4.5.1, metafor 4.8-0), not native pc2 output (evidence csmed-evidence/mpl/webr-out/mpl08_ref.out), rma(method = "ML",
 // control = list(threshold = 1e-13, maxiter = 10000, stepadj = 0.5)); the profile-likelihood limits are from an
 // independent profile (optimize over tau2 for fixed mu, uniroot on the deviance), not from metaplus.
 import test from 'node:test';
