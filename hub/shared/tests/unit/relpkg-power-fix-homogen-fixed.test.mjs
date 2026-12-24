@@ -43,7 +43,7 @@ test('row 113: the page gives the calibrated values, and they agree with simulat
     assert.ok(Math.abs(rd - sr) < 0.004, `k = ${k}, SD = ${sd}: drawn true effects ${rd} vs simulated ${sr}`);
     if (k > 2) assert.ok(Math.abs(r.r.fixed[sd - 1] - sf) > 0.1, 'metapower is far from the simulation');
   }
-  // 30 studies, SD = 1 standard error: metapower 6.7%, calibrated 88.6% (fixed) and 84.9% (drawn)
+  // 30 studies, SD = 1 standard error: metapower 6.7%, calibrated 88.65% (fixed) and 84.9% (drawn)
   const r = call(30);
   assert.ok(Math.abs(r.r.fixed[0] - 0.0669) < 0.0005); assert.ok(Math.abs(r.calibrated.fixedEffects[0] - 0.8865) < 0.0005); assert.ok(Math.abs(r.calibrated.randomDraws[0] - 0.8488) < 0.0005);
   // with two studies (k - 1 = 1) metapower's lines are right
@@ -56,6 +56,6 @@ test('row 113: the page gives the calibrated values, and they agree with simulat
 test('row 113: a visible note says that metapower\'s common-effect lines do not grow with k and gives the calibrated values', () => {
   const r = call(30), note = r.notes.find((t) => /whatever the number of studies/.test(t));
   assert.ok(note, 'note present: ' + JSON.stringify(r.notes));
-  assert.match(note, /\(k − 1\) × SD²/); assert.match(note, /88\.6%/); assert.match(note, /84\.9%/); assert.match(note, /not calibrated/);
+  assert.match(note, /\(k − 1\) × SD²/); assert.match(note, /SD = 1: 88\.7% \(84\.9%\)/); assert.match(note, /not calibrated/);
   assert.equal(call(2).notes.some((t) => /whatever the number of studies/.test(t)), false, 'no note with two studies, where the lines are right');
 });
