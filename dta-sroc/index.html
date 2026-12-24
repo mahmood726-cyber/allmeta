@@ -330,6 +330,8 @@
           method: b.method, mu_logit_se: r10(b.muLogitSe), mu_logit_fpr: r10(b.muLogitFPR),
           Psi: b.Psi.map(r => r.map(r10)), vcov: b.vcov.map(r => r.map(r10)),
           logLik: r10(b.logLik), AIC: r10(b.AIC), BIC: r10(b.BIC), converged: b.converged, negeigen: b.negeigen,
+          // df, AIC, BIC as mada prints them (5 parameters for every method); *_model count the parameters of the model (2 for fixed effect)
+          df: b.df, df_model: b.dfModel, AIC_model: r10(b.AICmodel), BIC_model: r10(b.BICmodel),
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
@@ -661,6 +663,9 @@
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
       if (b && b.method === "fixed") extras.push("Fixed-effect model: no between-study variance, so no SROC curve and the prediction region equals the confidence region.");
+      // mada gives every fit df = 5 (reitsma.default), so its AIC and BIC for the fixed-effect model count three
+      // covariance parameters that were not estimated. The card keeps R's figure; the note gives the 2-parameter values.
+      if (b && b.method === "fixed" && b.AIC != null && b.dfModel !== b.df) extras.push("The AIC card (" + fmt(b.AIC, 2) + ") is the figure R prints: mada counts " + b.df + " parameters for every method. The fixed-effect model has " + b.dfModel + " parameters (the two means, no between-study covariance); with that count AIC " + fmt(b.AICmodel, 2) + " and BIC " + fmt(b.BICmodel, 2) + " (R prints BIC " + fmt(b.BIC, 2) + "). Use these when comparing with the ML fit; with mada's count the fixed-effect model can never have the lower AIC.");
       if (b && b.converged === false) extras.push("The " + METHOD_LABEL[b.method] + " estimation did not converge within 100 iterations; interpret with caution.");
       extras.push(...a.warnings);
       if (studies.length < 4) extras.push("The bivariate model needs at least 4 studies with valid TP, FP, FN and TN counts (currently " + studies.length + ")." + (studies.length ? " Any displayed means and plots describe the entered studies; no bivariate fit is available." : ""));

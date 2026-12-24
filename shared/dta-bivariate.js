@@ -298,12 +298,17 @@
       var vc = vcFit(ctx); Psi = vc.Psi; g = vc.gls; converged = vc.converged; niter = vc.niter; negeigen = vc.negeigen;
     }
     var coef = g.coef, vcov = vcovOf(g), df = 2 * p + 3, names = opts.covariateNames || [];
+    // mada sets the log-likelihood's df to 2p + 3 for every method (reitsma.default), also for "fixed", where no
+    // between-study covariance is estimated. df, AIC and BIC keep mada's figures (pinned by the parity corpus);
+    // dfModel, AICmodel and BICmodel count the parameters the model has: 2p for "fixed", 2p + 3 otherwise.
+    var dfModel = method === "fixed" ? 2 * p : df;
     var sumJac = st.reduce(function (a, s) { return a + s.logJac; }, 0);
     var logLik = isFinite(ll) ? ll + sumJac : null; // mada adds the log-Jacobian of the logit transform
     var out = {
       method: method, correctionControl: opts.correctionControl || "all", correction: opts.correction == null ? 0.5 : +opts.correction,
       k: k, p: p, coef: coef, vcov: vcov, Psi: Psi, Sigma: Psi, logLik: logLik, df: df,
       AIC: logLik == null ? null : -2 * logLik + 2 * df, BIC: logLik == null ? null : -2 * logLik + Math.log(2 * k) * df,
+      dfModel: dfModel, AICmodel: logLik == null ? null : -2 * logLik + 2 * dfModel, BICmodel: logLik == null ? null : -2 * logLik + Math.log(2 * k) * dfModel,
       converged: converged, niter: niter, negeigen: negeigen, metaRegression: p > 1,
       coefTable: coef.map(function (b, i) {
         var se = Math.sqrt(vcov[i][i]), z = b / se, j = i % p;
