@@ -1,7 +1,8 @@
 // Pairwiseai "Three-Level Model (Multilevel)" card: threeLevelMA() -> rma_mv_multilevel().
-// TEST ONLY - this file is expected to FAIL until the card is rebuilt on a real three-level
-// fit or removed (see LANE_C.md, decision needed). metaSEM 2.0 register classes M1 (I2 per
-// level) and M3 (variance components that depend on the unit of the outcome).
+// Written as a failing test; green since threeLevelMA() calls the REML engine of
+// shared/multilevel-reml.js, inlined in the Pairwiseai builds (see LANE_C.md). metaSEM 2.0
+// register classes M1 (I2 per level) and M3 (variance components that depend on the unit
+// of the outcome). What follows describes the card before the fix.
 //
 // The card appears when study names repeat. Its variance components come from an update
 // "v = max(0, (A - R) / R)" that has no units, the between-study variance is added to every
@@ -38,6 +39,13 @@ test('Pairwiseai three-level card: estimates and I2 per level agree with a three
   expect.soft(Math.abs(o.within - 0.0194626), `within-study variance ${o.within}`).toBeLessThan(0.004);
   expect.soft(Math.abs(o.I2L2 - 23.77), `I2 level 2 ${o.I2L2}`).toBeLessThan(2);
   expect.soft(Math.abs(o.I2L3 - 46.38), `I2 level 3 ${o.I2L3}`).toBeLessThan(2);
+  // The card prints structure.nStudies, structure.nEffects and interpretation as text.
+  const shape = await page.evaluate((D) => { const x = window.threeLevelMA(D.map((r) => r[1]), D.map((r) => r[2] ** 2), D.map((r) => r[0])); return [x.structure.nStudies, x.structure.nEffects, typeof x.interpretation]; }, D);
+  expect(shape).toEqual([7, 16, 'string']);
+  // A missing effect is refused with a reason instead of a NaN card.
+  const bad = await page.evaluate(() => window.threeLevelMA([0.1, NaN, 0.3, 0.2], [0.04, 5, 0.04, 0.04], ['a', 'a', 'b', 'b']));
+  expect(bad.heterogeneity).toBeUndefined();
+  expect(bad.interpretation).toContain('Not calculated');
 });
 
 test('Pairwiseai three-level card: I2 per level does not depend on the unit of the outcome', async ({ page }) => {
