@@ -86,9 +86,12 @@ test('_rubinsRules: limiting cases from the t table and the normal table', () =>
   const a = md._rubinsRules([1, 2, 3, 4, 5].map((q) => ({ estimate: q, se: 0 })));
   assert.equal(a.df, 4); assert.ok(Math.abs((a.ci95[1] - a.estimate) / a.se - 2.776445) < 1e-5, 'multiplier ' + (a.ci95[1] - a.estimate) / a.se);
   // identical estimates: B = 0, df infinite, the normal quantile 1.959964
-  const b = md._rubinsRules([0.2, 0.2, 0.2].map((q) => ({ estimate: q, se: 0.05 })));
+  const b = md._rubinsRules([0.25, 0.25, 0.25].map((q) => ({ estimate: q, se: 0.05 })));
   assert.equal(b.df, Infinity); assert.ok(Math.abs((b.ci95[1] - b.estimate) / b.se - 1.959964) < 1e-5);
   assert.ok(Math.abs(b.se - 0.05) < 1e-15);
+  // nearly identical estimates (B at rounding level): still the normal quantile, no failure
+  const c = md._rubinsRules([0.2, 0.2, 0.2].map((q) => ({ estimate: q, se: 0.05 })));
+  assert.ok(Math.abs((c.ci95[1] - c.estimate) / c.se - 1.959964) < 1e-5);
   // one analysis has no between-imputation variance to estimate
   assert.throws(() => md._rubinsRules([{ estimate: 0.2, se: 0.05 }]), /at least 2/);
 });
