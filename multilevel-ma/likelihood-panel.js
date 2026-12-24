@@ -282,7 +282,15 @@
     ].join('\n');
   }
 
-  var api = { fit: fit, evaluate: function (rows, b, w, method) { return evaluate(groups(rows), b, w, method !== 'ML'); },
+  // A p-value below the smallest positive double (z above about 38.5) is stored as 0. It is not 0: print a bound.
+  var P_KEYS = /^p$|\.pval$|\.pmix$/;
+  function display(key, v) {
+    if (v === null) return 'not reached';
+    if (!finite(v)) return String(v);
+    if (v === 0 && P_KEYS.test(String(key))) return '< 1e-300';
+    return Math.abs(v) >= 1e-4 || v === 0 ? Number(v.toPrecision(6)).toString() : v.toExponential(4);
+  }
+  var api = { display: display, fit: fit, evaluate: function (rows, b, w, method) { return evaluate(groups(rows), b, w, method !== 'ML'); },
     quantities: quantities, csv: csv, rCall: rCall, erfc: erfc, pchisq1Upper: pchisq1Upper };
   root.AlmMultilevelLikelihood = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -348,7 +356,7 @@
       }
       body.replaceChildren();
       quantities(last).forEach(function (x) {
-        var tr = el('tr'); var th = el('th', { scope: 'row' }, x.label); var td = el('td', { 'data-quantity': x.key }, show(x.value));
+        var tr = el('tr'); var th = el('th', { scope: 'row' }, x.label); var td = el('td', { 'data-quantity': x.key }, display(x.key, x.value));
         tr.append(th, td); body.append(tr);
       });
       var notes = [];
