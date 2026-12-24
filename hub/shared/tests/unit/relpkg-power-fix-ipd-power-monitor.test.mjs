@@ -72,5 +72,25 @@ test('IPD-Meta-Pro/ipd-meta-pro.html: a search that stops at 100 studies below 8
   const need = ctx.PowerMonitor.calculateStudiesFor80Power({ currentStudies: 10, totalParticipants: 1000, pooledEffect: 0.03, pooledSE: 0.2 / Math.sqrt(10), tau2: 0, currentPower: 0.06 });
   assert.equal(need.studiesNeeded, 100); assert.ok(need.achievedPower < 0.80 && need.achievedPower <= zPower(0.03 / (0.2 / 10)) + 1e-9);   // z test at k = 100: 0.323
   const src = readFileSync(join(root, 'IPD-Meta-Pro/ipd-meta-pro.html'), 'utf8');
-  assert.match(src, /target80\.achievedPower < 0\.80 \? 'more than ' : ''\}\+\$\{target80\.additionalStudies\} studies needed/);
+  assert.match(src, /\$\{PowerMonitor\.target80Text\(target80\)\.studies\}/);
+  assert.match(ctx.PowerMonitor.target80Text(need).studies, /^more than \+90 studies needed \(search stops at 100 studies; power there \d+\.\d%\)$/);
+});
+
+// Second review (reviewer A), nit 3: with 100 or more studies already and power below 80% no search is made
+// (the loop runs only while k < 100). The card then read "more than +0 studies needed (search stops at 150 studies; ...)".
+for (const file of FILES) test(`${file}: 150 studies already and power below 80%: the card says that no search was made, not "+0 studies"`, () => {
+  const ctx = load(file), PM = ctx.PowerMonitor;
+  // 150 studies of effect 0.01, SE 0.2: pooled SE 0.2 / sqrt(150), z = 0.61, power below 10%
+  const need = PM.calculateStudiesFor80Power({ currentStudies: 150, totalParticipants: 15000, pooledEffect: 0.01, pooledSE: 0.2 / Math.sqrt(150), tau2: 0, currentPower: 0.093 });
+  assert.equal(need.additionalStudies, 0); assert.ok(need.achievedPower < 0.80);
+  assert.equal(typeof PM.target80Text, 'function', 'PowerMonitor.target80Text is missing');
+  const t = PM.target80Text(need);
+  assert.doesNotMatch(t.studies, /\+0 studies/); assert.match(t.studies, /no search|not searched/i); assert.match(t.studies, /150/); assert.match(t.studies, /9\.3%/);
+  assert.doesNotMatch(t.participants, /\b0 additional/);
+  // the ordinary cases keep their wording
+  assert.equal(PM.target80Text({ studiesNeeded: 34, additionalStudies: 24, additionalParticipants: 2400, achievedPower: 0.803 }).studies, '+24 studies needed');
+  assert.equal(PM.target80Text({ studiesNeeded: 34, additionalStudies: 24, additionalParticipants: 2400, achievedPower: 0.803 }).participants, '≈ 2400 additional participants');
+  assert.equal(PM.target80Text({ studiesNeeded: 100, additionalStudies: 90, additionalParticipants: 9000, achievedPower: 0.323 }).participants, 'more than 9000 additional participants');
+  const src = readFileSync(join(root, file), 'utf8');
+  assert.match(src, /\$\{PowerMonitor\.target80Text\(target80\)\.studies\}/); assert.match(src, /\$\{PowerMonitor\.target80Text\(target80\)\.participants\}/);
 });

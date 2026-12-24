@@ -36,7 +36,8 @@ for (const type of Object.keys(cfgs)) {
   check(type + ': pooled SE = R (' + R.se.toFixed(6) + ')', near(s.pooledSE, R.se, c.tol), 'page ' + s.pooledSE);
   check(type + ': Q-based I2 = R (' + R.I2.toFixed(4) + ')', near(s.I2, R.I2, 1e-6), 'page ' + s.I2);
   check(type + ': DL tau2 = R (' + R.tau2.toFixed(6) + ')', near(s.tau2, R.tau2, 1e-6), 'page ' + s.tau2);
-  check(type + ': power approximation = R (' + R.power.toFixed(6) + ')', near(s.currentPower, R.power, 1e-6), 'page ' + s.currentPower);
+  // not an R result: the three pinned powers were recomputed by formula (see power_note in the reference JSON); the R re-run is still owed
+  check(type + ': power approximation = pinned value, recomputed by formula, not yet re-run in R (' + R.power.toFixed(6) + ')', near(s.currentPower, R.power, 1e-6), 'page ' + s.currentPower);
   check(type + ': the effect is labelled with its measure', c.measure.test(String(s.effectMeasure || '')), 'label ' + s.effectMeasure);
 }
 {
