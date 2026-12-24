@@ -12,6 +12,8 @@
  * Parameters: muA, muB (logit sensitivity and specificity) and the Cholesky factor of Sigma,
  * L = [l11 0; l21 l22] (lme4's theta). Newton's method on numerical derivatives of each study's
  * log-likelihood (Richardson-extrapolated central differences), to a gradient below 1e-9.
+ * A fit that ends with a zero on the diagonal of L (a stationary point by symmetry, not always a maximum)
+ * is restarted from interior covariance matrices and the higher log-likelihood is kept.
  *
  * Checked against lme4 and an independent R implementation in dta-glmm/validate/.
  * Browser: window.AlmDtaGlmm. Node: module.exports.
@@ -289,7 +291,7 @@
    *   term(i, par): par = shared parameters, followed by the cluster's own nuisance parameter when
    *   alpha0 is given (an arrowhead Hessian: solved through its Schur complement).
    * Returns { shared, alpha, logLik, cov (of the shared parameters, nuisance profiled out), gradient, iterations, converged }. */
-  function maximise(nClusters, term, shared0, alpha0) {
+  function maximise(nClusters, term, shared0, alpha0, maxIter) {
     var m = shared0.length, s = shared0.slice(), al = alpha0 ? alpha0.slice() : null, i, a, b2;
     function total(sv, av) { var t = 0; for (var c = 0; c < nClusters; c++) t += term(c, av ? sv.concat([av[c]]) : sv); return t; }
     function assemble(sv, av) {
@@ -313,7 +315,7 @@
       return { F: F, gs: gs, S: S, ga: ga, Haa: Haa, Has: Has, gaMax: gmax };
     }
     var A = assemble(s, al), it, converged = false, lastStep = Infinity;
-    for (it = 0; it < 300; it++) {
+    for (it = 0; it < (maxIter || 300); it++) {
       var graw = 0;                                     // true gradient norm of the shared block
       if (al) { // gs holds the reduced gradient; near the optimum (ga ~ 0) the two coincide
         graw = Math.max.apply(null, A.gs.map(Math.abs).concat([A.gaMax]));
@@ -410,6 +412,37 @@
       var r = maximise(k, term, starts[i], null);
       if (!best || (r.converged && !best.converged) || (r.converged === best.converged && r.logLik > best.logLik + 1e-9)) best = r;
       if (i === 0 && r.converged && opts.multiStart === false) break;
+    }
+    // A zero on the diagonal of L (a variance of 0, or a correlation of +-1) is a stationary point of
+    // the likelihood by symmetry (Sigma depends on l11 and l22 through even functions when the other
+    // entries are 0), whether or not it is a maximum, so Newton's method can stop on a saddle there with
+    // a gradient below 1e-9. When the fit ends on such a point the search is pushed off it: the
+    // likelihood is evaluated on a small grid of interior covariance matrices, the search is restarted
+    // from the best of them, and a restart is kept only when its log-likelihood is higher.
+    if (opts.multiStart !== false) {
+      var totalAt = function (par) { var t = 0; for (var c = 0; c < k; c++) t += term(c, par); return t; };
+      for (var round = 0; round < 2; round++) {
+        var bs = best.shared, sdA0 = Math.abs(bs[2]), sdB0 = Math.sqrt(bs[3] * bs[3] + bs[4] * bs[4]);
+        if (!(sdA0 < 1e-4 || Math.abs(bs[4]) < 1e-4)) break;
+        var cands = [];
+        [Math.max(sdA0, 0.3), Math.max(sdA0, 1), Math.max(2 * sdA0, 2)].forEach(function (sa) {
+          [Math.max(sdB0, 0.3), Math.max(sdB0, 1), Math.max(2 * sdB0, 2)].forEach(function (sb) {
+            [-0.9, 0, 0.9].forEach(function (rh) {
+              var par = [bs[0], bs[1], sa, rh * sb, Math.sqrt(1 - rh * rh) * sb], v = totalAt(par);
+              if (isFinite(v)) cands.push({ par: par, v: v });
+            });
+          });
+        });
+        cands.sort(function (a, b) { return b.v - a.v; });
+        var lead = null;                                // a short search from the three best grid points ...
+        cands.slice(0, 3).forEach(function (cd) {
+          var r2 = maximise(k, term, cd.par, null, 40);
+          if (isFinite(r2.logLik) && r2.logLik > best.logLik + 1e-7 && (!lead || r2.logLik > lead.logLik)) lead = r2;
+        });
+        if (!lead) break;
+        var r3 = maximise(k, term, lead.shared, null);  // ... and a full one from the best of those, if any is higher
+        best = isFinite(r3.logLik) && r3.logLik >= lead.logLik ? r3 : lead;
+      }
     }
     var p = best.shared, sg = p[2] < 0 ? -1 : 1, l11 = Math.abs(p[2]), l21 = sg * p[3], l22 = Math.abs(p[4]);
     var varA = l11 * l11, varB = l21 * l21 + l22 * l22, covAB = l11 * l21, rho = varA > 0 && varB > 0 ? covAB / Math.sqrt(varA * varB) : null;
