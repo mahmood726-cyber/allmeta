@@ -1,0 +1,132 @@
+Registered S3 method overwritten by 'clubSandwich':
+  method    from    
+  bread.mlm sandwich
+R: R version 4.6.0 (2026-04-24 ucrt) | platform: x86_64-w64-mingw32 | native pkgs: TRUE 
+robumeta 2.1 clubSandwich 0.7.1 metafor 5.2.1 
+
+====  ROW 1  HIER small=TRUE unit dependence  ====
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 1       b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949 | p: 0.5882 0.01438 0.2048 0.01696 0.3404
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 0.1     b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949 | p: 0.5882 0.01438 0.2048 0.01696 0.3404
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 0.01    b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0.649849 0.10186 0.000612882 0.127954 0.0377815 | df: 3.0528 3.5918 5.8276 4.4579 2.694 | p: 0.5838 0.01448 0.07425 0.01078 0.3395
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 0.006   b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0.168967 0.0640477 7.74303e-05 0.0176895 0.0100891 | df: 2.559 2.1816 1.4402 3.0944 2.6541 | p: 0.1153 0.01541 0.01218 6.141e-05 0.029
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 0.004   b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0 0 0 0 0 | df: NaN NaN NaN NaN NaN | p: NaN NaN NaN NaN NaN
+   patched (relative cut-off) SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949
+scale 100     b/s: 0.396951 0.451584 0.0013309 0.538758 -0.0437141 | SE/s: 0.658006 0.101641 0.000722573 0.143398 0.0378745 | df: 3.0566 3.5919 2.0323 4.3592 2.6949 | p: 0.5882 0.01438 0.2048 0.01696 0.3404
+Range of sampling SE in hierdat: 0.09718 0.5153 
+
+====  ROW 2  userweights small=TRUE df  ====
+        labels         b.r         SE         t     dfs     prob        CI.L
+1 X.Intercept.  0.21912443 0.20911410  1.047870 5.01948 0.342510 -0.31779374
+2        binge  0.09992194 0.11039999  0.905090 9.33880 0.388171 -0.14844588
+3        males -0.00161555 0.00235536 -0.685903 5.50364 0.520601 -0.00750729
+        CI.U
+1 0.75604259
+2 0.34828976
+3 0.00427619
+patched robu (working variances restored) df: 8.59753 12.7268 8.9433 
+hand SE: 0.2091141 0.1104 0.002355364 
+hand df: 8.59753 12.7268 8.9433 
+Alternative hypothesis: two-sided 
+        Coef. Estimate      SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ X.Intercept.  0.21912 0.20911          0  1.048        8.60        0.323     
+        binge  0.09992 0.11040          0  0.905       12.73        0.382     
+        males -0.00162 0.00236          0 -0.686        8.94        0.510     
+package's own test case (rho=1 weights, followup):
+robu df: 9.884136 1.32957  (test expects 9.88413624629 1.32957029417)
+hand df: 16.4841 1.77216 
+Alternative hypothesis: two-sided 
+        Coef. Estimate       SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ X.Intercept.  0.33420 0.066187          0   5.05       16.48       <0.001  ***
+     followup -0.00218 0.000732          0  -2.98        1.77        0.111     
+same weights via CORR path, df: 22.94691 1.853701  SE: 0.0675854 0.0008587591  | userweights SE: 0.06618713 0.0007317172 
+
+====  ROW 3  predict() negative prediction  ====
+[1]  0.319358622 -0.003314291  0.412263142  0.137739339
+pred.vector 1 0 0 0 -> prediction 0.31936  se 0.28111  df 14.895  t 1.1361  lower -0.28018  upper 0.9189 
+pred.vector 1 100 0 0 -> prediction -0.012071  se -0.14197  df 17.651  t 0.08502  lower 0.28663  upper -0.31077 
+pred.vector 1 95 0 0 -> prediction 0.0045009  se 0.1273  df 18.021  t 0.035356  lower -0.26293  upper 0.27194 
+pred.vector 1 60 0 1 -> prediction 0.25824  se 0.066872  df 15.789  t 3.8617  lower 0.11632  upper 0.40016 
+pred.vector -1 -60 0 -1 -> prediction -0.25824  se -0.066872  df 15.789  t 3.8617  lower -0.11632  upper -0.40016 
+
+====  ROW 4  predict() recycles short vector  ====
+pred.vector 1 60 -> prediction 8.7971  se 7.5435  df 22.803  t 1.1662  lower -6.8153  upper 24.41 | warnings: 0 
+pred.vector 1 60 1 60 -> prediction 8.7971  se 7.5435  df 22.803  t 1.1662  lower -6.8153  upper 24.41 | warnings: 0 
+pred.vector 1 60 0 0 -> prediction 0.1205  se 0.094203  df 18.767  t 1.2792  lower -0.076834  upper 0.31784 | warnings: 0 
+
+====  ROW 5  subset= ignored  ====
+with subset=studyid<10: N studies 39  M effects 172 | warnings: 0 | truth: 9 studies 32 effects
+
+====  ROW 6  covariate named studynum  ====
+clusters used: 31 | true studies: 39 
+        labels         b.r         SE         t     dfs     prob       CI.L
+1 X.Intercept.  0.28770384 0.18693642  1.539046 13.5304 0.146847 -0.1145444
+2   studynum.1 -0.00255875 0.00780568 -0.327806 13.2450 0.748182 -0.0193903
+       CI.U
+1 0.6899521
+2 0.0142728
+same covariate renamed zz: clusters 39 
+        labels         b.r         SE        t     dfs      prob       CI.L
+1 X.Intercept.  0.31138580 0.11760348  2.64776 19.5026 0.0156519  0.0656675
+2           zz -0.00556473 0.00547939 -1.01558 19.5785 0.3222184 -0.0170103
+        CI.U
+1 0.55710404
+2 0.00588086
+
+====  ROW 128  clubSandwich CR2 unit dependence, rma.mv  ====
+matrix_power default tol: -12 
+scale 1      beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.060298  df 37.043  sigma2/s^2 0.116816
+scale 0.1    beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.060298  df 37.043  sigma2/s^2 0.116816
+scale 0.01   beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.060298  df 37.043  sigma2/s^2 0.116816
+scale 0.007  beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.061000  df 37.044  sigma2/s^2 0.116815
+scale 0.001  beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.018187  df 5.961  sigma2/s^2 0.116816
+scale 100    beta/s 0.247737  model SE/s 0.060335  CR2 SE/s 0.060298  df 37.043  sigma2/s^2 0.116816
+
+====  ROW 128b  clubSandwich on rma.mv CHE-type model (study + effect levels), corrdat and hierdat  ====
+corrdat scale 1      beta/s 0.250473  model SE/s 0.059425  CR2 SE/s 0.059355  df 35.901  sigma2/s^2 0.094244 0.059359
+corrdat scale 0.01   beta/s 0.250473  model SE/s 0.059425  CR2 SE/s 0.059355  df 35.901  sigma2/s^2 0.094244 0.059359
+corrdat scale 0.007  beta/s 0.250473  model SE/s 0.059425  CR2 SE/s 0.059355  df 35.901  sigma2/s^2 0.094244 0.059359
+corrdat scale 0.003  beta/s 0.250473  model SE/s 0.059425  CR2 SE/s 0.059632  df 35.901  sigma2/s^2 0.094244 0.059359
+corrdat scale 0.001  beta/s 0.250472  model SE/s 0.059425  CR2 SE/s 0.016207  df 3.970  sigma2/s^2 0.094244 0.059359
+corrdat scale 0.0001 beta/s 0.147016  model SE/s 0.016598  CR2 SE/s 0.000000  df NaN  sigma2/s^2 0 0
+corrdat scale 100    beta/s 0.250473  model SE/s 0.059425  CR2 SE/s 0.059355  df 35.901  sigma2/s^2 0.094244 0.059359
+hierdat scale 1      beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.059475  df 4.267  sigma2/s^2 1.568e-09 0.22628
+hierdat scale 0.01   beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.059475  df 4.267  sigma2/s^2 9.8589e-09 0.22628
+hierdat scale 0.007  beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.059475  df 4.267  sigma2/s^2 8.7556e-09 0.22628
+hierdat scale 0.003  beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.059475  df 4.267  sigma2/s^2 1.6376e-08 0.22628
+hierdat scale 0.001  beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.000000  df NaN  sigma2/s^2 1.9368e-08 0.22628
+hierdat scale 0.0001 beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.000000  df NaN  sigma2/s^2 0 0.22628
+hierdat scale 100    beta/s 0.250071  model SE/s 0.066118  CR2 SE/s 0.059475  df 4.267  sigma2/s^2 1.179e-08 0.22628
+
+====  ROW 128c  clubSandwich on robu objects (CORR, HIER) and on lm with weights  ====
+scale 1      HIER patched-robu SE/s 0.0391175 0.123041 | clubSandwich SE/s 0.0391175 0.123041 || CORR robu SE/s 0.0836949 0.124456 | clubSandwich SE/s 0.0836949 0.124456
+scale 0.01   HIER patched-robu SE/s 0.0391175 0.123041 | clubSandwich SE/s 0.0391175 0.123041 || CORR robu SE/s 0.0836949 0.124456 | clubSandwich SE/s 0.0836949 0.124456
+scale 0.001  HIER patched-robu SE/s 0.0391175 0.123041 | clubSandwich SE/s 0.0391175 0.123041 || CORR robu SE/s 0.0836949 0.124456 | clubSandwich SE/s 0.0836949 0.124456
+scale 0.0001 HIER patched-robu SE/s 0.0391175 0.123041 | clubSandwich SE/s 0.0391175 0.123041 || CORR robu SE/s 0.0836949 0.124456 | clubSandwich SE/s 0.0836949 0.124456
+
+====  NEIGHBOURS  rows 18 19 20 42 43 44 46 47 54 (inputs the page must also face)  ====
+row18 one negative variance        -> b=0.2307 se=0.062293 df=36.28 p=0.0007038 | warnings: NaNs produced
+row19 negative user weights        -> b=0.14155 se=0.060411 df=6.97 p=0.05176 | warnings: none
+row20 zero-weight studies small=F  -> b=0.1632 se=0.061357 df=38 p=0.01138 | warnings: none
+row42 HIER all single-effect       -> ERROR: Lapack routine dgesv: system is exactly singular: U[1,1] = 0 | warnings: none
+row43 one study                    -> ERROR: infinite or missing values in 'x' | warnings: none
+row44 3 studies 3 coefs small=F    -> b=1.1647 se=Inf df=0 p=NaN; b=-0.011796 se=Inf df=0 p=NaN; b=0.024436 se=Inf df=0 p=NaN | warnings: NaNs produced
+row46 zero variance HIER           -> ERROR: infinite or missing values in 'x' | warnings: none
+row46 zero variance CORR           -> b=0.23219 se=0.062624 df=36.43 p=0.0006926 | warnings: none
+row47 infinite variance            -> b=0.24182 se=0.064282 df=NaN p=NaN | warnings: none
+row54 huge t                       -> b=20.232 se=0.062635 df=36.44 p=0 | warnings: none
+row56 dummy for one study CORR     -> b=0.24333 se=0.064355 df=35.59 p=0.0005749; b=-0.28236 se=0.064355 df=35.59 p=9.768e-05 | warnings: none
+row56 dummy for one study HIER     -> b=0.24353 se=0.048981 df=22.1 p=5.571e-05; b=-0.28226 se=0.048982 df=22.1 p=8.357e-06 | warnings: NaNs produced
+
+DONE crit.R
+Warning messages:
+1: package 'robumeta' was built under R version 4.6.2 
+2: package 'clubSandwich' was built under R version 4.6.2 
+3: package 'metafor' was built under R version 4.6.2 
+4: package 'Matrix' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 

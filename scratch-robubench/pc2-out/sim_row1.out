@@ -1,0 +1,18 @@
+Registered S3 method overwritten by 'clubSandwich':
+  method    from    
+  bread.mlm sandwich
+R: R version 4.6.0 (2026-04-24 ucrt) | platform: x86_64-w64-mingw32 | native pkgs: TRUE 
+robumeta 2.1 clubSandwich 0.7.1 metafor 5.2.1 
+replicates fitted: 1000 of 1000 
+false-positive rate at 5% (NaN p excluded): original 0.041 | original x100 0.036 | patched 0.036 | patched x100 0.036
+original: share of replicates with SE exactly 0 / p NaN: 0 / 0 
+median ratio original SE / patched SE: 1  min: 0.5282011 
+max |x100 SE rescaled / patched SE - 1| (original): 3.18634e-14 
+DONE sim_row1.R
+Warning messages:
+1: package 'robumeta' was built under R version 4.6.2 
+2: package 'clubSandwich' was built under R version 4.6.2 
+3: package 'metafor' was built under R version 4.6.2 
+4: package 'Matrix' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
