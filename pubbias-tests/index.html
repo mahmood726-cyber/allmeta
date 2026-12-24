@@ -285,6 +285,20 @@
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
       <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
+    <section class="panel" id="csel-panel" data-alm-noautosave aria-labelledby="csel-h" style="grid-column:1/-1;min-width:0">
+      <style>#csel-panel tbody th { text-transform:none; letter-spacing:0; }</style>
+      <h2 id="csel-h">Selection model when studies contribute several effects</h2>
+      <p class="help" id="csel-note">The selection models above treat every effect as independent. This one fits a single step at one-sided p = 0.025 and lets its intervals allow for effects from the same study, by resampling studies and then effects within them. It needs about 30 studies or more. The penalties that stabilise the fit were chosen for standardised mean differences. Method: <a href="https://doi.org/10.1017/rsm.2026.10117">Pustejovsky and colleagues 2026</a>, R package <code>metaselection</code>.</p>
+      <label for="csel-data">One effect per line: study, effect, variance</label>
+      <textarea id="csel-data" rows="8" spellcheck="false" aria-describedby="csel-note" style="width:100%;box-sizing:border-box"></textarea>
+      <label>Favoured direction <select id="csel-dir"><option value="greater">positive effects</option><option value="less">negative effects</option></select></label>
+      <label>Bootstrap samples <input type="number" id="csel-draws" min="199" max="4999" step="100" value="999"></label>
+      <label>Seed <input type="number" id="csel-seed" min="0" step="1" value="1"></label>
+      <button type="button" id="csel-run">Fit clustered selection model</button>
+      <button type="button" id="csel-r" disabled>Download R script</button>
+      <p id="csel-status" class="help" role="status" aria-live="polite"></p>
+      <div style="overflow-x:auto"><table><caption class="help">Estimates with 95% intervals</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Bootstrap interval</th><th scope="col">Cluster-robust interval</th></tr></thead><tbody id="csel-body"></tbody></table></div>
+    </section>
     <section id="alm-fixw" class="panel" data-alm-noautosave aria-labelledby="fixw-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-fixw .fixw-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
@@ -1342,6 +1356,8 @@
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="trimfill-options.js"></script>
 <script src="trimfill-options-ui.js"></script>
+<script src="clustered-selection.js"></script>
+<script src="clustered-selection-ui.js"></script>
 
 <script>
 (function () {
