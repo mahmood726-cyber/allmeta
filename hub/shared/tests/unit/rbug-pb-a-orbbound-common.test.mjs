@@ -36,7 +36,7 @@ test('the bound under the common-effect model (tau = 0) is reported beside them'
   assert.ok(r.common_tau0, 'fit.common_tau0 is missing');
   [-0.0141172635563153, -0.0237718141011705, -0.0440777757625952].forEach((v, i) => near(r.common_tau0.maxbias[i + 1], v, 'maxbias at tau = 0'));
   near(r.common_tau0.TE[1], 0.304735632698701 - 0.0141172635563153, 'common estimate shifted by the tau = 0 bound');
-  assert.equal(r.common_tau0.maxbias[0], 0);
+  assert.equal(Math.abs(r.common_tau0.maxbias[0]), 0);     // -0 when left, as R prints it
 });
 
 test('the note says which tau the common-effect row was shifted with', () => {
