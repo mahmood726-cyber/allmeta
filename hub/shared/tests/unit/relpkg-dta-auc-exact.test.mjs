@@ -105,3 +105,100 @@ test('dta-sroc page and HTA: the exact areas are in the results JSON, the card t
   assert.equal(biv.sroc.auc, f.auc.rg[0]); assert.equal(biv.sroc.aucExact, f.auc.exact.rg[0]); assert.equal(biv.sroc.partialAucExact, f.auc.exact.rg[1]);
   assert.equal(hs.srocCurve.auc, f.auc.rg[0]); assert.equal(hs.srocCurve.aucExact, f.auc.exact.rg[0]);
 });
+
+// ---- Round 2 (decision of 24 Dec 2026): the exact area is VISIBLE beside the mada-rule value, both labelled, on
+// dta-sroc, hsroc and the HTA diagnostic screen. Each test runs the real page code and checks that the visible
+// text is built from fit.auc.exact (a marked engine result must show up in the text), with mada's number unchanged.
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const passAlm = () => { // window.alm stub whose analysisLifecycle returns the page's own render()
+  const sink = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : (typeof k === 'symbol' ? undefined : sink)), apply: () => sink, construct: () => sink });
+  return new Proxy({ analysisLifecycle: (fn) => fn }, { get: (t, k) => (k in t ? t[k] : (typeof k === 'symbol' ? undefined : sink)) });
+};
+function dtaSroc(name, mark) {
+  const p = loadPage('dta-sroc/index.html', { shared: ['shared/dta-bivariate.js', 'dta-sroc/example-datasets.js'], pick: (s) => s.includes('function statCard'), globals: { alm: passAlm() } });
+  if (mark) { const real = p.ctx.AlmDTABivariate.fit; p.ctx.AlmDTABivariate.fit = function () { const f = real.apply(this, arguments); if (f && f.auc && f.auc.exact) f.auc.exact.rg = mark; return f; }; }
+  p.ctx.__almRestore({ data: EX[name].data, title: 't', method: 'reml', cc: '', cov: '' });
+  return text(p.el('stats-wrap').innerHTML);
+}
+
+for (const [name, card, exact] of [['AuditC', '0.887 (0.861)', ['0.888', '0.870']], ['IAQ', '0.974 (0.968)', ['0.981', '0.978']], ['skin_tests', '0.810 (0.635)', ['0.812', '0.641']]]) {
+  test(`dta-sroc page, ${name}: a visible line gives "AUC (mada rule) ...; exact area ..." and the same for the partial AUC`, () => {
+    const f = B.fit(rowsOf(name), { method: 'reml' }), ref = reference(f);
+    // the expected exact figures come from the independent midpoint rule, not from the engine
+    assert.deepEqual([ref.full.toFixed(3), ref.part.toFixed(3)], exact);
+    const shown = dtaSroc(name), [mada, pmada] = card.replace(')', '').split(' (');
+    assert.ok(shown.includes('AUC (partial AUC) ' + card), 'the card keeps the numbers mada prints: ' + shown.slice(0, 300));
+    assert.match(shown, new RegExp(esc(`AUC (mada rule) ${mada}; exact area ${exact[0]}.`)), shown);
+    assert.match(shown, new RegExp(esc(`Partial AUC (mada rule) ${pmada}; exact ${exact[1]}`)), shown);
+  });
+}
+
+test('dta-sroc page: the visible exact figures are fit.auc.exact.rg (a marked engine value appears; mada\'s numbers do not move)', () => {
+  const shown = dtaSroc('AuditC', [0.123456, 0.654321]);
+  assert.match(shown, /AUC \(mada rule\) 0\.887; exact area 0\.123\./, shown);
+  assert.match(shown, /Partial AUC \(mada rule\) 0\.861; exact 0\.654/, shown);
+  assert.ok(shown.includes('AUC (partial AUC) 0.887 (0.861)'));
+});
+
+test('dta-sroc page: no AUC line when there is no curve (fixed-effect fit), and the line is not inside the frozen extras panel', () => {
+  const p = loadPage('dta-sroc/index.html', { shared: ['shared/dta-bivariate.js', 'dta-sroc/example-datasets.js'], pick: (s) => s.includes('function statCard'), globals: { alm: passAlm() } });
+  p.ctx.__almRestore({ data: EX.AuditC.data, title: 't', method: 'fixed', cc: '', cov: '' });
+  const shown = text(p.el('stats-wrap').innerHTML);
+  assert.match(shown, /Summary Se/); assert.doesNotMatch(shown, /mada rule|exact area/);
+  // the note is written by the main page script into #stats-wrap; plus-bivariate.js / plus-ui.js (pixel-frozen) know nothing of it
+  for (const f of ['dta-sroc/plus-bivariate.js', 'dta-sroc/plus-ui.js']) assert.doesNotMatch(readFileSync(new URL('../../../../' + f, import.meta.url), 'utf8'), /exact area|auc-exact/);
+});
+
+test('hsroc page: row and chips show both figures, labelled, from fit.auc.exact; the DL fallback (k = 3) shows neither', () => {
+  const data = 'Smith 2018, 80, 40, 20, 160\nJones 2019, 95, 5, 5, 95\nKhan 2020, 60, 30, 40, 170\nLee 2021, 88, 12, 12, 88\nPark 2022, 70, 50, 30, 150\nGarcia 2022, 92, 8, 8, 192\nAhmed 2023, 55, 45, 45, 155';
+  const load = (d, mark) => {
+    const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: (s) => s.includes('"hsroc-v1"') });
+    if (mark) { const real = p.ctx.AlmDTABivariate.fit; p.ctx.AlmDTABivariate.fit = function () { const f = real.apply(this, arguments); if (f && f.auc && f.auc.exact) f.auc.exact.rg = mark; return f; }; }
+    p.ctx.__almRestore({ data: d, title: 't' });
+    return { summary: text(p.el('summary-wrap').innerHTML), chips: text(p.el('stats-wrap').innerHTML) };
+  };
+  // independent value: midpoint rule on the Rutter-Gatsonis line of the ML fit the page uses
+  const rows = data.split('\n').map((l) => { const q = l.split(',').map((v) => v.trim()); return { tp: +q[1], fp: +q[2], fn: +q[3], tn: +q[4] }; });
+  const ref = reference(B.fit(rows, { method: 'ml' }));
+  assert.equal(ref.full.toFixed(3), '0.910');
+  const a = load(data);
+  assert.match(a.summary, /AUC \(mada rule\) 0\.909; exact area 0\.910\./, a.summary);
+  assert.match(a.chips, /SROC AUC 0\.909/); assert.match(a.chips, /Exact SROC area 0\.910/, a.chips);
+  const m = load(data, [0.123456, 0.5]);
+  assert.match(m.summary, /AUC \(mada rule\) 0\.909; exact area 0\.123\./); assert.match(m.chips, /Exact SROC area 0\.123/);
+  const k3 = load(data.split('\n').slice(0, 3).join('\n'));
+  assert.doesNotMatch(k3.summary + k3.chips, /mada rule|[Ee]xact (SROC )?area/);
+});
+
+test('HTA diagnostic screen: "AUC (mada rule) ...; exact area ..." is shown under the AUC for the bivariate and HSROC models', async () => {
+  const htaHtml = readFileSync(new URL('../../../../HTA/index.html', import.meta.url), 'utf8');
+  assert.match(htaHtml, /id="dta-auc"[\s\S]{0,400}id="dta-auc-exact"/, 'HTA/index.html needs a visible #dta-auc-exact line inside the AUC card');
+  const els = {}; const el = (id) => (els[id] = els[id] || { id, textContent: '', value: '', hidden: true, style: {}, addEventListener() {} });
+  globalThis.document = { getElementById: el, addEventListener() {}, querySelectorAll: () => [] };
+  globalThis.AlmDTABivariate = B;
+  const { AdvancedFeaturesUI } = require('../../../../HTA/src/ui/advancedUI.js');
+  const F = require('../../../../HTA/src/engine/frontierMeta.js');
+  const csv = 'study,tp,fp,fn,tn\n' + rowsOf('AuditC').map((r, i) => `s${i},${r.tp},${r.fp},${r.fn},${r.tn}`).join('\n');
+  const run = async (model, engine) => {
+    for (const k of Object.keys(els)) delete els[k];
+    el('dta-data-input').value = csv; el('dta-model').value = model;
+    const ui = Object.create(AdvancedFeaturesUI.prototype);
+    Object.assign(ui, { app: { showToast(msg, kind) { if (kind === 'error') throw new Error(msg); } }, dtaEngine: engine || new F.DTAMetaAnalysis(), showMethodNote() {}, renderDTASROCChart() {} });
+    await ui.runDTAMetaAnalysis();
+    return { auc: el('dta-auc').textContent, exact: el('dta-auc-exact').textContent, hidden: el('dta-auc-exact').hidden };
+  };
+  for (const model of ['bivariate', 'hsroc']) {
+    const r = await run(model);
+    assert.equal(r.auc, '0.887', model);                                    // mada: 0.8867 (hta-frontier-dta-r-validation.json)
+    assert.equal(r.exact, 'AUC (mada rule) 0.887; exact area 0.888', model); // 0.888 = midpoint rule above (AuditC)
+    assert.equal(r.hidden, false, model);
+  }
+  // produced from the engine's aucExact field, not recomputed in the screen
+  const real = new F.DTAMetaAnalysis();
+  const marked = { bivariate: (d) => { const o = real.bivariate(d); o.sroc.aucExact = 0.123456; return o; }, hsroc: (d) => real.hsroc(d), networkDTA: (d, o) => real.networkDTA(d, o) };
+  assert.equal((await run('bivariate', marked)).exact, 'AUC (mada rule) 0.887; exact area 0.123');
+  // no exact area available (engine gives none): the line is hidden, never "N/A" beside a number
+  const none = { bivariate: (d) => { const o = real.bivariate(d); o.sroc.aucExact = NaN; return o; } };
+  const n = await run('bivariate', none);
+  assert.equal(n.hidden, true); assert.equal(n.exact, '');
+});
