@@ -2138,7 +2138,7 @@ describe('AdaptiveTrialDesigns - unblinded SSR', () => {
     test('sampleSizeReestimation unblinded refuses (not implemented)', () => {
         const interimData = { n: 100, pooledVariance: 2.5, treatmentEffect: 0.3 };
         const original = { n: 200, expectedVariance: 2.0, alpha: 0.05, power: 0.8 };
-        // placeholder: it returned conditional power 0.65 and N 450 for any interim data
+        // placeholder: conditional power 0.65 for any interim data; new N = min(450, maxN or 2n) for "promising-zone", else n
         expect(() => atd.sampleSizeReestimation(interimData, original, { blinded: false })).toThrow(/not implemented/);
     });
 });

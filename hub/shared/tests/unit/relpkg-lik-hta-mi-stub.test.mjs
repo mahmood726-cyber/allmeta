@@ -10,7 +10,7 @@
 //                           constructExternalControlArm  propensity model AUC 0.78, "calibration: Good"
 //   AdvancedSurvivalMethods jointModel              association alpha -0.15 (SE 0.03), dynamic prediction AUC 0.78
 //                           rmstAnalysis with covariateAdjustment  adjusted difference 0.5 (SE 0.15)
-//   AdaptiveTrialDesigns    sampleSizeReestimation, unblinded    conditional power 0.65, new N 450
+//   AdaptiveTrialDesigns    sampleSizeReestimation, unblinded    conditional power 0.65; new N = min(450, maxN or 2n) ("promising-zone") or n
 //
 // Related-package register, metavcov row 169 (Rubin pooling with normal instead of t quantiles):
 // MissingDataMethods._rubinsRules is a real calculation and stays; its 95% interval now uses Student t on Rubin's

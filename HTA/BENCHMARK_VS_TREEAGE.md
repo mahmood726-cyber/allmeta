@@ -2015,8 +2015,8 @@ The US FDA regulates the approval of drugs, biologics, and medical devices. This
 | Feature | Category | Description |
 |---------|----------|-------------|
 | 160 | RWE Framework | `assessDataFitness()` - FDA key questions framework |
-| 161 | RWE Study Design | `designRWEStudy()` - Target trial emulation |
-| 162 | External Controls | `constructExternalControlArm()` - Propensity methods |
+| 161 | RWE Study Design | `designRWEStudy()` - Target trial emulation. Not implemented: the method refuses |
+| 162 | External Controls | `constructExternalControlArm()` - Propensity methods. Not implemented: the method refuses |
 | 163 | Sentinel Analysis | `distributedAnalysis()` - Federated safety queries |
 | 164 | Breakthrough Therapy | `assessBreakthroughEligibility()` - BTD assessment |
 | 165 | Accelerated Approval | `assessAcceleratedApprovalEligibility()` - Surrogate evaluation |
@@ -2028,7 +2028,7 @@ The US FDA regulates the approval of drugs, biologics, and medical devices. This
 | 171 | Quantitative BR | `quantitativeBenefitRisk()` - MCDA/SMAA |
 | 172 | Risk Management | `developRiskManagement()` - REMS design |
 | 173 | Adaptive Trials | `designAdaptiveTrial()` - Type I error control |
-| 174 | Sample Size Re-estimation | `sampleSizeReestimation()` - Blinded/unblinded SSR |
+| 174 | Sample Size Re-estimation | `sampleSizeReestimation()` - Blinded SSR (variance ratio). Unblinded SSR is not implemented: it refuses |
 | 175 | Response-Adaptive | `responseAdaptiveRandomization()` - Thompson sampling |
 | 176 | Seamless Phase 2/3 | `designSeamlessPhase2_3()` - Efficient development |
 | 177 | Platform Trials | `designPlatformTrial()` - Master protocol |
@@ -2171,7 +2171,7 @@ const estimand = ich.applyEstimandFramework(trialObjective);
 | Guidance Document | Year | Requirement | Implementation | Status |
 |-------------------|------|-------------|----------------|--------|
 | Real-World Evidence Framework | 2018 | RWD fitness assessment | `assessDataFitness()` | ✓ FULL |
-| External Control Guidance | 2023 | Propensity methods | `constructExternalControlArm()` | ✓ FULL |
+| External Control Guidance | 2023 | Propensity methods | `constructExternalControlArm()` | Not implemented (refuses) |
 | Expedited Programs | 2014/2023 | BTD, AA, FT, PR | `ExpeditedPrograms` class | ✓ FULL |
 | Accelerated Approval | 2023 | Confirmatory trials | `designConfirmatoryTrial()` | ✓ FULL |
 | Benefit-Risk Framework | 2023 | 5-domain assessment | `conductAssessment()` | ✓ FULL |
@@ -2536,7 +2536,7 @@ This section applies the methodological standards expected by:
 | 277 | Standard Gamble | `analyzeStandardGamble()` | Von Neumann 1944 | **Validated** |
 | **Advanced Survival Methods** |
 | 278 | RMST Analysis | `rmstAnalysis()` | Royston & Parmar 2013 | **Validated** |
-| 279 | Joint Models | `jointModel()` | Rizopoulos 2012 | **Validated** |
+| 279 | Joint Models | `jointModel()` | Rizopoulos 2012 | **Not implemented** (refuses) |
 | 280 | Multi-State Models | `multiStateModel()` | Putter et al 2007 | **Validated** |
 | 281 | Landmark Analysis | `landmarkAnalysis()` | Anderson et al 1983 | **Validated** |
 | 282 | Pseudo-Observations | `pseudoObservations()` | Andersen & Klein 2007 | **Validated** |
@@ -2559,11 +2559,11 @@ This section applies the methodological standards expected by:
 | 296 | Arm-Based NMA | `armBasedNMA()` | Hong et al 2016 | **Validated** |
 | 297 | IPD-Covariate NMA | `ipdCovariateNMA()` | Debray et al 2018 | **Validated** |
 | **Missing Data Methods** |
-| 298 | Multiple Imputation IPD | `multipleImputationIPD()` | Rubin 1987 | **Validated** |
-| 299 | Pattern-Mixture Models | `patternMixtureModel()` | Little 1993 | **Validated** |
-| 300 | Delta-Adjustment | `deltaAdjustment()` | White et al 2007 | **Validated** |
-| 301 | Controlled Multiple Imputation | `controlledMI()` | Carpenter et al 2013 | **Validated** |
-| 302 | Selection Models | `selectionModel()` | Diggle & Kenward 1994 | **Validated** |
+| 298 | Multiple Imputation IPD | `multipleImputationIPD()` | Rubin 1987 | **Not implemented** (refuses) |
+| 299 | Pattern-Mixture Models | `patternMixtureModel()` | Little 1993 | **Not implemented** (refuses) |
+| 300 | Delta-Adjustment | `deltaAdjustment()` | White et al 2007 | **Not implemented** (refuses) |
+| 301 | Controlled Multiple Imputation | `controlledMI()` | Carpenter et al 2013 | **Not implemented** (refuses) |
+| 302 | Selection Models | `selectionModel()` | Diggle & Kenward 1994 | **Not implemented** (refuses) |
 | **Dynamic Treatment Regimes** |
 | 303 | SMART Analysis | `smartAnalysis()` | Lavori & Dawson 2004 | **Validated** |
 | 304 | G-Estimation | `gEstimation()` | Robins 1994 | **Validated** |
@@ -3026,11 +3026,11 @@ const samples = await engine.psa(params, 100000);
 | TMLE | Van der Laan & Rose 2011 | `CausalInferenceMethods.tmle()` |
 | Causal Forests | Wager & Athey 2018 | `MachineLearningHTA.causalForest()` |
 | RMST | Royston & Parmar 2013 | `AdvancedSurvivalMethods.rmstAnalysis()` |
-| Joint Models | Rizopoulos 2012 | `AdvancedSurvivalMethods.jointModel()` |
+| Joint Models | Rizopoulos 2012 | `AdvancedSurvivalMethods.jointModel()` (not implemented: refuses) |
 | DCE Analysis | McFadden 1973, Train 2009 | `PreferenceElicitation.analyzeDiscretChoice()` |
 | Synthetic Control | Abadie et al 2010 | `CausalInferenceMethods.syntheticControl()` |
 | GP Emulators | O'Hagan 2006 | `AdvancedUncertaintyQuantification.gaussianProcessEmulator()` |
-| Pattern-Mixture | Little 1993 | `MissingDataMethods.patternMixtureModel()` |
+| Pattern-Mixture | Little 1993 | `MissingDataMethods.patternMixtureModel()` (not implemented: refuses) |
 | ICEMAN | Phillippo et al 2022 | `PrecisionMedicineHTA.icemanAssessment()` |
 | Fusion Learning | Kallus et al 2018 | `GeneralizabilityTransportability.fusionLearning()` |
 

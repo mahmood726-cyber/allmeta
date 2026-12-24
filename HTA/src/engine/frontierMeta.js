@@ -10313,7 +10313,7 @@ class AdaptiveTrialDesigns {
     }
 
     _unblindedSSR(interimData, original, method) {
-        throw htaNotImplemented('AdaptiveTrialDesigns._unblindedSSR', 'conditional power and the new sample size are not calculated: it returned conditional power 0.65 and N 450 for any interim data; blinded re-estimation (variance ratio) is a real calculation');
+        throw htaNotImplemented('AdaptiveTrialDesigns._unblindedSSR', 'conditional power and the new sample size are not calculated: it returned conditional power 0.65 for any interim data, and a new N that was the smaller of 450 and the maximum N (twice the planned N when no maximum was given) for the "promising-zone" method and the planned N for any other method; blinded re-estimation (variance ratio) is a real calculation');
     }
 
     _calculateConditionalPower(interimData, original) {
@@ -19714,11 +19714,11 @@ class MissingDataMethods {
     }
 
     _performMI(data, variables, m, method, multilevel) {
-        throw htaNotImplemented('MissingDataMethods._performMI', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._performMI', 'no values are imputed: it returned m copies of the data with nothing imputed');
     }
 
     _analyzeImputedData(imp, outcome, treatment, study) {
-        throw htaNotImplemented('MissingDataMethods._analyzeImputedData', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._analyzeImputedData', 'it returned estimate 0.2, SE 0.05 for any data');
     }
 
     _rubinsRules(analyses) {
@@ -19748,35 +19748,35 @@ class MissingDataMethods {
     }
 
     _calculateFMI(analyses, pooled) {
-        throw htaNotImplemented('MissingDataMethods._calculateFMI', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._calculateFMI', 'it returned 0.15 for any data');
     }
 
     _miDiagnostics(datasets, variables) {
-        throw htaNotImplemented('MissingDataMethods._miDiagnostics', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._miDiagnostics', 'it returned "converged, mixing adequate" for any data');
     }
 
     _miSensitivity(data, pooled, options) {
-        throw htaNotImplemented('MissingDataMethods._miSensitivity', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._miSensitivity', 'it returned "robust" for any data');
     }
 
     _identifyDropoutPatterns(data, dropout, time) {
-        throw htaNotImplemented('MissingDataMethods._identifyDropoutPatterns', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._identifyDropoutPatterns', 'the dropout variable is not read: it split the rows 70% / 20% / 10% into completers, early and late dropout for any data');
     }
 
     _fitPatternModel(patternData, outcome, treatment, time) {
-        throw htaNotImplemented('MissingDataMethods._fitPatternModel', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._fitPatternModel', 'it returned effect 0.15, SE 0.05 for any data');
     }
 
     _applyIdentifyingRestriction(models, restriction) {
-        throw htaNotImplemented('MissingDataMethods._applyIdentifyingRestriction', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._applyIdentifyingRestriction', 'it returned 0.18 for any models and any restriction');
     }
 
     _combinePatternEstimates(identified, patterns) {
-        throw htaNotImplemented('MissingDataMethods._combinePatternEstimates', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._combinePatternEstimates', 'it returned 0.18 (SE 0.06) for any data');
     }
 
     _interpretPMM(combined, sensitivity) {
-        throw htaNotImplemented('MissingDataMethods._interpretPMM', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._interpretPMM', 'it returned "robust to missing data assumptions" for any result');
     }
 
     _applyDelta(data, outcome, missing, delta, treatment, differential) {
@@ -19787,7 +19787,7 @@ class MissingDataMethods {
     }
 
     _analyzeAdjusted(data, outcome, treatment) {
-        throw htaNotImplemented('MissingDataMethods._analyzeAdjusted', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._analyzeAdjusted', 'it returned 0.15 (SE 0.05), significant, for any data');
     }
 
     _findTippingPoint(analyses) {
@@ -19805,35 +19805,35 @@ class MissingDataMethods {
     }
 
     _fitSelectionModel(data, outcome, treatment, covariates, missing, type) {
-        throw htaNotImplemented('MissingDataMethods._fitSelectionModel', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._fitSelectionModel', 'no model is fitted: it returned an empty object');
     }
 
     _extractAdjustedEffect(fit) {
-        throw htaNotImplemented('MissingDataMethods._extractAdjustedEffect', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._extractAdjustedEffect', 'it returned 0.20 (SE 0.06) for any fit');
     }
 
     _extractSelectionParameters(fit) {
-        throw htaNotImplemented('MissingDataMethods._extractSelectionParameters', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._extractSelectionParameters', 'it returned rho 0.3 (SE 0.1) for any fit');
     }
 
     _testInformativeMissingness(fit) {
-        throw htaNotImplemented('MissingDataMethods._testInformativeMissingness', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._testInformativeMissingness', 'it returned "informative", p 0.03 for any fit');
     }
 
     _completeCase(data, outcome, treatment) {
-        throw htaNotImplemented('MissingDataMethods._completeCase', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._completeCase', 'it returned 0.22 (SE 0.05) for any data');
     }
 
     _controlledImputation(data, outcome, treatment, reference, m, assumption) {
-        throw htaNotImplemented('MissingDataMethods._controlledImputation', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._controlledImputation', 'no values are imputed: it returned m copies of the data with nothing imputed');
     }
 
     _analyzeControlledMI(imputed, outcome, treatment) {
-        throw htaNotImplemented('MissingDataMethods._analyzeControlledMI', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._analyzeControlledMI', 'it returned 0.18 (SE 0.06) for any data');
     }
 
     _summarizeControlledMI(results) {
-        throw htaNotImplemented('MissingDataMethods._summarizeControlledMI', 'it returned the same made-up numbers for any data');
+        throw htaNotImplemented('MissingDataMethods._summarizeControlledMI', 'it returned range 0.12 to 0.25, "robust", for any results');
     }
 
     _assessRobustness(results) {
