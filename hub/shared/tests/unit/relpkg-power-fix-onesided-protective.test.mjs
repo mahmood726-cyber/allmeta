@@ -33,3 +33,21 @@ test('row 119: a note says that the one-sided test looks for an odds ratio above
   assert.equal(two.notes.some((t) => /odds ratio above 1/.test(t)), false);
   assert.ok(Math.abs(two.exact.fixed - twoM.exact.fixed) < 1e-12 && Math.abs(two.exact.random - twoM.exact.random) < 1e-12);
 });
+
+// Second review (reviewer A), nits 1 and 2: with an odds ratio just below 1 the power in the wrong direction is not
+// "close to 0" (it is about the significance level), the odds ratio must not be printed as "1 (below 1)", and the note
+// must say that the table "Power by number of studies" uses the same direction.
+test('row 119: odds ratio just below 1 (20000 20001 20001 20000): the note does not say "close to 0" or "is 1 (below 1)", and names the table by number of studies', async () => {
+  const { createRequire } = await import('node:module'); const { fileURLToPath } = await import('node:url'); const { dirname, join } = await import('node:path');
+  const MP = createRequire(import.meta.url)(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'powerma', 'metapower.js'));
+  const r = MP.mpower({ studySize: 80002, k: 4, i2: 0.5, esType: 'or', conTable: [20000, 20001, 20001, 20000], testType: 'one-tailed' });
+  // by hand: ln OR = 2 ln(20000 / 20001) = -1.0e-4, v = 2 / 20000 + 2 / 20001 = 2.0e-4, ncp = -1e-4 / sqrt(5e-5) = -0.0141,
+  // power = 1 - Phi(1.6449 + 0.0141) = 0.0486: about the level, not close to 0
+  assert.ok(Math.abs(r.exact.fixed - 0.0486) < 0.0005, String(r.exact.fixed));
+  const note = r.notes.find((t) => /One-sided test/.test(t)); assert.ok(note, JSON.stringify(r.notes));
+  assert.doesNotMatch(note, /close to 0/); assert.doesNotMatch(note, /is 1 \(below 1\)/); assert.match(note, /0\.9999 \(below 1\)/);
+  assert.match(note, /at most about the significance level/); assert.match(note, /Power by number of studies/);
+  // the strongly protective table keeps its values
+  const s = MP.mpower({ studySize: 40, k: 4, i2: 0.5, esType: 'or', conTable: [5, 15, 10, 10], testType: 'one-tailed' });
+  const n2 = s.notes.find((t) => /One-sided test/.test(t)); assert.match(n2, /0\.333 \(below 1\)/); assert.match(n2, /94\.2%/); assert.match(n2, /72\.4%/); assert.doesNotMatch(n2, /close to 0/);
+});
