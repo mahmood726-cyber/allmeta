@@ -335,7 +335,45 @@
     const out = { rows, k, level: o.level, method: o.method, correction: o.correction, control: o.control, correctedStudies: cc.correctedStudies, warnings: cc.warnings.slice(),
       sensTest: propTest(cells.map((c) => c.TP), cells.map((c) => c.TP + c.FN)), specTest: propTest(cells.map((c) => c.TN), cells.map((c) => c.FP + c.TN)), cor: r, corCI: null };
     if (k > 3 && Math.abs(r) < 1) { const zr = Math.atanh(r), h = kap * Math.sqrt(1 / (k - 3)); out.corCI = [Math.tanh(zr - h), Math.tanh(zr + h)]; }
+    out.intervalNotes = intervalNotes(rows, cells, o);
     return out;
+  }
+  // Where mada 0.5.12's binomCI() prints an interval that is not the method's own. The rows keep R's numbers (the
+  // reference compares them); each note gives the standard interval beside R's.
+  //   modified Jeffreys (Brown, Cai and DasGupta 2001): 0 events -> 0 to 1 - (alpha/2)^(1/n); n events ->
+  //     (alpha/2)^(1/n) to 1. R has the two special values on the wrong sides, so its lower limit is above its upper.
+  //   arcsine: R squares the sine of an angle below 0 or above pi/2, so the limit turns back into (0, 1); the
+  //     standard interval stops at 0 and 1.
+  //   logit: not defined for 0 or n events (R prints 0 and NaN, or NaN twice).
+  function binomCIStandard(x, n, level, method) {
+    const alpha = 1 - level, kap = qnorm(1 - alpha / 2), R = binomCI(x, n, level, method);
+    if (method === 'modified jeffreys' && (x === 0 || x === n)) return x === 0 ? [0, 1 - Math.pow(alpha / 2, 1 / n)] : [Math.pow(alpha / 2, 1 / n), 1];
+    if (method === 'arcsine') {
+      const a = Math.asin(Math.sqrt((x + 0.375) / (n + 0.75))), h = 0.5 * kap / Math.sqrt(n);
+      if (a - h < 0 || a + h > Math.PI / 2) return [a - h < 0 ? 0 : R[0], a + h > Math.PI / 2 ? 1 : R[1]];
+    }
+    if (method === 'logit' && (x === 0 || x === n)) return [NaN, NaN];
+    return null;   // R's interval is the standard one
+  }
+  function intervalNotes(rows, cells, o) {
+    const notes = [];
+    rows.forEach((row, i) => {
+      const c = cells[i];
+      for (const [what, x, n, ci] of [['sensitivity', c.TP, c.TP + c.FN, row.sensCI], ['specificity', c.TN, c.FP + c.TN, row.specCI], ['false positive rate', c.FP, c.FP + c.TN, row.fprCI]]) {
+        const std = binomCIStandard(x, n, o.level, o.method);
+        if (std) notes.push({ study: row.label, quantity: what, x, n, method: o.method, r: ci.slice(), standard: std });
+      }
+    });
+    return notes;
+  }
+  function intervalNoteText(notes) {
+    if (!notes || !notes.length) return '';
+    const f = (v) => (Number.isFinite(v) ? v.toFixed(3) : 'NaN'), m = notes[0].method;
+    const why = m === 'modified jeffreys' ? 'For 0 or n events mada 0.5.12 has the two special values of the modified Jeffreys interval on the wrong sides, so the interval R prints does not contain the estimate.'
+      : m === 'arcsine' ? 'Where the arcsine interval reaches below 0 or above 1, mada 0.5.12 lets the limit turn back instead of stopping at 0 or 1.'
+      : 'The logit interval is not defined for 0 or n events; R prints 0 and NaN.';
+    return why + ' The values shown are R\'s. ' + (m === 'logit' ? 'Affected: ' : 'Standard interval: ') +
+      notes.map((t) => t.study + ', ' + t.quantity + ' ' + t.x + '/' + t.n + (m === 'logit' ? '' : ': ' + f(t.standard[0]) + ' to ' + f(t.standard[1])) + ' (R: ' + f(t.r[0]) + ' to ' + f(t.r[1]) + ')').join('; ') + '.';
   }
 
   // ---- R script and CSV -------------------------------------------------------------------------------------
@@ -372,7 +410,7 @@
     return rows.map((r) => r.join(',')).join('\n') + '\n';
   }
 
-  const api = { CONTROLS, CI_METHODS, FOREST, corrected, phm, sroc, madad, binomCI, propTest, rScript, toCSV, _qnorm: qnorm, _pbeta: pbeta, _qbeta: qbeta, _pchisqUpper: pchisqUpper, _qchisqLower: qchisqLower };
+  const api = { CONTROLS, CI_METHODS, FOREST, corrected, phm, sroc, madad, binomCI, binomCIStandard, intervalNoteText, propTest, rScript, toCSV, _qnorm: qnorm, _pbeta: pbeta, _qbeta: qbeta, _pchisqUpper: pchisqUpper, _qchisqLower: qchisqLower };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmDtaPhm = api;
 
@@ -469,6 +507,7 @@
       const m = c.model, d = c.descr, pct = (100 * m.level).toFixed(1).replace(/\.0$/, '');
       let h = '';
       for (const w of m.warnings) h += '<p class="dtaphm-warn">' + esc(w) + '</p>';
+      if (d.intervalNotes && d.intervalNotes.length) h += '<p id="dtaphm-interval-note" class="dtaphm-warn">' + esc(intervalNoteText(d.intervalNotes)) + '</p>';
       h += '<table id="dtaphm-table"><caption>Lehmann model, ' + m.k + ' studies, ' + (m.hetero ? 'with heterogeneity' : 'homogeneity') + (m.correctedStudies ? '; ' + m.correction + ' added to every cell of ' + m.correctedStudies + ' stud' + (m.correctedStudies === 1 ? 'y' : 'ies') : '; no continuity correction applied') + '</caption>' +
         '<thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">' + pct + '% CI</th><th scope="col">SE</th></tr></thead><tbody>' +
         '<tr data-row="theta"><th scope="row">θ (sensitivity = FPR<sup>θ</sup>)</th><td data-value="' + m.theta + '">' + fmt(m.theta, 4) + '</td><td>' + fmt(m.lower, 4) + ' to ' + fmt(m.upper, 4) + '</td><td>' + fmt(m.se, 4) + '</td></tr>' +
