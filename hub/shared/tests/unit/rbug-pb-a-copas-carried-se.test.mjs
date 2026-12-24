@@ -101,3 +101,12 @@ test("the page loads the notes and shows them", () => {
   assert.match(html, /AlmCopasFitNotes/);
   assert.match(html, /id="fit-notes"/);
 });
+
+test("the HTA publication-bias panel carries the same information", () => {
+  const F = require(path.join(here, "../../../../HTA/src/engine/frontierMeta.js"));
+  const r = new F.AdvancedPublicationBias().copasModel(TE.map((y, i) => ({ effect: y, se: SE[i] })));
+  assert.equal(r.adjustedSECarriedFrom, 1, "publication probability of the point the SE was computed at");
+  assert.equal(r.seCarried, 4);
+  const ui = readFileSync(path.join(here, "../../../../HTA/src/ui/advancedUI.js"), "utf8");
+  assert.match(ui, /adjustedSECarriedFrom != null/);
+});

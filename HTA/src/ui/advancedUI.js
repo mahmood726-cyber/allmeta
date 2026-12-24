@@ -2364,6 +2364,9 @@ class AdvancedFeaturesUI {
                             <tbody>${rows}</tbody>
                         </table>
                         ${failed > 0 ? `<p>${failed} of the likelihood fits failed and took the previous fit's values, as they do in metasens; treat the surface with caution.</p>` : ''}
+                        ${results.adjustedSECarriedFrom != null ? `<p>The standard error of the adjusted estimate was not computed at the selected point (the curvature of the likelihood there is not positive). As in metasens, the standard error shown is the one of the point with publication probability ${this.formatNum(results.adjustedSECarriedFrom, 3)}; the CI is built from it.</p>` : ''}
+                        ${(results.seCarried || 0) > 0 ? `<p>At ${results.seCarried} of the ${line.length} points of the line the standard error and CI shown were carried over from the previous point, as in metasens (R reports only "NaNs produced").</p>` : ''}
+                        ${(results.notConverged || 0) > 0 ? `<p>The optimiser did not report convergence in ${results.notConverged} of the fits along the line (metasens does not show this); those values may be inaccurate.</p>` : ''}
                     `;
                 }
             }
