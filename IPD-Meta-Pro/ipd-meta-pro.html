@@ -63034,8 +63034,7 @@ function showMediationAnalysis() {
 
                 Uses the pooled correlation matrix approach (Cheung, 2015) in a simplified form: in stage 1 each correlation is pooled separately
                 (Fisher z, DerSimonian&ndash;Laird random effects); in stage 2 the paths of the saturated X &rarr; M &rarr; Y model are computed from the pooled matrix.
-                This is not the multivariate TSSEM fitted by the R package metaSEM: the correlations are not pooled jointly, and the standard errors
-                treat the total N as one sample, so they are approximate and too small when the studies are heterogeneous.
+                This is not the multivariate TSSEM fitted by the R package metaSEM: the correlations are not pooled jointly.
 
             </div>
 
@@ -63192,7 +63191,7 @@ function runMASEMAnalysis() {
 
 
 
-                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">Standard errors, the interval and the p-values are approximate: they treat the total N as one sample and do not carry the between-study variance of the correlations (see I&sup2; below) or the dependence between them.</p>
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">Standard errors, the interval and the p-values are approximate: delta method, with the between-study variance of each correlation (see I&sup2; below) estimated by DerSimonian&ndash;Laird and treated as known, so intervals can be too narrow with few studies.</p>
                 <h5>Path Coefficients</h5>
 
                 <table class="results-table" style="margin-bottom:1rem;">
