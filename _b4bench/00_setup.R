@@ -1,0 +1,10 @@
+# Private library + install. Run with: Rscript 00_setup.R
+lib <- Sys.getenv("R_LIBS_USER_BENCH", "F:/claude-temp/b4bench/lib")
+dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+.libPaths(c(lib, .libPaths()))
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+need <- c("nmathresh", "psychmeta", "metaumbrella", "MBNMAdose", "zoo", "nnls", "metafor")
+for (p in need) if (!requireNamespace(p, quietly = TRUE)) try(install.packages(p, lib = lib, type = "binary"))
+for (p in c(need, "rjags", "R2jags")) cat(p, tryCatch(as.character(packageVersion(p)), error = function(e) paste("MISSING:", conditionMessage(e))), "\n")
+cat(R.version.string, "\n")
+cat("JAGS:", tryCatch({library(rjags); rjags::jags.version()|>as.character()}, error = function(e) conditionMessage(e)), "\n")
