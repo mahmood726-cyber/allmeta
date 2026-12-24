@@ -1,0 +1,132 @@
+﻿No.,Severity,Area,Defect,Detail,Source location,Confirmed for,Failing checks
+1,Wrong or misleading result,Excluded studies,exclude= is ignored when estimating the common tau^2 across subgroups (tau.common = TRUE),The wrapper passes all studies to hetcalc(). metagen() itself does this correctly.,"wrappers: hetcalc(TE, seTE, ..., subgroup) e.g. metabin.R:2216","metabin, metacont, metaprop, metarate, metainc, metamean, metacor",7
+2,Wrong or misleading result,Excluded studies,Cochran method: excluded studies still shrink the standard error of the pooled rate ratio,"Compared with dropping the study, SE is 0.141 instead of 0.175 in the test data.",metainc.R (Cochran block),,1
+3,Wrong or misleading result,Missing data,Cochran method: one study with a missing count makes the whole common effect result NA,Other methods drop the study.,metainc.R (Cochran block),,1
+4,Wrong or misleading result,Missing data,Sample size weighting (SSW): SE too small when a study has a missing effect,"Numerator drops the study, the denominator (sum of weights) keeps it.","metabin.R:2138-2142, 2204-2208","common, random",2
+5,Wrong or misleading result,Missing data,SSW: double-zero studies carry no effect estimate but still shrink the SE,"Same mechanism, triggered by ordinary double-zero trials with no missing data.",metabin.R:2138,,1
+6,Wrong or misleading result,Excluded studies,Confidence interval for R_b uses the SEs of excluded studies,"Rb() receives seTE[!is.na(seTE)], not the analysed studies.",metagen.R:2846,,1
+7,Wrong or misleading result,Missing data,Confidence interval for R_b uses SEs of studies whose effect is missing,"Same line; triggered by NA effects with non-missing SEs.",metagen.R:2846,,1
+8,Wrong or misleading result,Excluded studies,IQWiG6 ad hoc rule: excluded studies decide whether the Hartung-Knapp interval is corrected,The internal DerSimonian-Laird comparison is run on all studies.,metagen.R:2487,,1
+9,Wrong or misleading result,Leave-one-out,metainf() / metacum() drop zero-event studies from random effects results of default Mantel-Haenszel analyses,"The object stores continuity corrections as 0, so refits cannot estimate zero-cell studies. The last metacum() row differs from the full analysis.","metabin.R:1990 stores incr.e*!MH.exact; metainf.R / metacum.R reuse it","metainf, metacum, baujat",3
+10,Wrong or misleading result,Leave-one-out,"The I^2 and tau^2 shown per row by metainf() are also wrong for those analyses, even with pooled = 'common'",Heterogeneity is computed from inverse-variance effects that are now missing.,same,,1
+11,Wrong or misleading result,Subgroups,User-supplied continuity corrections are dropped in subgroup analyses of Mantel-Haenszel objects,"Same zeroed incr.e / incr.c, used when method.incr = 'user'.",subgroup.R:76-79,,1
+12,Wrong or misleading result,Updating,"update(peto.object, method = 'Inverse') loses zero-event studies",Peto stores incr = 0 and update() reuses it: k = 7 instead of 9.,update.meta.R / metabin.R:1726,"Inverse, MH",2
+13,Wrong or misleading result,Three-level,"metabin(method = 'Peto', cluster = ) pools Peto odds ratios but labels them inverse variance",The method is switched after the study effects were computed.,metabin.R:1855 (after TE computed at 1770-1790),,1
+14,Wrong or misleading result,Tests,"null.effect is ignored by the p-value for cluster-robust CIs (CR0, CR1, CR2)",The test is always against 0.,"metagen.R:2415, meta-aux.R extrCRuni","CR0, CR1",2
+15,Wrong or misleading result,Tests,null.effect is ignored by the p-value of every three-level model,The argument reaches the function and is never used.,"meta-aux.R:583 (extrMLM, unused argument null.effect)","three.level, metaprop",2
+16,Wrong or misleading result,Tests,null.effect is subtracted twice for user-specified common effect weights,z = (TE - 2*null)/SE. Test data: -4.60 instead of -1.68.,meta-aux.R:677,,1
+17,Wrong or misleading result,Tests,Subgroup p-values ignore null.effect for GLMMs with a common tau^2,metaprop(null.effect = 0.2) and 0.8 give identical subgroup p-values.,subgroup.R:922,,1
+18,Wrong or misleading result,Tests,GLMM subgroup p-values against 50% are reported although no null effect was specified,The overall p-value is correctly NA.,subgroup.R:922,,1
+19,Wrong or misleading result,Tests,Subgroup p-values ignore null.effect for three-level models with a common tau^2,,subgroup.R:714,,1
+20,Wrong or misleading result,Updating,"update(x, null.effect = ) is silently ignored for metagen objects",The argument is accepted but never passed on.,update.meta.R (metagen call),,1
+21,Wrong or misleading result,User weights,User-specified common weights are assigned to the wrong studies if any study is excluded,"w.common has one element per included study, so the printed weight column is recycled and shifted.",metagen.R:2349,,1
+22,Wrong or misleading result,User weights,The same weight misalignment occurs if any study has a missing effect,,metagen.R:2349,,1
+23,Wrong or misleading result,tau.preset,tau.preset is ignored with weights.random but reported as used,"Printed tau = 2, SE computed with tau = 0.19.",metagen.R:2671-2679,,1
+24,Wrong or misleading result,Kenward-Roger,Three-level models report a Kenward-Roger adjustment that was not applied,"Results equal the classic method; the methods text says 'Kenward-Roger adjustment ... (df = )'.",meta-aux.R runMLM,,1
+25,Wrong or misleading result,Kenward-Roger,User-weighted random effects models report a Kenward-Roger adjustment that was not applied,,meta-aux.R runUSW,,1
+26,Wrong or misleading result,Cluster-robust,User-weighted random effects models accept CR0-CR2 but return the classic interval,,meta-aux.R runUSW,,1
+27,Wrong or misleading result,Prediction,adhoc.hakn.pi = 'se' is ignored for method.predict = 'HK-PR',"The value is blanked for anything but 'HK', so the correction code for HK-PR can never run.",metagen.R:2558 vs 2593,,1
+28,Wrong or misleading result,Prediction,The prediction interval of a three-level model depends on the order of method.random.ci,It uses the SE of whichever CI method is listed first.,meta-aux.R:448 (seTE.random[1]),,1
+29,Wrong or misleading result,Prediction,cidprop() reports 100% 'not important effect' when no predictive distribution exists,"NA proportions are replaced by 0, so the remainder becomes 1.",cidprop.R:380,,1
+30,Wrong or misleading result,Prediction,cidprop() returns a negative proportion if cid.below.null exceeds cid.above.null,No check that the thresholds are ordered. Test data: -0.85.,cidprop.R:255-287,,1
+31,Wrong or misleading result,Back-transformation,Raw proportions: one missing study makes the zero-truncation hit the wrong studies,The index is built on non-missing values and applied to the full vector. A valid lower limit prints as 0 and negative limits remain.,meta-transf.R backtransf() (sm == 'PRAW'),"lower, upper",2
+32,Wrong or misleading result,Back-transformation,Raw incidence rates: the same misplacement of zero-truncation,,meta-transf.R backtransf() (sm == 'IR'),,1
+33,Wrong or misleading result,Back-transformation,Missing raw proportions and rates are turned into 0,"NA goes in, 0 comes out.",meta-transf.R backtransf(),"PRAW, IR",2
+34,Wrong or misleading result,Study intervals,Wilson interval with continuity correction excludes the observed value for 0 and 100% events,"0/20 gives 0.0000 [0.0046; 0.2005]. By definition the limit is 0 at 0 events and 1 at n events, as prop.test() returns.",meta-math.R ciWilsonScore(),"zero, all",2
+35,Wrong or misleading result,Study intervals,The same interval is NaN for lower confidence levels,"sqrt of a negative number, e.g. 0/10 at 80%.",meta-math.R ciWilsonScore(),,1
+36,Wrong or misleading result,Heterogeneity,'Cochran-Mantel-Haenszel' statistic is not the CMH statistic,The variance uses N^3 instead of N^2(N-1). Test data: 12.21 against 12.13 from mantelhaen.test().,metabin.R:1762,,1
+37,Wrong or misleading result,Three-level,Residual heterogeneity ignores the cluster structure in other functions,"tau2.resid is a single univariate value; metagen() on the same effects gives two components.",hetcalc() calls in wrappers,"metacont, metamean, metacor, metaprop, metarate",5
+38,Wrong or misleading result,subset / exclude,Sorting by a data column uses the wrong order if subset is numeric and not increasing,"Effects follow subset order; the sort variable follows data order.","metacum.R:253, metainf.R, forest.R sortvar",,1
+39,Wrong or misleading result,Bias tests,Harbord test for risk ratios uses the wrong variance when arms are unequal,The correct expression is computed and then overwritten by one valid only for equal arms. Test data: t = 0.014 against 0.059.,metabias.R:537,,1
+40,Wrong or misleading result,Bias tests,Schwarzer test: the reference odds ratio includes excluded studies,,metabias.R:478,,1
+41,Wrong or misleading result,Trim-and-fill,Sample sizes and event counts are misaligned with studies if the input has excluded studies,"Effects include excluded studies, the count columns do not.",trimfill.R:735-753,,1
+42,Wrong or misleading result,Trim-and-fill,Exclusion plus a missing study duplicates a real study in the result,Vectors are recycled: study S1 appears twice and is pooled twice.,trimfill.R:556-565,,1
+43,Wrong or misleading result,NNT,print(nnt()) shows the control risk under the heading p.e (experimental risk),"A formatted copy of p.c is stored as p.e. For RR = 0.5 and p.c = 0.2 it prints p.e = 0.2000, not 0.1.",nnt.R print.nnt.default(),,1
+44,Wrong or misleading result,NNT,nnt(small.values = 'undesirable') with one confidence limit flips the wrong column,The limit is copied to the other column and the original keeps the wrong sign.,nnt.R:496-500,,1
+45,Wrong or misleading result,NNT,Default baseline risks include excluded studies,,"nnt.R:213, rd.R:160","nnt, rd",2
+46,Wrong or misleading result,Merging,metamerge(keep.I2 = TRUE): lower I^2 limit of the second analysis is its upper limit,,metamerge.R:864,,1
+47,Wrong or misleading result,Merging,metamerge(keep.I2 = TRUE): lower H limit of the second analysis is its upper limit,,metamerge.R:868,,1
+48,Wrong or misleading result,Merging,metamerge(keep.I2 = TRUE): lower R_b limit of the second analysis is its upper limit,,metamerge.R:872,,1
+49,Wrong or misleading result,Merging,Deprecated pooled1 / pooled2 = 'common' also keep the random effects result,The code tests for 'common' where it should test for 'random'.,"metamerge.R:512, 531",,1
+50,Wrong or misleading result,Merging,Deprecated pooled1 / pooled2 = 'both' drops the common effect result,,"metamerge.R:507, 526",,1
+51,Wrong or misleading result,Adding results,metaadd(): degrees of freedom of an added prediction interval are lost,"They are stored in df.prediction, but the element is called df.predict.",metaadd.R:435,,1
+52,Wrong or misleading result,OR/SMD conversion,Converting an object drops user-specified weights,,"smd2or.R:174-223, or2smd.R","smd2or, or2smd",2
+53,Wrong or misleading result,OR/SMD conversion,Converting an object drops tau.preset,,"smd2or.R, or2smd.R","smd2or, or2smd",2
+54,Wrong or misleading result,OR/SMD conversion,Converting a three-level object drops the within-cluster correlation rho,,"smd2or.R, or2smd.R","smd2or, or2smd",2
+55,Wrong or misleading result,OR/SMD conversion,Converting an object drops method.common.ci = 'IVhet',,"smd2or.R, or2smd.R","smd2or, or2smd",2
+56,Wrong or misleading result,Extracting results,estimates() ignores pscale for risk differences but still prints 'per 100 observations',,estimates.R:519,,1
+57,Wrong or misleading result,Extracting results,estimates() ignores irscale for incidence rate differences,,estimates.R:527,,1
+58,Wrong or misleading result,Extracting results,as.data.frame() mixes pooled or subgroup results into study rows when lengths coincide,Any element as long as the number of studies becomes a column.,as.data.frame.meta.R:93,"two.methods, subgroups",2
+59,Wrong or misleading result,Plots,L'Abbe plot attaches wrong study labels when studies are excluded,"Points are filtered, labels are not.",labbe.R:329,,1
+60,Wrong or misleading result,Plots,labbe.default(): arcsine transformation never happens,The branch repeats the condition for RR and VE instead of ASD.,labbe.R:615,,1
+61,Wrong or misleading result,Upstream,Residual heterogeneity of GLMMs can be numerically meaningless and depends on study order,Q = 4.2e17 or NA after reordering studies. The value comes from metafor and is passed on without a check.,metafor rma.glmm via meta-aux.R hccGLMM,,1
+62,Wrong or misleading result,Median/IQR,SDs from medians and IQRs are assigned to the wrong studies if any study has n = 1,"Table index 0 is dropped, which shifts all later lookups: studies of n = 10 and n = 100 swap SDs.",mean-sd-internal.R (Wan2014.Table2 lookup),,1
+63,Wrong or misleading result,NNT,"With two CI methods, nnt() gives each baseline risk limits from a different method","Limits are recycled along the risks: the first risk gets Hartung-Knapp limits, the second classic ones.",nnt.R:270-313,,1
+64,Wrong or misleading result,NNT,"With two CI methods, rd() pairs each baseline risk with a different method",,rd.R:208,,1
+65,Crash on valid input,Median/IQR,metacont() crashes with approx.sd.c = 'iqr.range' if median.c is not given,It uses median.c where the experimental arm uses the fallback median.e.sd.,metacont.R:1836,,1
+66,Crash on valid input,Three-level,"metabin() with cluster, subgroup and tau.common = TRUE always crashes",hetcalc() is called without cluster but with the three-level CI method.,metabin.R:2216,,1
+67,Crash on valid input,Excluded studies,"GLMM with subgroups, tau.common = TRUE and exclude crashes",The subgroup factor still contains excluded studies.,"subgroup.R:894, wrappers","metabin, metainc, metaprop, metarate",4
+68,Crash on valid input,Three-level,Crash if the only repeated cluster involves an excluded study,The three-level decision counts studies that the model does not use.,metagen.R:2129,,1
+69,Crash on valid input,Three-level,Crash if the only repeated cluster involves a study with a missing effect,The code comment says inestimable studies are removed first.,metagen.R:2129,,1
+70,Crash on valid input,subset / exclude,A missing value in a logical subset crashes with 'missing value where TRUE/FALSE needed',,"all meta functions, e.g. metabin.R:1424","metagen, metabin",2
+71,Crash on valid input,subset / exclude,A missing value in a logical exclude crashes the same way,,"all meta functions, e.g. metabin.R:1429","metagen, metabin",2
+72,Crash on valid input,subset / exclude,Out-of-range study numbers give an unrelated 'replacement has 20 rows' error,,e.g. metabin.R:1470,"subset, exclude",2
+73,Crash on valid input,Updating,update() fails for metacum and metainf objects,"update.meta() contains code for them, but is never reached: 'could not find function ""metacum.meta""'.",S3 registration,"metacum, metainf",2
+74,Crash on valid input,Trim-and-fill,trimfill() stops if all standard errors are equal,"The side is chosen by Egger's test, which refuses this input. Affects e.g. arcsine differences with equal n.",trimfill.R:343,,1
+75,Crash on valid input,Meta-regression,Formulas containing quoted strings break,"All quotes are deleted, so relevel(g, ref = ""b"") becomes ref = b.",metareg.R:252-253,,1
+76,Crash on valid input,Meta-regression,Variables defined inside a function are not found,The formula is rebuilt from text and loses its environment.,metareg.R:281,,1
+77,Crash on valid input,Binding,Printing metabind() of mean-difference analyses crashes,"'undefined columns selected', after the result tables.",catmeth_metabind.R (method.smd subset),,1
+78,Crash on valid input,OR/SMD conversion,smd2or() and or2smd() crash for objects created with subset,The subset is applied a second time.,"smd2or.R, or2smd.R","smd2or.num, or2smd.num, smd2or.log, or2smd.log",4
+79,Crash on valid input,Long format,longarm() crashes for meta-analyses created with subset,"data[..., keep = TRUE] is not valid for data frames.",longarm.R:185,,1
+80,Crash on valid input,Long format,longarm() crashes for meta-analyses with excluded studies,,longarm.R:187,,1
+81,Crash on valid input,Long format,longarm() crashes for incidence rates without sample sizes and without data,,longarm.R:463-470,,1
+82,Crash on valid input,Long format,pairwise() crashes for incidence rates in comparison format without sample sizes,It calls longarm() in the way above.,"pairwise.R (count, comparison format)",,1
+83,Crash on valid input,Plots,baujat() crashes with excluded studies,'invalid pos value'.,baujat.R:267,,1
+84,Crash on valid input,Plots,"funnel() crashes with excluded studies if yaxis is size, invsqrtsize or ess","The effects are filtered, the sample sizes are not.",funnel.R:601-627,"size, DOR.default",2
+85,Crash on valid input,Plots,Contour-enhanced funnel() crashes for single-group outcomes with the default null.effect = NA,,funnel.R:772,"prop, mean, rate",3
+86,Crash on valid input,Plots,drapery() crashes for logit proportions if a study has zero events,An infinite study limit enters the x-axis range: 'from' must be a finite number'.,drapery.R,,1
+87,Crash on valid input,Plots,labbe() crashes for GLMM analyses,Weights are NA.,labbe.R:317-324,,1
+88,Crash on valid input,Plots,labbe(backtransf = FALSE) crashes for default Mantel-Haenszel analyses with a zero cell,"Uses the stored continuity corrections, which are zero.",labbe.R:244,,1
+89,Crash on valid input,Printing,print(metainf()) and print(metacum()) crash for GLMM analyses,model.glmm is not carried over.,catmeth,"metainf, metacum",2
+90,Crash on valid input,BLUPs,blup() crashes for subgroups with several CI methods and an ad hoc correction,"Column 'HK' is looked up, but it is named 'HK-SE'.",blup.meta.R:186,,1
+91,Crash on valid input,Bias tests,"Egger, Begg and Thompson tests crash for Peto objects with a zero cell","The object is refitted with the stored correction of 0, which gives infinite effects.",metabias.R:374,"Egger, Thompson",2
+92,Crash on valid input,NNT,nnt() crashes for risk differences with two CI methods,,nnt.R:267-285,,1
+93,Crash on valid input,Plots,funnel() crashes if the analysis uses more than one CI method,'x and y lengths differ' when the random effects line is drawn.,funnel.R:859,"metagen, metabin",2
+94,Crash on valid input,Printing,print(cidprop()) crashes if the analysis uses several CI or prediction methods,,cidprop.R:621,"ci, prediction",2
+95,Crash on valid input,Printing,Printing Freeman-Tukey analyses with subgroups and two CI methods crashes halfway,,print.meta.R,"PFT, IRFT",2
+96,Crash on valid input,Printing,print(metainf()) and print(metacum()) crash for some analyses with subgroups,'invalid row.names length' for metagen and metarate objects.,print.metacum.R,"metainf.gen, metacum.gen, metainf.rate",3
+97,Crash on valid input,BLUPs,blup() crashes for three-level models with an unrelated error,"tau^2 has two components; other functions say the model is not supported.",blup.meta.R,,1
+98,Crash on valid input,Updating,"update(x, adhoc.hakn.ci = ) always fails with 'invalid argument type'",A value is assigned to missing.method.random.ci instead of method.random.ci.,update.meta.R:1243,"classic, HK",2
+99,Crash on valid input,Leave-one-out,"metainf(), metacum(), baujat() and trimfill() crash for penalised logistic regression",'Argument method.tau must be ...'.,metabin (LRP) stores method.tau = '',"metainf, metacum, baujat, trimfill",4
+100,Crash on valid input,Plots,baujat() of a single study fails with a plotting error instead of a message,,baujat.R:216,,1
+101,Setting ignored or inconsistent,Heterogeneity,Confidence interval for R_b ignores level.hetstat,"It uses level.ma, unlike the I^2, H and tau^2 intervals.",metagen.R:2847,,1
+102,Setting ignored or inconsistent,tau.preset,tau.preset is silently ignored in three-level models,,metagen.R:2764,,1
+103,Setting ignored or inconsistent,TE.tau,TE.tau is silently ignored unless method.tau = 'DL',,metagen.R / hetcalc.R:56,,1
+104,Setting ignored or inconsistent,Single study,Risk ratio of a single zero-event study differs between the study row and the pooled result,"Study row adds 0.5 to n, the Mantel-Haenszel formula adds 1.",metabin.R:1797 vs 2032,,1
+105,Setting ignored or inconsistent,Heterogeneity,"No confidence interval for the residual tau^2 in most functions, though metagen() and metabin() give one",,"hetcalc(..., method.tau.ci = """") in wrappers","metacont, metaprop, metarate, metamean, metacor, metainc",6
+106,Setting ignored or inconsistent,subset / exclude,A logical subset or exclude shorter than the data is silently recycled,"exclude = c(TRUE, FALSE) removes every other study.","e.g. metabin.R:1424, 1434","subset, exclude",2
+107,Setting ignored or inconsistent,Updating,"update(x, method.tau = 'DL') is not the same as fitting with method.tau = 'DL'","Q.Cochrane stays FALSE for Mantel-Haenszel objects, so tau^2 differs.",update.meta.R,,1
+108,Setting ignored or inconsistent,Updating,"update(x, method.tau = ) keeps the CI method of the old estimator","A fresh DL fit uses Jackson's interval, the updated one keeps Q-profile.",update.meta.R,,1
+109,Setting ignored or inconsistent,Trim-and-fill,trimfill() silently re-estimates tau when the analysis used tau.preset,,trimfill.R:502-539,,1
+110,Setting ignored or inconsistent,Meta-regression,A global object with the same name replaces the covariate stored in the data,"A warning is given, but the wrong data are analysed.",metareg.R:257-275,,1
+111,Setting ignored or inconsistent,Meta-regression,metareg() silently ignores user-specified weights,,metareg.R:395,,1
+112,Setting ignored or inconsistent,Meta-regression,metareg() silently ignores tau.preset,,metareg.R:395,,1
+113,Setting ignored or inconsistent,Meta-regression,metareg() silently replaces Kenward-Roger by normal-based tests,,metareg.R:354,,1
+114,Setting ignored or inconsistent,NNT,Impossible risks are accepted without warning,RR = 3 with control risk 0.5 implies an experimental risk of 150%.,"nnt.R logRR2nnt, rd.R logRR2rd","nnt, rd",2
+115,Setting ignored or inconsistent,Merging,metamerge() does not detect different data if one analysis has a missing value,The comparison uses na.rm = TRUE.,meta-aux.R:236,,1
+116,Setting ignored or inconsistent,OR/SMD conversion,Converting an object drops method.I2,,"smd2or.R, or2smd.R","smd2or, or2smd",2
+117,Setting ignored or inconsistent,Plots,labbe.default() silently ignores the deprecated argument TE.fixed,Other deprecated arguments are translated or give a warning.,labbe.R:557,,1
+118,Minor,Labels,Random effects row is printed without a label for user weights with KR or CR methods,text.random becomes an empty string.,metagen.R:2705-2710,,1
+119,Minor,Labels,Row label is blank for KR when several CI methods are requested in a three-level model,,metagen.R:2800-2806,,1
+120,Minor,Leftover code,Debug message 'Use 'range' for study1' is printed to the console,A cat() call left in the approx.TE = 'range' branch.,metagen.R:2052,,1
+121,Minor,Bias tests,Warning text ends in '...asymmetry.FALSE',call = FALSE should be call. = FALSE.,metabias.R:373,,1
+122,Minor,Bias tests,Deeks test: the printed predictor is wrong,"It says 'inverse of the squared effective sample size'; the model uses the inverse of the square root.",metabias.R:854,,1
+123,Minor,Extracting results,print(estimates()) ignores digits.se,It formats the SE with digits.,estimates.R:688,,1
+124,Minor,Extracting results,estimates() ignores digits.stat: statistics are rounded with digits and padded with zeros,1.5 is shown as 1.5000.,estimates.R:561,,1
+125,Minor,BLUPs,Kenward-Roger df are rounded to two decimals before the subgroup intervals are calculated,,blup.meta.R:189,,1
+126,Minor,GLMM,GLMM: studies said to 'get no weight' (events > n) stop the analysis,"The warning is followed by an error; other methods drop the study.",metabin.R:2102,,1
+127,Minor,Settings,settings.meta() silently accepts misspelled or unknown settings,settings.meta(foo = 3) is stored without a warning.,settings.meta.R,,1
+128,Minor,Helper functions,ci() returns too few limits if df does not match the number of estimates,"Three estimates with two df give two limits, with only a recycling warning.",ci.R,,1
+129,Minor,Unused code,Cumulative probability of the internal hypergeometric function uses a wrong index,Not used by the package itself.,meta-math.R hypergeometric()$p,,1
+130,Minor,Messages,Typing errors in messages,"'minumum'; 'Missing values not allows'; an unbalanced quote after method = ""Inverse"".","mean-sd-internal.R, cidprop.R, metabin.R:872","minumum, minumum2, allows",3
+131,Minor,Documentation,An example uses an object that is never created,"forest(mb, subgroup = type): object 'mb' not found.",forest.metabind help page,,1
