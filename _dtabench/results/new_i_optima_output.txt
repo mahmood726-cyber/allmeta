@@ -6,3 +6,23 @@ Warning messages:
 5: package 'metadat' was built under R version 4.6.2 
 6: package 'numDeriv' was built under R version 4.6.1 
 Warning: package 'lme4' was built under R version 4.6.2
+rows 570 
+              
+               FALSE TRUE
+  ERROR           24    0
+  glmer            0  182
+  reitsma_ml       0  182
+  reitsma_reml     0  182
+
+== reitsma_ml n= 182 offset range: 17.31161 290.7604 
+  gap>1e-4: 0  gap>1e-2: 0  max gap: 3.039811e-06 
+  of gap>1e-4 flagged converged: 0 
+
+== reitsma_reml n= 182 offset range: 17.31161 290.7604 
+  gap>1e-4: 9  gap>1e-2: 3  max gap: 0.02737563 
+  of gap>1e-4 flagged converged: 9 
+
+== glmer n= 182 offset range: -1.205718e-07 442.5636 
+  gap>1e-4: 42  gap>1e-2: 18  max gap: 37.41117 
+  of gap>1e-4 flagged converged: 8 
+DONE

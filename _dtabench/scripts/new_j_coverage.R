@@ -28,7 +28,7 @@ cl <- makeCluster(NCORES); clusterExport(cl, c("one", "mu", "rho"))
 res <- NULL
 for (i in seq_len(nrow(settings))) {
   k <- settings$k[i]; t2 <- settings$tau2[i]
-  r <- do.call(rbind, parLapplyLB(cl, 1:NREP + 100000 * i, function(s) one(s, k, t2)))
+  r <- do.call(rbind, parLapplyLB(cl, 1:NREP + 100000 * i, function(s, k, t2) one(s, k, t2), k, t2))
   cov <- colMeans(r, na.rm = TRUE); nn <- colSums(!is.na(r)); se <- sqrt(cov * (1 - cov) / nn)
   res <- rbind(res, data.frame(k = k, tau2 = t2, nrep = NREP, est = names(cov), coverage = as.numeric(cov), mc_se = as.numeric(se), n_valid = as.integer(nn)))
   cat("setting", i, "k", k, "tau2", t2, "\n"); print(round(cov, 3))

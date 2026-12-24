@@ -1,0 +1,73 @@
+Warning messages:
+1: package 'mada' was built under R version 4.6.2 
+2: package 'mvtnorm' was built under R version 4.6.2 
+3: package 'mvmeta' was built under R version 4.6.2 
+4: package 'metafor' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+Warning: package 'lme4' was built under R version 4.6.2
+datasets 36 top-level errors 0 
+                                        sim21.glmer 
+"sim21 glmer missing value where TRUE/FALSE needed" 
+attr(,"na.action")
+      AuditC.reitsma_ML     AuditC.reitsma_REML            AuditC.glmer            AuditC.deeks     Dementia.reitsma_ML 
+                      1                       2                       3                       4                       5 
+  Dementia.reitsma_REML          Dementia.glmer          Dementia.deeks          IAQ.reitsma_ML        IAQ.reitsma_REML 
+                      6                       7                       8                       9                      10 
+              IAQ.glmer               IAQ.deeks          SAQ.reitsma_ML        SAQ.reitsma_REML               SAQ.glmer 
+                     11                      12                      13                      14                      15 
+              SAQ.deeks   skin_tests.reitsma_ML skin_tests.reitsma_REML        skin_tests.glmer        skin_tests.deeks 
+                     16                      17                      18                      19                      20 
+     smoking.reitsma_ML    smoking.reitsma_REML           smoking.glmer           smoking.deeks        sim01.reitsma_ML 
+                     21                      22                      23                      24                      25 
+     sim01.reitsma_REML             sim01.glmer             sim01.deeks        sim02.reitsma_ML      sim02.reitsma_REML 
+                     26                      27                      28                      29                      30 
+            sim02.glmer             sim02.deeks        sim03.reitsma_ML      sim03.reitsma_REML             sim03.glmer 
+                     31                      32                      33                      34                      35 
+            sim03.deeks        sim04.reitsma_ML      sim04.reitsma_REML             sim04.glmer             sim04.deeks 
+                     36                      37                      38                      39                      40 
+       sim05.reitsma_ML      sim05.reitsma_REML             sim05.glmer             sim05.deeks        sim06.reitsma_ML 
+                     41                      42                      43                      44                      45 
+     sim06.reitsma_REML             sim06.glmer             sim06.deeks        sim07.reitsma_ML      sim07.reitsma_REML 
+                     46                      47                      48                      49                      50 
+            sim07.glmer             sim07.deeks        sim08.reitsma_ML      sim08.reitsma_REML             sim08.glmer 
+                     51                      52                      53                      54                      55 
+            sim08.deeks        sim09.reitsma_ML      sim09.reitsma_REML             sim09.glmer             sim09.deeks 
+                     56                      57                      58                      59                      60 
+       sim10.reitsma_ML      sim10.reitsma_REML             sim10.glmer             sim10.deeks        sim11.reitsma_ML 
+                     61                      62                      63                      64                      65 
+     sim11.reitsma_REML             sim11.glmer             sim11.deeks        sim12.reitsma_ML      sim12.reitsma_REML 
+                     66                      67                      68                      69                      70 
+            sim12.glmer             sim12.deeks        sim13.reitsma_ML      sim13.reitsma_REML             sim13.glmer 
+                     71                      72                      73                      74                      75 
+            sim13.deeks        sim14.reitsma_ML      sim14.reitsma_REML             sim14.glmer             sim14.deeks 
+                     76                      77                      78                      79                      80 
+       sim15.reitsma_ML      sim15.reitsma_REML             sim15.glmer             sim15.deeks        sim16.reitsma_ML 
+                     81                      82                      83                      84                      85 
+     sim16.reitsma_REML             sim16.glmer             sim16.deeks        sim17.reitsma_ML      sim17.reitsma_REML 
+                     86                      87                      88                      89                      90 
+            sim17.glmer             sim17.deeks        sim18.reitsma_ML      sim18.reitsma_REML             sim18.glmer 
+                     91                      92                      93                      94                      95 
+            sim18.deeks        sim19.reitsma_ML      sim19.reitsma_REML             sim19.glmer             sim19.deeks 
+                     96                      97                      98                      99                     100 
+       sim20.reitsma_ML      sim20.reitsma_REML             sim20.glmer             sim20.deeks        sim21.reitsma_ML 
+                    101                     102                     103                     104                     105 
+     sim21.reitsma_REML             sim21.deeks        sim22.reitsma_ML      sim22.reitsma_REML             sim22.glmer 
+                    106                     108                     109                     110                     111 
+            sim22.deeks        sim23.reitsma_ML      sim23.reitsma_REML             sim23.glmer             sim23.deeks 
+                    112                     113                     114                     115                     116 
+       sim24.reitsma_ML      sim24.reitsma_REML             sim24.glmer             sim24.deeks        sim25.reitsma_ML 
+                    117                     118                     119                     120                     121 
+     sim25.reitsma_REML             sim25.glmer             sim25.deeks        sim26.reitsma_ML      sim26.reitsma_REML 
+                    122                     123                     124                     125                     126 
+            sim26.glmer             sim26.deeks        sim27.reitsma_ML      sim27.reitsma_REML             sim27.glmer 
+                    127                     128                     129                     130                     131 
+            sim27.deeks        sim28.reitsma_ML      sim28.reitsma_REML             sim28.glmer             sim28.deeks 
+                    132                     133                     134                     135                     136 
+       sim29.reitsma_ML      sim29.reitsma_REML             sim29.glmer             sim29.deeks        sim30.reitsma_ML 
+                    137                     138                     139                     140                     141 
+     sim30.reitsma_REML             sim30.glmer             sim30.deeks 
+                    142                     143                     144 
+attr(,"class")
+[1] "omit"
+DONE part 4
