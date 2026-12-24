@@ -1,0 +1,93 @@
+﻿metaviz 0.4.0 metafor 5.2.1 ggplot2 4.0.5 R version 4.6.0 (2026-04-24 ucrt) 
+
+====================  E1 rma object with one categorical moderator (documented input)  ====================
+viz_funnel:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+funnelinf:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+viz_forest:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+viz_sunset: ok 
+viz_funnel, single 0/1 dummy:   ERROR: 'length = 26' in coercion to 'logical(1)' 
+failed 
+intercept-only rma object: ok 
+
+====================  E2 Egger line vs metafor regtest(model='lm')  ====================
+bcg : abline intercept 0.09040002 slope 0.4734754  => effect at se=0: -0.1909286  change in effect per unit se: -2.112042  | Egger regression: limit estimate -0.1909286 -0.1909286  slope -2.112042 
+hackshaw : abline intercept 0.005585032 slope -1.10873  => effect at se=0: 0.005037323  change in effect per unit se: 0.9019327  | Egger regression: limit estimate 0.005037323 0.005037323  slope 0.9019327 
+
+====================  E3 trim-and-fill overlay vs metafor::trimfill (L0)  ====================
+FE side=left: k0 metaviz 7, metafor 7; max |filled diff| 0; metaviz dashed line 0.15560 | metafor adjusted estimate 0.15560 (unadjusted 0.18576)
+FE side=right: k0 metaviz 4, metafor 4; max |filled diff| 1.11e-16; metaviz dashed line -0.29103 | metafor adjusted estimate -0.29103 (unadjusted -0.43029)
+DL side=left: k0 metaviz 7, metafor 7; max |filled diff| 3.33e-16; metaviz dashed line 0.16605 | metafor adjusted estimate 0.17392 (unadjusted 0.21389)
+DL side=right: k0 metaviz 1, metafor 1; max |filled diff| 4.44e-16; metaviz dashed line -0.65569 | metafor adjusted estimate -0.65607 (unadjusted -0.71412)
+REML side=left: k0 metaviz 7, metafor 7; max |filled diff| 3.33e-16; metaviz dashed line 0.17150 | metafor adjusted estimate 0.17447 (unadjusted 0.21889)
+REML side=right: k0 metaviz 1, metafor 1; max |filled diff| 6.66e-16; metaviz dashed line -0.65525 | metafor adjusted estimate -0.65708 (unadjusted -0.71453)
+FE side=left: k0 metaviz 1, metafor 1; max |filled diff| 1.11e-16; metaviz dashed line 0.53576 | metafor adjusted estimate 0.53576 (unadjusted 0.56069)
+DL side=left: k0 metaviz 2, metafor 2; max |filled diff| 0; metaviz dashed line 0.50354 | metafor adjusted estimate 0.50029 (unadjusted 0.56939)
+REML side=left: k0 metaviz 2, metafor 2; max |filled diff| 4.44e-16; metaviz dashed line 0.50454 | metafor adjusted estimate 0.50049 (unadjusted 0.56818)
+rma object input: solid line 0.2138889  dashed 0.1660502 
+unit dependence of the 0.01 stopping rule (effects*1000, se*1000): FE side=left: k0 metaviz 1, metafor 1; max |filled diff| 5.68e-13; metaviz dashed line 535.75999 | metafor adjusted estimate 535.75999 (unadjusted 560.69282)
+
+====================  E4 trim-and-fill loop when the Duval-Tweedie iteration cycles  ====================
+datasets tried: 2e+05  cycling dataset found: FALSE 
+
+====================  E5 contours; method; contours_type  ====================
+sig contour x at max se: -2.051413 -1.560933 0 1.560933 2.051413  hand: -2.051413 -1.560933 0 1.560933 2.051413 
+FE funnel contour x: -1.99122 -0.43029 -0.43029 1.13065  hand: -1.99122 -0.43029 -0.43029 1.13065 
+DL + REM contour x: -2.61743 -1.80319 0.37496 1.1892  hand: -2.61743 -1.80319 0.37496 1.1892 
+default method (FE) + contours_type='REM' contour x: -1.99122 -0.43029 -0.43029 1.13065  (tau2 used = 0; DL tau2 = 0.3087603 )
+vline method=DL: -0.7141172  rma DL: -0.7141172  FE: -0.4302852 
+rma REML object + method='FE' argument: vline -0.7145323  REML est -0.7145323 
+invalid contours_type:   WARNING: Supported arguments for contours_type are FEM or REM. FEM (the default) is used. 
+  ERROR: object 'summary_tau2' not found 
+failed 
+y_axis='precision':   WARNING: Note: egger = TRUE ignored: Egger's regression line can only be plotted for y_axis = se 
+layers: GeomPolygon GeomPath GeomPath GeomVline GeomPoint GeomVline GeomPoint ; point y range 1.37037 15.88788  1/se range 1.37037 15.88788 
+group with NA: points drawn: 13 of 13 
+NA in effect with group:   WARNING: The effect sizes or standard errors contain missing values, only complete cases are used. 
+points drawn: 12 
+addev_contours FE: sign convention check: ok 
+
+====================  E6 funnelinf  ====================
+layers: GeomPolygon GeomPolygon GeomPath GeomPath GeomPath GeomVline GeomPoint GeomVline GeomPoint GeomAbline 
+panels: 6  points per panel: 13 
+REM null: sd of effects per panel (min, median, max): 0.362 0.654 0.867  observed sd: 0.694 
+FEM null: sd per panel (min, median, max): 0.197 0.342 0.694 
+
+====================  E7 viz_sunset power  ====================
+true effect (FE): 0.1857602 
+band boundaries (se): 0 0.0575 0.0663 0.0751 0.0839 0.1087 0.1295 0.167 0.2845 0.7985 
+power at boundaries: 1 0.898 0.8 0.696 0.6 0.401 0.3 0.199 0.1 0.056 
+true_effect=.5: boundaries: 0 0.1543 0.1782 0.2014 0.2262 0.2933 0.3485 0.4484 0.7665 0.7985  power: 1 0.9 0.801 0.699 0.599 0.399 0.3 0.2 0.1 0.096 
+true_effect=-.5: boundaries: 0 0.1543 0.1782 0.2014 0.2262 0.2933 0.3485 0.4484 0.7665 0.7985 
+sig_level=.01: boundaries: 0 0.1295 0.1463 0.1615 0.1766 0.215 0.2438 0.2885 0.386 0.7985  power: 1 0.901 0.8 0.699 0.601 0.401 0.3 0.2 0.1 0.026 
+caption: paste(alpha, " = ", 0.05, ", ", delta, " = ", 0.5, " | ", med[power],      " = ", "39.9%", ", ", d[33 * "%"], " = ", 0.45, ", ", d[66 *          "%"], " = ", 0.7, " | ", "E = ", 17.15, ", ", "O = ",      7L, ", ", p[TES], " = ", 0.001, ", ", "R-Index = ", "60.8%",      sep = "") 
+hand: median power 39.9  E 17.15  O 7  TES chi2 p 0.001  R-index 60.8 
+metafor tes (two-sided chi2): O 7 E 17.15 p 0.001 
+d33 by hand: 0.45  d66: 0.7 
+true_effect=0: ok 
+y_axis precision: boundaries (1/se): 0 2.173 3.712 4.785 5.687 7.378 8.28 9.334 10.417  power: 0 0.1 0.2 0.3 0.4 0.6 0.7 0.8 0.878 
+
+DONE
+
+END OF SCRIPT
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+Warning message:
+package 'metaviz' was built under R version 4.6.2 
+Warning message:
+package 'ggplot2' was built under R version 4.6.2 
+To see the solution run nullabor::decrypt("iZcw p1F1 MU XQJMFMQU dr")
+To see the solution run nullabor::decrypt("iZcw p1F1 MU XQJMFMQU GG")
+To see the solution run nullabor::decrypt("iZcw p1F1 MU XQJMFMQU GG")
