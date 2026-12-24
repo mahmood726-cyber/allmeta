@@ -33,7 +33,7 @@
       '<div><label for="fp-shift">Shift (blank: as dosresmeta)</label><input type="text" id="fp-shift" data-alm-noautosave autocomplete="off" inputmode="decimal"></div>' +
       '<div><label for="fp-scale">Scale (blank: as dosresmeta)</label><input type="text" id="fp-scale" data-alm-noautosave autocomplete="off" inputmode="decimal"></div>' +
     '</div>' +
-    '<p style="margin:.8rem 0 0"><label for="fp-polish" style="display:inline-flex;gap:.4rem;align-items:baseline"><input type="checkbox" id="fp-polish" data-alm-noautosave aria-describedby="fp-polish-help"> Polish every fit (multistart)</label> <span class="note" id="fp-polish-help">Off: quick fits from six starts, which can stop at a local maximum; the reported curve is then checked from eleven starts and you are told if a higher maximum exists. On: every curve is fitted from 29 starts (several times slower).</span></p>' +
+    '<p style="margin:.8rem 0 0"><label for="fp-polish" style="display:inline-flex;gap:.4rem;align-items:baseline"><input type="checkbox" id="fp-polish" data-alm-noautosave aria-describedby="fp-polish-help"> Polish every fit (multistart)</label> <span class="note" id="fp-polish-help">Off: quick fits from six starts, which can stop at a local maximum; the reported curve is then checked from up to eleven starts and you are told if a higher maximum exists. On: every curve is fitted from up to 29 starts (several times slower).</span></p>' +
     '<p style="margin:.8rem 0 0"><button type="button" id="fp-run" class="primary">Fit fractional polynomials</button></p>' +
     '<div id="fp-msg" role="status" aria-live="polite"></div>' +
     '<div id="fp-out" hidden>' +

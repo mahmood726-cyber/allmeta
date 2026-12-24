@@ -16,9 +16,29 @@ Panel "Fractional polynomials" on `dose-response-ma/index.html` (`fracpol.js`, `
 - Ranking uses the one-stage likelihood of the reported log relative risks, by maximum likelihood (default) or
   fixed effect. With fixed-effect ranking the deviance differences of Royston and Altman's closed test are referred
   to chi-squared with 3, 2 and 1 degrees of freedom; with random effects no p-value is shown.
-- Every random-effects fit is carried to the maximum of its log-likelihood: after dosresmeta's own start values the
+- Every random-effects fit is carried to a maximum of its log-likelihood: after dosresmeta's own start values the
   search continues on orthonormal dose terms with the exact gradient (BFGS, then Newton steps on the gradient
-  equations) from six starting points, and the highest maximum is kept.
+  equations) from six starting points, and the highest maximum is kept. This is the **quick fit**, the default.
+- **Correction, 24 December 2026 (PR #1793).** The six starting points all have uncorrelated random effects. On
+  some data the highest maximum has a between-study correlation near +1 or -1 and none of the six reaches it, so
+  the quick fit, and the "exact maximum found in R" of this reference (same six starts), can be a local maximum.
+  Where this file says "exact maximum" or "exact optimum" below, read "the maximum found from those six starts".
+  Known cases: `alcohol_esoph` FP(2, 3) two-stage REML -130.44418 against -114.87455; FP(2, 2) one-stage REML
+  -103.70401 against -88.90629; FP(3, 3) one-stage ML -158.57041 against -146.21871; `coffee_stroke` FP(0, 2)
+  one-stage ML 9.98673 against 10.43771; `sim_os` FP(-1, 0) one-stage REML -22.43332 against -22.15364. In a scan
+  of 1,368 one-stage two-power fits (19 data sets, ML and REML), 21 quick fits were more than 1e-4 below a
+  multistart search (8 ML, 13 REML). In the ML ranking these were curves ranked 23rd or lower, and the curve with
+  the lowest AIC was the same with either fit in all 19 data sets. The reference file and its tests are unchanged.
+  What the page does about it:
+  - the quick fit stays the default and is labelled "quick fit (six starts)", never "exact";
+  - the reported curve is checked from up to eleven starts (`polish: "check"`: the six, plus correlation +-0.9 at
+    scale 100 on the orthonormal terms and at scale 1e4 on the raw dose terms, plus the two-stage between-study
+    matrix). In the scan this found 20 of the 21 higher maxima; the five extra starts were chosen on those same
+    data, so the rate on other data is not known. When the check finds a higher maximum the page shows a note with
+    the log-likelihood gap and a button; the numbers are not replaced unless the reader presses it;
+  - "Polish every fit (multistart)" (`polish: "multistart"`, up to 29 starts) is opt-in and several times slower.
+    It is a wider search, not a proof: in a scan of 2,664 fits it was still below an independent multi-start in
+    4 fits (largest gap 0.025).
 
 ## The R reference
 
