@@ -2790,12 +2790,13 @@ const RScriptBuilder={
 isNum(v){if(typeof v==='number')return Number.isFinite(v);if(typeof v!=='string'||v.trim()==='')return false;return Number.isFinite(Number(v.trim()))},
 num(v){return this.isNum(v)?String(Number(v)):'NA'},
 str(v){return Security.toRString(v)},
-dataKind(studies){const N=v=>this.isNum(v),direct=studies.some(s=>N(s?.yi)&&((N(s?.se)&&Number(s.se)>0)||(N(s?.vi)&&Number(s.vi)>0)));if(direct)return'direct';const cont=studies.some(s=>N(s?.mean1)&&N(s?.sd1)&&N(s?.mean2)&&N(s?.sd2));return cont?'continuous':'counts'},
+// the data calcEffects uses: a direct effect with its SE, means / SDs for MD and SMD, else event counts (a study may hold both)
+dataKind(studies,em){const N=v=>this.isNum(v),direct=studies.some(s=>N(s?.yi)&&((N(s?.se)&&Number(s.se)>0)||(N(s?.vi)&&Number(s.vi)>0)));if(direct)return'direct';const cont=studies.some(s=>N(s?.mean1)&&N(s?.sd1)&&N(s?.mean2)&&N(s?.sd2));return cont&&(em==='MD'||em==='SMD')?'continuous':'counts'},
 arms(studies,fields){const by=new Map(),notes=[];studies.forEach((s,i)=>{const id=s&&s.name!=null&&String(s.name).trim()?String(s.name).trim():`row${i+1}`;if(!by.has(id))by.set(id,new Map());const m=by.get(id);[[s.treatment1,1],[s.treatment2,2]].forEach(([t,k])=>{const key=String(t);const val=fields.map(f=>s[f+k]);if(m.has(key)){const old=m.get(key);if(old.some((x,j)=>Number(x)!==Number(val[j])))notes.push(`study ${id} arm ${key}: rows disagree (${old.join('/')} vs ${val.join('/')}); the first is used`)}else m.set(key,val)})});const rows=[];by.forEach((m,id)=>m.forEach((val,t)=>rows.push({id,t,val})));return{rows,notes}},
 build(studies,options={}){
 studies=Array.isArray(studies)?studies:[];
 const em=String(options.effectMeasure||'OR'),est=String(options.estimator||'REML').toUpperCase(),zc=String(options.zeroCellCorrection||'haldane'),corr=String(options.smallStudyCorrection||'none'),level=Number(options.confLevel)||0.95;
-const kind=this.dataKind(studies),notes=[];let reproducible=true;
+const kind=this.dataKind(studies,em),notes=[];let reproducible=true;
 let code='';const smR=(kind==='counts'&&em==='HR')?'OR':em;
 if(kind==='counts'&&em==='HR')notes.push('the page computes "HR" from event counts as a log odds ratio; the script uses sm = "OR"');
 if(kind==='direct'){
