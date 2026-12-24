@@ -29,6 +29,45 @@ test('equal control-arm proportions: refused with the reason, not with an optimi
   assert.match(msg([3, 3, 3], [100, 100, 100], [6, 6, 6], [100, 100, 100]), /0\.06/);
 });
 
+// Second review (reviewer D): equality has to be decided on the counts, not on a floating-point variance. For 5/100, 9/100,
+// 10/100 or 20/100 the mean of three equal proportions differs from the proportion in the last bit, so the computed variance
+// is about 1e-34 instead of 0 and the start is about 1e30 instead of infinite. Then either the optimiser message came back
+// (10/100, 20/100, 3/70) or a number was printed whose "fit" is only the starting value passed through (5/100, 9/100).
+// In exact arithmetic y1/m1 = y2/m2 = ... is y_i m_1 = y_1 m_i for every i; the variance is 0 and there is no start.
+test('equal control-arm proportions are recognised from the counts, whatever the floating-point variance', () => {
+  const rep = (v, k) => Array(k).fill(v);
+  const cases = [];
+  for (const yy of [5, 9, 10, 20]) cases.push([rep(3, 3), rep(100, 3), rep(yy, 3), rep(100, 3)]);
+  for (const yy of [11, 21]) cases.push([rep(3, 5), rep(100, 5), rep(yy, 5), rep(100, 5)]);
+  cases.push([[1, 2, 3], [10, 30, 70], [1, 3, 7], [10, 30, 70]]); // 1/10 = 3/30 = 7/70
+  cases.push([[1, 1, 1], [70, 70, 70], [3, 3, 3], [70, 70, 70]]); // 3/70: not on the integration grid
+  cases.push([[1, 3, 8], [100, 200, 400], [5, 10, 20], [100, 200, 400]]);
+  cases.push([[0, 0, 0], [100, 100, 100], [9, 9, 9], [100, 100, 100]]); // one-arm start, same division
+  cases.push([[0, 0, 0], [100, 100, 100], [10, 10, 10], [100, 100, 100]]);
+  for (const [x, n, y, m] of cases) {
+    assert.ok(y.every((v, i) => v * m[0] === y[0] * m[i]), 'test input: proportions are equal by cross-multiplication');
+    const e = msg(x, n, y, m), tag = y.map((v, i) => v + '/' + m[i]).join(' ');
+    assert.notEqual(e, '', tag + ': a number was shown, but the weights fit has no starting point');
+    assert.doesNotMatch(e, /initial parameters/, tag + ': optimiser wording reached the reader');
+    assert.match(e, /same control-arm event proportion in every study/, tag);
+  }
+  // the stated proportion is the exact one, not a rounded mean
+  assert.match(msg([3, 3, 3], [100, 100, 100], [9, 9, 9], [100, 100, 100]), /\(0\.09\)/);
+  assert.match(msg([1, 2, 3], [10, 30, 70], [1, 3, 7], [10, 30, 70]), /\(0\.1\)/);
+});
+
+test('proportions that differ, even slightly, are still analysed', () => {
+  // 9/100, 9/100, 10/100 and 9/100, 9/100, 9/101: not equal by cross-multiplication, variance > 0, a start exists
+  for (const [x, n, y, m] of [
+    [[3, 3, 3], [100, 100, 100], [9, 9, 10], [100, 100, 100]],
+    [[3, 3, 3], [100, 100, 100], [9, 9, 9], [100, 100, 101]],
+  ]) {
+    assert.equal(msg(x, n, y, m), '');
+    const r = G.exact1(x, n, y, m);
+    assert.ok(Number.isFinite(r.mean) && r.ci[0] < r.mean && r.mean < r.ci[1] && r.pvalue > 0 && r.pvalue < 1);
+  }
+});
+
 test('control-arm proportions more spread out than the method allows: also refused in words', () => {
   // y/m = 0, 1 : mean 0.5, variance 0.5 > mu (1 - mu) = 0.25, so b1 = 0.5 (0.25 / 0.5 - 1) = -0.25 and log(b1) is undefined
   const e = msg([1, 2], [10, 10], [0, 10], [10, 10]);
