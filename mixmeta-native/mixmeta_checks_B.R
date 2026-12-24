@@ -95,10 +95,10 @@ c1 <- colnames(summary(m25, ci.level=0.975)$coefficients); c2 <- colnames(summar
 rec(25, any(grepl("98%", c1)) && any(grepl("100%", c2)), paste("ci.level 0.975 ->", c1[5], "; 0.995 ->", c2[5]))
 
 hdr(26, "inputcov accepts impossible or asymmetric correlations")
-sdm <- matrix(1, 2, 3); R <- matrix(c(1,.9,.9,.9,1,-.9,.9,-.9,1),3,3)
-i26 <- try(inputcov(sdm, R)); if (!inherits(i26,"try-error")) { print(i26); cat("min eigenvalue study 1:", min(eigen(xpndMat(i26[1,]))$values), "\n") }
-Ra <- matrix(c(1,.1,.2,.7,1,.3,.2,.3,1),3,3); i26b <- try(inputcov(sdm, Ra)); cat("asymmetric:", msg(i26b), "\n"); if(!inherits(i26b,"try-error")) print(i26b[1,])
-rec(26, !inherits(i26,"try-error") && min(eigen(xpndMat(i26[1,]))$values) < 0 && !inherits(i26b,"try-error"), sprintf("cor (.9,.9,-.9) accepted, min eigenvalue %.2f; asymmetric matrix accepted: %s", min(eigen(xpndMat(i26[1,]))$values), !inherits(i26b,"try-error")))
+sdm <- matrix(1, 1, 3); R <- matrix(c(1,.9,.9,.9,1,-.9,.9,-.9,1),3,3)
+i26 <- try(inputcov(sdm, R)); if (!inherits(i26,"try-error")) { print(i26); cat("min eigenvalue:", min(eigen(i26)$values), "\n") }
+Ra <- matrix(c(1,.1,.2,.7,1,.3,.2,.3,1),3,3); i26b <- try(inputcov(sdm, Ra)); cat("asymmetric:", msg(i26b), "\n"); if(!inherits(i26b,"try-error")) print(i26b)
+rec(26, !inherits(i26,"try-error") && min(eigen(i26)$values) < 0 && !inherits(i26b,"try-error"), sprintf("cor (.9,.9,-.9) accepted, min eigenvalue %.2f; asymmetric matrix accepted: %s", min(eigen(i26)$values), !inherits(i26b,"try-error")))
 
 cat("\n==== crash rows (quick) ====\n")
 mfx <- mixmeta(logrr~1, S=logrrvar, data=bcg, method="fixed"); cat("28 simulate fixed:", msg(try(simulate(mfx), silent=TRUE)), "\n")
