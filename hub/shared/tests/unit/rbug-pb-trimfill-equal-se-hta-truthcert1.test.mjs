@@ -6,7 +6,8 @@
 // TRUE/FALSE needed" (the slope is NA); meta 8.3-0 trimfill(metagen(yi, sei)) -> "Test for small-study effects not
 // feasible as all studies have same precision". Both run when the side is given.
 // The same fault in shared/trimfill.js (funnel-plot, limit-ma) is PR #1538; this file covers the engines that PR
-// does not touch. Accepted behaviour: an error object / thrown error that names the cause, or (the #1538 convention)
+// does not touch. They now refuse the automatic side (HTA editorialRevisions reports it undetermined and imputes
+// nothing). Accepted behaviour: an error object / thrown error that names the cause, or (the #1538 convention)
 // nothing imputed with the side reported as undetermined.
 // Reference values for the given-side runs (metafor 4.8-0 in webR, yi and SE as below):
 //   trimfill(rma(yi, sei = 0.07, method = "FE"), side = "left")  -> k0 0, estimate -0.04375
@@ -103,3 +104,25 @@ for (const [name, run] of Object.entries(engines)) {
     assert.ok(Math.abs(right.estimate - 0.0285714) < 1e-6, 'right ' + right.estimate);
   });
 }
+
+test('the refusal reaches the pages: HTA shows "Not run", Truthcert1 keeps the reason and still runs the rest of the bias panel', () => {
+  const hta = read('HTA/src/ui/advancedSynthesis.js');
+  assert.match(hta, /tf\?\.error \? 'Not run'/);
+  assert.match(hta, /p\.textContent = tf\?\.error \|\|/);
+  const tcSrc = read('Truthcert1/app.min.js');
+  assert.match(tcSrc, /t\.trimfill=\(\(\)=>\{try\{return trimAndFill\(n,a,"auto","L0",100,i\)\}catch\(e\)\{return\{error:e\.message\}\}\}\)\(\),t\.selectionModels=/);
+  assert.match(tcSrc, /o=\(\(\)=>\{try\{return trimAndFill\(a,s,"auto","L0",100,pwRunMethod\(e\)\)\}catch\(e\)\{return\{error:e\.message\}\}\}\)\(\)/);
+  const one = engines['Truthcert1 app.min.js (REML)'](Y, SE8, 'auto');
+  assert.match(one.refused, /same standard error/);
+});
+
+test('unequal SEs are untouched: same k0, side and estimate as before the change', () => {
+  const y = [0.1, 0.5, 0.9, 0.3, 0.2, 0.7, 1.1, 0.4], se = [0.1, 0.2, 0.3, 0.14, 0.17, 0.22, 0.35, 0.12];
+  // values printed by the unchanged code on main (4a5d07e5)
+  const want = { 'HTA metaMethods.js (fixed effect)': [3, 'left', 0.2588821028597043], 'HTA editorialRevisions.js (DerSimonian-Laird)': [2, 'left', 0.3383741751813613], 'Truthcert1 app.min.js (REML)': [2, 'left', 0.3407535477879718] };
+  for (const [name, run] of Object.entries(engines)) {
+    const r = run(y, se, 'auto');
+    assert.equal(r.refused, undefined); assert.ok(r.side === 'left' || r.side === 'right'); assert.ok(Number.isFinite(r.estimate));
+    assert.deepEqual([r.k0, r.side], want[name].slice(0, 2)); assert.ok(Math.abs(r.estimate - want[name][2]) < 1e-9, String(r.estimate));
+  }
+});

@@ -604,6 +604,16 @@ class MetaAnalysisMethods {
         const yAll = studies.map(s => s.effect), vAll = studies.map(s => s.se * s.se);
 
         if (side === 'auto') {
+            // Every SE equal (exactly or up to rounding; stats::lm's 1e-7 rank tolerance): the side regression has no
+            // slope, and the sign of what rounding leaves used to pick the side. metafor::trimfill() and
+            // meta::trimfill() stop here. Refused; a given side still runs. Same rule as shared/trimfill.js.
+            let mse = 0, sxxU = 0, sx2 = 0;
+            for (let i = 0; i < k; i++) mse += studies[i].se;
+            mse /= k;
+            for (let i = 0; i < k; i++) { const d = studies[i].se - mse; sxxU += d * d; sx2 += studies[i].se * studies[i].se; }
+            if (!(Math.sqrt(sxxU) > 1e-7 * Math.sqrt(sx2))) {
+                return { error: 'Trim-and-fill not run: every study has the same standard error, so the side cannot be chosen from the data (R stops here too). This page has no side control.', method: 'Trim-and-Fill', sideUndetermined: true };
+            }
             // Weighted (1/v) regression of effect on se; side from the slope.
             let sw = 0, sx = 0, sy = 0;
             for (let i = 0; i < k; i++) { const w = 1 / vAll[i]; sw += w; sx += w * studies[i].se; sy += w * yAll[i]; }
