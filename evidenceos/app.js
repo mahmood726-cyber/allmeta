@@ -187,17 +187,35 @@ function attachControls() {
   });
 }
 
+// A page opened from a local copy (file://) cannot fetch() its report JSON, so the dashboard
+// read "Report load failed". scripts/build_report.py writes the same report as a classic script
+// beside each JSON file: data/report.json -> data/report-data.js, data/report-<slug>.json ->
+// data/report-<slug>-data.js (tests/test_static_app.py pins every copy to its JSON).
+function loadReportScript(name) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = `./data/${name}-data.js`;
+    s.onload = () => (window.EVIDENCEOS_REPORT ? resolve(window.EVIDENCEOS_REPORT) : reject(new Error(`${name}-data.js defined no report`)));
+    s.onerror = () => reject(new Error(`Unable to load data/${name}-data.js, which a page opened from a local file (file://) reads instead of data/${name}.json. Check the report name, rebuild the topic with scripts/build_report.py, or serve this folder over http.`));
+    document.head.appendChild(s);
+  });
+}
+
 async function loadReport() {
   // ?report=<slug> opens data/report-<slug>.json (a topic built with --title/--ctgov-query); no parameter: the demo topic.
   const slug = new URLSearchParams(window.location.search).get("report");
   if (slug !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("The report name may only contain lower-case letters, digits and hyphens.");
   }
-  const response = await fetch(slug ? `./data/report-${slug}.json` : "./data/report.json", { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`Unable to load report: ${response.status}`);
+  if (window.location.protocol === "file:") {
+    state.report = await loadReportScript(slug ? `report-${slug}` : "report");
+  } else {
+    const response = await fetch(slug ? `./data/report-${slug}.json` : "./data/report.json", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`Unable to load report: ${response.status}`);
+    }
+    state.report = await response.json();
   }
-  state.report = await response.json();
   if (state.report.schema !== "evidenceos.report.v0.1") {
     throw new Error(`Unsupported report schema: ${state.report.schema}`);
   }
