@@ -29,6 +29,9 @@
     var blob = btoa(unescape(encodeURIComponent(JSON.stringify(wrapped))));
     if (blob.length > MAX_BYTES) {
       console.warn('[alm.urlState] state too long for URL (' + blob.length + ' B > ' + MAX_BYTES + ' B); use Save Project file instead');
+      // Do not leave the link of an EARLIER state in the address: it would open another analysis than the one on
+      // screen. Pages that ignore the return value get no link instead of a wrong one.
+      if ((window.location.hash || '').replace(/^#/, '')) window.location.hash = '';
       return false;
     }
     window.location.hash = blob;
