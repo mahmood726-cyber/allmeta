@@ -60,7 +60,7 @@ o <- optim(c(mean(se^2)/4, mean(y)), nl, lower=c(0, -Inf), method="L-BFGS-B"); c
 cat("rma(y, se^2, method='ML') on the same data: mu =", round(c(rma(y, se^2, method="ML")$beta), 5), "\n")
 })
 try({
-cat("\n## [reg 13, 14] C. realistic scales: 300 data sets per scenario from the 3-parameter selection model (k = 30, weight .3 for one-sided p > .025).\n")
+cat("\n## [reg 13, 14] C. realistic scales:", if (exists("RSC")) RSC else 300, "data sets per scenario from the 3-parameter selection model (k = 30, weight .3 for one-sided p > .025).\n")
 cat("##    'std' = the same data divided by sqrt(median v) before weightfunct (results scaled back) ; 'tight' = tight optimum of weightr's likelihood.\n")
 scen <- list(
   "SMD (v .01-.2, tau .2, mu .2)"                 = list(mu=.2,  tau=.2,  rv=function(n) runif(n,.01,.2)),
