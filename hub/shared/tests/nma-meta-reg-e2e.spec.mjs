@@ -619,11 +619,12 @@ test('keyboard and page errors: every control is reachable and used without an e
   // Keyboard only: tab from the data box through the options to the Fit button, changing two of them on the way.
   await page.locator('#src').focus();
   const order = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement.id));
   }
-  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
+  // f-macov (multi-arm contrast covariance) sits between the assumption and the reference.
+  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-macov', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
   await page.locator('#f-predict').focus();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('55');
