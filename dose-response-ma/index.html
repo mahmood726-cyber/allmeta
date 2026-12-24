@@ -313,6 +313,12 @@
       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
       if (M === "PM" || M === "DL") {
         var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M });
+        // The linear-trend path reconstructs the counts with its own Newton loop. A study it cannot
+        // reconstruct used to be left out of the pooled slope while the page still reported every study.
+        if (lf.dropped && lf.dropped.length) {
+          clearOut((M === "PM" ? "Paule–Mandel" : "DerSimonian–Laird") + ": the covariance of study " + lf.dropped.map(function (i) { return studies[i].id; }).join(", ") +
+            " could not be reconstructed by the linear-trend routine, so its slope would be missing from the pooled estimate. Nothing was pooled. Choose REML, ML, method of moments or fixed effect, which fit this data, or check that study's counts."); return;
+        }
         r.coef = [lf.slope]; r.vcov = [[lf.se * lf.se]]; r.Psi = [[lf.tau2]]; r.logLik = null; r.aic = null;
         r.wald = { chi2: Math.pow(lf.slope / lf.se, 2), df: 1, p: DR._internal.pchisqUpper(Math.pow(lf.slope / lf.se, 2), 1) };
         r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return DR._internal.predictionResult(+d, lp, se); }); };
