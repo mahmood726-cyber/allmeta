@@ -7099,7 +7099,7 @@ function calculateNNT(e, t, n = "OR") {
     RR: a,
     ARR: i,
     ARR_pct: 100 * i,
-    NNT: Math.ceil(r),
+    NNT: Math.ceil((1 - 16 * Number.EPSILON) * r),   // rounded up; only rounding error is forgiven (1 / (0.2 - 0.16) is 25.00000000000001, not 26)
     NNT_exact: r,
     type: o
   }
@@ -7128,10 +7128,10 @@ function calculateNNT_withCI(e, t, n, a = "OR") {
     ci_lower: null,
     ci_upper: null,
     ci_note: "CI crosses null (effect = 1); NNT undefined at boundary",
-    ci_interpretation: "NNT range: " + Math.ceil(i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil(r.NNT_exact) + " (NNH)"
+    ci_interpretation: "NNT range: " + Math.ceil((1 - 16 * Number.EPSILON) * i.NNT_exact) + " (NNT) to ∞ to " + Math.ceil((1 - 16 * Number.EPSILON) * r.NNT_exact) + " (NNH)"
   };
   let o, l;
-  return s.type, o = Math.ceil(Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil(Math.max(i.NNT_exact, r.NNT_exact)), {
+  return s.type, o = Math.ceil((1 - 16 * Number.EPSILON) * Math.min(i.NNT_exact, r.NNT_exact)), l = Math.ceil((1 - 16 * Number.EPSILON) * Math.max(i.NNT_exact, r.NNT_exact)), {
     ...s,
     ci_lower: o,
     ci_upper: l,

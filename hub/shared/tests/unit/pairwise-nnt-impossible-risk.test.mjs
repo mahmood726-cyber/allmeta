@@ -95,3 +95,17 @@ for (const file of [BUNDLE, 'Truthcert1/TruthCert-PairwisePro-v1.0-production.ht
     assert.match(fnSrc(read(file), 'runClinicalTranslation'), /nntType/);   // the card prints the label
   });
 }
+
+test('bundle NNT: an NNT that is a whole number is not pushed up by rounding error', () => {
+  const run = load(BUNDLE, ['calculateNNT', 'calculateNNT_withCI']);
+  // RR 0.8 at 20%: ARR is exactly 0.04, NNT 25. Floating point gives 1 / 0.03999999999999998 = 25.00000000000001 (was 26)
+  assert.equal(run('calculateNNT(0.8, 0.2, "RR").NNT'), 25);
+  assert.equal(run('calculateNNT(0.75, 0.4, "RR").NNT'), 10);   // ARR 0.1 (was 11)
+  assert.equal(run('calculateNNT(0.5, 0.2, "RR").NNT'), 10);
+  assert.equal(run('calculateNNT(0.7, 0.2, "RR").NNT'), 17);    // 16.67 still rounds up
+  const r = run('calculateNNT_withCI(0.7, {lower: 0.6, upper: 0.8}, 0.2, "RR")');
+  assert.deepEqual([r.ci_lower, r.ci_upper], [13, 25]);
+  // whole-number NNTs up to 20: baseline b, ARR 1/k (larger k loses more than rounding error in b - b RR itself)
+  for (const b of [0.2, 0.25, 0.4, 0.5]) for (let k = 2; k <= 20; k++) { if (1 / k >= b) continue;
+    assert.equal(run(`calculateNNT(${(b - 1 / k) / b}, ${b}, "RR").NNT`), k, `b ${b} k ${k}`); }
+});
