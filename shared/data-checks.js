@@ -31,14 +31,17 @@
 
   function checkBinary(rows, o) {
     var out = [], ok = [];
-    var imp = [], neg = [], frac = [], same = [];
+    var imp = [], neg = [], frac = [], same = [], miss = [];
     rows.forEach(function (s, i) {
       var r = i + 1;
+      // A blank or non-numeric cell used to reach the leave-one-out pool and throw (REML refuses NaN).
+      if (['ev1', 'n1', 'ev0', 'n0'].some(function (k) { return typeof s[k] !== 'number' || !isFinite(s[k]); })) { miss.push(r); return; }
       if (s.ev1 > s.n1 || s.ev0 > s.n0) imp.push(r);
       if (s.ev1 < 0 || s.ev0 < 0 || s.n1 <= 0 || s.n0 <= 0) neg.push(r);
       if (s.ev1 % 1 || s.ev0 % 1 || s.n1 % 1 || s.n0 % 1) frac.push(r);
       if (s.ev1 === s.ev0 && s.n1 === s.n0 && s.ev1 >= 10) same.push(r); // below 10 events equal arms happen by chance
     });
+    if (miss.length) out.push(f('error', 'MISSING_VALUE', miss, 'A missing or non-numeric count in row ' + miss.join(', ') + '.'));
     if (imp.length) out.push(f('error', 'EVENTS_GT_TOTAL', imp, 'More events than participants in row ' + imp.join(', ') + '. Events and total may be swapped or mistyped.'));
     if (neg.length) out.push(f('error', 'NEGATIVE_COUNT', neg, 'A negative count or an empty arm in row ' + neg.join(', ') + '.'));
     if (frac.length) out.push(f('warn', 'FRACTIONAL_COUNT', frac, 'Counts with decimals in row ' + frac.join(', ') + ': percentages entered as counts?'));
@@ -46,7 +49,7 @@
     var seen = {}, dup = [];
     rows.forEach(function (s, i) { var k = [s.ev1, s.n1, s.ev0, s.n0].join('|'); if (seen[k] !== undefined) dup.push(i + 1); else seen[k] = i; });
     if (dup.length) out.push(f('warn', 'DUPLICATE_STUDY', dup, 'Row ' + dup.join(', ') + ' repeats all four numbers of an earlier row: the same study entered twice?'));
-    if (!imp.length && !neg.length && rows.length >= 4) outliers(rows.map(binEffect), out, rows.map(function (s, i) { return i + 1; }), o);
+    if (!imp.length && !neg.length && !miss.length && rows.length >= 4) outliers(rows.map(binEffect), out, rows.map(function (s, i) { return i + 1; }), o);
     return out;
   }
   // leave-one-out standardised residual; a row whose sign flip would fit is reported as swapped arms
