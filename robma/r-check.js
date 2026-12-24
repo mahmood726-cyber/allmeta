@@ -182,7 +182,12 @@
     L.push("chk(\"P(effect)\", post[[\"H1FE\"]] + post[[\"H1RE\"]], page$pEff)");
     L.push("chk(\"P(tau > 0)\", post[[\"H0RE\"]] + post[[\"H1RE\"]], page$pHet)");
     L.push("chk(\"model-averaged effect\", post[[\"H1FE\"]] * mH1FE + post[[\"H1RE\"]] * mH1RE, page$muMA, half = 5e-5)   # shown to 4 decimals");
-    L.push("cat(sprintf(\"BF10 = %.2f, BF(heterogeneity) = %.2f (exp of the log BFs; numeric summary, not a rendered-string check)\\n\", exp(logBFe), exp(logBFh)))");
+    L.push("## A BF as text, from its log (exp(L) is Inf above 709.78 and prints 0.00 below -5.3): 2 decimals below 1e5, else d.ddde+x.");
+    L.push("bf_txt <- function(L) { if (!is.finite(L)) return(as.character(exp(L))); b <- exp(L)");
+    L.push("  if (is.finite(b) && b < 1e5 && sprintf(\"%.2f\", b) != \"0.00\") return(sprintf(\"%.2f\", b))");
+    L.push("  l10 <- L / log(10); e <- floor(l10); m <- sprintf(\"%.3f\", 10^(l10 - e)); if (m == \"10.000\") { e <- e + 1; m <- \"1.000\" }");
+    L.push("  paste0(m, \"e\", if (e >= 0) \"+\" else \"-\", format(abs(e), scientific = FALSE)) }");
+    L.push("cat(sprintf(\"BF10 = %s, BF(heterogeneity) = %s (from the log BFs; numeric summary, not a rendered-string check)\\n\", bf_txt(logBFe), bf_txt(logBFh)))");
     L.push("cat(\"R:\", R.version.string, \"\\n\")");
     L.push("finish()");
     return L.join("\n") + "\n";
