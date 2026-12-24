@@ -1,9 +1,40 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== B. scale equivariance, t-dist (outlier data); reference s = 1 =====
+out t, s = 1                 mu=0.297626 ci=[0.182357, 0.412976] p=1.858e-05 tau2/s2=1.55898e-06 vinv=2.47999 ll=-0.4648783 [391.8s] 
+out t, s = 1e-04             mu=0.313162 ci=[0.181162, 0.414497] p=1.928e-05 tau2/s2=1.64317e-06 vinv=2.46992 ll=-0.5001291 [493.4s] 
+     warnings: NaNs produced 
+out t, s = 0.01              mu=0.297626 ci=[0.182357, 0.412976] p=1.858e-05 tau2/s2=1.559e-06 vinv=2.47999 ll=-0.4648783 [361.1s] 
+out t, s = 1000              mu=0.333558 ci=[-0.0345448, 0.768904] p=0.07366 tau2/s2=0.423149 vinv=0.252101 ll=-10.8659 [42.6s] 
+out t, s = 1e+06             mu=0.485142 ci=[NA, NA] p=0.09511 tau2/s2=0.423149 vinv=0.2 ll=-11.0734 [206.5s] 
+     warnings: stepsize effectively zero/flat profile (muhat) || hit maximum number of steps (muhat) || non-monotonic spline fit to profile (muhat): reverting from spline to linear approximation || collapsing to unique 'x' values 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+(new deviance=-219.2, old deviance=-217.2, diff=-1.941)
 
---- EXIT 1 ---
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=-220, old deviance=-219.2, diff=-0.8957)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=187.5, old deviance=187.9, diff=-0.4148)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=353.7, old deviance=353.7, diff=-0.003868)
+
+Returning better fit ...
+
+
+--- EXIT  ---
