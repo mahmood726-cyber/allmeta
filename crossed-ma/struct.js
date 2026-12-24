@@ -447,6 +447,10 @@
     if (S.struct === "HCS" || S.struct === "HAR") {
       if ((P.m === 2 && free < 2) || P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
     }
+    // CS, AR, CAR: with one row in every outer level no two true effects share a level, so the correlation
+    // does not enter the likelihood at all. metafor fixes it at 0 with a warning and does not count it as a
+    // parameter; an optimiser left alone returns its starting value.
+    if ((S.struct === "CS" || S.struct === "AR" || S.struct === "CAR") && P.blocks.every(function (b) { return b.rows.length === 1; })) fx[S.nt] = 0;
     return fx;
   }
   function starts(P, scale0) {
@@ -557,6 +561,11 @@
     // Keep logLikAt available for diagnostics, but never report inference from this ridge.
     if (S.spatial && P.method === "REML" && P.blocks.length === 1 && S.onePositiveDistance)
       fail("The spatial variance and range are not identifiable under REML: one study has only one distinct positive distance. Their likelihood ridge leaves the mean's standard error undetermined. Use a simpler covariance model or additional independent studies.");
+    // One outer level with CS and a common mean: G = tau2*(1-rho)*I + tau2*rho*11'. REML removes 11', so only
+    // tau2*(1-rho) is identified, while the standard error of the mean depends on tau2*rho: the restricted
+    // likelihood is flat along that ridge and any point on it is a starting-value artefact.
+    if (S.struct === "CS" && P.method === "REML" && P.blocks.length === 1 && P.fixed === "intercept")
+      fail("The variance and the correlation are not identifiable under REML: all rows are in one " + (input.outerName || "outer level") + ", so a common shift of its effects cannot be told apart from the mean. Only tau2 * (1 - rho) is identified, and the standard error of the mean is undetermined. Use the structure ID, or data from more than one " + (input.outerName || "outer level") + ".");
     var model = makeModel(P.y, P.v, P.X, P.innerIdx, P.blocks, S, P.method);
     var opt = optimise(P, model, null, input.start ? [input.start] : null), th = opt.theta, e = opt.fit;
     // With one study and rho >= max(d), SPLIN gives G = tau2*11' - (tau2/rho)*D.
