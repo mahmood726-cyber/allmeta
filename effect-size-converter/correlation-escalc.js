@@ -58,6 +58,10 @@
     SPCOR:  { label: "Semi-partial correlation (regression t test, model R²)", kind: "spcor", vtypes: ["LS"] },
     ZSPCOR: { label: "Semi-partial correlation, r-to-z transformed", kind: "spcor", vtypes: ["LS"] }
   };
+  // Raw-scale measures bounded by -1 and 1, with the advice shown when a Wald limit leaves that range.
+  var ZADV = function (z) { return "Use " + z + " and back-transform its limits with tanh for an interval inside the range."; };
+  var RANGE_ALT = { PHI: ZADV("ZPHI"), RTET: ZADV("ZTET"), RPB: ZADV("ZPB"), PCOR: ZADV("ZPCOR"), SPCOR: ZADV("ZSPCOR"),
+    UCOR: "Use ZCOR (in \"From study data\") and back-transform its limits with tanh for an interval inside the range.", YUQ: "", YUY: "" };
   var SOURCES = { tab: ["table"], grp: ["means", "t", "d"], cor: ["r", "t"], pcor: ["t", "r"], spcor: ["t", "r"] };
   var SOURCE_LABELS = { table: "2x2 counts", means: "Means, SDs and group sizes", t: "t statistic", d: "Standardized mean difference d", r: "Correlation" };
 
@@ -267,10 +271,6 @@
     return (c - 1) * integrate(function (u) { return 2 * Math.pow(u, 2 * c - 3) / (y + x * u * u); }, 0, 1);
   }
 
-  // Raw-scale measures bounded by -1 and 1, with the advice shown when a Wald limit leaves that range.
-  var ZADV = function (z) { return "Use " + z + " and back-transform its limits with tanh for an interval inside the range."; };
-  var RANGE_ALT = { PHI: ZADV("ZPHI"), RTET: ZADV("ZTET"), RPB: ZADV("ZPB"), PCOR: ZADV("ZPCOR"), SPCOR: ZADV("ZSPCOR"),
-    UCOR: "Use ZCOR (in \"From study data\") and back-transform its limits with tanh for an interval inside the range.", YUQ: "", YUY: "" };
   function rtoz(r) { return Math.atanh(r > 1 ? 1 : r < -1 ? -1 : r); }
   function zvar(vi, yi) { var y2 = yi * yi > 1 ? 1 : yi * yi; return vi / ((1 - y2) * (1 - y2)); }
 
