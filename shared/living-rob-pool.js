@@ -49,14 +49,20 @@
 
   var DEFAULT_BIAS_MAP = {
     low: 0, "some": 0.25, "some-concerns": 0.25, moderate: 0.25,
-    high: 0.5, critical: 0.5, "very-high": 0.7,
-    unclear: 0.25, "no-info": 0.25,
+    high: 0.5, serious: 0.5, critical: 0.5, "very-high": 0.7,
+    unclear: 0.25, "no-info": 0.25, "no-information": 0.25,
   };
+
+  // Ratings are matched whole, after trimming, lower-casing and reading
+  // spaces or underscores as hyphens: "Some concerns" is "some-concerns".
+  function robKey(rob) {
+    return String(rob).toLowerCase().trim().replace(/[\s_]+/g, "-");
+  }
 
   function biasFromRob(rob, customMap) {
     var m = customMap || DEFAULT_BIAS_MAP;
     if (typeof rob !== "string") return 0;
-    var v = m[rob.toLowerCase().trim()];
+    var v = Object.prototype.hasOwnProperty.call(m, robKey(rob)) ? m[robKey(rob)] : m[rob.toLowerCase().trim()];
     return isFinite(v) ? v : 0;
   }
 
@@ -327,6 +333,7 @@
     biasSensitivity: biasSensitivity,
     sequentialOverlay: sequentialOverlay,
     biasFromRob: biasFromRob,
+    robKey: robKey,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     poolOverTime: poolOverTime,
     defaultSnapshots: defaultSnapshots,
