@@ -98,3 +98,30 @@ test('page wiring: the note has its own element, hidden until needed, and the ex
   assert.match(html, /unitEl\.hidden = !unitText/);
   assert.match(html, /if \(unitChk && unitChk\.flag\) _lastResults\.reml_unit_check = /);
 });
+
+// Second review (reviewer D), nit 1: the refit first uses a stop threshold of 1e-10 and, when that does not converge, the
+// default threshold on the standardised effects. The note said "Fitted to convergence" in both cases.
+test('review D: the note says "fitted to convergence" only for a refit that met the strict threshold', () => {
+  const r = rows(1e-4), tf = E.trimFill(r), ts = E.thompsonSharp(r);
+  // ordinary case: both refits meet 1e-10
+  const ok = E.remlUnitCheck(r, tf, ts);
+  assert.equal(ok.thompsonStrict, true); assert.equal(ok.trimfillStrict, true);
+  assert.match(E.remlUnitNote(ok, tf, ts), /Fitted to convergence on standardised effects/);
+  // stand-in fitters whose first call (the strict one) fails as Fisher scoring does, and whose second call is the real fit
+  const failFirst = (fn) => { let n = 0; return (x) => { if (n++ === 0) throw new Error('Fisher scoring algorithm did not converge.'); return fn(x); }; };
+  const fb = E.remlUnitCheck(r, tf, ts, { thompsonSharp: failFirst(E.thompsonSharp), trimFill: E.trimFill });
+  assert.equal(fb.thompsonStrict, false, 'the fallback is recorded'); assert.equal(fb.trimfillStrict, true);
+  assert.ok(fb.thompson && Number.isFinite(fb.thompson.statistic));
+  const note = E.remlUnitNote(fb, tf, ts);
+  assert.ok(note.length > 0);
+  assert.doesNotMatch(note, /Fitted to convergence on standardised effects/, 'claims convergence for a refit that fell back: ' + note);
+  assert.match(note, /Thompson-Sharp z = [-\d.]+, p = [\d.]+ \(default stopping rule; a stricter one did not converge/);
+  assert.match(note, /trim and fill k0 = 1, adjusted estimate [^;]*\(fitted to convergence/);
+  // both fall back
+  const fb2 = E.remlUnitCheck(r, tf, ts, { thompsonSharp: failFirst(E.thompsonSharp), trimFill: failFirst(E.trimFill) });
+  assert.equal(fb2.trimfillStrict, false);
+  assert.doesNotMatch(E.remlUnitNote(fb2, tf, ts), /to convergence/);
+  // both calls fail: no refit, no claim
+  const none = E.remlUnitCheck(r, tf, ts, { thompsonSharp: () => { throw new Error('x'); }, trimFill: () => { throw new Error('x'); } });
+  assert.equal(none.thompson, null); assert.equal(none.trimfill, null); assert.equal(none.flag, false);
+});
