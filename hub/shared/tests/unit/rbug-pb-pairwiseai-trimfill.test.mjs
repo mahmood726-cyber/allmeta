@@ -1,11 +1,13 @@
-// Pairwiseai trim and fill (Pairwiseai/app.js, also inline in "Pairwiseai/pairwise-pro-v2_2_evalue (5).html").
-// Classes P6 (direction: mirror test) and P15 (trim and fill: side, estimator, ties) of the publication-bias R
-// package review. This engine is the app's own algorithm, not a port of metafor (Truthcert1 has since been ported).
-//   - mirror test: the same studies with every effect negated must give the same k0 and the negated estimate;
-//   - an exactly symmetric funnel has no missing studies (L0: Sr = k(k+1)/4, so L0 = 0);
-//   - the result labelled "R0" (the default) or "L0" should be that Duval-Tweedie estimator.
+// Pairwiseai trim and fill: which copies are the standard estimator, and an honest label on those that are not.
+// Classes P6 (direction: mirror test) and P15 (trim and fill) of the publication-bias R package review.
+// - The copy the hub serves (Pairwiseai/main-screen.html redirects to TruthCert-PairwisePro-v1.0-bundle.html) is a port
+//   of metafor::trimfill. It mirrors exactly and matches metafor's L0 and R0 (REML) on the reference sets.
+// - Pairwiseai/app.js (loaded by TruthCert-PairwisePro-v1.0-fast.html) and the inline script of
+//   "Pairwiseai/pairwise-pro-v2_2_evalue (5).html" hold the app's older own algorithm. It is not the Duval-Tweedie L0
+//   or R0 estimator: it fails the mirror test and differs from metafor. Decision taken: the engine is not changed;
+//   the card, the narrative sentence and the exported R script say it is a heuristic. Numbers are pinned unchanged.
 // Reference: metafor 4.8-0 in webR, trimfill(rma(te, sei = se, method = "REML"), estimator = "L0" | "R0")
-// (rbug-pb-pairwiseai-trimfill.R -> rbug-pb-pairwiseai-trimfill.json); the mirror and symmetry tests need no reference.
+// (rbug-pb-pairwiseai-trimfill.R -> rbug-pb-pairwiseai-trimfill.json).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -59,38 +61,46 @@ for (let i = 0; i < 40; i++) {
   fresh.push({ y, se });
 }
 
+const mirrorFailures = (run) => { let bad = 0;
+  for (const d of fresh) for (const side of ['auto', 'left', 'right']) {
+    const a = run(d.y, d.se, side), b = run(d.y.map((v) => -v), d.se, side === 'left' ? 'right' : side === 'right' ? 'left' : 'auto');
+    if (a.k0 !== b.k0 || Math.abs(a.estimate + b.estimate) > 1e-9) bad++;
+  } return bad; };
+const differFromMetafor = (run, estimator) => reference.filter((c) => { const a = run(c.te, c.se, 'auto', estimator), ref = c[estimator];
+  return a.k0 !== ref.k0 || Math.abs(a.estimate - ref.est) > 1e-4; }).length;
+
+test('the copy the hub serves is the standard estimator: mirrors exactly and matches metafor L0 and R0', () => {
+  assert.match(read('Pairwiseai/main-screen.html'), /url=\.\/TruthCert-PairwisePro-v1\.0-bundle\.html/);
+  const run = load('Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html');
+  assert.equal(mirrorFailures(run), 0);
+  assert.equal(differFromMetafor(run, 'L0'), 0);
+  assert.equal(differFromMetafor(run, 'R0'), 0);
+});
+
+// k0, side and estimate of the older algorithm on the first six fresh sets (default arguments), as on main 4a5d07e5.
+const PINNED = {
+  'Pairwiseai/app.js': [[0,"left",0.3993145303],[2,"left",0.1997721026],[1,"left",0.7017591944],[4,"right",0.1722793501],[2,"left",0.5053123102],[0,"right",0.2071815218]],
+  'Pairwiseai/pairwise-pro-v2_2_evalue (5).html': [[0,"left",0.3998522781],[2,"left",0.2018440472],[0,"left",0.6552368246],[4,"right",0.1720513887],[2,"left",0.500217053],[0,"right",0.2071815213]],
+};
+
 for (const file of ['Pairwiseai/app.js', 'Pairwiseai/pairwise-pro-v2_2_evalue (5).html']) {
-  const run = load(file);
+  const run = load(file), src = read(file);
 
-  test(file + ': mirror test, automatic side', () => {
-    let bad = 0, example = '';
-    for (const d of fresh) {
-      const a = run(d.y, d.se), b = run(d.y.map((v) => -v), d.se);
-      if (a.k0 !== b.k0 || Math.abs(a.estimate + b.estimate) > 1e-9) { bad++; example = example || `k0 ${a.k0} estimate ${a.estimate} vs mirrored k0 ${b.k0} estimate ${b.estimate}`; }
-    }
-    assert.equal(bad, 0, bad + ' of 40 inputs do not mirror; first: ' + example);
+  test(file + ': the older algorithm is still not the standard estimator (the label is true)', () => {
+    assert.ok(mirrorFailures(run) > 0, 'fails the mirror test');
+    assert.ok(differFromMetafor(run, 'L0') > 0 && differFromMetafor(run, 'R0') > 0, 'differs from metafor L0 and R0');
   });
 
-  test(file + ': mirror test, side given (left on the data = right on the mirrored data)', () => {
-    let bad = 0, example = '';
-    for (const d of fresh) for (const side of ['left', 'right']) {
-      const a = run(d.y, d.se, side), b = run(d.y.map((v) => -v), d.se, side === 'left' ? 'right' : 'left');
-      if (a.k0 !== b.k0 || Math.abs(a.estimate + b.estimate) > 1e-9) { bad++; example = example || `${side}: k0 ${a.k0} estimate ${a.estimate} vs mirrored k0 ${b.k0} estimate ${b.estimate}`; }
-    }
-    assert.equal(bad, 0, bad + ' of 80 runs do not mirror; first: ' + example);
+  test(file + ': the card, the narrative and the exported R script say it is a heuristic', () => {
+    assert.match(src, /<h2 class="card__title">✂️ Trim and Fill \(heuristic\)<\/h2>/);
+    assert.doesNotMatch(src, /Trim and Fill \(Duval & Tweedie\)<\/h2>/);
+    assert.match(src, /id="trimfillHeuristicNote" role="note"[^>]*>This card uses this app's own heuristic\. It is not the Duval-Tweedie L0 or R0 estimator, and the number of imputed studies, the side and the adjusted effect may differ from metafor and meta\. For the standard method use the allmeta pubbias-tests or funnel-plot page\.<\/p>/);
+    assert.match(src, /<p>Trim-and-fill \(this app\\?'s heuristic, not the Duval-Tweedie L0 or R0 estimator\) imputed /);
+    assert.match(src, /# --- 5\.5 Trim and Fill ---(\\n|\n)# NOTE: trimfill\(\) below is the standard Duval-Tweedie estimator \(metafor\)\. The app's own trim-and-fill card is a(\\n|\n)# heuristic, not that estimator, so this R result may differ from the card\./);
   });
 
-  test(file + ': an exactly symmetric funnel has no imputed study', () => {
-    const y = Array.from({ length: 20 }, (_, i) => (i - 9.5) / 10), se = y.map((v) => 0.05 + Math.abs(v) / 3);
-    for (const estimator of ['L0', 'R0']) assert.equal(run(y, se, 'auto', estimator).k0, 0, estimator);
-  });
-
-  for (const estimator of ['L0', 'R0']) test(file + ': the "' + estimator + '" result is metafor\'s ' + estimator + ' (REML)', () => {
-    let bad = 0, example = '';
-    for (const c of reference) {
-      const a = run(c.te, c.se, 'auto', estimator), ref = c[estimator];
-      if (a.k0 !== ref.k0 || Math.abs(a.estimate - ref.est) > 1e-4) { bad++; example = example || `${c.id}: page k0 ${a.k0} estimate ${a.estimate.toFixed(4)}; metafor k0 ${ref.k0} (${ref.side}) estimate ${ref.est.toFixed(4)}`; }
-    }
-    assert.equal(bad, 0, bad + ' of ' + reference.length + ' sets differ; first: ' + example);
+  test(file + ': numbers unchanged', () => {
+    const got = fresh.slice(0, 6).map((d) => { const r = run(d.y, d.se); return [r.k0, r.side, +r.estimate.toFixed(10)]; });
+    assert.deepEqual(got, PINNED[file]);
   });
 }
