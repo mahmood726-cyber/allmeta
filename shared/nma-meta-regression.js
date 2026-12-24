@@ -265,6 +265,11 @@
       }
     }
     var kept = [], blocks = [], offDiag = [], xMean = 0, xMin = Infinity, xMax = -Infinity;
+    // Multi-arm studies entered as contrast rows (no arm variances): by default their retained contrasts are
+    // treated as independent, as netmetareg does, and the fit then depends on the reference (the retained
+    // contrasts change with it). spec.derive: take the covariance of two retained contrasts from the study's own
+    // SEs, cov(y_bi, y_bj) = (v_bi + v_bj - v_ij) / 2 (= the baseline arm's variance), which removes that dependence.
+    var contrastMulti = [];
     for (i = 0; i < groups.length; i++) {
       g = groups[i];
       g.labels.sort(function (u, v) {
@@ -298,6 +303,28 @@
           off = kept[block[0]].row.armVar[baseline];
           if (!finite(off) || off < 0) throw new Error("Study '" + g.rows[0].studyId + "': no sampling variance for its baseline arm " + baseline);
         }
+        if (!withVar && block.length > 1) {
+          contrastMulti.push(String(g.rows[0].studyId));
+          if (spec.derive) {
+            var other = block.map(function (id) { var rw = kept[id].row; return rw.trtA === baseline ? rw.trtB : rw.trtA; });
+            var vOf = block.map(function (id) { return kept[id].row.sei * kept[id].row.sei; });
+            off = zeros(block.length, block.length);
+            for (j = 0; j < block.length; j++) for (var j2 = j + 1; j2 < block.length; j2++) {
+              var vij = NaN;
+              for (var j3 = 0; j3 < g.rows.length; j3++) {
+                var rq = g.rows[j3];
+                if ((rq.trtA === other[j] && rq.trtB === other[j2]) || (rq.trtA === other[j2] && rq.trtB === other[j])) vij = rq.sei * rq.sei;
+              }
+              var cv = (vOf[j] + vOf[j2] - vij) / 2;
+              // cv is the variance of the baseline arm; vOf - cv are the variances of the two other arms
+              if (!finite(cv) || !(cv > 0) || !(vOf[j] - cv > 0) || !(vOf[j2] - cv > 0))
+                throw new Error("Study '" + g.rows[0].studyId + "': its contrast standard errors are not those of one multi-arm study (" +
+                  other[j] + " vs " + other[j2] + ", " + other[j] + " vs " + baseline + " and " + other[j2] + " vs " + baseline +
+                  " imply an arm variance that is not positive), so the within-study covariance cannot be derived from them");
+              off[j][j2] = off[j2][j] = cv;
+            }
+          }
+        }
         offDiag.push(off);
       }
     }
@@ -317,7 +344,7 @@
       }
       checkRank(x, treatments, null, noiseNorms());
       return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: xMean, droppedRows: dropped,
-        covariateObserved: { min: xMin, max: xMax } };
+        covariateObserved: { min: xMin, max: xMax }, contrastMulti: contrastMulti };
     }
     // Common slope (consistency): one interaction column, nonzero on contrasts with the reference (netmetareg
     // nonref:covar). UMIE: covariate NOT centred (the model is not invariant to its origin); independent = one
@@ -386,7 +413,7 @@
     }
     comparisons.sort();
     return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: centre, droppedRows: dropped,
-      covariateObserved: { min: xMin, max: xMax },
+      covariateObserved: { min: xMin, max: xMax }, contrastMulti: contrastMulti,
       slopeKeys: slopeKeys, noSlope: noSlope, comparisons: comparisons, compPairs: compPairs };
   }
 
@@ -400,7 +427,7 @@
       for (i = 0; i < m; i++) {
         for (j = 0; j < m; j++) {
           c[i][j] = i === j ? 1 : 0.5;
-          sigma[i][j] = tau2 * c[i][j] + (i === j ? v[ids[i]] : (offDiag ? offDiag[h] : 0));
+          sigma[i][j] = tau2 * c[i][j] + (i === j ? v[ids[i]] : (offDiag ? (Array.isArray(offDiag[h]) ? offDiag[h][i][j] : offDiag[h]) : 0));
         }
         for (j = 0; j < d; j++) rhs[i][j] = x[ids[i]][j];
         rhs[i][d] = y[ids[i]];
@@ -550,7 +577,15 @@
     if (model !== "consistency" && model !== "umie") throw new Error("model must be consistency or umie");
     if (assumption !== "independent" && assumption !== "common") throw new Error("assumption must be independent or common");
     var umie = model === "umie", common = assumption === "common";
-    var data = prepare(rows, treatments, { umie: umie, common: common }), p = treatments.length - 1;
+    var multiArmCovariance = opts.multiArmCovariance == null ? "none" : opts.multiArmCovariance;
+    if (multiArmCovariance !== "none" && multiArmCovariance !== "derived") throw new Error("multiArmCovariance must be none or derived");
+    var data = prepare(rows, treatments, { umie: umie, common: common, derive: multiArmCovariance === "derived" }), p = treatments.length - 1;
+    // Reported only when the data hold a multi-arm study entered as contrast rows, so other fit objects are unchanged.
+    function noteMultiArm(o) {
+      if (data.contrastMulti.length) o.multiArmContrast = { studies: data.contrastMulti, covariance: multiArmCovariance,
+        referenceDependent: multiArmCovariance === "none" };
+      return o;
+    }
     function at(tau2) { return evaluate(data.x, data.y, data.v, tau2, data.blocks, method, data.offDiag); }
     var fit0 = at(0);
     var result = method === "FE" ? { fit: fit0, converged: true, iterations: 0 } :
@@ -572,7 +607,7 @@
         }
         return { x: x, perTreatment: perTreatment };
       });
-      return {
+      return noteMultiArm({
         ok: true, treatments: treatments, reference: treatments[0], method: method,
         xMean: data.xMean, xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
         covariateObserved: data.covariateObserved,
@@ -580,7 +615,7 @@
         tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - 2 * p,
         n: data.y.length, p: 2 * p, studies: data.blocks.length, droppedRows: data.droppedRows,
         loglik: f.loglik, converged: result.converged, iterations: result.iterations
-      };
+      });
     }
     // Linear combination c'b with variance c'Vc (c sparse: index -> weight).
     function combo(c) {
@@ -631,7 +666,7 @@
       for (i2 = 0; i2 < p; i2++) { var cm = {}; cm[i2] = 1; betaSummary[treatments[i2 + 1]] = combo(cm); }
       out.beta_at_mean = betaSummary;
     }
-    return out;
+    return noteMultiArm(out);
   }
 
   // Arm-level rows -> all within-study pairwise contrasts, as meta 8.5-0 pairwise() with its defaults
