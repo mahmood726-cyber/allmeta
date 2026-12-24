@@ -1,0 +1,9 @@
+﻿R version 4.6.0 (2026-04-24 ucrt) meta 9.0.0 metasens 1.5.3 
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
+Error in (function (yi, vi, sei, weights, ai, bi, ci, di, n1i, n2i, x1i,  : 
+  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies.
+Calls: metagen -> hetcalc -> runNN -> do.call -> <Anonymous>
+Execution halted
