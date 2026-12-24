@@ -199,3 +199,26 @@ test('M16, M17, M21 (subset ignored; counts without data; anova on two datasets)
   for (const f of ['dta-sroc/index.html', 'hsroc/index.html', 'dta-sroc/plus-ui.js', 'dta-sroc/plus.js', 'dta-sroc/phm-panel.js', 'dta-sroc/uni-panel.js'])
     assert.doesNotMatch(readFileSync(new URL('../../../../' + f, import.meta.url), 'utf8'), /anova|likelihood[- ]ratio test/i, f + ': no likelihood-ratio test between fits is offered');
 });
+
+test('M1-M3 on the register\'s own input (AuditC): the panel\'s Mantel-Haenszel values are not mada\'s; mada\'s are quoted apart', () => {
+  const r = U.pool(AUDITC, { type: 'DOR', method: 'MH' });
+  // what mada prints, rebuilt from madauni.R: weights FP*FN/N from the raw counts, ratios from the corrected ones; Q on raw ratios
+  const w = AUDITC.map((s) => s.FP * s.FN / (s.TP + s.FN + s.FP + s.TN)), th = AC.map((c) => c.TP * c.TN / (c.FP * c.FN));
+  const mixed = sum(w.map((wi, i) => wi * th[i])) / sum(w), Qraw = sum(w.map((wi, i) => wi * (th[i] - mixed) ** 2));
+  assert.equal(mixed.toFixed(1), '17.9'); assert.equal(Qraw.toFixed(0), '4177');             // register: DOR 17.9, Q = 4177
+  assert.ok(near(Math.exp(r.mada.coef), mixed, 1e-12) && near(r.mada.Q, Qraw, 1e-10) && r.mada.vcov.toFixed(5) === '0.00715');
+  // the panel: one set of counts (the corrected tables) in weights and ratios alike, Q on log ratios
+  const N = AC.map((c) => c.TP + c.FN + c.FP + c.TN), mh = sum(AC.map((c, i) => c.TP * c.TN / N[i])) / sum(AC.map((c, i) => c.FP * c.FN / N[i]));
+  assert.ok(near(r.ratio, mh, 1e-12)); assert.ok(r.ratio > 28 && r.ratio < 29 && r.Q < 100 && r.Q > 50);
+});
+
+test('M29 (predictive values drawn from independent betas, prevalence uncertainty understated): the pages give point values by Bayes\' rule only, with no interval', () => {
+  const f = plusCtx.AlmDTAPlus.fit(S7.map((s, i) => ({ TP: s.TP, FN: s.FN, FP: s.FP, TN: s.TN, x: i })), 'reml', 'all'), q = plusCtx.AlmDTAPlus.predict(f, 3, 0.1);
+  const se = q.sens, sp = q.spec;
+  assert.ok(near(q.positive, 0.1 * se / (0.1 * se + 0.9 * (1 - sp)), 1e-12) && near(q.negative, 0.1 * (1 - se) / (0.1 * (1 - se) + 0.9 * sp), 1e-12));
+  assert.deepEqual(Object.keys(q).filter((k) => /ci|lower|upper|interval/i.test(k)), [], 'no interval is offered for these probabilities');
+  // Fagan nomogram of the main page: post-test probabilities at the fixed pre-test probability 0.2
+  const b = B.fit(S7.map(low)), g = B.fagan(b.lrPos, b.lrNeg, 0.2);
+  assert.ok(near(g.postPos, 0.2 * b.sens / (0.2 * b.sens + 0.8 * (1 - b.spec)), 1e-12) && near(g.postNeg, 0.2 * (1 - b.sens) / (0.2 * (1 - b.sens) + 0.8 * b.spec), 1e-12));
+  assert.deepEqual(Object.keys(g).sort(), ['postNeg', 'postPos', 'preProb']);
+});
