@@ -263,7 +263,9 @@
     function csv() {
       var f = last.fit, isRatio = last.kind === "ratio", scale = isRatio ? "log rate ratio" : "log rate (per unit of person-time)";
       var rows = [["section", "name", "estimate", "se", "lower", "upper", "p_value", "scale"],
-        ["pooled", "random effects", f.estimate, f.se, f.lower, f.upper, f.p, scale], ["pooled", "common effect", f.common.estimate, f.common.se, f.common.lower, f.common.upper, f.common.p, scale]];
+        // A single rate has no null value: z = log(rate) / SE tests "rate = 1 per unit of person-time" and changes with
+        // the unit of person-time, so no p-value is written (the table leaves that cell empty too).
+        ["pooled", "random effects", f.estimate, f.se, f.lower, f.upper, isRatio ? f.p : "", scale], ["pooled", "common effect", f.common.estimate, f.common.se, f.common.lower, f.common.upper, isRatio ? f.common.p : "", scale]];
       if (f.k >= 2) rows.push(["pooled", "prediction interval", "", "", f.prediction.lower, f.prediction.upper, "", scale],
         ["heterogeneity", "tau2", f.tau2, "", "", "", "", ""], ["heterogeneity", "I2 (%)", f.I2, "", "", "", "", ""], ["heterogeneity", "H2", f.H2, "", "", "", "", ""],
         ["heterogeneity", "likelihood ratio test", f.QE.LRT, "", "", "", f.QE.pLRT, "chi-square, " + f.QE.df + " df"],
@@ -302,9 +304,19 @@
     $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-kind").value = EX[v].kind; syncKind(); $("f-data").value = EX[v].text; this.value = ""; run(); });
     $("btn-csv").addEventListener("click", function () { if (last) K.download("rate-glmm-results.csv", csv(), "text/csv;charset=utf-8"); });
     $("btn-r").addEventListener("click", function () { if (last) K.download("rate-glmm-metafor.R", rScript(), "text/plain;charset=utf-8"); });
-    $("btn-json").addEventListener("click", function () { if (last) K.download("rate-glmm-results.json", JSON.stringify({ page: "rate-glmm", kind: last.kind, options: last.opts, studies: last.studies, result: last.fit }, null, 2), "application/json"); });
+    function jsonText() {
+      var out = { page: "rate-glmm", kind: last.kind, options: last.opts, studies: last.studies, result: last.fit };
+      if (last.kind !== "ratio") {
+        // as in the table and the CSV: no test of "log rate = 0" for a single rate
+        var noTest = function (o) { var c = {}; for (var key in o) c[key] = key === "p" || key === "statistic" ? null : o[key]; return c; };
+        out.result = noTest(last.fit); if (last.fit.common) out.result.common = noTest(last.fit.common);
+        out.note = "Single rates: no p-value or test statistic is given. A test of log rate = 0 would test a rate of 1 per unit of person-time, which depends on the unit.";
+      }
+      return JSON.stringify(out, null, 2);
+    }
+    $("btn-json").addEventListener("click", function () { if (last) K.download("rate-glmm-results.json", jsonText(), "application/json"); });
     ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest("[aria-label=Inputs]") && last) ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); }, true); });
-    window.__almRateGlmmExports = { csv: csv, rScript: rScript };
+    window.__almRateGlmmExports = { csv: csv, rScript: rScript, json: jsonText };
     syncKind();
     if (!$("f-data").value.trim()) { $("f-data").value = EX.hart.text; run(); }
   })();
