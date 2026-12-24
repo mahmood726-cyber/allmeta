@@ -318,6 +318,18 @@
     }
 
     function parseContrasts(text) {
+      // Labels that read the same on screen but are different strings: letter case, any run of white space (a
+      // non-breaking space is not a space), Unicode form (a precomposed accented letter against letter + accent).
+      // They are analysed as typed, as netmeta would; each group is named so a treatment is not split unnoticed.
+      function lookalikeLabels(rows) {
+        const groups = new Map();
+        for (const r of rows) for (const t of [r.t1, r.t2]) {
+          const key = t.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+          if (!groups.has(key)) groups.set(key, new Set());
+          groups.get(key).add(t);
+        }
+        return [...groups.values()].filter(g => g.size > 1).map(g => [...g]);
+      }
       const rows=[], warnings=[], notes=[];
       // netmeta's pairwise() writes TE as treat1 minus treat2; this page's estimate is treatment2 minus treatment1.
       // When the header is netmeta's own (treat1, treat2, TE), each estimate is reversed and the reader is told.
@@ -372,6 +384,9 @@
         if (t1 === t2) { warnings.push(where + ": treatment2 must differ from treatment1."); continue; }
         rows.push({ study, t1, t2, est, se, v: se*se });
       }
+      lookalikeLabels(rows).forEach(function (g) {
+        notes.push("Treatment labels " + g.map(function (t) { return "\u201c" + t + "\u201d"; }).join(" and ") + " look the same but are " + g.length + " different treatments here: they differ only in letter case, in the kind of space (for example a non-breaking space pasted from a document) or in how an accented letter is stored. If they are one treatment, make the labels identical.");
+      });
       if (netmetaOrder && rows.length) notes.push("Read as netmeta pairwise() output: its TE is treat1 minus treat2, so every estimate was reversed to this page's direction (treatment2 minus treatment1).");
       // Never expose a reduced network to any caller.
       return { rows: warnings.length ? [] : rows, warnings, notes: warnings.length ? [] : notes };
@@ -968,7 +983,7 @@
     // Pure-compute hook for R-parity tests: the netmeta-equivalent analysis (deterministic). Effects are
     // versus refTreat (treatment minus reference); P-scores for both directions of benefit.
     window.__almNmaCompute = function (text, refTreat, opts) {
-      const { rows, warnings } = parseContrasts(text);
+      const { rows, warnings, notes } = parseContrasts(text);
       if (warnings.length) return { error: warnings.join(" ") };
       const o = opts || {};
       const tauOpt = tauOptions(o.tau);
@@ -980,7 +995,7 @@
       const named = (v) => Object.fromEntries(a.treatments.map((t, i) => [t, v[i]]));
       return { treatments: a.treatments, ref, fe: pack(a.common, 0), re: pack(a.random, a.tau2 === null ? 0 : a.tau2),
         pscore: { desirable: { fe: named(a.pscore.common), re: named(a.pscore.random) }, undesirable: { fe: named(b.pscore.common), re: named(b.pscore.random) } },
-        analysis: a,
+        analysis: a, notes: notes || [],
         // The contrasts analysed, in this page's direction (netmeta pairwise() TE already reversed), for callers such
         // as live R validation that must send R exactly what was analysed.
         rows: rows.map(x => ({ study: x.study, t1: x.t1, t2: x.t2, est: x.est, se: x.se })) };
