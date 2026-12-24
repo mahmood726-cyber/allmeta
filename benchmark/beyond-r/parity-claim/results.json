@@ -1,0 +1,1540 @@
+{
+ "summary": {
+  "pagesWithCheck": 52,
+  "excluded": 9,
+  "ran": 48,
+  "agree": 41,
+  "amber": 7,
+  "disagree": 0,
+  "notRun": 4,
+  "comparisons": 4176,
+  "medianSeconds": 93.7,
+  "minSeconds": 2.6,
+  "maxSeconds": 424.4,
+  "greenButFails": 0,
+  "medianStepsAllmeta": 2,
+  "medianStepsRFirst": 6,
+  "medianStepsRLater": 5,
+  "medianCpuBusy": 100
+ },
+ "pages": [
+  {
+   "page": "analyse-my-data",
+   "html": "analyse-my-data/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 5,
+   "rowsRead": 5,
+   "stated": 5,
+   "maxAbsDiff": 2.7e-11,
+   "tolMin": 0.00001,
+   "tolMax": 0.00001,
+   "maxShareOfTolerance": 0.0000027,
+   "seconds": 128,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T16:49:38.432Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 5/5"
+  },
+  {
+   "page": "bayesian-ma",
+   "html": "bayesian-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 7,
+   "rowsRead": 7,
+   "stated": 7,
+   "maxAbsDiff": 1.11e-16,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 1.11e-10,
+   "seconds": 124,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T16:51:56.053Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R says: MATCH 7/7 Starting WebR... Verifying SHA-256: metafor_4.8-0.tgz Verifying SHA-256: Matrix_1.7-5.tgz Verifying SHA-256: lattice_0.22-9.tgz Verifying SHA-256: metadat_1.4-0.tgz Verifying SHA-256: mathjaxr_2.0-0.tgz Verifying SHA-256: numDeriv_2016.8-1.1.tgz Verifying SHA-256: nlme_3.1-169.tgz "
+  },
+  {
+   "page": "bayesian-mcmc",
+   "html": "bayesian-mcmc/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 16,
+   "rowsRead": 16,
+   "stated": 16,
+   "maxAbsDiff": 3.18e-12,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.0000031800000000000005,
+   "seconds": 114.9,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T16:54:15.746Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R says: MATCH 16/16 Re-running the page's sampler in R (2 x 12000 iterations): this can take a minute or more in WebR. bayesmeta is not in the pinned WebR repository, so its descriptive cross-check runs only in desktop R. Starting WebR... Booting local webR 0.5.5... Running R... R finished. ---- R o"
+  },
+  {
+   "page": "benefit-risk",
+   "html": "benefit-risk/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 10,
+   "rowsRead": 10,
+   "stated": 10,
+   "maxAbsDiff": 1.4e-15,
+   "tolMin": 1e-9,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 0.0000014,
+   "seconds": 26.8,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T16:56:17.269Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "MATCH 10/10 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, 27 s; base R only)"
+  },
+  {
+   "page": "bma-tau-priors",
+   "html": "bma-tau-priors/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 30,
+   "rowsRead": 30,
+   "stated": 30,
+   "maxAbsDiff": 3.24e-10,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.000324,
+   "seconds": 53.2,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T16:56:52.680Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R says: MATCH 30/30 bayesmeta is not in the pinned WebR repository, so its descriptive cross-check runs only in desktop R; the base-R recomputation below is the check. Starting WebR... Booting local webR 0.5.5... Running R... R finished. ---- R output (verbatim) ---- bma-tau-priors R check: 5 studie"
+  },
+  {
+   "page": "correlation-ma",
+   "html": "correlation-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 12,
+   "rowsRead": 12,
+   "stated": 12,
+   "maxAbsDiff": 8.27088397770126e-11,
+   "tolMin": 1e-9,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.0827088397770126,
+   "seconds": 111.1,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T16:57:53.400Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "12/12 live R quantities passed."
+  },
+  {
+   "page": "cumulative-subgroup",
+   "html": "cumulative-subgroup/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 151,
+   "rowsRead": 151,
+   "stated": 151,
+   "maxAbsDiff": 1.0258460747536446e-13,
+   "tolMin": 1e-9,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.00010258460747536446,
+   "seconds": 127.9,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T16:59:51.053Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "151/151 live R quantities passed."
+  },
+  {
+   "page": "dose-response-ma",
+   "html": "dose-response-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 21,
+   "rowsRead": 21,
+   "stated": 21,
+   "maxAbsDiff": 7.918450561916757e-9,
+   "tolMin": 1e-9,
+   "tolMax": 0.001,
+   "maxShareOfTolerance": 0.000022565964003818975,
+   "seconds": 23.5,
+   "cpuBusy": 100,
+   "packages": [
+    "dosresmeta",
+    "mixmeta"
+   ],
+   "ranAt": "2026-12-23T17:02:13.033Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "21/21 live R quantities passed."
+  },
+  {
+   "page": "dta-sroc",
+   "html": "dta-sroc/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 25,
+   "rowsRead": 25,
+   "stated": 25,
+   "maxAbsDiff": 4.266031972122164e-14,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 4.266031972122164e-8,
+   "seconds": 94.4,
+   "cpuBusy": 100,
+   "packages": [
+    "mada"
+   ],
+   "ranAt": "2026-12-23T17:02:49.248Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "25/25 live R quantities passed."
+  },
+  {
+   "page": "effect-size-converter",
+   "html": "effect-size-converter/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 13,
+   "rowsRead": 13,
+   "stated": 13,
+   "maxAbsDiff": 1.1e-16,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 55.4,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:04:31.003Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "MATCH 13/13 (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5, metafor 4.8-0, ran the same script as the download. Not in this site's pinned WebR package repository: EValue (the E-value lines show NOT CHECKED; run the downloaded script in R with EValue installed to check the"
+  },
+  {
+   "page": "evalue",
+   "html": "evalue/index.html",
+   "state": "not-run",
+   "panels": 1,
+   "comparisons": 0,
+   "rowsRead": 0,
+   "stated": 0,
+   "maxAbsDiff": null,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": null,
+   "cpuBusy": 99,
+   "packages": [],
+   "ranAt": "2026-12-23T18:56:28.890Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "Verify in R cannot run in this browser: the R package EValue, which this check uses (as the P22 validation did), is not in this site's pinned WebR package repository, so nothing was run in the browser. Use \"Download R script\" and run it in R with EValue installed; its last line is MATCH n/n or MISMA"
+  },
+  {
+   "page": "forest-plot",
+   "html": "forest-plot/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 7,
+   "rowsRead": 7,
+   "stated": 0,
+   "maxAbsDiff": 2e-15,
+   "tolMin": 0.0001,
+   "tolMax": 0.0001,
+   "maxShareOfTolerance": 2.0000000000000002e-11,
+   "seconds": 58.7,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:56:36.634Z",
+   "steps": {
+    "allmeta": 4,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "✓ Concordant with metafor — max|Δ| = 2.0e-15 (tol 1e-4) Field R (metafor) JS (in-page) |Δ| mu -0.198023 -0.198023 2.8e-17 se 0.0513939 0.0513939 6.9e-18 ci_lb -0.330135 -0.330135 2.0e-15 ci_ub -0.0659104 -0.0659104 2.0e-15 tau2 0.00000 0.00000 0.0e+0 I2 0.00000 0.00000 0.0e+0 k 6.00000 6.00000 0.0e+"
+  },
+  {
+   "page": "fragility",
+   "html": "fragility/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 4,
+   "rowsRead": 4,
+   "stated": 4,
+   "maxAbsDiff": 1.11e-16,
+   "tolMin": 0.0005,
+   "tolMax": 0.5,
+   "maxShareOfTolerance": 2.2200000000000001e-13,
+   "seconds": 132.8,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:15:42.235Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 4/4 (partial: pooled estimate only; FI/FQ NOT checked, package fragility unavailable)"
+  },
+  {
+   "page": "gosh",
+   "html": "gosh/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 2566,
+   "rowsRead": 2566,
+   "stated": 2566,
+   "maxAbsDiff": 2.2176704916887502e-14,
+   "tolMin": 1e-9,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 0.000022176704916887502,
+   "seconds": 158.6,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:18:01.308Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "2566/2566 live R quantities passed."
+  },
+  {
+   "page": "gsdesign",
+   "html": "gsdesign/index.html",
+   "state": "not-run",
+   "panels": 1,
+   "comparisons": 0,
+   "rowsRead": 0,
+   "stated": 0,
+   "maxAbsDiff": null,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": null,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T17:21:00.271Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): NOT CHECKED 0/24 (package gsDesign not available)"
+  },
+  {
+   "page": "heterogeneity",
+   "html": "heterogeneity/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 18,
+   "rowsRead": 18,
+   "stated": 18,
+   "maxAbsDiff": 3.197442310920451e-14,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 3.197442310920451e-8,
+   "seconds": 92.5,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:21:26.413Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "18/18 live R quantities passed."
+  },
+  {
+   "page": "HTA",
+   "html": "HTA/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 14,
+   "rowsRead": 7,
+   "stated": 14,
+   "maxAbsDiff": 1.82e-11,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 14.8,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T20:40:15.024Z",
+   "steps": {
+    "allmeta": 4,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — base-R checks: MATCH 14/14. heemod is not in this site's pinned WebR package repository, so its trace check did not run here; the downloadable R script runs it where heemod 1.1.0 is installed."
+  },
+  {
+   "page": "influence",
+   "html": "influence/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 177,
+   "rowsRead": 177,
+   "stated": 177,
+   "maxAbsDiff": 1.0039350135538126e-12,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.0000010039350135538127,
+   "seconds": 126.2,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:23:05.681Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "177/177 live R quantities passed."
+  },
+  {
+   "page": "inspect-sr",
+   "html": "inspect-sr/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 7,
+   "rowsRead": 7,
+   "stated": 7,
+   "maxAbsDiff": 1.5e-10,
+   "tolMin": 0.0005,
+   "tolMax": 0.5,
+   "maxShareOfTolerance": 3e-7,
+   "seconds": 147.4,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:25:18.213Z",
+   "note": "no built-in example: three trials typed by the runner",
+   "steps": {
+    "allmeta": 11,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 7/7"
+  },
+  {
+   "page": "IPD-Meta-Pro__ipd-meta-pro.html",
+   "html": "IPD-Meta-Pro/ipd-meta-pro.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 24,
+   "rowsRead": 24,
+   "stated": 0,
+   "maxAbsDiff": 0.0142,
+   "tolMin": 0,
+   "tolMax": 0.5,
+   "maxShareOfTolerance": 0.142,
+   "seconds": 2.6,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T20:54:53.739Z",
+   "steps": {
+    "allmeta": 5,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "All PASS"
+  },
+  {
+   "page": "km-reconstructor",
+   "html": "km-reconstructor/index.html",
+   "state": "not-run",
+   "panels": 1,
+   "comparisons": 0,
+   "rowsRead": 7,
+   "stated": 0,
+   "maxAbsDiff": 200,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": null,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T17:28:15.826Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "NOT CHECKED: package IPDfromKM is not installed here (in R: install.packages('IPDfromKM')); the Guyot method is checked only against it — R R version 4.5.1 (2025-06-13); webR 0.5.5"
+  },
+  {
+   "page": "limit-ma",
+   "html": "limit-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 32,
+   "rowsRead": 32,
+   "stated": 32,
+   "maxAbsDiff": 6.877127604169303e-16,
+   "tolMin": 1e-9,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 6.877127604169303e-7,
+   "seconds": 340.8,
+   "cpuBusy": 100,
+   "packages": [
+    "meta",
+    "metasens"
+   ],
+   "ranAt": "2026-12-23T18:59:26.444Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "32/32 live R quantities passed."
+  },
+  {
+   "page": "mapriors",
+   "html": "mapriors/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 9,
+   "rowsRead": 9,
+   "stated": 0,
+   "maxAbsDiff": 4.22e-15,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 77.1,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T19:05:11.948Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "ALL MATCH Not this page's model: the RBesT-model posterior shown above (beta and tau posterior, MAP and robust mixtures) is not re-fitted by R here, because RBesT needs Stan, which WebR does not provide. This check re-fits the page's frequentist REML/DL pool of the same studies (used by the quick mo"
+  },
+  {
+   "page": "median-to-mean",
+   "html": "median-to-mean/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 13,
+   "rowsRead": 13,
+   "stated": 13,
+   "maxAbsDiff": 2e-15,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 103.5,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:35:53.041Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above) R version 4.5.1 (2025-06-13) in WebR 0.5.5 ran the same script as the download. Not in this site's pinned WebR package repository: metaBLUE (its lines show NOT CHECKED; run the downloaded script in R with metaBLUE installed to check them)."
+  },
+  {
+   "page": "meta-regression",
+   "html": "meta-regression/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 291,
+   "rowsRead": 291,
+   "stated": 291,
+   "maxAbsDiff": 1.611908490837124e-10,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.055722315650541525,
+   "seconds": 92.7,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:37:50.091Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "291/291 live R quantities passed."
+  },
+  {
+   "page": "mh-peto",
+   "html": "mh-peto/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 16,
+   "rowsRead": 16,
+   "stated": 16,
+   "maxAbsDiff": 1.1102230246251565e-16,
+   "tolMin": 1e-9,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 1.1102230246251564e-7,
+   "seconds": 103.8,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:39:42.108Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "16/16 live R quantities passed."
+  },
+  {
+   "page": "multilevel-ma",
+   "html": "multilevel-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 7,
+   "rowsRead": 7,
+   "stated": 7,
+   "maxAbsDiff": 7.016772512872054e-11,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.00007016772512872055,
+   "seconds": 92.9,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:41:35.095Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "7/7 live R quantities passed."
+  },
+  {
+   "page": "multiplicative-ma",
+   "html": "multiplicative-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 22,
+   "rowsRead": 22,
+   "stated": 22,
+   "maxAbsDiff": 2.007606303e-10,
+   "tolMin": 0,
+   "tolMax": 0.0001,
+   "maxShareOfTolerance": 0.12154965919999998,
+   "seconds": 83.4,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T17:43:14.219Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR): MATCH 22/22"
+  },
+  {
+   "page": "multiplicative-nma",
+   "html": "multiplicative-nma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 21,
+   "rowsRead": 21,
+   "stated": 21,
+   "maxAbsDiff": 3.774758284e-15,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.000011928662038121012,
+   "seconds": 359.7,
+   "cpuBusy": 100,
+   "packages": [
+    "netmeta"
+   ],
+   "ranAt": "2026-12-23T17:44:42.454Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR): MATCH 21/21"
+  },
+  {
+   "page": "nma-dose-response-app",
+   "html": "nma-dose-response-app/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 35,
+   "rowsRead": 35,
+   "stated": 0,
+   "maxAbsDiff": null,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 67.7,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T19:07:42.318Z",
+   "steps": {
+    "allmeta": 4,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R Engine: metafor 4.8-0 rma(method=\"DL\"), webR 0.5.5 4 treatments, 13 data pointsNote: This cross-check pools all effect sizes within each treatment arm using standard DerSimonian-Laird random-effects meta-analysis. The app's dose-response curves use non-linear regression (Emax/Hill/RCS/FP), so the "
+  },
+  {
+   "page": "nma-inconsistency",
+   "html": "nma-inconsistency/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 87,
+   "rowsRead": 87,
+   "stated": 87,
+   "maxAbsDiff": 3.462785613805863e-13,
+   "tolMin": 1e-9,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 0.0003462785613805863,
+   "seconds": 424.4,
+   "cpuBusy": 100,
+   "packages": [
+    "netmeta",
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T19:09:22.656Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "87/87 live R quantities passed."
+  },
+  {
+   "page": "nma-meta-reg",
+   "html": "nma-meta-reg/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 57,
+   "rowsRead": 57,
+   "stated": 57,
+   "maxAbsDiff": 3.485645106e-11,
+   "tolMin": 0,
+   "tolMax": 0.0005,
+   "maxShareOfTolerance": 3.390676628e-7,
+   "seconds": 300.8,
+   "cpuBusy": 100,
+   "packages": [
+    "netmeta"
+   ],
+   "ranAt": "2026-12-23T19:16:31.505Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR): MATCH 57/57"
+  },
+  {
+   "page": "nma-pro-v2__nma-pro-v8.0.html",
+   "html": "nma-pro-v2/nma-pro-v8.0.html",
+   "state": "not-run",
+   "panels": 1,
+   "comparisons": 0,
+   "rowsRead": 0,
+   "stated": 0,
+   "maxAbsDiff": null,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": null,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T20:49:33.608Z",
+   "steps": {
+    "allmeta": 4,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "The in-browser R engine could not complete validation.Common causes: (1) page not served over HTTPS, (2) browser does not support SharedArrayBuffer, (3) NMA analysis not yet run, (4) network issue downloading R packages.Technical detailsError in `library(jsonlite)`: there is no package called ‘jsonl"
+  },
+  {
+   "page": "nma-survival-nph",
+   "html": "nma-survival-nph/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 14,
+   "rowsRead": 14,
+   "stated": 14,
+   "maxAbsDiff": 6.66e-16,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 146.6,
+   "cpuBusy": 100,
+   "packages": [
+    "netmeta",
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T19:47:00.934Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH 14/14 — R R version 4.5.1 (2025-06-13); webR 0.5.5; netmeta 3.4-0; metafor 4.8-0"
+  },
+  {
+   "page": "nma",
+   "html": "nma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 31,
+   "rowsRead": 31,
+   "stated": 31,
+   "maxAbsDiff": 2.842170943040401e-14,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 2.8421709430404007e-8,
+   "seconds": 215.7,
+   "cpuBusy": 100,
+   "packages": [
+    "netmeta"
+   ],
+   "ranAt": "2026-12-23T20:02:21.594Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "31/31 live R quantities passed."
+  },
+  {
+   "page": "p-curve",
+   "html": "p-curve/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 12,
+   "rowsRead": 12,
+   "stated": 12,
+   "maxAbsDiff": 7.11e-15,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 15,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:21:23.036Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 12/12 (5 p-uniform quantities NOT CHECKED: package puniform not available)"
+  },
+  {
+   "page": "poth",
+   "html": "poth/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 10,
+   "rowsRead": 10,
+   "stated": 10,
+   "maxAbsDiff": 1.110223025e-16,
+   "tolMin": 0,
+   "tolMax": 1e-9,
+   "maxShareOfTolerance": 1.110223025e-7,
+   "seconds": 16.4,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:21:44.955Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR): MATCH 10/10"
+  },
+  {
+   "page": "powerma",
+   "html": "powerma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 9,
+   "rowsRead": 9,
+   "stated": 9,
+   "maxAbsDiff": 0,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 15.9,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:22:04.807Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R finished: MATCH 9/9. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+  },
+  {
+   "page": "proportion-ma",
+   "html": "proportion-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 16,
+   "rowsRead": 16,
+   "stated": 16,
+   "maxAbsDiff": 1.506701401127462e-15,
+   "tolMin": 1e-9,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 1.506701401127462e-9,
+   "seconds": 118,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:22:23.994Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "16/16 live R quantities passed."
+  },
+  {
+   "page": "pubbias-tests",
+   "html": "pubbias-tests/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 11,
+   "rowsRead": 11,
+   "stated": 11,
+   "maxAbsDiff": 1.0716582350491558e-15,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.0000010716582350491557,
+   "seconds": 185.9,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor",
+    "meta"
+   ],
+   "ranAt": "2026-12-23T20:06:02.792Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "11/11 live R quantities passed."
+  },
+  {
+   "page": "rare-events-glmm",
+   "html": "rare-events-glmm/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 11,
+   "rowsRead": 11,
+   "stated": 11,
+   "maxAbsDiff": 3.27e-8,
+   "tolMin": 0.00005,
+   "tolMax": 0.5,
+   "maxShareOfTolerance": 0.000654,
+   "seconds": 257.2,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor",
+    "lme4"
+   ],
+   "ranAt": "2026-12-23T18:31:34.270Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0, lme4 2.0-1): MATCH 11/11"
+  },
+  {
+   "page": "reverse-bayes",
+   "html": "reverse-bayes/index.html",
+   "state": "amber",
+   "panels": 1,
+   "comparisons": 11,
+   "rowsRead": 11,
+   "stated": 11,
+   "maxAbsDiff": 1.42e-14,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 10.6,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:35:59.292Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": true,
+   "greenButFails": [],
+   "verdict": "R finished (R version 4.5.1 (2025-06-13), webR 0.5.5): MATCH 11/11 (ReplicationSuccess cross-check NOT CHECKED: package not available)"
+  },
+  {
+   "page": "rmst-ma",
+   "html": "rmst-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 14,
+   "rowsRead": 14,
+   "stated": 14,
+   "maxAbsDiff": 5.94e-10,
+   "tolMin": 0.00005,
+   "tolMax": 0.05,
+   "maxShareOfTolerance": 2.3199999999999996e-8,
+   "seconds": 79.3,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:36:14.288Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 14/14"
+  },
+  {
+   "page": "robma",
+   "html": "robma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 13,
+   "rowsRead": 13,
+   "stated": 13,
+   "maxAbsDiff": 8.88e-15,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 8.88e-9,
+   "seconds": 11.1,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:37:36.992Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R says: MATCH 13/13 Starting WebR... Booting local webR 0.5.5... Running R... R finished. ---- R output (verbatim) ---- robma R check: 8 studies; models H0FE H1FE H0RE H1RE log marginal lik. H0FE R = -15.0107239795 page = -15.0107239795 |diff| = 1.78e-15 ok log marginal lik. H1FE R = -7.04208332699 "
+  },
+  {
+   "page": "sequential-ma",
+   "html": "sequential-ma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 21,
+   "rowsRead": 16,
+   "stated": 21,
+   "maxAbsDiff": 7.8e-9,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 9.4,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:37:51.177Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R finished: MATCH 21/21. Versions: R R version 4.5.1 (2025-06-13); webR 0.5.5"
+  },
+  {
+   "page": "spec-collapse",
+   "html": "spec-collapse/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 190,
+   "rowsRead": 7,
+   "stated": 190,
+   "maxAbsDiff": 2e-11,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 0.000019999999999999998,
+   "seconds": 112.1,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:38:04.541Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH 190/190 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 112 s)"
+  },
+  {
+   "page": "surrogate-validation",
+   "html": "surrogate-validation/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 19,
+   "rowsRead": 19,
+   "stated": 19,
+   "maxAbsDiff": 7.46e-14,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 98.1,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:39:59.669Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH 19/19 — R R version 4.5.1 (2025-06-13); webR 0.5.5; metafor 4.8-0 (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed with base-R weighted lm)"
+  },
+  {
+   "page": "transportability",
+   "html": "transportability/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 14,
+   "rowsRead": 14,
+   "stated": 14,
+   "maxAbsDiff": 2.9e-13,
+   "tolMin": 0,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 2.9e-7,
+   "seconds": 86.9,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:41:42.100Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH 14/14 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 87 s)"
+  },
+  {
+   "page": "transported-nma",
+   "html": "transported-nma/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 28,
+   "rowsRead": 28,
+   "stated": 28,
+   "maxAbsDiff": 3.1e-15,
+   "tolMin": 0.000001,
+   "tolMax": 0.000001,
+   "maxShareOfTolerance": 3.1e-9,
+   "seconds": 96.1,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T18:43:14.257Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH 28/28 (R in WebR: R version 4.5.1 (2025-06-13), webR 0.5.5, metafor 4.8-0; 96 s)"
+  },
+  {
+   "page": "tsa",
+   "html": "tsa/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 12,
+   "rowsRead": 12,
+   "stated": 12,
+   "maxAbsDiff": 1.08e-9,
+   "tolMin": 0.0005,
+   "tolMax": 0.5,
+   "maxShareOfTolerance": 2.16e-7,
+   "seconds": 91.9,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor",
+    "mvtnorm"
+   ],
+   "ranAt": "2026-12-23T18:44:54.773Z",
+   "steps": {
+    "allmeta": 2,
+    "r": {
+     "first": 8,
+     "later": 6
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0, mvtnorm 1.2-4): MATCH 12/12"
+  },
+  {
+   "page": "umbrella-overlap",
+   "html": "umbrella-overlap/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 34,
+   "rowsRead": 31,
+   "stated": 34,
+   "maxAbsDiff": 0,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 8.2,
+   "cpuBusy": 100,
+   "packages": [],
+   "ranAt": "2026-12-23T18:46:31.018Z",
+   "steps": {
+    "allmeta": 3,
+    "r": {
+     "first": 4,
+     "later": 4
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "WebR 0.5.5 · R version 4.5.1 (2025-06-13) — MATCH 34/34"
+  },
+  {
+   "page": "webr-validator",
+   "html": "webr-validator/index.html",
+   "state": "agree",
+   "panels": 1,
+   "comparisons": 9,
+   "rowsRead": 9,
+   "stated": 0,
+   "maxAbsDiff": null,
+   "tolMin": null,
+   "tolMax": null,
+   "maxShareOfTolerance": null,
+   "seconds": 36.7,
+   "cpuBusy": 100,
+   "packages": [
+    "metafor"
+   ],
+   "ranAt": "2026-12-23T20:56:51.636Z",
+   "steps": {
+    "allmeta": 4,
+    "r": {
+     "first": 6,
+     "later": 5
+    }
+   },
+   "extraCheckNotRun": false,
+   "greenButFails": [],
+   "verdict": "MATCH"
+  }
+ ],
+ "excluded": [
+  {
+   "html": "multivariate-ma/index.html",
+   "reason": "The validation widget is mounted without a live R adapter: it offers a replay of stored references only, so no R runs in the page."
+  },
+  {
+   "html": "screen/index.html",
+   "reason": "The validation widget is mounted without a live R adapter: it offers a replay of stored references only, so no R runs in the page."
+  },
+  {
+   "html": "webr-studio/index.html",
+   "reason": "A free R console in the browser. It runs the user's own R code and has no page result to compare with R."
+  },
+  {
+   "html": "webr-pilot/index.html",
+   "reason": "A technical pilot of running R in a shared worker. It has no analysis result to compare with R."
+  },
+  {
+   "html": "HTA/Submission/index.html",
+   "reason": "Frozen submission copy of HTA/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/Submission/index.html",
+   "reason": "Frozen submission copy of nma-dose-response-app/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/e156-submission/assets/index.html",
+   "reason": "Frozen submission copy of nma-dose-response-app/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/index.prod.html",
+   "reason": "Production build of nma-dose-response-app/index.html with the same check code; the source page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/nma-studio-standalone.html",
+   "reason": "Single-file build of nma-dose-response-app/index.html with the same check code; the source page is checked instead."
+  }
+ ]
+}
