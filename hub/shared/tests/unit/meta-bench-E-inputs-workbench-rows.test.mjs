@@ -7,7 +7,7 @@
 //   "A, 0.3, 0.2x"     -> SE 0.2;  "A,0x10,0.1" -> effect 0   (parseFloat reads the leading digits)
 //   "A,0.3,0.2,extra" as one of the first three lines, "A,Infinity,1", "A, 0.3, 0.2," -> line dropped, no note
 // Reference for the pooled value of the three clean studies: metafor 4.8-0 (webR, R 4.5.1)
-//   rma(yi = c(.3,.5,.1), sei = c(.2,.1,.15), method = "PM") -> 0.3209437 [0.0660304, 0.5758570]
+//   rma(yi = c(.3,.5,.1), sei = c(.2,.1,.15), method = "PM", control = list(tol = 1e-12)) -> 0.323775077 [0.083555382, 0.563994772]
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPage, text } from './helpers/page-vm.mjs';
@@ -29,7 +29,7 @@ test('clean lines: unchanged reading and pooled value (metafor PM)', () => {
   const r = load(CLEAN);
   assert.deepEqual(est(r), [['A', 0.3, 0.2], ['B', 0.5, 0.1], ['C', 0.1, 0.15]]);
   assert.equal(r.notes, '');
-  assert.match(r.head, /k 3 /); assert.match(r.head, /0\.321 \[0\.066, 0\.576\]/, r.head);
+  assert.match(r.head, /k 3 /); assert.match(r.head, /0\.324 \[0\.084, 0\.564\]/, r.head);
   // header line, comment, blank line, label with a comma, tab-separated, exponent, leading dot, trailing delimiter
   assert.deepEqual(est(load('study, est, se\n# note\n\nSmith, 2020, 0.3, 0.2\nB\t.5\t1e-1\nC, 0.1, 0.15,')),
     [['Smith, 2020', 0.3, 0.2], ['B', 0.5, 0.1], ['C', 0.1, 0.15]]);
