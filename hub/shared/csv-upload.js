@@ -96,6 +96,8 @@
   function _splitCSV(text) {
     var rows = [];
     var row = [], field = '', inQuotes = false;
+    // A leading byte-order mark would sit in front of a quoted first header and stop it opening the quote.
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     for (var i = 0; i < text.length; i++) {
       var c = text[i];
       if (inQuotes) {
@@ -105,8 +107,9 @@
       } else {
         if (c === '"' && field === '') { inQuotes = true; }
         else if (c === ',') { row.push(field); field = ''; }
-        else if (c === '\r') { /* swallow CR in CRLF */ }
-        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (c === '\r' && text[i + 1] === '\n') { /* CR of a CRLF pair */ }
+        // a lone CR (classic Mac, some exports) is a line break too
+        else if (c === '\r' || c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
         else { field += c; }
       }
     }
@@ -121,12 +124,14 @@
     return rows;
   }
 
+  // Plain decimal notation only. Number() also reads "0x10" as 16, "0b11" as 3 and "0o7" as 7.
+  var _DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   function _coerce(value, type) {
     if (type === 'int') {
       if (value === '') {
         return { value: null, err: 'missing int' };
       }
-      var n = Number(value);
+      var n = _DECIMAL.test(value) ? Number(value) : NaN;
       if (!Number.isFinite(n) || !Number.isInteger(n)) {
         return { value: null, err: 'not int: ' + value };
       }
@@ -136,7 +141,7 @@
       if (value === '') {
         return { value: null, err: 'missing float' };
       }
-      var f = Number(value);
+      var f = _DECIMAL.test(value) ? Number(value) : NaN;
       if (!Number.isFinite(f)) {
         return { value: null, err: 'not float: ' + value };
       }
@@ -162,6 +167,13 @@
       return { headers: [], rows: [], warnings: ['empty CSV'] };
     }
     var rawHeaders = matrix[0].map(function (h) { return h.trim(); });
+    // Tab- or semicolon-separated text parses as one long header and loaded nothing named, with no message.
+    if (rawHeaders.length === 1 && /[\t;]/.test(rawHeaders[0])) {
+      warnings.push('CSV rejected: the header row has no commas but contains ' +
+        (rawHeaders[0].indexOf('\t') >= 0 ? 'tabs' : 'semicolons') +
+        '. Use commas between fields and "." as the decimal point.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
 
     // Build headerMap: raw header string -> column descriptor (possibly fuzzy).
     // Two passes so a fuzzy near-match can NEVER hijack a column that another
