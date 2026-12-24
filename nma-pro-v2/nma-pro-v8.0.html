@@ -3250,7 +3250,7 @@ const effects={};effects[matrices.treatments[0]]={estimate:0,se:0,ci_lower:0,ci_
 for(let j=0;j<matrices.p;j++){const t=matrices.treatments[j+1];const est=fit.beta[j];const se=Math.sqrt(Math.max(NMA_CONSTANTS.VARIANCE_GUARD,fit.vcov[j][j]??NMA_CONSTANTS.VARIANCE_FLOOR));effects[t]={estimate:est,se,ci_lower:est-getCritVal(0.95)*se,ci_upper:est+getCritVal(0.95)*se,pValue:2*(Stats.pnormU(Math.abs(est/se)))}}
 const pairwiseEstimates=new Map();const comparisonKey=(t1,t2)=>[t1,t2].sort().join('|');
 processed.forEach(s=>{const key=comparisonKey(s.treatment1,s.treatment2);if(!pairwiseEstimates.has(key))pairwiseEstimates.set(key,[]);pairwiseEstimates.get(key).push(s)});
-const directEstimates={};pairwiseEstimates.forEach((studyList,key)=>{const w=studyList.map(s=>1/Math.max(NMA_CONSTANTS.VARIANCE_GUARD,s.vi));const sumW=Stats.sum(w);const pooled=sumW>0?Stats.sum(studyList.map((s,i)=>w[i]*s.yi))/sumW:0;const se=sumW>0?Math.sqrt(1/sumW):null;directEstimates[key]={estimate:Number.isFinite(pooled)?pooled.toFixed(4):'N/A',se:Number.isFinite(se)?se.toFixed(4):'N/A',nStudies:studyList.length}});
+const directEstimates={};pairwiseEstimates.forEach((studyList,key)=>{const w=studyList.map(s=>1/Math.max(NMA_CONSTANTS.VARIANCE_GUARD,s.vi));const sumW=Stats.sum(w);/* the estimate is "first name alphabetically vs second": a row entered the other way changes sign (until 2026-12-24 it was pooled as entered) */const pooled=sumW>0?Stats.sum(studyList.map((s,i)=>w[i]*([s.treatment1,s.treatment2].sort()[0]===s.treatment1?s.yi:-s.yi)))/sumW:0;const se=sumW>0?Math.sqrt(1/sumW):null;directEstimates[key]={estimate:Number.isFinite(pooled)?pooled.toFixed(4):'N/A',se:Number.isFinite(se)?se.toFixed(4):'N/A',nStudies:studyList.length}});
 const Q=Math.max(0,fit.Q),df=Math.max(1,matrices.dfQ??(matrices.n-matrices.p)),I2=Math.max(0,((Q-df)/Math.max(Q,NMA_CONSTANTS.TOLERANCE))*100);
 return{applicable:true,effects,tau2,heterogeneity:{Q,df,I2},directEstimates,method:'Composite likelihood (GLS approximation)',advantages:['Uses all network contrasts','Fast and numerically stable','Provides uncertainty for all basic parameters'],limitations:['Approximate composite-likelihood interpretation','Less fully specified than Bayesian survival/IPD models'],reference:'Rao et al, medRxiv 2024; Rucker et al, netmeta framework'}
 }
@@ -4194,9 +4194,12 @@ if(!['OR','RR','RD'].includes(effectMeasure))return{applicable:false,message:'MH
 // Group studies by treatment comparison
 const compMap={};
 binStudies.forEach(s=>{
-const key=[s.treatment1,s.treatment2].sort().join(' vs ');
-if(!compMap[key])compMap[key]={t1:s.treatment1,t2:s.treatment2,studies:[]};
-compMap[key].studies.push(s);
+// Every row of a comparison is pooled as "first name alphabetically vs second": a row entered the other way has its
+// arms swapped first. Until 2026-12-24 rows were grouped by the sorted pair but summed as entered, so one trial typed
+// as (P, A) among trials typed as (A, P) put its arms in the wrong sums (A vs P OR 0.588 became 0.959).
+const pair=[s.treatment1,s.treatment2].sort();const key=pair.join(' vs ');
+if(!compMap[key])compMap[key]={t1:pair[0],t2:pair[1],studies:[]};
+compMap[key].studies.push(s.treatment1===pair[0]?s:{...s,treatment1:s.treatment2,treatment2:s.treatment1,events1:s.events2,n1:s.n2,events2:s.events1,n2:s.n1});
 });
 const allTrts=new Set();
 binStudies.forEach(s=>{allTrts.add(s.treatment1);allTrts.add(s.treatment2);});
