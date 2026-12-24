@@ -75,6 +75,16 @@ test('crossed-ma, class J: p-values are never printed as 0', () => {
   assert.ok(f.statistic[0] > 30 && f.pval[0] >= 0 && f.pval[0] < 1e-100);
 });
 
+test('crossed-ma, class I (rows 21, 26): an asymmetric or impossible known correlation matrix is refused', () => {
+  const y = [0.1, 0.4, 0.2, 0.9, 0.3, 0.5, 0.7, 0.15, 0.2, 0.6, 0.35, 0.45], v = y.map((_, i) => 0.01 + 0.002 * (i % 4));
+  const fit = (matrix) => X.fit({ yi: y, vi: v, columns: { s: 'abcabcabcabc'.split(''), e: y.map((_, i) => 'e' + i) }, terms: ['s', 'e'],
+    R: { s: { labels: ['a', 'b', 'c'], matrix } }, method: 'REML', profile: false });
+  assert.equal(fit([[1, 0.5, 0.2], [0.5, 1, 0.3], [0.2, 0.3, 1]]).converged, true);
+  assert.throws(() => fit([[1, 0.5, 0.2], [0.9, 1, 0.3], [0.2, 0.3, 1]]), /not symmetric/);                 // a different value above and below the diagonal
+  assert.throws(() => fit([[1, 0.9, 0.9], [0.9, 1, -0.9], [0.9, -0.9, 1]]), /not positive definite/);      // correlations .9, .9, -.9
+  assert.throws(() => fit([[1, 1.5, 0.2], [1.5, 1, 0.3], [0.2, 0.3, 1]]), /not positive definite/);
+});
+
 // ---- rve-meta ----
 const y8 = [0.1, 0.4, 0.2, 0.9, 0.3, 0.5, 0.7, 0.15];
 const text = (labels) => labels.map((c, i) => c + ',' + y8[i] + ',0.02').join('\n');
