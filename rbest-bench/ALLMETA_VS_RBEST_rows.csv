@@ -1,0 +1,83 @@
+id,function,severity,confidence,pc2_reproduction,allmeta_mapriors,note
+A01,"ess.betaMix(method='elir'), betaMixInfo,",wrong-result,high (arithmetic); medium that users hit it through constrain_gt1 fits,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),page ELIR exact (11.00000001; 11.01; 2.3); RBesT gives 1.000003/3.533/2.048
+A02,integrate_density.default / .integrate,inaccurate,"low (cannot run R; size of the error unverified, guaranteed tolerance only ~1e-4)",reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),
+A03,ess.gammaMix(method='elir'),misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A04,ess.gammaMix elir with likelihood='exp',misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+A05,qmix_impl (qmix.normMix/betaMix/gammaMix,inaccurate,"medium-high (algorithm emulated, not R)",reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),page quantile exact to 1e-15 of scale down to 1e-6; RBesT qmix off by 0.022 in probability at sd 1e-4
+A06,qmix_impl with lower.tail=FALSE (>=2 com,crash,medium (source reading only),reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A07,qmix_impl p=0 or p=1 for >=2 components,wrong-result,medium-high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),page returns -Inf/Inf
+A08,pmix.betaBinomialMix with lower.tail=FAL,inaccurate,"high (code), medium (size)",ran; output not judged against claim,not applicable (page has no such function/path),
+A09,dmix.betaBinomialMix,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A10,rmix.betaBinomialMix,misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A11,"`[[.mix`, `[[.betaBinomialMix`",crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A12,summary.normMix / betaMix / gammaMix / p,inaccurate,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,shared (fixed in draft #1848),fix draft #1848
+A13,summary.*Mix quantile labels,misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A14,mixdist3 / mix constructors,misleading,high,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),validate() refuses negative weights; summary() alone does not
+A15,"mixbeta, ms2beta, mn2beta",misleading,medium,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
+A16,ess.betaMix(method='morita'),misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A17,ess.betaMix(method='elir') parameter che,misleading,medium,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
+A18,"mixmode, calc_loc, ess(method='morita')",inaccurate,medium (not run),ran; output not judged against claim,not tested,
+A19,"mixmode, ess morita for a<1 or b<1",misleading,medium,row script invalid: script calls internal mixmode (not exported),not tested,
+A20,postmix.normMix with individual data,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),
+A21,postmix.normMix(data=),inaccurate,medium (design vs documentation),reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A22,postmix.normMix(data=numeric(0)),wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,shared (fixed in draft #1848),fix draft #1848 (page guard for non-finite mean)
+A23,postmix.gammaMix,wrong-result,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+A24,postmix.gammaMix error message,misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A25,robustify.normMix(sigma=),misleading,medium-high,ran; output not judged against claim,copied on purpose for RBesT parity (noted),engine robustify keeps m.sigma like RBesT; page always passes equal sigma
+A26,"robustify.normMix, ess.normMix, preddist",misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A27,robustify.betaMix/gammaMix/normMix,misleading,high,row script invalid: script invalid (Beta with a=0 rejected at construction),copied on purpose for RBesT parity (noted),weight 0/1 accepted as in RBesT; UI slider only
+A28,mixcombine on preddist() objects,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A29,qmixdiff,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+A30,qmixdiff for non-normal mixtures,inaccurate,medium (not run),ran; output not judged against claim,not applicable (page has no such function/path),
+A31,"pmixdiff (beta/gamma, multi-component mi",inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+A32,\.gq_integrate_to_tol,inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+A33,integrate_density(_log).default boundary,inaccurate,low,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
+A34,"ess.gammaMix(method='morita', likelihood",inaccurate,medium (effect small),ran; output not judged against claim,not applicable (page has no such function/path),
+A35,"mixnorm, sigma<-, ess.normMix",misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,copied on purpose for RBesT parity (noted),ess with sigma 0 gives 0 as RBesT; gMAP config replaces sigma 0 by 1 silently (not same fault) and refuses negative
+A36,mixnormdiff / dmixdiff / pmixdiff / deci,wrong-result,low,ran; output not judged against claim,not applicable (page has no such function/path),
+A37,test,misleading,high,ran; output not judged against claim,not applicable (page has no such function/path),
+B01,EM_bmm_ab,wrong-result,high,ran; output not judged against claim,copied on purpose for RBesT parity (noted),port copies the weights-only stopping rule on purpose for parity (validated 85/85 vs RBesT)
+B02,EM_* (all),inaccurate,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),port copies the -30 floor for parity
+B03,EM_bmm_ab,inaccurate,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),copied (draws at 0/1 moved to eps)
+B04,EM_bmm_ab,inaccurate,medium,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),exact Newton M-step (documented in PREREG A5)
+B05,EM_nmm / EM_mnmm,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B06,EM_mnmm (EM_nmm),misleading,high,ran; output not judged against claim,copied on purpose for RBesT parity (noted),page has no non-convergence warning at 500 iterations; not run to the cap
+B07,EM_gmm,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B08,"likelihood, likelihood<-",misleading,high,ran; output not judged against claim,not applicable (page has no such function/path),
+B09,knn,inaccurate,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,copied on purpose for RBesT parity (noted),port copies empty-cluster centre 0; not reached in the validation corpus
+B10,"EM_bmm_ab (and gmm, msmm, mun)",wrong-result,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),"visible note on ESS panel in #1848; page uses fixed seeded draw order, validation saw ~3% Morita difference between two orders"
+B11,mixfit.gMAP,misleading,low,ran; output not judged against claim,not tested,
+B12,EM_gmm,inaccurate,low,ran; output not judged against claim,not tested,
+B13,EM_mnmm,inaccurate,low,ran; output not judged against claim,not tested,
+B14,EM_msmm (used by EM_mnmm for type='mvnor,inaccurate,high,ran; output not judged against claim,not applicable (page has no such function/path),
+B15,BinaryExactCI,misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B16,BinaryExactCI,misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+B17,dBetaBinomial,inaccurate,high (arithmetic) / low (practical impact),reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B18,dBetaBinomial / dmix.betaBinomialMix,misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B19,inv_logit,inaccurate,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),expit exact
+B20,log_inv_logit,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B21,preddist.*,misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+B22,write_mix_json,inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+B23,automixfit,misleading,low,ran; output not judged against claim,copied on purpose for RBesT parity (noted),df = 3Nc-1 copied for parity
+B24,EM_bmm_ab,misleading,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),copied; only at the 500-iteration cap
+B25,"mixfit, mixfit.array",misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+B26,knn,misleading,low,ran; output not judged against claim,not tested,
+B27,"bmm_ml_grad, EM_bmm_mun, chains2sample",misleading,low,row script invalid: script has a syntax error,not applicable (page has no such function/path),
+C01,oc2S.betaMix design_fun; pos2S.betaMix d,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+C02,decision2S_boundary.betaMix (atomic),wrong-result,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+C03,oc2S.normMix / pos2S.normMix (family pat,crash,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+C04,decision2S_boundary.betaMix atomic -> oc,crash,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+C05,gMAP / .gmap_sampler_control,inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+C06,gMAP -> predict.gMAP -> mixfit.gMAPpred,misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+C07,decision2S_boundary_gammaMix_atomic,misleading,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C08,decision2S_boundary.normMix / oc2S.normM,misleading,low,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
+C09,solve_boundary1S_normMix,crash,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+C10,solve_boundary1S_normMix,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C11,gMAP,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C12,gMAP,misleading,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C13,gMAP default beta.prior,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C14,gMAP convergence checks,misleading,low,row script invalid: script invalid (...),not applicable (page has no such function/path),
+C15,decision2S_boundary.normMix (mixture pri,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C16,oc2S.normMix / pos2S.normMix (family),misleading,low,ran; output not judged against claim,not applicable (page has no such function/path),
+C17,integrate_density(_log) / .integrate,inaccurate,low,row script invalid: script invalid (...),not applicable (page has no such function/path),
+C18,create_decision2S_atomic (normMix branch,misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
