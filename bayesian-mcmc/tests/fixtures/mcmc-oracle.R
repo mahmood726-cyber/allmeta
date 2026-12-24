@@ -13,9 +13,11 @@ tauPrior <- 0.5
 
 bm <- bayesmeta(y = te, sigma = se,
                 mu.prior.mean = 0, mu.prior.sd = 1000,
-                tau.prior = function(t) dhalfnormal(t, scale = tauPrior))
+                tau.prior = function(t) dhalfnormal(t, scale = tauPrior),
+                interval.type = "central")   # equal-tailed limits, as the page reports (the default is the shortest interval)
 
 S <- bm$summary   # rows: mode/median/mean/sd/95%lower/95%upper ; cols: tau,mu,theta
+## With interval.type = "central" the 95% rows are the 2.5% and 97.5% quantiles (bm$qposterior).
 oracle <- list(
   studies = lapply(seq_along(te), function(i) list(te = te[i], se = se[i])),
   tauPrior = tauPrior,
