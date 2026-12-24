@@ -16043,9 +16043,10 @@ function renderPowerAnalysis(e, t, n = "powerAnalysisResults") {
 }
 
 function findDetectableEffect(e, t, n, a = .8, s = .05) {
-  let i = .001,
-    r = 2;
-  for (; r - i > .001;) {
+  const u = Math.sqrt((4 / t + n) / e);
+  let i = 0,
+    r = 10 * u;
+  for (; r - i > 1e-6 * u;) {
     const o = (i + r) / 2;
     metaAnalysisPower(e, o, t, n, s).power < a ? i = o : r = o
   }
@@ -17452,7 +17453,7 @@ function runPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies || !e.pooled) return void showToast("Run analysis first", "error");
   try {
-    const t = e.studies.reduce((e, t) => e + (t.n_t && t.n_c ? t.n_t + t.n_c : Math.round(4 / t.vi)), 0) / Math.max(1, e.studies.length);
+    const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / Math.max(1, e.studies.length);
     const n = document.getElementById("powerResults") ? "powerResults" : "powerAnalysisResults",
       a = getElementByIds(["powerPlot", "powerCurvePlot"]);
     renderPowerAnalysis({
@@ -17728,7 +17729,7 @@ function runProfileLikelihoodAdvanced() {
 function autoRenderPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies) return;
-  const t = e.studies.reduce((e, t) => e + (t.n_t && t.n_c ? t.n_t + t.n_c : Math.round(4 / t.vi)), 0) / e.studies.length,
+  const t = e.studies.reduce((e, t) => e + 4 / t.vi, 0) / e.studies.length,
     n = document.getElementById("powerAnalysisResults") ? "powerAnalysisResults" : "powerResults",
     a = getElementByIds(["powerCurvePlot", "powerPlot"]);
   renderPowerAnalysis({
