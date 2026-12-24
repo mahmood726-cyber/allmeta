@@ -1,9 +1,29 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== C. shift, t-dist =====
+out t, shift = 10            mu=0.297626 ci=[0.182357, 0.412976] p=2.979e-21 tau2/s2=1.55898e-06 vinv=2.47999 ll=-0.4648783 [364.9s] 
+out t, shift = 1000          mu=0.297626 ci=[0.182525, 0.412777] p=3.589e-45 tau2/s2=1.55898e-06 vinv=2.47999 ll=-0.4648783 [203s] 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== E. small k, t-dist =====
+out t, k = 3                 ERROR: Insufficient studies to fit model
+out t, k = 4                 mu=0.317481 ci=[0.112356, 0.570049] p=0.01575 tau2/s2=0.000152402 vinv=2.66369 ll=-3.220216 [83.4s] 
+     warnings: Very few studies. Solution may be unstable. || Profile loglikelihood is not unimodal in region of estimate. Possibly incorrect confidence intervals. || non-monotonic profile (muhat): reverting from spline to linear approximation (consider running 'profile' with manually reduced std.err) 
+out t, k = 5                 mu=0.296443 ci=[0.122515, 0.476096] p=0.007587 tau2/s2=6.11203e-05 vinv=2.61475 ll=-2.950825 [98.8s] 
+     warnings: Very few studies. Solution may be unstable. 
 
---- EXIT 1 ---
+===== F. NA, t-dist =====
+out t, NA in yi[3]           mu=0.488893 ci=[NA, NA] p=1 tau2/s2=0.477817 vinv=0 ll=-1e+100 [2.8s] 
+     warnings: 1 study with NAs omitted from model fitting. || stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+  row dropped                mu=0.280627 ci=[0.158929, 0.402384] p=7.466e-05 tau2/s2=1.98087e-06 vinv=2.51287 ll=-0.7819962 [322.8s] 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=9.878, old deviance=11.23, diff=-1.35)
+
+Returning better fit ...
+
+
+--- EXIT  ---
