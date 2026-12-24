@@ -434,12 +434,24 @@
               var dfm = cx.n + cy.n - 2;
               var J = Math.exp(_lngamma(dfm / 2) - 0.5 * Math.log(dfm / 2) - _lngamma((dfm - 1) / 2));
               var sp = Math.sqrt(((cx.n - 1) * cx.sd * cx.sd + (cy.n - 1) * cy.sd * cy.sd) / dfm);
-              if (!(sp > 0) || !isFiniteNumber(J) || !(J > 0)) continue;
+              if (!(sp > 0) || !isFiniteNumber(J) || !(J > 0)) {
+                // Named, never dropped silently: with n1 + n2 - 2 < 2 the Hedges correction J is
+                // undefined (metafor::escalc gives yi = NA), and a pooled SD of 0 has no SMD.
+                result.excluded.push({ study: s.id, treatment1: cx.treatment, treatment2: cy.treatment,
+                  reason: !(dfm >= 2)
+                    ? "Standardised mean difference not estimable: the two arms together need at least 4 participants (the small-sample correction is undefined below that). Contrast left out."
+                    : "Standardised mean difference not estimable (pooled standard deviation 0 or not finite): contrast left out." });
+                continue;
+              }
               var gg = J * ((cx.mean - cy.mean) / sp);
               cte = gg;
               cse = Math.sqrt(1 / cx.n + 1 / cy.n + (gg * gg) / (2 * (cx.n + cy.n)));
             }
-            if (!isFiniteNumber(cte) || !isFiniteNumber(cse) || !(cse > 0)) continue;
+            if (!isFiniteNumber(cte) || !isFiniteNumber(cse) || !(cse > 0)) {
+              result.excluded.push({ study: s.id, treatment1: cx.treatment, treatment2: cy.treatment,
+                reason: "Effect or standard error not estimable (standard error 0 or not finite): contrast left out." });
+              continue;
+            }
             out.push({
               study: s.id,
               treatment1: cx.treatment, treatment2: cy.treatment,
