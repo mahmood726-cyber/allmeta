@@ -29,7 +29,7 @@
   var _SAME = [
     ['se', 'sei', 'sete', 'stderr', 'standarderror'],
     ['v', 'vi', 'var', 'variance'],
-    ['y', 'yi', 'te', 'es', 'est', 'estimate', 'effect'],   // "es" = effect size
+    ['y', 'yi', 'te', 'es', 'est', 'estimate', 'effect', 'd', 'g', 'smd', 'md'],   // "es" = effect size; d, g, smd, md = named effect measures
     ['n', 'ni', 'size', 'samplesize'],
     ['sd', 'sdi'],
     ['p', 'pval', 'pvalue'],

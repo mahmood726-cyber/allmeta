@@ -36,3 +36,15 @@ for (const h of ['a', 'b', 'x', 'id', 'age', 'sex', 'dose', 'yr', 'no']) {
     assert.equal(usedAsSE, false, `rows loaded with SE = column "${h}"; warnings: ${o.warnings.join(' | ')}`);
   });
 }
+
+// d, g, smd and md are accepted on purpose as names of the effect column (decision 24 Dec):
+// before the near-miss rule was tightened they reached it only by accident of edit distance.
+for (const h of ['d', 'g', 'smd', 'md', 'SMD']) {
+  test(`header "${h}" is read as the effect column, never as SE`, () => {
+    const o = parse(`study,${h},SE\nA,0.3,0.1\nB,0.2,0.2`, columns);
+    assert.equal(o.rows.length, 2, o.warnings.join(' | '));
+    assert.equal(Number(o.rows[0].effect), 0.3); assert.equal(Number(o.rows[0].SE), 0.1);
+    const o2 = parse(`study,effect,${h}\nA,0.3,7\nB,0.2,5`, columns);
+    assert.equal(o2.rows.length > 0 && Number(o2.rows[0].SE) === 7, false);
+  });
+}
