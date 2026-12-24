@@ -90,7 +90,8 @@ test('hsroc page: the AUC row keeps mada\'s number and states the exact area in 
   assert.match(summary, /area under curve \(AUC\) 0\.909/);                 // mada 0.5.12: 0.9088861674 (hsroc-display-audit4)
   assert.ok(Math.abs(r.auc - 0.9088861674) < 1e-6);
   assert.ok(Number.isFinite(r.auc_exact) && r.auc_exact > r.auc + 0.001, `auc_exact ${r.auc_exact}`);
-  assert.match(summary, new RegExp('exact area under the same curve over FPR 0 to 1 is ' + r.auc_exact.toFixed(3).replace('.', '\\.')));
+  assert.match(summary, new RegExp('AUC \\(mada rule\\) 0\\.909; exact area ' + r.auc_exact.toFixed(3).replace('.', '\\.') + '\\.'));   // wording of round 2
+  assert.match(summary, /slightly lower figure than the exact area under the same curve over FPR 0 to 1/);
 });
 
 test('dta-sroc page and HTA: the exact areas are in the results JSON, the card tooltip and the HTA result', () => {
