@@ -88,3 +88,19 @@ test('an extra check from the shared checker names the right pasted row (arms sw
   await expect(page.locator('#out')).toContainText('Row 7');
   expect(errors).toEqual([]);
 });
+
+test('a row with more fields than the header is named and left out, never analysed with shifted columns', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#data').fill('study,est,se\nSmith, 2020,0.3,0.2\nB,0.5,0.1\nC,0.1,0.15\nD,0.2,0.2');
+  await page.locator('#go').click();
+  const out = page.locator('#out');
+  await expect(out).toContainText('Row 1 (4 fields) does not have the 3 fields of the header');
+  await expect(out).toContainText('must be in double quotes');
+  await expect(out).toContainText('3 studies');                       // before the fix: 4 studies, the first with effect 2020
+  await expect(out).not.toContainText('2020.');
+  await page.locator('#data').fill('study,est,se\n"Smith, 2020",0.3,0.2\nB,0.5,0.1\nC,0.1,0.15\nD,0.2,0.2');
+  await page.locator('#go').click();
+  await expect(out).toContainText('4 studies');
+  await expect(out).not.toContainText('does not have the 3 fields');
+  expect(errors).toEqual([]);
+});
