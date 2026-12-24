@@ -41,6 +41,12 @@ clustering heights agree to 4e-13; the set of designs that cannot be detached an
 the same reason. Colours are the page's own scale (red for a fall in inconsistency, blue for a rise, clipped at ±8 as
 in R), not R's `heat.colors`.
 
+## Prediction intervals that allow for uncertain heterogeneity
+
+`prediction-panel.js` averages the prediction for a new trial over the distribution of tau2 that the generalised Q
+statistic gives, instead of using one estimate as netmeta does. No random numbers. Protocol, coverage simulation and
+checks against netmeta, PINMA and brute force: `validation/nma-prediction/`.
+
 ## Rare events: Mantel-Haenszel and non-central hypergeometric network models
 
 `netmetabin-panel.js` analyses event counts per arm (study, treatment, events, total) without a continuity
