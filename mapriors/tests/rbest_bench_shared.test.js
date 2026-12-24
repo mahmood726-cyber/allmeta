@@ -16,4 +16,5 @@ test('A12 summary sd unchanged on an ordinary mixture (0.4 N(0,1) + 0.6 N(3,2): 
   const m = { family: 'normal', sigma: 1, comps: [N(.4, 0, 1), N(.6, 3, 2)] }, mean = 1.8, v = .4 * (1 + (0 - mean) ** 2) + .6 * (4 + (3 - mean) ** 2);
   assert.ok(Math.abs(E.summary(m).sd - Math.sqrt(v)) < 1e-14); });
 test('A22 postmix refuses a non-finite sample mean instead of returning NaN weights', () => { assert.throws(() => E.postmix({ family: 'normal', sigma: 1, comps: [N(1, 0, 1)] }, { m: NaN, n: 3 })); });
+test('B10 ESS panel footnote names the draw-order sensitivity of the EM fit', () => { assert.ok(/draws are in a different order/.test(h.slice(h.indexOf('function engineESSHTML')))); });
 console.log(passed + '/' + total);
