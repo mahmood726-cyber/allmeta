@@ -18,3 +18,19 @@ rs_se rs_sp gl_se gl_sp   dor
 setting 4 k 5 tau2 0.25 
 rs_se rs_sp gl_se gl_sp   dor 
 0.882 0.891 0.853 0.867 0.893 
+setting 5 k 10 tau2 0.25 
+rs_se rs_sp gl_se gl_sp   dor 
+0.906 0.900 0.902 0.905 0.907 
+setting 6 k 20 tau2 0.25 
+rs_se rs_sp gl_se gl_sp   dor 
+0.924 0.913 0.930 0.928 0.933 
+setting 7 k 5 tau2 1 
+rs_se rs_sp gl_se gl_sp   dor 
+0.877 0.871 0.859 0.849 0.861 
+setting 8 k 10 tau2 1 
+rs_se rs_sp gl_se gl_sp   dor 
+0.916 0.911 0.904 0.906 0.896 
+setting 9 k 20 tau2 1 
+rs_se rs_sp gl_se gl_sp   dor 
+0.932 0.912 0.934 0.924 0.908 
+DONE
