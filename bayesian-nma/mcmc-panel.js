@@ -88,14 +88,30 @@
     return { kind: kind, rows: rows, errors: errors, studies: order, treatments: trts };
   }
   function toData(parsed) { return parsed.kind === "contrast" ? { ab: [], re: parsed.rows } : { ab: parsed.rows, re: [] }; }
-  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies
-  function fromPageContrasts(text) {
-    var out = [], n = 0;
-    String(text || "").split(/\r?\n/).forEach(function (l) {
-      var p = l.split(",").map(function (x) { return x.trim(); }), te = parseFloat(p[2]), se = parseFloat(p[3]);
-      if (!p[0] || !p[1] || !isFinite(te) || !(se > 0)) return;
-      n++; out.push("row" + n + ", " + p[1] + ", NA, NA", "row" + n + ", " + p[0] + ", " + te + ", " + se);
+  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies.
+  // Only rows the quick analysis itself reads are copied: with pageParse (the page's parse()) its rows are used and
+  // its refusals are thrown; without it the same rules are applied here. (parseFloat used to turn a refused row into
+  // numbers: "A, B, -0,32, 0,08" was copied as effect 0, SE 32, and "-0.5x" as -0.5.)
+  var STRICT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+  function readPageContrasts(text) {
+    var rows = [], errors = [], first = true;
+    String(text || "").split(/\r?\n/).forEach(function (l, i) {
+      var t = l.trim(); if (!t) return;
+      var p = t.split(",").map(function (x) { return x.trim(); });
+      var ok = p.length === 4 && p[0] && p[1] && p[0] !== p[1] && STRICT.test(p[2]) && STRICT.test(p[3]) && isFinite(Number(p[2])) && isFinite(Number(p[3])) && Number(p[3]) > 0;
+      var header = first && t.charAt(0) !== "#" && p.length === 4 && !STRICT.test(p[2]) && !STRICT.test(p[3]) && /^[A-Za-z]/.test(p[2]) && /^[A-Za-z]/.test(p[3]);
+      if (t.charAt(0) !== "#") first = false;
+      if (header || (t.charAt(0) === "#" && !ok)) return;
+      if (!ok) { errors.push({ line: i + 1, reason: "expected treatmentA, treatmentB, effect, SE with two different names, plain decimal numbers and a positive SE" }); return; }
+      rows.push({ A: p[0], B: p[1], te: Number(p[2]), se: Number(p[3]) });
     });
+    return { rows: rows, errors: errors };
+  }
+  function fromPageContrasts(text, pageParse) {
+    var parsed = typeof pageParse === "function" ? pageParse(String(text || "")) : readPageContrasts(text);
+    if (parsed.errors && parsed.errors.length) throw new Error(parsed.errors.map(function (e) { return "Line " + e.line + ": " + e.reason; }).join("; "));
+    var out = [];
+    (parsed.rows || []).forEach(function (r, n) { out.push("row" + (n + 1) + ", " + r.B + ", NA, NA", "row" + (n + 1) + ", " + r.A + ", " + r.te + ", " + r.se); });
     return out.join("\n");
   }
 
@@ -290,7 +306,9 @@
     $("mc-stop").addEventListener("click", function () { clear("Stopped. Nothing is shown from an unfinished run."); });
     $("mc-load").addEventListener("click", function () { var ex = api.EXAMPLES[$("mc-example").value]; if (!ex) return; $("mc-kind").value = ex.kind; $("mc-data").value = ex.text; $("mc-direction").value = ex.direction; cols(); $("mc-ref").value = ""; refOptions(); clear("Example loaded: " + ex.label + ". Run the MCMC."); });
     $("mc-from-page").addEventListener("click", function () {
-      var src = doc.getElementById("src"), text = fromPageContrasts(src ? src.value : "");
+      var src = doc.getElementById("src"), text;
+      try { text = fromPageContrasts(src ? src.value : "", typeof global.parse === "function" ? global.parse : null); }
+      catch (e) { clear("Not copied: the contrasts above are refused (" + e.message + "). Correct them first."); return; }
       if (!text) { clear("No contrasts found in the box above."); return; }
       $("mc-kind").value = "contrast"; $("mc-data").value = text; cols(); refOptions();
       var pref = doc.getElementById("ref"), pd = doc.getElementById("direction");
