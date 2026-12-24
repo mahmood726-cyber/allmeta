@@ -290,6 +290,18 @@
       return s + "</svg>";
     }
 
+    // O:E given with an interval and no SE, log scale: the default SE is metamisc's (kept); say when the SE the
+    // shown interval implies differs by more than 1%, and what the pooled result would be with it.
+    function oeNoteText(v, studies, pct, html) {
+      var n = v.oeIntervalNote, e = html ? K.esc : function (x) { return x; }, b = function (x) { return html ? "<strong>" + x + "</strong>" : x; };
+      return b("Standard error from a reported O:E interval (as metamisc):") + " for " + e(n.rows.map(function (i) { return studies[i].label; }).join(", ")) +
+        " the standard error is taken, as metamisc 0.4.0 takes it, from the width of the interval on the ratio scale. The interval shown for these studies implies a standard error on the log scale that is up to " +
+        K.fmt(n.maxPercent, 3) + "% smaller or larger (differences above 1% are listed). With the interval-implied standard error for every study entered with an interval, the summary O:E ratio would be " +
+        K.fmt(n.est, 4) + " (" + pct + " interval " + K.fmt(n.ciLb, 4) + " to " + K.fmt(n.ciUb, 4) + ")" +
+        (n.piLb === n.piLb ? ", prediction interval " + K.fmt(n.piLb, 4) + " to " + K.fmt(n.piUb, 4) : "") +
+        ". The result below keeps the metamisc value. Entering the standard error of log O:E directly avoids the difference.";
+    }
+
     function runOnce() {
       var inp = readInputs();
       $("input-issues").innerHTML = "";
@@ -310,6 +322,7 @@
       if (unused.length) h += '<p class="msg warn" id="unused"><strong>Not pooled:</strong> ' + K.esc(unused.join("; ")) + ".</p>";
       var sdRows = isC && o.scale === "logit" ? v.used.filter(function (i) { return v.study[i].source === "std.dev(LP)" && v.study[i].seSource && v.study[i].seSource.indexOf("Newcombe") === 0; }) : [];
       if (sdRows.length) h += '<p class="msg warn" id="sdlp-note"><strong>Differs from metamisc 0.4.0:</strong> for ' + K.esc(sdRows.map(function (i) { return inp.studies[i].label; }).join(", ")) + " the c-statistic comes from the SD of the linear predictor and its standard error from n and events. The package puts logit(c) into that formula; the page uses c, so these standard errors and the summary differ from the R output.</p>";
+      if (v.oeIntervalNote) h += '<p class="msg warn" id="oe-ci-note">' + oeNoteText(v, inp.studies, pct, true) + "</p>";
       var zeroE = !isC ? v.used.filter(function (i) { return inp.studies[i].expected === 0; }) : [];
       if (zeroE.length) h += '<p class="hint">No expected events, 0.5 added: ' + K.esc(zeroE.map(function (i) { return inp.studies[i].label; }).join(", ")) + ".</p>";
       var re = o.method !== "FE", body = [[(re ? "Random effects" : "Common effect") + (f.test === "knha" ? " (Hartung-Knapp)" : ""), K.fmt(v.est, 4), interval(v.ciLb, v.ciUb)]];
@@ -379,6 +392,7 @@
       var v = last.result;
       lines.push("", "# Page result: summary " + v.est + ", " + Math.round(o.level * 100) + "% CI " + v.ciLb + " to " + v.ciUb + (v.piLb === v.piLb ? ", prediction interval " + v.piLb + " to " + v.piUb : ""),
         "#   on the analysis scale: estimate " + v.fit.b + ", SE " + v.fit.se + ", tau2 " + v.fit.tau2 + ", k " + v.fit.k);
+      if (v.oeIntervalNote) lines.push("# Note: " + oeNoteText(v, s, Math.round(o.level * 100) + "%", false));
       if (isC && o.scale === "logit" && cols.indexOf("sd_lp") >= 0) lines.push("# Note: where c is derived from sd.LP and its SE from N and O, metamisc 0.4.0 puts logit(c) into the", "# variance formula (restore.c.var.hanley2); the page uses c, so those rows and the summary differ.");
       return lines.join("\n") + "\n";
     }

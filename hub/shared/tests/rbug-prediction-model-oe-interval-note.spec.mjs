@@ -24,7 +24,7 @@ test('wide intervals: default pooled value kept (as metamisc), note names the st
   await expect(note).toContainText('metamisc');
   await expect(note).toContainText('A, B, C, E');
   await expect(note).toContainText('1.133');
-  await expect(note).toContainText('0.688 to 1.864');
+  await expect(note).toContainText('0.5779 to 2.221');   // Hartung-Knapp is the page default
   const r = await page.evaluate(() => { const v = window.__almPredictionModel.result; return { est: v.est, note: v.oeIntervalNote.est }; });
   expect(Math.abs(r.est - 1.158)).toBeLessThan(5e-4);
   expect(Math.abs(r.note - 1.133)).toBeLessThan(5e-4);

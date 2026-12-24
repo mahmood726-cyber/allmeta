@@ -56,7 +56,10 @@ test('valmeta: the pooled default is unchanged and a note gives the pooled resul
   assert.ok(n, 'note present');
   assert.deepEqual(n.rows, [0, 1, 2, 4], 'rows whose two SEs differ by more than 1% (row 3, 2 (1.6 to 2.5), differs by 0.8%)');
   assert.ok(Math.abs(n.maxPercent - 35.3) < 0.1, String(n.maxPercent));
-  assert.ok(Math.abs(n.est - 1.133) < 5e-4 && Math.abs(n.ciLb - 0.688) < 5e-4 && Math.abs(n.ciUb - 1.864) < 5e-4, JSON.stringify(n));
+  assert.ok(Math.abs(n.est - 1.133) < 5e-4 && Math.abs(n.ciLb - 0.5779) < 5e-4 && Math.abs(n.ciUb - 2.2209) < 5e-4, JSON.stringify(n));   // Hartung-Knapp
+  const z = PM.valmeta('OE', ROWS, { method: 'REML', test: 'z' });                                                                        // Wald
+  assert.ok(Math.abs(z.ciLb - 0.697) < 5e-4 && Math.abs(z.ciUb - 1.923) < 5e-4, 'default, Wald');
+  assert.ok(Math.abs(z.oeIntervalNote.ciLb - 0.688) < 5e-4 && Math.abs(z.oeIntervalNote.ciUb - 1.864) < 5e-4, 'note, Wald');
   // independent check: pooling the implied SEs directly gives the same numbers
   const st = PM.oe(ROWS, { scale: 'log' }), f = PM.pool(st.map(s => s.theta), st.map(s => s.seFromLimits), { method: 'REML', test: 'knha' });
   assert.ok(Math.abs(Math.log(n.est) - f.b) < 1e-12 && Math.abs(Math.log(n.ciLb) - f.ciLb) < 1e-12);
