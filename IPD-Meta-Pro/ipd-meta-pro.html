@@ -62746,7 +62746,9 @@ const MetaAnalyticSEM = {
 
         // Proportion mediated
 
-        const propMediated = c !== 0 ? indirect / c : 0;
+        // indirect / total is a share of the total effect only when the direct and indirect effects have the same sign;
+        // otherwise (suppression, or a total of 0) it is not defined: it was shown as -700.0% or 0.0%.
+        const propMediated = (c !== 0 && indirect * cPrime >= 0) ? indirect / c : null;
 
 
 
@@ -62872,35 +62874,25 @@ const MetaAnalyticSEM = {
 
 
 
+        const pText = indirect.p < 0.0001 ? 'p<0.0001' : 'p=' + indirect.p.toFixed(4);
+        const share = prop === null
+            ? 'The direct and indirect effects have opposite signs (or the total effect is 0), so a proportion mediated is not defined.'
+            : `Approximately ${(prop * 100).toFixed(1)}% of the total effect operates through the mediator.`;
         if (indirect.p < 0.05) {
-
-            if (Math.abs(direct.estimate) < 0.1 || (indirect.p < 0.05 && Math.abs(direct.estimate) < Math.abs(indirect.estimate))) {
-
-                interpretation = `Full mediation detected. The indirect effect (${indirect.estimate.toFixed(3)}) is statistically significant (p=${indirect.p.toFixed(4)}), `;
-
-                interpretation += `while the direct effect (${direct.estimate.toFixed(3)}) is negligible. `;
-
-                interpretation += `Approximately ${(prop * 100).toFixed(1)}% of the total effect is mediated.`;
-
+            // "small" is a size in standardised units, not a test: the direct effect was called negligible whenever it
+            // was smaller than the indirect effect (0.275 beside 0.425).
+            if (Math.abs(direct.estimate) < 0.1) {
+                interpretation = `Mediation detected. The indirect effect (${indirect.estimate.toFixed(3)}) is statistically significant (${pText}), `;
+                interpretation += `and the direct effect (${direct.estimate.toFixed(3)}) is small (below 0.1 in standardised units). `;
             } else {
-
                 interpretation = `Partial mediation detected. Both direct (${direct.estimate.toFixed(3)}) and indirect (${indirect.estimate.toFixed(3)}) effects are present. `;
-
-                interpretation += `The indirect effect is statistically significant (p=${indirect.p.toFixed(4)}). `;
-
-                interpretation += `Approximately ${(prop * 100).toFixed(1)}% of the total effect operates through the mediator.`;
-
+                interpretation += `The indirect effect is statistically significant (${pText}). `;
             }
-
+            interpretation += share;
         } else {
-
-            interpretation = `No significant mediation detected. The indirect effect (${indirect.estimate.toFixed(3)}) is not statistically significant (p=${indirect.p.toFixed(4)}). `;
-
+            interpretation = `No significant mediation detected. The indirect effect (${indirect.estimate.toFixed(3)}) is not statistically significant (${pText}). `;
             interpretation += `The treatment effect, if present, does not appear to operate through this mediator.`;
-
         }
-
-
 
         return interpretation;
 
@@ -63230,7 +63222,7 @@ function runMASEMAnalysis() {
 
                         <td>Proportion Mediated</td>
 
-                        <td colspan="3">${(effects.proportionMediated * 100).toFixed(1)}%</td>
+                        <td colspan="3">${effects.proportionMediated === null ? 'not defined (direct and indirect effects have opposite signs, or the total effect is 0)' : (effects.proportionMediated * 100).toFixed(1) + '%'}</td>
 
                     </tr>
 
