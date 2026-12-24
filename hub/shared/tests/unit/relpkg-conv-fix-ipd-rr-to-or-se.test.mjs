@@ -51,3 +51,27 @@ for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/
     near(back.converted, Math.log(1.6), 1e-12, 'log RR'); near(back.convertedSE, 0.25, 1e-12, 'SE');
   });
 }
+
+// ---- second review (reviewer B) ----
+// 1. When baseline risk x RR is 1 or more the treated risk would be 100% or above: there is no odds ratio. The point
+//    conversion was NaN (or the log of an infinite OR) but the SE came back as a finite number (baseline 0.3, RR 4: SE 1.0).
+for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/02_02_advanced-features.js']) {
+  test(`${file}: RR to OR with baseline risk x RR of 1 or more: no estimate and no SE, with the reason`, () => {
+    const conv = load(file);
+    for (const [p0, RR] of [[0.3, 4], [0.5, 2], [0.25, 4], [0.9, 1.2]]) {
+      const r = conv(Math.log(RR), 0.2, 'RR', 'OR', p0);
+      assert.ok(Number.isNaN(r.converted), `estimate at p0 ${p0}, RR ${RR}: ${r.converted}`);
+      assert.ok(Number.isNaN(r.convertedSE), `SE at p0 ${p0}, RR ${RR}: ${r.convertedSE}`);
+      assert.match(String(r.note), /Not computed.*treated risk/);
+    }
+    const ok = conv(Math.log(2), 0.2, 'RR', 'OR', 0.3);          // just inside: 0.3 x 2 = 0.6
+    near(ok.convertedSE, 0.5, 1e-12, 'ordinary case unchanged');
+  });
+}
+// 2. The retired build script that once inserted this function still held the old statement as its template; if it
+//    were run again it would put the fault back. No file under IPD-Meta-Pro/dev/build-scripts may carry the old slope.
+test('IPD-Meta-Pro/dev/build-scripts: the RR to OR template has the log-scale SE, not the natural-scale slope', () => {
+  const src = read('IPD-Meta-Pro/dev/build-scripts/rsm_editorial_review_v2.py');
+  assert.ok(!src.includes('Math.pow(1 - baseline * RR, 2)'), 'old statement still in the template');
+  assert.ok(src.includes('result.convertedSE = seEffect / Math.abs(1 - baseline * RR);'));
+});
