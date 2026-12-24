@@ -27,14 +27,8 @@ def options(c0):
     while dv.getCellByPosition(c0, r).String.strip():
         d.setdefault(norm(dv.getCellByPosition(c0, r).String.strip()), []).append(dv.getCellByPosition(c0 + 1, r).String.strip()); r += 1
     return d
-RATING = re.compile(r'(very high risk|high risk|some concerns|low risk)', re.I)
-def level(s):
-    s = s.lower()
-    if 'very high' in s: return 'very high'
-    if 'except for concerns' in s: return 'low except confounding'
-    for k in ('high', 'some concerns', 'low'):
-        if k in s: return 'some' if k == 'some concerns' else k
-    return None
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from rating_levels import level
 res = {}
 ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else list(COL)
 for name, c0 in COL.items():

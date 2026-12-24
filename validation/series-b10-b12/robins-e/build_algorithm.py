@@ -40,7 +40,7 @@ for name, v in src.items():
         lvls = {LV[p['level']] for p in paths if len(p['answers']) == k}
         done = [p for p in paths if len(p['answers']) == k]
         more = [p for p in paths if len(p['answers']) > k]
-        assert not (done and more) or True
+        assert not (done and more), (name, k, 'a path ends where others continue')
         if not more:
             assert len(lvls) == 1, (name, k, lvls)
             return lvls.pop()
