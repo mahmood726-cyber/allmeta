@@ -3014,6 +3014,7 @@
     // with gr = null is that code.
     var rhoLim = left ? [0, rhoBound] : [-rhoBound, 0];
     var loglik2 = [], par2 = [], conv2 = [], junk3 = null, startsBetter = 0;
+    var loglik2T = [], par2T = [], conv2T = [], tau0Better = 0;
     for (i = 0; i < ng; i++) {
       var gg = [g0s[i], g1s[i]], f3 = null;
       var fnb = (function (gq) {
@@ -3045,10 +3046,37 @@
       if (!junk3)
         return { refused: "optim-error", stage: "residual-selection-bias", k: k, dropped: dropped };
       loglik2.push(junk3.value); par2.push(junk3.par.slice()); conv2.push(junk3.convergence);
+      // Third start, on the boundary tau = 0. The four-parameter likelihood can have a second mode there that
+      // neither start above reaches (it does on R-validation case sim01, where metasens stops at the same
+      // local point). The fit is made with tau held at 0 from the stage-4 estimate, then released; it is kept
+      // only where its likelihood is better by more than 1e-8. It is ALWAYS computed, so that the caller can
+      // say when it would change the adjusted estimate, but it is USED only with
+      // opts.better_optimum_stage5_tau0 = true (default false: the numbers above stay as they were).
+      var f3c = null;
+      try {
+        var j1c = par1[i];
+        var f3c0 = optimLBFGSB(function (q) { return fnb([q[0], q[1], 0, q[2]]); }, null,
+                               [j1c[0], j1c[1], 0],
+                               [-Infinity, rhoLim[0], -Infinity], [Infinity, rhoLim[1], Infinity]);
+        f3c = optimLBFGSB(fnb, null, [f3c0.par[0], f3c0.par[1], 0, f3c0.par[2]],
+                          [-Infinity, rhoLim[0], 0, -Infinity],
+                          [Infinity, rhoLim[1], Infinity, Infinity]);
+        if (!isFin(f3c.value)) f3c = null;
+      } catch (e3c) { f3c = null; }
+      if (f3c && f3c.value < junk3.value - 1e-8) {
+        tau0Better++;
+        loglik2T.push(f3c.value); par2T.push(f3c.par.slice()); conv2T.push(f3c.convergence);
+      } else {
+        loglik2T.push(junk3.value); par2T.push(junk3.par.slice()); conv2T.push(junk3.convergence);
+      }
     }
-    var pvalRsb = loglik1.map(function (l1, ix) {
-      return pchisq1Upper(2 * (l1 - loglik2[ix]));
-    });
+    var pvalOf = function (ll2) {
+      return loglik1.map(function (l1, ix) { return pchisq1Upper(2 * (l1 - ll2[ix])); });
+    };
+    var pvalRsbDefault = pvalOf(loglik2), pvalRsbT = pvalOf(loglik2T);
+    var useTau0 = !!opts.better_optimum_stage5_tau0;
+    if (useTau0) { loglik2 = loglik2T; par2 = par2T; conv2 = conv2T; }
+    var pvalRsb = useTau0 ? pvalRsbT : pvalRsbDefault;
 
     var Nunpubl = [];
     for (i = 0; i < ng; i++) {
@@ -3076,6 +3104,21 @@
     }
     var ciAdjust = ci(TEadj, seTEadj, levelMa);
 
+    // What the other choice of opts.better_optimum_stage5_tau0 gives on the same orthogonal line.
+    var otherP = pick(useTau0 ? pvalRsbDefault : pvalRsbT, ord2);
+    var otherSel = adjustSelection(otherP, signRsb);
+    var sameNum = function (x, y) { return (isNan(x) && isNan(y)) || x === y; };
+    var otherTE = otherSel !== null ? TEslopeO[otherSel - 1] : NaN;
+    var otherSE = otherSel !== null ? seTEslopeO[otherSel - 1] : NaN;
+    var tau0Start = {
+      used: useTau0, n_points_better: tau0Better,
+      differs: tau0Better > 0 && !sameNum(otherTE, TEadj),
+      other_is: useTau0 ? "default" : "tau0-start",
+      sel_adj: otherSel, TE_adjust: otherTE, seTE_adjust: otherSE,
+      pval_rsb_adj: otherSel !== null ? otherP[otherSel - 1] : NaN,
+      pval_rsb: otherP
+    };
+
     return {
       _schema: "copas-core-v1",
       refused: null,
@@ -3085,6 +3128,7 @@
       warning: collapsed ? "orthogonal-line.empty" : null,
       optim_try_failures: tryFailures,
       rsb_second_start_better: startsBetter,
+      tau0_start: tau0Start,
       convergence_slope: conv1, convergence_rsb: conv2,
       n_contour_lines: cl.length,
       k: k, dropped: dropped, TE: TE, seTE: seTE,
