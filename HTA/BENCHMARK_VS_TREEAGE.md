@@ -23,7 +23,7 @@ This document benchmarks the HTA Artifact Standard implementation against TreeAg
 | **StatCheck** | Statistical reporting consistency | **UNIQUE** in meta-analysis platform |
 | **ML-Assisted Screening** | TF-IDF + Naive Bayes classification | **UNIQUE** - browser-based ML |
 | **Automated PICO Extraction** | NLP-based entity extraction | **UNIQUE** in HTA platform |
-| **Mendelian Randomization MA** | IVW, MR-Egger, Weighted Median, MR-PRESSO | Matches TwoSampleMR (R) |
+| **Mendelian Randomization MA** | IVW, MR-Egger, Weighted Median, simplified outlier-removed IVW (not MR-PRESSO) | IVW and MR-Egger match TwoSampleMR (R); weighted median uses the MendelianRandomization weights |
 | **Power Priors** | Historical data borrowing | Matches RBesT (R) |
 | **MAP Prior** | Meta-Analytic Predictive | Matches RBesT (R) |
 | **Commensurate Prior** | Adaptive borrowing | Exceeds RBesT |
@@ -216,7 +216,7 @@ The following table documents **50 validated features/functions** implemented in
 | IVW Method | **Full** | No | TwoSampleMR | mrrobust | No |
 | MR-Egger | **Full** | No | TwoSampleMR | mrrobust | No |
 | Weighted Median | **Full** | No | TwoSampleMR | mrrobust | No |
-| MR-PRESSO | **Full** | No | MR-PRESSO | No | No |
+| MR-PRESSO | **Simplified (outlier-removed IVW, not MR-PRESSO)** | No | MR-PRESSO | No | No |
 | **Historical Borrowing (v0.5 NEW)** |
 | Power Prior | **Full** | No | RBesT | No | No |
 | MAP Prior | **Full** | No | RBesT | No | No |
@@ -601,7 +601,7 @@ class FederatedMetaAnalysis {
 | TwoSampleMR | mr_ivw() | MendelianRandomizationMA.ivw() | **Full** |
 | TwoSampleMR | mr_egger() | MendelianRandomizationMA.mrEgger() | **Full** |
 | TwoSampleMR | mr_weighted_median() | MendelianRandomizationMA.weightedMedian() | **Full** |
-| MR-PRESSO | mr_presso() | MendelianRandomizationMA.mrPresso() | **Full** |
+| MR-PRESSO | mr_presso() | MendelianRandomizationMA.mrPresso() | **Simplified: not MR-PRESSO** |
 | **Historical Borrowing** |
 | RBesT | gMAP() | HistoricalBorrowing.mapPrior() | **Full** |
 | RBesT | robustify() | HistoricalBorrowing.robustMAP() | **Full** |
@@ -682,7 +682,7 @@ src/engine/
 3. **Advanced Publication Bias** - Copas, RoBMA, Andrews-Kasy, E-value
 4. **Data Fabrication Detection** - GRIM, SPRITE, GRIMMER, StatCheck
 5. **ML-Assisted Screening** - TF-IDF classification, PICO extraction
-6. **Mendelian Randomization** - IVW, MR-Egger, Weighted Median, MR-PRESSO
+6. **Mendelian Randomization** - IVW, MR-Egger, Weighted Median, simplified outlier-removed IVW (not MR-PRESSO)
 7. **Historical Borrowing** - Power Prior, MAP, Robust MAP, Commensurate
 8. **Survival Meta-Analysis** - Fractional Polynomials, Royston-Parmar
 9. **Threshold Analysis** - NMA threshold, VOI threshold
