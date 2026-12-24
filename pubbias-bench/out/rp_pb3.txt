@@ -1,0 +1,61 @@
+﻿
+==================== A. alpha_select in the robust S-value: numeric examples ====================
+alpha_select=0.01 q=0.20 (k_aff=8): pkg sval_est=Not possible sval_ci=1.771493 | brute force with alpha_select=0.01: est NA ci 3.165136 | brute force with alpha_select=.05: est 8.760472 ci 1.771461
+alpha_select=0.01 q=0.30 (k_aff=8): pkg sval_est=2.287219 sval_ci=-- | brute force with alpha_select=0.01: est 5.811235 ci 1 | brute force with alpha_select=.05: est 2.287208 ci 1
+alpha_select=0.2 q=0.20 (k_aff=18): pkg sval_est=8.760449 sval_ci=1.771493 | brute force with alpha_select=0.2: est 5.825008 ci 1.661136 | brute force with alpha_select=.05: est 8.760472 ci 1.771461
+alpha_select=0.2 q=0.30 (k_aff=18): pkg sval_est=2.287219 sval_ci=-- | brute force with alpha_select=0.2: est 2.190379 ci 1 | brute force with alpha_select=.05: est 2.287208 ci 1
+
+fixed model for comparison (uses alpha_select correctly?)
+fixed alpha_select=0.01 q=0.20: pkg sval_est=Not possible sval_ci=4.057387 | brute (alpha_select=0.01): est NA ci 4.057387
+fixed alpha_select=0.01 q=0.30: pkg sval_est=3.58522 sval_ci=-- | brute (alpha_select=0.01): est 3.58522 ci 1
+fixed alpha_select=0.2 q=0.20: pkg sval_est=5.123722 sval_ci=2.168497 | brute (alpha_select=0.2): est 5.123722 ci 2.168497
+fixed alpha_select=0.2 q=0.30: pkg sval_est=2.02202 sval_ci=-- | brute (alpha_select=0.2): est 2.02202 ci 1
+
+==================== B. ci_level and the robust 'Not possible' decision ====================
+ci_level=0.9: pkg sval_ci=Not possible | brute-force first eta in [1,200] with 90% ci_lower <= 0: NA | worst-case lower limit reported 0.00253, correct at this level 0.03015 | ci_lower at eta=200: 0.03330
+ci_level=0.95: pkg sval_ci=Not possible | brute-force first eta in [1,200] with 95% ci_lower <= 0: NA | worst-case lower limit reported 0.00253, correct at this level 0.00253 | ci_lower at eta=200: 0.00580
+ci_level=0.99: pkg sval_ci=Not possible | brute-force first eta in [1,200] with 99% ci_lower <= 0: 9.238772 | worst-case lower limit reported 0.00253, correct at this level -0.06209 | ci_lower at eta=200: -0.05857
+ci_level=0.999: pkg sval_ci=Not possible | brute-force first eta in [1,200] with 99.9% ci_lower <= 0: 3.131149 | worst-case lower limit reported 0.00253, correct at this level -0.16514 | ci_lower at eta=200: -0.16123
+
+==================== C. NA rows ====================
+
+--- pubbias_meta with one NA yi ---
+  [warning] 1 study with NAs omitted from model fitting. 
+  [ERROR] missing value where TRUE/FALSE needed 
+
+--- pubbias_meta fixed with one NA vi ---
+  [warning] 1 study with NAs omitted from model fitting. 
+  [ERROR] missing value where TRUE/FALSE needed 
+
+--- pubbias_svalue with one NA yi ---
+  [warning] 1 study with NAs omitted from model fitting. 
+  [ERROR] missing value where TRUE/FALSE needed 
+
+--- significance_funnel with NA ---
+  [warning] 1 study with NAs omitted from model fitting. 
+[1] "ggplot2::ggplot" "ggplot"          "ggplot2::gg"     "S7_object"       "gg"             
+
+==================== D. fixed: worst-case CI (z) vs limit of corrected CI (t) ====================
+       model  estimate         se     ci_lower  ci_upper    p_value
+1    pubbias 0.1284241 0.06298438 -0.000393408 0.2572416 0.05065850
+2 worst_case 0.1284241 0.06298438  0.004976989 0.2518712 0.04145168
+      sval_est  sval_ci
+1 Not possible 1879.898
+      sval_est      sval_ci
+1 Not possible Not possible
+
+==================== E. scale dependence of the robust model (naive tau^2 from metafor REML) ====================
+c=1: rma tau2/c^2=0.032678 (tight threshold: 0.032677) | pubbias_meta est/c=0.232765 ci_lower/c=0.097878 | sval_ci=4.857767
+c=0.1: rma tau2/c^2=0.032587 (tight threshold: 0.032677) | pubbias_meta est/c=0.232745 ci_lower/c=0.097815 | sval_ci=4.853692
+c=0.01: rma tau2/c^2=0.039921 (tight threshold: 0.032677) | pubbias_meta est/c=0.234255 ci_lower/c=0.102374 | sval_ci=5.169154
+c=0.001: rma tau2/c^2=0.039921 (tight threshold: 0.032677) | pubbias_meta est/c=0.234255 ci_lower/c=0.102374 | sval_ci=5.169154
+c=0.0001: rma tau2/c^2=0.039921 (tight threshold: 0.032677) | pubbias_meta est/c=0.234255 ci_lower/c=0.102374 | sval_ci=5.169154
+
+DONE
+Warning messages:
+1: package 'PublicationBias' was built under R version 4.6.2 
+2: package 'metafor' was built under R version 4.6.2 
+3: package 'Matrix' was built under R version 4.6.2 
+4: package 'metadat' was built under R version 4.6.2 
+5: package 'numDeriv' was built under R version 4.6.1 
+6: package 'robumeta' was built under R version 4.6.2 
