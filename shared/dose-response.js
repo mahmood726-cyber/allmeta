@@ -617,7 +617,9 @@
   // the optimum is the same, and the Cholesky parameters stay on one scale when the terms are of very
   // different size (powers -2 and 3) or nearly collinear (a repeated power).
   var EXTRA_C = [1e-4, 0.01, 1, 100, 1e4], EXTRA_I = [10, 100];
-  function polishPsi(ctx0, Psi0, Rm, extraPsi) {
+  // multi = false: the quick polish (six starts), the default of opts.polish. It reports a maximum, which can be a
+  // local one. multi = true (opts.polish = "multistart"): further starts, see below; about 13 times slower.
+  function polishPsi(ctx0, Psi0, Rm, multi, extraPsi) {
     var k = ctx0.k, Ri = invUpper(Rm), Rt = mt(Rm), Rit = mt(Ri);
     var fwd = function (M) { return mmul(mmul(Rm, M), Rt); }, back = function (M) { return mmul(mmul(Ri, M), Rit); };
     var ctx = { k: k, reml: ctx0.reml, const: ctx0.const };
@@ -674,7 +676,7 @@
     // terms the highest maximum is often at a Psi with correlation near +1 or -1, which they do not reach (seen
     // with alcohol_esoph powers 2 and 3: a maximum 15.6 log-likelihood units higher). So the climb also starts
     // from strongly correlated Psi, c (0.1 I + 0.9 s s') with s = (1, +-1, 1, ...), and from larger c I.
-    if (k > 1) {
+    if (multi && k > 1) {
       [1, -1].forEach(function (sg) {
         var sv = []; for (ii = 0; ii < k; ii++) sv.push(ii % 2 ? sg : 1);
         EXTRA_C.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
@@ -692,7 +694,7 @@
       });
     }
     // starts handed in by the caller (the one-stage fit hands in the two-stage Psi, which is often close)
-    (extraPsi || []).forEach(function (E) { try { starts.push(psiToPar(checkPD(fwd(E)))); } catch (e) { if (!(e instanceof DRError)) throw e; } });
+    if (multi) (extraPsi || []).forEach(function (E) { try { starts.push(psiToPar(checkPD(fwd(E)))); } catch (e) { if (!(e instanceof DRError)) throw e; } });
     var scouts = [];
     starts.forEach(function (st) { var c; try { c = scout(st); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; } if (c && isFinite(c.f)) scouts.push(c); });
     if (!scouts.length) throw new DRError("the log-likelihood could not be maximised");
@@ -701,8 +703,12 @@
     var bestC = null;
     var climbed = [];
     scouts.forEach(function (sc, i) {
-      if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || climbed.length > 5)) return;
-      if (climbed.some(function (cp) { return sc.par.every(function (v, j) { return Math.abs(v - cp[j]) < 1e-4 * (Math.abs(v) + 1e-3); }); })) return;
+      if (!multi) { // quick polish: the best scout, and the runner-up when it is within 1e-5 and a different point
+        if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || i > 1)) return;
+        if (i > 0 && sc.par.every(function (v, j) { return Math.abs(v - scouts[0].par[j]) < 1e-4 * (Math.abs(v) + 1e-3); })) return;
+      }
+      else if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || climbed.length > 5)) return;
+      else if (climbed.some(function (cp) { return sc.par.every(function (v, j) { return Math.abs(v - cp[j]) < 1e-4 * (Math.abs(v) + 1e-3); }); })) return;
       climbed.push(sc.par);
       var c; try { c = climb(sc.par); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; }
       if (c && isFinite(c.f) && (!bestC || c.f < bestC.f - 1e-12)) bestC = c;
@@ -710,7 +716,7 @@
     if (!bestC) throw new DRError("the log-likelihood could not be maximised");
     var par = bestC.par, gmax = bestC.grad;
     var out = back(parToPsi(par, k)); out = out.map(function (r, i2) { return r.map(function (v, j2) { return 0.5 * (v + out[j2][i2]); }); });
-    return { Psi: out, logLik: loglik(ctx0, out), grad: gmax, iter: iter };
+    return { Psi: out, logLik: loglik(ctx0, out), grad: gmax, iter: iter, starts: scouts.length };
   }
 
   function colScale(S, q) { // upper-triangular R with R'R = X'X / n (identity when X'X is not positive definite)
@@ -839,8 +845,12 @@
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
-      if (proc === "2stage") res = twoStage(S, q, method, useMod, !!opts.polish);
-      else res = oneStage(S, q, method, maxiter, !!opts.polish);
+      // opts.polish: true = quick polish (six starts; the result is a maximum but can be a local one);
+      // "multistart" = the quick starts plus strongly correlated and larger starts (slower, finds higher maxima on some data).
+      var pmode = opts.polish === "multistart" ? "multistart" : (opts.polish ? "quick" : false);
+      if (proc === "2stage") res = twoStage(S, q, method, useMod, pmode);
+      else res = oneStage(S, q, method, maxiter, pmode);
+      if (pmode && res.Psi) out.polish = pmode;
       for (var key in res) out[key] = res[key];
       if (out.converged === false) out.warnings.push(proc === "1stage"
         ? "The optimiser stopped at its iteration limit (" + maxiter + " likelihood evaluations, dosresmeta's default) before converging; dosresmeta reports the same warning."
@@ -907,7 +917,7 @@
       var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
         psiToPar(Psi), 100, SQRT_EPS);
       Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
-      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
+      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "multistart"); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;
@@ -950,8 +960,8 @@
         // The between-study covariance of the two-stage fit of the same data is a further start: on milk_mort
         // (powers -2 and -0.5) it leads to a maximum 20 log-likelihood units above every other start.
         var extra = [];
-        if (q > 1) { try { var ts = twoStage(S, q, method, false, true); if (ts.Psi) extra.push(ts.Psi); } catch (e2) { if (!(e2 instanceof DRError)) throw e2; } }
-        var pol = polishPsi(ctx, Psi, colScale(S, q), extra); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad;
+        if (polish === "multistart" && q > 1) { try { var ts = twoStage(S, q, method, false, "multistart"); if (ts.Psi) extra.push(ts.Psi); } catch (e2) { if (!(e2 instanceof DRError)) throw e2; } }
+        var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "multistart", extra); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad;
       }
     }
     var g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
