@@ -257,6 +257,48 @@
         basis.push(d);
       }
     }
+    /* Terms without a known matrix: D_j = Z_j Z_j'. REML sees them only through H D_j H (H removes the fixed
+     * effects); ML through D_j. The Gram matrix of those matrices, tr(H D_j H D_l) = ||Z_j' H Z_l||^2, is built
+     * from the level-by-level tables, never an n x n matrix. A zero diagonal entry is a variance that the
+     * fixed effects absorb completely; a singular Gram matrix means the variances cannot be told apart. In
+     * both cases the likelihood is flat in some direction and an optimiser returns a starting-value artefact. */
+    function checkTerms() {
+      if (hasK) return;
+      var ZX = [], gram = [], raw = [], l, t;
+      for (j = 0; j < q; j++) {
+        var zx = new Float64Array(groups[j].levels * p), g0 = groups[j].index;
+        for (i = 0; i < n; i++) for (a = 0; a < p; a++) zx[g0[i] * p + a] += X[i][a];
+        ZX.push(zx); gram.push(new Array(q).fill(0));
+      }
+      for (j = 0; j < q; j++) for (l = j; l < q; l++) {
+        var rj = groups[j].levels, rl = groups[l].levels, C = new Float64Array(rj * rl), gj = groups[j].index, gl = groups[l].index, ss = 0, s0 = 0, k;
+        for (i = 0; i < n; i++) C[gj[i] * rl + gl[i]] += 1;
+        for (k = 0; k < rj * rl; k++) s0 += C[k] * C[k];
+        if (reml) {
+          var T = new Float64Array(rj * p);
+          for (i = 0; i < rj; i++) for (a = 0; a < p; a++) { t = 0; for (b = 0; b < p; b++) t += ZX[j][i * p + b] * cx.inv[b * p + a]; T[i * p + a] = t; }
+          for (i = 0; i < rj; i++) for (k = 0; k < rl; k++) { t = 0; for (a = 0; a < p; a++) t += T[i * p + a] * ZX[l][k * p + a]; C[i * rl + k] -= t; }
+        }
+        for (k = 0; k < rj * rl; k++) ss += C[k] * C[k];
+        gram[j][l] = gram[l][j] = ss; if (j === l) raw.push(s0);
+      }
+      for (j = 0; j < q; j++) if (!(gram[j][j] > 1e-20 * raw[j]))
+        fail('The variance of "' + groups[j].name + '" cannot be estimated under REML: the fixed effects (the intercept and the moderators) already account for every difference between its levels, so the restricted likelihood does not depend on it. Drop the term, or the moderators that are constant within its levels.');
+      // Cholesky of the Gram matrix scaled to a unit diagonal: a vanishing pivot is a linear dependence
+      var Lc = [];
+      for (j = 0; j < q; j++) {
+        Lc.push(new Array(q).fill(0));
+        for (l = 0; l <= j; l++) {
+          t = gram[j][l] / Math.sqrt(gram[j][j] * gram[l][l]);
+          for (var k2 = 0; k2 < l; k2++) t -= Lc[j][k2] * Lc[l][k2];
+          if (l < j) Lc[j][l] = t / Lc[l][l];
+          else if (!(t > 1e-10)) fail('The variance of "' + groups[j].name + '" cannot be told apart from ' + (j === 1 ? 'that of "' + groups[0].name + '"' : "those of the terms before it") + " under " + method +
+            (reml ? ": " + n + " rows leave " + (n - p) + " independent contrast" + (n - p === 1 ? "" : "s") + " after the " + p + " fixed effect" + (p === 1 ? "" : "s") + ", which do not distinguish the random-effects terms" : ": the terms group the rows in ways that are linear combinations of each other") +
+            ". The likelihood is flat in that direction, so no estimate or standard error can be reported. Use fewer random-effects terms or fewer moderators.");
+          else Lc[j][j] = Math.sqrt(t);
+        }
+      }
+    }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) M[r * n + r] = v[r];
@@ -369,7 +411,7 @@
       }
       return { sigma2: s, fit: cur, iterations: it, converged: converged };
     }
-    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, n: n, p: p, q: q };
+    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, checkTerms: checkTerms, n: n, p: p, q: q };
   }
 
   /* Root of f on [a, b] where f(a) and f(b) have opposite signs (bisection with secant steps). */
@@ -477,6 +519,7 @@
     if (n <= p) fail("Too few rows (" + n + ") for " + p + " coefficient" + (p === 1 ? "" : "s") + ".");
     var model = makeModel(y, v, X, groups, method);
     model.checkIdentifiable();
+    model.checkTerms();
 
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
