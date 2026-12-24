@@ -151,7 +151,9 @@ def test_comparisonToBus_emits_valid_ma_comparisons_envelope():
     assert out["schema"] == "ma-comparisons-v1"
     assert out["effectMeasure"] == "OR"   # first outcome is binary OR
     assert out["nStudies"] == 3
-    assert out["firstStudy"]["id"] == "GUSTO-1"
+    # The envelope labels a study by the NAME the review gives it (as RevMan and meta::read.rm5 show it), not by the
+    # internal STUDY_ID; the ID is kept only when two rows of an outcome share a name.
+    assert out["firstStudy"]["id"] == "GUSTO investigators"
     assert out["validateOk"] is True
     assert out["validateErrors"] == []
 
