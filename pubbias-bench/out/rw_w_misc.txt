@@ -1,0 +1,123 @@
+﻿weightr 2.0.2 (installed)  metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_w_misc: weightr 2.0.2, pasted rows 1-10 re-run and further checks ====
+data: k = 22 , significant (one-sided p<.025): 7 
+
+## [paste 1] QEp uses df = k
+no moderators : QE 29.5738  weightr QEp 0.12920 | pchisq(QE, k-1) 0.10089 (metafor QEp 0.10089) | pchisq(QE, k) 0.12920
+one moderator : QE 28.0184  weightr QEp 0.17507 | pchisq(QE, k-2) 0.10896 (metafor QEp 0.10896) | pchisq(QE, k) 0.17507
+printed line:  Q(df = 20) = 28.0184, p-val = 0.175072 
+
+## [paste 2] user weights are not reordered when steps are given unsorted
+steps .025,.5,1 weights 1,.5,.1 : adj mu 0.05706372  stored weights 1 0.5 0.1 
+steps .5,.025,1 weights .5,1,.1 : adj mu 0.01889479  stored steps 0.025 0.5 1  stored weights 0.5 1 0.1  (same model, should give the same mu)
+
+## [paste 3] pval is not subset when a row with NA is dropped
+effect[3] = NA with pval supplied: k = 21 but length(p) = 22 ; adj mu 0.15801 ; correct (row dropped everywhere) 0.20148
+adjusted mean differs from the correct one for 7 of 22 choices of the missing row (the likelihood uses the first k-1 p-values, i.e. drops the LAST study's p-value instead of the missing one)
+NA in pval itself: ERROR: missing value where TRUE/FALSE needed 
+
+## [paste 4] Vevea-Woods fit returns placeholder weight parameters 0.01 in adj_est / output_adj$par
+output_adj$par: 0.05002714 0.05706372 0.01 0.01  | adj_est: 0.05002714 0.05706372 0.01 0.01  | user weights: 1 0.5 0.1 
+
+## [new] likelihood with user-supplied pval: interval counts come from pval, normalising constants from one-sided z cutpoints
+this data set, steps=.05: computed p: adj mu 0.2234 w 0.4453 | pval = two-sided p: adj mu 0.2584 w 0.6985 | pval = the same one-sided p: adj mu 0.2234
+simulation, NO selection, true mu .3, tau2 0, k 60, 1000 replicates (fe=TRUE, steps=.05):
+  mean adjusted mu: p computed by weightr 0.3024 | user two-sided p 0.3913 | unadjusted 0.3009  (MC SE 0.0018)
+  mean weight with two-sided p 3.694 (should be near 1) ; LRT rejects no-selection at .05 in 67.3% (computed p: 4.3%)
+  one-sided p from a t-test with 20 df (steps=.025): mean adjusted mu 0.3330 vs 0.3032 with weightr's own z-based p
+
+## [paste 5,6,4] density(): what is drawn
+fit: unadj tau2 0.0846 mu 0.5309 | adj tau2 0.0899 mu 0.3770 w 0.3595 | median v 0.0931
+discontinuity of the 'Adjusted' curve at x = 0.838 ; the model's cutpoint for a study with the median v is 1.96*sqrt(v) = 0.598 ; 1.96*sqrt(v + adj tau2) = 0.838
+right of the cutpoint the 'Adjusted' curve is proportional to the UNADJUSTED normal density: ratio adjusted/unadjusted has range 1.96464 to 1.96464 (constant => same mean and variance as unadjusted)
+ratio to a normal density with the ADJUSTED mean and variance (what the help describes): range 2.787 to 6.775
+Vevea-Woods fit with weights 1, .5, .1: density ratio across the two cutpoints (right/left): 95.46  ; expected from the user's weights 1/.5 = 2 and .5/.1 = 5 ; from the placeholders .01: 1 and 100
+fe=TRUE fit (unadj par = 0.2845226 ; adj par = 0.1866545 0.2417372 ): density() -> data rows 0 ; unadjusted rows 0 ; adjusted curve peaks at x =  
+same data in units * 0.01 : density() -> non-finite finite-difference value [1] 
+same data in units * 100 : density() -> plotted points per curve: 17913 / 18469 ; x range of the grid -36.46 to 155.28 ; data range -60.72 to 156.01 
+
+## [paste 7] masking
+search order: package:weightr > package:metafor > package:stats 
+density(rnorm(50)) with weightr attached: ERROR: Argument 'x' must be an object of class "weightfunct". 
+funnel(rma(eff, v)) with weightr attached after metafor: ERROR: argument "v" is missing, with no default 
+
+## [paste 8] start values (weights start at 0 without moderators, at 1 with) and [paste 9] LRT uses abs()
+8 cutpoints of the help example, k=100, 300 data sets: errors 0 ; weightr adjusted nll minus tight optimum: median 2.9e-06, 95% 0.00026, max 0.362 ; share with gap > 0.05: 0.3% ; adjusted fit worse than unadjusted: 0
+small sets (k 8-15, 3 cutpoints, units x1/x30/x100/x1000): adjusted model has a HIGHER negative log-likelihood than the unadjusted one in 96 of 579 fits
+  by unit multiplier (worse / fits): x1: 0/147 ; x30: 9/164 ; x100: 21/128 ; x1000: 66/140 
+  example (unit x 1000 ): unadj nll 55.01021  adj nll 55.03646  => true 2*(l_adj - l_unadj) = -0.05250018 ; printed: X^2(df = 3) = 0.05250018, p-val = 0.99685 
+  dput: effect <- c(-148.957, -337.208, -411.008, -496.374, 524.178, 269.72, 1395.05, -181.003) ; v <- c(141976, 103935, 47363.5, 146663, 162044, 114516, 161544, 239463) 
+
+## [paste 10] adjusted-model moderator test QM2 uses a weighted-least-squares covariance, not the selection model's Hessian
+k=21: adjusted slope 0.1868, SE from the adjusted Hessian 0.1257 => Wald chi2 2.209 (p 0.1372) ; weightr QM2 2.686 (p 0.1012) ; metafor selmodel QM 2.207 (p 0.1374)
+  the same print() shows both:  QM(df = 1) = 0.0820, p-val = 0.7745791 || xm         0.03425    0.1233 0.2777    0.78124 -0.2074 0.2759 || QM(df = 1) = 2.6862, p-val = 0.1012203 || xm             0.18677   0.12568  1.486 0.13724 -0.05955 0.4331 
+type I error of the moderator test, true slope 0, moderator related to study precision, strong selection (weight .1), k=40, 2000 usable replicates:
+  adjusted model QM2 as printed 0.030 | Wald test from the adjusted model's own Hessian 0.048 | unadjusted QM 0.183  (nominal .05, MC SE 0.005)
+
+## [new] z-test printed for each weight tests H0: weight = 0
+weight 0.2417, SE 0.1684: weightr z 1.435, p 0.1512  | test of weight = 1 (no selection): z -4.503, p 0.0000 | LRT p 0.0492 | metafor delta.2 zval -4.459 pval 0.0000
+
+## mirror: -effect with steps = .975 must give -mu, same tau2, weight 1/w
+original: tau2 0.00000 mu 0.18665 w 0.24174 | mirrored: tau2 0.00000 mu -0.18665 w 4.13681 (1/w = 0.24173) | LRT 3.8691 vs 3.8691
+
+## fe = TRUE and moderators vs metafor selmodel
+fe=TRUE: mu 0.18665 se 0.07215 w 0.24174 se 0.17003 | metafor: mu 0.18665 se 0.07215 w 0.24173 se 0.17003
+moderator model (k=21): weightr tau2 0.00202 b0 0.21072 b1 0.18677 w 0.09639 ; se 0.12351 0.12568 0.07557 | metafor tau2 0.00199 b0 0.21082 b1 0.18668 w 0.09640 ; se 0.12351 0.12566 0.07560
+
+## predict()
+unadjusted: weightr pred 0.45937 0.49361 se 0.10576 0.0638 | metafor ML pred 0.45933 0.49362 se 0.10574 0.05577 
+            exact observed-information SE (numDeriv on the unadjusted likelihood): 0.10576 0.06386 
+adjusted:   weightr pred 0.21072 0.39749 se 0.12351 0.06305 | metafor selmodel pred 0.21082 0.3975 se 0.12351 0.06298 
+
+## edge cases
+one study with v = 0                  : ERROR: L-BFGS-B needs finite values of 'fn'
+steps = c(0, .025, 1)                 : adj: 0 0.18674 0.064131 0.015514 | se: NaN 0.06696 0.2561 0.06098 | conv 0 | warnings: 3 At least one of the p-value intervals contains no effect siz
+steps = 1 only                        : ERROR: missing value where TRUE/FALSE needed
+steps = c(.5, .025) unsorted, no weights: adj: 0 0.26158 0.29441 0.82691 | se: NaN 0.08048 0.2013 0.8303 | conv 0 | warnings: 2 NaNs produced
+k = 1                                 : ERROR: system is computationally singular: reciprocal condition number = 2.98864e-20 | warnings: 3 At least one of the p-value intervals contains no effect siz
+k = 2                                 : ERROR: system is computationally singular: reciprocal condition number = 3.44069e-21 | warnings: 3 At least one of the p-value intervals contains no effect siz
+k = 3                                 : adj: 0 0.17518 0.38688 | se: NaN 0.1235 0.748 | conv 0 | warnings: 3 At least one of the p-value intervals contains three or fewe
+all significant (k=5)                 : adj: 0.010079 0.69993 0.01 | se: 0.004805 0.05892 NaN | conv 52 | warnings: 2 At least one of the p-value intervals contains no effect siz
+none significant (k=5)                : adj: 0 0.023042 22752 | se: NaN 0.0936 16780 | conv 0 | warnings: 3 At least one of the p-value intervals contains no effect siz
+one study exactly at z = 1.96         : adj: 0.0019683 0.22834 0.97298 | se: 0.006122 0.06454 1.204 | conv 0 | warnings: 1 At least one of the p-value intervals contains three or fewe
+one study z = 50 (tiny SE)            : adj: 0.021038 0.26738 0.48521 | se: 0.01801 0.09442 0.3342 | conv 0
+one study SE = 1e-6                   : ERROR: non-finite finite-difference value [1] | warnings: 1 NaNs produced
+two tied studies                      : adj: 0 0.19091 0.28728 | se: NaN 0.06505 0.1933 | conv 0 | warnings: 2 NaNs produced
+effect identical to v (legit data)    : ERROR: Your vector of effect sizes is exactly the same as your vector of sampling variances. Please check your data.
+row order:  0 0.1866544 0.2417372  vs  0 0.1866544 0.2417372 
+table=TRUE labels: p-values <0.025                7 | 0.025 < p-values < 0.5         8 | 0.5 < p-values < 1             7 
+
+==== rw_w_shiny: the model code of the bundled Shiny app (inst/shiny/weightfunction.R), called as server.R calls it ====
+R version: R version 4.6.0 (2026-04-24 ucrt) 
+unadjusted, no moderators   (server.R:121)                 ran: 0 0.28452
+adjusted, no moderators     (server.R:194)                 ERROR: 'length = 2' in coercion to 'logical(1)'
+unadjusted, one moderator   (server.R:168)                 ERROR: 'length = 44' in coercion to 'logical(1)'
+adjusted, one moderator     (server.R:241)                 ERROR: 'length = 2' in coercion to 'logical(1)'
+Vevea-Woods, no moderators  (server.R:191)                 ERROR: 'length = 3' in coercion to 'logical(1)'
+likelihood-ratio table, no moderators (server.R:642)       ran: -11.789 -13.724 3.8691 1 0.049183
+likelihood-ratio table, one moderator (server.R:659)       ERROR: 'length = 44' in coercion to 'logical(1)'
+
+-- the same code with the length-1 conditions repaired (steps == 600 -> identical(steps, 600) etc.), to see what the app computed on R < 4.2 --
+adjusted, no moderators: app 0 0.186654 0.241734 | package weightfunct() 0 0.186654 0.241737 
+adjusted, one moderator: app 0 0.202786 0.0602132 0.247531 | package 0 0.202786 0.0602132 0.247531 
+LRT: app 2*Difference 3.8691 | package 3.8691 
+
+-- the app's density plot (server.R makeDensityPlot), run with stubbed reactives and intercepted lines() --
+fit: unadj tau2 0.0846 mu 0.5309 | adj tau2 0.0899 mu 0.3770 w 0.3595 | median v 0.0931
+discontinuity of the adjusted curve at x = 0.838 ; model cutpoint 1.96*sqrt(v) = 0.598 ; 1.96*sqrt(v + adj tau2) = 0.838
+right of it, adjusted/unadjusted curve ratio: 1.96464 to 1.96464 (constant => the 'adjusted' curve uses the unadjusted mean and variance) ; ratio to N(adj mu, v + adj tau2): 2.787 to 6.775
+
+-- cutpoints typed into the app are sorted as text (server.R:179 sort(input$steps) before as.numeric) --
+as.numeric(sort(c("0.025", ".5")))   = 0.5 0.025 
+as.numeric(sort(c("0.025", "1e-3"))) = 0.025 0.001 
+Warning messages:
+1: In sqrt(diag(solve(x[[1]]$hessian))) : NaNs produced
+2: In print.weightfunct(fm) :
+  The adjusted variance component is so close to zero that a border condition prevents a meaningful iterative solution. As long as other model estimates are still 
+reasonable, the results are identical to those from a fixed-effect analysis.
+Warning message:
+In sqrt(diag(solve(output1$hessian))) : NaNs produced
+Warning messages:
+1: In sqrt(diag(solve(output2$hessian))) : NaNs produced
+2: In sqrt(diag(solve(output2$hessian))) : NaNs produced
