@@ -1,0 +1,135 @@
+Warning: package 'RTSA' was built under R version 4.6.2
+Warning: package 'powerSurvEpi' was built under R version 4.6.2
+Warning: package 'TrialSize' was built under R version 4.6.1
+Warning: package 'pwr' was built under R version 4.6.2
+RTSA 0.2.2 ; powerSurvEpi 0.1.5 ; TrialSize 1.4.1 ; pwr 1.3.0 ; R version 4.6.0 (2026-04-24 ucrt)
+
+### RTSA boundaries: standard
+OF 2-sided K=4                               bounds 4.3326 2.9631 2.3590 2.0141 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.01828
+Poc 2-sided K=4                              bounds 2.3683 2.3675 2.3582 2.3500 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.17759
+OF 1-sided K=4 a=.025                        bounds 4.3326 2.9631 2.3590 2.0141 | exact alpha (efficacy only) 0.025000 nominal 0.0250 | root 1.01825
+Poc 1-sided K=4 a=.025                       bounds 2.3683 2.3675 2.3582 2.3500 | exact alpha (efficacy only) 0.025000 nominal 0.0250 | root 1.17759
+
+### RTSA boundaries: close looks (grid r = 18)
+OF .5,.5+0.05,1                              bounds 2.9626 2.8672 1.9746 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.00574
+Poc .5,.5+0.05,1                             bounds 2.1570 2.3917 2.2300 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.12388
+Poc analysis .5,.5+0.05 (R=1)                bounds 2.1570 2.3917 | exact alpha (efficacy only) 0.033265 nominal 0.0500 | root 1
+OF .5,.5+0.01,1                              bounds 2.9626 3.0049 1.9697 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.00387
+Poc .5,.5+0.01,1                             bounds 2.1570 2.3315 2.2072 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.11394
+Poc analysis .5,.5+0.01 (R=1)                bounds 2.1570 2.3315 | exact alpha (efficacy only) 0.031466 nominal 0.0500 | root 1
+OF .5,.5+0.005,1                             bounds 2.9626 3.0161 1.9692 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.00364
+Poc .5,.5+0.005,1                            bounds 2.1570 2.2988 2.2042 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.11254
+Poc analysis .5,.5+0.005 (R=1)               bounds 2.1570 2.2988 | exact alpha (efficacy only) 0.031236 nominal 0.0500 | root 1
+OF .5,.5+0.002,1                             bounds 2.9626 3.0144 1.9688 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.00348
+Poc .5,.5+0.002,1                            bounds 2.1570 2.2608 2.2023 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.11167
+Poc analysis .5,.5+0.002 (R=1)               bounds 2.1570 2.2608 | exact alpha (efficacy only) 0.031098 nominal 0.0500 | root 1
+OF .5,.5+0.001,1                             bounds 2.9626 3.0082 1.9690 | exact alpha (efficacy only) 0.049965 nominal 0.0500 | root 1.00483
+Poc .5,.5+0.001,1                            bounds 2.1570 2.2378 2.2019 | exact alpha (efficacy only) 0.049984 nominal 0.0500 | root 1.11153
+Poc analysis .5,.5+0.001 (R=1)               bounds 2.1570 2.2378 | exact alpha (efficacy only) 0.031050 nominal 0.0500 | root 1
+OF .5,.5+0.0005,1                            bounds 2.9626 3.0006 1.9740 | exact alpha (efficacy only) 0.049402 nominal 0.0500 | root 1.00721
+Poc .5,.5+0.0005,1                           bounds 2.1570 2.2201 2.2056 | exact alpha (efficacy only) 0.049754 nominal 0.0500 | root 1.09985
+Poc analysis .5,.5+0.0005 (R=1)              bounds 2.1570 2.2201 | exact alpha (efficacy only) 0.031025 nominal 0.0500 | root 1
+OF .5,.5+0.0001,1                            bounds 2.9626 2.9867 2.0843 | exact alpha (efficacy only) 0.038316 nominal 0.0500 | root 1.1309
+Poc .5,.5+0.0001,1                           bounds 2.1570 2.1934 2.2942 | exact alpha (efficacy only) 0.045297 nominal 0.0500 | root 1.13238
+Poc analysis .5,.5+0.0001 (R=1)              bounds 2.1570 2.1934 | exact alpha (efficacy only) 0.031007 nominal 0.0500 | root 1
+
+### RTSA boundaries: many looks / inflation bracket
+Poc 1-sided K=5                              bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.025000 nominal 0.0250 | root 1.19232
+Poc 2-sided K=5                              bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.19235
+OF 2-sided K=5                               bounds 4.8769 3.3570 2.6803 2.2898 2.0310 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.02308
+Poc 1-sided K=10                             ERROR: f() values at end points not of opposite sign
+Poc 2-sided K=10                             bounds 2.6551 2.6232 2.5896 2.5621 2.5397 2.5214 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.22403
+OF 2-sided K=10                              bounds 20.0000 4.8772 3.9297 3.3671 2.9893 2.7148 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.03548
+Poc 1-sided K=20                             ERROR: f() values at end points not of opposite sign
+Poc 2-sided K=20                             bounds 2.8687 2.8293 2.7873 2.7514 2.7212 2.6955 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.24144
+OF 2-sided K=20                              bounds 20.0000 20.0000 5.6700 4.8782 4.3383 3.9428 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.04367
+Poc 1-sided K=30                             ERROR: f() values at end points not of opposite sign
+Poc 2-sided K=30                             bounds 2.9905 2.9505 2.9067 2.8685 2.8357 2.8074 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.2476
+OF 2-sided K=30                              bounds 20.0000 20.0000 20.0000 20.0000 5.3667 4.8822 | exact alpha (efficacy only) 0.049999 nominal 0.0500 | root 1.04684
+Poc 1-sided K=5 beta=0.01                    bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.025000 nominal 0.0250 | root 1.15656
+Poc 2-sided K=5 beta=0.01                    bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.15659
+Poc 1-sided K=5 beta=0.2                     ERROR: f() values at end points not of opposite sign
+Poc 2-sided K=5 beta=0.2                     bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.21263
+Poc 1-sided K=5 beta=0.5                     ERROR: f() values at end points not of opposite sign
+Poc 2-sided K=5 beta=0.5                     bounds 2.4380 2.4268 2.4102 2.3966 2.3860 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.2656
+
+### RTSA boundaries: other spending names and futility
+HSDC                                         ERROR: argument is of length zero
+rho                                          ERROR: replacement has length zero
+OF nonbinding fut 2-sided                    bounds 4.3326 2.9631 2.3590 2.0141 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.08283
+OF binding fut 1-sided                       bounds 4.3326 2.9631 2.3586 1.9627 | exact alpha (efficacy only) 0.027541 nominal 0.0250 | root 1.05339
+Poc nonbinding fut 2-sided K=8               bounds 2.5853 2.5584 2.5293 2.5057 2.4868 2.4714 | exact alpha (efficacy only) 0.050000 nominal 0.0500 | root 1.47295
+OF binding fut 2-sided                       bounds 4.3326 2.9631 2.3587 1.9627 | exact alpha (efficacy only) 0.055081 nominal 0.0500 | root 1.05318
+
+### RTSA HSDC helper with gamma = 0
+  [warning] number of items to replace is not a multiple of replacement length
+  [warning] number of items to replace is not a multiple of replacement length
+  [warning] number of items to replace is not a multiple of replacement length
+  [warning] number of items to replace is not a multiple of replacement length
+$as_cum
+[1] 0.00625 0.00625 0.00625 0.00625
+
+$as_incr
+[1] 0.00625 0.00000 0.00000 0.00000
+
+$as_cum
+[1] 0.00625 0.01250 0.01875 0.02500
+
+$as_incr
+[1] 0.00625 0.00625 0.00625 0.00625
+
+
+### powerSurvEpi Welch sample size
+ratio 1.0 diff 0.50 sd 1/1 : ssizeWelchT n1=64 n2=64 power there 0.8015 | direct search n1=64 n2=64
+ratio 1.0 diff 0.20 sd 1/1 : ssizeWelchT n1=394 n2=394 power there 0.8006 | direct search n1=394 n2=394
+ratio 2.0 diff 0.50 sd 1/2 : ssizeWelchT n1=95 n2=190 power there 0.8007 | direct search n1=95 n2=190
+ratio 1.0 diff 1.00 sd 1/1 : ssizeWelchT n1=17 n2=17 power there 0.8070 | direct search n1=17 n2=17
+ratio 0.5 diff 0.30 sd 1/3 : ssizeWelchT n1=6 n2=3 power there 0.0514 | direct search n1=1661 n2=831
+powerWelchT sign of meanDiff: +0.337939 vs +0.337939 ; n=2,2: 0.0952017555
+powerCT.default RR 0.7 vs 1/0.7 (nE=nC=200,pE=.2/.3,pC=.3/.2): 0.422595 0.422595 ; RR=1: 0.025
+ nE  nC 
+505 505 
+ nE  nC 
+Inf Inf 
+
+### TrialSize survival with uniform accrual (gamma = 0) and lam = gamma
+[1] NaN
+[1] NaN
+[1] NaN
+[1] 1.093551359
+[1] 4.031926577
+[1] 40.2292599
+[1] NaN
+[1] 4.02713462
+[1] NaN
+[1] 1.085495794
+[1] 4.027134615
+[1] 40.1284212
+visible return of Nonpara.Two.Sample: FALSE 
+
+### pwr t-test vs exact noncentral t
+d=0.00 n=20: pwr 0.05000000 exact two-tailed 0.05000000
+d=0.01 n=20: pwr 0.05010890 exact two-tailed 0.05010890
+d=0.05 n=20: pwr 0.05272678 exact two-tailed 0.05272678
+d=0.20 n=20: pwr 0.09456733 exact two-tailed 0.09456733
+d=0.80 n=20: pwr 0.69340420 exact two-tailed 0.69340420
+pwr.t.test negative d two-sided: 0.337939 ; greater with d<0: 0.000690947 ; less with d<0: 0.463374
+pwr.t.test(d = 5, power = 0.8)$n  -> 2.117223535 
+pwr.t.test(d = 0.001, power = 0.8)$n  -> 15697721.98 
+pwr.t.test(d = 1e-05, power = 0.8)$n  ->   [ERROR] f() values at end points not of opposite sign
+pwr.2p.test(h = 3, power = 0.99)$n  -> 4.082772899 
+pwr.t.test(d = 0.5, power = 0.04)$n  ->   [ERROR] f() values at end points not of opposite sign
+pwr.t.test(d = -0.5, power = 0.8, alternative = "greater")$n  ->   [ERROR] f() values at end points not of opposite sign
+pwr.t.test(d = -0.5, power = 0.8)$n  -> 63.76561044 
+pwr.2p2n.test(h = 0.3, n1 = 50, power = 0.99)$n2  ->   [ERROR] f() values at end points not of opposite sign
+pwr.t2n.test(n1 = 10, n2 = 1e+06, d = 0.5)$power  -> 0.3526045902 
+pwr.r.test(r = 0.99, power = 0.8)$n  ->   [ERROR] f() values at end points not of opposite sign
+pwr.norm.test(d = 0, n = 10)$power  -> 0.05 
+pwr.p.test(h = 0.2, power = 0.8, alternative = "less")$n  ->   [ERROR] f() values at end points not of opposite sign
+
+### RTSA documented es_alpha choices
+es_alpha = "esOF",
+       es_beta = NULL,
+       type = "design", 
+
+DONE
