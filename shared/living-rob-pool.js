@@ -45,6 +45,10 @@
     try { require("./sequential-ma.js"); } catch (e) { /* page loads it by <script> */ }
   }
 
+  if (typeof global.AlmLivingForecast === "undefined" && typeof require === "function") {
+    try { require("./living-forecast.js"); } catch (e) { /* page loads it by <script> */ }
+  }
+
   // ---- RoB → bias map (reuse from network-bias-adjust default) ----------
 
   var DEFAULT_BIAS_MAP = {
@@ -344,7 +348,24 @@
     };
   }
 
+  // ---- Will the next trial change this pool? (shared/living-forecast.js) --------------------------------------------
+  // Forecast for ONE snapshot (as returned by poolOverTime). The snapshot's mu, se and tau2 are used as given; a
+  // study that is added gets the ordinary random-effects weight 1/(v + tau2), whereas the snapshot may have
+  // down-weighted studies by RoB, so with RoB down-weighting the update is an approximation (said in the result).
+  function updateForecast(snapshot, newTrial, decision, ctx) {
+    var LF = global.AlmLivingForecast;
+    if (!LF) throw new Error("shared/living-forecast.js is not loaded");
+    if (!snapshot || !isFinite(snapshot.mu) || !(snapshot.se > 0)) throw new Error("the snapshot has no pooled estimate");
+    var fit = { mu: snapshot.mu, se: snapshot.se, tau2: snapshot.tau2, k: snapshot.k };
+    var res = LF.forecast(fit, newTrial, decision, ctx);
+    res.forecast_for = snapshot.date;
+    var rob = (snapshot.detail || []).some(function (d) { return d.bias > 0; });
+    if (rob) res.approximation += " This snapshot down-weights studies by RoB; the new trial is added with its ordinary weight, so the update is approximate.";
+    return res;
+  }
+
   var api = {
+    updateForecast: updateForecast,
     biasSensitivity: biasSensitivity,
     sequentialOverlay: sequentialOverlay,
     biasFromRob: biasFromRob,
