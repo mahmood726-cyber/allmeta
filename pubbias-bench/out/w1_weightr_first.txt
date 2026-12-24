@@ -1,0 +1,61 @@
+﻿weightr 2.0.2 
+k = 22  n sig = 7 
+
+## W-A baseline adj par (tau2, mu, w2): 0 0.1866544 0.2417372 
+metafor selmodel: tau2 3.696578e-06 mu 0.186651 delta2 0.2417418 
+
+## W-1 QEp df
+QE 29.5738 stored QEp 0.1291965  pchisq(QE,k-1) 0.100893  pchisq(QE,k) 0.1291965 
+
+## W-2 unsorted steps with user weights
+sorted  : mu 0.05706372  weights stored 1 0.5 0.1 
+unsorted: mu 0.01889479  weights stored 0.5 1 0.1  steps 0.025 0.5 1 
+
+## W-3 pval not subset on NA rows
+        k        np        mu 
+21.000000 22.000000  0.158009 
+correct (row 3 dropped everywhere): mu 0.2014835 
+          k          np                                                 
+21.00000000 22.00000000  0.00000000  0.22271911  0.06706974  0.26362447 
+correct: 0 0.2227191 0.06706974 0.2636245 
+
+## W-4 Vevea-Woods leaves unused weight pars
+[1] 0.05002714 0.05706372 0.01000000 0.01000000
+
+## W-S scale invariance (effect*c, v*c^2): mu/c, tau2/c^2, weight should not change
+c=1  unadj tau2/c^2=0 mu/c=0.284523 | adj tau2/c^2=0 mu/c=0.186654 w=0.241737 | se(mu)/c=0.0669639 | LRT=3.8691 conv=0/0
+c = 1e-04 ERROR
+c = 0.01 ERROR
+c=10  unadj tau2/c^2=0 mu/c=0.284523 | adj tau2/c^2=0 mu/c=0.186654 w=0.241734 | se(mu)/c=0.0670313 | LRT=3.8691 conv=0/0
+c=1000  unadj tau2/c^2=0.0275869 mu/c=0.285087 | adj tau2/c^2=0.0275865 mu/c=0.17273 w=0.30119 | se(mu)/c=0.0977938 | LRT=2.6402 conv=0/0
+
+## W-O row order
+0 0.1866544 0.2417372  vs  0 0.1866544 0.2417372 
+
+## W-9 LRT sign: negative log-likelihoods
+unadj -11.78903 adj -13.72358 
+adjusted model worse than unadjusted in 0 of 60 random small sets (abs() hides sign)
+
+## W-8 start: without mods weights start 0 (below bound .01), with mods start 1
+with mods adj: 0 0.2022216 -0.01996978 0.2479263 
+
+## W-edge: v = 0, steps with 0, p at cutpoint, k small
+v0 : ERROR L-BFGS-B needs finite values of 'fn' 
+step0 : WARNING At least one of the p-value intervals contains no effect sizes, leading to estimation problems. Consider re-specifying the cutpoints. 
+k2 : WARNING At least one of the p-value intervals contains no effect sizes, leading to estimation problems. Consider re-specifying the cutpoints. 
+k1 : WARNING At least one of the p-value intervals contains no effect sizes, leading to estimation problems. Consider re-specifying the cutpoints. 
+allsig : WARNING At least one of the p-value intervals contains no effect sizes, leading to estimation problems. Consider re-specifying the cutpoints. 
+nonesig : WARNING At least one of the p-value intervals contains no effect sizes, leading to estimation problems. Consider re-specifying the cutpoints. 
+tie : WARNING At least one of the p-value intervals contains three or fewer effect sizes, which may lead to estimation problems. Consider re-specifying the cutpoints. 
+
+## W-P user two-sided p-values: likelihood incoherent? no-selection simulation, true mu 0.3, tau2 0
+mean adj mu: computed one-sided p 0.3017442  user two-sided p 0.3920166  unadjusted 0.3024492 
+Warning messages:
+1: package 'weightr' was built under R version 4.6.2 
+2: package 'ggplot2' was built under R version 4.6.2 
+3: package 'scales' was built under R version 4.6.2 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
