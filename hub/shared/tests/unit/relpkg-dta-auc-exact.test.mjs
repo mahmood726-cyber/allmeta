@@ -150,6 +150,39 @@ test('dta-sroc page: no AUC line when there is no curve (fixed-effect fit), and 
   for (const f of ['dta-sroc/plus-bivariate.js', 'dta-sroc/plus-ui.js']) assert.doesNotMatch(readFileSync(new URL('../../../../' + f, import.meta.url), 'utf8'), /exact area|auc-exact/);
 });
 
+// Second review (REVIEW_C #1635, nits 1 and 2). mada's AUC.reitsma cuts the observed false-positive range to
+// 0.01 .. 0.99 (obsfprrange[1] <- max(0.01, .), obsfprrange[2] <- min(0.99, .)), and so does the exact partial figure.
+// The cut applies in four of the six mada examples, so the visible line must say so.
+test('dta-sroc page: the visible line says the partial range is cut to FPR 0.01 to 0.99 as in mada', () => {
+  const cutApplies = Object.keys(EX).filter((n) => { const r = B.fit(rowsOf(n), { method: 'reml' }).rawFpr; return Math.min(...r) < 0.01 || Math.max(...r) > 0.99; });
+  assert.deepEqual(cutApplies.sort(), ['Dementia', 'IAQ', 'skin_tests', 'smoking']);
+  for (const name of ['AuditC', 'IAQ']) {
+    const shown = dtaSroc(name);
+    assert.ok(shown.includes('(mean sensitivity over the observed false-positive range, cut to 0.01 to 0.99 as in mada).'), shown);
+  }
+  // the cut matters for the number: without it the IAQ mean is taken from the smallest observed FPR and differs in the 3rd decimal
+  const f = B.fit(rowsOf('IAQ'), { method: 'reml' }), lo = Math.min(...f.rawFpr), hi = Math.max(...f.rawFpr);
+  assert.ok(lo < 0.01 && hi < 0.99);
+  const mean = (a, b) => { let t = 0; const N = 2e5; for (let i = 0; i < N; i++) { const x = a + (b - a) * (i + 0.5) / N; t += 1 / (1 + Math.exp(-(f.srocIntercept + f.srocSlope * Math.log(x / (1 - x))))); } return t / N; };
+  assert.ok(Math.abs(f.auc.exact.rg[1] - mean(0.01, hi)) < 1e-6 && Math.abs(mean(lo, hi) - mean(0.01, hi)) > 5e-4, `${f.auc.exact.rg[1]} ${mean(0.01, hi)} ${mean(lo, hi)}`);
+});
+
+test('dta-sroc page: when there is no exact partial figure (all observed FPR below 0.01) the tooltip does not print a dash for it', () => {
+  // FP 1 to 3 of about 1000: the observed range lies below the cut, so lo > hi and the exact partial mean is NaN
+  const rows = [[40, 1, 10, 999], [35, 2, 15, 998], [45, 3, 5, 997], [30, 1, 20, 1199], [42, 2, 8, 1098], [38, 3, 12, 1297]];
+  const f = B.fit(rows.map((a) => ({ tp: a[0], fp: a[1], fn: a[2], tn: a[3] })), { method: 'reml' });
+  assert.ok(Math.max(...f.rawFpr) < 0.01 && Number.isNaN(f.auc.exact.rg[1]) && Number.isFinite(f.auc.exact.rg[0]));
+  const p = loadPage('dta-sroc/index.html', { shared: ['shared/dta-bivariate.js', 'dta-sroc/example-datasets.js'], pick: (s) => s.includes('function statCard'), globals: { alm: passAlm() } });
+  p.ctx.__almRestore({ data: rows.map((a, i) => `S${i + 1}, ${a.join(', ')}`).join('\n'), title: 't', method: 'reml', cc: '', cov: '' });
+  const html = p.el('stats-wrap').innerHTML, title = (html.match(/title="(As R prints them[^"]*)"/) || [])[1] || '';
+  assert.match(title, /Exact area under the fitted curve over FPR 0 to 1: 0\.\d{3}/, html.slice(0, 1500));
+  assert.doesNotMatch(title, /range: (--|—|–|NaN)/, title);
+  assert.match(title, /no exact partial figure: every observed false-positive rate is below 0\.01 or above 0\.99/i, title);
+  const shown = text(html);
+  assert.match(shown, /AUC \(mada rule\) 0\.\d{3}; exact area 0\.\d{3}\./);
+  assert.doesNotMatch(shown, /Partial AUC \(mada rule\)/);
+});
+
 test('hsroc page: row and chips show both figures, labelled, from fit.auc.exact; the DL fallback (k = 3) shows neither', () => {
   const data = 'Smith 2018, 80, 40, 20, 160\nJones 2019, 95, 5, 5, 95\nKhan 2020, 60, 30, 40, 170\nLee 2021, 88, 12, 12, 88\nPark 2022, 70, 50, 30, 150\nGarcia 2022, 92, 8, 8, 192\nAhmed 2023, 55, 45, 45, 155';
   const load = (d, mark) => {
