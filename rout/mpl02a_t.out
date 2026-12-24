@@ -1,9 +1,27 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== A. t-dist fits =====
+out normal                   mu=0.485542 ci=[0.0810742, 0.887202] p=0.02237 tau2/s2=0.386415 ll=-11.88833 [1.2s] 
+out t-dist                   mu=0.297626 ci=[0.182357, 0.412976] p=1.858e-05 tau2/s2=1.55898e-06 vinv=2.47999 ll=-0.4648783 [537.1s] 
+bcg t-dist                   mu=-0.711199 ci=[-1.08898, -0.354928] p=0.0008618 tau2/s2=0.280028 vinv=0 ll=-12.66508 [27s] 
+bcg normal                   mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [1.9s] 
+nrm t-dist                   mu=0.287458 ci=[0.174104, 0.411208] p=0.0001048 tau2/s2=0.00135729 vinv=0 ll=3.248277 [73.1s] 
+nrm normal                   mu=0.287458 ci=[0.174121, 0.411198] p=0.0001048 tau2/s2=0.0013573 ll=3.248277 [0.8s] 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== D. row order, t-dist =====
+out t reversed               mu=0.297626 ci=[0.182357, 0.412976] p=1.858e-05 tau2/s2=1.55898e-06 vinv=2.47999 ll=-0.4648783 [504.2s] 
 
---- EXIT 1 ---
+===== summary(t) =====
+           Est. 95% ci.lb 95% ci.ub pvalue
+muhat 2.976e-01 1.824e-01 4.130e-01 <1e-04
+tau2  1.559e-06                           
+vinv  2.480e+00                           
+
+      logLik      AIC      BIC
+  -0.4648783 6.929757 8.384476
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+
+--- EXIT  ---
