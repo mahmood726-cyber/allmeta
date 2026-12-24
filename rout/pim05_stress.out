@@ -1,5 +1,7 @@
-﻿
+
 --- STDERR ---
-Error: unexpected input in "ï»¿"
+Error in library(pimeta) : there is no package called 'pimeta'
+Calls: suppressMessages -> withCallingHandlers -> library
 Execution halted
 
+--- EXIT 1 ---
