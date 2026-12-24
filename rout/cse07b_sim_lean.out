@@ -1,5 +1,49 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse07b: size of the CR2 + Satterthwaite t-test for a binary cluster-level moderator (null true, nominal 5%); lean version of cse07 #####
+part ALL | replicates: rma.uni 1000  rma.mv 300  rescaled 300 
+
+== A. rma.uni (REML, default weights) + CR2 Satterthwaite (cluster = study); CR0 with z for comparison
+  J treated_clusters valid mean_df min_df reject_CR2_Satt reject_CR0_z  MC_SE
+  5                2  1000   2.273  1.748           0.041        0.243 0.0069
+  5                1  1000   3.429  2.556           0.267        0.519 0.0069
+ 10                5  1000   7.861  6.940           0.047        0.115 0.0069
+ 10                2  1000   1.553  1.368           0.002        0.250 0.0069
+ 10                1  1000   7.798  2.509           0.449        0.568 0.0069
+ 20               10  1000  17.750 16.830           0.040        0.065 0.0069
+ 20                2  1000   1.235  1.159           0.006        0.292 0.0069
+ 20                1  1000  11.270  1.837           0.600        0.684 0.0069
+elapsed 7.880596 mins 
+
+== B. rma.mv (random = ~ 1 | study/es) + CR2 Satterthwaite, default cluster
+  J treated_clusters valid mean_df min_df reject_CR2_Satt MC_SE
+  5                2   297   2.269  1.882         0.05390 0.013
+  5                1   298   3.344  1.828         0.24200 0.013
+ 10                5   300   7.926  7.382         0.05330 0.013
+ 10                2   300   1.552  1.344         0.00667 0.013
+ 10                1   299   4.693  1.364         0.29800 0.013
+ 20               10   300  17.900 17.100         0.03330 0.013
+ 20                2   300   1.235  1.194         0.00000 0.013
+ 20                1   300   4.512  1.187         0.23000 0.013
+elapsed 15.86421 mins 
+
+== C. the same rma.mv data sets entered in smaller units (yi x s, vi x s^2; variance components fixed at s^2 x the scale-1 REML estimates, so the model is the same model)
+   the test is the same test at every s: any change in the rejection rate is the unit fault. 'SE0' = CR2 SE exactly 0 / df NaN (counted as a rejection in the last column, since t is infinite)
+  J treated_clusters outcome_scale data_sets SE0 reject_among_finite reject_incl_SE0 median_SE_ratio_to_scale1 min_SE_ratio
+ 10                5         1.000       300   0              0.0500          0.0500                    1.0000       1.0000
+ 10                5         0.010       300   0              0.0500          0.0500                    1.0000       1.0000
+ 10                5         0.005       300   0              0.0600          0.0600                    1.0000       0.6241
+ 10                5         0.004       300   0              0.0733          0.0733                    1.0000       0.3881
+ 10                5         0.003       300  10              0.0966          0.1270                    0.9630       0.0000
+ 10                5         0.002       300 180              0.0417          0.6170                    0.0000       0.0000
+ 20               10         1.000       150   0              0.0533          0.0533                    1.0000       1.0000
+ 20               10         0.010       150   0              0.0533          0.0533                    1.0000       1.0000
+ 20               10         0.005       150   0              0.0533          0.0533                    1.0000       0.9488
+ 20               10         0.004       150   0              0.0533          0.0533                    0.9964       0.7432
+ 20               10         0.003       150   0              0.0667          0.0667                    0.9796       0.2855
+ 20               10         0.002       150  77              0.0822          0.5530                    0.0000       0.0000
+elapsed 19.85073 mins 
+
+--- STDERR ---
+Warning message:
+package 'metafor' was built under R version 4.6.1 
