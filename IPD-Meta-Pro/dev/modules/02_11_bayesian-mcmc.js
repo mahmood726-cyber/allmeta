@@ -274,6 +274,24 @@ const BayesianMCMC = {
 
 
 
+ priorScaleCaution: (effects, variances, options = {}) => {
+ // The priors are in the units of the outcome and are not rescaled to the data. Returns plain text ('' when
+ // neither prior is small against the data). The fit itself is not changed.
+ const { priorMuMean = 0, priorMuSD = 10, priorTauType = 'halfnormal', priorTauScale = 1 } = options;
+ const e = (effects || []).filter(Number.isFinite);
+ if (!e.length || !(priorMuSD > 0) || !(priorTauScale > 0)) return '';
+ const fmt = (x) => Number(x.toPrecision(3)).toString();
+ const far = Math.max(...e.map((x) => Math.abs(x - priorMuMean)));
+ const mean = e.reduce((a, b) => a + b, 0) / e.length;
+ const spread = e.length > 1 ? Math.sqrt(e.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (e.length - 1)) : 0;
+ const parts = [];
+ if (far > 2 * priorMuSD) parts.push('The effect prior is Normal(' + fmt(priorMuMean) + ', SD ' + fmt(priorMuSD) + ') and the study estimates lie up to ' + fmt(far) + ' from its centre, so it pulls the pooled estimate towards ' + fmt(priorMuMean) + '.');
+ const tauLimit = String(priorTauType).toLowerCase() === 'uniform' ? priorTauScale : 3 * priorTauScale;
+ if (spread > tauLimit) parts.push('The heterogeneity prior (' + priorTauType + ', scale ' + fmt(priorTauScale) + ') is small against the spread of the study estimates (SD ' + fmt(spread) + '), so it holds the between-study SD down.');
+ if (!parts.length) return '';
+ return 'Caution: the priors are in the units of the outcome and are not rescaled to the data. ' + parts.join(' ') + ' The numbers shown are the posterior under these priors and can differ clearly from the random-effects estimate. Raise the prior SD, or analyse the outcome on a standardised scale.';
+ },
+
  logTauPrior: (tau, type, scale) => {
 
  if (tau < 0) return -Infinity;

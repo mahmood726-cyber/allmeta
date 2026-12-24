@@ -1582,6 +1582,12 @@ function runBayesian() {
  noteEl.className = 'alert ' + noteClass;
 
  noteEl.innerHTML = noteText;
+ { // prior-unit caution (plain text, own element so the convergence note is untouched)
+ let cautionEl = document.getElementById('bayesPriorUnitCaution');
+ if (!cautionEl) { cautionEl = document.createElement('div'); cautionEl.id = 'bayesPriorUnitCaution'; cautionEl.className = 'alert alert-warning'; cautionEl.setAttribute('role', 'status'); noteEl.insertAdjacentElement('afterend', cautionEl); }
+ const cautionText = BayesianMCMC.priorScaleCaution(effects, variances, options);
+ cautionEl.textContent = cautionText; cautionEl.style.display = cautionText ? '' : 'none';
+ }
 
 
 
