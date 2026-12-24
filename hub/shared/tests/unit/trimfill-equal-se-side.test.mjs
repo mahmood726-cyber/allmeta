@@ -110,3 +110,19 @@ test('limit-ma comparison table: the trim-and-fill row is refused with equal SEs
   const ok = ctx.AlmLimitPlus.compute({ te: yi, se: yi.map((_, i) => 0.05 + 0.03 * i) }, null);
   assert.equal(ok.trimfill.status, 'ok');
 });
+
+test('specification grid (shared/spec-collapse.js): its stated convention for equal SEs, side "left", is unchanged', () => {
+  const SC = require('../../../../shared/spec-collapse.js');
+  globalThis.AlmTrimFill = TF;
+  // spec-collapse/tests/R1.test.cjs: five studies, every SE 0.2; its R check calls trimfill(..., side = "left").
+  const studies = [-0.45, -0.12, 0.03, 0.26, 0.61].map((est, i) => ({ est, se: 0.2, label: 'S' + (i + 1) }));
+  const filled = SC.buildSpecs(studies).filter((s) => s.trimfill);
+  assert.ok(filled.length >= 18);
+  for (const s of filled) assert.equal(s.side, 'left');
+  // same numbers as an explicit left-side call
+  const yi = studies.map((s) => s.est), vi = studies.map((s) => s.se * s.se);
+  for (const m of ['DL', 'PM', 'REML']) {
+    const want = TF.trimAndFill(yi, vi, { method: m, side: 'left' }), got = filled.find((s) => s.estimator === m && s.outlier === 'none');
+    assert.equal((got.imputed || []).length, want.k0, m);
+  }
+});
