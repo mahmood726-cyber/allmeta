@@ -1,9 +1,160 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== EM used for mixture starting values: does the M-step move mu / tau2 / tau2out? =====
+M-step result lines found: 1 
+  EM iter 1  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.000227404 
+  EM iter 2  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.015283314 
+  EM iter 3  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.030957 
+  EM iter 4  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.047197014 
+  EM iter 5  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.063942132 
+  EM iter 6  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.081122076 
+  EM iter 7  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.09865857 
+  EM iter 8  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.116466724 
+  EM iter 9  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.134456682 
+  EM iter 10  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.152535488 
+  EM iter 11  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.170609064 
+  EM iter 12  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.188584231 
+  EM iter 13  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.206370666 
+  EM iter 14  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.223882708 
+  EM iter 15  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.241040948 
+  EM iter 16  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.25777353 
+  EM iter 17  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.274017139 
+  EM iter 18  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.289717655 
+  EM iter 19  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.304830468 
+  EM iter 20  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.319320501 
+  EM iter 21  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.333161943 
+  EM iter 22  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.346337778 
+  EM iter 23  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.358839118 
+  EM iter 24  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.370664426 
+  EM iter 25  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.381818655 
+  EM iter 26  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.392312358 
+  EM iter 27  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.402160798 
+  EM iter 28  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.411383087 
+  EM iter 29  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.420001386 
+  EM iter 30  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.428040165 
+  EM iter 31  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.435525541 
+  EM iter 32  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.442484701 
+  EM iter 33  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.448945401 
+  EM iter 34  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.454935543 
+  EM iter 35  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.460482826 
+  EM iter 36  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.465614463 
+  EM iter 37  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.470356954 
+  EM iter 38  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.474735916 
+  EM iter 39  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.478775953 
+  EM iter 40  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.482500568 
+  EM iter 41  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.485932105 
+  EM iter 42  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.489091717 
+  EM iter 43  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.49199936 
+  EM iter 44  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.494673797 
+  EM iter 45  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.497132622 
+  EM iter 46  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.49939229 
+  EM iter 47  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.50146816 
+  EM iter 48  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.503374534 
+  EM iter 49  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.505124715 
+  EM iter 50  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.50673105 
+  EM iter 51  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.508204987 
+  EM iter 52  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.509557124 
+  EM iter 53  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.510797266 
+  EM iter 54  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.511934471 
+  EM iter 55  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.5129771 
+  EM iter 56  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.513932868 
+  EM iter 57  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.514808883 
+  EM iter 58  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.515611694 
+  EM iter 59  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.51634733 
+  EM iter 60  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.517021337 
+  EM iter 61  start: 0.529111 0.456762 0.277452  nlminb par: 0.529111 0.456762 0.277452  iterations: 1  objective: -6.517638817 
+  EM iter 1  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.086409701 
+  EM iter 2  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.120447418 
+  EM iter 3  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.156841925 
+  EM iter 4  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.19532151 
+  EM iter 5  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.235526532 
+  EM iter 6  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.277019419 
+  EM iter 7  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.319301915 
+  EM iter 8  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.361838385 
+  EM iter 9  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.404082967 
+  EM iter 10  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.445507694 
+  EM iter 11  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.485628512 
+  EM iter 12  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.524026557 
+  EM iter 13  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.560362866 
+  EM iter 14  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.594385773 
+  EM iter 15  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.625931328 
+  EM iter 16  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.654917844 
+  EM iter 17  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.681336201 
+  EM iter 18  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.705237632 
+  EM iter 19  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.726720583 
+  EM iter 20  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.745917894 
+  EM iter 21  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.762985183 
+  EM iter 22  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.778090917 
+  EM iter 23  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.791408366 
+  EM iter 24  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.803109407 
+  EM iter 25  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.813360008 
+  EM iter 26  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.822317133 
+  EM iter 27  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.830126829 
+  EM iter 28  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.836923207 
+  EM iter 29  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.842828118 
+  EM iter 30  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.847951309 
+  EM iter 31  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.852390914 
+  EM iter 32  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.856234162 
+  EM iter 33  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.859558201 
+  EM iter 34  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.862430975 
+  EM iter 35  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.864912119 
+  EM iter 36  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.867053811 
+  EM iter 37  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.868901596 
+  EM iter 38  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.870495144 
+  EM iter 39  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.871868943 
+  EM iter 40  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.873052932 
+  EM iter 41  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.874073065 
+  EM iter 42  start: 0.521524 0.458828 0.233105  nlminb par: 0.521524 0.458828 0.233105  iterations: 1  objective: -6.874951821 
+  EM iter 1  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.094587467 
+  EM iter 2  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.131301602 
+  EM iter 3  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.170680596 
+  EM iter 4  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.212407551 
+  EM iter 5  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.256058273 
+  EM iter 6  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.30111413 
+  EM iter 7  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.346984446 
+  EM iter 8  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.393036701 
+  EM iter 9  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.438631405 
+  EM iter 10  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.483157608 
+  EM iter 11  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.526064905 
+  EM iter 12  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.566888494 
+  EM iter 13  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.605265154 
+  EM iter 14  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.640939562 
+  EM iter 15  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.673761797 
+  EM iter 16  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.703677883 
+  EM iter 17  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.730715706 
+  EM iter 18  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.754968631 
+  EM iter 19  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.776578812 
+  EM iter 20  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.795721627 
+  EM iter 21  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.812592151 
+  EM iter 22  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.827394073 
+  EM iter 23  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.840331107 
+  EM iter 24  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.851600713 
+  EM iter 25  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.861389796 
+  EM iter 26  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.869872036 
+  EM iter 27  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.877206477 
+  EM iter 28  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.883537048 
+  EM iter 29  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.888992761 
+  EM iter 30  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.893688351 
+  EM iter 31  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.897725194 
+  EM iter 32  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.901192388 
+  EM iter 33  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.904167886 
+  EM iter 34  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.906719637 
+  EM iter 35  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.908906687 
+  EM iter 36  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.910780208 
+  EM iter 37  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.912384451 
+  EM iter 38  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.913757612 
+  EM iter 39  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.914932605 
+  EM iter 40  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.915937757 
+  EM iter 41  start: 0.520488 0.459446 0.228922  nlminb par: 0.520488 0.459446 0.228922  iterations: 1  objective: -6.916797422 
+returned start:
+          logLik     params.muhat      params.tau2   params.tau2out params.lpoutlier 
+     -11.0767640        0.5204878        0.2289216        0.4594462       -0.6364180 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+source lines of the M-step objective (rl2reg), as installed:
+[1] "                  ll <- prop * cbind(p1, p2)"      "                  negll <- -sum(apply(l, 1, sum))"
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
 
---- EXIT 1 ---
+--- EXIT  ---
