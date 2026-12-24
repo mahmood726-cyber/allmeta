@@ -16,3 +16,20 @@ Replay suppresses URL writes throughout, disables input controls, and restores p
 | Live R values / versions | Dynamic | actual local webR session |
 
 Final-page tail regression guard: in addition to the unchanged 68,461 primary checks, every pooled R p-value below 1e-12 is checked with abs(App-R)/abs(R) <= 1e-9. If R underflows to zero, only an app zero matches. Supplemental checks are reported separately; the original primary denominator is unchanged. The final page uses direct normal upper-tail probabilities. Browser Tier 2, bench/compare.py and validate.R enforce this guard. outputs/tail_checks.json and outputs/validate_R_tails.csv record Python and recomputed-R evidence.
+
+## Per-study risk difference intervals (24 Dec 2026)
+
+The archived paper reference (`corpus/reference.json`, bytes and SHA-256 unchanged) holds, for each table, the risk difference with the plain binomial SE of the counts as entered. For a table with no events (or only events) in both groups that SE is 0, and for a table with one zero cell it is smaller than the SE meta and metafor report. The page now keeps the risk difference of the counts as entered and takes its SE and interval from the counts with 0.5 added to every cell of a table that has a zero, as `meta::metabin(sm = "RD")` and `metafor::escalc("RD", add = 1/2, to = "only0")` do. Tables without a zero cell, every OR and RR row, and every pooled line are unchanged.
+
+`rd-study-interval-reference.js` holds the meta 8.3-0 record (SE equal to metafor 4.8-0 to 1e-14) for each of the 415 corpus tables with a zero cell, in 105 of the 336 configurations; `rd-study-interval-reference.R` makes it. When the page declares this convention (`__mhValidation.rdStudyInterval`), the replay takes est/lo/hi/se for those tables from that file. The adapter refuses if the file is missing, lacks a zero-cell table, names a table without a zero cell, or disagrees with the archived estimate.
+
+What moved against the archived reference, all for the risk difference only:
+
+| Check | Count | Change |
+|---|---|---|
+| `RD.study_se` | 262 | reference SE replaced (ratio new/old up to 3.02) |
+| `RD.display_study_lo` / `hi` | 828 of 830 | rounded limit differs at 3 decimals |
+| `RD.study_count` | 60 configurations | the 153 tables with archived SE 0 are now handed to other pages |
+| `RD.study_beta`, `RD.study_se` for those 153 tables | 306 | new checks, reported as ZERO-CELL RD outside the primary denominator |
+
+The primary denominator stays 68,461. Of these, 1,150 checks (262 + 828 + 60) now compare with the meta/metafor record instead of the archived run. No pooled estimate, interval, z, p, fragility or L'Abbe value moved.
