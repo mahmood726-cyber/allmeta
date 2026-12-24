@@ -1,0 +1,15 @@
+﻿weightr 2.0.2 (installed)  metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+
+==== rw_w_cov: coverage of weightfunct()'s 95% Wald CI for the adjusted mean, data generated from the model it fits (3PSM, cutpoint .025) ====
+v ~ U(.01,.2) (standardised mean differences). 'weightr' = ci.lb_adj/ci.ub_adj as returned; 'exact-H' = same Wald CI from a tight optimum and numDeriv Hessian of weightr's likelihood;
+'LR' = likelihood-ratio (profile) interval membership of the true mean, from the tight optimiser. Monte-Carlo SE of a coverage near .95 with R replicates = sqrt(.95*.05/R).
+
+truth                                 k     R | weightr exact-H      LR |   err%   NaN% | bias mu  med mu |   cov w LRT rej | tau2hat=0 %, coverage of weightr CI when tau2hat=0 / >0
+mu=0.2 tau2=0.04 weight=0.3             20  1500 |   0.905   0.922   0.949 |    0.0    2.0 |   0.006   0.204 |   0.859  0.352 | 17.1%, 0.681 / 0.951
+mu=0.2 tau2=0.04 weight=0.3             50  1500 |   0.935   0.937   0.944 |    0.0    0.2 |   0.003   0.201 |   0.905  0.681 | 2.5%, 0.811 / 0.938
+mu=0.2 tau2=0.04 weight=0.3            100  1500 |   0.945   0.945   0.947 |    0.0    0.0 |   0.001   0.201 |   0.925  0.932 | 0.1%, 1.000 / 0.945
+mu=0.2 tau2=0.04 weight=1.0             20  1500 |   0.893   0.925   0.950 |    0.5    2.6 |   0.006   0.194 |   0.841  0.046 | 22.9%, 0.725 / 0.950
+mu=0.2 tau2=0.04 weight=1.0             50  1500 |   0.924   0.930   0.937 |    0.0    0.6 |   0.004   0.201 |   0.887  0.061 | 6.3%, 0.670 / 0.941
+mu=0.2 tau2=0.04 weight=1.0            100  1500 |   0.945   0.945   0.953 |    0.0    0.0 |  -0.000   0.199 |   0.920  0.052 | 0.4%, 0.833 / 0.945
+
+(LRT rej = share of weightr likelihood-ratio tests with p < .05; with weight = 1 this is the type I error rate and should be .05.)
