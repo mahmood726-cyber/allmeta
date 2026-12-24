@@ -2561,6 +2561,15 @@ class AdvancedFeaturesUI {
                 Math.abs(item.betaExposure) > 1e-12
             );
             const leftOut = rows.length - data.length;
+            // A SNP id that appears more than once is counted as a separate instrument each time
+            // (as TwoSampleMR does after harmonise_data). Say so: the page does not drop rows on its own.
+            const seenIds = new Map();
+            data.forEach(d => {
+                const id = String(d.snp ?? '').trim().toLowerCase();
+                if (id) seenIds.set(id, (seenIds.get(id) || 0) + 1);
+            });
+            const repeatedIds = [...seenIds].filter(([, n]) => n > 1);
+            const repeatedRows = repeatedIds.reduce((sum, [, n]) => sum + n - 1, 0);
 
             if (data.length < 3) {
                 this.app.showToast('Enter at least 3 valid SNP rows for MR analysis', 'warning');
@@ -2635,7 +2644,10 @@ class AdvancedFeaturesUI {
                 ? data.map(d => d.betaExposure < 0 ? { ...d, betaExposure: -d.betaExposure, betaOutcome: -d.betaOutcome } : d)
                 : data;
             this.renderMRScatterChart(points, slope, intercept);
-            this.app.showToast(`MR analysis (${method}) completed${leftOut > 0 ? `. ${leftOut} row(s) left out: a value is missing or not valid` : ''}`, 'success');
+            const repeatNote = repeatedRows > 0
+                ? `. ${repeatedRows} row(s) repeat a SNP id (${repeatedIds.slice(0, 3).map(([id]) => id).join(', ')}${repeatedIds.length > 3 ? ', ...' : ''}) and are counted as separate instruments: remove the repeats unless they are meant`
+                : '';
+            this.app.showToast(`MR analysis (${method}) completed${leftOut > 0 ? `. ${leftOut} row(s) left out: a value is missing or not valid` : ''}${repeatNote}`, repeatedRows > 0 ? 'warning' : 'success');
         } catch (e) {
             this.app.showToast(`MR analysis failed: ${e.message}`, 'error');
         }
