@@ -21527,8 +21527,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
           GEN: "generic effect"
         } [M] || "analysis",
         D = Math.abs(r - .1054) < 1e-12,
-        N = "target difference " + r + " on the " + S + " scale" + (D ? "OR" === M || "RR" === M || "HR" === M ? " (built-in default: a ratio of 0.90)" : " (built-in default, log 0.9, chosen for ratio measures; it is not an MCID for this measure, so read the OIS with care)" : "");
-      if (!(r > 0)) return {
+        isRatio = "OR" === M || "RR" === M || "HR" === M, N = "target difference " + r + " on the " + S + " scale" + (D ? " (built-in default: a ratio of 0.90)" : "") + ("OR" === M || "RR" === M ? "; for an odds or risk ratio the variance comes from the observed risks in both arms, not the control risk alone, so the size can exceed the usual two-proportion calculation" : ""); if (D && !isRatio) return { ok: !1, notComputed: !0, needsMCID: !0, metOIS: !1, reason: "OIS not computed: needs an MCID (a target difference) on the " + S + " scale", note: "this build has no MCID input, and its built-in default target (0.1054 = -log 0.9, a ratio of 0.90) is for ratio measures only; nothing is downgraded for it" }; if (!(r > 0)) return {
         ok: !1,
         notComputed: !0,
         metOIS: !1,
@@ -21737,9 +21736,9 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       const ois = results.ois || {};
       threats.push({
         name: 'OIS Status',
-        status: ois.metOIS ? 'green' : 'amber',
+        status: ois.notComputed ? 'na' : ois.metOIS ? 'green' : 'amber',
         detail: oisDetailText(ois),
-        weight: !ois.metOIS ? 1 : 0
+        weight: ois.notComputed || ois.metOIS ? 0 : 1
       });
 
       return threats;
@@ -21797,7 +21796,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         results.permutationCI?.materiallyDifferent);
 
       addTrigger('OIS not met', S.oisNotMet || 1,
-        !results.ois?.metOIS);
+        !results.ois?.notComputed && !results.ois?.metOIS);
 
       addTrigger('RoB sensitivity', S.robSensitive || 1,
         results.robSensitivity?.triggered);
@@ -22128,7 +22127,10 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       const C = config || TruthCertConfig || {};
       const delta = C.delta || 0.1054;
 
-      if (!results.ois?.metOIS) {
+      const oisQ = results.ois || {};
+      if (oisQ.notComputed && oisQ.needsMCID) {
+        domains.imprecision = { rating: 'Not assessed', reason: 'Not assessed: needs an MCID on the scale of the measure (OIS and CI vs MCID); this build has no MCID input and its built-in default target is for ratio measures only.', downgrade: 0 };
+      } else if (!oisQ.metOIS && !oisQ.notComputed) {
         domains.imprecision = { rating: 'Serious', reason: 'OIS not met', downgrade: 1 };
       } else if (results.ci_upper !== undefined && results.ci_lower !== undefined) {
         const ciWidth = results.ci_upper - results.ci_lower;
@@ -22157,6 +22159,9 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             downgrade: 1
           };
         }
+      }
+      if (oisQ.notComputed && !oisQ.needsMCID) {
+        domains.imprecision.reason = (domains.imprecision.reason ? domains.imprecision.reason + '; ' : '') + 'OIS not computed (needs both arm sizes of every study)';
       }
 
       // Publication Bias
@@ -23294,7 +23299,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       document.getElementById('threatLedgerContainer').style.display = 'block';
       document.getElementById('threatLedgerItems').innerHTML = tc.threatLedger.map(t =>
         `<div class="threat-item ${t.status}">
-          <div class="threat-status ${t.status}">${t.status === 'green' ? '✓' : t.status === 'amber' ? '!' : '✗'}</div>
+          <div class="threat-status ${t.status}">${t.status === 'green' ? '✓' : t.status === 'amber' ? '!' : 'na' === t.status ? '–' : '✗'}</div>
           <div><strong>${t.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${t.detail}</span></div>
         </div>`
       ).join('');
@@ -23306,13 +23311,13 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         { name: 'Significance', pass: tc.results.pValue < 0.05 },
         { name: 'Heterogeneity', pass: tc.results.I2 <= 75 },
         { name: 'Publication Bias', pass: !tc.results.publicationBias.detected },
-        { name: 'OIS Met', pass: tc.results.ois.metOIS },
+        { name: 'OIS Met', pass: tc.results.ois.notComputed ? null : tc.results.ois.metOIS },
         { name: 'Verdict Safe', pass: tc.verdict.verdict !== 'UNCERTAIN' }
       ];
       document.getElementById('gatesGrid').innerHTML = gates.map(g =>
         `<div class="gate-item">
-          <div class="gate-status ${g.pass ? 'pass' : 'fail'}">${g.pass ? '✓' : '✗'}</div>
-          <span>${g.name}</span>
+          <div class="gate-status ${null === g.pass ? 'na' : g.pass ? 'pass' : 'fail'}">${null === g.pass ? '–' : g.pass ? '✓' : '✗'}</div>
+          <span>${g.name}${null === g.pass ? ' (not assessed)' : ''}</span>
         </div>`
       ).join('');
 
