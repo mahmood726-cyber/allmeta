@@ -59,3 +59,14 @@ test('row 113: a visible note says that metapower\'s common-effect lines do not 
   assert.match(note, /\(k − 1\) × SD²/); assert.match(note, /SD = 1: 88\.7% \(84\.9%\)/); assert.match(note, /not calibrated/);
   assert.equal(call(2).notes.some((t) => /whatever the number of studies/.test(t)), false, 'no note with two studies, where the lines are right');
 });
+
+// Second review (reviewer A), nit 1: "with two studies the lines are right" holds for fixed true effects only.
+// If the two true effects are drawn from a normal distribution, Q ~ (1 + SD^2) chi-square(1):
+// SD = 2: P(|Z| > 1.95996 / sqrt(5)) = P(|Z| > 0.8765) = 0.381, where the line shows 51.6%.
+test('two studies: a note says the lines hold for fixed true effects and gives the power for drawn effects (SD = 2: 38.1%, line 51.6%)', () => {
+  const r = M.homogenPower({ effectSize: 0.2, studySize: 50, k: 2, i2: 0.5, esType: 'd' });
+  assert.ok(Math.abs(r.r.fixed[1] - 0.516) < 0.001); assert.ok(Math.abs(r.calibrated.randomDraws[1] - 0.381) < 0.001);
+  const note = r.notes.find((t) => /two studies/i.test(t));
+  assert.ok(note, JSON.stringify(r.notes));
+  assert.match(note, /fixed/); assert.match(note, /drawn from a normal distribution/); assert.match(note, /SD = 2: 38\.1%/);
+});
