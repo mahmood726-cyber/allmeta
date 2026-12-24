@@ -25,7 +25,7 @@ test('row 121: for d the whole study counts at its level; for odds ratios the pa
   assert.throws(() => M.modPower({ nGroups: 2, studySize: 40, k: 60, i2: 0, esType: 'or', conTables: [t1, t2] }), (e) => e.refusal === true && /must add up to 20/.test(e.message));
   const r = call(600);                                                             // 300 studies per level
   assert.ok(Math.abs(r.exact.variance - vbar) < 1e-15);
-  assert.ok(Math.abs(r.exact.fixed - powerChi1(300 / vbar * ss)) < 1e-6);           // kept: 0.48
+  assert.ok(Math.abs(r.exact.fixed - powerChi1(300 / vbar * ss)) < 1e-6);           // kept: 0.80
 });
 
 test('row 121: a note says so and gives the power with whole studies (variance halves with two levels)', () => {
@@ -40,8 +40,8 @@ test('row 121: a note says so and gives the power with whole studies (variance h
     assert.ok(r.wholeStudy.fixed > r.exact.fixed);
     assert.ok(note.includes((100 * powerChi1(lamF)).toFixed(1) + '%'), note);
   }
-  // 600 studies: 48.0% as shown, 77.7% with whole studies
-  assert.ok(Math.abs(call(600).exact.fixed - 0.480) < 0.002); assert.ok(Math.abs(call(600).wholeStudy.fixed - 0.777) < 0.002);
+  // 600 studies: lambda = 300 / 0.4565 * 0.01188 = 7.81 -> 79.8% as shown; lambda = 15.6 -> 97.7% with whole studies
+  assert.ok(Math.abs(call(600).exact.fixed - 0.798) < 0.002); assert.ok(Math.abs(call(600).wholeStudy.fixed - 0.977) < 0.002);
   // not for subgroups inside studies (there the split is the model), nor for d and r
   assert.equal(M.subgroupPower({ nGroups: 2, studySize: 80, k: 24, i2: 0, esType: 'or', conTables: [t1, t2] }).notes.some((t) => /split between the levels/.test(t)), false);
   assert.equal(M.modPower({ nGroups: 2, studySize: 80, k: 24, i2: 0, esType: 'd', effectSizes: [0.1, 0.5] }).notes.some((t) => /split between the levels/.test(t)), false);
