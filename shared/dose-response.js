@@ -618,7 +618,11 @@
   // different size (powers -2 and 3) or nearly collinear (a repeated power).
   var EXTRA_C = [1e-4, 0.01, 1, 100, 1e4], EXTRA_I = [10, 100];
   // multi = false: the quick polish (six starts), the default of opts.polish. It reports a maximum, which can be a
-  // local one. multi = true (opts.polish = "multistart"): further starts, see below; about 13 times slower.
+  // local one. multi = "multistart" (opts.polish = "multistart"): 23 further starts, see below; several times slower.
+  // multi = "check" (opts.polish = "check"): the six starts plus the five that most often led to a higher maximum
+  // in a scan of 1,368 one-stage fits (20 of the 21 higher maxima that "multistart" found): correlation +-0.9 at
+  // scale 100 on the orthonormal terms, at scale 1e4 on the raw dose terms, and the caller's Psi. About the cost of
+  // one more quick fit. It is a test for "is there a higher maximum", not a replacement for "multistart".
   function polishPsi(ctx0, Psi0, Rm, multi, extraPsi) {
     var k = ctx0.k, Ri = invUpper(Rm), Rt = mt(Rm), Rit = mt(Ri);
     var fwd = function (M) { return mmul(mmul(Rm, M), Rt); }, back = function (M) { return mmul(mmul(Ri, M), Rit); };
@@ -676,18 +680,20 @@
     // terms the highest maximum is often at a Psi with correlation near +1 or -1, which they do not reach (seen
     // with alcohol_esoph powers 2 and 3: a maximum 15.6 log-likelihood units higher). So the climb also starts
     // from strongly correlated Psi, c (0.1 I + 0.9 s s') with s = (1, +-1, 1, ...), and from larger c I.
+    var full = multi === "multistart";
     if (multi && k > 1) {
       [1, -1].forEach(function (sg) {
         var sv = []; for (ii = 0; ii < k; ii++) sv.push(ii % 2 ? sg : 1);
-        EXTRA_C.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
+        EXTRA_C.forEach(function (c, ci) { if (!full && ci !== 3) return; starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
       });
-      EXTRA_I.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
+      if (full) EXTRA_I.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
       // the same strongly correlated shapes on the scale of the dose terms themselves (not orthonormalised):
       // with a repeated power the two bases differ by a near-singular rotation and each misses maxima of the other
       var RtR = mmul(Rt, Rm), dsc = []; for (ii = 0; ii < k; ii++) dsc.push(1 / Math.sqrt(RtR[ii][ii]));
       [1, -1].forEach(function (sg) {
         var sv = []; for (ii = 0; ii < k; ii++) sv.push((ii % 2 ? sg : 1) * dsc[ii]);
-        EXTRA_C.forEach(function (c) {
+        EXTRA_C.forEach(function (c, ci) {
+          if (!full && ci !== 4) return;
           var Mo = meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v * dsc[a] * dsc[a] + 0.9 * sv[a] * sv[b]); }); });
           try { starts.push(psiToPar(checkPD(fwd(Mo)))); } catch (e) { if (!(e instanceof DRError)) throw e; }
         });
@@ -847,7 +853,8 @@
       var res;
       // opts.polish: true = quick polish (six starts; the result is a maximum but can be a local one);
       // "multistart" = the quick starts plus strongly correlated and larger starts (slower, finds higher maxima on some data).
-      var pmode = opts.polish === "multistart" ? "multistart" : (opts.polish ? "quick" : false);
+      // "check" = the quick starts plus five chosen ones (cheap test for a higher maximum; see polishPsi).
+      var pmode = opts.polish === "multistart" || opts.polish === "check" ? opts.polish : (opts.polish ? "quick" : false);
       if (proc === "2stage") res = twoStage(S, q, method, useMod, pmode);
       else res = oneStage(S, q, method, maxiter, pmode);
       if (pmode && res.Psi) out.polish = pmode;
@@ -917,7 +924,7 @@
       var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
         psiToPar(Psi), 100, SQRT_EPS);
       Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
-      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "multistart"); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
+      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;
@@ -933,7 +940,7 @@
     var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,
-      qtest: Q, I2: I2, perStudy: per, grad: polGrad == null ? null : polGrad };
+      qtest: Q, I2: I2, perStudy: per, grad: polGrad == null ? null : polGrad, polishStarts: polStarts == null ? null : polStarts };
   }
 
   function oneStage(S, q, method, maxiter, polish) {
@@ -960,13 +967,13 @@
         // The between-study covariance of the two-stage fit of the same data is a further start: on milk_mort
         // (powers -2 and -0.5) it leads to a maximum 20 log-likelihood units above every other start.
         var extra = [];
-        if (polish === "multistart" && q > 1) { try { var ts = twoStage(S, q, method, false, "multistart"); if (ts.Psi) extra.push(ts.Psi); } catch (e2) { if (!(e2 instanceof DRError)) throw e2; } }
-        var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "multistart", extra); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad;
+        if (polish !== "quick" && q > 1) { try { var ts = twoStage(S, q, method, false, polish === "multistart" ? "multistart" : "quick"); if (ts.Psi) extra.push(ts.Psi); } catch (e2) { if (!(e2 instanceof DRError)) throw e2; } }
+        var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish, extra); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts;
       }
     }
     var g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var npar = q + (Psi ? q * (q + 1) / 2 : 0);
-    return { coef: g.coef, vcov: vcovFromR(g.R), Psi: Psi, logLik: logLik, aic: -2 * logLik + 2 * npar, converged: converged, niter: niter, qtest: null, I2: null, grad: polGrad == null ? null : polGrad };
+    return { coef: g.coef, vcov: vcovFromR(g.R), Psi: Psi, logLik: logLik, aic: -2 * logLik + 2 * npar, converged: converged, niter: niter, qtest: null, I2: null, grad: polGrad == null ? null : polGrad, polishStarts: polStarts == null ? null : polStarts };
   }
 
   // dosresmeta::gof(fixed = TRUE): decorrelated least squares of all non-reference points
