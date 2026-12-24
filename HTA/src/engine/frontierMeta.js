@@ -740,10 +740,13 @@ class DTAMetaAnalysis {
         const pooledSe = 1 / (1 + Math.exp(-result.mu1));
         const pooledSp = 1 / (1 + Math.exp(-result.mu2));
 
-        // Confidence regions
-        const seLogitSe = Math.sqrt(result.Sigma[0][0]);
-        const seLogitSp = Math.sqrt(result.Sigma[1][1]);
-        const correlation = result.Sigma[0][1] / (seLogitSe * seLogitSp);
+        // Sigma is the variance of ONE study's logit (between-study + mean within-study variance).
+        // The pooled value is the plain mean of n study logits, so its variance is Sigma / n.
+        const sdLogitSe = Math.sqrt(result.Sigma[0][0]);
+        const sdLogitSp = Math.sqrt(result.Sigma[1][1]);
+        const seLogitSe = sdLogitSe / Math.sqrt(logitData.length);
+        const seLogitSp = sdLogitSp / Math.sqrt(logitData.length);
+        const correlation = result.Sigma[0][1] / (sdLogitSe * sdLogitSp);
 
         // SROC curve parameters
         const srocParams = this._calculateSROCFromBivariate(result);
