@@ -1,0 +1,288 @@
+﻿puniform 0.2.8 PublicationBias 2.4.0 R version 4.6.0 (2026-04-24 ucrt) 
+
+
+================================ puniform 0.2.8 ================================
+
+######## No 1: puniform(method='ML') cannot return an estimate above ~3.25; errors when effects are near 10 [paste puniform 1]
+true effect 4 (se .2), ML : est=3.24995 ci.lb=3.23671 ci.ub=4.70075 L.0=Inf pval.0=0 ksig=8 L.pb=-103.328 pval.pb=1 
+true effect 4 (se .2), P  : est=3.9633 ci.lb=3.80265 ci.ub=4.13004 L.0=-4.89898 pval.0=4.81679e-07 ksig=8 L.pb=0.0663588 pval.pb=0.473546 
+true effect 10, ML        : ERROR: argument is of length zero 
+raw mean differences (true 8, se 2-3.5), ML: est=3.24995 ci.lb=2.60039 ci.ub=NA L.0=20.694 pval.0=5.38839e-06 ksig=6 L.pb=-19.9231 pval.pb=1 
+same data divided by 10, ML (x10)          : est=0.908891 ci.lb=0.674991 ci.ub=1.12673 L.0=40.7244 pval.0=1.75288e-10 ksig=6 L.pb=0.107223 pval.pb=0.743328 
+EXPECTED: ML estimate near P estimate (3.96 / 9.25); unit change must only rescale. OBSERVED: 3.24995 = upper end of the hard-coded search grid seq(-15, 3, .2) + .25; negative LR statistic L.pb.
+
+
+######## No 2: puni_star(method='ML'): tests and profile intervals use effect in (-2,2), tau in (0,2); the estimator itself is not restricted and no warning is given [paste puniform 2]
+mean 5          : est=4.9777 ci.lb=4.78713 ci.ub=5.18149 L.0=82.0608 pval.0=1.31964e-19 tau2=0.0302591 tau2.lb=NA tau2.ub=NA L.het=1856.62 pval.het=0 
+shifted to 2.1  : est=2.0777 ci.lb=1.88674 ci.ub=2.2815 L.0=21.3518 pval.0=3.82267e-06 tau2=0.0302735 tau2.lb=0 tau2.ub=0.203102 L.het=1.54609 pval.het=0.106857 
+  same, control=list(int=c(-10,10)): est=2.0777 ci.lb=1.88674 ci.ub=2.2815 L.0=21.3518 pval.0=3.82267e-06 tau2=0.0302735 tau2.lb=0 tau2.ub=0.217121 L.het=0.572924 pval.het=0.22455 
+SMD k=10, mean 2.5, tau .5, vi .08
+   pkg : est=2.32052 ci.lb=1.95167 ci.ub=2.67369 L.0=12.4538 pval.0=0.000417148 tau2=0.186367 tau2.lb=0.185458 tau2.ub=0.558444 L.het=24.076 pval.het=4.63034e-07 
+   own : est=2.32052 ci.lb=1.95167 ci.ub=2.67367 L.0=12.3964 tau2=0.186366 tau2.lb=0.0435135 tau2.ub=0.721329 L.het=11.1823 
+raw mean differences k=12, mean 6, tau 3, se 2
+   pkg : est=2.75164 ci.lb=2.42124 ci.ub=NA L.0=11.6159 pval.0=0.000653896 tau2=10.8046 tau2.lb=4.61115 tau2.ub=NA L.het=24.619 pval.het=3.49298e-07 
+   own : est=2.75162 ci.lb=-9.9089 ci.ub=6.66445 L.0=0.455293 tau2=10.8046 tau2.lb=1.1865 tau2.ub=58.1348 L.het=6.66338 
+heterogeneous data (k=30, tau .5) multiplied by 1:  est/c=0.26553 ci/c=[-0.01373, 0.59583] L.0=3.4727 p0=0.06239 L.het=33.872 
+heterogeneous data (k=30, tau .5) multiplied by 5:  est/c=0.26553 ci/c=[-0.00414, 0.52501] L.0=3.7214 p0=0.05372 L.het=33.872 
+heterogeneous data (k=30, tau .5) multiplied by 10:  est/c=0.26553 ci/c=[NA, NA] L.0=16.8212 p0=4.107e-05 L.het=34.065 
+EXPECTED: results equal to an unrestricted profile likelihood ('own'), or a warning that the estimate lies outside control$int / control$tau.int (the help says the estimate 'should be included').
+OBSERVED: mean 5: L.het 1857 (p=0), no tau2 CI; mean 2.1: L.het 1.55 (p=.107) vs 0.57 (p=.22); SMD 2.3: tau2 CI [.185,.558] vs [.044,.721], L.het 24.1 vs 11.2; raw MD: ci.lb 2.42 vs -9.9, L.0 11.6 (p=.0007) vs 0.46 (p=.50); x5: CI upper .525 vs .596; x10: L.0 16.8 vs 3.47. No warning in any case.
+
+
+######## No 3: puni_star(method='ML'): tau2 interval and effect CI wrong although estimate and tau are inside the documented intervals, because the nuisance parameter is profiled over (-2,2) / (0,2) [new; same code as No 2]
+(a) 10 studies, all significant, Hedges-g scale (true .3, vi .02-.1)
+   pkg : est=0.346589 ci.lb=NA ci.ub=0.527529 L.0=0.315753 pval.0=0.574171 tau2=0 tau2.lb=0 tau2.ub=0.683839 L.het=3.90369e-10 pval.het=0.499992 
+   own : est=0.34659 ci.lb=NA ci.ub=0.527517 L.0=0.315753 tau2=6.51189e-16 tau2.lb=0 tau2.ub=2.76578 L.het=-1.06581e-14 
+(b) log odds ratios k=15, mean .8, tau 1.5, vi .3 (tau estimate 1.81 < 2)
+   pkg : est=0.845228 ci.lb=-0.85695 ci.ub=2.49308 L.0=1.02422 pval.0=0.31152 tau2=3.28244 tau2.lb=1.58937 tau2.ub=7.77305 L.het=126.796 pval.het=1.0292e-29 
+   own : est=0.845228 ci.lb=-0.882558 ci.ub=2.49502 L.0=1.02422 tau2=3.28244 tau2.lb=1.58939 tau2.ub=7.77321 L.het=126.796 
+EXPECTED: package = own profile likelihood. OBSERVED: (a) tau2.ub .684 vs 2.77; (b) ci.lb -0.857 vs -0.883.
+
+
+######## No 4: puniform() overwrites an object named tr.q in the user's global environment [paste puniform 3]
+tr.q in globalenv after the call: 0.7046435 0.7937291 0.1375795 0.3294243 0.1587176 0.8759978 
+EXPECTED: 'MY OWN OBJECT'
+
+
+######## No 5: pubbias(): extreme-value branch calls approx_puni() without 'method' [paste puniform 4]
+ERROR: argument "method" is missing, with no default 
+EXPECTED: a result (or NA with a note)
+
+
+######## No 6: puni_star(method='P'/'LNP') with control maxit <= 100 [paste puniform 5]
+P, maxit = 101 : est=0.104406 ci.lb=-0.0316686 ci.ub=0.255025 L.0=NA pval.0=NA tau2=0 tau2.lb=0 tau2.ub=0.0687949 L.het=12.9408 pval.het=0.681162 
+P, maxit = 100 : ERROR: object 'tau.old' not found 
+EXPECTED: same estimates for maxit 100 and 101
+
+
+######## No 7: hybrid(implementation='two', side='left') [paste puniform 6]
+right: est=0.152256 ci.lb=-0.13747 ci.ub=0.563877 pval.0=0.238277 
+left (mirrored data): ERROR: replacement has 0 rows, data has 1 
+EXPECTED: est=-0.152256 ci [-0.563877, 0.13747]
+
+
+######## No 8: hybrid() with > 2 studies and no 'conventional' [paste puniform 7]
+ERROR: replacement has 2 rows, data has 3 
+EXPECTED: the intended message "Argument 'conventional' needs to be specified when using the default implementation"
+
+
+######## No 9: puni_star P/LNP: the oscillation-rescue call of pdist_nsig() lacks ycv and cv_P, so it always fails [paste puniform 8]
+P default                      : est=0.119495 ci.lb=-0.174881 ci.ub=0.442237 tau2=0.131948 
+P control=list(tol=0, maxit=300): est=NA ci.lb=NA ci.ub=NA tau2=NA 
+the call as written in R/esest_nsig.R:285: ERROR: argument "ycv" is missing, with no default 
+EXPECTED: with tol=0 the loop runs to maxit with converged, non-oscillating estimates and the rescue returns them (est .1195). Natural-data frequency: see rp_puni4.txt.
+
+
+######## No 10: hybrid(side='left') with the default type 'Wald/profile': Wald statistic not re-mirrored [paste puniform 9]
+left, Wald/profile: est=-0.341223 L.0=2.09676 pval.0=0.0360148 
+left, Wald        : est=-0.341223 L.0=-2.09676 pval.0=0.0360148 
+EXPECTED: L.0 = -2.0968 in both
+
+
+######## No 11: puni_star control tau.ci: element roles swapped between ML and P/LNP [paste puniform 10]
+ML tau.ci = 3 0.001 : tau2=0.0759432 tau2.lb=0.0145318 tau2.ub=NA 
+ML tau.ci = 0.001 1 : tau2=0.0759432 tau2.lb=NA tau2.ub=0.238842 
+P tau.ci = 3 0.001 : tau2=0.131948 tau2.lb=NA tau2.ub=0.48199 
+P tau.ci = 0.001 1 : tau2=0.131948 tau2.lb=0.0230224 tau2.ub=NA 
+EXPECTED: the same element governs the same bound in all methods. OBSERVED: a tiny second element removes tau2.ub under ML but tau2.lb under P.
+
+
+######## No 12: approximation flags depend on the order of the studies; 'p-value approximated' note for P never printed [paste puniform 11]
+order A,B: approx.pb = 0 ; order B,A: approx.pb = 1 
+z=(40,2.5): approx.0.imp = 0 ; z=(2.5,40): approx.0.imp = 1 
+EXPECTED: same flag for both orders (1)
+printed output for method P contains 'approximated with normal distribution': FALSE  (the p-values ARE normal approximations, see No 24)
+
+
+######## No 13: method AD: convergence check without abs(); estimate 0 returned for very large z [paste puniform 12: code only + related run]
+z = (40,45,50), v=.01: AD: est=0  P: est=4.49998 
+z = (2.5,3,45): AD: est=0 
+EXPECTED: an estimate near 4.5, or NA. For ordinary data AD and KS equal a brute-force minimum of the statistic (rp_puni1.txt).
+
+
+######## No 14: puni_star(boot=TRUE): bootstrap p-value divides by all replicates including failed ones [paste puniform 13]
+reported pval.boot = 0.563 ; failed replicates: 53 of 1000; p over the valid replicates = 0.594509 
+
+
+######## No 15: study exactly at the critical value; log(prod()) under/overflow [paste puniform 14]
+P study 3 exactly at cv: est=0.655046 tau2=0 L.het=Inf pval.het=0 
+P study 3 at cv - 1e-9  : est=0.655046 tau2=0 L.het=27.4254 pval.het=3.76237e-06 
+LNP study 3 exactly at cv: est=NA tau2=NA L.het=NA pval.het=NA 
+LNP study 3 at cv - 1e-9  : est=NA tau2=NA L.het=NA pval.het=NA 
+k = 400 proc.ml='prof': est=0.321562 ci.lb=0.194901 ci.ub=0.464688 tau2=0.0660883 | default: est=0.321398 ci.lb=0.194901 ci.ub=0.464688 tau2=0.0659862 
+k = 800 proc.ml='prof': est=NA ci.lb=NA ci.ub=NA tau2=NA | default: est=0.38505 ci.lb=0.279581 ci.ub=0.500358 tau2=0.308286 
+puniform ML, 400 significant studies, vi=.001: ERROR: argument is of length zero  | P: est=0.0984316 ci.lb=0.0944216 ci.ub=0.102296 
+EXPECTED: a tie is treated consistently (P: L.het finite; LNP: estimates); results for large k.
+
+
+######## No 16: snapshot()/req_ni_r(): normal critical value instead of the t-based one used elsewhere [paste puniform 15]
+n=6/group, original t=2.273 (p=0.0232, significant); g/se=1.862; t-based zcv 1.826
+   snapshot(): 0.4837 0.4336 0.0803 0.0024
+   with t-based cv: 0.4726 0.4391 0.0856 0.0027
+n=20/group, original t=2.065 (p=0.0229, significant); g/se=1.969; t-based zcv 1.930
+   snapshot(): 0.5179 0.4203 0.0606 0.0011
+   with t-based cv: 0.5133 0.4231 0.0624 0.0012
+
+
+######## No 17: meta_plot() odds ratios: wrong rows moved to the right edge after grouping [second paste puniform 6]
+[1] "draw_plot_or"
+3 very large + 5 small studies:
+   x positions passed to the plot: 1 1 1 0.3586 0.235 0.1789 | cumulative OR: 1.7016 1.6919 1.7026 1.6065 1.5834 1.5771 
+1 very large + 5 small studies (correct behaviour, for comparison):
+   x positions passed to the plot: 1 0.5156 0.427 0.3588 0.2351 0.179 | cumulative OR: 1.6566 1.5764 1.6925 1.5083 1.4741 1.4644 
+5 very large + 3 small studies:
+   x positions passed to the plot: 1 1 1 1 1 | cumulative OR: 1.7196 1.7203 1.721 1.7217 NA 
+EXPECTED: one point at 1 (the grouped large studies) followed by the small studies at their own positions (.52, .43, .36, .24, .18).
+
+
+######## No 18: meta_plot() odds ratios: 'control' risk from group 1 while OR = group 1 vs group 2 [second paste puniform 7: code + numbers]
+group 1 risk .30, group 2 risk .10; OR plotted = 3.857 (group 1 vs group 2, so group 2 is the reference)
+ pi_c used by meta_plot = 0.3 -> benchmark ORs S/M/L: 1.387 2.244 3.628 ; with the reference group's risk .10: 1.462 2.498 4.14 
+
+
+######## No 19: meta_plot() correlations: grouping threshold n > 1300 vs 95%-power n = 1293 [second paste puniform 8]
+pos_95 = 0.9971457 ; a study with n = 1299: 0.9995927 (not grouped although above 1293)
+
+
+######## No 20: meta_plot(gi, vgi) needs n1i and n2i [second paste puniform 9] -- NOT a defect: documented in ?meta_plot
+ERROR: argument "n1i" is missing, with no default 
+
+
+######## No 21: print.hybridoutput(): '<.001' formatting never applied to Hybrid^0 and Hybrid^R p-values [second paste puniform 10]
+pval.0.hy0 = 1.629114e-24 ; element pval.hy0 exists: FALSE 
+       est         x    pval     ci.lb     ci.ub
+    1.3242         0   <.001    1.0835    1.6525
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+
+EXPECTED: '<.001' in all three tables
+
+
+######## No 22: var_boot_fis(): correlation matrix not positive definite [second paste puniform 11]
+min eigenvalue of the matrix built for ri=.5, r=.1, dv=10: -0.1939282 
+var_boot_fis(ri=.5, n=100, r=.1, dv=10): ERROR: chol(): decomposition failed 
+
+
+######## No 23: puniform(): absolute tolerances and search windows make results depend on the unit of yi [new]
+P :  c=1: est/c=0.321551 ci/c=[-0.0076826, 0.51952];  c=0.01: est/c=0.327782 ci/c=[-0.0080557, 0.52035];  c=0.0001: est/c=-0.384444 ci/c=[NA, 0.53112];  c=1000: est/c=0.321539 ci/c=[-0.0076534, 0.51956];
+LNP :  c=1: est/c=0.331913 ci/c=[0.11207, 0.53818];  c=0.01: est/c=0.327782 ci/c=[0.11595, 0.53868];  c=0.0001: est/c=-0.384444 ci/c=[NA, 0.53112];  c=1000: est/c=0.331881 ci/c=[0.11214, 0.53822];
+KS :  c=1: est/c=0.309902 ci/c=[NA, NA];  c=0.01: est/c=0.314562 ci/c=[NA, NA];  c=0.0001: est/c=14998.9 ci/c=[NA, NA];  c=1000: est/c=0.320039 ci/c=[NA, NA];
+ML :  c=1: est/c=0.346602 ci/c=[0.12136, 0.52753];  c=0.01: est/c=0.344998 ci/c=[0.11992, 0.52846];  c=0.0001: est/c=2499.54 ci/c=[NA, NA];  c=1000: est/c=0.00324995 ci/c=[-0.088134, NA];
+three studies with SE 1e-6 (yi = 2.5e-6, 3e-6, 4e-6): P est = 5.755389e-05  KS est = 1.499982  ML est = 0.2499542 
+EXPECTED: est/c and ci/c identical for every c (est .3216 P, .3319 LNP, .3099 KS, .3466 ML).
+
+
+######## No 24: method P: p-values of the test of no effect / publication-bias test use a normal approximation at any k, while the CI uses the exact Irwin-Hall distribution [new]
+k=1 z=(3.5): reported pval.0=0.04458; exact Irwin-Hall p=0.009305 (ratio 4.8)
+k=2 z=(3,3.5): reported pval.0=0.01088; exact Irwin-Hall p=0.002004 (ratio 5.4)
+k=3 z=(3,3.5,4): reported pval.0=0.002047; exact Irwin-Hall p=4.486e-05 (ratio 45.6)
+k=5 z=(3,3,3,3,3): reported pval.0=0.0002754; exact Irwin-Hall p=1.195e-05 (ratio 23.0)
+k=10 z=(2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8,2.8): reported pval.0=6.574e-06; exact Irwin-Hall p=3.427e-07 (ratio 19.2)
+smallest attainable pval.0: k=1: 0.04163226  k=2: 0.007152939  k=3: 0.001349898 
+
+
+######## No 25: puni_star(method='P') with an NA row: silently different estimate, pval.het = 0 [new]
+complete data (k=18): est=0.367387 ci.lb=0.190421 ci.ub=0.513862 L.0=NA pval.0=NA tau2=0 tau2.lb=0 tau2.ub=0.0284506 L.het=15.685 pval.het=0.688439 
+plus one row yi=NA  : est=0.399311 ci.lb=0.226542 ci.ub=0.547787 L.0=NA pval.0=NA tau2=0 tau2.lb=0 tau2.ub=0.0333526 L.het=Inf pval.het=0 k=19 ksig=NA 
+ML with the NA row  : ERROR: non-finite value supplied by optim 
+puniform P, NA row  : ERROR: missing value where TRUE/FALSE needed 
+EXPECTED: NA row dropped (or a clear error)
+
+
+######## No 26: snapshot(): a non-significant original study is accepted without error or warning [new]
+original t=1.0 (n=20+20, p=.16): 0.6869 0.2965 0.0165 1e-04 
+EXPECTED: an error or a message as in hybrid() ('Conventional study is not statistically significant') and req_ni_r(); the likelihood conditions on significance of the original.
+
+
+######## No 27: hybrid(): results depend on the unit of yi [new]
+c=1: est=0.236581 se1=0.112661 se2=0.0311237 ci.lb=0.0157686 ci.ub=0.457392 L.0=2.09993 tau2=0.0161172 L.het=0.440353 pval.het=0.253476 
+c=0.01: est=0.0023662 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN tau2=1.61109e-06 L.het=0.440416 pval.het=0.253461 
+c=100: est=23.6648 se1=11.2658 se2=311.354 ci.lb=1.58429 ci.ub=45.7454 L.0=2.10059 tau2=161.261 L.het=3.26332 pval.het=0.0354228 
+EXPECTED: est, se, CI scale with c; L.0, L.het unchanged (2.10, 0.44). OBSERVED: se NaN and no CI at c=.01; L.het 3.26 (p=.035) at c=100.
+
+
+######## No 28: no validation of 'side' / 'method': unrelated error messages [new, minor]
+side='both'  : ERROR: object 'pval' not found 
+method='p'   : ERROR: object 'est' not found 
+no yi/vi pair: ERROR: object 'es' not found 
+
+
+================================ PublicationBias 2.4.0 ================================
+
+######## No 30: pubbias_svalue(model_type='fixed'): values$k overwritten by the critical value [paste PublicationBias 1]
+values$k = 2.04523 (robust: 30 ); EXPECTED 30
+
+
+######## No 31: alpha_select not passed on by pubbias_svalue(): robust search and the initial model always use 0.05 [paste PublicationBias 2]
+robust, alpha_select=0.2, q=0.2 (k_affirmative=18): reported sval_est=8.760449; pubbias_meta(selection_ratio=reported, alpha_select=0.2) estimate=0.16952, with alpha_select=.05: 0.20000; selection ratio that really gives q under alpha_select=0.2: 5.8250
+robust, alpha_select=0.01, q=0.3 (k_affirmative=8): reported sval_est=2.287219; pubbias_meta(selection_ratio=reported, alpha_select=0.01) estimate=0.33491, with alpha_select=.05: 0.30000; selection ratio that really gives q under alpha_select=0.01: 5.8112
+EXPECTED: corrected estimate at the reported S-value equals q under the alpha_select the user gave. Full brute-force comparison (estimate and CI, fixed model for contrast): rp_pb3.txt section A.
+alpha_select=.5, 5 studies with p between .05 and .5: ERROR: There are zero affirmative studies. Model estimation cannot proceed. 
+EXPECTED: affirmative status by alpha_select=.5 (3 affirmative studies), no error
+
+
+######## No 32: robust worst-case CI always 95% whatever ci_level [paste PublicationBias 3]
+ci_level=0.80: worst_case CI reported [0.00253, 0.28904]; EXPECTED [0.05884, 0.23273]
+ci_level=0.99: worst_case CI reported [0.00253, 0.28904]; EXPECTED [-0.06209, 0.35366]
+consequence for the S-value at ci_level=.99, q=0: Not possible ; 99% ci_lower at selection ratio 20, 50, 200: -0.0302 -0.0485 -0.0586 
+
+
+######## No 33: 'naive CI already contains q' check when favor_positive disagrees with the sign of the estimate [paste PublicationBias 4]
+naive robust CI [ -0.5220352 , 0.08171333 ], q = -0.1 (inside). pubbias_svalue(q=-.1, favor_positive=TRUE): 1.000066 / 2.629612 
+EXPECTED: sval_ci '--'
+
+
+######## No 34: favor_positive=FALSE: help says results use recoded signs; estimates are on the original scale; values$q returned sign-flipped [paste PublicationBias 5]
+pubbias_meta estimate (data mirrored, favor_positive=FALSE): -0.2494209 (original sign)
+pubbias_svalue(q=-0.1, favor_positive=FALSE)$values$q = 0.1 
+
+
+######## No 35: significance_funnel(): pooled estimates computed only if both est_all and est_worst are missing; 'just significant' line only with plot_pooled=TRUE [paste PublicationBias 6]
+    yi sei
+1   NA   0
+2 0.25   0
+layers with plot_pooled=FALSE: GeomPoint GeomPoint 
+
+
+######## No 36: invalid selection_tails [paste PublicationBias 7]
+ERROR: object 'affirm' not found 
+
+
+######## No 37: pubbias_svalue(model_type='fixed') stops with an error when no selection ratio moves the CI limit to q (typically: naive CI already contains q) [new]
+naive fixed-effects result: model pubbias estimate 0.06397744 se 0.1222496 ci_lower -0.2754419 ci_upper 0.4033968 p_value 0.6283944 
+pubbias_svalue(fixed)             : ERROR: missing value where TRUE/FALSE needed 
+pubbias_svalue(robust), same data : 6.066855 / -- 
+EXPECTED: sval_est 6.07, sval_ci '--' with the message that the naive CI already contains q
+random meta-analyses (k 4-15) with positive pooled estimate: 408 ; naive CI contains 0 in 133 ; pubbias_svalue(fixed) errors in 37 
+
+
+######## No 38: NA rows: pubbias_meta()/pubbias_svalue() stop with 'missing value where TRUE/FALSE needed' [new]
+pubbias_meta, one NA yi : ERROR: missing value where TRUE/FALSE needed 
+pubbias_svalue          : ERROR: missing value where TRUE/FALSE needed 
+
+
+######## No 39: robust model not invariant to the unit of yi (naive tau^2 from metafor REML with its default absolute threshold) [new]
+c=1: tau2/c^2=0.032678 est/c=0.232765 ci_lower/c=0.097878 sval_ci=4.857767
+c=0.01: tau2/c^2=0.039921 est/c=0.234255 ci_lower/c=0.102374 sval_ci=5.169154
+c=0.0001: tau2/c^2=0.039921 est/c=0.234255 ci_lower/c=0.102374 sval_ci=5.169154
+
+
+######## No 41: fixed model: worst-case CI is z-based while the corrected CI is t-based (small=TRUE), so they disagree in the limit [new, minor]
+       model  estimate         se     ci_lower  ci_upper    p_value
+1    pubbias 0.1284241 0.06298438 -0.000393408 0.2572416 0.05065850
+2 worst_case 0.1284241 0.06298438  0.004976989 0.2518712 0.04145168
+sval_ci (q=0): 1879.898 although the reported worst-case CI excludes 0
+
+DONE
+Warning messages:
+1: package 'puniform' was built under R version 4.6.2 
+2: package 'PublicationBias' was built under R version 4.6.2 
+3: package 'metafor' was built under R version 4.6.2 
+4: package 'Matrix' was built under R version 4.6.2 
+5: package 'metadat' was built under R version 4.6.2 
+6: package 'numDeriv' was built under R version 4.6.1 
+7: package 'robumeta' was built under R version 4.6.2 
+Tracing function "draw_plot_or" in package "namespace:puniform"
+Untracing function "draw_plot_or" in package "namespace:puniform"
