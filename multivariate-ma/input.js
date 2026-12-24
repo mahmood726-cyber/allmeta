@@ -33,7 +33,10 @@
           var fields = p.slice(p.length - need).map(function (s) { return s.trim().toLowerCase(); });
           var header = ["y1", "v1", "y2", "v2"].concat(mode === "rhoW" ? [] : [mode === "cov" ? "cov" : "r"]);
           if (firstData && fields.every(function (s, j) { return s === header[j]; })) { firstData = false; return; }
-          omitted.push({ line: lineNo, label: label, reason: "missing or non-numeric value" }); firstData = false; return;
+          // Which outcomes the row does report (a number with a positive variance). The row is still left out
+          // whole: the page fits complete rows only. The page says so (index.html, #omitted-partial).
+          var observed = [0, 1].filter(function (j) { return isFinite(nums[2 * j]) && nums[2 * j + 1] > 0 && isFinite(nums[2 * j + 1]); });
+          omitted.push({ line: lineNo, label: label, reason: "missing or non-numeric value", observed: observed }); firstData = false; return;
         }
         firstData = false;
         var y1 = nums[0], v1 = nums[1], y2 = nums[2], v2 = nums[3], cov, r;

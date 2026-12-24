@@ -85,6 +85,7 @@
       <label class="note">Outcome 2 name <input type="text" id="f-o2" value="Outcome 2"></label>
     </div>
     <p id="omitted" class="note" role="status" aria-live="polite"></p>
+    <p id="omitted-partial" class="note" role="status" aria-live="polite" hidden></p>
     <details id="derived-wrap"><summary>Derived within-study correlation per study</summary>
       <table aria-label="Derived within-study correlation per study"><thead><tr><th scope="col">Line</th><th scope="col">Study</th><th scope="col">r = cov / sqrt(var&#8321;&middot;var&#8322;)</th><th scope="col">Flag</th></tr></thead><tbody id="derived-body"></tbody></table>
     </details>
@@ -262,11 +263,21 @@ Trial 5, 1988</textarea>
       el("omitted").textContent = "k used = " + parsed.rows.length + "; " + n + " row" + (n === 1 ? "" : "s") + " omitted" + (n ? ": " + parsed.omitted.map(function (o) { return "line " + o.line + " (" + o.reason + ")"; }).join("; ") : "") + ".";
     }
 
+    // A study that reports one outcome is left out whole (complete rows only), so its observed outcome is lost.
+    // mvmeta and mixmeta keep such a study. Say so where the omitted rows are listed.
+    function renderPartial(parsed) {
+      var p = el("omitted-partial"), o = parsed.outcomes, part = parsed.omitted.filter(function (x) { return x.observed && x.observed.length === 1; });
+      if (!part.length) { p.textContent = ""; p.hidden = true; return; }
+      p.textContent = "Information not used: " + part.map(function (x) { return "line " + x.line + (x.label ? " (" + x.label + ")" : "") + " reports " + o[x.observed[0]] + " but not " + o[1 - x.observed[0]]; }).join("; ") +
+        ". This page fits only studies that report both outcomes, so the reported outcome of " + (part.length === 1 ? "this study" : "these studies") + " is left out as well (complete-case analysis). " +
+        "mvmeta and mixmeta keep such a study and use its reported outcome (enter NA for the missing one in R), so their pooled estimates can differ from those below.";
+      p.hidden = false;
+    }
     function clearOutputs() { el("stats").innerHTML = ""; el("plot-host").innerHTML = ""; el("likelihood-diagnostic").textContent = ""; el("likelihood-diagnostic").hidden = true; _last = null; _fit = null; }
     function run() {
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
-      _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
+      _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed); renderPartial(parsed);
       // Each panel updates on its own: a failure in one (Codex #810: inference threw) left the next panel's previous
       // results on show.
       var done = function (res) {

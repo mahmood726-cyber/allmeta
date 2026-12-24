@@ -92,7 +92,9 @@
   }
   function omittedSentence(parsed) {
     if (!parsed.omitted.length) return '';
-    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').';
+    var part = parsed.omitted.filter(function (o) { return o.observed && o.observed.length === 1; }).length;
+    return ' ' + parsed.omitted.length + ' input row' + (parsed.omitted.length === 1 ? ' was' : 's were') + ' omitted (' + parsed.omitted.map(function (o) { return 'line ' + o.line + ': ' + o.reason; }).join('; ') + ').' +
+      (part ? ' ' + part + ' of the omitted rows reported one of the two outcomes; that outcome was not used (complete-case analysis).' : '');
   }
   function sweepSummary(parsed, sw) {
     if (!sw || !sw.length) return null;
