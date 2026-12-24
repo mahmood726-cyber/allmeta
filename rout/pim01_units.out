@@ -1,7 +1,8 @@
-
---- STDERR ---
-Error in library(pimeta) : there is no package called 'pimeta'
-Calls: suppressMessages -> withCallingHandlers -> library
+Error: package or namespace load failed for 'pimeta' in inDL(x, as.logical(local), as.logical(now), ...):
+ unable to load shared object 'F:/claude-temp/csbench/lib/pimeta/libs/x64/pimeta.dll':
+  LoadLibrary failure:  An Application Control policy has blocked this file.
+In addition: Warning message:
+package 'pimeta' was built under R version 4.6.2 
 Execution halted
 
---- EXIT 1 ---
+--- EXIT  ---
