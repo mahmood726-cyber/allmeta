@@ -56,7 +56,7 @@
       else if (p.length > 5 && p.slice(5).some(x => x !== '')) extra.push(r.line);
       if (!p[4]) noId.push(r.line);
       for (const t of [p[0], p[1]]) {
-        const key = t.toLowerCase().replace(/\s+/g, ' ');
+        const key = t.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
         if (!labels.has(key)) labels.set(key, new Set());
         labels.get(key).add(t);
       }
@@ -79,7 +79,7 @@
     if (r.decimalComma.length) { const d = r.decimalComma[0];
       parts.push(`Possible decimal commas on ${lines(r.decimalComma.map(x => x.line))}: “${d.text}” was read as effect ${d.te} and SE ${d.se}, with the rest as study ID and an ignored column. Numbers must use a decimal point (for example -0.30, not -0,30).`); }
     if (r.extra.length) parts.push(`Columns after the fifth are ignored (${lines(r.extra)}).`);
-    if (r.similar.length) parts.push(r.similar.slice(0, 3).map(g => `Treatment labels ${g.map(t => `“${t}”`).join(' and ')} differ only in letter case or spacing and are analysed as different treatments.`).join(' ') +
+    if (r.similar.length) parts.push(r.similar.slice(0, 3).map(g => `Treatment labels ${g.map(t => `“${t}”`).join(' and ')} differ only in letter case, spacing or the stored form of an accented letter and are analysed as different treatments.`).join(' ') +
       (r.similar.length > 3 ? ` ${r.similar.length - 3} more such group${r.similar.length > 4 ? 's' : ''}.` : ''));
     // E2E-N10: without a study ID the page cannot tell that rows belong to one multi-arm trial.
     if (r.noId.length && r.accepted >= 3) parts.push(`${r.noId.length === r.accepted ? (r.accepted === 1 ? 'The row has' : `All ${r.accepted} rows have`) : `${r.noId.length} of ${r.accepted} rows have`} no study ID and ${r.noId.length === 1 ? 'is' : 'are'} analysed as independent two-arm studies; rows of one multi-arm trial must share a study ID (fifth column), or its correlated contrasts are counted as separate trials.`);
