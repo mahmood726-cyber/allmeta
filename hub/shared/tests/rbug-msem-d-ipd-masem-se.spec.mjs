@@ -1,9 +1,9 @@
 // Bug-bench against the metaSEM 2.0 register, lane D, classes M6 / M7 (row 35: a printed SE that is not the SE of
-// the pooled quantity; "SE of ab"). IPD-Meta-Pro > Analysis > MASEM Mediation. RED ON PURPOSE: no fix on this branch,
-// because the right repair is a design decision (see LANE_D.md): the dialog is headed "TSSEM (Cheung, 2015)" but its
-// standard errors are neither TSSEM's nor ordinary regression's.
+// the pooled quantity; "SE of ab"). IPD-Meta-Pro > Analysis > MASEM Mediation. The first commit of this branch is
+// this test, failing; the second replaces the SEs by the delta method from the covariance matrix of the pooled
+// correlations (third test below). Point estimates are unchanged.
 //
-// What the page does:   SE(a) = sqrt((1 - a^2)/(N - 2)),  SE(b) = sqrt((1 - b^2)/(N - 3)),  SE(c') = sqrt((1 - c'^2)/(N - 3)),
+// What the page did:   SE(a) = sqrt((1 - a^2)/(N - 2)),  SE(b) = sqrt((1 - b^2)/(N - 3)),  SE(c') = sqrt((1 - c'^2)/(N - 3)),
 //                       N = all participants; Sobel SE(ab) = sqrt(a^2 SE(b)^2 + b^2 SE(a)^2).
 //   Fault 1: b and c' are partial regression coefficients, not correlations; (1 - b^2)/(N - 3) is not their variance.
 //   Fault 2: stage 1 is a random-effects pool, yet the between-study variance never reaches any SE: only total N does.
@@ -53,4 +53,39 @@ test('between-study variance of a pooled correlation reaches the SE of path a', 
   expect(e.paths.a.se, 'SE(a); reference .0407').toBeGreaterThan(0.035);
   expect(e.paths.a.se).toBeLessThan(0.047);
   expect(num(out.cells['X → M'][1]), 'printed SE(a)').toBeGreaterThan(0.035);
+});
+
+test('delta-method SEs equal an independent calculation; the dialog says how they are obtained', async ({ page }) => {
+  // 20 studies of 100; r_xm = .05 + .03 i, r_xy = .45 - .02 i, r_my = .2 + .02 ((7 i) mod 20), i = 0..19.
+  // Independent calculation (node, own code): per correlation, DerSimonian-Laird on Fisher z gives
+  //   tau2 = .0325235, .0061758, .0098753 and pooled r = .3471885, .2638175, .3963457;
+  //   Cov(zbar_s, zbar_t) = sum_i w_si w_ti c_i / (W_s W_t), w = 1/(1/97 + tau2), c_i = 1/97 + tau2_s (s = t) or
+  //   rho_st / 97 (s != t), rho_st = the Olkin-Siotani correlation between two sample correlations at the pooled
+  //   matrix; times (1 - r_s^2)(1 - r_t^2) for the r scale; then g' V g with a numerical gradient of a, b, c', ab.
+  //   Result: SE(a) .04069952, SE(b) .03048940, SE(c') .03192507, SE(ab) .01751372
+  //   (before the fix: .02098, .02098, .02214, .01031).
+  await openPage(page);
+  const out = await runDialog(page, csv(Array.from({ length: 20 }, (_, i) => ({ id: 'T' + i, n: 100, r: [0.05 + 0.03 * i, 0.45 - 0.02 * i, 0.2 + 0.02 * ((i * 7) % 20)] }))));
+  const e = await engine(page);
+  expect(Math.abs(e.paths.a.estimate - 0.3471885242536809)).toBeLessThan(1e-9);
+  expect(Math.abs(e.paths.b.estimate - 0.3465208881943613)).toBeLessThan(1e-9);
+  expect(Math.abs(e.effects.indirect.estimate - 0.12030807579527505)).toBeLessThan(1e-9);
+  expect(Math.abs(e.paths.a.se - 0.04069951572066218)).toBeLessThan(1e-8);
+  expect(Math.abs(e.paths.b.se - 0.030489400685353333)).toBeLessThan(1e-8);
+  expect(Math.abs(e.paths.cPrime.se - 0.03192507176724268)).toBeLessThan(1e-8);
+  expect(Math.abs(e.effects.indirect.se - 0.01751371635830057)).toBeLessThan(1e-8);
+  // interval = estimate -+ 1.959964 SE = [.0860, .1546]
+  expect(out.cells['Indirect (a×b)'][1]).toBe('[0.0860, 0.1546]');
+  expect(out.cells['X → M'][1]).toBe('0.0407'); expect(out.cells['M → Y'][1]).toBe('0.0305'); expect(out.cells['X → Y (direct)'][1]).toBe('0.0319');
+  // homogeneous check, 4 x 100 at .5/.3/.4: SE(a) = .75/sqrt(388) = .0380755, b .0510673, c' .0529785, ab .0291595
+  await runDialog(page, four([0.5, 0.3, 0.4]));
+  const h = await engine(page);
+  expect(Math.abs(h.paths.a.se - 0.75 / Math.sqrt(388))).toBeLessThan(1e-9);
+  expect(Math.abs(h.paths.b.se - 0.051067265418381025)).toBeLessThan(1e-8);
+  expect(Math.abs(h.paths.cPrime.se - 0.05297848735132429)).toBeLessThan(1e-8);
+  expect(Math.abs(h.effects.indirect.se - 0.029159506565335294)).toBeLessThan(1e-8);
+  // the method is stated in the dialog and with the results
+  expect(out.modal).toMatch(/Standard errors: delta method from the covariance matrix of the pooled correlations/);
+  expect(out.modal).toMatch(/Olkin & Siotani/); expect(out.modal).toMatch(/between-study variance/);
+  expect(out.text).toMatch(/delta method[^.]*between-study variance/);
 });
