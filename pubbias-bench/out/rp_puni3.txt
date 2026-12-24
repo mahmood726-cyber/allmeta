@@ -1,0 +1,393 @@
+﻿
+==================== A. escompute vs hand / metafor::escalc ====================
+          yi         vi      zval       pval      zcv
+1  0.4651163 0.08112493  1.632993 0.05558648 2.075109
+2  0.2451613 0.02479292  1.556998 0.06096175 1.991808
+3 -0.2152047 0.03843983 -1.097643 0.86123585 2.038881
+hand yi: 0.4651163 0.2451613 -0.2152047  vi: 0.08112493 0.02479292 0.03843983  p: 0.05558648 0.06096175 0.8612359 
+
+       yi     vi    sei      zi   pval   ci.lb  ci.ub 
+1  0.4650 0.0923 0.3039  1.5302 0.1260 -0.1306 1.0606 
+2  0.2452 0.0258 0.1605  1.5277 0.1266 -0.0694 0.5597 
+3 -0.2152 0.0409 0.2023 -1.0637 0.2875 -0.6117 0.1813 
+
+exact J: 0.9299598 0.9806242 0.9683652  approx J used: 0.9302326 0.9806452 0.9684211 
+MT equals M: TRUE 
+          yi         vi       zval       pval      zcv
+1  0.5202217 0.11041097  1.5656056 0.05620025 1.950240
+2  0.2934504 0.05417673  1.2607480 0.10211415 1.961401
+3 -0.1032293 0.09104184 -0.3421232 0.63544781 1.980383
+
+       yi     vi 
+1  0.5202 0.1104 
+2  0.2934 0.0542 
+3 -0.1032 0.0910 
+
+max abs diff yi: 1.170245e-05  vi: 1.21756e-05 
+hand p: 0.05620025 0.1021141 0.6354478  zval>zcv equals p<alpha: TRUE 
+MDT equals MD: TRUE 
+left with swapped groups equals right: TRUE 
+          yi         vi      zval       pval      zcv
+1  0.3095196 0.03703704  1.608311 0.05388354 1.959964
+2 -0.2027326 0.02127660 -1.389864 0.91771497 1.959964
+3  0.6931472 0.11111111  2.079442 0.01878839 1.959964
+
+       yi     vi 
+1  0.3095 0.0370 
+2 -0.2027 0.0213 
+3  0.6931 0.1111 
+
+
+--- puniform COR: output scale is Fisher z (documented) ---
+est=0.269566 ci.lb=-0.0140179 ci.ub=0.488112 est.fe=0.388838 
+
+--- escompute ni=3 correlation (vi=1/0) ---
+        yi  vi zval pval      zcv
+1 1.472219 Inf    0  0.5 1.959964
+
+--- escompute ni=2 one-sample (J: 1-3/(4*1-1)=0) ---
+  yi vi zval      pval zcv
+1  0  0  NaN 0.1959133 NaN
+
+--- puniform mixing inputs: mi+ni+sdi AND yi/vi given (first wins silently) ---
+est=0.488536 ksig=2 
+
+--- puniform: no usable inputs ---
+  [ERROR] object 'es' not found 
+
+--- puniform: side missing ---
+  [ERROR] argument "side" is missing, with no default 
+
+--- puniform: side='both' ---
+  [ERROR] object 'pval' not found 
+
+--- puniform: method='p' (lower case) ---
+  [ERROR] object 'est' not found 
+
+--- puni_star: method='LN1MINP' (not offered) ---
+  [ERROR] object 'est' not found 
+
+==================== B. hybrid: independent ML check ====================
+
+config kc=4 kr=4 mu=0.3 tau=0.2
+  hand: est=0.236604 se=0.112654 L.0wald=2.10026 L.0prof=2.77063 tau2=0.0161142 L.het=0.440353 ll=3.1125 
+  pkg default      : est=0.236581 se1=0.112661 se2=0.0311237 ci.lb=0.0157686 ci.ub=0.457392 L.0=2.09993 pval.0=0.0357351 tau2=0.0161172 tau2.lb=0 tau2.ub=0.164865 L.het=0.440353 pval.het=0.253476 
+  pkg type=profile : est=0.236581 se1=0.112661 se2=0.0311237 ci.lb=-0.0602666 ci.ub=0.452706 L.0=2.77063 pval.0=0.0960084 tau2=0.0161172 tau2.lb=0 tau2.ub=0.164865 L.het=0.440353 pval.het=0.253476 
+  pkg L-BFGS-B     : est=0.236607 se1=0.112665 se2=0.0311348 ci.lb=0.0157877 ci.ub=0.457427 L.0=2.10009 pval.0=0.0357206 tau2=0.0161262 tau2.lb=0 tau2.ub=0.164865 L.het=0.440353 pval.het=0.253476 
+  pkg permuted rows: est=0.236581 se1=0.112661 se2=0.0311237 ci.lb=0.0157686 ci.ub=0.457392 L.0=2.09993 pval.0=0.0357351 tau2=0.0161172 tau2.lb=0 tau2.ub=0.164865 L.het=0.440353 pval.het=0.253476 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.0023662 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.61109e-06 tau2.lb=0 tau2.ub=1.64865e-05 L.het=0.440416 pval.het=0.253461 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=2.36601 se1=1.12665 se2=3.11335 ci.lb=0.157809 ci.ub=4.57421 L.0=2.10003 pval.0=0.035726 tau2=1.61252 tau2.lb=0 tau2.ub=NA L.het=0.440353 pval.het=0.253476 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=23.6648 se1=11.2658 se2=311.354 ci.lb=1.58429 ci.ub=45.7454 L.0=2.10059 pval.0=0.0356768 tau2=161.261 tau2.lb=0 tau2.ub=NA L.het=3.26332 pval.het=0.0354228 
+
+config kc=4 kr=4 mu=0.3 tau=0.0
+  hand: est=0.316687 se=0.100003 L.0wald=3.16677 L.0prof=5.42659 tau2=0 L.het=0 ll=5.09447 
+  pkg default      : est=0.316714 se1=0.0999958 se2=0.018938 ci.lb=0.120726 ci.ub=0.512702 L.0=3.16727 pval.0=0.00153875 tau2=3.47671e-09 tau2.lb=0 tau2.ub=0.0798355 L.het=-1.19467e-07 pval.het=0.5 
+  pkg type=profile : est=0.316714 se1=0.0999958 se2=0.018938 ci.lb=0.0696669 ci.ub=0.484654 L.0=5.42659 pval.0=0.0198324 tau2=3.47671e-09 tau2.lb=0 tau2.ub=0.0798355 L.het=-1.19467e-07 pval.het=0.5 
+  pkg L-BFGS-B     : est=0.316687 se1=0.100003 se2=0.0189369 ci.lb=0.120684 ci.ub=0.512689 L.0=3.16676 pval.0=0.00154146 tau2=0 tau2.lb=0 tau2.ub=NA L.het=1.51046e-08 pval.het=0.499951 
+  pkg permuted rows: est=0.316714 se1=0.0999958 se2=0.018938 ci.lb=0.120726 ci.ub=0.512702 L.0=3.16727 pval.0=0.00153875 tau2=3.47671e-09 tau2.lb=0 tau2.ub=0.0798355 L.het=-1.19467e-07 pval.het=0.5 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.003167 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.89985e-13 tau2.lb=0 tau2.ub=7.98339e-06 L.het=0.000132788 pval.het=0.495403 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=3.16635 se1=1.00017 se2=1.89346 ci.lb=1.20605 ci.ub=5.12665 L.0=3.16581 pval.0=0.00154654 tau2=1.89791e-06 tau2.lb=0 tau2.ub=NA L.het=-5.61568e-07 pval.het=0.5 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=31.6667 se1=8.88358 se2=21.456 ci.lb=14.2552 ci.ub=49.0782 L.0=3.56463 pval.0=0.000364371 tau2=0.000122841 tau2.lb=NA tau2.ub=NA L.het=5.56669 pval.het=0.00915266 
+
+config kc=1 kr=1 mu=0.2 tau=0.0
+  hand: est=0.0913718 se=0.154872 L.0wald=0.589981 L.0prof=0.235422 tau2=0 L.het=0 ll=2.48339 
+  pkg default      : est=0.0913604 se1=0.15486 se2=NaN ci.lb=-0.21216 ci.ub=0.394881 L.0=0.589954 pval.0=0.555222 tau2=5.34206e-10 tau2.lb=0 tau2.ub=0.2318 L.het=-2.30164e-08 pval.het=0.5 
+  pkg type=profile : est=0.0913604 se1=0.15486 se2=NaN ci.lb=-0.428919 ci.ub=0.449724 L.0=0.236674 pval.0=0.626619 tau2=5.34206e-10 tau2.lb=0 tau2.ub=0.2318 L.het=-2.30164e-08 pval.het=0.5 
+  pkg L-BFGS-B     : est=0.0913718 se1=0.154872 se2=NaN ci.lb=-0.212172 ci.ub=0.394916 L.0=0.589981 pval.0=0.555203 tau2=0 tau2.lb=0 tau2.ub=NA L.het=3.09525e-09 pval.het=0.499978 
+  pkg permuted rows: est=0.0913604 se1=0.15486 se2=NaN ci.lb=-0.21216 ci.ub=0.394881 L.0=0.589954 pval.0=0.555222 tau2=5.34206e-10 tau2.lb=0 tau2.ub=0.2318 L.het=-2.30164e-08 pval.het=0.5 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.000914095 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.63686e-14 tau2.lb=0 tau2.ub=2.31796e-05 L.het=6.47638e-06 pval.het=0.498985 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=0.914015 se1=1.5492 se2=NaN ci.lb=-2.12237 ci.ub=3.9504 L.0=0.58999 pval.0=0.555197 tau2=4.3441e-08 tau2.lb=0 tau2.ub=NA L.het=-4.32964e-08 pval.het=0.5 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=9.14587 se1=18.7076 se2=NaN ci.lb=-27.5204 ci.ub=45.8122 L.0=0.488884 pval.0=0.624924 tau2=2.43575e-05 tau2.lb=0 tau2.ub=NA L.het=-3.17764e-07 pval.het=0.5 
+
+config kc=2 kr=6 mu=0.0 tau=0.3
+  hand: est=0.0552794 se=0.151754 L.0wald=0.36427 L.0prof=0.129064 tau2=0.0726472 L.het=4.25548 ll=-1.3895 
+  pkg default      : est=0.0552729 se1=0.151754 se2=0.0657452 ci.lb=-0.242159 ci.ub=0.352705 L.0=0.364228 pval.0=0.715688 tau2=0.0726462 tau2.lb=0.00171687 tau2.ub=0.36736 L.het=4.25548 pval.het=0.019562 
+  pkg type=profile : est=0.0552729 se1=0.151754 se2=0.0657452 ci.lb=-0.295535 ci.ub=0.366363 L.0=0.129064 pval.0=0.719404 tau2=0.0726462 tau2.lb=0.00171687 tau2.ub=0.36736 L.het=4.25548 pval.het=0.019562 
+  pkg L-BFGS-B     : est=0.0552778 se1=0.151757 se2=0.0657519 ci.lb=-0.24216 ci.ub=0.352715 L.0=0.364253 pval.0=0.715669 tau2=0.0726525 tau2.lb=0.00171687 tau2.ub=0.36736 L.het=4.25548 pval.het=0.019562 
+  pkg permuted rows: est=0.0552729 se1=0.151754 se2=0.0657452 ci.lb=-0.242159 ci.ub=0.352705 L.0=0.364228 pval.0=0.715688 tau2=0.0726462 tau2.lb=0.00171687 tau2.ub=0.36736 L.het=4.25548 pval.het=0.019562 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.000553049 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=7.2644e-06 tau2.lb=1.71691e-07 tau2.ub=3.67363e-05 L.het=4.25548 pval.het=0.019562 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=0.552983 se1=1.51742 se2=6.57253 ci.lb=-2.42111 ci.ub=3.52707 L.0=0.364423 pval.0=0.715542 tau2=7.2627 tau2.lb=NA tau2.ub=NA L.het=4.25548 pval.het=0.019562 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=5.53792 se1=15.1721 se2=656.932 ci.lb=-24.1988 ci.ub=35.2746 L.0=0.365008 pval.0=0.715106 tau2=725.957 tau2.lb=NA tau2.ub=NA L.het=4.25548 pval.het=0.019562 
+
+config kc=10 kr=10 mu=0.5 tau=0.4
+  hand: est=0.367487 se=0.121064 L.0wald=3.03548 L.0prof=5.87931 tau2=0.131245 L.het=30.1704 ll=-3.91386 
+  pkg default      : est=0.367521 se1=0.121063 se2=0.060089 ci.lb=0.130243 ci.ub=0.6048 L.0=3.03579 pval.0=0.00239906 tau2=0.131254 tau2.lb=0.0515906 tau2.ub=0.325432 L.het=30.1704 pval.het=1.97848e-08 
+  pkg type=profile : est=0.367521 se1=0.121063 se2=0.060089 ci.lb=0.0866554 ci.ub=0.591422 L.0=5.87931 pval.0=0.0153198 tau2=0.131254 tau2.lb=0.0515906 tau2.ub=0.325432 L.het=30.1704 pval.het=1.97848e-08 
+  pkg L-BFGS-B     : est=0.367484 se1=0.121066 se2=0.0600855 ci.lb=0.1302 ci.ub=0.604768 L.0=3.03541 pval.0=0.00240207 tau2=0.131249 tau2.lb=0.0515906 tau2.ub=0.325432 L.het=30.1704 pval.het=1.97848e-08 
+  pkg permuted rows: est=0.367521 se1=0.121063 se2=0.060089 ci.lb=0.130243 ci.ub=0.6048 L.0=3.03579 pval.0=0.00239906 tau2=0.131254 tau2.lb=0.0515906 tau2.ub=0.325432 L.het=30.1704 pval.het=1.97848e-08 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.00367532 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.3125e-05 tau2.lb=5.15917e-06 tau2.ub=3.25426e-05 L.het=30.1705 pval.het=1.97838e-08 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=3.67476 se1=1.21044 se2=6.00434 ci.lb=1.30234 ci.ub=6.04719 L.0=3.03588 pval.0=0.00239831 tau2=13.1186 tau2.lb=NA tau2.ub=NA L.het=30.1704 pval.het=1.97848e-08 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=36.7341 se1=12.1106 se2=601.282 ci.lb=12.9977 ci.ub=60.4704 L.0=3.03322 pval.0=0.00241962 tau2=1313.13 tau2.lb=NA tau2.ub=NA L.het=69.3529 pval.het=4.11649e-17 
+
+config kc=6 kr=2 mu=0.0 tau=0.0
+  hand: est=-0.0766983 se=0.189323 L.0wald=-0.405118 L.0prof=0.17699 tau2=0.00935259 L.het=0.121106 ll=8.5374 
+  pkg default      : est=-0.0767051 se1=0.189315 se2=0.0298815 ci.lb=-0.447756 ci.ub=0.294345 L.0=-0.405172 pval.0=0.685351 tau2=0.00934466 tau2.lb=0 tau2.ub=0.134868 L.het=0.121106 pval.het=0.363919 
+  pkg type=profile : est=-0.0767051 se1=0.189315 se2=0.0298815 ci.lb=-0.558171 ci.ub=0.246114 L.0=0.17699 pval.0=0.673973 tau2=0.00934466 tau2.lb=0 tau2.ub=0.134868 L.het=0.121106 pval.het=0.363919 
+  pkg L-BFGS-B     : est=-0.07674 se1=0.189349 se2=0.0299028 ci.lb=-0.447856 ci.ub=0.294376 L.0=-0.405284 pval.0=0.685269 tau2=0.0093666 tau2.lb=0 tau2.ub=0.134868 L.het=0.121106 pval.het=0.363919 
+  pkg permuted rows: est=-0.0767051 se1=0.189315 se2=0.0298815 ci.lb=-0.447756 ci.ub=0.294345 L.0=-0.405172 pval.0=0.685351 tau2=0.00934466 tau2.lb=0 tau2.ub=0.134868 L.het=0.121106 pval.het=0.363919 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=-0.000766486 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=9.34489e-07 tau2.lb=0 tau2.ub=1.34869e-05 L.het=0.121131 pval.het=0.363906 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=-0.76698 se1=1.89333 se2=2.98977 ci.lb=-4.47784 ci.ub=2.94388 L.0=-0.405095 pval.0=0.685408 tau2=0.936082 tau2.lb=0 tau2.ub=NA L.het=0.121106 pval.het=0.363919 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=-7.68168 se1=18.9407 se2=299.372 ci.lb=-44.8049 ci.ub=29.4415 L.0=-0.405564 pval.0=0.685063 tau2=94.0237 tau2.lb=0 tau2.ub=NA L.het=0.121104 pval.het=0.36392 
+
+config kc=3 kr=3 mu=1.5 tau=0.5
+  hand: est=1.618 se=0.172819 L.0wald=9.3624 L.0prof=10.4844 tau2=0.106566 L.het=3.15994 ll=-3.33329 
+  pkg default      : est=1.61795 se1=0.172834 se2=0.109413 ci.lb=1.2792 ci.ub=1.9567 L.0=9.36128 pval.0=7.87783e-21 tau2=0.106586 tau2.lb=0 tau2.ub=NA L.het=3.15994 pval.het=0.0377329 
+  pkg type=profile : est=1.61795 se1=0.172834 se2=0.109413 ci.lb=1.129 ci.ub=2.01003 L.0=10.4844 pval.0=0.0012039 tau2=0.106586 tau2.lb=0 tau2.ub=NA L.het=3.15994 pval.het=0.0377329 
+  pkg L-BFGS-B     : est=1.618 se1=0.172821 se2=0.109392 ci.lb=1.27928 ci.ub=1.95673 L.0=9.36228 pval.0=7.8035e-21 tau2=0.10657 tau2.lb=0 tau2.ub=NA L.het=3.15994 pval.het=0.0377329 
+  pkg permuted rows: est=1.61795 se1=0.172834 se2=0.109413 ci.lb=1.2792 ci.ub=1.9567 L.0=9.36128 pval.0=7.87783e-21 tau2=0.106586 tau2.lb=0 tau2.ub=NA L.het=3.15994 pval.het=0.0377329 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.01618 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.06542e-05 tau2.lb=0 tau2.ub=7.88032e-05 L.het=3.15995 pval.het=0.0377327 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=16.1799 se1=1.72776 se2=10.9284 ci.lb=12.7936 ci.ub=19.5663 L.0=9.36468 pval.0=7.62835e-21 tau2=10.6484 tau2.lb=NA tau2.ub=NA L.het=43.3977 pval.het=2.23361e-11 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=161.801 se1=17.273 se2=1091.77 ci.lb=127.947 ci.ub=195.655 L.0=9.3673 pval.0=7.44127e-21 tau2=1064 tau2.lb=NA tau2.ub=NA L.het=222.4 pval.het=1.35462e-50 
+
+config kc=5 kr=5 mu=0.3 tau=0.1
+  hand: est=0.320916 se=0.112873 L.0wald=2.84315 L.0prof=4.00843 tau2=0.0177319 L.het=0.354118 ll=2.42219 
+  pkg default      : est=0.320903 se1=0.112887 se2=0.0365977 ci.lb=0.0996489 ci.ub=0.542157 L.0=2.8427 pval.0=0.00447335 tau2=0.0177443 tau2.lb=0 tau2.ub=0.174621 L.het=0.354118 pval.het=0.275896 
+  pkg type=profile : est=0.320903 se1=0.112887 se2=0.0365977 ci.lb=0.00947187 ci.ub=0.512238 L.0=4.00843 pval.0=0.0452733 tau2=0.0177443 tau2.lb=0 tau2.ub=0.174621 L.het=0.354118 pval.het=0.275896 
+  pkg L-BFGS-B     : est=0.320896 se1=0.11289 se2=0.0365988 ci.lb=0.0996354 ci.ub=0.542156 L.0=2.84255 pval.0=0.00447538 tau2=0.0177455 tau2.lb=0 tau2.ub=0.174621 L.het=0.354118 pval.het=0.275896 
+  pkg permuted rows: est=0.320903 se1=0.112887 se2=0.0365977 ci.lb=0.0996489 ci.ub=0.542157 L.0=2.8427 pval.0=0.00447335 tau2=0.0177443 tau2.lb=0 tau2.ub=0.174621 L.het=0.354118 pval.het=0.275896 
+  pkg scaled c=0.01 (est/c, se/c, tau2/c^2 should match):  est=0.00320915 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=1.7726e-06 tau2.lb=0 tau2.ub=1.74618e-05 L.het=0.354138 pval.het=0.27589 
+  pkg scaled c=10 (est/c, se/c, tau2/c^2 should match):  est=3.20914 se1=1.12888 se2=3.66039 ci.lb=0.996586 ci.ub=5.4217 L.0=2.84278 pval.0=0.00447223 tau2=1.77495 tau2.lb=0 tau2.ub=NA L.het=0.354118 pval.het=0.275896 
+  pkg scaled c=100 (est/c, se/c, tau2/c^2 should match):  est=32.0818 se1=11.2919 se2=366.042 ci.lb=9.95003 ci.ub=54.2136 L.0=2.84113 pval.0=0.00449545 tau2=177.53 tau2.lb=NA tau2.ub=NA L.het=9.02633 pval.het=0.00133059 
+
+-- hybrid 'two' implementation vs hand --
+hand est: 0.1522547  ci: -0.1374021 0.5639841  x=sum q at 0: 0.4881367  p two-tailed: 0.2382774 
+pkg : est=0.152256 ci.lb=-0.13747 ci.ub=0.563877 L.0=0.488137 pval.0=0.238277 est.hyr=0.152256 ci.lb.hyr=-0.13747 ci.ub.hyr=0.563877 pval.0.hyr=0.238277 est.hy0=0.152256 pval.0.hy0=0.238277 est.fe=0.233333 est.repl=0.1 pval.repl=0.4795 
+
+--- hybrid two: original not significant ---
+  [ERROR] Conventional study is not statistically significant 
+
+--- hybrid multiple: conventional study not significant (allowed; truncated from above) ---
+est=0.198844 se1=0.0766563 se2=NaN ci.lb=0.0485999 ci.ub=0.349087 L.0=2.59396 pval.0=0.00948771 tau2=1.18684e-09 tau2.lb=0 tau2.ub=0.0837847 L.het=-8.99634e-08 pval.het=0.5 
+
+--- hybrid: no replication (all conventional) ---
+est=0.399204 se1=NaN se2=NaN ci.lb=NA ci.ub=NA L.0=NaN pval.0=NaN tau2=7.97137e-11 tau2.lb=0 tau2.ub=NA L.het=-1.5948e-09 pval.het=0.5 
+
+--- hybrid: all replications (should equal ML random effects) ---
+est=0.250653 se1=0.121372 se2=0.0421167 ci.lb=0.0127684 ci.ub=0.488538 L.0=2.06516 pval.0=0.0389074 tau2=0.0382464 tau2.lb=0 tau2.ub=0.290396 L.het=2.60936 pval.het=0.0531174 
+  rma ML: est 0.2506475 se 0.1206469 tau2 0.03825852 
+
+--- hybrid with moderator ---
+
+Results Hybrid method (k = 12; number conventional studies = 6)
+
+Model results Hybrid method:
+
+               est     se   ci.lb  ci.ub   zval  pval
+(Intercept) 0.0785 0.1091 -0.1353 0.2924 0.7198 .4716
+x           0.0050 0.1424 -0.2741 0.2840 0.0348 .9723
+
+===
+
+Estimating residual between-study variance:
+
+   tau2     se tau2.lb tau2.ub     LR  pval
+ 0.0103 0.0311       0  0.1303 0.1361 .3561
+
+--- print.hybridoutput 'two' with tiny p-values (is '<.001' formatting applied?) ---
+
+Results Hybrid method (k = 2; Number conventional studies = 1)
+
+       est         x    pval     ci.lb     ci.ub
+    1.3242         0   <.001    1.0835    1.6525
+
+===
+
+Results Hybrid^0 method
+
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+
+===
+
+Results Hybrid^R method
+
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+
+- Two-tailed p-value FE meta-analysis conventional studies: <.001
+
+===
+
+Fixed-effect meta-analysis
+
+       est        se      zval    pval     ci.lb     ci.ub
+       1.3    0.1155   11.2583   <.001    1.0737    1.5263
+
+===
+
+Replications
+
+       est        se      stat    pval     ci.lb     ci.ub
+       1.2    0.1414    8.4853   <.001    0.9228    1.4772
+
+
+==================== C. second paste rows 6-9: meta_plot ====================
+[1] "draw_plot_or"
+[1] "draw_plot_r"
+[1] "draw_plot_g"
+
+--- OR: 3 very large studies (posi>1) + 5 small ---
+  precision 1/se: 42.61 36.95 32.97 6.04 5.14 4.44 3.17 2.59 
+  [draw_plot_or receives] posi: 1 1 1 0.3586 0.235 0.1789 
+  est_cum: 1.7016 1.6919 1.7026 1.6065 1.5834 1.5771 
+  pos_sm/me/la: 0.7601 0.2617 0.1353 
+
+--- OR: 1 very large study ---
+  [draw_plot_or receives] posi: 1 0.5156 0.427 0.3588 0.2351 0.179 
+  est_cum: 1.6566 1.5764 1.6925 1.5083 1.4741 1.4644 
+  pos_sm/me/la: 0.7599 0.2616 0.1354 
+
+--- OR: 5 very large + 3 small (index beyond rows) ---
+  [draw_plot_or receives] posi: 1 1 1 1 1 
+  est_cum: 1.7196 1.7203 1.721 1.7217 NA 
+  pos_sm/me/la: 0.7602 0.2616 0.1353 
+
+row 7: baseline risk group vs OR direction
+
+--- OR: group1 risk .30 (ai/(ai+bi)), group2 risk .10: plotted OR = odds1/odds2 > 1; 'control' risk pi_c taken from group 1 ---
+  OR (escalc): 3.857 3.857 3.857 3.857 3.857 3.857 
+  pi_c used = 0.3  (group 1 risk .30; group 2 risk is .10)
+  benchmark ORs S/M/L from pi_c=.30: 1.387008 2.244223 3.627748 ; from pi_c=.10: 1.461782 2.497764 4.139881 
+  [draw_plot_or receives] posi: 0.4156 0.2728 0.1724 
+  est_cum: 3.8239 3.813 3.8006 
+  pos_sm/me/la: 0.76 0.2616 0.1352 
+
+row 8: correlations 1293 vs 1300
+
+--- r: n = 1295 and 1299 (above the 95%-power n of 1293, below 1300) and 1301 ---
+  [draw_plot_r receives] posi: 1 0.9996 0.998 0.4499 0.2349 0.1489  ni: 1301 1299 1295 300 100 50 
+  pos_sm/me/la: 0.7624 0.2104 0.0994 
+  pos_95 (label position) = 0.9971457 ; grouping threshold posi > 1 <=> n > 1300
+
+row 9: gi/vgi without n1i/n2i
+
+--- meta_plot(gi, vgi) only ---
+  [ERROR] argument "n1i" is missing, with no default 
+
+--- meta_plot(gi, vgi, n1i, n2i) ---
+  [draw_plot_g receives] posi: 0.3405 0.271 0.2158 0.1841 
+
+--- meta_plot SMD raw ---
+  [draw_plot_g receives] posi: 0.7661 0.271 0.2158 0.1841 
+
+--- meta_plot: no valid input ---
+  [ERROR] object 'dat' not found 
+
+==================== D. second paste row 10: print.hybridoutput ====================
+
+--- two-study print ---
+names with pval: pval.0 pval.het pval.0.hyr pval.o pval.0.hy0 pval.fe pval.repl 
+h$pval.hy0 is NULL: TRUE  h$pval.0.hy0 = 1.629114e-24  h$pval.0.hyr = 1.629114e-24 
+[1] "       est         x    pval     ci.lb     ci.ub"                  "    1.3242         0   <.001    1.0835    1.6525"                  "       est         x      pval     ci.lb     ci.ub"               
+[4] "       est         x      pval     ci.lb     ci.ub"                "- Two-tailed p-value FE meta-analysis conventional studies: <.001" "       est        se      zval    pval     ci.lb     ci.ub"       
+[7] "       1.3    0.1155   11.2583   <.001    1.0737    1.5263"        "       est        se      stat    pval     ci.lb     ci.ub"        "       1.2    0.1414    8.4853   <.001    0.9228    1.4772"       
+
+Results Hybrid method (k = 2; Number conventional studies = 1)
+
+       est         x    pval     ci.lb     ci.ub
+    1.3242         0   <.001    1.0835    1.6525
+
+===
+
+Results Hybrid^0 method
+
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+
+===
+
+Results Hybrid^R method
+
+       est         x      pval     ci.lb     ci.ub
+    1.3242         0         0    1.0835    1.6525
+
+- Two-tailed p-value FE meta-analysis conventional studies: <.001
+
+===
+
+Fixed-effect meta-analysis
+
+       est        se      zval    pval     ci.lb     ci.ub
+       1.3    0.1155   11.2583   <.001    1.0737    1.5263
+
+===
+
+Replications
+
+       est        se      stat    pval     ci.lb     ci.ub
+       1.2    0.1414    8.4853   <.001    0.9228    1.4772
+
+
+==================== E. second paste row 11: var_boot_fis ====================
+
+--- var_boot_fis(ri=.5, n=100, r=.1, dv=10) ---
+  [ERROR] error in evaluating the argument 'x' in selecting a method for function 'print': chol(): decomposition failed 
+min eigenvalue of Sigma: -0.1939282 
+
+--- var_boot_fis(ri=.5, n=100, r=.3, dv=10) (PD) ---
+[1] 0.008514171
+
+--- check var_boot_fis vs R simulation ---
+R simulation mean var: 0.00858219  MC se 9.46363e-05 
+
+--- var_boot_rmd vs sim ---
+[1] 0.02003074
+expected (1-r)*vi =  0.02 
+
+--- var_dif_fis(n=100, r=.5, rho=.3) vs simulation ---
+[1] 0.01104877
+sim var of difference: 0.01091481  MC se ~ 0.0001091509 
+
+--- var_dif_rmd / var_pop ---
+[1] 0.04
+expected 2*(1-r)*(1/n1+1/n2) = 0.04 
+[1] 0.02
+
+==================== F. oscillation rescue (paste row 8) with heterogeneous data; P/LNP NA rate ====================
+P default: est=0.119495 ci.lb=-0.174881 ci.ub=0.442237 tau2=0.131948 
+P tol=0 (converged estimates, loop runs to maxit, rescue branch entered): est=NA ci.lb=NA ci.ub=NA tau2=NA 
+LNP default: est=0.107404 ci.lb=-0.314724 ci.ub=0.660882 tau2=0.283002 
+LNP tol=0 (converged estimates, loop runs to maxit, rescue branch entered): est=NA ci.lb=NA ci.ub=NA tau2=NA 
+k=10, mu=.3, tau=.3, no selection, 300 datasets
+    m  na reached_maxit ml_na
+1 LNP 104            22     0
+2   P  15            15     0
+of the NA cases, still NA with maxit=2000 and wide intervals:
+     na_wide
+m     FALSE TRUE
+  LNP     3  101
+  P       1   14
+iterations among NA cases:
+     
+m     (-1,0] (0,1] (1,5] (5,50] (50,298] (298,1e+04]
+  LNP      0    26    15     20       21          22
+  P        0     0     0      0        0          15
+k=10, mu=.3, tau=0, no selection: NA estimates of 300:
+LNP   P 
+ 57  21 
+
+==================== G. bootstrap p-value with failing replicates (paste row 13) ====================
+
+--- boot P (effects near 4.7; boot_het searches (-5,5)) ---
+est=4.64892 tau2=0 L.het=6.4461 pval.het=0.680623  pval.boot = 0.563 
+est0 = 4.648911 ; failed (NA) replicates = 53 of 1000; reported p (divides by all 1000) = 0.563 ; p over valid replicates = 0.594509 
+
+--- boot LNP (effects near 4.7; boot_het searches (-5,5)) ---
+est=4.57099 tau2=0 L.het=6.57732 pval.het=0.661419  pval.boot = 0.567 
+est0 = 4.571003 ; failed (NA) replicates = 30 of 1000; reported p (divides by all 1000) = 0.567 ; p over valid replicates = 0.5845361 
+
+DONE
+Loading 'puniform' package (Version 0.2.8)
+Warning message:
+package 'puniform' was built under R version 4.6.2 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+Tracing function "draw_plot_or" in package "namespace:puniform"
+Tracing function "draw_plot_r" in package "namespace:puniform"
+Tracing function "draw_plot_g" in package "namespace:puniform"
+Untracing function "draw_plot_or" in package "namespace:puniform"
+Untracing function "draw_plot_r" in package "namespace:puniform"
+Untracing function "draw_plot_g" in package "namespace:puniform"
