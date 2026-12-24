@@ -1,5 +1,72 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.1 
 
+##### cse09: row-order invariance for richer nlme structures (3-level lme, varPower/varIdent/varExp with and without corStruct, corCAR1, corCompSymm) #####
+
+-- lme 3-level ~1|school/class 
+            logLik       SE1      SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -258.3311 0.4826887 1.122493 0.1101035 4.006281 6.568167 7.395778 6.280724
+random   -258.3311 0.4826887 1.122493 0.1101035 4.006281 6.568167 7.395778 6.280724
+reversed -258.3311 0.4826887 1.122493 0.1101035 4.006281 6.568167 7.395778 6.280724
+by_x     -258.3311 0.4826887 1.122493 0.1101035 4.006281 6.568167 7.395778 6.280724
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 2.38e-11  reversed 1.57e-10  by_x 8.58e-11 
+
+-- lme 3-level + varIdent(~1|g) 
+            logLik       SE1       SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -251.4324 0.3213768 0.8048459 0.1176694 4.002347 6.571923 7.334748 6.241639
+random   -251.4324 0.3213768 0.8048459 0.1176694 4.002347 6.571923 7.334748 6.241639
+reversed -251.4324 0.3213768 0.8048459 0.1176694 4.002347 6.571923 7.334748 6.241639
+by_x     -251.4324 0.3213768 0.8048459 0.1176694 4.002347 6.571923 7.334748 6.241639
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 6.33e-12  reversed 2.76e-11  by_x 1.04e-08 
+
+-- lme 3-level + varPower(~tm) 
+            logLik       SE1      SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -258.0547 0.4894208 1.071869 0.0934195 4.007058 6.572847 7.406708 6.277386
+random   -258.0547 0.4894208 1.071869 0.0934195 4.007058 6.572847 7.406708 6.277386
+reversed -258.0547 0.4894208 1.071869 0.0934195 4.007058 6.572847 7.406708 6.277386
+by_x     -258.0547 0.4894208 1.071869 0.0934195 4.007058 6.572847 7.406708 6.277386
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 5.34e-11  reversed 1.77e-11  by_x 4.66e-11 
+
+-- lme 2-level + varExp(~tm) + corCAR1(~tm|school/class) 
+            logLik       SE1      SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -258.2203 0.4887689 1.096308 0.1009647 4.006808 6.569332 7.400692 6.279823
+random   -258.2203 0.4887689 1.096308 0.1009647 4.006808 6.569332 7.400692 6.279823
+reversed -258.2203 0.4887689 1.096308 0.1009647 4.006808 6.569332 7.400692 6.279823
+by_x     -258.2203 0.4887689 1.096308 0.1009647 4.006808 6.569332 7.400692 6.279823
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 1.47e-11  reversed 4.04e-12  by_x 1.5e-11 
+
+-- lme random slope ~x|school + varIdent 
+            logLik       SE1       SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -251.4347 0.3213283 0.8049130 0.1176888 4.002149 6.572155 7.336079 6.242451
+random   -251.4347 0.3213283 0.8049130 0.1176888 4.002149 6.572155 7.336079 6.242451
+reversed -251.4354 0.3212597 0.8047426 0.1177336 4.002203 6.572116 7.336329 6.242380
+by_x     -251.4354 0.3212597 0.8047426 0.1177336 4.002203 6.572116 7.336329 6.242380
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 3.11e-12  reversed 0.00038  by_x 0.00038 
+
+-- gls varIdent(~1|g), cluster school 
+            logLik       SE1      SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -254.0548 0.3042699 0.770954 0.1510869 4.002221 6.562466 7.323679 6.073339
+random   -254.0548 0.3042699 0.770954 0.1510869 4.002221 6.562466 7.323679 6.073339
+reversed -254.0548 0.3042699 0.770954 0.1510869 4.002221 6.562466 7.323679 6.073339
+by_x     -254.0548 0.3042699 0.770954 0.1510869 4.002221 6.562466 7.323679 6.073339
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 5.82e-12  reversed 8.08e-11  by_x 9.83e-11 
+
+-- gls varPower(~tm) + corCompSymm(~1|cid), cluster school 
+            logLik      SE1       SE2        SE3      df1      df2      df3   HTZ_df
+sorted   -260.9345 0.509021 0.9995861 0.09953214 4.019211 6.609362 7.405454 6.254749
+random   -260.9345 0.509021 0.9995861 0.09953214 4.019211 6.609362 7.405454 6.254749
+reversed -260.9345 0.509021 0.9995861 0.09953214 4.019211 6.609362 7.405454 6.254749
+by_x     -260.9345 0.509021 0.9995861 0.09953214 4.019211 6.609362 7.405454 6.254749
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 4.04e-11  reversed 4.66e-11  by_x 3.13e-11 
+
+-- gls corCAR1(~tm|cid) + varIdent, cluster school 
+            logLik       SE1       SE2       SE3      df1      df2      df3   HTZ_df
+sorted   -253.7566 0.3130945 0.7718599 0.1535066 4.001108 6.566907 7.460221 6.146653
+random   -253.7566 0.3130945 0.7718599 0.1535066 4.001108 6.566907 7.460221 6.146653
+reversed -253.7566 0.3130945 0.7718599 0.1535066 4.001108 6.566907 7.460221 6.146653
+by_x     -253.7566 0.3130945 0.7718599 0.1535066 4.001108 6.566907 7.460221 6.146653
+   max relative deviation of SE/df from the sorted fit: sorted 0  random 1.75e-11  reversed 4.96e-11  by_x 8.73e-11 
+Warning messages:
+1: package 'clubSandwich' was built under R version 4.6.2 
+2: package 'nlme' was built under R version 4.6.2 
+
+--- EXIT  ---
