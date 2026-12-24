@@ -1,5 +1,63 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== A. finer grid of units, dat.bcg log RR (reference: mu -0.711199, CI [-1.08879, -0.354976], p 0.0008618, tau2 0.280028) =====
+s = 0.005                    mu=-0.711199 ci=[NA, NA] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [1.1s] 
+     warnings: NaNs produced || stepsize effectively zero/flat profile (muhat) || collapsing to unique 'x' values 
+s = 0.02                     mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [2.1s] 
+s = 0.05                     mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.7s] 
+s = 20                       mu=-0.711199 ci=[-1.08895, -0.354947] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.7s] 
+s = 50                       mu=-0.711199 ci=[-1.08895, -0.35495] p=0.0008618 tau2/s2=0.280028 ll=-12.66508 [0.7s] 
+s = 100                      mu=-0.714107 ci=[-1.09078, -0.353033] p=0.000878 tau2/s2=0.30876 ll=-12.68234 [0.7s] 
+s = 200                      mu=-0.714112 ci=[-1.06408, -0.352822] p=0.000878 tau2/s2=0.30876 ll=-12.68234 [0.4s] 
+s = 500                      mu=-0.714115 ci=[-1.06408, -0.364088] p=0.000878 tau2/s2=0.30876 ll=-12.68234 [0.6s] 
 
+===== B. data sets in their natural units =====
+normand1999 MD (days)        mu=-15.0101 ci=[-33.8603, 3.24922] p=0.0957 tau2/s2=595.465 ll=-42.08327 [0.7s] 
+        reference: mu=-15.0101 ci=[-33.8526, 3.23815] p=0.0957 tau2=595.465 ll=-42.08327
+normand1999 MD in hours (x24) mu=-335.56 ci=[-576.717, -94.4059] p=0.006387 tau2/s2=118316 ll=-73.15255 [0.2s] 
+        reference: mu=-360.242 ci=[-812.462, 77.7155] p=0.0957 tau2=342988 ll=-70.68576
+normand1999 MD in weeks (/7) mu=-2.14431 ci=[-4.83718, 0.464174] p=0.0957 tau2/s2=12.1524 ll=-24.57008 [0.5s] 
+        reference: mu=-2.1443 ci=[-4.83608, 0.462592] p=0.0957 tau2=12.1523 ll=-24.57008
+birth weight MD (grams, illustrative) mu=-72.7346 ci=[-122.259, -31.793] p=0.002251 tau2/s2=1667.21 ll=-56.05388 [0.6s] 
+        reference: mu=-72.7346 ci=[-122.245, -31.8236] p=0.002251 tau2=1667.21 ll=-56.05388
+  same in kilograms          mu=-0.0727346 ci=[-0.122256, -0.0317932] p=0.002251 tau2/s2=0.00166721 ll=13.02367 [0.7s] 
+        reference: mu=-0.0727346 ci=[-0.122245, -0.0318236] p=0.002251 tau2=0.00166721 ll=13.02367
+bcg risk difference (proportion) mu=-0.0249519 ci=[-0.0477928, -0.00354835] p=0.02552 tau2/s2=0.00128942 ll=23.9153 [0.8s] 
+        reference: mu=-0.0249519 ci=[-0.0477834, -0.00355089] p=0.02552 tau2=0.00128942 ll=23.9153
+bcg risk difference (per 100000) mu=-2753.43 ci=[-4857.09, -246.808] p=2.801e-21 tau2/s2=16742500 ll=-125.9296 [1s] 
+        reference: mu=-2495.19 ci=[-4778.34, -355.089] p=0.02552 tau2=12894200 ll=-125.7527
+
+===== C. what the optimiser returns at s = 1000: start value against fit =====
+DL start + 0.001: mu -714.1162 tau2 308760.3 
+metaplus fit    : mu -714.1162 tau2 308760.3  convergence code 0  message: both X-convergence and relative convergence (5) 
+logLik at the returned fit -102.4832  at the ML optimum -102.4659 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=255, old deviance=321.2, diff=-66.17)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=253.1, old deviance=255, diff=-1.894)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=252.1, old deviance=253.1, diff=-1.047)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=251.9, old deviance=252.1, diff=-0.1988)
+
+Returning better fit ...
+
+
+--- EXIT  ---
