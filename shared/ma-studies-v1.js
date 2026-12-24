@@ -158,11 +158,13 @@
    * Build {est, se} from a point estimate + 95 % CI.
    *   scale = "ratio"  → est = ln(point), se = (ln(hi) - ln(lo)) / (2 * Z975)
    *   scale = "linear" → est = point,     se = (hi - lo) / (2 * Z975)
-   * Returns null if any input is non-finite, or for "ratio" if point ≤ 0.
+   * Returns null if any input is non-finite, if hi ≤ lo, if the point lies outside [lo, hi] (limits that cannot
+   * belong to that estimate), or for "ratio" if point ≤ 0.
    */
   function fromCI(point, lo, hi, scale) {
     if (!isFiniteNumber(point) || !isFiniteNumber(lo) || !isFiniteNumber(hi)) return null;
     if (hi <= lo) return null;
+    if (point < lo || point > hi) return null;
     if (scale === "ratio") {
       if (point <= 0 || lo <= 0 || hi <= 0) return null;
       return {
