@@ -1,0 +1,15 @@
+rpact          5.0.0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 03:39:41 UTC; windows
+gsDesign       4.0.0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 05:17:34 UTC; windows
+gsDesign2      1.3.0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-20 00:53:23 UTC; windows
+ldbounds       2.0.2 built R 4.6.2; ; 2026-12-17 02:23:45 UTC; windows
+RTSA           0.2.2 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 04:11:36 UTC; windows
+TrialSize      1.4.1 built R 4.6.1; x86_64-w64-mingw32; 2026-08-19 12:00:20 UTC; windows
+pwr            1.3-0 built R 4.6.2; ; 2026-12-17 02:12:37 UTC; windows
+powerSurvEpi   0.1.5 built R 4.6.2; ; 2026-12-17 03:45:28 UTC; windows
+simtrial       1.1.0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 03:44:04 UTC; windows
+mvtnorm        1.5-0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 02:10:04 UTC; windows
+jsonlite       2.1.0 built R 4.6.2; x86_64-w64-mingw32; 2026-12-24 00:51:35 UTC; windows
+Rcpp           1.1.2 built R 4.6.2; x86_64-w64-mingw32; 2026-12-17 02:09:59 UTC; windows
+R version 4.6.0 (2026-04-24 ucrt) 
+cores: 4 
+[1] "F:/claude-temp/tdbench/lib"         "C:/Program Files/R/R-4.6.0/library"
