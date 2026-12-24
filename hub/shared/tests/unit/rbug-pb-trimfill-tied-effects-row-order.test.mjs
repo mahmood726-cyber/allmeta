@@ -1,4 +1,4 @@
-// Trim and fill: with tied effects, the result depends on the order of the rows.
+// Trim and fill: with tied effects, the result depends on the order of the rows. Numbers kept; a visible note says so.
 // Class P2 (row order and ties) of the publication-bias R package review.
 // The engines sort the studies by effect with a stable sort, as metafor (sort(yi, index.return = TRUE)) and meta do.
 // Studies with the same effect therefore keep their input order, and that order decides which of them are trimmed
@@ -9,7 +9,9 @@
 //   trimfill(rma(te, sei = se, method = "REML")): as entered k0 8, 0.272812;  rows reversed k0 9,  0.240597
 //   trimfill(metagen(te, se, method.tau = "DL")): as entered k0 9, 0.237131;  rows reversed k0 10, 0.188405
 // and 14 studies "T3": FE k0 4 (0.523577) as entered, k0 5 (0.460713) reversed.
-// This test asks for one result per data set, whatever the order of the rows. It does not say which.
+// Decision taken: the R-matching numbers stay. shared/trimfill-notes.js reruns the engine with the tied rows in other
+// orders (reversed, by SE ascending, by SE descending); if k0 or the estimate differs, funnel-plot, the limit-ma
+// comparisons panel, and the pubbias-tests main row and options panel show a note with the range.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,17 +121,112 @@ test('the ports reproduce R on both orders (so the order dependence is R\'s, cop
   r = meta(rte, rv, 'auto'); assert.equal(r.k0, 10); near(r.est, 0.188405);
 });
 
-for (const [name, eng] of Object.entries(ENGINES)) {
-  test(name + ': the same studies in another order give the same k0 and estimate', () => {
-    const differences = [];
-    for (const [id, d] of Object.entries({ T6, T3 })) {
-      const v = d.se.map((s) => s * s), k = d.te.length, a = attempt(() => eng.run(d.te, v, 'auto'));
-      for (const [label, order] of [['reversed', d.te.map((_, i) => k - 1 - i)], ['rotated', d.te.map((_, i) => (i + 5) % k)]]) {
-        const b = attempt(() => eng.run(order.map((i) => d.te[i]), order.map((i) => v[i]), 'auto'));
-        if (a.refused || b.refused) { if (!!a.refused !== !!b.refused) differences.push(`${id} ${label}: refused in one order only`); continue; }
-        if (a.k0 !== b.k0 || Math.abs(a.est - b.est) > 1e-9) differences.push(`${id} ${label}: k0 ${a.k0}, ${a.est.toFixed(6)} as entered; k0 ${b.k0}, ${b.est.toFixed(6)}`);
-      }
-    }
-    assert.deepEqual(differences, []);
-  });
+
+const N = require('../../../../shared/trimfill-notes.js');
+const check = (eng, d) => N.orderCheck(d.te, d.se.map((x) => x * x), (y, v) => { const r = eng.run(y, v, 'auto'); return { k0: r.k0, est: r.est }; });
+// 20 seeded sets with no two effects equal, and one with tied effects that share one SE each.
+function rng(seed) { let x = seed >>> 0; return () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rr = rng(1810), UNTIED = [];
+for (let i = 0; i < 20; i++) { const k = 6 + (i % 5) * 4, te = [], se = [];
+  for (let j = 0; j < k; j++) { const x = +(0.05 + 0.4 * rr()).toFixed(3); se.push(x); te.push(+(0.3 + 0.9 * x + (0.2 + x) * (rr() + rr() + rr() - 1.5)).toFixed(3) + j * 1e-6); }
+  UNTIED.push({ te, se }); }
+const TIED_SAME_SE = { te: [0.1, 0.4, 0.4, 0.9, 0.2, 0.7, 0.7, 0.3], se: [0.1, 0.2, 0.2, 0.3, 0.15, 0.25, 0.25, 0.12] };
+
+test('the check: range of k0 and of the estimate on the 23-study case, per engine', () => {
+  const fe = check(ENGINES['shared/trimfill.js FE (funnel-plot)'], T6);
+  assert.deepEqual([fe.k0Min, fe.k0Max], [9, 10]);
+  assert.ok(Math.abs(fe.estMin - 0.154852) < 5e-5 && Math.abs(fe.estMax - 0.213553) < 5e-5, JSON.stringify(fe));
+  assert.equal(fe.studies, 17); assert.equal(fe.refused, 0);
+  const mc = check(ENGINES['shared/trimfill.js DL maCommon (limit-ma comparisons)'], T6);
+  assert.deepEqual([mc.k0Min, mc.k0Max], [9, 10]);
+  const reml = check(ENGINES['pubbias-tests inline trimFill (main table)'], T6);
+  assert.deepEqual([reml.k0Min, reml.k0Max], [8, 9]);
+  const dl = check(ENGINES['pubbias-tests options: metafor DL L0'], T6);   // k0 the same, estimate not
+  assert.deepEqual([dl.k0Min, dl.k0Max], [8, 8]); assert.ok(dl.estMax - dl.estMin > 0.01);
+  assert.match(N.orderText(fe), /^Row order: 17 studies share an effect value but have different standard errors\./);
+  assert.match(N.orderText(fe), /as metafor and meta do/);
+  assert.match(N.orderText(fe), /k0 is 9 to 10 and the filled estimate is 0\.1549 to 0\.2136\. The numbers shown are for the order entered\.$/);
+  assert.match(N.orderText(dl), /k0 is 8 in each and the filled estimate is /);
+});
+
+test('the check is silent when no effects are tied, when tied effects share their SE, and when the order changes nothing', () => {
+  for (const eng of [ENGINES['shared/trimfill.js FE (funnel-plot)'], ENGINES['pubbias-tests inline trimFill (main table)'], ENGINES['pubbias-tests options: meta DL type L common']]) {
+    for (const d of UNTIED) assert.equal(check(eng, d), null);
+    assert.equal(check(eng, TIED_SAME_SE), null);
+  }
+  // R0 on T6: tied effects with different SEs, but neither k0 nor the estimate moves in the orders tried
+  assert.equal(check(ENGINES['pubbias-tests options: metafor FE R0'], T6), null);
+});
+
+// ---- the pages, run on a recording DOM stub ----
+function stubPage(inlineOf, pick, before, after) {
+  const sink = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : typeof k === 'symbol' ? undefined : sink), apply: () => sink, construct: () => sink });
+  const els = new Map();
+  const make = (id) => {
+    const listeners = {}, store = { id, value: '', innerHTML: '', textContent: '', checked: true, disabled: false, hidden: false, style: {}, dataset: {},
+      addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+      fire(type) { return Promise.all((listeners[type] || []).map((fn) => fn({ type, target: store }))); },
+      click() { store.fire('click'); }, querySelectorAll: () => [], querySelector: () => null, closest: () => make('closest'), setAttribute() {}, append() {}, appendChild() {},
+      replaceChildren() {}, insertAdjacentElement() {} };
+    return new Proxy(store, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : sink), set: (t, k, v) => { t[k] = v; return true; } });
+  };
+  const el = (id) => { if (id === 'alm-trimfill') return null;   // the options panel builds itself only when it is not there yet
+    if (!els.has(id)) els.set(id, make(id)); return els.get(id); };
+  const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {} }, Math, Number, Array, Object, JSON, Error, Promise, Map, Set, structuredClone, URL, Blob: function () {},
+    setTimeout: (fn) => { fn(); return 0; }, clearTimeout() {} });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  ctx.document = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: (tag) => make('new:' + tag),
+    createElementNS: (ns, tag) => make('new:' + tag), createTextNode: () => make('text'), body: make('body'), readyState: 'complete', addEventListener() {} };
+  ctx.alm = new Proxy(function () {}, { get: (t, k) => (k === 'analysisLifecycle' ? (fn) => fn : sink) });
+  for (const f of before) vm.runInContext(read(f), ctx, { filename: f });
+  const inline = [...read(inlineOf).matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find(pick);
+  vm.runInContext(inline, ctx, { filename: inlineOf });
+  for (const f of after) vm.runInContext(read(f), ctx, { filename: f });
+  return { ctx, el };
 }
+const text = (d) => d.te.map((t, i) => t + ', ' + d.se[i]).join('\n');
+
+test('limit-ma comparisons panel: note on the 23-study case, numbers unchanged, cleared for untied data', async () => {
+  const p = stubPage('limit-ma/index.html', (s) => s.includes('function limitMA'), ['shared/ma-core.js', 'shared/trimfill.js', 'shared/trimfill-notes.js'],
+    ['limit-ma/plus-opt.js', 'limit-ma/plus.js', 'limit-ma/plus-selmodel.js', 'limit-ma/plus-ui.js']);
+  const go = async (d) => { p.el('src').value = text(d); await p.el('btn-run').fire('click');
+    p.el('plus-alpha').value = '0.10'; p.el('plus-direction').value = 'greater'; p.el('plus-binary-measure').value = '';
+    await p.el('plus-run').fire('click'); return p.ctx.AlmLimitPlusUI.snapshot().results.trimfill; };
+  const tf = await go(T6), note = p.el('plus-trimfill-note');
+  assert.equal(tf.status, 'ok'); assert.equal(tf.values.k0, 9); assert.ok(Math.abs(tf.values.mu - 0.237131) < 5e-6, String(tf.values.mu));
+  assert.deepEqual(Object.keys(tf), ['status', 'values'], 'the result object keeps its keys');
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /^Trim-and-fill\. Row order: 17 studies/); assert.match(note.textContent, /k0 is 9 to 10/);
+  const tf2 = await go(UNTIED[3]);
+  assert.equal(tf2.status, 'ok'); assert.equal(note.hidden, true); assert.equal(note.textContent, '');
+  assert.match(read('limit-ma/index.html'), /<p id="plus-trimfill-note" class="hint" role="note" hidden><\/p>/);
+});
+
+test('pubbias-tests: note under the main table and in the options panel on the 23-study case; trimFill() object unchanged', async () => {
+  const p = stubPage('pubbias-tests/index.html', (s) => s.includes('function trimFill('), ['shared/ma-core.js', 'shared/selmodel.js', 'shared/trimfill-notes.js'],
+    ['pubbias-tests/trimfill-options.js', 'pubbias-tests/trimfill-options-ui.js']);
+  const go = async (d) => { p.el('format').value = 'generic'; p.el('src').value = text(d); await p.el('btn-run').fire('click');
+    p.el('tfo-est').value = 'L0'; p.el('tfo-side').value = 'auto'; p.el('tfo-method').value = 'REML'; p.el('tfo-macommon').checked = true;
+    await p.el('tfo-run').fire('click'); };
+  await go(T6);
+  const rows = T6.te.map((te, i) => ({ te, se: T6.se[i] })), tf = p.ctx.__almPubBiasEngine.trimFill(rows);
+  assert.deepEqual(Object.keys(tf), ['k0', 'est', 'se', 'tau2', 'k'], 'the frozen return object keeps its keys');
+  assert.equal(tf.k0, 8); assert.ok(Math.abs(tf.est - 0.272812) < 5e-5, String(tf.est));
+  const note = p.el('tf-order-note');
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /^Trim-and-fill row\. Row order: 17 studies/); assert.match(note.textContent, /k0 is 8 to 9/);
+  const opt = p.el('tfo-note').textContent;   // defaults: L0, automatic side, REML, meta trims about the common-effect mean
+  assert.match(opt, /metafor column\. Row order: 17 studies[^]*k0 is 8 to 9/);
+  assert.match(opt, /meta column\. Row order: 17 studies[^]*k0 is 9 to 10/);
+  await go(UNTIED[3]);
+  assert.equal(note.hidden, true); assert.equal(note.textContent, '');
+  assert.doesNotMatch(p.el('tfo-note').textContent, /Row order/);
+  assert.match(read('pubbias-tests/index.html'), /<p id="tf-order-note" class="hint" role="note" hidden><\/p>/);
+});
+
+test('funnel-plot: the page loads the check and writes the note under the statistics', () => {
+  const html = read('funnel-plot/index.html');
+  assert.match(html, /<script src="\.\.\/shared\/trimfill\.js"><\/script>\s*<script src="\.\.\/shared\/trimfill-notes\.js"><\/script>/);
+  assert.match(html, /N\.orderCheck\(studies\.map\(s => s\.est\), studies\.map\(s => s\.v\), \(y, v\) => \{\s*const r = window\.AlmTrimFill\.trimAndFill\(y, v, \{ method: "FE" \}\); return \{ k0: r\.k0, est: r\.mu \}; \}\)/);
+  assert.match(html, /note\.id = "tf-order-note";[^]*note\.textContent = "Trim-and-fill\. " \+ N\.orderText\(oc\);\s*statsWrap\.appendChild\(note\);/);
+});
