@@ -486,8 +486,33 @@
           else { try { out.metareg = B.fit(rows, Object.assign({}, opts, { X: d.X, covariateNames: d.names })); } catch (e) { errors.push("Meta-regression: " + e.message); } }
         }
         try { out.deeks = B.deeksTest(rows); } catch (e) { out.deeks = null; }
+        [[b, "bivariate"], [out.metareg, "meta-regression"]].forEach(function (pair) { const n = optimumNote(pair[0], pair[1]); if (n) out.warnings.push(n); });
       }
       return out;
+    }
+
+    // The REML / ML fit is a port of mada (mvmeta's optimiser) and is shown as mada gives it. The engine also
+    // restarts the optimiser from other starting points; when a restart reaches a log-likelihood more than
+    // 0.001 higher, the fit shown is not the maximum and this note says so and gives the values at the higher point.
+    function optimumNote(f, what) {
+      const c = f && f.optimumCheck;
+      if (!c || !(c.gain > 1e-3)) return null;
+      const sd = P => [Math.sqrt(Math.max(0, P[0][0])), Math.sqrt(Math.max(0, P[1][1]))];
+      const cor = (P, r) => r == null ? "not defined" : fmt(r, 3);
+      const rf = f.Psi[0][0] > 0 && f.Psi[1][1] > 0 ? f.Psi[0][1] / Math.sqrt(f.Psi[0][0] * f.Psi[1][1]) : null;
+      const s1 = sd(c.Psi), s0 = sd(f.Psi);
+      let t = "The " + METHOD_LABEL[f.method] + " " + what + " fit shown stops where mada::reitsma stops (mada reports it as converged), but it is not the maximum of the likelihood: " +
+        "a restart of the optimiser reached a log-likelihood higher by " + fmt(c.gain, 3) + " (" + fmt(c.logLik, 3) + " against " + fmt(f.logLik, 3) + " shown). " +
+        "At the higher point the between-study SDs are " + fmt(s1[0], 3) + " (logit sensitivity) and " + fmt(s1[1], 3) + " (logit false-positive rate) with correlation " + cor(c.Psi, c.corRandom) +
+        ", against " + fmt(s0[0], 3) + ", " + fmt(s0[1], 3) + " and " + cor(f.Psi, rf) + " shown";
+      if (f.p === 1) {
+        const ex = x => 1 / (1 + Math.exp(-x));
+        t += "; summary sensitivity " + fmt(100 * ex(c.coef[0]), 1) + "% and specificity " + fmt(100 * (1 - ex(c.coef[1])), 1) + "%, against " + fmt(100 * f.sens, 1) + "% and " + fmt(100 * f.spec, 1) + "% shown";
+      } else {
+        let d = 0; f.coef.forEach(function (v, i) { d = Math.max(d, Math.abs(v - c.coef[i])); });
+        t += "; the regression coefficients differ by up to " + fmt(d, 3) + " on the logit scale";
+      }
+      return t + ". Read the between-study covariance" + (f.p === 1 ? ", the SROC curve and the prediction region" : " and the standard errors") + " shown with caution.";
     }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
