@@ -4858,6 +4858,17 @@ Study3,Placebo,0,0,0.09`
 
       let ter, arr, nnt, nnh;
 
+      // Refuse inputs that describe no possible risk, with the reason, and show no stale numbers.
+      const refuse = (msg) => {
+        document.getElementById('nntResults').style.display = 'none';
+        document.getElementById('nntInterpretation').textContent = msg;
+        showNotification(msg, 'error');
+      };
+      if ((effectType === 'or' || effectType === 'rr') && !(effect > 0)) {
+        refuse('An odds ratio or risk ratio must be greater than 0.');
+        return;
+      }
+
       if (effectType === 'or') {
         // Convert OR to RR, then calculate TER
         const rr = effect / (1 - cer + (cer * effect));
@@ -4868,7 +4879,14 @@ Study3,Placebo,0,0,0.09`
         ter = cer + effect;
       }
 
-      ter = Math.max(0, Math.min(1, ter)); // Clamp to [0,1]
+      // A risk ratio or risk difference can imply a treated risk below 0% or above 100% at this control
+      // event rate. That is not a risk, so no NNT is given (it used to be cut to 0% or 100% without a word).
+      if (!(ter >= -1e-12 && ter <= 1 + 1e-12)) {
+        refuse('No NNT: at a control event rate of ' + cer + ' this effect gives a treated risk of ' +
+          (ter * 100).toFixed(1) + '%, outside 0% to 100%. Check the effect, its type and the control event rate.');
+        return;
+      }
+      ter = Math.max(0, Math.min(1, ter)); // rounding error only
       arr = cer - ter;
 
       if (arr > 0) {
