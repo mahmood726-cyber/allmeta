@@ -124,3 +124,51 @@ test('AdaptiveTrialDesigns: unblinded re-estimation refuses; the blinded varianc
   // blinded: new N = ceil(N * observed variance / assumed variance) = ceil(200 * 3 / 2) = 300
   assert.equal(a.sampleSizeReestimation(interim, original).reestimatedN, 300);
 });
+
+// ---- second review (reviewer D) ----
+import { readFileSync } from 'node:fs';
+const messageOf = (fn) => { try { fn(); } catch (e) { return e.message; } return ''; };
+
+test('review D nit 2: a refusal says what the old placeholder really did; "made-up numbers" only where numbers were made up', () => {
+  const md = new MissingDataMethods();
+  // main: _performMI and _controlledImputation returned m copies of the data with nothing imputed; _fitSelectionModel
+  // returned {}; _identifyDropoutPatterns returned 70% / 20% / 10% of the row count. None of these is "the same numbers".
+  const copies = [messageOf(() => md._performMI([], [], 5)), messageOf(() => md._controlledImputation([], 'y', 't', 'ref', 5, 'J2R'))];
+  for (const m of copies) { assert.match(m, NOT); assert.doesNotMatch(m, /made-up|same .*numbers/); assert.match(m, /copies of the data/); assert.match(m, /nothing imputed/); }
+  const sel = messageOf(() => md._fitSelectionModel([], 'y', 't', [], 'm', 'heckman'));
+  assert.match(sel, NOT); assert.doesNotMatch(sel, /made-up|numbers/); assert.match(sel, /empty object/);
+  const drop = messageOf(() => md._identifyDropoutPatterns([], 'd', 't'));
+  assert.match(drop, NOT); assert.doesNotMatch(drop, /made-up|same .*numbers/); assert.match(drop, /70%/); assert.match(drop, /20%/); assert.match(drop, /10%/);
+  // helpers that did return constants say which
+  assert.match(messageOf(() => md._analyzeImputedData([], 'y', 't', 's')), /0\.2.*0\.05/);
+  assert.match(messageOf(() => md._completeCase([], 'y', 't')), /0\.22.*0\.05/);
+  for (const n of ['_calculateFMI', '_miDiagnostics', '_miSensitivity', '_fitPatternModel', '_applyIdentifyingRestriction', '_combinePatternEstimates', '_interpretPMM', '_analyzeAdjusted',
+    '_extractAdjustedEffect', '_extractSelectionParameters', '_testInformativeMissingness', '_analyzeControlledMI', '_summarizeControlledMI']) {
+    const m = messageOf(() => md[n]([], 'y', 't', 's', 5, 'x'));
+    assert.match(m, NOT, n); assert.doesNotMatch(m, /made-up/, n + ': ' + m);
+  }
+});
+
+test('review D nit 3: the unblinded re-estimation message gives the old placeholder\'s real rule, not "N 450 for any interim data"', () => {
+  // main: conditional power 0.65 always; "promising-zone": new N = min(450, maxN or 2 n), so 400 for n = 200 and 450 for
+  // n = 300; any other method: new N = n.
+  const a = new AdaptiveTrialDesigns();
+  const m = messageOf(() => a.sampleSizeReestimation({ n: 100, observedVariance: 3, observedEffect: 0.3 }, { n: 200, assumedVariance: 2 }, { blinded: false }));
+  assert.match(m, NOT); assert.doesNotMatch(m, /N 450 for any interim data/);
+  assert.match(m, /0\.65/); assert.match(m, /smaller of 450 and/); assert.match(m, /planned/);
+});
+
+test('review D nit 1: HTA/BENCHMARK_VS_TREEAGE.md does not list the refused methods as validated or fully implemented', () => {
+  const lines = readFileSync(new URL('../../../../HTA/BENCHMARK_VS_TREEAGE.md', import.meta.url), 'utf8').split('\n');
+  const tableRows = (name) => lines.filter((l) => l.startsWith('|') && l.includes('`' + name + '()`'));
+  for (const name of ['jointModel', 'multipleImputationIPD', 'patternMixtureModel', 'deltaAdjustment', 'controlledMI', 'constructExternalControlArm', 'designRWEStudy']) {
+    const rows = tableRows(name);
+    assert.ok(rows.length >= 1, name + ' has a table row');
+    for (const r of rows) { assert.doesNotMatch(r, /Validated|✓ FULL/, r); assert.match(r, /not implemented/i, r); }
+  }
+  // selectionModel() appears twice: the missing-data one (row 302, refused) and an unrelated publication-bias row (14)
+  const sm = tableRows('selectionModel').filter((r) => /Diggle/.test(r));
+  assert.equal(sm.length, 1); assert.doesNotMatch(sm[0], /Validated/); assert.match(sm[0], /not implemented/i);
+  const ssr = tableRows('sampleSizeReestimation');
+  assert.equal(ssr.length, 1); assert.match(ssr[0], /unblinded[^|]*not implemented/i);
+});
