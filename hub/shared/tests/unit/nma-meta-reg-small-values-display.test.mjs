@@ -50,3 +50,14 @@ test('effects in units of 1e-6: effects and SEs show digits', () => {
   const f = NMR.fit(rows(1, 1e-6), ['A', 'B', 'C'], { method: 'REML' });
   for (const t of ['B', 'C']) for (const v of [f.beta_at_mean[t].estimate, f.beta_at_mean[t].se]) assert.notEqual(Number(fmt(v, 4)), 0);
 });
+
+test('the residual Q is unit-free and keeps the fixed format: rounding noise at df 0 prints as 0.000', () => {
+  const ms = html.match(/function fmtStat\(x, d\) \{[^\n]*\}/);
+  assert.ok(ms, 'page fmtStat() not found');
+  const fmtStat = new Function(ms[0] + '\nreturn fmtStat;')();
+  assert.equal(fmtStat(3.0e-30, 3), '0.000'); assert.equal(fmtStat(12.3456, 3), '12.346'); assert.equal(fmtStat(NaN, 3), '—');
+  assert.match(html, /fmtStat\(fit\.QE, 3\)/);
+  // saturated fit: four studies, four coefficients
+  const sat = NMR.fit(rows(1, 1).filter((r, i) => [0, 1, 3, 4].includes(i)), ['A', 'B', 'C'], { method: 'REML' });
+  assert.equal(sat.QEdf, 0); assert.equal(fmtStat(sat.QE, 3), '0.000');
+});

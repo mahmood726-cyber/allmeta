@@ -230,6 +230,9 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       var t = x.toFixed(d || 3);
       return (x !== 0 && Number(t) === 0) ? x.toPrecision(2) : t;
     }
+    // Unit-free statistics (the residual Q) keep the plain fixed format: with no residual degrees of freedom the Q is
+    // rounding noise such as 3e-30, which is zero, not a small value in the user's units.
+    function fmtStat(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     // series: [{ key, label, get(prediction) -> summary }]; the default model plots each treatment vs the reference.
     function drawPredictionPlot(predictions, treatments, refTrt, series) {
@@ -408,7 +411,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       if (!allNums.every(isFinite)) { showFail("the fit produced non-finite values (for example at an extreme prediction covariate); no result is shown."); return; }
       document.getElementById("summary").innerHTML =
         '<div class="card"><span class="k">Method</span><span class="v">' + esc(fit.method) + '</span></div>' +
-        '<div class="card"><span class="k">QE (df)</span><span class="v">' + fmt(fit.QE, 3) + ' (' + fit.QEdf + ')</span></div>' +
+        '<div class="card"><span class="k">QE (df)</span><span class="v">' + fmtStat(fit.QE, 3) + ' (' + fit.QEdf + ')</span></div>' +
         '<div class="card"><span class="k">Dropped multi-arm contrasts</span><span class="v">' + fit.droppedRows.filter(function (r) { return r.reason === "multi-arm contrast not involving study baseline"; }).length + '</span></div>' +
         '<div class="card"><span class="k">x̄ (covariate mean)</span><span class="v">' + fmt(fit.xMean, 2) + '</span></div>' +
         // Rows the engine excludes before fitting (missing value, sei <= 0, trtA = trtB) are counted too:
