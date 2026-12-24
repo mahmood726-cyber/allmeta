@@ -77,8 +77,15 @@
     var byStudy = {}, studies = [];
     arms.forEach(function (a) { if (!byStudy[a.study]) { byStudy[a.study] = []; studies.push(a.study); } byStudy[a.study].push({ study: a.study, treat: a.treat, event: a.event, nonevent: a.n - a.event, n: a.n, incr: 0 }); });
     var allTrts = []; arms.forEach(function (a) { if (allTrts.indexOf(a.treat) < 0) allTrts.push(a.treat); }); allTrts.sort(cmp);
-    var designOf = {};
-    studies.forEach(function (s) { byStudy[s].sort(function (a, b) { return cmp(a.treat, b.treat); }); designOf[s] = byStudy[s].map(function (a) { return a.treat; }).join(sep); });
+    // A design is keyed by its treatment names joined with a character that cannot be typed into a name (U+0001);
+    // the ":"-joined text is its label only. Keyed by the label, {"A:B", "C"} and {"A", "B:C"} were one design and
+    // the Mantel-Haenszel method pooled their studies arm by arm: wrong odds ratios without a message.
+    var designOf = {}, labelOf = {}, KEYSEP = "\u0001";
+    studies.forEach(function (s) {
+      byStudy[s].sort(function (a, b) { return cmp(a.treat, b.treat); });
+      var names = byStudy[s].map(function (a) { return a.treat; });
+      designOf[s] = names.join(KEYSEP); labelOf[designOf[s]] = names.join(sep);
+    });
     var excluded = { studiesNoEvents: [], studiesAllEvents: [], arms: [], corrected: [], designsSingle: [], treatments: [] };
     // 1. studies without events, or with events only
     var kept = studies.filter(function (s) {
@@ -90,7 +97,7 @@
     // 2. arms without events (or with events only) summed over the design
     var designs = {}, dnames = [];
     kept.forEach(function (s) { var d = designOf[s]; if (!designs[d]) { designs[d] = []; dnames.push(d); } designs[d].push(s); });
-    dnames.sort(cmp);
+    dnames.sort(function (a, b) { return cmp(labelOf[a], labelOf[b]) || cmp(a, b); });
     var dropArm = {};
     dnames.forEach(function (d) {
       var ev = {}, non = {};
@@ -98,20 +105,18 @@
       var sparse = Object.keys(ev).filter(function (t) { return ev[t] === 0 || non[t] === 0; }).sort(cmp);
       if (!sparse.length) return;
       if (cc) {
-        excluded.corrected.push({ design: d, treats: sparse });
+        excluded.corrected.push({ design: labelOf[d], treats: sparse });
         designs[d].forEach(function (s) { byStudy[s].forEach(function (a) { a.incr = incr; a.event += incr; a.nonevent += incr; a.n += 2 * incr; }); });
-      } else sparse.forEach(function (t) { dropArm[d + "\u0000" + t] = true; excluded.arms.push({ design: d, treat: t, why: ev[t] === 0 ? "no events" : "events only" }); });
+      } else sparse.forEach(function (t) { dropArm[d + "\u0000" + t] = true; excluded.arms.push({ design: labelOf[d], treat: t, why: ev[t] === 0 ? "no events" : "events only" }); });
     });
     // 3. designs left with a single arm
     var out = [];
     dnames.forEach(function (d) {
-      var trts = d.split(sep).filter(function (t) { return !dropArm[d + "\u0000" + t]; });
       var first = byStudy[designs[d][0]].map(function (a) { return a.treat; }).filter(function (t) { return !dropArm[d + "\u0000" + t]; });
-      if (first.length < 2) { excluded.designsSingle.push(d); return; }
-      out.push({ design: d, trts: first, studies: designs[d].slice().sort(cmp).map(function (s) {
+      if (first.length < 2) { excluded.designsSingle.push(labelOf[d]); return; }
+      out.push({ design: labelOf[d], trts: first, studies: designs[d].slice().sort(cmp).map(function (s) {
         return { study: s, arms: byStudy[s].filter(function (a) { return !dropArm[d + "\u0000" + a.treat]; }) };
       }) });
-      void trts;
     });
     var trts = []; out.forEach(function (d) { d.trts.forEach(function (t) { if (trts.indexOf(t) < 0) trts.push(t); }); }); trts.sort(cmp);
     excluded.treatments = allTrts.filter(function (t) { return trts.indexOf(t) < 0; });
