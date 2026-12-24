@@ -33,8 +33,7 @@ test('a four-arm study whose arm names hold | is fitted like the same study unde
     const e = fit(names);
     [1, 2, 3].forEach((i) => { near(e[names[i]][0], base[plain[i]][0], names[i]); near(e[names[i]][1], base[plain[i]][1], names[i] + ' se'); });
   }
-  const chk = NMA.checkStudies(four('A', 'A|B', 'B|C', 'C'));
-  assert.ok(!chk || chk.ok !== false, chk && chk.error);
+  assert.deepEqual(NMA.checkStudies(four('A', 'A|B', 'B|C', 'C')), []);
 });
 
 test('treatments named like built-in properties are treatments', () => {
