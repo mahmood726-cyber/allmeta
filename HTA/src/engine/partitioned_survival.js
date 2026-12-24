@@ -86,6 +86,15 @@ class PartitionedSurvivalEngine {
         const waningStart = parameters.waning_start_year || Infinity;
         const waningDuration = parameters.waning_duration || 5;
 
+        // OS with the waning hazard ratio applied to the hazard. Also used for the median, RMST and landmark
+        // survival in extrapolation_info, so they describe the same curve as the trace.
+        const wanedOsSurvival = Number.isFinite(waningStart)
+            ? this.buildWanedSurvival(
+                parameters.os_distribution || 'weibull',
+                parameters.os_params || { scale: 24, shape: 1.2 },
+                parameters.os_hr || 1.0, waningStart, waningDuration, settings.cycle_length)
+            : null;
+
         // Run simulation
         for (let cycle = 0; cycle <= cycles; cycle++) {
             const time = cycle * settings.cycle_length;
@@ -95,17 +104,9 @@ class PartitionedSurvivalEngine {
             let osProb = osSurvival(time);
             let pfsProb = pfsSurvival(time);
 
-            // Apply treatment effect waning if applicable
-            if (time > waningStart) {
-                const waningProgress = Math.min(1, (time - waningStart) / waningDuration);
-                const hr = parameters.os_hr || 1.0;
-                const effectiveHR = hr + waningProgress * (1 - hr);
-                // Recalculate OS with waning
-                osProb = this.buildSurvivalFunction(
-                    parameters.os_distribution || 'weibull',
-                    parameters.os_params || { scale: 24, shape: 1.2 },
-                    effectiveHR
-                )(time);
+            // Apply treatment effect waning if applicable (hazard scale; see buildWanedSurvival)
+            if (wanedOsSurvival && time > waningStart) {
+                osProb = wanedOsSurvival(time);
             }
 
             // Apply background mortality constraint
@@ -184,7 +185,7 @@ class PartitionedSurvivalEngine {
             cycles: cycles,
             trace: trace,
             computation_time_ms: computationTime,
-            extrapolation_info: this.getExtrapolationInfo(osSurvival, pfsSurvival, settings)
+            extrapolation_info: this.getExtrapolationInfo(wanedOsSurvival || osSurvival, pfsSurvival, settings)
         };
     }
 
@@ -215,6 +216,52 @@ class PartitionedSurvivalEngine {
                 // Unknown distribution, falling back to Weibull
                 return (t) => this.weibullSurvival(t, params.scale || 24, params.shape || 1, hr);
         }
+    }
+
+    /**
+     * Overall survival when the treatment effect wanes: the hazard ratio is `hr` up to `start`, moves linearly to 1
+     * over `duration`, and is 1 afterwards. It multiplies the HAZARD, so
+     *   S(t) = exp(-[ hr * H0(start) + integral from start to t of HR(u) dH0(u) ]),   H0 = -log S0 (the curve at HR 1).
+     * The earlier shortcut S0(t)^HR(t) put the current hazard ratio on the whole cumulative hazard: with hr < 1 the curve
+     * fell back onto the comparator curve by the end of waning (the benefit already accrued was taken away), and with
+     * hr > 1 survival ROSE during waning (the trace showed fewer dead than the cycle before).
+     * The integral uses the midpoint rule on steps of an eighth of a cycle (exact for a constant baseline hazard).
+     */
+    buildWanedSurvival(distribution, params, hr, start, duration, cycleLength) {
+        const base = this.buildSurvivalFunction(distribution, params, 1.0);
+        const treated = this.buildSurvivalFunction(distribution, params, hr);
+        const H0 = (t) => -Math.log(base(t));
+        const hrAt = (u) => {
+            if (u <= start) return hr;
+            if (!(duration > 0)) return 1;
+            const progress = Math.min(1, (u - start) / duration);
+            return hr + progress * (1 - hr);
+        };
+        const step = (cycleLength > 0 ? cycleLength : 1 / 12) / 8;
+        // cum[k] = cumulative hazard of the waned curve at start + k * step (extended on demand)
+        const cum = [hr * H0(start)];
+        const h0 = [H0(start)];
+        const extendTo = (k) => {
+            for (let i = cum.length; i <= k; i++) {
+                const a = start + (i - 1) * step, b = start + i * step;
+                const hb = H0(b);
+                cum.push(hb < Infinity ? cum[i - 1] + hrAt((a + b) / 2) * (hb - h0[i - 1]) : Infinity);
+                h0.push(hb);
+            }
+        };
+        return (t) => {
+            if (t <= start) return treated(t);
+            const k = Math.floor((t - start) / step);
+            extendTo(k);
+            const a = start + k * step;
+            let H = cum[k];
+            if (t > a) {
+                const ht = H0(t);
+                H = ht < Infinity ? H + hrAt((a + t) / 2) * (ht - h0[k]) : Infinity;
+            }
+            if (!(H < Infinity)) return 0; // the baseline curve has reached 0
+            return Math.exp(-H);
+        };
     }
 
     /**
