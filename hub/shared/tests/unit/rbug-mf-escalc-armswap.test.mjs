@@ -103,3 +103,48 @@ test('M09/M10 class, fragility: per-study effects and the DL pool mirror when th
 test('largest differences (printed for the record)', () => {
   console.log('rbug mf-escalc arm-swap max differences:', JSON.stringify(stats));
 });
+
+// ---- rare-events-glmm (shared/rare-events-glmm.js): all four models, mirrored under an arm swap ---------------
+test('rare-events-glmm: UM.FS, UM.RS, CM.AL and CM.EL give the mirrored log odds ratio when the arms are swapped', async () => {
+  const { createRequire } = await import('node:module');
+  const G = createRequire(import.meta.url)('../../../../shared/rare-events-glmm.js');
+  const sets = [
+    [[1, 100, 3, 100], [0, 50, 2, 52], [2, 200, 5, 198], [1, 80, 0, 79], [3, 150, 6, 149], [0, 60, 0, 61]],
+    [[4, 120, 9, 118], [0, 40, 3, 45], [6, 300, 11, 290], [2, 75, 5, 80], [1, 33, 1, 35]],
+  ];
+  let max = 0, n = 0;
+  for (const s of sets) {
+    const fwd = s.map(([a, n1, c, n2], i) => ({ label: 'S' + i, events_T: a, n_T: n1, events_C: c, n_C: n2 }));
+    const rev = s.map(([a, n1, c, n2], i) => ({ label: 'S' + i, events_T: c, n_T: n2, events_C: a, n_C: n1 }));
+    for (const m of ['UM.FS', 'UM.RS', 'CM.AL', 'CM.EL']) {
+      const f = G.fitModel(m, fwd), r = G.fitModel(m, rev);
+      assert.equal(f.ok, r.ok, `${m}: both directions fit or both refuse`);
+      assert.equal(f.k_dropped00, r.k_dropped00);
+      if (!f.ok) continue;
+      const d1 = Math.abs(f.theta + r.theta), d2 = Math.abs(f.se_theta - r.se_theta) / f.se_theta;
+      max = Math.max(max, d1, d2); n += 2;
+      assert.ok(d1 < 2e-4 && d2 < 2e-4, `${m}: theta ${f.theta} vs ${r.theta}, se ${f.se_theta} vs ${r.se_theta}`);
+    }
+  }
+  assert.ok(n >= 8, 'at least four fits compared');
+  console.log(`# rare-events-glmm arm swap: ${n} numbers, max difference ${max.toExponential(2)}`);
+});
+
+// ---- effect-size-accuracy (shared, used by effect-size-converter): SMD at the smallest sizes -----------------
+test('effect-size-accuracy: SMD mirrored under an arm swap; n = 1 refused; n1 = n2 = 2 uses the exact correction', async () => {
+  const { createRequire } = await import('node:module');
+  const A = createRequire(import.meta.url)('../../../../shared/effect-size-accuracy.js');
+  let max = 0;
+  for (const [m1, s1, n1, m2, s2, n2] of [[10, 2, 2, 8, 3, 2], [5.5, 1.1, 3, 7.25, 0.9, 2], [100, 15, 40, 96, 14, 37], [0, 1, 2, 0, 1, 3]]) {
+    const f = A.fromMeans(m1, s1, n1, m2, s2, n2), r = A.fromMeans(m2, s2, n2, m1, s1, n1);
+    max = Math.max(max, Math.abs(f.g + r.g), Math.abs(f.vi - r.vi));
+  }
+  assert.ok(max < 1e-15, 'max ' + max);
+  assert.ok(Math.abs(A.hedgesJ(2) - 1 / Math.sqrt(Math.PI)) < 1e-14, 'J(2) = gamma(1) / (gamma(1/2) sqrt(1))');
+  for (const bad of [[1, 1, 1, 0, 1, 5], [1, 1, 5, 0, 1, 1], [1, 1, 2.5, 0, 1, 5], [1, 0, 5, 0, 1, 5], [1, -1, 5, 0, 1, 5], [NaN, 1, 5, 0, 1, 5]])
+    assert.throws(() => A.fromMeans(...bad), RangeError, JSON.stringify(bad));
+  assert.throws(() => A.fromF(4, 10, 10), /no direction/);
+  assert.throws(() => A.fromF(-1, 10, 10, 1), RangeError);
+  const t = A.fromT(2, 10, 12), tm = A.fromT(-2, 12, 10);
+  assert.ok(Math.abs(t.g + tm.g) < 1e-16 && Math.abs(t.vi - tm.vi) < 1e-16);
+});

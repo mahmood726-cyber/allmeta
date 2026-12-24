@@ -2,6 +2,7 @@
 // number formatting, against the classes of fault recorded for metafor 5.2-1 in audit rows
 //   M35 (conv.fivenum: a mixed method vector slips past the same-method check and crashes),
 //   M36/M58/M59/M66 (rcalc: a pair entered twice; a single correlation; small n gives NA with no message; empty input),
+//   M44 (to.wide: every study with a single arm gives a malformed result),
 //   M41/M60 (labels lost when rows are picked by name; missing cluster ids not rejected),
 //   M62 (fmtx: a zero inside the integer part eaten by the formatter).
 // Pages: median-to-mean (fivenum-engine.js), correlation-ma (conv-core.js and the page's row parser), multivariate-
@@ -22,6 +23,7 @@ const F = require('../../../../median-to-mean/fivenum-engine.js');
 const CC = require('../../../../correlation-ma/conv-core.js');
 const MVO = require('../../../../shared/multivariate-outcomes.js');
 const RVE = require('../../../../shared/rve.js');
+const NB = require('../../../../nma/netmetabin-panel.js');
 const stats = { fivenumScale: 0, mvRelabel: 0, mvReorder: 0, mvScale: 0 };
 const bump = (k, v) => { if (v > stats[k]) stats[k] = v; };
 
@@ -144,6 +146,18 @@ test('M60 class, multilevel-ma: a row with no study (cluster) label is refused a
   const rows = p.ctx.__almMlmaParse('A, 0.1, 0.2\n, 0.3, 0.1\nA, 0.4, 0.2\nB, 0.2, 0.1\n  B  , 0.25, 0.1\nb, 0.1, 0.1\nC, 0.3, 0');
   assert.deepEqual(Array.from(rows, r => r.study), ['A', 'A', 'B', 'B', 'b'], 'blank-label and zero-SE rows are not used; spaces round a label do not make a new cluster');
   assert.ok(/!study\) why = 'no study label'/.test(p.html) && /line\(s\) not used/.test(p.html), 'the page reports the refused line and why');
+});
+
+// ---- M44 class: arm rows to comparisons ----------------------------------------------------------------------------------
+test('M44 class, nma arm-level box: studies with a single arm are named and refused, also when every study has one arm', () => {
+  const all1 = NB.parse('s1, A, 3, 20\ns2, B, 4, 25\ns3, C, 1, 30');
+  assert.equal(all1.errors.length, 3, JSON.stringify(all1.errors));
+  for (const e of all1.errors) assert.match(e, /has one arm only; a study needs at least two/);
+  const mixed = NB.parse('s1, A, 3, 20\ns1, B, 4, 25\ns2, C, 1, 30');
+  assert.deepEqual(mixed.errors, ['Study s2 has one arm only; a study needs at least two.']);
+  const dup = NB.parse('s1, A, 3, 20\ns1, A, 4, 25\ns1, B, 1, 30');
+  assert.match(dup.errors.join(' '), /already has an arm for A/, 'the same arm entered twice is refused, not summed or overwritten');
+  assert.deepEqual(NB.parse('').arms, []);
 });
 
 // ---- M62 class: number formatting ----------------------------------------------------------------------------------------
