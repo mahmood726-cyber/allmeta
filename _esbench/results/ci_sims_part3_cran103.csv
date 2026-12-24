@@ -1,0 +1,5 @@
+"scenario","truth","mean_est","coverage","below","above","zero_width","est_outside","samples","effectsize_version"
+"cramers_v 5x5 n=60 adjust=TRUE two-sided",0.4,0.384391831317376,0.761333333333333,0.237333333333333,0.00133333333333333,0,0,1500,"1.0.3"
+"cramers_v 5x5 n=60 adjust=FALSE two-sided",0.4,0.456241471109486,0.909333333333333,0.066,0.0246666666666667,0,0,1500,"1.0.3"
+"cramers_v 5x5 n=400 adjust=TRUE two-sided",0.2,0.195314793929235,0.784,0.209333333333333,0.00666666666666667,0,0,1500,"1.0.3"
+"cramers_v 5x5 n=400 adjust=FALSE two-sided",0.2,0.219128037530581,0.902,0.0573333333333333,0.0406666666666667,0,0,1500,"1.0.3"

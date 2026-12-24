@@ -1,0 +1,4 @@
+effectsize reproduction run, 24 Dec 2026. R 4.6.0 (2026-04-24 ucrt), Windows.
+CRAN 1.0.3 (insight 1.8.0, bayestestR 0.20.0, parameters 0.32.0, datawizard 1.5.0). Dev 1.0.3.4 commit 0a068d933e909a2b56a786b367c41c873e2d02a1.
+Fixture fixes in effectsize_register_checks_fixed.R: C037, C072, C087, C116, C117 (marked FIXTURE FIX).
+CI sims: main run was stopped after rm_d + first 8 Cramer's V scenarios (coverage only, in the log file); remaining Cramer's V and ANOVA/rank scenarios were run in parts 2 and 3 as full CSVs (1500 reps each).
