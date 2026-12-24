@@ -61756,7 +61756,7 @@ const IPDPowerCalculator = {
 
         for (let numStudies = 2; numStudies <= Math.max(k * 2, 20); numStudies++) {
 
-            const sePooled = Math.sqrt(tau2 + withinStudyVar / numStudies);
+            const sePooled = Math.sqrt((tau2 + withinStudyVar) / numStudies);   // as achievedPower below (tau2 was not divided by k)
 
             const achievedPower = this.pnorm(Math.abs(effectSize) / sePooled - zAlpha);
 
@@ -69176,7 +69176,8 @@ function calculatePower() {
 
     const withinVar = 4 / n;  // Approximation for log HR
 
-    const totalVar = withinVar / k + tau2;
+    // variance of the random-effects pooled estimate of k equal studies: (within + tau2) / k (tau2 was not divided by k)
+    const totalVar = (withinVar + tau2) / k;
 
     const se = Math.sqrt(totalVar);
 
@@ -69258,13 +69259,11 @@ function calculateSampleSize() {
 
 
 
-    // Solve for k: (z_alpha + z_beta)^2 * (withinVar/k + tau2) / effect^2 = 1
-
-    // k = withinVar / ((effect^2 / (z_alpha + z_beta)^2) - tau2)
-
+    // Solve for k: (z_alpha + z_beta)^2 * (withinVar + tau2) / (k * effect^2) = 1
     const requiredVar = (effect * effect) / ((z_alpha + z_beta) * (z_alpha + z_beta));
 
-    const k = Math.ceil(withinVar / Math.max(0.001, requiredVar - tau2));
+    // (within + tau2) / k = requiredVar (was within / max(0.001, requiredVar - tau2): tau2 not divided by k)
+    const k = Math.ceil((withinVar + tau2) / requiredVar);
 
 
 
