@@ -138,6 +138,275 @@
       <h2 style="margin-top:0.5rem">p-curve distribution (significant p only)</h2>
       <svg id="plot" viewBox="0 0 600 250" role="img" aria-label="Observed and expected p-curve distribution"></svg>
     </section>
+    <section id="alm-pstar" class="panel" aria-labelledby="pst-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-pstar .pst-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-pstar button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-pstar button.primary { background:var(--accent); color:#fff; }
+        #alm-pstar button:focus-visible, #alm-pstar select:focus-visible, #alm-pstar input:focus-visible, #alm-pstar textarea:focus-visible, #alm-pstar [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-pstar button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-pstar [hidden] { display:none !important; }
+        #alm-pstar table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-pstar caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-pstar tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-pstar td, #alm-pstar thead th { text-align:right; } #alm-pstar thead th:first-child { text-align:left; }
+        #alm-pstar td.pst-text, #pst-study-table thead th:last-child { text-align:left; }
+        #alm-pstar pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-pstar textarea { min-height:11rem; }
+        #alm-pstar .pst-refused { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-pstar .pst-scroll { overflow-x:auto; max-height:22rem; }
+      </style>
+      <h2 id="pst-title">p-uniform* (<code>puniform::puni_star</code>)</h2>
+      <p id="pst-note" class="hint">Separate from the p-curve above, with its own data. p-uniform* (van Aert &amp; van Assen) uses every study, significant or not, and estimates the average effect and the between-study variance when statistically significant results were more likely to be published than the others. It needs each study's effect and its standard error, not p-values. Method: maximum likelihood, as <code>puni_star(method = "ML")</code> of the R package <code>puniform</code> 0.2.8. The made-up example has 20 studies.</p>
+      <label for="pst-data"><span>Studies, one per line: label (optional), effect, standard error or variance</span>
+        <textarea id="pst-data" spellcheck="false" aria-describedby="pst-data-hint">study effect variance
+Study 1 0.1324 0.15431
+Study 2 1.291 0.19572
+Study 3 0.55 0.0169
+Study 4 -0.1787 0.18827
+Study 5 1.2905 0.20871
+Study 6 0.7852 0.14365
+Study 7 -0.0666 0.07149
+Study 8 0.8788 0.03373
+Study 9 1.2353 0.24945
+Study 10 0.482 0.21441
+Study 11 0.1299 0.08778
+Study 12 1.0716 0.20135
+Study 13 0.0636 0.09924
+Study 14 0.8412 0.08927
+Study 15 0.4799 0.04941
+Study 16 0.7476 0.01908
+Study 17 1.1841 0.24754
+Study 18 0.7464 0.06995
+Study 19 0.4781 0.01227
+Study 20 0.4031 0.01573</textarea>
+        <span class="hint" id="pst-data-hint">The last two numbers on a line are the effect and its standard error (or variance, as chosen below); anything before them is the label. Effects must be on a scale where they are roughly normal (standardised mean differences, log odds ratios, Fisher's z). Separate with spaces, tabs, commas or semicolons; use a decimal point.</span></label>
+      <div class="pst-controls">
+        <label for="pst-scale"><span>The second number is the</span>
+          <select id="pst-scale"><option value="var" selected>Variance (squared standard error)</option><option value="se">Standard error</option></select></label>
+        <label for="pst-side"><span>Studies looked for an effect that is</span>
+          <select id="pst-side"><option value="right" selected>Positive (side = "right")</option><option value="left">Negative (side = "left")</option></select></label>
+        <label for="pst-alpha"><span>Two-sided significance level of the studies</span>
+          <input id="pst-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label for="pst-level"><span>Confidence level of the intervals</span>
+          <input id="pst-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="pst-run">Run p-uniform*</button>
+        <button type="button" id="pst-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="pst-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="pst-out" hidden>
+        <table id="pst-table">
+          <caption>p-uniform* estimates (maximum likelihood)</caption>
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col" id="pst-ci-head">95% interval (profile likelihood)</th><th scope="col">Likelihood-ratio statistic</th><th scope="col">p</th></tr></thead>
+          <tbody id="pst-body"></tbody>
+        </table>
+        <p id="pst-used" class="hint"></p>
+        <div id="pst-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="pst-notes" class="hint"></ul></div>
+        <p class="hint">The test of tau² = 0 halves the chi-square p-value because 0 is on the edge of the possible values, as <code>puni_star</code> does. The page finds the exact maximum of the likelihood and the exact profile limits; <code>puni_star</code> stops its searches at a tolerance of about 0.0001 and looks only within fixed ranges (effect &minus;2 to 2, tau 0 to 2, limits within 3 of the estimate), so it can differ in the fourth decimal and can return no limit, or a wrong test, for effects on other scales. The other estimators of <code>puni_star</code> (methods "P" and "LNP") and the hybrid method for replications are not on this page.</p>
+        <div class="pst-scroll" tabindex="0" role="region" aria-label="Studies used by p-uniform star">
+          <table id="pst-study-table">
+            <caption>Studies as used</caption>
+            <thead><tr><th scope="col">Study</th><th scope="col">Effect</th><th scope="col">Standard error</th><th scope="col">z</th><th scope="col">Critical effect</th><th scope="col">Significant</th></tr></thead>
+            <tbody id="pst-studies"></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="pst-rcall" tabindex="0" aria-label="R code for p-uniform star"></pre>
+      </div>
+    </section>
+    <section id="alm-hybrid" class="panel" aria-labelledby="hyb-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-hybrid .hyb-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-hybrid button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-hybrid button.primary { background:var(--accent); color:#fff; }
+        #alm-hybrid button:focus-visible, #alm-hybrid select:focus-visible, #alm-hybrid input:focus-visible, #alm-hybrid textarea:focus-visible, #alm-hybrid [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-hybrid button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-hybrid [hidden] { display:none !important; }
+        #alm-hybrid table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-hybrid caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-hybrid tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-hybrid td, #alm-hybrid thead th { text-align:right; } #alm-hybrid thead th:first-child { text-align:left; }
+        #alm-hybrid td.hyb-text, #alm-hybrid thead th.hyb-text { text-align:left; }
+        #alm-hybrid pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-hybrid textarea { min-height:10rem; }
+        #alm-hybrid .hyb-refused { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-hybrid .hyb-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="hyb-title">Hybrid method: conventional studies with replications (<code>puniform::hybrid</code>)</h2>
+      <p id="hyb-note" class="hint">Separate from the panels above, with its own data. For an original (conventional) study that was published because it was significant, analysed together with one or more replications that were published whatever they found (van Aert &amp; van Assen). The conventional studies are corrected for selection on significance; the replications are taken as they are. Two analyses of the R package <code>puniform</code> 0.2.8: its maximum-likelihood method, which also estimates the between-study variance, and the original hybrid, hybrid⁰ and hybridᴿ estimators. The example is made up.</p>
+      <label for="hyb-data"><span>Studies, one per line: label (optional), effect, standard error or variance, then c (conventional) or r (replication)</span>
+        <textarea id="hyb-data" spellcheck="false" aria-describedby="hyb-data-hint">study, effect, variance, type
+Original A, 0.62, 0.04, c
+Original B, 0.48, 0.02, c
+Original C, 0.95, 0.09, c
+Replication 1, 0.21, 0.02, r
+Replication 2, 0.1, 0.03, r
+Replication 3, 0.33, 0.015, r
+Replication 4, -0.05, 0.05, r</textarea>
+        <span class="hint" id="hyb-data-hint">The last entry on a line is <code>c</code> for a conventional study or <code>r</code> for a replication (1 and 0 also work); the two numbers before it are the effect and its standard error or variance, as chosen below. Separate with spaces, tabs, commas or semicolons; use a decimal point.</span></label>
+      <div class="hyb-controls">
+        <label for="hyb-scale"><span>The second number is the</span>
+          <select id="hyb-scale"><option value="var" selected>Variance (squared standard error)</option><option value="se">Standard error</option></select></label>
+        <label for="hyb-side"><span>The conventional studies looked for an effect that is</span>
+          <select id="hyb-side"><option value="right" selected>Positive (side = "right")</option><option value="left">Negative (side = "left")</option></select></label>
+        <label for="hyb-alpha"><span>Two-sided significance level of the studies</span>
+          <input id="hyb-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label for="hyb-level"><span>Confidence level (maximum-likelihood table)</span>
+          <input id="hyb-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="hyb-run">Run hybrid method</button>
+        <button type="button" id="hyb-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="hyb-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="hyb-out" hidden>
+        <div class="hyb-scroll" tabindex="0" role="region" aria-label="Hybrid method, maximum likelihood">
+          <table id="hyb-ml">
+            <caption>Maximum likelihood (the default of <code>hybrid()</code>)</caption>
+            <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Standard error</th><th scope="col" id="hyb-wald-head">95% interval (Wald)</th><th scope="col">Wald test</th><th scope="col" id="hyb-prof-head">95% interval (profile likelihood)</th><th scope="col">Likelihood-ratio test</th></tr></thead>
+            <tbody id="hyb-ml-body"></tbody>
+          </table>
+        </div>
+        <p id="hyb-used" class="hint"></p>
+        <div id="hyb-two-wrap" class="hyb-scroll" tabindex="0" role="region" aria-label="Hybrid, hybrid zero and hybrid R estimators">
+          <table id="hyb-two">
+            <caption>Hybrid, hybrid⁰ and hybridᴿ (no between-study variance; 95% intervals)</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Test of no effect</th><th scope="col">p</th><th scope="col" class="hyb-text">Note</th></tr></thead>
+            <tbody id="hyb-two-body"></tbody>
+          </table>
+        </div>
+        <p id="hyb-two-note" class="hint"></p>
+        <div id="hyb-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="hyb-notes" class="hint"></ul></div>
+        <p class="hint">Hybrid: the effect at which the conditional probabilities of the studies (the last column below, shown at effect 0) sum to half the number of studies. Hybrid⁰ sets the estimate to 0 when their average at effect 0 is above 0.5. Hybridᴿ uses the replications alone unless the conventional studies are significant at half the significance level. The page solves every equation exactly; <code>hybrid()</code> stops its searches at about 0.0001, looks for limits only within fixed distances of the estimate, and for more than two studies prints a normal approximation of the p-value (the exact one is shown beside it).</p>
+        <div class="hyb-scroll" tabindex="0" role="region" aria-label="Studies used by the hybrid method">
+          <table id="hyb-study-table">
+            <caption>Studies as used</caption>
+            <thead><tr><th scope="col">Study</th><th scope="col" class="hyb-text">Type</th><th scope="col">Effect</th><th scope="col">Standard error</th><th scope="col">z</th><th scope="col" class="hyb-text">Significant</th><th scope="col">Conditional probability at effect 0</th></tr></thead>
+            <tbody id="hyb-studies"></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="hyb-rcall" tabindex="0" aria-label="R code for the hybrid method"></pre>
+      </div>
+    </section>
+    <section id="alm-snapshot" class="panel" aria-labelledby="snap-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-snapshot .snap-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:0.6rem; margin:0.4rem 0; }
+        #alm-snapshot fieldset { border:1px solid var(--border); border-radius:6px; margin:0.5rem 0; padding:0.4rem 0.7rem; min-width:0; }
+        #alm-snapshot legend { font-weight:600; padding:0 0.3rem; }
+        #alm-snapshot button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-snapshot button.primary { background:var(--accent); color:#fff; }
+        #alm-snapshot button:focus-visible, #alm-snapshot select:focus-visible, #alm-snapshot input:focus-visible, #alm-snapshot [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-snapshot button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-snapshot [hidden] { display:none !important; }
+        #alm-snapshot table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-snapshot caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-snapshot tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-snapshot td, #alm-snapshot thead th { text-align:right; } #alm-snapshot thead th:first-child { text-align:left; }
+        #alm-snapshot pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-snapshot .snap-refused { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-snapshot .snap-scroll { overflow-x:auto; }
+        #alm-snapshot h3 { margin:1rem 0 0.3rem; font-size:1rem; }
+      </style>
+      <h2 id="snap-title">Snapshot hybrid: one original study and its replication (<code>puniform::snapshot</code>, <code>req_ni_r</code>)</h2>
+      <p id="snap-note" class="hint">Separate from the panels above, with its own inputs. For one original study that was published because it was significant and one replication of it (van Aert &amp; van Assen). It gives the probability that the true effect is zero, small, medium or large (r = 0, 0.1, 0.3, 0.5, or d = 0, 0.2, 0.5, 0.8; equal prior probabilities), once with the original study corrected for having been selected on significance (the snapshot) and once taking both studies at face value (naive). It also gives the sample size a planned replication needs. Effects are analysed as Fisher's z or Hedges' g, as the R package does.</p>
+      <label for="snap-measure"><span>What the two studies report</span>
+        <select id="snap-measure"><option value="COR" selected>A correlation and the sample size</option><option value="MD">Two groups: means, standard deviations and group sizes</option><option value="MDT">Two groups: a t value and group sizes</option></select></label>
+      <fieldset id="snap-original"><legend>Original study</legend>
+          <div class="snap-fields" data-measure="COR">
+            <label for="snap-o-r"><span>Correlation r</span><input id="snap-o-r" type="text" inputmode="decimal" autocomplete="off" value="0.35"></label>
+            <label for="snap-o-n"><span>Sample size</span><input id="snap-o-n" type="text" inputmode="numeric" autocomplete="off" value="40"></label>
+          </div>
+          <div class="snap-fields" data-measure="MD" hidden>
+            <label for="snap-o-m1"><span>Mean, group 1</span><input id="snap-o-m1" type="text" inputmode="decimal" autocomplete="off" value="10.5"></label>
+            <label for="snap-o-sd1"><span>Standard deviation, group 1</span><input id="snap-o-sd1" type="text" inputmode="decimal" autocomplete="off" value="4.1"></label>
+            <label for="snap-o-n1"><span>Size of group 1</span><input id="snap-o-n1" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+            <label for="snap-o-m2"><span>Mean, group 2</span><input id="snap-o-m2" type="text" inputmode="decimal" autocomplete="off" value="8.2"></label>
+            <label for="snap-o-sd2"><span>Standard deviation, group 2</span><input id="snap-o-sd2" type="text" inputmode="decimal" autocomplete="off" value="3.9"></label>
+            <label for="snap-o-n2"><span>Size of group 2</span><input id="snap-o-n2" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+          </div>
+          <div class="snap-fields" data-measure="MDT" hidden>
+            <label for="snap-o-t"><span>t value (group 1 minus group 2)</span><input id="snap-o-t" type="text" inputmode="decimal" autocomplete="off" value="2.3"></label>
+            <label for="snap-o-tn1"><span>Size of group 1</span><input id="snap-o-tn1" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+            <label for="snap-o-tn2"><span>Size of group 2</span><input id="snap-o-tn2" type="text" inputmode="numeric" autocomplete="off" value="30"></label>
+          </div>
+      </fieldset>
+      <fieldset id="snap-replication"><legend>Replication (not needed for the sample size below)</legend>
+          <div class="snap-fields" data-measure="COR">
+            <label for="snap-r-r"><span>Correlation r</span><input id="snap-r-r" type="text" inputmode="decimal" autocomplete="off" value="0.08"></label>
+            <label for="snap-r-n"><span>Sample size</span><input id="snap-r-n" type="text" inputmode="numeric" autocomplete="off" value="250"></label>
+          </div>
+          <div class="snap-fields" data-measure="MD" hidden>
+            <label for="snap-r-m1"><span>Mean, group 1</span><input id="snap-r-m1" type="text" inputmode="decimal" autocomplete="off" value="9.4"></label>
+            <label for="snap-r-sd1"><span>Standard deviation, group 1</span><input id="snap-r-sd1" type="text" inputmode="decimal" autocomplete="off" value="4.0"></label>
+            <label for="snap-r-n1"><span>Size of group 1</span><input id="snap-r-n1" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+            <label for="snap-r-m2"><span>Mean, group 2</span><input id="snap-r-m2" type="text" inputmode="decimal" autocomplete="off" value="9.0"></label>
+            <label for="snap-r-sd2"><span>Standard deviation, group 2</span><input id="snap-r-sd2" type="text" inputmode="decimal" autocomplete="off" value="4.2"></label>
+            <label for="snap-r-n2"><span>Size of group 2</span><input id="snap-r-n2" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+          </div>
+          <div class="snap-fields" data-measure="MDT" hidden>
+            <label for="snap-r-t"><span>t value (group 1 minus group 2)</span><input id="snap-r-t" type="text" inputmode="decimal" autocomplete="off" value="0.8"></label>
+            <label for="snap-r-tn1"><span>Size of group 1</span><input id="snap-r-tn1" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+            <label for="snap-r-tn2"><span>Size of group 2</span><input id="snap-r-tn2" type="text" inputmode="numeric" autocomplete="off" value="120"></label>
+          </div>
+      </fieldset>
+      <div class="snap-fields">
+        <label for="snap-alpha"><span>Two-sided significance level of the original study</span>
+          <input id="snap-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="snap-run">Calculate probabilities</button>
+        <button type="button" id="snap-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="snap-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="snap-out" hidden>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="Posterior probabilities of the four true effects">
+          <table id="snap-table">
+            <caption>Probability of each true effect, given both studies</caption>
+            <thead><tr><th scope="col">True effect</th><th scope="col">Size</th><th scope="col">Snapshot (original corrected for selection)</th><th scope="col">Naive (both studies at face value)</th></tr></thead>
+            <tbody id="snap-body"></tbody>
+          </table>
+        </div>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="The two studies as analysed">
+          <table id="snap-studies">
+            <caption>The two studies as analysed</caption>
+            <thead><tr><th scope="col">Study</th><th scope="col" id="snap-es-head">Effect</th><th scope="col">Variance</th><th scope="col">z</th><th scope="col">Smallest effect that counts as significant</th></tr></thead>
+            <tbody id="snap-studies-body"></tbody>
+          </table>
+        </div>
+        <div id="snap-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="snap-notes" class="hint"></ul></div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="snap-rcall" tabindex="0" aria-label="R code for the snapshot"></pre>
+      </div>
+      <h3 id="snap-req-title">Sample size for a planned replication</h3>
+      <p class="hint">The total sample size at which the replication will, with the chosen power, give the true effect a probability above the chosen value. Uses the original study above; the replication fields are ignored. For two groups the total is split equally.</p>
+      <div class="snap-fields">
+        <label for="snap-pprob"><span>Probability the true effect should reach</span>
+          <input id="snap-pprob" type="text" value="0.75" inputmode="decimal" autocomplete="off"></label>
+        <label for="snap-pow"><span>Power (chance of reaching it)</span>
+          <input id="snap-pow" type="text" value="0.8" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="snap-req-run">Calculate sample size</button>
+      </div>
+      <p id="snap-req-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="snap-req-out" hidden>
+        <div class="snap-scroll" tabindex="0" role="region" aria-label="Required replication sample size">
+          <table id="snap-req-table">
+            <caption>Total replication sample size needed, by true effect</caption>
+            <thead><tr><th scope="col" rowspan="2">True effect</th><th scope="colgroup" colspan="3">Using the original study</th><th scope="colgroup" colspan="3">Replication alone</th></tr>
+              <tr><th scope="col">R (<code>req_ni_r</code>)</th><th scope="col">Exact</th><th scope="col">Exact power at R's size</th><th scope="col">R (<code>req_ni_r</code>)</th><th scope="col">Exact</th><th scope="col">Exact power at R's size</th></tr></thead>
+            <tbody id="snap-req-body"></tbody>
+          </table>
+        </div>
+        <p class="hint">R estimates the power from 1,000 points and stops its search anywhere the estimate equals the target, so its size can be a little below or above the smallest size that works. The exact columns integrate the same model and give the smallest size whose power reaches the target (an even number for two groups).</p>
+        <div id="snap-req-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="snap-req-notes" class="hint"></ul></div>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
+        <pre id="snap-req-rcall" tabindex="0" aria-label="R code for the replication sample size"></pre>
+      </div>
+    </section>
     <section class="panel" id="rcheck-panel">
       <h2>Check in R</h2>
       <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity (base-R p-curve formulas; puniform 0.2.8 for p-uniform) and prints each next to the page's value with an honest MATCH/MISMATCH line. <em>Verify in R</em> runs the same script in this browser with WebR; puniform is not available in WebR, so there the five p-uniform quantities are reported as not checked.</p>
@@ -875,6 +1144,11 @@
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="puni-star.js"></script>
+<script src="puni-star-ui.js"></script>
+<script src="hybrid-ui.js"></script>
+<script src="snapshot.js"></script>
+<script src="snapshot-ui.js"></script>
 
 <script>
 (function () {
