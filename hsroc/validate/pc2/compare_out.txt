@@ -1,0 +1,10 @@
+tiny k=7
+  page ML    Se 0.8058 Sp 0.8689
+  page REML  Se 0.8066 Sp 0.8698   mada REML Se 0.8066 Sp 0.8698  (diff Se -4.5e-14, Sp -3.8e-14)
+  HSROC mean Se 0.7901 [0.643,0.924] Sp 0.8616 [0.772,0.939]
+  page ML inside HSROC 95% CrI: Se true, Sp true; |page ML - HSROC mean| Se 0.0157 Sp 0.0073
+AuditC k=14
+  page ML    Se 0.8886 Sp 0.7794
+  page REML  Se 0.8909 Sp 0.7797   mada REML Se 0.8909 Sp 0.7797  (diff Se 2.4e-12, Sp 7.2e-13)
+  HSROC mean Se 0.8951 [0.817,0.966] Sp 0.7778 [0.711,0.841]
+  page ML inside HSROC 95% CrI: Se true, Sp true; |page ML - HSROC mean| Se 0.0065 Sp 0.0016
