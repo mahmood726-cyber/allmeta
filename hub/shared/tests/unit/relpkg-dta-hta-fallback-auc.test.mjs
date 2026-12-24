@@ -84,6 +84,17 @@ test('hsroc() with 2 studies and a slope outside (-1, 1): no area is reported (N
   assert.match(String(r.srocCurve.aucNote || ''), /not a rising curve/);
 });
 
+// Second review (REVIEW_C #1640, nit 4): identical studies give one point, so the slope is undefined (NaN), not
+// "outside (-1, 1)". The reason given must say so.
+test('hsroc() with identical studies: no area, and the reason says the slope is undefined', () => {
+  for (const k of [2, 3]) {
+    const r = new F.DTAMetaAnalysis().hsroc(rows(Array.from({ length: k }, () => [80, 40, 20, 160])));
+    assert.ok(Number.isNaN(r.parameters.Theta) && Number.isNaN(r.srocCurve.auc));
+    assert.match(String(r.srocCurve.aucNote), /^No AUC: .*undefined/);
+    assert.doesNotMatch(String(r.srocCurve.aucNote), /outside/);
+  }
+});
+
 test('bivariate() with fewer than 4 studies: AUC should be an area or absent (decision needed)', { todo: 'decision needed: which curve the moment fallback stands for' }, () => {
   const data = rows([[89.5, 49.5, 9.5, 49.5], [74.5, 24.5, 24.5, 74.5], [49.5, 9.5, 49.5, 89.5]]);
   const r = new F.DTAMetaAnalysis().bivariate(data);
