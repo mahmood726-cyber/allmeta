@@ -43,8 +43,10 @@
   function dF(x, m1, m2, t, odds) { var r = fnch(m1, m2, t, odds); return x < r.lo || x > r.hi ? 0 : r.p[x - r.lo]; }
   function midp(x, N, M, t, odds) {
     var r = fnch(N, M, t, odds), c = 0, i, d = x < r.lo || x > r.hi ? 0 : r.p[x - r.lo];
-    for (i = r.lo; i <= Math.min(x, r.hi); i++) c += r.p[i - r.lo];
-    return 1 - c + d / 2;
+    // upper tail P(X > x) summed directly, smallest terms first: 1 - P(X <= x) loses the whole value once the tail
+    // is below 1e-16 and can come out negative, which then has no normal quantile
+    for (i = r.hi; i > x && i >= r.lo; i--) c += r.p[i - r.lo];
+    return Math.min(1, c + d / 2);
   }
 
   // ---- distributions used by the weights ----
