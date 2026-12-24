@@ -1,0 +1,92 @@
+Warning messages:
+1: package 'mixmeta' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+
+==== ROW 1 : structured covariance false optimum, fibrinogen bscov=id ML ====
+reported tau2: 7.902793e-09  logLik: -87.85065  converged: TRUE 
+grid max logLik: -78.88121 at tau2 0.01122018 ; optimize: tau2 0.01122747 logLik -78.88121 ; logLik at 1e-9: -87.85068 
+RESULT row 1 reproduced=TRUE | id: reported tau2 7.9e-09 logLik -87.851 converged TRUE; profile max tau2 0.0112 logLik -78.881
+ml id    logLik -87.8507 conv TRUE diag(Psi) 7.9e-09 7.9e-09 7.9e-09 7.9e-09
+ml cs    logLik -77.2185 conv TRUE diag(Psi) 0.0612 0.0612 0.0612 0.0612
+ml hcs   logLik -73.0770 conv TRUE diag(Psi) 3.9e-05 0.00205 0.00504 0.0502
+ml ar1   logLik -75.3865 conv TRUE diag(Psi) 0.0652 0.0652 0.0652 0.0652
+ml har1  logLik -73.0782 conv TRUE diag(Psi) 4.57e-05 0.0021 0.00511 0.0503
+ml diag  logLik -74.4330 conv TRUE diag(Psi) 0.00323 8.14e-06 0.000178 0.0345
+ml unstr logLik -71.0737 conv TRUE diag(Psi) 0.0437 0.0679 0.0794 0.094
+reml id    logLik -90.5587 conv TRUE diag(Psi) 5.45e-09 5.45e-09 5.45e-09 5.45e-09
+reml cs    logLik -78.4294 conv TRUE diag(Psi) 0.0733 0.0733 0.0733 0.0733
+reml hcs   logLik -75.1942 conv TRUE diag(Psi) 9.56e-05 0.00255 0.00594 0.0549
+reml ar1   logLik -76.7158 conv TRUE diag(Psi) 0.0764 0.0764 0.0764 0.0764
+reml har1  logLik -74.9123 conv TRUE diag(Psi) 0.0189 0.0318 0.0342 0.0878
+reml diag  logLik -76.4125 conv TRUE diag(Psi) 0.00449 9.48e-06 0.00135 0.0374
+reml unstr logLik -72.6212 conv TRUE diag(Psi) 0.0517 0.0819 0.0951 0.107
+REML id profile max: tau2 0.01271311 logLik -80.47435 
+
+==== ROW 2 : BLUP with missing outcome whose variance is supplied ====
+coef equal across fits: TRUE 
+blup AL study 2: S supplied -0.009225582 ; S also NA -0.2642776 ; direct algebra -0.2642876 
+RESULT row 2 reproduced=TRUE | blup AL study2 -0.0092 with variance supplied vs -0.2643 direct algebra (-0.2643 when S also NA)
+
+==== ROW 3 : inputna=TRUE fit ====
+pooled AL: default -0.264508  inputna (S supplied) -0.2193206  inputna (S NA) -0.2645026 
+RESULT row 3 reproduced=TRUE | pooled AL -0.2193 with inputna=TRUE and variance supplied vs -0.2645 default (-0.2645 inputna with S NA)
+
+==== ROW 4 : outer-level BLUP ignores inner variance (school) ====
+psi district 0.06506249 psi study 0.03273651  metafor sigma2 0.06506194 0.03273652 
+    mixmeta  direct metafor
+11  -0.0224 -0.0053 -0.0053
+12   0.0734  0.1000  0.1000
+18   0.3349  0.3254  0.3254
+27   0.4929  0.4254  0.4254
+56   0.0541  0.0774  0.0774
+58  -0.0385 -0.0518 -0.0518
+71   0.8461  0.7190  0.7190
+86  -0.0283 -0.0158 -0.0158
+91   0.2487  0.2418  0.2418
+108  0.0295  0.0430  0.0430
+644  0.1670  0.1726  0.1726
+RESULT row 4 reproduced=TRUE | district 11: mixmeta -0.0224, direct -0.0053, metafor -0.0053; max |mixmeta-direct| 0.1271
+
+==== ROW 5 : BLUP SE too wide (BCG) ====
+logor trial 8: mixmeta se 0.1963832  metafor se 0.06296619  direct 0.06296619 ; blup 0.00314333 0.003143331 
+  ratio mixmeta/direct range: 1.048001 3.118868 
+logrr trial 8: mixmeta se 0.190351  metafor se 0.06258709  direct 0.06258709 ; blup 0.002879248 0.00287925 
+  ratio mixmeta/direct range: 1.045409 3.041378 
+RESULT row 5 reproduced=TRUE | BCG (logrr) trial 8 BLUP SE: mixmeta 0.1904, metafor 0.0626, direct 0.0626; ratio range 1.05-3.04
+simulated coverage of 95% BLUP interval: mixmeta 0.965  direct formula 0.9280769 
+
+==== ROW 6 : Q and I2 ignore offset ====
+coef: -1.723233 -1.723233  Q offset: 152.233  Q subtracted: 529.4998 
+RESULT row 6 reproduced=TRUE | same model two ways: coef -1.7232 / -1.7232, Q 152.23 (offset) vs 529.50 (subtracted)
+
+==== ROW 7 : outcome-specific Q with addSlist ====
+    .all       PD       AL 
+128.2267   0.0000   0.0000 
+.all   PD   AL 
+   0    1    1 
+     .all        PD        AL 
+128.22672  14.73537 112.08979 
+RESULT row 7 reproduced=TRUE | addSlist outcome Q 0, 0 (p 1, 1) vs S-argument 14.74, 112.1
+
+==== ROW 8 : outcome-specific Q NA with a missing value ====
+    .all       PD       AL 
+27.98003 12.82438       NA 
+.all   PD   AL 
+   7    4    3 
+RESULT row 8 reproduced=TRUE | Q for AL = NA on 3 df with one AL missing
+
+==== ROW 9 : simulate() with response called y ====
+cor(mean sim, observed y) 0.9999889  max|mean sim - fitted| 1.726566  max|mean sim - observed y| 0.03198336 
+renamed response: max|mean sim - fitted| 0.03198336 
+fitted tau2 0.256885 ; mean tau2 refitted to simulations 0.5344139 
+RESULT row 9 reproduced=TRUE | response named y: mean of 2000 simulations tracks observed y (max gap 0.032) not fitted values (max gap 1.727); renamed response gap to fitted 0.032; tau2 fitted 0.257, refit to simulations 0.534
+Warning message:
+In sqrt(S) : NaNs produced
+covariate named S:  Error in getSlist(S, nay, groups, m, k, addSlist = addarg$addSlist, checkPD = addarg$checkPD) : 
+  missing pattern in 'y' and S' is not consistent
+
+==== ROW 10 : simulate() scrambles names when groups unsorted ====
+Error in model.frame.default(object, data, xlev = xlev) : 
+  'data' must be a data.frame, environment, or list
+Calls: simulate ... model.matrix.default -> model.frame -> model.frame.default
+Execution halted

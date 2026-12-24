@@ -1,0 +1,4 @@
+"row","reproduced","note"
+10,TRUE,"row names returned: 7 2 5 9 3 6 14 12 15 10 1 4 8 11 13 ; values are in the original row order: TRUE"
+11,TRUE,"extractAIC(k=2) = 21.3713 and extractAIC(k=log n) = 21.3713 (BIC is 23.0662)"
+12,TRUE,"row 1: in-sample -1.511 vs newdata -3.711 (offset 2.200); lm gives the same both ways"

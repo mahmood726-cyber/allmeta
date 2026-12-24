@@ -1,0 +1,36 @@
+﻿R version 4.6.0 (2026-04-24 ucrt) 
+mixmeta 1.2.2 metafor 5.0.1 
+Rscript.exe : This is mixmeta 1.2.2. For an overview type: help('mixmeta-package').
+At line:5 char:1
++ & $R -e "cat(R.version.string,'\n'); cat('mixmeta',as.character(packa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (This is mixmeta...meta-package').:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Warning message:
+package 'mixmeta' was built under R version 4.6.2 
+R version 4.6.0 (2026-04-24 ucrt)
+Platform: x86_64-w64-mingw32/x64
+Running under: Windows 11 x64 (build 26200)
+
+Matrix products: default
+  LAPACK version 3.12.1
+
+locale:
+[1] LC_COLLATE=English_United Kingdom.utf8 
+[2] LC_CTYPE=English_United Kingdom.utf8   
+[3] LC_MONETARY=English_United Kingdom.utf8
+[4] LC_NUMERIC=C                           
+[5] LC_TIME=English_United Kingdom.utf8    
+
+time zone: Europe/London
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] mixmeta_1.2.2
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.0

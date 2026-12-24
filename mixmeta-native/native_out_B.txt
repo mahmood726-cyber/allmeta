@@ -1,0 +1,161 @@
+Warning messages:
+1: package 'mixmeta' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+
+==== ROW 13 : mm and vc count covariance parameters wrongly ====
+     nall nobs df fixed random
+mm     10   10  3     2      1
+vc     10   10  3     2      1
+reml   10    8  5     2      3
+RESULT row 13 reproduced=TRUE | df$random: mm 1, vc 1, reml 3; residual df mm 3, reml 5
+
+==== ROW 14 : REML with one study / saturated model returns start value ====
+single study: tau2 0.001 converged TRUE 
+single study ML: tau2 3.437619e-18 TRUE 
+saturated: tau2 0.001 converged TRUE 
+single study, initPsi=5: tau2 5 
+RESULT row 14 reproduced=TRUE | single study REML: tau2 0.001 converged TRUE; with initPsi=5: 5; saturated 3-study: 0.001
+
+==== ROW 15 : method of moments on a saturated model ====
+mm saturated tau2 4.611699e+14 
+mm saturated (4 studies, 4 coef) tau2 1.490116e-08 
+RESULT row 15 reproduced=TRUE | saturated mm tau2: 4.612e+14 / 1.49e-08
+
+==== ROW 16 : hyphenated nested labels merge ====
+true inner groups: 24  mixmeta inner groups: 22 
+logLik hyphen labels -19.7946  integer codes -19.7946 
+RESULT row 16 reproduced=TRUE | 24 true inner groups became 22; REML logLik -19.79 vs -19.79 with integer codes
+
+==== ROW 17 : random=~1|factor(g) picks up workspace variable ====
+no workspace g: ERROR: object 'g' not found 
+workspace g with 3 levels: no error groups m = 3 
+RESULT row 17 reproduced=TRUE | data has 5 groups; with a workspace g (3 levels) fit uses m=3; without it: ERROR: object 'g' not found
+
+==== ROW 18 : data column with the same name as the formula object ====
+(Intercept) 
+   7.006666 
+(Intercept)       ablat 
+ 0.25146821 -0.02910173 
+RESULT row 18 reproduced=TRUE | with column f: (Intercept) 7.007; without: coef (Intercept) 0.2515 ablat -0.0291
+
+==== ROW 19 : logLik/AIC with inputna=TRUE ====
+coef: 0.3669334 -0.264508 | 0.3669339 -0.2645026 
+logLik: 3.941 1.193917  AIC: 2.118 7.612165  nobs: 7 7 
+RESULT row 19 reproduced=TRUE | same estimates (max coef gap 5.3e-06), AIC 2.118 default vs 7.612 inputna
+
+==== ROW 20 : inputna residuals for never-observed outcome ====
+                   PD          AL
+Pihlstrom  0.10306613 -0.05549735
+Lindhe    -0.16693387  0.26450265
+Knowles    0.03306613  0.14450265
+                   PD          AL
+Pihlstrom  0.10306659 -0.05549205
+Lindhe    -0.16693341          NA
+Knowles    0.03306659  0.14450795
+RESULT row 20 reproduced=TRUE | residual AL study 2 (missing): inputna 0.2645; default NA
+
+==== ROW 21 : asymmetric covariance accepted ====
+array: no error TRUE  list: no error TRUE 
+999 below diagonal: ERROR: the leading minor of order 2 is not positive 
+RESULT row 21 reproduced=TRUE | 999 planted at [1,2] of study 1: no error, coefficients identical to the symmetric input: TRUE; planted at [2,1]: ERROR: the leading minor of order 2 is not positive
+
+==== ROW 22 : Psifix with wrong level name ====
+no error 
+$district
+            (Intercept)
+(Intercept)         0.5
+
+$study
+            (Intercept)
+(Intercept)   0.0317587
+
+no error 
+$district
+            (Intercept)
+(Intercept)         0.5
+
+$study
+            (Intercept)
+(Intercept)   0.0317587
+
+RESULT row 22 reproduced=TRUE | Psifix named 'study' (and 'nonsense') was applied to district: Psi district = 0.5 / 0.5
+
+==== ROW 23 : bdiagMat with an empty block ====
+Warning message:
+In mat[ind] <- unlist(x) :
+  number of items to replace is not a multiple of replacement length
+     [,1] [,2]
+[1,]    0    1
+[2,]    0    1
+Error in matind[start[i, 1]:end[i, 1], start[i, 2]:end[i, 2]] : 
+  subscript out of bounds
+[1] "Error in matind[start[i, 1]:end[i, 1], start[i, 2]:end[i, 2]] : \n  subscript out of bounds\n"
+attr(,"class")
+[1] "try-error"
+attr(,"condition")
+<subscriptOutOfBoundsError in matind[start[i, 1]:end[i, 1], start[i, 2]:end[i, 2]]: subscript out of bounds>
+RESULT row 23 reproduced=TRUE | bdiagMat(list(empty, diag(1,2))) =      [,1] [,2] / [1,]    0    1 / [2,]    0    1
+
+==== ROW 24 : tiny p-values print as 0 ====
+            Estimate Std. Error  z Pr(>|z|) 95%ci.lb 95%ci.ub
+(Intercept)        3        0.1 30        0 2.804004 3.195996
+$Q
+[1] 4500
+
+$df
+[1] 3
+
+$pvalue
+[1] 0
+
+RESULT row 24 reproduced=TRUE | z = 30.0 gives p = 0 (true 9.81e-198); Q = 4500 gives p = 0 (true 0)
+
+==== ROW 25 : confidence level labels ====
+[1] "Estimate"   "Std. Error" "z"          "Pr(>|z|)"   "98%ci.lb"  
+[6] "98%ci.ub"  
+[1] "Estimate"   "Std. Error" "z"          "Pr(>|z|)"   "100%ci.lb" 
+[6] "100%ci.ub" 
+RESULT row 25 reproduced=TRUE | ci.level 0.975 -> 98%ci.lb ; 0.995 -> 100%ci.lb
+
+==== ROW 26 : inputcov accepts impossible or asymmetric correlations ====
+     [,1] [,2] [,3]
+[1,]  1.0  0.9  0.9
+[2,]  0.9  1.0 -0.9
+[3,]  0.9 -0.9  1.0
+min eigenvalue: -0.8 
+asymmetric: no error 
+     [,1] [,2] [,3]
+[1,]  1.0  0.1  0.2
+[2,]  0.1  1.0  0.3
+[3,]  0.2  0.3  1.0
+RESULT row 26 reproduced=TRUE | cor (.9,.9,-.9) accepted, min eigenvalue -0.80; asymmetric matrix accepted: TRUE
+
+==== crash rows (quick) ====
+28 simulate fixed: ERROR: non-square matrix in 'eigen' 
+29 simulate addSlist: ERROR: within-unit errors must be provided either through 'S' or 'control' 
+31 mixmetaSim non-PD: ERROR: incorrect dimensions for 'S' 
+33 collinear: ERROR: the leading minor of order 3 is not positive 
+37 checkPD with missing: ERROR: infinite or missing values in 'x' 
+38 fit addSlist+missing: no error ; blup: ERROR: argument is of length zero 
+42 mm single study: ERROR: non-conformable arrays 
+43 vc maxiter=0: ERROR: object 'gls' not found 
+44 one-row multivariate fit: no error ; qtest: ERROR: (subscript) logical subscript too long ; blup: ERROR: (subscript) logical subscript too long 
+45 1x1xn array: ERROR: incorrect dimensions for 'S' 
+47 negative variance: ERROR: missing pattern in 'y' and S' is not consistent 
+Warning message:
+In sqrt(S) : NaNs produced
+   row reproduced
+1   13       TRUE
+2   14       TRUE
+3   15       TRUE
+4   16       TRUE
+5   17       TRUE
+6   18       TRUE
+7   19       TRUE
+8   20       TRUE
+9   21       TRUE
+10  22       TRUE
+11  23       TRUE
+12  24       TRUE
+13  25       TRUE
+14  26       TRUE

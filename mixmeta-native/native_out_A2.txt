@@ -1,0 +1,34 @@
+Warning messages:
+1: package 'mixmeta' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+
+==== ROW 10 : simulate() scrambles names when groups unsorted ====
+       7        2        5        9        3        6       14       12 
+29.97321 10.02662 19.93734 29.97651 10.02453 19.93723 50.02524 40.03276 
+      15       10        1        4        8       11       13 
+50.00232 40.01920 10.01526 19.92646 29.96375 40.01089 50.03684 
+values follow original row order (value/10 rounds to g): TRUE 
+RESULT row 10 reproduced=TRUE | row names returned: 7 2 5 9 3 6 14 12 15 10 1 4 8 11 13 ; values are in the original row order: TRUE
+row 27 (one grouping factor): 'data' must be a data.frame, environment, or list 
+
+==== ROW 11 : extractAIC ignores k ====
+extractAIC k=2: 3 21.37133  k=log(13): 3 21.37133  AIC: 21.37133  BIC: 23.06618 
+Single term deletions
+
+Model:
+logrr ~ ablat
+       Df    AIC    LRT Pr(>Chi)   
+<none>    21.371                   
+ablat   1 29.330 10.524 0.001178 **
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+true LRT: 9.958822 
+RESULT row 11 reproduced=TRUE | extractAIC(k=2) = 21.3713 and extractAIC(k=log n) = 21.3713 (BIC is 23.0662)
+
+==== ROW 12 : predict(newdata) drops offset given as argument ====
+mixmeta in-sample -1.511452  newdata -3.711452  | lm in-sample -1.511687  newdata -1.511687 
+RESULT row 12 reproduced=TRUE | row 1: in-sample -1.511 vs newdata -3.711 (offset 2.200); lm gives the same both ways
+  row reproduced
+1  10       TRUE
+2  11       TRUE
+3  12       TRUE
