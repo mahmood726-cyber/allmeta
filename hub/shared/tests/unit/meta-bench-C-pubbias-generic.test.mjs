@@ -30,7 +30,7 @@ test('trim-and-fill panel equals metafor and meta for every tau^2 estimator and 
     close(a.fit.tau2, c.metafor.tau2, 1e-4, `metafor tau2 ${id}`);
     if (!c.meta) continue;
     // trimThreshold 1e-5: meta trims with rma.uni's default convergence threshold (see the panel's source).
-    const b = TF.metaTrimfill(y, v, { methodTau: c.method, maCommon: false, left: c.side === 'auto' ? null : c.side === 'left', trimThreshold: 1e-5 });
+    const b = TF.metaTrimfill(y, v, { methodTau: c.method, left: c.side === 'auto' ? null : c.side === 'left', trimThreshold: 1e-5 });
     assert.equal(b.k0, c.meta.k0, `meta k0 ${id}`);
     close(b.random.est, c.meta.est, 1e-4, `meta estimate ${id}`);
     close(b.random.tau2, c.meta.tau2, 1e-4, `meta tau2 ${id}`);
@@ -59,7 +59,7 @@ test('row 74: equal standard errors, no side chosen: refuses; with a side: equal
     assert.throws(() => TF.metaTrimfill(y, ve, {}), /choose the side/, `meta route, SE ${c.se}`);
     assert.throws(() => TF.trimfill(y, ve, { side: 'auto' }), /side/i, `metafor route, SE ${c.se}`);
     for (const side of ['left', 'right']) {
-      const a = TF.trimfill(y, ve, { side }), b = TF.metaTrimfill(y, ve, { left: side === 'left', maCommon: false });
+      const a = TF.trimfill(y, ve, { side }), b = TF.metaTrimfill(y, ve, { left: side === 'left' });
       assert.equal(a.k0, c['metafor_' + side].k0); close(a.fit.est, c['metafor_' + side].est, 1e-8, `metafor ${side} SE ${c.se}`);
       assert.equal(b.k0, c['meta_' + side].k0); close(b.random.est, c['meta_' + side].est, 1e-8, `meta ${side} SE ${c.se}`);
     }
