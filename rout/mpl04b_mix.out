@@ -1,9 +1,44 @@
+metaplus 1.0.10 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== B. scale equivariance, mixture, justfit (seed 1 each) =====
+out mix fit, s = 1           mu=0.297224 ci=[NA, NA] p=NA tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [4.8s] 
+out mix fit, s = 1e-04       mu=0.298865 ci=[NA, NA] p=NA tau2/s2=0 tau2out/s2=5.04222 pout=0.0836863 ll=0.7654496 [3.2s] 
+     warnings: NaNs produced 
+out mix fit, s = 0.01        mu=0.297224 ci=[NA, NA] p=NA tau2/s2=0 tau2out/s2=4.70442 pout=0.0932738 ll=0.772849 [4s] 
+     warnings: NaNs produced 
+out mix fit, s = 1000        mu=0.309883 ci=[NA, NA] p=NA tau2/s2=0.000174211 tau2out/s2=0.510506 pout=0.120443 ll=-2.181857 [2.7s] 
+out mix fit, s = 1e+06       mu=0.508724 ci=[NA, NA] p=NA tau2/s2=1.73835e-07 tau2out/s2=0.510506 pout=0.197014 ll=-7.793021 [1.5s] 
+bcg mix fit, s = 1           mu=-0.711199 ci=[NA, NA] p=NA tau2/s2=0.280028 tau2out/s2=0.279997 pout=6.19801e-05 ll=-12.66508 [9.1s] 
+bcg mix fit, s = 1e-04       mu=-0.711199 ci=[NA, NA] p=NA tau2/s2=0.280028 tau2out/s2=7.74973e+16 pout=0 ll=-12.66508 [5.3s] 
+     warnings: NaNs produced 
+bcg mix fit, s = 0.01        mu=-0.711199 ci=[NA, NA] p=NA tau2/s2=0.280028 tau2out/s2=0 pout=1.05712e-11 ll=-12.66508 [4.7s] 
+     warnings: NaNs produced 
+bcg mix fit, s = 1000        mu=-0.688447 ci=[NA, NA] p=NA tau2/s2=0.00077319 tau2out/s2=0.298735 pout=0.999885 ll=-12.6828 [3.1s] 
+bcg mix fit, s = 1e+06       mu=-0.688447 ci=[NA, NA] p=NA tau2/s2=7.7319e-07 tau2out/s2=0.298735 pout=0.999809 ll=-12.68303 [3s] 
 
---- STDERR ---
-Error in library(metaplus) : there is no package called 'metaplus'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== shift, mixture, justfit =====
+out mix fit, shift = 10      mu=0.297224 ci=[NA, NA] p=NA tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [4.9s] 
+out mix fit, shift = 1000    mu=0.297224 ci=[NA, NA] p=NA tau2/s2=0 tau2out/s2=4.70444 pout=0.0932742 ll=0.772849 [4.6s] 
 
---- EXIT 1 ---
+===== full fits with CI at s = 1e-2 and 1e3 =====
+out mix full, s = 0.01       mu=0.297224 ci=[0.184674, 0.4099] p=2.105e-05 tau2/s2=0 tau2out/s2=4.70442 pout=0.0932738 ll=0.772849 [26.5s] 
+     warnings: NaNs produced 
+out mix full, s = 1000       mu=0.309883 ci=[0.190476, 0.429588] p=1.785e-06 tau2/s2=0.000174211 tau2out/s2=0.510506 pout=0.120443 ll=-2.181857 [33.7s] 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'metaplus' was built under R version 4.6.2 
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=169.8, old deviance=170.1, diff=-0.3909)
+
+Returning better fit ...
+
+Profiling has found a better solution,so original fit had not converged:
+
+(new deviance=169.2, old deviance=169.8, diff=-0.5351)
+
+Returning better fit ...
+
+
+--- EXIT  ---
