@@ -75,12 +75,20 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; max-width: 100ch; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
     .err { color: var(--warn); font-weight: 600; font-size: 0.85rem; }
+    #sens-x { padding: 0; width: 100%; accent-color: var(--accent); }
+    .sens-row { display: grid; grid-template-columns: 1fr minmax(8rem, 12rem); gap: 0.6rem 1rem; align-items: end; }
+    @media (max-width: 520px) { .sens-row { grid-template-columns: 1fr; } }
+    #sens-tip, #sens-extrap { overflow-wrap: anywhere; }
+    #sens-extrap:empty, #sens-tip:empty { display: none; }
+    #sens-extrap { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 0.55rem 0.8rem; border-radius: 4px; font-size: 0.82rem; }
+    details.sens-tbl summary { cursor: pointer; font-size: 0.82rem; color: var(--accent); margin: 0.4rem 0; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/nma-multiarm-v1.js"></script>
   <script src="../shared/nmi.js"></script>
+  <script src="../shared/nmi-sensitivity.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
@@ -145,6 +153,22 @@
         </table></div>
         <p id="het" style="font-size:0.85rem;margin:0.2rem 0 0.5rem"></p>
         <p id="interp"></p>
+      </div>
+      <div class="panel" id="sens-panel">
+        <h2>Sensitivity to the target value <span class="pill" id="sens-pill"></span></h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.6rem">The target x&#42; is itself an estimate. Move it to see how each treatment&#39;s effect against the reference, and which treatment is best, change across the modifier range. Not in the authors&#39; R scripts, which use one target.</p>
+        <div class="sens-row">
+          <label for="sens-x"><span class="lbl">Target EM x&#42;: <output id="sens-out" for="sens-x"></output></span>
+            <input id="sens-x" type="range" min="0" max="1" step="0.005" value="0.5" aria-describedby="sens-extrap">
+            <span class="hint">moves the Target EM x&#42; box on the left and recalculates</span></label>
+          <label><span class="lbl">Better means</span>
+            <select id="sens-dir" aria-label="Which direction of effect is better"><option value="high">a higher effect</option><option value="low">a lower effect</option></select></label>
+        </div>
+        <p id="sens-extrap" role="status"></p>
+        <svg id="sens-chart" viewBox="0 0 480 270" role="img" aria-label="Effect of each treatment against the reference across the effect-modifier range, with confidence bands"></svg>
+        <p id="sens-tip" role="status" style="font-size:0.9rem;margin:0.4rem 0"></p>
+        <details class="sens-tbl"><summary>Curve values (table)</summary>
+          <div class="results-wrap"><table><thead id="sens-head"></thead><tbody id="sens-rows"></tbody></table></div></details>
       </div>
       <div class="panel">
         <h2>Per-study interpolation to x&#42;</h2>
@@ -240,7 +264,8 @@
       var err = document.getElementById("err"); err.textContent = "";
       var warnEl = document.getElementById("nmi-warn"); warnEl.textContent = "";
       // Clear first, so a refusal never leaves the previous network on screen.
-      ["interprows", "net", "forest", "interp", "atpill", "het"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
+      ["interprows", "net", "forest", "interp", "atpill", "het", "sens-chart", "sens-tip", "sens-extrap", "sens-rows", "sens-head", "sens-pill"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
+      document.getElementById("sens-out").textContent = ""; lastSens = null;
       document.getElementById("stale").hidden = true;
       var data = readRows();
       if (data.length < 2) { err.textContent = "Add at least two studies forming a connected network."; return; }
@@ -302,6 +327,8 @@
       renderInterp(fit);
       renderNetwork(fit, naive, alpha);
       renderHet(fit, naive, model);
+      lastSens = { studies: nmiStudies, o: { ref: fit.refTreat, model: model, cov: cov, alpha: alpha }, x: xstar };
+      renderSens();
       warnEl.textContent = pageWarn.concat(fit.warnings || []).map(function (w) { return "⚠ " + w; }).join(" ");
     }
 
@@ -423,6 +450,100 @@
           '<circle cx="' + xm + '" cy="' + y + '" r="4" fill="' + col + '"/>';
       }
     }
+
+
+    // ---- Sensitivity to the target value (shared/nmi-sensitivity.js): curve, tipping value, extrapolation warning ----
+    var lastSens = null, SENS_COLS = ["var(--accent)", "var(--warn)", "var(--good)", "#8a4fa8", "#a8452f", "#2a8f9c"];
+    function sensColour(fit, t) { var i = fit.treatments.filter(function (u) { return u !== fit.ref; }).indexOf(t); return i < 0 ? "var(--muted)" : SENS_COLS[i % SENS_COLS.length]; }
+    function renderSens() {
+      var S = lastSens; if (!S) return;
+      var lowerIsBetter = document.getElementById("sens-dir").value === "low";
+      var obs = AlmNMISens.observedRange(S.studies), half = obs.width > 0 ? obs.width / 2 : 0.5, pad = obs.width > 0 ? obs.width * 0.1 : 0.1;
+      var from = Math.min(obs.lo - half, S.x - pad), to = Math.max(obs.hi + half, S.x + pad);
+      var o = Object.assign({ from: from, to: to, steps: 60, lowerIsBetter: lowerIsBetter }, S.o);
+      var c = AlmNMISens.curve(S.studies, o), t = AlmNMISens.tipping(S.studies, Object.assign({}, o, { steps: 200 }));
+      var slider = document.getElementById("sens-x"), outEl = document.getElementById("sens-out");
+      var ex = AlmNMISens.extrapolation(S.studies, S.x);
+      document.getElementById("sens-extrap").textContent = ex.message ? "\u26A0 " + ex.message : "";
+      outEl.textContent = S.x + (ex.outside ? " (extrapolated)" : "");
+      if (!c.ok || !t.ok) { document.getElementById("sens-tip").textContent = "The sensitivity curve could not be calculated: " + (c.error || t.error); return; }
+      slider.min = from; slider.max = to; slider.step = (to - from) / 400; slider.value = S.x;
+      slider.setAttribute("aria-valuetext", "x* " + S.x + (ex.outside ? ", outside the observed range" : ""));
+      var first = c.points.filter(function (p) { return p.ok; })[0];
+      var fit = { treatments: first.vsRef.map(function (r) { return r.treat; }), ref: S.o.ref };
+      document.getElementById("sens-pill").textContent = "observed range " + fmtG(obs.lo) + " to " + fmtG(obs.hi) + (obs.width > 0 ? "" : " (one value)");
+      drawSens(c, t, fit, S.x, ex);
+      var d = lowerIsBetter ? "a lower effect" : "a higher effect", tipEl = document.getElementById("sens-tip");
+      if (t.tips.length) {
+        tipEl.innerHTML = t.tips.map(function (tp) {
+          return "Tipping value <strong>x&#42; = " + fmtG(tp.x) + "</strong>: " + esc(tp.from) + " is best on one side and " + esc(tp.to) + " on the other (" + d + " is better)" +
+            (tp.extrapolated ? "; this value is <strong>outside the observed range</strong>" : "") + ".";
+        }).join(" ") + " Best is by point estimate: near the tipping value the two are not distinguishable, see the bands.";
+      } else {
+        tipEl.innerHTML = "Over x&#42; from " + fmtG(from) + " to " + fmtG(to) + " the best treatment does not change: <strong>" + esc(t.leaderAtFrom) + "</strong> (" + d + " is better). Best is by point estimate; see the bands for how clearly.";
+      }
+      // table: every sixth grid point
+      var head = "<tr><th>x&#42;</th>" + first.vsRef.map(function (r) { return "<th>" + esc(r.treat) + (r.treat === S.o.ref ? " (ref)" : "") + "</th>"; }).join("") + "<th>Best</th><th>Range</th></tr>";
+      document.getElementById("sens-head").innerHTML = head;
+      document.getElementById("sens-rows").innerHTML = c.points.filter(function (p, i) { return p.ok && i % 6 === 0; }).map(function (p) {
+        return "<tr><td class=mono>" + fmtG(p.x) + "</td>" + p.vsRef.map(function (r) { return "<td class=mono>" + (r.se === 0 && r.est === 0 ? "0" : fmt(r.est) + " [" + fmt(r.lo) + ", " + fmt(r.hi) + "]") + "</td>"; }).join("") +
+          "<td class=mono>" + esc(p.leader) + "</td><td>" + (p.extrapolation.outside ? "outside (" + (p.extrapolation.pctOfRange == null ? "n/a" : (p.extrapolation.pctOfRange < 10 ? p.extrapolation.pctOfRange.toFixed(1) : p.extrapolation.pctOfRange.toFixed(0)) + "%") + ")" : "inside") + "</td></tr>";
+      }).join("");
+    }
+    function drawSens(c, t, fit, xstar, ex) {
+      var svg = document.getElementById("sens-chart"), W = 480, H = 270, L = 40, R = 54, T = 12, B = 54, pts = c.points.filter(function (p) { return p.ok; });
+      var xs = c.range, ylo = Infinity, yhi = -Infinity;
+      pts.forEach(function (p) { p.vsRef.forEach(function (r) { if (r.lo < ylo) ylo = r.lo; if (r.hi > yhi) yhi = r.hi; }); });
+      if (!(isFinite(ylo) && isFinite(yhi)) || ylo === yhi) { ylo = -1; yhi = 1; }
+      var yp = (yhi - ylo) * 0.06; ylo -= yp; yhi += yp;
+      function X(v) { return L + (v - xs.from) / (xs.to - xs.from) * (W - L - R); }
+      function Y(v) { return T + (yhi - v) / (yhi - ylo) * (H - T - B); }
+      var g = [];
+      // observed range (shaded), then everything outside it is the extrapolated part
+      var a = Math.max(c.observed.lo, xs.from), b = Math.min(c.observed.hi, xs.to);
+      g.push('<rect x="' + X(a) + '" y="' + T + '" width="' + Math.max(0, X(b) - X(a)) + '" height="' + (H - T - B) + '" fill="var(--accent-soft)"/>');
+      g.push('<text x="' + (X(a) + 4) + '" y="' + (T + 11) + '" font-size="10" fill="var(--muted)">observed range</text>');
+      for (var k = 0; k <= 4; k++) {
+        var yv = ylo + (yhi - ylo) * k / 4, xv = xs.from + (xs.to - xs.from) * k / 4;
+        g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(yv) + '" y2="' + Y(yv) + '" stroke="var(--border)" stroke-width="0.5"/>');
+        g.push('<text x="' + (L - 4) + '" y="' + (Y(yv) + 3) + '" font-size="10" fill="var(--muted)" text-anchor="end">' + fmt(yv) + '</text>');
+        g.push('<text x="' + X(xv) + '" y="' + (H - B + 14) + '" font-size="10" fill="var(--muted)" text-anchor="middle">' + fmtG(xv) + '</text>');
+      }
+      g.push('<text x="' + ((L + W - R) / 2) + '" y="' + (H - B + 28) + '" font-size="10" fill="var(--muted)" text-anchor="middle">target effect-modifier value x&#42;</text>');
+      fit.treatments.forEach(function (tr, ti) {
+        if (tr === fit.ref) return;
+        var col = sensColour(fit, tr), up = [], lo = [], mid = [];
+        pts.forEach(function (p) { var r = p.vsRef.filter(function (q) { return q.treat === tr; })[0]; up.push(X(p.x) + "," + Y(r.hi)); lo.unshift(X(p.x) + "," + Y(r.lo)); mid.push(X(p.x) + "," + Y(r.est)); });
+        g.push('<polygon points="' + up.concat(lo).join(" ") + '" fill="' + col + '" fill-opacity="0.13"/>');
+        g.push('<polyline points="' + mid.join(" ") + '" fill="none" stroke="' + col + '" stroke-width="2"' + (ti % 2 ? ' stroke-dasharray="6 3"' : '') + '/>');
+        var last = pts[pts.length - 1].vsRef.filter(function (q) { return q.treat === tr; })[0];
+        g.push('<text x="' + (W - R + 4) + '" y="' + (Y(last.est) + 3) + '" font-size="11" fill="' + col + '" font-weight="600">' + esc(tr) + '</text>');
+      });
+      if (ylo < 0 && yhi > 0) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="' + (W - R + 4) + '" y="' + (Y(0) + 3) + '" font-size="11" fill="var(--muted)">' + esc(fit.ref) + ' (ref)</text>');
+      // best-treatment strip
+      var sy = H - B + 34;
+      for (var i = 0; i < pts.length - 1; i++) {
+        g.push('<rect x="' + X(pts[i].x) + '" y="' + sy + '" width="' + (X(pts[i + 1].x) - X(pts[i].x) + 0.5) + '" height="9" fill="' + sensColour(fit, pts[i].leader) + '"/>');
+      }
+      g.push('<text x="' + (W - R + 4) + '" y="' + (sy + 8) + '" font-size="10" fill="var(--muted)">best</text>');
+      var runStart = 0;
+      for (i = 1; i <= pts.length; i++) if (i === pts.length || pts[i].leader !== pts[runStart].leader) {
+        var w = X(pts[i - 1].x) - X(pts[runStart].x);
+        if (w > 14) g.push('<text x="' + ((X(pts[runStart].x) + X(pts[i - 1].x)) / 2) + '" y="' + (sy + 8) + '" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">' + esc(pts[runStart].leader.slice(0, 6)) + '</text>');
+        runStart = i;
+      }
+      t.tips.forEach(function (tp) {
+        g.push('<line x1="' + X(tp.x) + '" x2="' + X(tp.x) + '" y1="' + T + '" y2="' + (sy + 9) + '" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 2"/>');
+      });
+      g.push('<line x1="' + X(xstar) + '" x2="' + X(xstar) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="var(--ink)" stroke-width="1.5"/><text x="' + X(xstar) + '" y="' + (T + 22) + '" font-size="10" fill="var(--ink)" text-anchor="' + (X(xstar) > W - R - 40 ? "end" : "start") + '"> x&#42; = ' + fmtG(xstar) + (ex.outside ? ' (extrapolated)' : '') + '</text>');
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.innerHTML = g.join("");
+    }
+    document.getElementById("sens-x").addEventListener("input", function (e) {
+      var v = parseFloat(e.target.value); if (!isFinite(v)) return;
+      document.getElementById("xstar").value = String(+v.toPrecision(6)); run();
+    });
+    document.getElementById("sens-dir").addEventListener("change", renderSens);
 
     // A result on screen belongs to the inputs it was calculated from: say so as soon as they change.
     function markStale() { if (document.getElementById("net").children.length) document.getElementById("stale").hidden = false; }
