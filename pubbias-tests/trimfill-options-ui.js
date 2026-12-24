@@ -77,7 +77,7 @@
           maCommon: o.method === 'FE' ? true : o.maCommon, methodTau: o.method === 'FE' ? 'REML' : o.method });
       } catch (e) { mt = { error: e.message }; }
     }
-    return { o, k: rows.length, excluded: set.excluded.length, binary, mf, mt };
+    return { o, k: rows.length, excluded: set.excluded.length, binary, mf, mt, yi, vi };
   }
   // One row: label, metafor text/value, meta text/value. Values go in data attributes for tests and the CSV.
   function row(label, key, a, b) {
@@ -133,6 +133,15 @@
       }
     }
     if (o.side === 'auto' && o.estimator === 'L0' && o.method === 'REML') notes.push('These are the settings of the trim-and-fill row above (k0 is the same; that row stops REML at metafor’s default threshold, this panel at 1e-12, so the estimate may differ in the 6th decimal).');
+    // Tied effects with different SEs: k0 and the estimate can depend on the order of those rows, in R as here.
+    const N = window.AlmTrimFillNotes;
+    if (N && res.yi) {
+      const mtOpts = { type: o.estimator === 'R0' ? 'R' : 'L', left: o.side === 'auto' ? null : o.side === 'left', maCommon: fe ? true : o.maCommon, methodTau: fe ? 'REML' : o.method };
+      const a = mf.error ? null : N.orderCheck(res.yi, res.vi, (y, v) => { const r = T.trimfill(y, v, { method: o.method, estimator: o.estimator, side: o.side }); return { k0: r.k0, est: r.fit.est }; });
+      const b = mt.error ? null : N.orderCheck(res.yi, res.vi, (y, v) => { const r = T.metaTrimfill(y, v, mtOpts); return { k0: r.k0, est: (fe ? r.common : r.random).est }; });
+      if (a) notes.push('metafor column. ' + N.orderText(a));
+      if (b) notes.push('meta column. ' + N.orderText(b));
+    }
     el('tfo-note').textContent = notes.join(' ');
     el('tfo-csv').disabled = false;
   }
