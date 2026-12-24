@@ -168,7 +168,15 @@ cat("lfkindex k = 1: "); r(print(lfkindex(.3, .1)$lfkindex))
 
 hd(30, "limitmeta(): stops when the REML fit of its internal metagen() on the shrunken data does not converge (tau of that fit is never used)")
 for (s in c(1, 10, 100, 1000)) { cat("Fleiss log OR x", s, "(DL tau in the meta object): "); r({l <- limitmeta(metagen(mF$TE * s, mF$seTE * s, method.tau = "DL")); cat("ran, TE.adjust/c =", l$TE.adjust / s, "\n")}) }
-cat("expected: TE.adjust/c =", limitmeta(metagen(mF$TE, mF$seTE, method.tau = "DL"))$TE.adjust, "for every c; see also column limitmeta.errors under No 16-17\n")
+cat("expected: TE.adjust/c =", limitmeta(metagen(mF$TE, mF$seTE, method.tau = "DL"))$TE.adjust, "for every c; see also column limitmeta.fail under No 16-17\n")
+set.seed(30); nerr <- 0; ntry <- 0; first <- NULL; t30 <- Sys.time()
+while (ntry < 150 && as.numeric(difftime(Sys.time(), t30, units = "mins")) < 2) { ntry <- ntry + 1; s30 <- round(runif(10, .1, .5), 3); y30 <- round(0.3 + sqrt(s30^2 + 0.05) * rnorm(10), 3); m30 <- metagen(y30, s30, method.tau = "DL")
+  l30 <- try(limitmeta(m30), silent = TRUE); if (inherits(l30, "try-error")) { nerr <- nerr + 1; if (is.null(first)) first <- list(y = y30, s = s30, msg = conditionMessage(attr(l30, "condition"))) } }
+cat("random data sets (k = 10, SE ~ U(0.1, 0.5), tau^2 = 0.05, no small-study effect; meta object fitted with DL):", nerr, "of", ntry, "limitmeta() calls stop with an error\n")
+if (!is.null(first)) { cat("first failing data set: TE =", first$y, "\n   seTE =", first$s, "\n   message:", first$msg, "\n")
+  mm <- metagen(first$y, first$s, method.tau = "DL"); TEl <- (function(m) { st <- sqrt(1 / m$w.random); f <- lm(I(m$TE / st) ~ I(1 / st)); coef(f)[2] + sqrt(m$tau^2 / st^2) * (m$TE - coef(f)[2]) })(mm)
+  cat("   the internal call is metagen(TE.limit, seTE) with the default REML estimator (R/limitmeta.R:207): "); r({metagen(TEl, first$s); cat("ran\n")}); cat("   same call with method.tau = 'DL': "); r({mx <- metagen(TEl, first$s, method.tau = "DL"); cat("ran; mu-lim =", mx$TE.common, "\n")}) }
+
 
 hd(31, "copas() and orbbound(): meta object with subgroups")
 msg <- metabin(d.asp, n.asp, d.plac, n.plac, data = d, sm = "OR", method = "Inverse", subgroup = rep(c("a", "b"), c(4, 3)))
