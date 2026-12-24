@@ -304,7 +304,7 @@
    *
    * Returns a fully-validated envelope ready for MaComparisons.write().
    */
-  function comparisonToBus(comparison) {
+  function comparisonToBus(comparison, opts) {
     if (!comparison || !Array.isArray(comparison.outcomes)) return null;
     // Prefer a non-empty outcome the bus can represent as arm-level counts
     // (DICH / CONTINUOUS). O-E/Variance outcomes are summary log-HR / Peto effects,
@@ -313,16 +313,34 @@
     // would silently feed a downstream meta-analysis garbage (0/1-vs-0/1). So skip
     // O-E outcomes here and, if that's all the comparison has, signal "unsupported"
     // so the caller can refuse the push with a clear message instead of corrupting.
-    var firstOutcome = null, oeOnly = null;
-    for (var i = 0; i < comparison.outcomes.length; i++) {
-      var o = comparison.outcomes[i];
-      if (!o.studies || o.studies.length === 0) continue;
-      if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
-      firstOutcome = o; break;
+    // The bus carries ONE effect measure per envelope, so a comparison with a binary
+    // and a continuous outcome cannot go in together. opts.outcomeIndex picks the
+    // outcome explicitly; without it the first pushable one is sent, and the others
+    // are listed in env._otherOutcomes so the caller can say they were not sent.
+    var firstOutcome = null, oeOnly = null, firstIdx = -1;
+    var wanted = opts && Number.isInteger(opts.outcomeIndex) ? opts.outcomeIndex : null;
+    if (wanted != null) {
+      var w = comparison.outcomes[wanted];
+      if (!w || !w.studies || w.studies.length === 0) return null;
+      if (w.type === "o_e_var") return { _unsupported: "o_e_var", name: w.name, effectMeasure: w.effectMeasure };
+      firstOutcome = w; firstIdx = wanted;
+    } else {
+      for (var i = 0; i < comparison.outcomes.length; i++) {
+        var o = comparison.outcomes[i];
+        if (!o.studies || o.studies.length === 0) continue;
+        if (o.type === "o_e_var") { if (!oeOnly) oeOnly = o; continue; }
+        firstOutcome = o; firstIdx = i; break;
+      }
     }
     if (!firstOutcome) {
       if (oeOnly) return { _unsupported: "o_e_var", name: oeOnly.name, effectMeasure: oeOnly.effectMeasure };
       return null;
+    }
+    var otherOutcomes = [];
+    for (var q = 0; q < comparison.outcomes.length; q++) {
+      var oq = comparison.outcomes[q];
+      if (q === firstIdx || !oq.studies || oq.studies.length === 0 || oq.type === "o_e_var") continue;
+      otherOutcomes.push({ index: q, name: oq.name, type: oq.type, effectMeasure: oq.effectMeasure, studies: oq.studies.length });
     }
 
     // Binary or continuous: arm rows carry events/n or mean/sd directly.
@@ -337,6 +355,7 @@
         _savedAt: new Date().toISOString(),
         effectMeasure: firstOutcome.effectMeasure,
         studies: studies,
+        _otherOutcomes: otherOutcomes,
       };
     }
     // buildEnvelope drops studies whose rows are incomplete or impossible
@@ -345,6 +364,7 @@
     var env = global.MaComparisons.buildEnvelope(studies, firstOutcome.effectMeasure);
     var dropped = studies.length - (env.studies ? env.studies.length : 0);
     if (dropped > 0) env._dropped = dropped;
+    env._otherOutcomes = otherOutcomes;
     return env;
   }
 
