@@ -34,16 +34,20 @@
     var uLo = Math.log(1e-9 * ds), uHi = opts.family === "uniform" ? Math.log(s) : Math.log(1e9 * Math.max(ds, s));
     if (!(uHi > uLo)) uHi = uLo + PANEL;
     var nP = Math.max(1, Math.ceil((uHi - uLo) / PANEL)), h = (uHi - uLo) / nP;
-    var p0 = opts.mu && isFinite(opts.mu.sd) ? 1 / (opts.mu.sd * opts.mu.sd) : 0, m0 = opts.mu && isFinite(opts.mu.sd) ? opts.mu.m0 : 0;
+    // Estimates and prior mean are taken about c0 (the mean estimate): q + m^2 P / 2 on raw values cancels when the
+    // estimates are far from zero. The model is unchanged; m is moved back below.
+    var c0 = 0; for (var ic = 0; ic < k; ic++) c0 += yi[ic] / k;
+    var yc = yi.map(function (a) { return a - c0; });
+    var p0 = opts.mu && isFinite(opts.mu.sd) ? 1 / (opts.mu.sd * opts.mu.sd) : 0, m0 = opts.mu && isFinite(opts.mu.sd) ? opts.mu.m0 - c0 : 0;
     var rows = [], maxLw = -Infinity;
     for (var p = 0; p < nP; p++) for (var j = 0; j < GL.x.length; j++) {
       var u = uLo + h * (p + 0.5 + 0.5 * GL.x[j]), tau = Math.exp(u), t2 = tau * tau, W = 0, Wy = 0, q = 0;
-      for (var i = 0; i < k; i++) { var v = vi[i] + t2, w = 1 / v; W += w; Wy += w * yi[i]; q += -0.5 * Math.log(v) - 0.5 * w * yi[i] * yi[i]; }
+      for (var i = 0; i < k; i++) { var v = vi[i] + t2, w = 1 / v; W += w; Wy += w * yc[i]; q += -0.5 * Math.log(v) - 0.5 * w * yc[i] * yc[i]; }
       var P = W + p0, m = (Wy + p0 * m0) / P, logL = q + 0.5 * m * m * P - 0.5 * p0 * m0 * m0 * 0 - 0.5 * Math.log(P);
       // (the -p0*m0^2/2 term is constant in tau: it cancels in the posterior of tau and is omitted)
       var dens = fam(tau, s); if (!(dens > 0)) continue;
       var lw = Math.log(GL.w[j] * h / 2) + u + Math.log(dens) + logL + (p0 > 0 ? -0.5 * p0 * m0 * m0 + 0 : 0);
-      rows.push({ lw: lw, m: m, sd: Math.sqrt(1 / P), tau: tau }); if (lw > maxLw) maxLw = lw;
+      rows.push({ lw: lw, m: c0 + m, sd: Math.sqrt(1 / P), tau: tau }); if (lw > maxLw) maxLw = lw;
     }
     var out = [], Z = 0; rows.forEach(function (r) { r.w = Math.exp(r.lw - maxLw); });
     rows.forEach(function (r) { if (r.w > 1e-14) { out.push(r); Z += r.w; } });
@@ -63,10 +67,11 @@
     if (opts.mu && !(opts.mu.sd > 0)) return { ok: false, error: "Effect prior SD must be positive." };
     for (var i = 0; i < k; i++) if (!isFinite(yi[i]) || !(vi[i] > 0) || !isFinite(vi[i])) return { ok: false, error: "Every study needs a finite effect and a positive variance." };
     var nd = nodes(yi, vi, opts); if (!nd.length) return { ok: false, error: "The posterior could not be integrated for this input." };
-    var m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; m2 += r.w * (r.sd * r.sd + r.m * r.m); });
+    var m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; });
+    nd.forEach(function (r) { m2 += r.w * (r.sd * r.sd + (r.m - m1) * (r.m - m1)); });   // variance about the mean: E[m^2] - E[m]^2 cancels far from zero
     var muFinite = !!(opts.mu && isFinite(opts.mu.sd)), sdFinite = muFinite || opts.family !== "halfCauchy" || k > 2;
     var t1 = 0; nd.forEach(function (r) { t1 += r.w * r.tau; });
-    return { ok: true, mean: m1, sd: sdFinite ? Math.sqrt(Math.max(0, m2 - m1 * m1)) : null, lo: quantile(nd, 0.025), hi: quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
+    return { ok: true, mean: m1, sd: sdFinite ? Math.sqrt(Math.max(0, m2)) : null, lo: quantile(nd, 0.025), hi: quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
       note: sdFinite ? "" : "The posterior SD of mu does not exist here (flat prior on mu, half-Cauchy on tau, two studies); the interval is still exact." };
   }
   function excludes(f) { return f.lo > 0 || f.hi < 0; }
