@@ -466,7 +466,7 @@
         // The logit method maps a standardized latent continuous contrast to a log odds ratio.
         // It is a model-dependent approximation, NOT an empirical 2x2 OR.
         push("OR (logit approximation)", Math.exp(est / COX), se / COX,
-          "latent-logistic distributional assumption; not an observed binary odds ratio");
+          "latent-logistic distributional assumption; not an observed binary odds ratio; log-scale SE");
       } else if (type === "MD") {
         push("MD", est, se);
         if (Number.isFinite(pooledSd) && pooledSd > 0) {
