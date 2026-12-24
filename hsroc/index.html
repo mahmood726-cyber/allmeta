@@ -270,6 +270,13 @@
           warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
+        // A study without diseased (or without non-diseased) participants has no sensitivity (or
+        // specificity). With the 0.5 correction it would enter the model as an observed 50%.
+        if (tp + fn === 0 || fp + tn === 0) {
+          var none = [tp + fn === 0 ? "no diseased participants (TP + FN = 0)" : "", fp + tn === 0 ? "no non-diseased participants (FP + TN = 0)" : ""].filter(Boolean).join(" and ");
+          warnings.push("Line " + (i+1) + " (" + label + "): " + none + ", so its " + (tp + fn === 0 && fp + tn === 0 ? "sensitivity and specificity are" : tp + fn === 0 ? "sensitivity is" : "specificity is") + " not observed; row left out");
+          continue;
+        }
         // Continuity correction: +0.5 only if ANY cell is zero (advanced-stats.md)
         var zero = tp === 0 || fp === 0 || fn === 0 || tn === 0;
         var cc = zero ? 0.5 : 0;
