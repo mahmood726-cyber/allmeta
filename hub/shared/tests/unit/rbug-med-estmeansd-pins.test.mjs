@@ -110,3 +110,13 @@ test('quantile-ma median of medians: a study with both a median and a mean enter
   const sv = PM.studyValues([{ med: 3, mean: 4.4, n: 50 }, { med: 5, n: 80 }, { mean: 6, n: 30 }], true);
   assert.deepEqual(Array.from(sv.yi), [3, 5, 6]); assert.deepEqual(Array.from(sv.source), ['median', 'median', 'mean']);
 });
+
+test('avoided: Box-Cox with integration is unit-free on the page (estmeansd avoid.mc = TRUE is 0.9% off at x0.0001)', () => {
+  // bc.mean.sd(min 0.5, q1 2, median 3, q3 5, max 14, n = 400, avoid.mc = TRUE), every value times s, result over s:
+  // SD 2.535855 at s = 0.01 .. 1e6 but 2.558827 at s = 1e-4 (n = 30: 3.517897 against 3.525792). estmeansd calls
+  // integrate() with its default absolute tolerance 1.2e-4, which is large against values of size 1e-4.
+  for (const [n, sd] of [[400, 2.535855], [30, 3.517897]]) for (const s of [1e-6, 1e-4, 1, 1e4]) {
+    const r = M.bc({ n, min: 0.5 * s, q1: 2 * s, median: 3 * s, q3: 5 * s, max: 14 * s });
+    near(r.sd / s, sd, 1e-6, `n ${n}, x${s}`);
+  }
+});
