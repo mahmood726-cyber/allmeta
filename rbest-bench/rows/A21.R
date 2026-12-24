@@ -1,0 +1,6 @@
+library(RBesT)
+library(RBesT)
+prior <- mixnorm(c(1, -49, 88/sqrt(20)), sigma = 88)
+d <- c(-46,-227,41,-65,-103,-22,7,-169,-69,90)
+postmix(prior, d)
+postmix(prior, m = mean(d), n = length(d))
