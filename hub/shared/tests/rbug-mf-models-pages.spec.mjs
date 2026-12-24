@@ -61,7 +61,9 @@ test('M39 prediction-interval-ma: the method chosen is the method shown; a chang
   for (const m of ['HTS', 'HK', 'SJ', 'KR', 'APX']) {
     await page.locator('#f-method').selectOption(m);
     await page.locator('#btn-run').click();
-    await expect(page.locator('#analysis-status')).toContainText(/up to date/i);
+    // The status line keeps its text while hidden, so wait for it to be shown: it is hidden from the change of
+    // method until the run (started 30 ms after the click) has finished. Reading earlier gives the previous table.
+    await expect(page.locator('#analysis-status')).toBeVisible();
     const t = await result.innerText();
     expect(t).toMatch(new RegExp('\\b' + m + '\\b'));
     seen.add(t);
@@ -71,6 +73,7 @@ test('M39 prediction-interval-ma: the method chosen is the method shown; a chang
   await page.locator('#f-level').selectOption('0.99');
   // either cleared / marked out of date, or refitted: never the 95% text unchanged under a 99% setting after a run
   await page.locator('#btn-run').click();
+  await expect(page.locator('#analysis-status')).toBeVisible();
   await expect(result).toContainText(/99\s*%/);
   expect(await result.innerText()).not.toBe(at95);
   expect(errors).toEqual([]);
