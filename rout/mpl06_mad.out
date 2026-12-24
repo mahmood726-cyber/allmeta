@@ -1,9 +1,180 @@
+MAd 0.8.4 metafor 5.2.1 R version 4.6.0 (2026-04-24 ucrt) 
+===== 1. sign handling =====
+r_to_d(r = 0.3, N = 100): 0.625818   r_to_d(r = -0.3, N = 100): 0.625818   r_to_d(0, 100): NaN 
+   closed form 2r/sqrt(1-r^2) for r = -0.3: -0.628971 
+r_from_t(t = 2.5, n = 40): 0.3758230 0.0189093   r_from_t(t = -2.5, n = 40): 0.3758230 0.0189093 
+t_to_d(-2.5, 20, 20): -0.790569  0.107812   f_to_d(6.25, 20, 20): 0.790569 0.107812 
+p_to_d2(0.05, 20, 20): 0.640170 0.105123   p_to_d1(0.025, 20, 20): 0.640170 0.105123   p_to_d1(0.7, 20, 20): -0.16723  0.10035 
 
---- STDERR ---
-Error in library(MAd) : there is no package called 'MAd'
-Calls: suppressPackageStartupMessages -> withCallingHandlers -> library
-In addition: Warning message:
-package 'metafor' was built under R version 4.6.1 
-Execution halted
+===== 2. ANCOVA conversions: q (number of covariates) =====
+q = 1  p.ancova_to_d2(p=.05, 10, 10, R=.5, q): 0.813684 0.166552   with df = n1+n2-2-q: 0.817128 
+q = 3  p.ancova_to_d2(p=.05, 10, 10, R=.5, q): 0.813684 0.166552   with df = n1+n2-2-q: 0.825507 
+q = 6  p.ancova_to_d2(p=.05, 10, 10, R=.5, q): 0.813684 0.166552   with df = n1+n2-2-q: 0.843851 
+round trip: ANCOVA t = 2.3 on 18-3 = 15 df has two-sided p = 0.0362243 ; tt.ancova_to_d(2.3,10,10,.5,3) d = 0.890786 ; p.ancova_to_d2(that p) d = 0.876516 
 
---- EXIT 1 ---
+===== 3. d and g against metafor::escalc =====
+             d         g      var.d      var.g  escalc.g  escalc.vg    exactJ   approxJ
+[1,] 0.8728716 0.7980540 0.40129870 0.33545296 0.7976954 0.39559021 0.9138749 0.9142857
+[2,] 0.3661260 0.3550313 0.15248238 0.14338104 0.3550125 0.15233396 0.9696456 0.9696970
+[3,] 0.4338770 0.4295812 0.05252252 0.05148761 0.4295789 0.05249873 0.9900935 0.9900990
+[4,] 1.1078234 0.8056898 0.95606061 0.50568495 0.8016224 0.89759318 0.7236013 0.7272727
+control.sd: var.d uses the pooled-sd formula: 0.3957580 0.1529630 0.0526402 1.0583300  escalc SMD1 vi: 0.4200000 0.1553330 0.0540344 1.3958300 
+
+===== 4. agg =====
+  id  es        var
+1  1 0.5 0.03316482
+2  2 0.3 0.02250000
+3  3 0.6 0.02000000
+hand BHHR id 1 (r = .5): 0.5000000 0.0331648 
+cor = 0:
+  id  es        var
+1  1 0.5 0.01666667
+2  2 0.3 0.01500000
+3  3 0.6 0.02000000
+cor = 1:
+  id  es        var
+1  1 0.5 0.04966298
+2  2 0.3 0.03000000
+3  3 0.6 0.02000000
+BHHR with mod= (default method): rows returned
+  id  es        var
+1  1 0.5 0.03316482
+2  2 0.3 0.02250000
+3  3 0.6 0.02000000
+GO1 with mod=:
+  id mod       es1       var1 n.1 n.2
+1  1   a 0.3980655 0.03301277  45  48
+2  1   b 0.7000000 0.06000000  45  40
+3  2   a 0.2000000 0.03000000  60  65
+4  2   b 0.4000000 0.03000000  60  65
+5  3   a 0.6000000 0.02000000  90  95
+GO2 with mod=:
+[1] "ERROR: replacement has length zero"
+GO2 without mod (data has no column called mod):
+  id       es2       var2 n.1 n.2
+1  1 0.4866124 0.03103664  45  45
+2  2 0.2972265 0.02449360  60  65
+3  3 0.6000000 0.02000000  90  95
+GO1 without mod, same data but with a column that happens to be called 'mod' (not passed):
+  id mod       es1       var1 n.1 n.2
+1  1   a 0.3980655 0.03301277  45  48
+2  1   b 0.7000000 0.06000000  45  40
+3  2   a 0.2000000 0.03000000  60  65
+4  2   b 0.4000000 0.03000000  60  65
+5  3   a 0.6000000 0.02000000  90  95
+GO1 without mod, column renamed:
+  id       es1       var1 n.1 n.2
+1  1 0.4929286 0.03034631  45  45
+2  2 0.2985317 0.02427670  60  65
+3  3 0.6000000 0.02000000  90  95
+GO2 with mod=grp where every id x mod cell has 2 effects:
+[1] "ERROR: replacement has length zero"
+GO1 cor = 1:
+  id mod          es1       var1 n.1 n.2
+1  1   a 7.771561e-15 0.04327485  45  48
+2  1   b 7.000000e-01 0.06000000  45  40
+3  2   a 2.000000e-01 0.03000000  60  65
+4  2   b 4.000000e-01 0.03000000  60  65
+5  3   a 6.000000e-01 0.02000000  90  95
+row order (shuffled) BHHR:
+  id  es        var
+1  3 0.6 0.02000000
+2  1 0.5 0.03316482
+3  2 0.3 0.02250000
+factor id:
+   id  es        var
+1 s10 0.5 0.03316482
+2  s2 0.3 0.02250000
+3  s3 0.6 0.02000000
+character id:
+   id  es        var
+1 s10 0.5 0.03316482
+2  s2 0.3 0.02250000
+3  s3 0.6 0.02000000
+NA in es (row 2):
+  id  es        var
+1  1  NA 0.03316482
+2  2 0.3 0.02250000
+3  3 0.6 0.02000000
+NA in id (row 6):
+  id es var
+1  1 NA  NA
+2  2 NA  NA
+3 NA NA  NA
+NA in var (row 5), GO1:
+  id mod       es1       var1 n.1 n.2
+1  1   a 0.3980655 0.03301277  45  48
+2  1   b 0.7000000 0.06000000  45  40
+3  2   a 0.2000000 0.03000000  60  65
+4  2   b 0.4000000         NA  60  65
+5  3   a 0.6000000 0.02000000  90  95
+
+===== 5. omni vs metafor DL =====
+homogeneous data: omni random est 0.267364 se NaN ci NaN NaN  | metafor DL est 0.300213 se 0.0652328 tau2 0  | FE se 0.0652328 
+mildly homogeneous data (Q < df): omni random est 0.462257 se NaN ci NaN NaN p NaN Q 1.97453 df 5  | metafor DL est 0.315248 se 0.0652328 ci 0.187394 0.443102 p 1.34718e-06 tau2 0  | untruncated DL tau2: -0.0159613 
+heterogeneous data: omni random est 0.328091 se 0.0950029 Q 10.0259 I2 50.129%  | metafor DL est 0.328091 se 0.0950029 Q 10.0259 I2 50.129 
+type = 'unweighted' (heterogeneous): est 0.328091 se 0.14838 ci 0.0372661 0.6189160 p 0.0270253 
+type = 'unweighted' (homogeneous): est 0.267364 se 0 ci 0.267364 0.267364 z Inf p 0 
+NA in g: omni est 0.240563 se 0.109693 k 5  | metafor DL 0.291451 0.1107 
+
+===== 6. macat vs metafor =====
+      mod k  estimate         se        var         ci.l      ci.u        z            p
+1       a 3 0.2942910 0.13257125 0.01757514  0.034451370 0.5541307 2.219871 2.642755e-02
+2       b 3 0.3644989 0.14037959 0.01970643  0.089354853 0.6396429 2.596523 9.417257e-03
+3       c 2 0.3132166 0.16212530 0.02628461 -0.004549029 0.6309822 1.931941 5.336675e-02
+4 Overall 8 0.3236874 0.08284902 0.00686396  0.161303292 0.4860714 3.906955 9.346665e-05
+         Q       Qw df.w        p.w        Qb df.b       p.b
+1 11.46173 10.15295    5 0.07101571 0.1378593    2 0.9333923
+metafor DL: b 0.294291 0.364499 0.313217 se 0.132571 0.140380 0.162125 tau2 0.0280406  QM(between) 0.137859 QE 10.1529 
+         Q       Qw df.w        p.w       Qb df.b       p.b
+1 11.46173 10.15295    5 0.07101571 1.308779    2 0.5197593
+metafor FE: QM 1.30878 QE 10.1529 
+macatC post.hoc / planned:
+        diff   var.diff         p
+1 0.07020784 0.03728157 0.9360308
+        diff   var.diff         p
+1 0.07020784 0.03728157 0.7161476
+
+===== 7. robustSE with clusters vs metafor::robust =====
+        estimate      se       t     ci.l    ci.u       p
+intrcpt  0.19244 0.18711 1.02851 -0.61263 0.99752 0.41183
+x        0.06727 0.09425 0.71376 -0.33824 0.47278 0.54943
+        estimate      se       t     ci.l    ci.u       p
+intrcpt  0.19244 0.14792 1.30097 -0.14867 0.53356 0.22949
+x        0.06727 0.07451 0.90284 -0.10455 0.23908 0.39298
+metafor robust (CR1, df = m - p): se 0.0821884 0.0322878 t 2.34151 2.08341 p 0.144012 0.172611 
+metafor robust, each row its own cluster: se 0.1479240 0.0745079 
+
+===== 8. Kappa with a category unused by one rater =====
+
+strong agreement:    kappa > .75  
+moderate agreement:  .40 < kappa < .75  
+weak agreement:      kappa < .40  
+ 
+MAd Kappa: -0.166667   Cohen's kappa on common levels: 0.777778  observed agreement 0.875 
+
+===== 9. other conversions =====
+lor_to_d(1, .1): 0.5513290 0.0303964  closed form: 0.5513290 0.0303964 
+prop_to_or(.4,.2,50,50): 2.666670 0.980829 0.208333  escalc OR: 0.980829 0.208333 
+fail_to_d(B=30, D=40, 50, 50): 2.6666700 0.9808290 0.2083330 0.5407600 0.0633257 
+r_from_d(.5, .04): 0.24253600 0.00833706  closed: 0.24253600 0.00833706   r_from_d1(.5, 20, 60, .04): 0.21160400 0.00653697 
+r_from_chi(4, 100): 0.2  atten: 0.534522  closed: 0.534522 
+d_to_g(0.5, 0.2, 2, 1) (df = 1): 0 0   d_to_g(0.5,0.2,1,1) (df = 0): 2.0 3.2 
+mareg b: 0.1924450 0.0672689  rma REML b: 0.1924450 0.0672689  R2: -0.12106 
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'metadat' was built under R version 4.6.2 
+3: package 'numDeriv' was built under R version 4.6.1 
+4: package 'MAd' was built under R version 4.6.2 
+Warning message:
+In rep(no, length.out = len) : 'x' is NULL so the result will be NULL
+Warning message:
+In rep(no, length.out = len) : 'x' is NULL so the result will be NULL
+Warning message:
+In sqrt(var.T.agg.tau) : NaNs produced
+Warning message:
+In sqrt(var.T.agg.tau) : NaNs produced
+Warning message:
+1 study with NAs omitted from model fitting. 
+
+--- EXIT  ---
