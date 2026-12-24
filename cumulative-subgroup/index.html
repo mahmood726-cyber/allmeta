@@ -846,6 +846,11 @@
         }
       } else {
         const cum = cumulative(parsed.studies);
+        // cumulative() orders by year only when every row has one. With some years missing it keeps the order the
+        // rows are written in; say so, because the plot still prints the years it has beside the steps.
+        const noYear = parsed.studies.filter(s => s.year == null).length;
+        if (noYear > 0 && noYear < parsed.studies.length)
+          extras.push(noYear + " of " + parsed.studies.length + " rows " + (noYear === 1 ? "has" : "have") + " no year, so the studies are added in the order the rows are written in, not by year. Give every row a year to order by year.");
         const final = cum.series[cum.series.length-1];
         parts.push(statCard("Final pooled", fmt(final.mu)+" ["+fmt(final.lo)+", "+fmt(final.hi)+"]"));
         parts.push(statCard("Final τ²", fmt(final.tau2,4)));
