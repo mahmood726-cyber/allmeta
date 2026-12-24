@@ -333,6 +333,8 @@
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
+          // auc / pauc are the numbers mada::AUC prints (trapezoid sum over 99 points divided by 99); these are the exact areas
+          auc_exact: b.auc && b.auc.exact ? r6(b.auc.exact.rg[0]) : null, pauc_exact: b.auc && b.auc.exact ? r6(b.auc.exact.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
         meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
@@ -592,7 +594,7 @@
       return p.join("");
     }
 
-    function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
+    function statCard(k,v,title) { return "<div class=\"stat\""+(title?" title=\""+escapeXml(title)+"\"":"")+"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
     function coefTableHtml(mr) {
       const f = (v, d) => fmt(v, d);
@@ -631,7 +633,11 @@
         parts.push(statCard("LR+", fmt(b.lrPos, 2) + " [" + fmt(b.lrPosCI[0], 2) + ", " + fmt(b.lrPosCI[1], 2) + "]"));
         parts.push(statCard("LR−", fmt(b.lrNeg, 2) + " [" + fmt(b.lrNegCI[0], 2) + ", " + fmt(b.lrNegCI[1], 2) + "]"));
         parts.push(statCard("Diagnostic OR", fmt(b.dor, 1)));
-        if (b.auc) parts.push(statCard("AUC (partial AUC)", fmt(b.auc.rg[0], 3) + " (" + fmt(b.auc.rg[1], 3) + ")"));
+        // The card keeps the numbers mada::AUC prints. Its rule divides the trapezoid sum over 99 points by 99, so both
+        // are below the areas under the fitted curve; those are given in the tooltip and in the results JSON
+        // (auc_exact, pauc_exact). No visible text is added here: the layout above the extras panel is pixel-frozen.
+        if (b.auc) parts.push(statCard("AUC (partial AUC)", fmt(b.auc.rg[0], 3) + " (" + fmt(b.auc.rg[1], 3) + ")",
+          b.auc.exact ? "As R prints them (mada::AUC: trapezoid sum over 99 points divided by 99; FPR 0.01 to 0.99). Exact area under the fitted curve over FPR 0 to 1: " + fmt(b.auc.exact.rg[0], 3) + "; exact mean sensitivity over the observed FPR range: " + fmt(b.auc.exact.rg[1], 3) + "." : ""));
         if (b.AIC != null) parts.push(statCard("AIC", fmt(b.AIC, 2)));
       } else if (a.mean) {
         parts.push(statCard("Mean Se", fmt(a.mean.se, 3)));
