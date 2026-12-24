@@ -71,6 +71,6 @@ test('Pairwiseai bundle: profile-likelihood grid gives a positive tau2 and an in
 test('Pairwiseai bundle: profile-likelihood tau2 interval is the same after rescaling the outcome by 1e-4', { todo: 'absolute tolerance in profileLikelihoodTau2CI' }, () => {
     const d = REF.bcg, s = 1e-4;
     const a = live.profileLikelihoodTau2CI(d.yi, d.vi), b = live.profileLikelihoodTau2CI(d.yi.map(y => y * s), d.vi.map(v => v * s * s));
-    const up = r => r.upper ?? r.ci_upper ?? r.ciUpper ?? (r.ci && r.ci[1]);
+    const up = r => r.ci_hi ?? r.upper ?? (r.ci_profile && r.ci_profile.upper);
     assert.ok(rel(up(b) / s / s, up(a)) < 1e-3, `upper ${up(b) / s / s} after rescaling, ${up(a)} at natural scale`);
 });

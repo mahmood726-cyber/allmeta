@@ -4177,7 +4177,7 @@ function estimateTau2_EB(e, t, maxIter = 100, tol = 1e-8) {
   let tau2_lo = 0;
   let tau2_hi = 10;
 
-  while (Q_tau(tau2_hi) > k - p && tau2_hi < 1000) {
+  while (Q_tau(tau2_hi) > k - p && tau2_hi < 1e300) {
     tau2_hi *= 2;
   }
 
