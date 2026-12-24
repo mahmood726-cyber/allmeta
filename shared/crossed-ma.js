@@ -261,14 +261,15 @@
      * effects); ML through D_j. The Gram matrix of those matrices, tr(H D_j H D_l) = ||Z_j' H Z_l||^2, is built
      * from the level-by-level tables, never an n x n matrix. A zero diagonal entry is a variance that the
      * fixed effects absorb completely; a singular Gram matrix means the variances cannot be told apart. In
-     * both cases the likelihood is flat in some direction and an optimiser returns a starting-value artefact. */
+     * both cases the likelihood is flat in some direction and an optimiser returns a starting-value artefact.
+     * Returns null when every variance is identified, otherwise { terms, absorbed, fixedAffected, contrasts }. */
     function checkTerms() {
-      if (hasK) return;
-      var ZX = [], gram = [], raw = [], l, t;
+      if (hasK) return null;
+      var ZX = [], gram = [], raw = [], rawGram = [], l, t;
       for (j = 0; j < q; j++) {
         var zx = new Float64Array(groups[j].levels * p), g0 = groups[j].index;
         for (i = 0; i < n; i++) for (a = 0; a < p; a++) zx[g0[i] * p + a] += X[i][a];
-        ZX.push(zx); gram.push(new Array(q).fill(0));
+        ZX.push(zx); gram.push(new Array(q).fill(0)); rawGram.push(new Array(q).fill(0));
       }
       for (j = 0; j < q; j++) for (l = j; l < q; l++) {
         var rj = groups[j].levels, rl = groups[l].levels, C = new Float64Array(rj * rl), gj = groups[j].index, gl = groups[l].index, ss = 0, s0 = 0, k;
@@ -280,24 +281,43 @@
           for (i = 0; i < rj; i++) for (k = 0; k < rl; k++) { t = 0; for (a = 0; a < p; a++) t += T[i * p + a] * ZX[l][k * p + a]; C[i * rl + k] -= t; }
         }
         for (k = 0; k < rj * rl; k++) ss += C[k] * C[k];
-        gram[j][l] = gram[l][j] = ss; if (j === l) raw.push(s0);
+        gram[j][l] = gram[l][j] = ss; rawGram[j][l] = rawGram[l][j] = s0; if (j === l) raw.push(s0);
       }
-      for (j = 0; j < q; j++) if (!(gram[j][j] > 1e-20 * raw[j]))
-        fail('The variance of "' + groups[j].name + '" cannot be estimated under REML: the fixed effects (the intercept and the moderators) already account for every difference between its levels, so the restricted likelihood does not depend on it. Drop the term, or the moderators that are constant within its levels.');
-      // Cholesky of the Gram matrix scaled to a unit diagonal: a vanishing pivot is a linear dependence
-      var Lc = [];
-      for (j = 0; j < q; j++) {
-        Lc.push(new Array(q).fill(0));
-        for (l = 0; l <= j; l++) {
-          t = gram[j][l] / Math.sqrt(gram[j][j] * gram[l][l]);
-          for (var k2 = 0; k2 < l; k2++) t -= Lc[j][k2] * Lc[l][k2];
-          if (l < j) Lc[j][l] = t / Lc[l][l];
-          else if (!(t > 1e-10)) fail('The variance of "' + groups[j].name + '" cannot be told apart from ' + (j === 1 ? 'that of "' + groups[0].name + '"' : "those of the terms before it") + " under " + method +
-            (reml ? ": " + n + " rows leave " + (n - p) + " independent contrast" + (n - p === 1 ? "" : "s") + " after the " + p + " fixed effect" + (p === 1 ? "" : "s") + ", which do not distinguish the random-effects terms" : ": the terms group the rows in ways that are linear combinations of each other") +
-            ". The likelihood is flat in that direction, so no estimate or standard error can be reported. Use fewer random-effects terms or fewer moderators.");
-          else Lc[j][j] = Math.sqrt(t);
-        }
+      /* Decision (24 Dec 2026, second): do not refuse. Report what cannot be identified; fit() fits as before
+       * and attaches the report, and the page shows it as a warning.
+       * Null pivots of the Gram matrix scaled to a unit diagonal (Cholesky in a given order, skipping null pivots):
+       * the pivot of the LAST term in the order is the part of H D_j H outside the span of all the others. */
+      var absorbed = [], live = [];
+      for (j = 0; j < q; j++) { if (gram[j][j] > 1e-20 * raw[j]) live.push(j); else absorbed.push(j); }
+      function nullPivots(gm, order) {            // returns the positions in `order` whose pivot vanishes
+        var Lc = [], nul = [], kept = [];
+        order.forEach(function (jj) {
+          var row = [], t2 = 1, c;
+          for (c = 0; c < kept.length; c++) {
+            var e0 = gm[jj][kept[c]] / Math.sqrt(gm[jj][jj] * gm[kept[c]][kept[c]]);
+            for (var k2 = 0; k2 < c; k2++) e0 -= row[k2] * Lc[c][k2];
+            row.push(e0 / Lc[c][c]); t2 -= row[c] * row[c];
+          }
+          if (!(t2 > 1e-10)) { nul.push(jj); return; }
+          row.push(Math.sqrt(t2)); Lc.push(row); kept.push(jj);
+        });
+        return nul;
       }
+      var deficient = nullPivots(gram, live).length;
+      if (!absorbed.length && !deficient) return null;
+      // which variances are not identified: the terms that lie in the span of the others
+      var unid = absorbed.slice();
+      live.forEach(function (jj) { var order = live.filter(function (x) { return x !== jj; }); order.push(jj); if (nullPivots(gram, order).indexOf(jj) >= 0) unid.push(jj); });
+      unid.sort(function (x, y2) { return x - y2; });
+      // Under REML the flat direction can still change V (by a matrix that H removes). Then the standard errors of
+      // the coefficients, and sometimes the coefficients, change along it. It leaves V unchanged only when the
+      // unprojected matrices D_j are dependent in the same number of directions.
+      var fixedAffected = false;
+      if (reml) {
+        var rawLive = []; for (j = 0; j < q; j++) rawLive.push(j);
+        fixedAffected = absorbed.length > 0 || nullPivots(rawGram, rawLive).length < deficient;
+      }
+      return { terms: unid, absorbed: absorbed, fixedAffected: fixedAffected, contrasts: n - p };
     }
     function evaluate(s, wantDeriv) {
       var M = new Float64Array(n * n), r, c;
@@ -470,7 +490,37 @@
 
   /* fit({ yi, vi, columns: { name: [labels] }, terms: ["a/b", "c"], mods: { name: [numbers] },
    *       method: "REML"|"ML", test: "z"|"t", level: 0.95, profile: true }) */
+  /* Text of the warning for variance components that the data do not identify (see checkTerms). */
+  function describeUnidentified(rep, groups, method, n, p) {
+    var q = function (j) { return '"' + groups[j].name + '"'; }, list = function (idx) { var a = idx.map(q); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+    var shared = rep.terms.filter(function (j) { return rep.absorbed.indexOf(j) < 0; }), parts = [];
+    if (rep.absorbed.length) parts.push("The variance of " + list(rep.absorbed) + " cannot be estimated under REML: the fixed effects (the intercept and the moderators) already account for every difference between its levels, so the restricted likelihood does not depend on it.");
+    if (shared.length) parts.push("The variances of " + list(shared) + " cannot be told apart from these data under " + method +
+      (method === "REML" ? ": " + n + " rows leave " + (n - p) + " independent contrast" + (n - p === 1 ? "" : "s") + " after the " + p + " fixed effect" + (p === 1 ? "" : "s") + ", which do not distinguish these random-effects terms." : ": the terms group the rows in ways that are linear combinations of each other."));
+    parts.push("The likelihood is the same along a whole line of values, so the " + (shared.length ? "split" : "value") + " shown is not an estimate: it is where the search stopped, and it depends on the starting value. R's metafor returns a different " + (shared.length ? "split" : "value") + " from each starting value, with the same log-likelihood" + (rep.absorbed.length && !shared.length ? " (it returns the starting value itself)" : "") + ".");
+    parts.push(shared.length ? "Only the log-likelihood and the combination of these variances that the data determine are fixed; no standard error or interval can be given for the separate variances." : "No standard error or interval can be given for it.");
+    parts.push(rep.fixedAffected ? (shared.length ? "The standard errors, intervals and p-values of the coefficients also change with it, and the coefficients themselves can, so read those with the same caution." : "The coefficients do not change with it, but their standard errors, intervals and p-values do, so those are not determined either.") + " Use fewer random-effects terms or fewer moderators for a model that the data identify."
+      : "The coefficients and their standard errors do not depend on the split. Use fewer random-effects terms for a model that the data identify.");
+    return { terms: rep.terms.map(function (j) { return groups[j].name; }), absorbed: rep.absorbed.map(function (j) { return groups[j].name; }), indices: rep.terms.slice(), fixedAffected: rep.fixedAffected, method: method, message: parts.join(" ") };
+  }
+
+  /* fit(): the fit is the one the engine always made. When the data do not identify some variance components the
+   * result carries `unidentified` (names and a message) and the terms are marked; nothing is refused that was
+   * fitted before. Where the fit itself fails on such data, the error says that the terms are not identified. */
   function fit(input) {
+    var box = { unidentified: null }, out;
+    try { out = fitCore(input, box); }
+    catch (e) {
+      if (!box.unidentified || !e || typeof e.message !== "string") throw e;
+      fail(box.unidentified.message + " On these data the fit itself also failed (" + (e.userMessage || "internal error: " + e.message) + ").");
+    }
+    if (box.unidentified) {
+      out.unidentified = box.unidentified;
+      box.unidentified.indices.forEach(function (j) { out.terms[j].unidentified = true; });
+    }
+    return out;
+  }
+  function fitCore(input, box) {
     var y = input.yi, v = input.vi, n = y ? y.length : 0, i, j;
     var method = input.method || "REML", test = input.test || "z", level = input.level == null ? 0.95 : input.level;
     if (method !== "REML" && method !== "ML") fail("Unknown method: " + method);
@@ -519,7 +569,8 @@
     if (n <= p) fail("Too few rows (" + n + ") for " + p + " coefficient" + (p === 1 ? "" : "s") + ".");
     var model = makeModel(y, v, X, groups, method);
     model.checkIdentifiable();
-    model.checkTerms();
+    var notIdentified = model.checkTerms();
+    if (notIdentified) box.unidentified = describeUnidentified(notIdentified, groups, method, n, p);
 
     // start: the total excess variance of a weighted fixed-effects fit, shared between the terms
     var W = 0, Wy = 0; for (i = 0; i < n; i++) { W += 1 / v[i]; Wy += y[i] / v[i]; }
