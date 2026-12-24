@@ -1,0 +1,17 @@
+﻿R version 4.6.0 (2026-04-24 ucrt) meta 9.0.0 metasens 1.5.3 
+done scenario 1 12.83447 mins 
+done scenario 2 25.4268 mins 
+   k tau g0 g1 rho nrep errors adjNA covAdj n.cov   mcse  biasAdj  sdAdj
+1 10 0.1 NA NA   0  400      0     0  0.928   391 0.0130 0.000326 0.1009
+2 20 0.2 NA NA   0  400      0     0  0.907   398 0.0146 0.004539 0.0861
+  meanSEadj covRan  biasRan share.SEreused rejRSB1.at.10pct
+1    0.0915  0.939 -0.00546          0.575           0.0895
+2    0.0753  0.930  0.00471          0.324           0.1281
+covAdj = coverage of the 95% CI of TE.adjust among replicates where it is not NA; adjNA = share with TE.adjust NA;
+share.SEreused = share of fits in which at least one seTE.slope equals its predecessor exactly or is NA (fallback at R/copas.R:785-787);
+rejRSB1 = rejection rate of the residual-selection-bias test at the no-selection point (a funnel asymmetry test; nominal 0.10 in the no-selection scenarios)
+metagen failures skipped: 11 
+Warning messages:
+1: package 'meta' was built under R version 4.6.2 
+2: package 'metabook' was built under R version 4.6.2 
+3: package 'metasens' was built under R version 4.6.2 
