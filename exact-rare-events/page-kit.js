@@ -180,7 +180,18 @@
     return h + "</tbody></table></div>";
   }
 
-  var api = { esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
+  // Sets of 2x2 studies (x of n treated, y of m control) that say nothing about an odds ratio: no event in any arm
+  // of any study, or an event in every participant. Returns the reason, or "" when there is something to estimate.
+  function noInformation(studies) {
+    var ev = 0, non = 0;
+    (studies || []).forEach(function (s) { ev += s.x + s.y; non += (s.n - s.x) + (s.m - s.y); });
+    if (!studies || !studies.length) return "";
+    if (ev === 0) return "no study has an event in either arm, so the data carry no information on the odds ratio";
+    if (non === 0) return "every participant in every study had the event, so the data carry no information on the odds ratio";
+    return "";
+  }
+
+  var api = { noInformation: noInformation, esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
     toCSV: toCSV, numOut: numOut, download: download, rNum: rNum, rVec: rVec, rStr: rStr, rStrVec: rStrVec, table: table };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmPageKit = api;

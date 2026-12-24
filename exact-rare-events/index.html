@@ -170,7 +170,10 @@
         return none("No result: the input has problems (listed under the data box).");
       }
       if (inp.studies.length < 2) return none("No result: at least 2 studies are needed (R gmeta stops with one study).");
-      var S = inp.studies, o = inp.opts, g;
+      var S = inp.studies, o = inp.opts, g, noInfo = K.noInformation(S);
+      // With no event anywhere the engine returned a median odds ratio of 0 with the interval 0 to infinite and p = 1,
+      // and with events everywhere an optimiser message; neither is an estimate.
+      if (noInfo) return none("No result: " + noInfo + ".");
       try { g = G.exact1(S.map(function (s) { return s.x; }), S.map(function (s) { return s.n; }), S.map(function (s) { return s.y; }), S.map(function (s) { return s.m; }), { level: o.level }); }
       catch (e) { return none("No result: " + e.message + " (R gmeta fails in the same way)."); }
       var fn = f(o), pct = Math.round(o.level * 100) + "%", h = "", zeroAll = S.filter(function (s) { return s.x + s.y === 0; }).length;
