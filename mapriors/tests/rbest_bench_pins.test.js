@@ -44,4 +44,8 @@ test('B04 fitted beta mixture (exact Newton M-step) has a,b > 1 and weights summ
   const r = E.gMAP({ family: 'binomial', data: [{ r: 3, n: 40 }, { r: 8, n: 60 }, { r: 5, n: 50 }, { r: 12, n: 70 }] });
   const m = E.fitMixture(r); assert.ok(m.comps.every(c => c.a > 1 && c.b > 1)); assert.ok(Math.abs(m.comps.reduce((t, c) => t + c.w, 0) - 1) < 1e-12);
 });
+test('A01/A02 ELIR of a single beta with a shape just above 1 equals the closed form; RBesT 1.12-2 on pc2 gave 1.000003 (Beta(10,1+1e-8)), 3.533435 (Beta(10,1.01)), 2.047705 (Beta(1.2,1.1))', () => {
+  const el = (a, b) => E.ess({ family: 'beta', comps: [{ w: 1, a, b }] }, 'elir');
+  for (const [a, b, ex] of [[10, 1 + 1e-8, 11.00000001], [10, 1.01, 11.01], [1.2, 1.1, 2.3], [2, 3, 5], [30, 70, 100], [300, 700, 1000]]) assert.ok(Math.abs(el(a, b) - ex) < 1e-6 * ex, `Beta(${a},${b}): ${el(a, b)}`);
+});
 console.log(passed + '/' + total);
