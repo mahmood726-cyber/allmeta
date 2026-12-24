@@ -42,3 +42,36 @@ test('CHE panel: model-based p that underflows is printed as a bound; small p-va
   assert.equal(CHE.formatP(0.03456789), '0.03457');
   assert.equal(CHE.formatP(NaN), 'NaN');
 });
+
+// Third place on the same page: the "extras" panel (plus-ui.js) printed the robust (CR2, Satterthwaite t)
+// p-value with String(value). With many studies it underflows too: 320 studies of two effects near 3.0 with
+// SE 0.1 give t = 758 on 319 df, stored p = 0, and the panel printed "Two-sided p-value 0".
+test('extras panel: a robust p-value that underflows is printed as a bound; other zeros and small p-values are unchanged', async () => {
+  const vm = await import('node:vm'); const fs = await import('node:fs');
+  const ids = new Map();
+  class Node0 {
+    constructor() { this.children = []; this.style = {}; this.dataset = {}; this.text = ''; }
+    set id(v) { ids.set(v, this); }
+    set textContent(v) { this.text = String(v); } get textContent() { return this.text; }
+    append(c) { this.children.push(c); } replaceChildren() { this.children = []; }
+    setAttribute() {} addEventListener() {}
+  }
+  const document = { getElementById: (id) => ids.get(id), createElement: () => new Node0(), createElementNS: () => new Node0() };
+  document.createElement('section').id = 'alm-plus';
+  document.createElement('textarea').id = 'src';
+  const c = vm.createContext({ document, setInterval() {}, setTimeout(fn) { fn(); } });
+  c.window = c;
+  vm.runInContext(fs.readFileSync(new URL('../../../../multilevel-ma/plus-ui.js', import.meta.url), 'utf8'), c);
+  const P = c.AlmMultilevelPlus;
+  let s = 5; const U = () => { s = (s * 1664525 + 1013904223) % 4294967296; return (s + 0.5) / 4294967296; };
+  const N = () => Math.sqrt(-2 * Math.log(U())) * Math.cos(2 * Math.PI * U());
+  const many = []; for (let i = 0; i < 320; i++) for (let j = 0; j < 2; j++) { const y = 3 + 0.1 * N(); many.push({ cluster: 'c' + i, y, v: 0.01 }); }
+  const r = globalThis.AlmMultilevelPlusEngine.fit(many);
+  assert.ok(r.robust.t > 700 && Math.abs(r.robust.df - 319) < 1e-6, `t ${r.robust.t}, df ${r.robust.df}`);
+  assert.equal(r.robust.p, 0);                                   // the stored double
+  assert.equal(P.display(r.robust.p, 'robust.p'), '< 1e-300');
+  assert.equal(P.display(0, 'profile.0.estimate'), '0');         // a variance on the boundary is 0
+  assert.equal(P.display(0, 'profile.1.lower'), '0');
+  assert.equal(P.display(7.084848332111993e-7, 'robust.p'), '7.084848332111993e-7');
+  assert.equal(P.display(null, 'profile.0.upper'), P.notEstimable);
+});

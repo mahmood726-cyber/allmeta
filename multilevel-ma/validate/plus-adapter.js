@@ -84,8 +84,8 @@ cat('ALMJSON:{',paste(sprintf('"%s":%.17g',names(ans),ans),collapse=','),'}\\n',
       const c=cells.filter(el=>el.dataset.quantity===key);
       // An unavailable quantity is displayed as text, so read the cell back as null in that
       // case: the displayed text and the reference must then both say not estimable.
-      const text=c.length===1?c[0].textContent:null,parsed=text===api.notEstimable?null:Number(text);
-      out.push({quantity:'display.'+key,pass:c.length===1&&text===api.display(av[key])&&c[0].previousElementSibling?.textContent===api.label(key)&&numerical(parsed,value,key).pass});
+      const text=c.length===1?c[0].textContent:null,parsed=text===api.notEstimable?null:key==='robust.p'&&text==='< 1e-300'?0:Number(text);
+      out.push({quantity:'display.'+key,pass:c.length===1&&text===api.display(av[key],key)&&c[0].previousElementSibling?.textContent===api.label(key)&&numerical(parsed,value,key).pass});
     }
     let exported;try{exported=JSON.parse(api.exportText());}catch{}
     const keys=(obj,expected)=>obj&&typeof obj==='object'&&JSON.stringify(Object.keys(obj).sort())===JSON.stringify(expected.slice().sort());
