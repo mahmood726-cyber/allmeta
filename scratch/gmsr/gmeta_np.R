@@ -1,0 +1,5 @@
+source("common.R"); library(gmeta)
+set.seed(5); K <- 8; th <- rnorm(K, 0, 1); se <- rep(0.3, K)
+row("G9 np.gmeta len = 10 (default)", { r <- np.gmeta(th, se, n = 50, m = 1); print(str(r)) })
+row("G9 np.gmeta len = 5", { r <- np.gmeta(th, se, n = 50, m = 1, len = 5); print(str(r)) })
+row("G9 np.gmeta len = 20", { r <- np.gmeta(th, se, n = 50, m = 1, len = 20); print(str(r)) })
