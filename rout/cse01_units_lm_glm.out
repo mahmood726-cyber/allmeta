@@ -1,5 +1,78 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse01: matrix_power 1e-12 cut-off in lm / WLS / glm / mlm #####
+
+== A. lm, unweighted: outcome rescaled (SE/s should be constant; df, saddlepoint p constant)
+s=1e-08  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+s=1e-06  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+s=0.001  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+s=1  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+s=1000  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+s=1e+08  SE/s: 0.5357940 0.6562490 0.0896134 | df: 4.44253 8.81120 6.73545 | p_saddle: 0.41639900 0.82714000 0.00226854
+
+== B. lm, unweighted: covariate x rescaled by c (SE*c of slope should be constant; trt row unchanged)
+c=1  CR2 SE(trt) 0.656249  SE(x)*c 0.0896134  df 8.81120 6.73545 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=0.001  CR2 SE(trt) 0.656249  SE(x)*c 0.0896134  df 8.81120 6.73545 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=1e-05  CR2 SE(trt) 0.656249  SE(x)*c 0.0896134  df 8.81120 6.73545 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=1e-06  CR2 SE(trt) 0.656249  SE(x)*c 0.0896134  df 8.81120 6.73545 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=3e-07  CR2 SE(trt) 0.656249  SE(x)*c 0.0896134  df 8.81120 6.73545 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=1e-07  CR2 SE(trt) 0.654331  SE(x)*c 0.0849872  df 8.84820 7.25866 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+c=1e-08  CR2 SE(trt) 0.654331  SE(x)*c 0.0849872  df 8.84820 7.25866 | CR0 SE(trt) 0.59582 SE(x)*c 0.0825099 | cut 1e-300: SE(trt) 0.656249 SE(x)*c 0.0896134 df 8.81120 6.73545
+
+== C. lm: calendar year entered raw with a quadratic term, vs the same model with year centred
+   (the quadratic coefficient and its SE are identical under centring; lm() itself does not alias anything)
+years 2015-2020: coef(yr^2) raw -0.0267065 centred -0.0267065 | min eigen X'X (raw) 1.02e-07 | CR2 SE raw 0.0555652 centred 0.0569351 ratio 0.9759 | df raw 17.6154 centred 17.4696 | p_Satt raw 0.6367 centred 0.6448 | raw with cut 1e-300: SE 0.0555652 df 17.6154 | CR0 SE raw 0.0551979 centred 0.0550025
+years 2010-2020: coef(yr^2) raw 0.0195726 centred 0.0195726 | min eigen X'X (raw) -8.15e-08 | CR2 SE raw 0.0143954 centred 0.0149015 ratio 0.966 | df raw 16.6935 centred 16.485 | p_Satt raw 0.192 centred 0.207 | raw with cut 1e-300: SE 0.0143954 df 16.6935 | CR0 SE raw 0.0140446 centred 0.0140486
+years 1990-2020: coef(yr^2) raw 0.0221489 centred 0.0221489 | min eigen X'X (raw) 2.31e-08 | CR2 SE raw 0.00137586 centred 0.00135262 ratio 1.017 | df raw 13.3989 centred 13.6311 | p_Satt raw 3.753e-10 centred 2.351e-10 | raw with cut 1e-300: SE 0.00137586 df 13.3989 | CR0 SE raw 0.00128867 centred 0.00128867
+
+== D. WLS lm(weights = 1/v): default target (identity), user target = v (vector), target as list, inverse_var = TRUE; outcome and v rescaled
+s=1 (v ~ 1.2): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.492638 (df 9.034) | target list 0.492638 (df 9.034) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.492638 (df 9.22) | CR4 target=v 0.493815 (df 9.031) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=0.01 (v ~ 0.00012): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.492638 (df 9.034) | target list 0.492638 (df 9.034) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.492638 (df 2.157) | CR4 target=v 0.493815 (df 9.031) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=0.003 (v ~ 1.1e-05): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.492638 (df 9.034) | target list 0.492638 (df 9.034) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.492638 (df 2.158) | CR4 target=v 0.493815 (df 9.031) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=0.001 (v ~ 1.2e-06): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.173996 (df 6.175) | target list 0.173996 (df 6.175) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.173996 (df 1.58) | CR4 target=v 0.492962 (df 9.029) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=0.0003 (v ~ 1.1e-07): SE(trt)/s default 0.498211 (df 8.728) | target=v 0 (df NaN) | target list 0 (df NaN) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0 (df NaN) | CR4 target=v 0.169754 (df 2.689) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=0.0001 (v ~ 1.2e-08): SE(trt)/s default 0.498211 (df 8.728) | target=v 0 (df NaN) | target list 0 (df NaN) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0 (df NaN) | CR4 target=v 0 (df NaN) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=1e-06 (v ~ 1.2e-12): SE(trt)/s default 0.498211 (df 8.728) | target=v 0 (df NaN) | target list 0 (df NaN) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0 (df NaN) | CR4 target=v 0 (df NaN) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=1000 (v ~ 1200000): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.492638 (df 9.034) | target list 0.492638 (df 9.034) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.492638 (df 10.77) | CR4 target=v 0.493815 (df 9.031) | target=v, cut 1e-300: 0.492638 (df 9.034)
+s=1e+08 (v ~ 1.2e+16): SE(trt)/s default 0.498211 (df 8.728) | target=v 0.492638 (df 9.034) | target list 0.492638 (df 9.034) | inverse_var=TRUE 0.492638 (df 9.034) | target=v+inv_var=TRUE 0.492638 (df 10.77) | CR4 target=v 0.493815 (df 9.031) | target=v, cut 1e-300: 0.492638 (df 9.034)
+
+== E. glm gaussian with prior weights = population size (weights rescaled by k; lm with the same weights is the reference)
+weights x1 (mean w 1.16): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x100 (mean w 116): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x10000 (mean w 11600): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x100000 (mean w 116000): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x300000 (mean w 349000): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x1e+06 (mean w 1160000): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.256016 df 8.729 p_Satt 0.7605 p_saddle 0.7486 | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x1e+07 (mean w 11600000): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0 df NaN p_Satt NaN p_saddle NA | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x1e+09 (mean w 1.16e+09): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0 df NaN p_Satt NaN p_saddle NA | glm CR4 SE 0.50698 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+weights x1e-06 (mean w 1.16e-06): lm CR2 SE(trt) 0.509846 df 8.3 | glm CR2 SE 0.509846 df 8.3 p_Satt 0.8783 p_saddle 0.8685 | glm CR4 SE 0.504451 | glm CR0 SE 0.451238 | glm CR2 cut 1e-300: SE 0.509846 df 8.3 p 0.8783
+
+== F. glm binomial, grouped data (events / n): rare events with large n. Working variance per row = p(1-p)/n
+p0=0.2 n~50 events 1-23 | working var p(1-p)/n: 0.002 to 0.007 | CR2 SE(trt) 0.145188 df 11.67 p_Satt 0.0266 p_saddle 0.0275 | CR0 SE 0.134535 | CR3 SE 0.156688 | CR2 with cut 1e-300: SE 0.145188 df 11.67 p_Satt 0.0266 | CR2/ref 1
+p0=0.05 n~2000 events 30-249 | working var p(1-p)/n: 1.5e-05 to 5.8e-05 | CR2 SE(trt) 0.123336 df 11.56 p_Satt 0.0213 p_saddle 0.0221 | CR0 SE 0.114104 | CR3 SE 0.133065 | CR2 with cut 1e-300: SE 0.123336 df 11.56 p_Satt 0.0213 | CR2/ref 1
+p0=0.02 n~20000 events 165-936 | working var p(1-p)/n: 6.3e-07 to 2.4e-06 | CR2 SE(trt) 0.0518162 df 10.77 p_Satt 0.000186 p_saddle 0.000132 | CR0 SE 0.106083 | CR3 SE 0.123728 | CR2 with cut 1e-300: SE 0.114571 df 11.59 p_Satt 0.028 | CR2/ref 0.4523
+p0=0.01 n~50000 events 221-1178 | working var p(1-p)/n: 1.3e-07 to 4.9e-07 | CR2 SE(trt) 0 df NaN p_Satt NaN p_saddle NA | CR0 SE 0.106078 | CR3 SE 0.123868 | CR2 with cut 1e-300: SE 0.114649 df 11.57 p_Satt 0.0254 | CR2/ref 0
+p0=0.005 n~100000 events 218-1183 | working var p(1-p)/n: 3.2e-08 to 1.2e-07 | CR2 SE(trt) 0 df NaN p_Satt NaN p_saddle NA | CR0 SE 0.106374 | CR3 SE 0.124135 | CR2 with cut 1e-300: SE 0.114905 df 11.55 p_Satt 0.024 | CR2/ref 0
+p0=0.002 n~200000 events 180-951 | working var p(1-p)/n: 6.4e-09 to 2.5e-08 | CR2 SE(trt) 0 df NaN p_Satt NaN p_saddle NA | CR0 SE 0.109173 | CR3 SE 0.127445 | CR2 with cut 1e-300: SE 0.117942 df 11.57 p_Satt 0.0335 | CR2/ref 0
+p0=0.001 n~1e+06 events 430-2375 | working var p(1-p)/n: 6.3e-10 to 2.5e-09 | CR2 SE(trt) 0 df NaN p_Satt NaN p_saddle NA | CR0 SE 0.105692 | CR3 SE 0.123273 | CR2 with cut 1e-300: SE 0.114138 df 11.54 p_Satt 0.0206 | CR2/ref 0
+p0=0.0001 n~5e+06 events 227-1200 | working var p(1-p)/n: 1.3e-11 to 5e-11 | CR2 SE(trt) 0 df NaN p_Satt NaN p_saddle NA | CR0 SE 0.107133 | CR3 SE 0.125116 | CR2 with cut 1e-300: SE 0.115766 df 11.54 p_Satt 0.0236 | CR2/ref 0
+
+== G. glm poisson with offset: counts tiny (rate per person-year with small exposure) and huge
+mean count ~1e-08 (quasipoisson): CR2 SE(trt) 0 df NaN p_saddle NA | CR0 SE 0.104007 | CR2 cut 1e-300: SE 0.112182 df 11.57
+mean count ~1e-06 (quasipoisson): CR2 SE(trt) 0.0555218 df 10.35 p_saddle 0.00012 | CR0 SE 0.104973 | CR2 cut 1e-300: SE 0.113224 df 11.49
+mean count ~1e-05 (quasipoisson): CR2 SE(trt) 0.113291 df 11.49 p_saddle 0.0169 | CR0 SE 0.105035 | CR2 cut 1e-300: SE 0.113291 df 11.49
+mean count ~0.0001 (quasipoisson): CR2 SE(trt) 0.113304 df 11.49 p_saddle 0.0169 | CR0 SE 0.105046 | CR2 cut 1e-300: SE 0.113304 df 11.49
+mean count ~0.01 (quasipoisson): CR2 SE(trt) 0.113305 df 11.49 p_saddle 0.0169 | CR0 SE 0.105048 | CR2 cut 1e-300: SE 0.113305 df 11.49
+mean count ~5 (poisson): CR2 SE(trt) 0.189835 df 11.17 p_saddle 0.0308 | CR0 SE 0.175582 | CR2 cut 1e-300: SE 0.189835 df 11.17
+mean count ~10000 (poisson): CR2 SE(trt) 0.113435 df 11.5 p_saddle 0.0186 | CR0 SE 0.104958 | CR2 cut 1e-300: SE 0.113435 df 11.5
+mean count ~1e+08 (poisson): CR2 SE(trt) 0.113319 df 11.49 p_saddle 0.0181 | CR0 SE 0.104867 | CR2 cut 1e-300: SE 0.113319 df 11.49
+
+== H. mlm: two outcomes, outcome rescaled and covariate rescaled
+outcome x1: SE/s 0.5357940 0.6562490 0.0896134 0.5373730 0.7246950 0.1219400 | df 4.443 8.811 6.735 4.443 8.811 6.735
+outcome x1e-08: SE/s 0.5357940 0.6562490 0.0896134 0.5373730 0.7246950 0.1219400 | df 4.443 8.811 6.735 4.443 8.811 6.735
+outcome x1e+08: SE/s 0.5357940 0.6562490 0.0896134 0.5373730 0.7246950 0.1219400 | df 4.443 8.811 6.735 4.443 8.811 6.735
+covariate x1: SE(trt) 0.656249 0.724695 SE(x)*c 0.0896134 0.1219400 df 4.443 8.811 6.735 4.443 8.811 6.735 | cut 1e-300: SE(trt) 0.656249 0.724695 SE(x)*c 0.0896134 0.1219400
+covariate x1e-06: SE(trt) 0.656249 0.724695 SE(x)*c 0.0896134 0.1219400 df 4.443 8.811 6.735 4.443 8.811 6.735 | cut 1e-300: SE(trt) 0.656249 0.724695 SE(x)*c 0.0896134 0.1219400
+covariate x1e-07: SE(trt) 0.654331 0.722961 SE(x)*c 0.0849872 0.1148150 df 4.442 8.848 7.259 4.442 8.848 7.259 | cut 1e-300: SE(trt) 0.656249 0.724695 SE(x)*c 0.0896134 0.1219400
+
+--- STDERR ---
