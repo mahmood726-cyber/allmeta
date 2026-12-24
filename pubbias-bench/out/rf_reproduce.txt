@@ -1,0 +1,641 @@
+﻿metafor 5.2.1 ; metaviz 0.4.0 ; R version 4.6.0 (2026-04-24 ucrt) 
+
+==================== No 1: selmodel(): estimates, LRT and SEs change with the unit of the effect size (default optimiser) ====================
+Same data multiplied by c (yi*c, vi*c^2); everything is scaled back, so every line should be identical. 3PSM, steps=.025.
+c=1 (study SEs 0.11 to 0.445)
+  selmodel default                 b=0.331456 se=0.0700474 tau2=0.002042 se.tau2=0.010365 delta=1.000000,0.379778 se.d=     NA,0.21655 ll=-5.91616 LRT=2.9207 p=0.08745
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379776 se.d=0.21654 ll=-5.91616
+  log-likelihood of selmodel's estimates is 0.0000 below the maximum
+  selmodel, optimizer='nlminb'     b=0.331455 se=0.0700477 tau2=0.002042 se.tau2=0.0103652 delta=1.000000,0.379776 se.d=     NA,0.21654 ll=-5.91616 LRT=2.9207 p=0.08745
+c=0.1 (study SEs 0.011 to 0.0445)
+  selmodel default                 b=0.331494 se=0.0700402 tau2=0.002038 se.tau2=0.0103628 delta=1.000000,0.379867 se.d=     NA,0.21659 ll=63.16139 LRT=2.9207 p=0.08745
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379777 se.d=0.21654 ll=63.16139
+  log-likelihood of selmodel's estimates is 0.0000 below the maximum
+  selmodel, optimizer='nlminb'     b=0.331455 se=0.0700477 tau2=0.002042 se.tau2=0.0103652 delta=1.000000,0.379777 se.d=     NA,0.21654 ll=63.16139 LRT=2.9207 p=0.08745
+c=0.01 (study SEs 0.0011 to 0.00445)
+  selmodel default                 b=0.307389 se=0.0736958 tau2=0.009566 se.tau2=0.0224688 delta=1.000000,0.322859 se.d=     NA,0.17649 ll=132.03476 LRT=2.5602 p=0.1096
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379777 se.d=0.21654 ll=132.23894
+  log-likelihood of selmodel's estimates is 0.2042 below the maximum
+  selmodel, optimizer='nlminb'     b=0.331455 se=0.0661177 tau2=0.002042 se.tau2=0.0233834 delta=1.000000,0.379777 se.d=     NA,0.21407 ll=132.23894 LRT=2.9685 p=0.0849
+c=0.001 (study SEs 0.00011 to 0.000445)
+  selmodel default                 b=0.368729 se=0.0690722 tau2=0.006165 se.tau2=0.438182 delta=1.000000,0.449481 se.d=     NA,0.24692 ll=201.03656 LRT=2.4087 p=0.1207
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379776 se.d=0.21654 ll=201.31649
+  log-likelihood of selmodel's estimates is 0.2799 below the maximum
+  selmodel, optimizer='nlminb'     b=0.331456 se=0.0671573 tau2=0.002042 se.tau2=0.434335 delta=1.000000,0.379781 se.d=     NA,0.22403 ll=201.31649 LRT=2.9685 p=0.0849
+c=100 (study SEs 11 to 44.5)
+  selmodel default                 b=0.331452 se=0.0700468 tau2=0.002040 se.tau2=0.0103631 delta=1.000000,0.379765 se.d=     NA,0.21654 ll=-144.07127 LRT=2.9207 p=0.08745
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379776 se.d=0.21654 ll=-144.07127
+  log-likelihood of selmodel's estimates is 0.0000 below the maximum
+  selmodel, optimizer='nlminb'     b=0.331455 se=0.0700477 tau2=0.002042 se.tau2=0.0103652 delta=1.000000,0.379776 se.d=     NA,0.21654 ll=-144.07127 LRT=2.9207 p=0.08745
+c=1000 (study SEs 110 to 445)
+  WARNING: Error when trying to invert the Hessian. 
+  selmodel default                 b=0.336403 se=NA tau2=0.000000 se.tau2=NA delta=1.000000,0.387275 se.d=NA,NA ll=-213.17109 LRT=2.8761 p=0.0899
+  expected (own ML, multi-start)   b=0.331455 se=0.070048 tau2=0.002042 se.tau2=0.010365 delta=0.379776 se.d=0.21654 ll=-213.14882
+  log-likelihood of selmodel's estimates is 0.0223 below the maximum
+  WARNING: Error when trying to invert the Hessian. 
+  selmodel, optimizer='nlminb'     b=0.336834 se=NA tau2=0.000000 se.tau2=NA delta=1.000000,0.388241 se.d=NA,NA ll=-213.17107 LRT=2.8762 p=0.0899
+Second data set (no selection, k=30), c = 1 and 1000:
+  selmodel default c=1             b=0.067562 se=0.0920886 tau2=0.052735 se.tau2=0.0551139 delta=1.000000,0.795174 se.d=     NA,0.78562 ll=-18.49239 LRT=0.0531 p=0.8177
+  expected: b=0.067562 tau2=0.052735 delta=0.795172 ll=-18.49239 ; unadjusted ML estimate/c = 0.081252
+  selmodel default c=1000          b=0.081245 se=0.0963882 tau2=0.055265 se.tau2=0.0583963 delta=1.000000,0.871715 se.d=     NA,0.88119 ll=-225.73578 LRT=0.0317 p=0.8588
+  expected: b=0.067562 tau2=0.052735 delta=0.795172 ll=-225.72505 ; unadjusted ML estimate/c = 0.081252
+
+==================== No 2: selmodel(): standard errors from the numerical Hessian are wrong on small-scale data even where the estimates are right ====================
+3PSM fitted with optimizer='nlminb' (estimates agree with own ML, see No 1); SEs scaled back; expected = SEs at c=1.
+  c=1                              b=0.331455 se=0.0700477 tau2=0.002042 se.tau2=0.0103652 delta=1.000000,0.379776 se.d=     NA,0.21654 ll=-5.91616 LRT=2.9207 p=0.08745
+  c=0.01                           b=0.331455 se=0.0661177 tau2=0.002042 se.tau2=0.0233834 delta=1.000000,0.379777 se.d=     NA,0.21407 ll=132.23894 LRT=2.9685 p=0.0849
+  c=0.001                          b=0.331456 se=0.0671573 tau2=0.002042 se.tau2=0.434335 delta=1.000000,0.379781 se.d=     NA,0.22403 ll=201.31649 LRT=2.9685 p=0.0849
+  c=1e-04                          b=0.331456 se=0.0667705 tau2=0.002042 se.tau2=26.3164 delta=1.000000,0.379777 se.d=     NA,0.22015 ll=270.39405 LRT=2.9685 p=0.0849
+
+==================== No 3: selmodel(), continuous selection functions: results change with the unit, including wrong SEs and a spurious LRT, without warning ====================
+negexp, c=1 (study SEs 0.16 to 0.445)
+  selmodel                         b=-0.185839 se=0.298249 tau2=0.086138 se.tau2=0.0541296 delta=1.8747 se.d=1.8771 ll=-18.08424 LRT=0.8694 p=0.3511
+  expected (own ML, finite-range integration) b=-0.185843 se=0.298178 tau2=0.086139 se.tau2=0.054126 delta=1.874721 se.d=1.87670 ll=-18.08424
+  own log-likelihood at selmodel's estimates: -18.08424 ; log-likelihood of the model without selection: -18.51895
+negexp, c=0.01 (study SEs 0.0016 to 0.00445)
+  selmodel                         b=-0.162392 se=0.00702043 tau2=0.084512 se.tau2=0.0446073 delta=1.75275 se.d=0.075444 ll=120.06966 LRT=0.9033 p=0.3419
+  expected (own ML, finite-range integration) b=-0.185843 se=0.298178 tau2=0.086139 se.tau2=0.054126 delta=1.874721 se.d=1.87670 ll=120.07087
+  own log-likelihood at selmodel's estimates: 120.06710 ; log-likelihood of the model without selection: 119.61798
+power, c=1 (study SEs 0.16 to 0.445)
+  WARNING: Error when trying to invert the Hessian. 
+  selmodel                         b=0.081096 se=NA tau2=0.061242 se.tau2=NA delta=0.000169202 se.d=NA ll=-18.51929 LRT=0.0000 p=1
+  expected (own ML, finite-range integration) b=0.081273 se=NA tau2=0.061070 se.tau2=NA delta=0.000000 se.d=NA ll=-18.51895
+  own log-likelihood at selmodel's estimates: -18.51928 ; log-likelihood of the model without selection: -18.51895
+power, c=0.1 (study SEs 0.016 to 0.0445)
+  selmodel                         b=-0.563285 se=0.120328 tau2=0.307682 se.tau2=0.0660585 delta=0.558741 se.d=0.080393 ll=50.27248 LRT=0.0000 p=1
+  expected (own ML, finite-range integration) b=0.081291 se=NA tau2=0.061053 se.tau2=NA delta=0.000000 se.d=NA ll=50.55860
+  own log-likelihood at selmodel's estimates: 50.28911 ; log-likelihood of the model without selection: 50.55860
+halfnorm, c=1 (study SEs 0.16 to 0.445)
+  selmodel                         b=-0.035449 se=0.423802 tau2=0.090410 se.tau2=0.110271 delta=0.823472 se.d=2.6087 ll=-18.48471 LRT=0.0685 p=0.7936
+  expected (own ML, finite-range integration) b=-0.035486 se=0.423744 tau2=0.090424 se.tau2=0.110260 delta=0.823715 se.d=2.60816 ll=-18.48471
+  own log-likelihood at selmodel's estimates: -18.48471 ; log-likelihood of the model without selection: -18.51895
+halfnorm, c=0.001 (study SEs 0.00016 to 0.000445)
+  WARNING: Error when trying to invert the Hessian. 
+  selmodel                         b=-6.795667 se=NA tau2=0.208325 se.tau2=NA delta=92.4933 se.d=NA ll=674.66926 LRT=971.9474 p=2.249e-213
+  expected (own ML, finite-range integration) b=-0.035486 se=0.423745 tau2=0.090424 se.tau2=0.110260 delta=0.823714 se.d=2.60816 ll=188.74795
+  own log-likelihood at selmodel's estimates: -28.52536 ; log-likelihood of the model without selection: 188.69554
+negexp with steps=.025, c = 1 and 10 (SE scaled back should be equal):
+  selmodel c=1                     b=-0.179947 se=0.295767 tau2=0.087259 se.tau2=0.0553012 delta=1.83815 se.d=1.8544 ll=-18.09123 LRT=0.8554 p=0.355
+  selmodel c=10                    b=-0.165658 se=0.0325576 tau2=0.085077 se.tau2=0.0158445 delta=1.76078 se.d=0.32168 ll=-87.16985 LRT=0.8533 p=0.3556
+Cause shown directly: integrate() over (-Inf, Inf), as used for the normalising constant, on a normal density (true value 1):
+  mean 0, sd 0.3: 1
+  mean 0.0002, sd 0.0003: 6.2614e-09
+  mean 2e-05, sd 3e-05: 0
+  mean 0.05, sd 0.001: 9.19649e-49
+  mean 5, sd 0.1: 1.95637e-11
+
+==================== No 4: selmodel(subset=) on a model not fitted with ML (rma default is REML): wrong studies or an error ====================
+ML object, numeric subset          b=0.218370 se=0.0488915 tau2=0.000002 se.tau2=NA delta=1.000000,0.882038 se.d=     NA,0.63208 ll=-7.36396 LRT=0.0300 p=0.8626
+   studies under selection: 23 
+REML object, same call             b=0.209998 se=0.0515631 tau2=0.000002 se.tau2=NA delta=1.000000,0.737741 se.d=     NA,0.50735 ll=-7.28447 LRT=0.1889 p=0.6638
+   studies under selection: 25  (expected 23: 25 non-preregistered minus 2 with missing yi)
+   expected (own ML, correct subset): b, tau2, delta, ll:  0.2183707  0.0000000  0.8820163 -7.3638637 
+   own ML when the indices are applied after the NA rows were dropped:   0.2099994  0.0000000  0.7377281 -7.2843913 
+REML object, logical subset of the original length:   ERROR: Length of the 'subset' argument (40) is not of length k = 38. 
+REML object, subset given by a variable of the data frame (as in the help example):   ERROR: Cannot find the object/variable ('prereg == 0') specified for the 'subset' argument. 
+ML object, same call: works, k1 = 25 
+rma(subset=1:30) REML object, selmodel(subset=c(1:10,31:40)):   ERROR: Argument 'subset' includes values larger than k = 30. 
+ML object: k1 = 10 
+
+==================== No 5: confint() and profile() of a selection model fitted with subset= ignore the subset ====================
+model with subset:    delta 1.132578  confint: 0.2638571 2.953839 
+model without subset: delta 0.8307643  confint: 0.266045 2.922476 
+expected profile-likelihood CI for the model with subset (own): 0.3147536 5.507724 
+LRT minus critical value at the estimate itself (must be -3.8415): with subset -3.647313 ; without subset -3.841178 
+  WARNING: At least one profiled log-likelihood value is larger than the log-likelihood of the fitted model. 
+profile(): largest profiled log-likelihood -6.953372  vs log-likelihood of the fitted model -6.982194 
+
+==================== No 6: selmodel(type='stepfun', delta=) with a fixed first weight other than 1: likelihood not normalised ====================
+Weights (1,.5,.1), (.5,.25,.05) and (2,1,.2) describe the same selection function; expected: identical estimates.
+  delta = 1, 0.5, 0.1              b=0.296135 se=0.0710775 tau2=0.011431 se.tau2=0.021348 delta=1.0,0.5,0.1 se.d=NA,NA,NA ll=-7.71284 LRT=0.0000 p=NA
+  delta = 0.5, 0.25, 0.05          b=0.205792 se=0.0828259 tau2=0.015981 se.tau2=0.0208546 delta=0.50,0.25,0.05 se.d=NA,NA,NA ll=-16.30532 LRT=0.0000 p=NA
+  delta = 2, 1, 0.2                b=0.369568 se=0.0584377 tau2=0.008443 se.tau2=0.0222509 delta=2.0,1.0,0.2 se.d=NA,NA,NA ll=-0.43604 LRT=13.8809 p=NA
+  expected for all three (own ML): b, tau2: 0.2961349 0.0114314 
+  delta=c(.5, NA): reported delta 0.5 0.3797783  (3PSM estimate with first weight 1: 0.3797783 )
+
+==================== No 7: selmodel(type='truncest'): returned cut point and estimates are not the maximum-likelihood solution ====================
+  WARNING: Error when trying to invert the Hessian. 
+  selmodel truncest                b=0.408409 se=NA tau2=0.001655 se.tau2=NA delta=0.972282,0.442581 se.d=NA,NA ll=-7.37048 LRT=0.0120 p=0.9127
+   own log-likelihood at these estimates: -7.37048 
+   expected (own search over cut points at the data values): b, tau2, delta, cut: 0.351309 0.000000 0.236490 0.812141  ll -4.206156 
+
+==================== No 8: selmodel(type=): matched as a regular expression anywhere in the name (same class as metafor register M29) ====================
+type='t' -> beta ; type='.' -> beta ; type='norm' -> halfnorm  (expected: an error, or a unique prefix match)
+
+==================== No 9: hc(): fails for confidence levels other than 95% (root search fixed to the interval 0 to 2) ====================
+homogeneous data, k=20, level 95 : CI 0.241335 0.3252269 
+homogeneous data, k=20, level 98 :   ERROR: Error in uniroot(). 
+homogeneous data, k=20, level 99 :   ERROR: Error in uniroot(). 
+level=99: hc() failed for 217 of 300 random data sets (expected 0)
+level=95: failed for 6 of 300
+
+==================== No 10: trimfill(): equal sampling variances and no 'side' gives an uninformative error ====================
+8 correlations, all n=50, trimfill(res):   ERROR: missing value where TRUE/FALSE needed 
+with side='left': k0 = 0 
+
+==================== No 11: trimfill(estimator='Q0'): square root of a negative number, then an uninformative error ====================
+L0 : k0 = 3 
+R0 : k0 = 4 
+Q0 :   WARNING: NaNs produced 
+  ERROR: missing value where TRUE/FALSE needed 
+simulated data sets with selection and widely varying precision (EE model): 950 ; Q0 failed in 222 ; L0 failed in 0 
+
+==================== No 12: trimfill(): result depends on row order when estimates are tied ====================
+row order 1 2 3 4 5 6 7 8 : k0 4  adjusted estimate -0.01858407 
+row order 1 2 5 4 3 6 7 8 : k0 4  adjusted estimate -0.04285714 
+
+==================== No 13: rma.uni() full-rank check uses an absolute eigenvalue threshold (evtol=1e-07): regtest() and trimfill() stop on precise studies ====================
+k=10, SE 0.010 to 0.020; smallest eigenvalue of X'X for X=[1, vi]: 9.247142e-08 
+ regtest(predictor='vi'):   ERROR: Model matrix not of full rank. Cannot fit model. 
+ expected (hand, EE meta-regression on vi): z 1.708988  limit estimate 0.05671168 
+ same data x100: z 1.708988  limit estimate/100 0.05671168 
+k=8, n 5,000 to 100,000: regtest(predictor='ninv'):   ERROR: Model matrix not of full rank. Cannot fit model. 
+ model='lm' on the same data: t = 0.126866 
+k=12, SE 1e-4 to 2e-4: regtest():   ERROR: Model matrix not of full rank. Cannot fit model. 
+ trimfill() without side:   ERROR: Model matrix not of full rank. Cannot fit model. 
+ trimfill(side='left'): k0 = 0 
+
+==================== No 14: fsn(type='General'): returned N versus the smallest N that meets the criterion ====================
+p-value criterion: 117 data sets; returned N minus smallest N:
+ 0  1 
+66 51 
+target criterion (target=.05): 149 data sets; returned N minus smallest N:
+ 0  1 
+69 80 
+
+==================== No 15: fsn(type='Binomial') stops when vi is not given, although the method does not use it ====================
+fsn(yi, type='Binomial'):   ERROR: Length of 'yi' and 'vi' (or 'sei') are not the same. 
+fsn(yi, vi, type='Binomial'): 6 
+
+==================== No 16: metaviz: rma objects with a categorical moderator stop with an R >= 4.3 error ('||' on a matrix) ====================
+viz_funnel:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+funnelinf:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+viz_forest:   ERROR: 'length = 39' in coercion to 'logical(1)' 
+failed 
+intercept-only object, viz_funnel: ok 
+
+==================== No 17: metaviz::viz_funnel(contours_type=<invalid>): warns that FEM is used, then stops ====================
+  WARNING: Supported arguments for contours_type are FEM or REM. FEM (the default) is used. 
+  ERROR: object 'summary_tau2' not found 
+failed 
+
+==================== No 18: selmodel(type='beta') on an equal-effects model: run time at ordinary scale (60 s limit) ====================
+elapsed 25 s
+  beta, EE                         b=0.226392 se=0.138599 tau2=0.000000 se.tau2=NA delta=0.937132,0.353373 se.d=0.28946,0.22806 ll=-16.68758 LRT=7.2944 p=0.02606
+  WARNING: Error when trying to compute the Hessian. 
+random-effects model: elapsed 73.4 s
+  beta, ML                         b=0.226537 se=NA tau2=0.000020 se.tau2=NA delta=0.937431,0.353317 se.d=NA,NA ll=-16.68802 LRT=3.6619 p=0.1603
+
+DONE
+
+END OF SCRIPT
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+Warning messages:
+1: package 'metafor' was built under R version 4.6.2 
+2: package 'Matrix' was built under R version 4.6.2 
+3: package 'metadat' was built under R version 4.6.2 
+4: package 'numDeriv' was built under R version 4.6.1 
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
+Error in uniroot(eqn, lower = 0, upper = 2, tol = con$tol, maxiter = con$maxiter) : 
+  f() values at end points not of opposite sign
