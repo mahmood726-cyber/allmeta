@@ -616,7 +616,8 @@
   // The search runs on orthonormal dose terms (X R^-1 with R'R = X'X / n over all non-reference rows):
   // the optimum is the same, and the Cholesky parameters stay on one scale when the terms are of very
   // different size (powers -2 and 3) or nearly collinear (a repeated power).
-  function polishPsi(ctx0, Psi0, Rm) {
+  var EXTRA_C = [1e-4, 0.01, 1, 100, 1e4], EXTRA_I = [10, 100];
+  function polishPsi(ctx0, Psi0, Rm, extraPsi) {
     var k = ctx0.k, Ri = invUpper(Rm), Rt = mt(Rm), Rit = mt(Ri);
     var fwd = function (M) { return mmul(mmul(Rm, M), Rt); }, back = function (M) { return mmul(mmul(Ri, M), Rit); };
     var ctx = { k: k, reml: ctx0.reml, const: ctx0.const };
@@ -669,15 +670,40 @@
     try { starts.push(psiToPar(P)); } catch (e) { if (!(e instanceof DRError)) throw e; }
     starts.push(psiToPar(dg));
     [1e-4, 0.01, 0.1, 1].forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
+    // The six starts above all have uncorrelated (or the optimiser's own) random effects. With two or more dose
+    // terms the highest maximum is often at a Psi with correlation near +1 or -1, which they do not reach (seen
+    // with alcohol_esoph powers 2 and 3: a maximum 15.6 log-likelihood units higher). So the climb also starts
+    // from strongly correlated Psi, c (0.1 I + 0.9 s s') with s = (1, +-1, 1, ...), and from larger c I.
+    if (k > 1) {
+      [1, -1].forEach(function (sg) {
+        var sv = []; for (ii = 0; ii < k; ii++) sv.push(ii % 2 ? sg : 1);
+        EXTRA_C.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v + 0.9 * sv[a] * sv[b]); }); }))); });
+      });
+      EXTRA_I.forEach(function (c) { starts.push(psiToPar(meye(k).map(function (r) { return r.map(function (v) { return v * c; }); }))); });
+      // the same strongly correlated shapes on the scale of the dose terms themselves (not orthonormalised):
+      // with a repeated power the two bases differ by a near-singular rotation and each misses maxima of the other
+      var RtR = mmul(Rt, Rm), dsc = []; for (ii = 0; ii < k; ii++) dsc.push(1 / Math.sqrt(RtR[ii][ii]));
+      [1, -1].forEach(function (sg) {
+        var sv = []; for (ii = 0; ii < k; ii++) sv.push((ii % 2 ? sg : 1) * dsc[ii]);
+        EXTRA_C.forEach(function (c) {
+          var Mo = meye(k).map(function (r, a) { return r.map(function (v, b) { return c * (0.1 * v * dsc[a] * dsc[a] + 0.9 * sv[a] * sv[b]); }); });
+          try { starts.push(psiToPar(checkPD(fwd(Mo)))); } catch (e) { if (!(e instanceof DRError)) throw e; }
+        });
+      });
+    }
+    // starts handed in by the caller (the one-stage fit hands in the two-stage Psi, which is often close)
+    (extraPsi || []).forEach(function (E) { try { starts.push(psiToPar(checkPD(fwd(E)))); } catch (e) { if (!(e instanceof DRError)) throw e; } });
     var scouts = [];
     starts.forEach(function (st) { var c; try { c = scout(st); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; } if (c && isFinite(c.f)) scouts.push(c); });
     if (!scouts.length) throw new DRError("the log-likelihood could not be maximised");
     scouts.sort(function (a, b) { return a.f - b.f; });
-    // the highest maximum is refined to the end; a runner-up within 1e-5 is refined too, in case it ends higher
+    // the highest maximum is refined to the end; distinct runners-up within 1e-5 (at most five) are refined too, in case one ends higher
     var bestC = null;
+    var climbed = [];
     scouts.forEach(function (sc, i) {
-      if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || i > 1)) return;
-      if (i > 0 && sc.par.every(function (v, j) { return Math.abs(v - scouts[0].par[j]) < 1e-4 * (Math.abs(v) + 1e-3); })) return;
+      if (i > 0 && (sc.f - scouts[0].f > 1e-5 * (Math.abs(scouts[0].f) + 1) || climbed.length > 5)) return;
+      if (climbed.some(function (cp) { return sc.par.every(function (v, j) { return Math.abs(v - cp[j]) < 1e-4 * (Math.abs(v) + 1e-3); }); })) return;
+      climbed.push(sc.par);
       var c; try { c = climb(sc.par); } catch (e) { if (!(e instanceof DRError)) throw e; c = null; }
       if (c && isFinite(c.f) && (!bestC || c.f < bestC.f - 1e-12)) bestC = c;
     });
@@ -920,7 +946,13 @@
         if (!(e instanceof DRError) || !polish) throw e;
         Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 1e-4;
       }
-      if (polish) { var pol = polishPsi(ctx, Psi, colScale(S, q)); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad; }
+      if (polish) {
+        // The between-study covariance of the two-stage fit of the same data is a further start: on milk_mort
+        // (powers -2 and -0.5) it leads to a maximum 20 log-likelihood units above every other start.
+        var extra = [];
+        if (q > 1) { try { var ts = twoStage(S, q, method, false, true); if (ts.Psi) extra.push(ts.Psi); } catch (e2) { if (!(e2 instanceof DRError)) throw e2; } }
+        var pol = polishPsi(ctx, Psi, colScale(S, q), extra); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad;
+      }
     }
     var g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var npar = q + (Psi ? q * (q + 1) / 2 : 0);
