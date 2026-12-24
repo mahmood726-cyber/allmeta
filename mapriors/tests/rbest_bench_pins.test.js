@@ -32,7 +32,7 @@ test('A14/A15/A27 robustify and postmix refuse negative weights and Beta(0, b)',
   assert.throws(() => E.robustify({ family: 'normal', sigma: 1, comps: [N(1.5, 0, 1), N(-.5, 1, 1)] }, .2, 0, 1, 1));
   assert.throws(() => E.postmix({ family: 'beta', comps: [{ w: 1, a: 0, b: 3 }] }, { r: 1, n: 5 }));
 });
-test('A20/A22 postmix with n = 0 returns the prior (no NaN)', () => {
+test('A22 control (summary path): postmix with n = 0 returns the prior, no NaN (the non-finite-mean case is fixed in #1848)', () => {
   const p = E.postmix({ family: 'normal', sigma: 1, comps: [N(1, 0, 1)] }, { m: 0, n: 0 });
   assert.strictEqual(p.comps[0].m, 0); assert.strictEqual(p.comps[0].s, 1);
 });
@@ -40,9 +40,14 @@ test('A35 gMAP refuses a negative reference sigma', () => { assert.throws(() => 
 test('B19 expit does not clamp at |eta| = 30 (expit(-40) = 4.248354255291589e-18)', () => {
   assert.ok(Math.abs(E.expit(-40) / 4.248354255291589e-18 - 1) < 1e-14); assert.strictEqual(E.expit(800), 1);
 });
-test('B04 fitted beta mixture (exact Newton M-step) has a,b > 1 and weights summing to 1', () => {
-  const r = E.gMAP({ family: 'binomial', data: [{ r: 3, n: 40 }, { r: 8, n: 60 }, { r: 5, n: 50 }, { r: 12, n: 70 }] });
-  const m = E.fitMixture(r); assert.ok(m.comps.every(c => c.a > 1 && c.b > 1)); assert.ok(Math.abs(m.comps.reduce((t, c) => t + c.w, 0) - 1) < 1e-12);
+test('B04 beta M-step solves digamma(a)-digamma(a+b)=c1, digamma(b)-digamma(a+b)=c2 exactly (Nelder-Mead in RBesT is inexact), and floors at 1+1e-8', () => {
+  const ctx2 = vm.createContext({ console, Math }); vm.runInContext('var normalCDF,normalQuantile;' + s.replace('return {normalPDF:pdf', 'return {betaMStep,digamma,normalPDF:pdf'), ctx2); const psi = ctx2.MAPEngine.digamma;
+  for (const [a, b] of [[5, 20], [2.5, 3.5], [40, 8], [1.3, 60]]) {
+    const c1 = psi(a) - psi(a + b), c2 = psi(b) - psi(a + b), s = ctx2.MAPEngine.betaMStep(c1, c2);
+    assert.ok(Math.abs(s.a / a - 1) < 1e-9 && Math.abs(s.b / b - 1) < 1e-9, `Beta(${a},${b}) recovered as (${s.a},${s.b})`);
+  }
+  const f = ctx2.MAPEngine.betaMStep(psi(.5) - psi(10.5), psi(10) - psi(10.5)); // unconstrained solution has a = 0.5 < 1
+  assert.ok(f.a >= 1 + 1e-8 - 1e-12 && f.a < 1.001 && f.b > 1, `floor: (${f.a},${f.b})`);
 });
 test('A01/A02 ELIR of a single beta with a shape just above 1 equals the closed form; RBesT 1.12-2 on pc2 gave 1.000003 (Beta(10,1+1e-8)), 3.533435 (Beta(10,1.01)), 2.047705 (Beta(1.2,1.1))', () => {
   const el = (a, b) => E.ess({ family: 'beta', comps: [{ w: 1, a, b }] }, 'elir');
