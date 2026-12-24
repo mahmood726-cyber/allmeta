@@ -24,7 +24,7 @@ for (const [what, extra, group, measure] of CASES) {
   test(`a study with ${what} is reported in fit.emptyGroupStudies`, () => {
     for (const method of ['reml', 'ml', 'fixed', 'mm', 'vc']) for (const correctionControl of ['all', 'single']) {
       const f = B.fit([...BASE.slice(0, 2), extra, ...BASE.slice(2)], { method, correctionControl });
-      assert.deepEqual(JSON.parse(JSON.stringify(f.emptyGroupStudies)), [{ index: 2, group, measure }], method + ' ' + correctionControl);
+      assert.deepEqual(JSON.parse(JSON.stringify(f.emptyGroupStudies)), [{ index: 2, group, measure, zeroCells: 2, madaRefuses: false }], method + ' ' + correctionControl);
     }
   });
 }
@@ -61,6 +61,62 @@ test('the note names the studies, says there is no information, and says mada po
   assert.match(note, /carries no information on sensitivity/); assert.match(note, /carries no information on specificity/);
   assert.match(note, /mada::reitsma pools it the same way/);
   assert.match(B.emptyGroupNote([{ index: 3, group: 'diseased', measure: 'sensitivity' }], []), /: study 4\./, 'falls back to the row number');
+});
+
+// Second review (REVIEW_C, blocker): mada::reitsma calls checkdata() on the raw counts before any correction, and
+// checkdata() stops with "Some study with three or more zeroes in 2x2 table!" (cran/mada R/basics.R, R/reitsma.R).
+// A study with an empty group AND a third zero cell is therefore refused by mada, while this engine still pools it.
+// The note must not say "mada::reitsma pools it the same way" for such data.
+const THREE = { tp: 0, fp: 0, fn: 0, tn: 20 }, FOUR = { tp: 0, fp: 0, fn: 0, tn: 0 };
+
+test('emptyGroups() counts the zero cells and flags the studies mada refuses (three or more)', () => {
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(B.emptyGroups([CASES[0][1]])), [{ index: 0, group: 'diseased', measure: 'sensitivity', zeroCells: 2, madaRefuses: false }]);
+  assert.deepEqual(plain(B.emptyGroups([BASE[0], THREE])), [{ index: 1, group: 'diseased', measure: 'sensitivity', zeroCells: 3, madaRefuses: true }]);
+  assert.deepEqual(plain(B.emptyGroups([{ tp: 7, fp: 0, fn: 0, tn: 0 }])), [{ index: 0, group: 'non-diseased', measure: 'specificity', zeroCells: 3, madaRefuses: true }]);
+  assert.deepEqual(plain(B.emptyGroups([FOUR])), [
+    { index: 0, group: 'diseased', measure: 'sensitivity', zeroCells: 4, madaRefuses: true },
+    { index: 0, group: 'non-diseased', measure: 'specificity', zeroCells: 4, madaRefuses: true }]);
+  // every study with three or more zero cells has an empty group (two of the zeros share a column), so none is missed
+  for (let m = 0; m < 16; m++) {
+    const r = { tp: m & 1 ? 0 : 5, fp: m & 2 ? 0 : 5, fn: m & 4 ? 0 : 5, tn: m & 8 ? 0 : 5 };
+    const zeros = [r.tp, r.fp, r.fn, r.tn].filter((v) => v === 0).length, g = B.emptyGroups([r]);
+    assert.equal(g.some((e) => e.madaRefuses), zeros >= 3, JSON.stringify(r));
+    g.forEach((e) => assert.equal(e.zeroCells, zeros));
+  }
+});
+
+for (const [what, extra, measures] of [['0/0/0/20', THREE, ['sensitivity']], ['0/0/0/0', FOUR, ['sensitivity', 'specificity']]]) {
+  test(`${what}: the fit is still returned, and the note says mada refuses the study instead of "pools it the same way"`, () => {
+    const rows = [...BASE, extra], labels = ['a', 'b', 'c', 'd', 'e', 'f', 'Zed3'];
+    const f = B.fit(rows);
+    assert.ok(f.sens > 0 && f.sens < 1 && f.spec > 0 && f.spec < 1, 'numbers kept: the study is still pooled');
+    assert.deepEqual(f.emptyGroupStudies.map((e) => e.measure), measures);
+    const note = B.emptyGroupNote(f.emptyGroupStudies, labels);
+    assert.doesNotMatch(note, /pools it the same way/);
+    assert.match(note, /mada::reitsma stops with an error for a study with three or more zero cells \(Zed3\), so this result has no R counterpart\./);
+    assert.equal(note.match(/mada::reitsma/g).length, 1, 'said once, also when both groups are empty');
+    for (const m of measures) assert.match(note, new RegExp('carries no information on ' + m));
+  });
+}
+
+test('a two-zero study beside a three-zero study: mada refuses the whole data set, so no "same way" clause at all', () => {
+  const list = B.emptyGroups([CASES[0][1], ...BASE, THREE]);
+  const note = B.emptyGroupNote(list, ['Two', 'b', 'c', 'd', 'e', 'f', 'g', 'Three']);
+  assert.match(note, /These studies have no diseased participants \(TP \+ FN = 0\): Two; Three\./);
+  assert.doesNotMatch(note, /same way/);
+  assert.match(note, /three or more zero cells \(Three\), so this result has no R counterpart\./);
+});
+
+test('hsroc page: Zed3, 0, 0, 0, 20 and Zed4, 0, 0, 0, 0 get the "mada refuses" wording', () => {
+  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: (s) => s.includes('"hsroc-v1"') });
+  for (const [label, extra] of [['Zed3', THREE], ['Zed4', FOUR]]) {
+    p.ctx.__almRestore({ data: csv([...BASE, { label, ...extra }]), title: 't' });
+    const t = text(p.el('summary-wrap').innerHTML);
+    assert.match(t, new RegExp('no diseased participants \\(TP \\+ FN = 0\\): ' + label + '\\.'));
+    assert.doesNotMatch(t, /pools it the same way/);
+    assert.match(t, new RegExp('mada::reitsma stops with an error for a study with three or more zero cells \\(' + label + '\\), so this result has no R counterpart'));
+  }
 });
 
 const csv = (rows) => rows.map((r, i) => `${r.label || 'S' + (i + 1)}, ${r.tp}, ${r.fp}, ${r.fn}, ${r.tn}`).join('\n');
