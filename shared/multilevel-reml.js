@@ -153,8 +153,14 @@
     opts = opts || {};
     // Remove the common effect location before squared block sums and the warm
     // start; otherwise the residual quadratic subtracts large, nearly equal terms.
-    var offset = rows.length ? +rows[0].y : 0;
-    rows = rows.map(function (r) { return { cluster: r.cluster, y: +r.y - offset, v: +r.v }; });
+    // The unary + turns null, "", " " and true into 0 or 1: a missing effect was fitted as an effect of 0.
+    function num(v) { return typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN); }
+    for (var q0 = 0; q0 < rows.length; q0++) {
+      if (!isFinite(num(rows[q0].y)) || !isFinite(num(rows[q0].v)))
+        throw new RangeError("multilevel row " + (q0 + 1) + ": the effect and its sampling variance must be numbers (missing or non-numeric value)");
+    }
+    var offset = rows.length ? num(rows[0].y) : 0;
+    rows = rows.map(function (r) { return { cluster: r.cluster, y: num(r.y) - offset, v: num(r.v) }; });
     var clusters = _byCluster(rows), k = rows.length, nC = clusters.length;
     // warm start: total heterogeneity ~ DL, split half/half between levels.
     var sw = 0, swy = 0, i; for (i = 0; i < k; i++) { var w = 1 / rows[i].v; sw += w; swy += w * rows[i].y; }

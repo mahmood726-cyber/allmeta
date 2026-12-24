@@ -70,9 +70,20 @@
     return { mu: swy / sw, se: Math.sqrt(1 / sw) };
   }
 
+  // The global isFinite() coerces: null, "", " " and true all pass it, and a missing effect or variance entered the
+  // pool as 0 (or 1). Rows must carry real numbers (blank or non-numeric values are refused, naming the row).
+  function _checkRows(rows) {
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r || typeof r.yi !== "number" || !isFinite(r.yi) || typeof r.vi !== "number" || isNaN(r.vi))
+        throw new RangeError("cross-design row " + (i + 1) + ": yi and vi must be numbers (missing or non-numeric value)");
+    }
+  }
+
   // ---- Method 1: NAIVE pool --------------------------------------------
 
   function fit_naive(rows) {
+    _checkRows(rows);
     var yi = rows.map(function (r) { return r.yi; });
     var vi = rows.map(function (r) { return r.vi; });
     var tau2 = _tau2_DL(yi, vi);
@@ -127,6 +138,7 @@
   }
 
   function fit_powerPrior(rows, alpha) {
+    _checkRows(rows);
     if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;
     // Observational studies are downweighted by α in τ² as well as in the
     // pool, so the fit tends to the RCT-only fit as α → 0 (α=0 drops them)
@@ -184,6 +196,7 @@
 
   function fit_designBias(rows, opts) {
     opts = opts || {};
+    _checkRows(rows);
     var rcts = rows.filter(function (r) { return r.design === "rct"; });
     var obs  = rows.filter(function (r) { return r.design === "obs"; });
     if (rcts.length === 0) {
@@ -292,6 +305,7 @@
   // tau2 is the DL estimate on the RCTs; sigma2_bias is prior.sigma2 when given, else the DL moment estimate on the
   // observational studies (0 with one study). s -> infinity returns the RCT pool, s = 0 treats m as the known bias.
   function fit_designBiasPrior(rows, prior) {
+    _checkRows(rows);
     var Z975 = 1.959963984540054;
     if (!prior || !isFinite(prior.mean) || !(prior.sd >= 0) || !isFinite(prior.sd)) {
       return { method: "DESIGN_BIAS_PRIOR", mu: null, sePost: null, ci_lo: null, ci_hi: null, warning: "the bias prior needs a mean and an SD >= 0" };
