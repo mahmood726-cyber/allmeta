@@ -29,8 +29,8 @@ for (const [name, muPrior] of Object.entries(PRIORS)) {
       f.shrink.forEach((s, i) => same(s.sd, ref.shrink[i].sd, `SD of study ${i + 1}'s own effect`));
       same(f.tau.mean, ref.tau.mean, 'mean of tau');
       same(f.tau.sd, ref.tau.sd, 'SD of tau');
-      // the means move by exactly the shift (to the rounding of a number of size c)
-      assert.ok(Math.abs((f.mu.mean - c) - ref.mu.mean) <= 8 * Number.EPSILON * Math.abs(c) + 1e-12, `mean of mu: ${f.mu.mean - c} vs ${ref.mu.mean}`);
+      // the means move by exactly the shift (to the rounding of sums of numbers of size c)
+      assert.ok(Math.abs((f.mu.mean - c) - ref.mu.mean) <= 64 * Number.EPSILON * Math.abs(c) + 1e-12, `mean of mu: ${f.mu.mean - c} vs ${ref.mu.mean}`);
     });
   }
 }

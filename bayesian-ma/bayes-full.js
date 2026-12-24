@@ -533,7 +533,10 @@
     function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
       const mean = has1 ? avg(m, mf) : null;
-      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + m[j] * m[j]), n => vf(n) + mf(n) * mf(n)) - mean * mean)) : null;
+      // Variance about the mean, not E[x^2] - mean^2: with estimates far from zero beside their SEs (a shift of
+      // 1e6 at SEs of 0.1) the difference of two numbers near mean^2 lost its digits and the SD was wrong while
+      // the quantiles were right. avg() is a normalised average, so the two forms are the same quantity.
+      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + (m[j] - mean) * (m[j] - mean)), n => vf(n) + (mf(n) - mean) * (mf(n) - mean)))) : null;
       const mix = new Mixture(W, m, s2.map(Math.sqrt));
       const q = p => mix.quantile(p);
       const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP), notes: {} };
