@@ -7826,7 +7826,8 @@ const BeyondR40 = {
 
         const reLL = this._logLikelihood(studies, reResult.estimate, reResult.tau2);
 
-        const nullLL = this._logLikelihood(studies, 0, 0);
+        const nullLL = this._logLikelihood(studies, 0, 0); // No effect with heterogeneity: mean 0, tau2 by maximum likelihood. H0_RE used the tau2 = 0 likelihood, so heterogeneous studies centred on zero could only be explained by an effect.
+        const nullRE = (() => { const self = this, g = (t) => self._logLikelihood(studies, 0, t); let hi = 0, lo = Infinity; studies.forEach((st) => { const v = st.vi ?? (st.se ?? st.sei) ** 2; hi = Math.max(hi, st.yi * st.yi, v); lo = Math.min(lo, v); }); let t = 0; if (hi > 0 && Number.isFinite(lo) && lo > 0) { const a0 = Math.log(lo * 1e-6), b0 = Math.log(4 * hi), n = 200; let bu = a0, bf = -Infinity; for (let j = 0; j <= n; j++) { const u = a0 + (b0 - a0) * j / n, q = g(Math.exp(u)); if (q > bf) { bf = q; bu = u; } } let a = bu - (b0 - a0) / n, b = bu + (b0 - a0) / n; for (let it = 0; it < 80; it++) { const c = a + (b - a) / 3, d = b - (b - a) / 3; if (g(Math.exp(c)) < g(Math.exp(d))) a = c; else b = d; } const tt = Math.exp((a + b) / 2); if (g(tt) > g(0)) t = tt; } return { tau2: t, ll: g(t) }; })();
 
 
 
@@ -7838,7 +7839,7 @@ const BeyondR40 = {
 
             H1_FE: { ll: feLL, params: 1, description: "Effect, Fixed Effect" },
 
-            H0_RE: { ll: nullLL, params: 1, description: "Null, Random Effects" },
+            H0_RE: { ll: nullRE.ll, tau2: nullRE.tau2, params: 1, description: "Null, Random Effects" },
 
             H1_RE: { ll: reLL, params: 2, description: "Effect, Random Effects" }
 

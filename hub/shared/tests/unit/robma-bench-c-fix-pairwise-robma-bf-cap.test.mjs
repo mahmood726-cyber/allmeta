@@ -33,22 +33,31 @@ function sim(seed, k, mu, tau) { const r = rng(seed), y = [], se = []; for (let 
 // log of the closed-form lower bound exp(z^2 / 2 - log(k) / 2)
 function logBound(y, se) { let sw = 0, swy = 0; y.forEach((v, i) => { const w = 1 / (se[i] * se[i]); sw += w; swy += w * v; }); const z = swy / sw * Math.sqrt(sw); return 0.5 * z * z - 0.5 * Math.log(y.length); }
 
-test('a Bayes factor of 6.6e18 or more is not reported as 999999', () => {
-  const T = load(), d = sim(1003, 30, 0.3, 0.1), lb = logBound(d.y, d.se);
-  assert.ok(Math.abs(lb - 43.3381) < 1e-3, String(lb));                // log(6.63e18)
+// AFTER THE HETEROGENEOUS NULL MODEL (PR for the BIC averaging engines): there are two no-effect models, "mean 0, tau2 = 0"
+// (no parameter) and "mean 0, tau2 by maximum likelihood" (one parameter), so the closed-form lower bound becomes
+//   BF10 >= exp(-BIC_FE / 2) / (exp(-BIC_null / 2) + exp(-BIC_nullHet / 2)).
+// The heterogeneous-null likelihood is maximised here independently of the page (ternary search on log tau2).
+function ll(y, se, mu, t2) { let s = 0; y.forEach((v, i) => { const V = se[i] * se[i] + t2; s += -0.5 * (Math.log(2 * Math.PI * V) + (v - mu) ** 2 / V); }); return s; }
+function nullHetLL(y, se) { let best = ll(y, se, 0, 0); for (let u0 = -40; u0 < 12; u0 += 0.25) { let a = u0, b = u0 + 0.5; for (let it = 0; it < 60; it++) { const c = a + (b - a) / 3, d = b - (b - a) / 3; if (ll(y, se, 0, Math.exp(c)) < ll(y, se, 0, Math.exp(d))) a = c; else b = d; } best = Math.max(best, ll(y, se, 0, Math.exp((a + b) / 2))); } return best; }
+function logBound2(y, se) { let sw = 0, swy = 0; y.forEach((v, i) => { const w = 1 / (se[i] * se[i]); sw += w; swy += w * v; }); const k = y.length, lk = Math.log(k);
+  const fe = ll(y, se, swy / sw, 0) - 0.5 * lk, n0 = ll(y, se, 0, 0), n1 = nullHetLL(y, se) - 0.5 * lk, m = Math.max(n0, n1); return fe - (m + Math.log(Math.exp(n0 - m) + Math.exp(n1 - m))); }
+
+test('a Bayes factor far above 999999 is not reported as 999999', () => {
+  const T = load(), d = sim(1003, 30, 0.3, 0.1), lb = logBound2(d.y, d.se);
+  assert.ok(lb > Math.log(1e6) && lb < logBound(d.y, d.se), String(lb));   // above the old cap, below the single-null bound
   const r = T.robma(d.y, d.se.map((s) => s * s));
   assert.notEqual(r.bf10, 999999);
-  assert.ok(Math.log(r.bf10) >= lb - 1e-9, `bf10 ${r.bf10}, closed-form lower bound ${Math.exp(lb)}`);
+  assert.ok(Math.log(r.bf10) >= lb - 1e-6, `bf10 ${r.bf10}, closed-form lower bound ${Math.exp(lb)}`);
 });
 
 test('a Bayes factor beyond the double range is a bound with its log10, in the result and in the audit bundle', () => {
-  const T = load(), y = Array.from({ length: 40 }, (_, i) => 0.8 + 0.001 * (i % 5)), se = y.map(() => 0.01), lb10 = logBound(y, se) / Math.LN10;
-  assert.ok(Math.abs(lb10 - 55867.19) < 0.01, String(lb10));
+  const T = load(), y = Array.from({ length: 400 }, (_, i) => 0.8 + 0.0001 * (i % 5)), se = y.map(() => 0.001), lb10 = logBound2(y, se) / Math.LN10;
+  assert.ok(lb10 > 309, String(lb10));
   const r = T.robma(y, se.map((s) => s * s));
   assert.notEqual(r.bf10, 999999);
-  assert.ok(r.log10Bf10 >= lb10 - 1e-6, `log10 BF10 ${r.log10Bf10}, closed-form lower bound ${lb10}`);
+  assert.ok(r.log10Bf10 >= lb10 - 1e-4, `log10 BF10 ${r.log10Bf10}, closed-form lower bound ${lb10}`);
   const ex = JSON.parse(JSON.stringify(T.bundle())).pairwise_gap_snapshot.robma;
-  assert.ok(ex.log10_bf10 >= lb10 - 1e-6);
+  assert.ok(ex.log10_bf10 >= lb10 - 1e-4);
   assert.equal(typeof ex.bf10, 'string', 'no plain finite number for a BF that is not representable: ' + JSON.stringify(ex.bf10));
   assert.match(ex.bf10, /^> 1\.797/);
 });
@@ -59,7 +68,10 @@ test('stronger evidence never gives a smaller exported Bayes factor', () => {
   for (let i = 1; i < l.length; i++) assert.ok(l[i] > l[i - 1], l.join(' '));
 });
 
-test('an ordinary Bayes factor is unchanged (weak evidence: 8 null studies)', () => {
+test('an ordinary Bayes factor (weak evidence: 30 null studies) moves only by the second null model', () => {
+  // main 0426cb1 gave 0.4810030772651821 with the single null (weight w0). The heterogeneous null adds weight
+  // w0 * exp(llNullHet - llNull - log(k) / 2), so BF10 = 0.4810030772651821 / (1 + exp(llNullHet - llNull) / sqrt(30)) exactly.
   const T = load(), d = sim(3001, 30, 0, 0), r = T.robma(d.y, d.se.map((s) => s * s));
-  assert.ok(Math.abs(r.bf10 - 0.4810030772651821) < 1e-9, String(r.bf10));   // value on main 0426cb1 (far from the clamp)
+  const ref = 0.4810030772651821 / (1 + Math.exp(nullHetLL(d.y, d.se) - ll(d.y, d.se, 0, 0)) / Math.sqrt(30));
+  assert.ok(Math.abs(r.bf10 - ref) < 1e-7, `${r.bf10} vs ${ref}`);
 });
