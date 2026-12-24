@@ -166,6 +166,29 @@
     });
   }
 
+  // Studies whose diseased or non-diseased group is empty: [{ index (0-based), group, measure }].
+  function emptyGroups(rows) {
+    var list = [];
+    rows.forEach(function (r, i) {
+      if (r.tp + r.fn === 0) list.push({ index: i, group: "diseased", measure: "sensitivity" });
+      if (r.fp + r.tn === 0) list.push({ index: i, group: "non-diseased", measure: "specificity" });
+    });
+    return list;
+  }
+  // One plain-text sentence per affected measure for the pages; "" when the list is empty. labels[i] names study i.
+  function emptyGroupNote(list, labels) {
+    if (!list || !list.length) return "";
+    var name = function (e) { var l = labels && labels[e.index]; return l == null || l === "" ? "study " + (e.index + 1) : String(l); };
+    return ["sensitivity", "specificity"].map(function (m) {
+      var hit = list.filter(function (e) { return e.measure === m; });
+      if (!hit.length) return "";
+      var grp = m === "sensitivity" ? "diseased participants (TP + FN = 0)" : "non-diseased participants (FP + TN = 0)";
+      return (hit.length === 1 ? "This study has" : "These studies have") + " no " + grp + ": " + hit.map(name).join("; ")
+        + ". Such a study carries no information on " + m + ". After the continuity correction it enters the model as a " + m
+        + " of 0.5 (0.5 / 1) and is pooled with the others; mada::reitsma pools it the same way. Consider removing it and comparing the pooled " + m + ".";
+    }).filter(Boolean).join(" ");
+  }
+
   // ---- mvmeta machinery, two outcomes; Xᵢ = I₂ ⊗ xᵢ (2 × 2p) ----
   function glsfit(ctx, Psi) {
     var o = { Ul: [], invUl: [], tUXl: [], tUX: [], tUy: [] };
@@ -312,6 +335,11 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    // A study with no diseased (TP + FN = 0) or no non-diseased (FP + TN = 0) participants has no information on
+    // sensitivity or specificity. The continuity correction turns it into 0.5/1 = 0.5 (logit 0, variance 4) and it is
+    // pooled like any other study; mada::reitsma does the same (checkdata() stops only at three or more zero cells).
+    // The numbers are kept and the studies are reported here, so that pages can name them.
+    out.emptyGroupStudies = emptyGroups(rows);
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;
@@ -489,7 +517,7 @@
   // relative precision where 2 * (1 - tcdf(|t|)) would cancel to 0 (R: 2 * pt(-|t|, df)).
   function _tsf2(t, df) { return _betai(df / 2, 0.5, df / (df + t * t)); }
 
-  var api = { fit: fit, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
+  var api = { fit: fit, emptyGroups: emptyGroups, emptyGroupNote: emptyGroupNote, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
     thresholdSpearman: thresholdSpearman, fagan: fagan, deeksTest: deeksTest, DTAError: DTAError, _logit: _logit, _expit: _expit,
     _internal: { vmmin: vmmin, eig2: eig2, invSqrt2: invSqrt2, pnormUpper: _pnormUpper, tsf2: _tsf2 } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
