@@ -169,6 +169,13 @@ test('smallest difference that matters: the set is judged against the chosen con
     await page.fill('#threshold-mcid', '0.9');
     await page.click('#btn-run-threshold');
     await expect(page.locator('#threshold-summary')).toContainText('No treatment');
+    // nothing recommended is not "nothing can change": the table gives the move that creates a recommendation, and says
+    // where nmathresh (which reports no limit anywhere for an empty set) differs
+    await expect(page.locator('#threshold-summary')).toContainText('the limits show how far a study result must move before one does');
+    await expect(page.locator('#threshold-summary')).toContainText('differ from nmathresh 0.1.6 nma_thresh');
+    await expect(page.locator('#threshold-summary')).not.toContainText('no recommendation to overturn');
+    await expect(page.locator('#threshold-results-table small', { hasText: 'nmathresh: no limit' }).first()).toBeVisible();
+    await expect(page.locator('#threshold-r-code')).toContainText('rows differ from thresh$thresholds');
     expect(errors).toEqual([]);
 });
 
