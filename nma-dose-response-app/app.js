@@ -8482,6 +8482,18 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (!rows.length) return null;
     const studies = Array.from(new Set(rows.map(r => r.study)));
     const trts = Array.from(new Set(rows.map(r => r.treatment)));
+    // Free baseline: with a free offset for every study, one treatment level in each connected part of the network is a
+    // combination of the other columns, and the solve below sets to 0 the level it meets LAST. That used to be the
+    // treatment typed last, so with Reference "None" every level, target effect and AUC changed with the order of the
+    // rows (and, for log-linear curves, with the dose unit). The level set to 0 is now the treatment with the lowest
+    // dose (placebo when there is one; ties by name), whatever the row order.
+    let levelAnchor = "";
+    if (freeBaseline) {
+      const lowest = {};
+      rows.forEach(r => { if (!(r.treatment in lowest) || r.dose < lowest[r.treatment]) lowest[r.treatment] = r.dose; });
+      trts.sort((a, b) => (lowest[b] - lowest[a]) || (a < b ? 1 : a > b ? -1 : 0));
+      levelAnchor = trts[trts.length - 1];
+    }
     const width = {}; let p = studies.length; const start = {};
     trts.forEach(t => { start[t] = p; width[t] = jointDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
     const covCol = options.useCovariate ? p++ : -1;
@@ -8530,7 +8542,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       out[t] = f;
     });
     // covariateBeta is NaN when the covariate column is a combination of the others (for example, constant within every study)
-    return { offsets, fits: out, n, rank: keep.length, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
+    return { offsets, fits: out, n, rank: keep.length, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN, levelAnchor };
   }
 
   // Best ED50 (and Hill slope) of every Emax / Hill curve for the whole network at once: study offsets and all linear
@@ -9051,7 +9063,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       residualDf,
       globalQ,
       jointSolved,
-      notIdentified
+      notIdentified,
+      levelAnchor: feJoint && feJoint.levelAnchor ? feJoint.levelAnchor : ""
     };
   }
 
@@ -11570,6 +11583,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     });
     if (atLimit.length) {
       state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit. It is held at that limit: it counts no residual df and tau2 is estimated with it fixed.`);
+    }
+    if (state.freeBaseline && !state.reference && networkResult.levelAnchor && Object.keys(state.fits).length > 1) {
+      state.validation.warnings.push(`Free baseline with Reference "None": every level, target effect and AUC is measured from ${networkResult.levelAnchor} (the treatment with the lowest dose), whose level is set to 0. The data fix only differences between treatments.`);
     }
     const notIdentified = networkResult.notIdentified || [];
     if (notIdentified.length) {
