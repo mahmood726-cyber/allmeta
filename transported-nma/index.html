@@ -187,6 +187,12 @@
       var head = fields(lines[0]);
       var names = head.slice(1);
       var studies = [], errs = [];
+      // Two columns with one name ("study, age, age"): the later one used to replace the earlier, with nothing said.
+      // An unnamed column is refused too (its values could never be targeted).
+      names.forEach(function (nm, j) {
+        if (nm === "") errs.push("covariates: column " + (j + 2) + " of the header has no name");
+        else if (names.indexOf(nm) !== j) errs.push("covariates: the header names '" + nm + "' twice; give each covariate column its own name");
+      });
       var byLabel = Object.create(null), seen = Object.create(null), notes = [];
       for (var i = 1; i < lines.length; i++) {
         var f = fields(lines[i]);
@@ -220,7 +226,16 @@
     function parseTarget(text, bad) {
       var t = {};
       String(text || "").split(/[,;]/).forEach(function (p) {
-        var m = p.split(/[=:]/); if (m.length === 2) { var k = m[0].trim(), v = num(m[1]); if (k && Number.isFinite(v)) t[k] = v; else if (k) bad.push(k); }
+        // name and value are separated by the LAST "=" or ":", so a covariate called "age:mean" or "a=b" can be
+        // targeted (it was refused as "not a plain number"); "age=72" and "age: 72" read as before.
+        var cut = Math.max(p.lastIndexOf("="), p.lastIndexOf(":"));
+        if (cut >= 0) {
+          var k = p.slice(0, cut).trim(), v = num(p.slice(cut + 1));
+          if (k && Number.isFinite(v)) {
+            // "age=60, age=72": the later value used to replace the earlier, with nothing said.
+            if (Object.prototype.hasOwnProperty.call(t, k)) bad.push(k + " (given twice)"); else t[k] = v;
+          } else if (k || p.trim()) bad.push(k || p.trim());
+        }
         else if (p.trim()) bad.push(p.trim());   // "female=0,55" splits off "55": a comma inside a number, never dropped
       });
       return t;
@@ -245,7 +260,8 @@
       var pcov = parseCov($("f-cov").value, pc.idx);
       if (!pcov.studies || pcov.errors.length) { host.innerHTML = '<p class="hint">' + (pcov.errors || ["covariate error"]).map(esc).join("<br>") + "</p>"; return; }
       var badTarget = [], target = parseTarget($("f-target").value, badTarget);
-      if (badTarget.length) { host.innerHTML = '<p class="hint">Target: ' + badTarget.map(esc).join(", ") + ' is not a plain number (name=value; decimal point, no comma inside a number).</p>'; return; }
+      if (badTarget.length) { host.innerHTML = '<p class="hint">Target: ' + badTarget.map(esc).join(", ") + (badTarget.every(function (b) { return / \(given twice\)$/.test(b); })
+        ? ': give each covariate one target value.</p>' : ' is not a plain number (name=value; decimal point, no comma inside a number).</p>'); return; }
       if (!Object.keys(target).length) { host.innerHTML = '<p class="hint">Enter a target profile, e.g. <code>age=72</code>.</p>'; return; }
 
       // order treatments with the chosen reference first
@@ -258,14 +274,24 @@
       });
       if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
       window.__lastTNMA = r;
+      // The R check balances the covariates the fit balanced: one set aside as constant is left out of its script,
+      // and with none left there is nothing for R to balance (no R check for that run).
       window.__lastTNMAInput = { studies: pcov.studies, rows: pc.rows, treatments: trts, target: target, higherIsBetter: $("f-higher").checked };
+      if (!r.transport.covariates.length) window.__lastTNMAInput = null;
+      else window.__lastTNMAInput.target = r.transport.target;
+      var setAside = r.transport.constantDropped || [], lowerNames = Object.create(null), caseTwins = [];
+      trts.forEach(function (t) { var k = t.toLowerCase(); (lowerNames[k] = lowerNames[k] || []).push(t); });
+      Object.keys(lowerNames).forEach(function (k) { if (lowerNames[k].length > 1) caseTwins.push(lowerNames[k].join(" and ")); });
 
       var cls = r.caution ? "warn" : "ok";
       var ach = r.transport.covariates.map(function (c) { return esc(c) + " " + fmt(r.transport.achieved[c], 2) + "→" + fmt(r.transport.target[c], 2); }).join(", ");
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
         + '<p class="hint">Effective sample size <strong>' + fmt(r.transport.ess, 1) + " / " + r.transport.n + "</strong> (" + fmt(100 * r.transport.essRatio, 0) + "%). "
         + "τ² source " + fmt(r.source.tau2, 4) + " → target " + fmt(r.transported.tau2, 4) + ". Achieved vs target: " + ach + ".</p>"
-        + (pcov.notes.length ? '<p class="hint input-notes"><strong>Check the covariate rows:</strong> ' + pcov.notes.map(esc).join("; ") + ".</p>" : "");
+        + (pcov.notes.length ? '<p class="hint input-notes"><strong>Check the covariate rows:</strong> ' + pcov.notes.map(esc).join("; ") + ".</p>" : "")
+        + (setAside.length ? '<p class="hint constant-note">' + esc(setAside.join(", ")) + (setAside.length > 1 ? " have" : " has") + " the same value in every study, equal to the target, so " + (setAside.length > 1 ? "they play" : "it plays") + " no part in the reweighting"
+          + (r.transport.covariates.length ? "." : ": the transported fit is the source fit.") + "</p>" : "")
+        + (caseTwins.length ? '<p class="hint case-note">Treatments ' + caseTwins.map(esc).join("; ") + " differ only in capital letters and are analysed as different treatments.</p>" : "");
 
       // ranking table
       var rows = r.shifts.slice().sort(function (a, b) { return b.target - a.target; });
