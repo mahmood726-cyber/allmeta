@@ -141,6 +141,9 @@
       const b = mt.error ? null : N.orderCheck(res.yi, res.vi, (y, v) => { const r = T.metaTrimfill(y, v, mtOpts); return { k0: r.k0, est: (fe ? r.common : r.random).est }; });
       if (a) notes.push('metafor column. ' + N.orderText(a));
       if (b) notes.push('meta column. ' + N.orderText(b));
+      // Distances equal within rounding (metafor column; the meta column already ranks them as ties).
+      const t = mf.error || !N.tieCheck ? null : N.tieCheck({ k0: mf.k0, est: mf.fit.est }, () => { const r = T.trimfill(res.yi, res.vi, { method: o.method, estimator: o.estimator, side: o.side, tieTol: N.TIE_TOL }); return { k0: r.k0, est: r.fit.est }; });
+      if (t) notes.push('metafor column. ' + N.tieText(t));
     }
     el('tfo-note').textContent = notes.join(' ');
     el('tfo-csv').disabled = false;

@@ -21,7 +21,7 @@ function directionWarning(results){
 }
 function render(results,c,limit){
  state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);
- {const n=el('plus-trimfill-note'),t=results.trimfill&&results.trimfill.orderNote;if(n){n.hidden=!t;n.textContent=t?'Trim-and-fill. '+t:'';}}
+ {const n=el('plus-trimfill-note'),t=results.trimfill?[results.trimfill.orderNote,results.trimfill.tiesNote].filter(Boolean).join(' '):'';if(n){n.hidden=!t;n.textContent=t?'Trim-and-fill. '+t:'';}}
  for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}

@@ -98,7 +98,10 @@ function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable',alternativ
  // Tied effects with different SEs: the result can depend on the order of those rows (as in meta). Numbers are kept;
  // the note sits beside the result, outside values, so the result contract is unchanged.
  if(g.AlmTrimFillNotes){const oc=g.AlmTrimFillNotes.orderCheck(y,v,(yy,vv)=>{const q=g.AlmTrimFill.trimAndFill(yy,vv,{method:'DL',maCommon:true});return{k0:q.k0,est:q.mu};});
-  if(oc)Object.defineProperty(r.trimfill,'orderNote',{value:g.AlmTrimFillNotes.orderText(oc),enumerable:false});}
+  if(oc)Object.defineProperty(r.trimfill,'orderNote',{value:g.AlmTrimFillNotes.orderText(oc),enumerable:false});
+  // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. Numbers kept.
+  const tc=g.AlmTrimFillNotes.tieCheck?g.AlmTrimFillNotes.tieCheck({k0:f.k0,est:f.mu},()=>{const q=g.AlmTrimFill.trimAndFill(y,v,{method:'DL',maCommon:true,tieTol:g.AlmTrimFillNotes.TIE_TOL});return{k0:q.k0,est:q.mu};}):null;
+  if(tc)Object.defineProperty(r.trimfill,'tiesNote',{value:g.AlmTrimFillNotes.tieText(tc),enumerable:false});}
  r.PET=reg(y,s,1);r.PEESE=reg(y,s,2);r.conditional=conditional(r.PET,r.PEESE,alpha);
  if(k<10)r.Egger=refusal('k-below-10');
  else {

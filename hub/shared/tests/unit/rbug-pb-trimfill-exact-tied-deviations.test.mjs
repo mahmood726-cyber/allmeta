@@ -1,13 +1,17 @@
-// Trim and fill: when two studies are exactly the same distance from the pooled estimate, rounding decides k0.
+// Trim and fill: when two studies are exactly the same distance from the trimmed mean, rounding decides k0.
+// Numbers kept; a visible note gives the k0 that ranking those distances as equal would give.
 // Class P2 (ties) and P15 of the publication-bias R package review.
-// The L0 estimator ranks |y_i - estimate|. With effects on a 0.1 grid and one common SE, many of these distances are
-// exactly equal, but in floating point they differ in the last bit, so the ranks (and then k0) are set by rounding.
-// With one common SE the pooled estimate of the kept studies is their plain mean under every tau^2, so the
-// fixed-effect, DL and REML variants must all give the same k0. The reference is exact integer arithmetic
-// (BigInt, ties broken by position as rank(ties.method = "first") does), written in this file.
+// The rank-based estimators rank |y_i - mean|. With effects on a 0.1 grid many of these distances are exactly equal,
+// but in floating point they differ in the last bit, so the ranks (and then k0) are set by rounding. Example: with one
+// common SE of 0.2 the fixed-effect engines give k0 2 when the variance is computed as 0.2 * 0.2 and k0 0 when it is
+// written 0.04. The reference is exact integer arithmetic (BigInt), written in this file.
 //   T9,  side right: exact k0 0.  metafor 4.8-0 (webR): FE 0, DL 1, REML 1.  meta 8.3-0: 0.
 //   T29, side right: exact k0 1.  metafor 4.8-0 (webR): FE 2, DL 1, REML 1.  meta 8.3-0: 2.
-// So R is itself decided by rounding here; no single R answer exists to match. Test only.
+// So R is itself decided by rounding here; no single R answer exists to match.
+// Decision taken: the numbers stay. The engines gain an option that is off by default (tieTol: distances within
+// 1e-9 relative are ranked as equal); shared/trimfill-notes.js reruns the engine with it, and when k0 differs
+// funnel-plot, the limit-ma comparisons panel and pubbias-tests (main row; metafor column of the options panel) show
+// a note. This branch contains the row-order note (rbug-pb-trimfill-tied-effects-row-order) as its base.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -103,38 +107,174 @@ for (const m of ['REML', 'DL']) for (const ty of ['L', 'R']) for (const mc of [t
 const T9 = [0.4, 0.6, 0.6, 0.4, 0.6, 0.1, 0.8, 0.6, 0.7, 0.8, 1];
 const T29 = [0.1, 0.4, 0.4, 0.5, 0.2, 0.3, 0.2, 0.8];
 const SE = 0.2;
+// Unequal SEs, automatic side: fixed-effect k0 2 as computed, 0 with the tied distances ranked as equal.
+const D9 = { te: [1.1, 0.9, 0.2, 1.1, 0.4, 0.3, 1.1, 0.5, 0.7], se: [0.1, 0.2, 0.1, 0.2, 0.1, 0.2, 0.1, 0.2, 0.1] };
+// REML with tau^2 = 0 at the trimmed fit: k0 1 as computed, 2 with the tied distances ranked as equal.
+const D6 = { te: [0.7, 0.6, 0.4, 0.4, -0.1, 0.2], se: [0.4, 0.2, 0.2, 0.2, 0.2, 0.2] };
 
-function exactL0(te, side) {
-  const s = side === 'right' ? -1n : 1n;
-  const Y = te.map((v) => s * BigInt(Math.round(v * 10)));
-  const idx = Y.map((_, i) => i).sort((a, b) => (Y[a] < Y[b] ? -1 : Y[a] > Y[b] ? 1 : a - b));
-  const y = idx.map((i) => Y[i]), k = y.length;
+const N = require('../../../../shared/trimfill-notes.js');
+
+// Exact L0 for effects on a 0.1 grid and SEs on a 0.1 grid: fixed-effect mean as a fraction, distances compared as
+// integers. ties 'first' = rank(ties.method = "first") on the exact values (metafor); 'average' = rank() (meta).
+function exactL0(te, se, side, ties = 'first') {
+  const s = side === 'right' ? -1n : 1n, gcd = (p, q) => { while (q) [p, q] = [q, p % q]; return p; };
+  const Y0 = te.map((v) => s * BigInt(Math.round(v * 10))), S2 = se.map((v) => BigInt(Math.round(v * 10)) ** 2n);
+  const L = S2.reduce((p, q) => p * q / gcd(p, q), 1n), W0 = S2.map((v) => L / v);
+  const idx = Y0.map((_, i) => i).sort((p, q) => (Y0[p] < Y0[q] ? -1 : Y0[p] > Y0[q] ? 1 : p - q));
+  const y = idx.map((i) => Y0[i]), w = idx.map((i) => W0[i]), k = y.length;
   let k0 = 0, sav = -1, it = 0;
-  while (k0 !== sav) {
-    sav = k0; if (++it > 100) throw new Error('cycle');
-    let num = 0n; const den = BigInt(k - k0);
-    for (let i = 0; i < k - k0; i++) num += y[i];
+  while (k0 !== sav && k0 < k) {
+    sav = k0; if (++it > 100) return null;
+    let num = 0n, den = 0n;
+    for (let i = 0; i < k - k0; i++) { num += w[i] * y[i]; den += w[i]; }
     const d = y.map((v) => v * den - num), abs = d.map((v) => (v < 0n ? -v : v));
-    const ord = d.map((_, i) => i).sort((a, b) => (abs[a] < abs[b] ? -1 : abs[a] > abs[b] ? 1 : a - b));
-    let Sr = 0; ord.forEach((i, r) => { if (d[i] > 0n) Sr += r + 1; });
-    k0 = Math.min(k - 1, Math.max(0, Math.round((4 * Sr - k * (k + 1)) / (2 * k - 1))));
+    const ord = d.map((_, i) => i).sort((p, q) => (abs[p] < abs[q] ? -1 : abs[p] > abs[q] ? 1 : p - q));
+    const rank = new Array(k);
+    if (ties === 'first') ord.forEach((i, r) => { rank[i] = r + 1; });
+    else for (let p = 0; p < k;) { let q = p; while (q + 1 < k && abs[ord[q + 1]] === abs[ord[p]]) q++; for (let j = p; j <= q; j++) rank[ord[j]] = (p + q) / 2 + 1; p = q + 1; }
+    let Sr = 0; for (let i = 0; i < k; i++) if (d[i] > 0n) Sr += rank[i];
+    k0 = Math.max(0, Math.round((4 * Sr - k * (k + 1)) / (2 * k - 1)));
   }
-  return k0;
+  return Math.min(k0, k - 1);
 }
 
 test('exact arithmetic: T9 right gives k0 0 and T29 right gives k0 1', () => {
-  assert.equal(exactL0(T9, 'right'), 0);
-  assert.equal(exactL0(T29, 'right'), 1);
+  assert.equal(exactL0(T9, T9.map(() => SE), 'right'), 0);
+  assert.equal(exactL0(T29, T29.map(() => SE), 'right'), 1);
 });
 
-const L0 = Object.entries(ENGINES).filter(([n]) => !/R0|Q0|type R|meta |inline/.test(n)); // the pubbias main-table row takes no side and refuses equal SEs by name
-for (const [name, eng] of L0) {
-  test(name + ': k0 equals the exact value when distances from the estimate are tied', () => {
-    const got = {}, want = {};
-    for (const [id, te] of Object.entries({ T9, T29 })) {
-      want[id] = exactL0(te, 'right');
-      try { got[id] = eng.run(te, te.map(() => SE * SE), 'right').k0; } catch (e) { got[id] = 'refused: ' + e.message; }
+test('numbers kept: the engines give what they gave on main, rounding included', () => {
+  const v = (te) => te.map(() => SE * SE);
+  const got = (name) => [T9, T29].map((te) => ENGINES[name].run(te, v(te), 'right').k0);
+  assert.deepEqual(got('shared/trimfill.js FE (funnel-plot)'), [2, 2]);
+  assert.deepEqual(got('shared/trimfill.js DL maCommon (limit-ma comparisons)'), [2, 2]);
+  assert.deepEqual(got('pubbias-tests options: metafor FE L0'), [2, 2]);
+  assert.deepEqual(got('pubbias-tests options: metafor DL L0'), [0, 1]);
+  assert.deepEqual(got('Truthcert1/app.min.js (REML)'), [0, 1]);
+  // the same data with the variance written 0.04: the last bit of the weights moves k0
+  assert.deepEqual([T9, T29].map((te) => S.trimAndFill(te, te.map(() => 0.04), { method: 'FE', side: 'right' }).k0), [0, 1]);
+});
+
+test('with tieTol the fixed-effect engines give the exact k0 (600 runs: grid effects, unequal SEs, both sides)', () => {
+  let x = 20261224; const r = () => (x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
+  let runs = 0, plainDiffers = 0;
+  for (let it = 0; it < 300; it++) {
+    const k = 6 + Math.floor(r() * 8), te = [], se = [];
+    for (let j = 0; j < k; j++) { te.push(Math.round((r() * 1.2 - 0.1) * 10) / 10); se.push([0.1, 0.2, 0.2, 0.4][Math.floor(r() * 4)]); }
+    const v = se.map((q) => q * q);
+    for (const side of ['left', 'right']) {
+      const first = exactL0(te, se, side, 'first'), avg = exactL0(te, se, side, 'average');
+      if (first === null || avg === null) continue;
+      runs++;
+      assert.equal(S.trimAndFill(te, v, { method: 'FE', side, tieTol: N.TIE_TOL }).k0, first, 'shared FE ' + JSON.stringify({ te, se, side }));
+      assert.equal(S.trimAndFill(te, v, { method: 'DL', maCommon: true, side, tieTol: N.TIE_TOL }).k0, avg, 'shared maCommon ' + JSON.stringify({ te, se, side }));
+      assert.equal(T.trimfill(te, v, { method: 'FE', side, tieTol: N.TIE_TOL }).k0, first, 'options FE ' + JSON.stringify({ te, se, side }));
+      if (S.trimAndFill(te, v, { method: 'FE', side }).k0 !== first) plainDiffers++;
     }
-    assert.deepEqual(got, want);
-  });
+  }
+  assert.ok(runs > 500, String(runs));
+  assert.ok(plainDiffers > 0, 'without tieTol some of these runs are decided by rounding: ' + plainDiffers);
+});
+
+test('the check and its text', () => {
+  const v = D9.se.map((q) => q * q), shown = S.trimAndFill(D9.te, v, { method: 'FE' });
+  assert.equal(shown.k0, 2);
+  const c = N.tieCheck({ k0: shown.k0, est: shown.mu }, () => { const q = S.trimAndFill(D9.te, v, { method: 'FE', tieTol: N.TIE_TOL }); return { k0: q.k0, est: q.mu }; });
+  assert.equal(c.k0, 2); assert.equal(c.k0Alt, 0); assert.equal(c.k0Alt, exactL0(D9.te, D9.se, shown.side, 'first'));
+  assert.match(N.tieText(c), /^Tied distances: some studies are the same distance from the trimmed mean to within rounding error, and k0 turns on how they are ranked\. Ranked as exactly equal, k0 would be 0 \(filled estimate [-0-9.]+\); k0 = 2 is shown, as computed\. metafor and meta are decided by rounding on such data too\.$/);
+  assert.equal(N.tieCheck({ k0: 2, est: 1 }, () => ({ k0: 2, est: 1 })), null);
+  assert.equal(N.tieCheck({ k0: 2, est: 1 }, () => { throw Error('refused'); }), null);
+});
+
+// 20 seeded sets off the grid: no distance is tied, so no note.
+function rng(seed) { let x = seed >>> 0; return () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rr = rng(1814), FRESH = [];
+for (let i = 0; i < 20; i++) { const k = 6 + (i % 5) * 4, te = [], se = [];
+  for (let j = 0; j < k; j++) { const q = +(0.05 + 0.4 * rr()).toFixed(3); se.push(q); te.push(+(0.3 + 0.9 * q + (0.2 + q) * (rr() + rr() + rr() - 1.5)).toFixed(3) + j * 1e-6); }
+  FRESH.push({ te, se }); }
+
+test('tieTol changes nothing on data without tied distances (20 sets, every engine that has the option)', () => {
+  for (const d of FRESH) {
+    const v = d.se.map((q) => q * q), rows = d.te.map((te, i) => ({ te, se: d.se[i] }));
+    for (const o of [{ method: 'FE' }, { method: 'DL' }, { method: 'REML' }, { method: 'DL', maCommon: true }]) {
+      const p = S.trimAndFill(d.te, v, o), q = S.trimAndFill(d.te, v, { ...o, tieTol: N.TIE_TOL });
+      assert.deepEqual([q.k0, q.side, q.mu], [p.k0, p.side, p.mu]);
+    }
+    for (const e of ['L0', 'R0', 'Q0']) { let p, q; try { p = T.trimfill(d.te, v, { method: 'REML', estimator: e }); } catch (err) { continue; }
+      q = T.trimfill(d.te, v, { method: 'REML', estimator: e, tieTol: N.TIE_TOL }); assert.deepEqual([q.k0, q.fit.est], [p.k0, p.fit.est]); }
+    const inline = (fn) => { try { return fn(); } catch (err) { return 'refused: ' + err.message; } };
+    assert.deepEqual(inline(() => E.trimFillTied(rows, N.TIE_TOL)), inline(() => E.trimFill(rows)));
+  }
+});
+
+// ---- the pages, run on a recording DOM stub ----
+function stubPage(inlineOf, pick, before, after) {
+  const sink = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : typeof k === 'symbol' ? undefined : sink), apply: () => sink, construct: () => sink });
+  const els = new Map();
+  const make = (id) => {
+    const listeners = {}, store = { id, value: '', innerHTML: '', textContent: '', checked: true, disabled: false, hidden: false, style: {}, dataset: {},
+      addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+      fire(type) { return Promise.all((listeners[type] || []).map((fn) => fn({ type, target: store }))); },
+      click() { store.fire('click'); }, querySelectorAll: () => [], querySelector: () => null, closest: () => make('closest'), setAttribute() {}, append() {}, appendChild() {},
+      replaceChildren() {}, insertAdjacentElement() {} };
+    return new Proxy(store, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' ? undefined : sink), set: (t, k, v) => { t[k] = v; return true; } });
+  };
+  const el = (id) => { if (id === 'alm-trimfill') return null;   // the options panel builds itself only when it is not there yet
+    if (!els.has(id)) els.set(id, make(id)); return els.get(id); };
+  const ctx = vm.createContext({ console: { log() {}, warn() {}, error() {} }, Math, Number, Array, Object, JSON, Error, Promise, Map, Set, structuredClone, URL, Blob: function () {},
+    setTimeout: (fn) => { fn(); return 0; }, clearTimeout() {} });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  ctx.document = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: (tag) => make('new:' + tag),
+    createElementNS: (ns, tag) => make('new:' + tag), createTextNode: () => make('text'), body: make('body'), readyState: 'complete', addEventListener() {} };
+  ctx.alm = new Proxy(function () {}, { get: (t, k) => (k === 'analysisLifecycle' ? (fn) => fn : sink) });
+  for (const f of before) vm.runInContext(read(f), ctx, { filename: f });
+  const inline = [...read(inlineOf).matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find(pick);
+  vm.runInContext(inline, ctx, { filename: inlineOf });
+  for (const f of after) vm.runInContext(read(f), ctx, { filename: f });
+  return { ctx, el };
 }
+const text = (d) => d.te.map((t, i) => t + ', ' + d.se[i]).join('\n');
+
+
+test('limit-ma comparisons panel: note when rounding decides k0, numbers unchanged, cleared otherwise', async () => {
+  const p = stubPage('limit-ma/index.html', (s) => s.includes('function limitMA'), ['shared/ma-core.js', 'shared/trimfill.js', 'shared/trimfill-notes.js'],
+    ['limit-ma/plus-opt.js', 'limit-ma/plus.js', 'limit-ma/plus-selmodel.js', 'limit-ma/plus-ui.js']);
+  const go = async (d) => { p.el('src').value = text(d); await p.el('btn-run').fire('click');
+    p.el('plus-alpha').value = '0.10'; p.el('plus-direction').value = 'greater'; p.el('plus-binary-measure').value = '';
+    await p.el('plus-run').fire('click'); return p.ctx.AlmLimitPlusUI.snapshot().results.trimfill; };
+  const tf = await go(D9), note = p.el('plus-trimfill-note');
+  const main = S.trimAndFill(D9.te, D9.se.map((q) => q * q), { method: 'DL', maCommon: true });
+  assert.equal(tf.status, 'ok'); assert.equal(tf.values.k0, main.k0); assert.equal(tf.values.mu, main.mu);
+  assert.equal(main.k0, 2);
+  assert.deepEqual(Object.keys(tf), ['status', 'values'], 'the result object keeps its keys');
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /^Trim-and-fill\. Tied distances: [^]*k0 would be 0 [^]*k0 = 2 is shown, as computed\./);
+  await go(FRESH[3]);
+  assert.equal(note.hidden, true); assert.equal(note.textContent, '');
+});
+
+test('pubbias-tests: note under the main table and in the metafor column of the options panel; trimFill() object unchanged', async () => {
+  const p = stubPage('pubbias-tests/index.html', (s) => s.includes('function trimFill('), ['shared/ma-core.js', 'shared/selmodel.js', 'shared/trimfill-notes.js'],
+    ['pubbias-tests/trimfill-options.js', 'pubbias-tests/trimfill-options-ui.js']);
+  const go = async (d) => { p.el('format').value = 'generic'; p.el('src').value = text(d); await p.el('btn-run').fire('click');
+    p.el('tfo-est').value = 'L0'; p.el('tfo-side').value = 'auto'; p.el('tfo-method').value = 'REML'; p.el('tfo-macommon').checked = true;
+    await p.el('tfo-run').fire('click'); };
+  await go(D6);
+  const rows = D6.te.map((te, i) => ({ te, se: D6.se[i] })), tf = p.ctx.__almPubBiasEngine.trimFill(rows);
+  assert.deepEqual(Object.keys(tf), ['k0', 'est', 'se', 'tau2', 'k'], 'the frozen return object keeps its keys');
+  assert.equal(JSON.stringify(tf), JSON.stringify(E.trimFill(rows))); assert.equal(tf.k0, 1);
+  const note = p.el('tf-ties-note');
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /^Trim-and-fill row\. Tied distances: [^]*k0 would be 2 [^]*k0 = 1 is shown, as computed\./);
+  assert.match(p.el('tfo-note').textContent, /metafor column\. Tied distances: [^]*k0 would be 2 [^]*k0 = 1 is shown/);
+  await go(FRESH[3]);
+  assert.equal(note.hidden, true); assert.equal(note.textContent, '');
+  assert.doesNotMatch(p.el('tfo-note').textContent, /Tied distances/);
+  assert.match(read('pubbias-tests/index.html'), /<p id="tf-ties-note" class="hint" role="note" hidden><\/p>/);
+});
+
+test('funnel-plot: the page runs the check and writes the note under the statistics', () => {
+  const html = read('funnel-plot/index.html');
+  assert.match(html, /N\.tieCheck\(\{ k0: tf\.k0, est: tf\.mu \}, \(\) => \{\s*const r = window\.AlmTrimFill\.trimAndFill\(studies\.map\(s => s\.est\), studies\.map\(s => s\.v\), \{ method: "FE", tieTol: N\.TIE_TOL \}\); return \{ k0: r\.k0, est: r\.mu \}; \}\)/);
+  assert.match(html, /note\.id = "tf-ties-note";[^]*note\.textContent = "Trim-and-fill\. " \+ N\.tieText\(tc\);\s*statsWrap\.appendChild\(note\);/);
+});

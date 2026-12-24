@@ -484,6 +484,16 @@
         note.textContent = "Trim-and-fill. " + N.orderText(oc);
         statsWrap.appendChild(note);
       }
+      // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. Numbers kept; a note
+      // gives the k0 that ranking them as equal would give.
+      const tc = tf && N && N.tieCheck ? N.tieCheck({ k0: tf.k0, est: tf.mu }, () => {
+        const r = window.AlmTrimFill.trimAndFill(studies.map(s => s.est), studies.map(s => s.v), { method: "FE", tieTol: N.TIE_TOL }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (tc) {
+        const note = document.createElement("p");
+        note.id = "tf-ties-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.tieText(tc);
+        statsWrap.appendChild(note);
+      }
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
     function buildDoiSvg(lfk) {

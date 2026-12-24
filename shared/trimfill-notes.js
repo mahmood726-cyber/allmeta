@@ -6,6 +6,7 @@
  * order decides which of them are trimmed and whose mirror images are filled in. The check reruns the engine with
  * the tied rows in other orders (reversed; by SE ascending; by SE descending) and reports the range it finds.
  *   run(yi, vi) -> { k0, est }   (may throw: counted as "not calculated in that order")
+ * tieCheck: see below.
  */
 (function (g) {
   'use strict';
@@ -54,7 +55,24 @@
       ' and the filled estimate is ' + num(c.estMin) + ' to ' + num(c.estMax) + (c.refused ? '; ' + c.refused + ' of them could not be calculated' : '') +
       '. The numbers shown are for the order entered.';
   }
-  var api = { tiedGroups: tiedGroups, orderCheck: orderCheck, orderText: orderText };
+  // tieCheck: distances from the trimmed mean that are equal within rounding. The rank-based estimators rank
+  // |y_i - mean|; when two of these are equal in exact arithmetic they usually differ in the last bit in floating
+  // point, and that bit then sets the ranks and k0. shown = { k0, est } as displayed; runTol() reruns the same engine
+  // with such distances ranked as equal (its tieTol option) and returns { k0, est }.
+  var TIE_TOL = 1e-9;
+  function tieCheck(shown, runTol) {
+    var alt;
+    try { alt = runTol(); } catch (e) { return null; }
+    if (!shown || !alt || !Number.isFinite(alt.k0) || !Number.isFinite(shown.k0) || alt.k0 === shown.k0) return null;
+    return { k0: shown.k0, k0Alt: alt.k0, estAlt: alt.est };
+  }
+  function tieText(c) {
+    if (!c) return '';
+    return 'Tied distances: some studies are the same distance from the trimmed mean to within rounding error, and k0 turns on how they are ranked. ' +
+      'Ranked as exactly equal, k0 would be ' + c.k0Alt + (Number.isFinite(c.estAlt) ? ' (filled estimate ' + num(c.estAlt) + ')' : '') +
+      '; k0 = ' + c.k0 + ' is shown, as computed. metafor and meta are decided by rounding on such data too.';
+  }
+  var api = { tiedGroups: tiedGroups, orderCheck: orderCheck, orderText: orderText, TIE_TOL: TIE_TOL, tieCheck: tieCheck, tieText: tieText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   g.AlmTrimFillNotes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
