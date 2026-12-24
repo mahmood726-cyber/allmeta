@@ -155,7 +155,7 @@
     UB: "UB: unbiased estimate of the variance", H0: "H0: variance if the true change is zero (for a test, not for an interval)" };
   // Plain-language cautions for results whose 95% limits are easy to misread. They change no number.
   // Coverage figures are from simulations of bivariate-normal pre/post scores (4,000 samples a scenario; see
-  // hub/shared/tests/unit/rbug-es-paired-prepost-coverage.test.mjs on the pins branch).
+  // hub/shared/tests/unit/rbug-es-paired-coverage-reference.json and rbug-es-paired-prepost.test.mjs, pins PR 1619).
   function cautionsFor(measure, vtype, v, lb, ub) {
     var out = [];
     if (vtype === "H0")
