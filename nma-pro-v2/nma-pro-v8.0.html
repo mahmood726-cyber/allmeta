@@ -547,19 +547,21 @@ const badSize=s=>['n1','n2'].find(k=>{const v=s?.[k];return v!==''&&v!=null&&Str
 return studies.map(s=>{let yi,vi,why=null;const directYi=num(s?.yi);const directVi=num(s?.vi);const directSe=num(s?.se);const bad=badSize(s);if(bad){yi=NaN;vi=NaN;why=`${bad} = ${String(s[bad]).trim()} is not a whole number above 0`}else if(Number.isFinite(directYi)&&((Number.isFinite(directVi)&&directVi>0)||(Number.isFinite(directSe)&&directSe>0))){yi=directYi;vi=Number.isFinite(directVi)&&directVi>0?directVi:directSe**2}else if(['OR','RR','HR'].includes(effectMeasure)){const e1=s.events1||0,e2=s.events2||0,n1=s.n1,n2=s.n2;const hasZero=e1===0||e2===0||(n1-e1)===0||(n2-e2)===0||(s&&s.name!=null&&zeroStudy.has(String(s.name).trim()));const isDoubleZero=(e1===0&&e2===0)||((n1-e1)===0&&(n2-e2)===0);
 // Skip double-zero studies if using exclusion method
 if(isDoubleZero&&zeroCellCorrection==='exclude'){return{...s,yi:null,vi:null,se:null,excluded:true,reason:'Double-zero'}}
-// Calculate continuity correction
-let cc=0;
+// Calculate continuity correction. cc goes to the cells of arm 1, cc2 to the cells of arm 2 (the same value unless set).
+let cc=0,cc2=null;
 if(hasZero){
 if(zeroCellCorrection==='haldane')cc=0.5;
-else if(zeroCellCorrection==='tacc')cc=n1/(n1+n2);// Treatment-arm continuity correction
+// Treatment-arm continuity correction (Sweeting, Sutton & Lambert 2004; meta::metabin(incr = "TACC")): each arm gets
+// n_arm/(n1+n2), so the two increments sum to 1. Until 2026-12-24 ONE increment n1/(n1+n2) went to both arms, n1 being
+// whichever arm was entered first, so a trial typed as (T, C) or as (C, T) gave two different effects.
+else if(zeroCellCorrection==='tacc'||zeroCellCorrection==='sweeting'){cc=n1/(n1+n2);cc2=n2/(n1+n2)}
 else if(zeroCellCorrection==='reciprocal')cc=1/(n1+n2);// Reciprocal of total n
-else if(zeroCellCorrection==='sweeting'){const R=(n2/n1);cc=1/(1+R);} // Sweeting's empirical
 else if(zeroCellCorrection==='none')cc=0.001;// Minimal for computation
 else cc=0.5}// Default Haldane
-const a=e1+cc,b=(n1-e1)+cc,c=e2+cc,d=(n2-e2)+cc;if(effectMeasure==='OR'||effectMeasure==='HR'){yi=Math.log((a*d)/(b*c));vi=1/a+1/b+1/c+1/d}else{
+const ccB=cc2===null?cc:cc2;const a=e1+cc,b=(n1-e1)+cc,c=e2+ccB,d=(n2-e2)+ccB;if(effectMeasure==='OR'||effectMeasure==='HR'){yi=Math.log((a*d)/(b*c));vi=1/a+1/b+1/c+1/d}else{
 // RR as meta::metabin's default (RR.Cochrane = FALSE, the convention netmeta's pairwise() inherits): the increment is
 // added to the events and ONCE to n. Until 2026-11-14 both engines used n + 2*incr (metabin RR.Cochrane = TRUE, RevMan).
-const m1=n1+cc,m2=n2+cc;yi=Math.log((a/m1)/(c/m2));vi=1/a-1/m1+1/c-1/m2}}else if(effectMeasure==='RD'){const p1=(s.events1||0)/s.n1,p2=(s.events2||0)/s.n2;yi=p1-p2;// until 2026-11-15 only the rows touching the zero arm got the increment (OR/RR/HR had the all-arm rule, RD not)
+const m1=n1+cc,m2=n2+ccB;yi=Math.log((a/m1)/(c/m2));vi=1/a-1/m1+1/c-1/m2}}else if(effectMeasure==='RD'){const p1=(s.events1||0)/s.n1,p2=(s.events2||0)/s.n2;yi=p1-p2;// until 2026-11-15 only the rows touching the zero arm got the increment (OR/RR/HR had the all-arm rule, RD not)
 vi=rdVariance(s.events1||0,s.n1,s.events2||0,s.n2,!!(s&&s.name!=null&&zeroStudy.has(String(s.name).trim())))}else if(effectMeasure==='SMD'){const n1=num(s.n1),n2=num(s.n2),m1=num(s.mean1),m2=num(s.mean2),sd1=num(s.sd1),sd2=num(s.sd2);
 // No usable SMD (a mean, SD or n missing, an SD <= 0, or n1 + n2 <= 2): not computable, so analyze() leaves the row
 // out and lists it (netmeta / pairwise give such a comparison TE = NA and drop it). Until 2026-11-15 it entered the
