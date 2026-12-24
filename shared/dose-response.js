@@ -894,6 +894,14 @@
       }
     }
     Q.p = Q.Q.map(function (v, i) { return pchisqUpper(v, Q.df[i]); });
+    // Q.df and Q.p are dosresmeta 2.2.0's and are kept as they are. Its per-coefficient tests take
+    // df = studies - dose terms (audit register I023) and report p = 0 at 0 df (I024). mixmeta::qtest on
+    // the same study coefficients takes df = studies - predictors (1, or 2 with a covariate). For
+    // homogeneous studies E[Q_j] = k - sum_i w_ij Var(fitted_ij), which lies in [k - predictors, k), so
+    // the mixmeta df is the nearer one (exact when dose terms are uncorrelated within studies).
+    // No p-value is given without degrees of freedom.
+    Q.dfPredictors = Q.Q.map(function (_, i) { return i === 0 ? dfAll : S.length - pm; });
+    Q.pPredictors = Q.Q.map(function (v, i) { return Q.dfPredictors[i] > 0 ? pchisqUpper(v, Q.dfPredictors[i]) : null; });
     var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,

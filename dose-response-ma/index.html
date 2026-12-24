@@ -118,6 +118,7 @@
 
     <h2>Heterogeneity and tests</h2>
     <div class="scroll"><table><thead><tr><th scope="col">Statistic</th><th scope="col">Value</th></tr></thead><tbody id="tests-body"></tbody></table></div>
+    <p id="tests-note" class="note" hidden></p>
 
     <h2>Predicted relative risks</h2>
     <p id="pred-cov" class="note"></p>
@@ -273,7 +274,8 @@
     }
 
     function clearOut(msg, kind) {
-      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-cov", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("tests-note").hidden = true;
+      $("headline").textContent = ""; ["coef-body", "tests-body", "tests-note", "pred-cov", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
       $("msgs").innerHTML = msg ? "<div class='msg " + (kind || "err") + "' role='status'>" + esc(msg) + "</div>" : "";
       _last = null; _lastValidation = null;
     }
@@ -367,11 +369,22 @@
       }).join("");
 
       // tests
-      var rows = [];
+      var rows = [], testsNote = "";
+      // A chi-squared test needs degrees of freedom: dosresmeta prints p = 0 at 0 df, which is not a p-value.
+      var pOrNone = function (df, p) { return df > 0 ? ptxt(p) : "p not available (" + (df === 0 ? "0 degrees of freedom" : "fewer studies than dose terms") + ")"; };
+      var dfp = function (df, p) { return "df = " + df + ", " + pOrNone(df, p); };
+      var saturated = !!r.qtest && !(r.qtest.df[0] > 0);
       if (r.qtest) {
-        rows.push(["Q test of heterogeneity (all coefficients)", "Q = " + fmt(r.qtest.Q[0], 3) + ", df = " + r.qtest.df[0] + ", " + ptxt(r.qtest.p[0])]);
-        rows.push(["I² (from Q)", fmt(r.I2, 1) + "%"]);
-        for (var j = 1; j < r.qtest.Q.length; j++) rows.push(["Q for " + esc(r.names[j - 1]) + " (dosresmeta df = studies − terms)", "Q = " + fmt(r.qtest.Q[j], 3) + ", df = " + r.qtest.df[j] + ", " + ptxt(r.qtest.p[j])]);
+        rows.push(["Q test of heterogeneity (all coefficients)", "Q = " + fmt(r.qtest.Q[0], 3) + ", " + dfp(r.qtest.df[0], r.qtest.p[0])]);
+        rows.push(["I² (from Q)", saturated ? "not available (0 degrees of freedom)" : fmt(r.I2, 1) + "%"]);
+        var pred = r.mod ? 2 : 1;
+        for (var j = 1; j < r.qtest.Q.length; j++) rows.push(["Q for " + esc(r.names[j - 1]), "Q = " + fmt(r.qtest.Q[j], 3)
+          + "<br>dosresmeta, df = k − dose terms = " + r.qtest.df[j] + ": " + pOrNone(r.qtest.df[j], r.qtest.p[j])
+          + "<br>mixmeta convention, df = k − " + pred + " = " + r.qtest.dfPredictors[j] + ": " + pOrNone(r.qtest.dfPredictors[j], r.qtest.pPredictors[j])]);
+        if (r.qtest.Q.length > 1) testsNote = "Q for a single dose term (k = number of studies): dosresmeta 2.2.0 subtracts the number of dose terms from k; mixmeta subtracts "
+          + (r.mod ? "2 (the intercept and the covariate)" : "1") + ". Neither is exact. For homogeneous studies the expected value of this Q is between k − " + pred + " and k, so dosresmeta's p-value is too small"
+          + " (in simulation it rejected a true null 7% to 20% of the time at the 5% level, and always at 0 degrees of freedom); the mixmeta convention is exact when the dose terms are uncorrelated within studies and rejected 5% to 6% of the time otherwise."
+          + " The test of all coefficients is not affected.";
       } else rows.push(["Q test of heterogeneity", "not defined for the one-stage approach (as in dosresmeta)"]);
       if (r.Psi) {
         if (r.Psi.length === 1) rows.push(["Between-study variance τ²", sig(r.Psi[0][0], 4) + " (τ = " + sig(Math.sqrt(r.Psi[0][0]), 4) + ")"]);
@@ -383,6 +396,7 @@
       rows.push(["Coefficient of determination R² (adjusted)", fmt(r.gof.R2, 4) + " (" + fmt(r.gof.R2adj, 4) + ")"]);
       if (r.logLik != null) rows.push(["Log-likelihood" + (r.method === "reml" ? " (restricted)" : "") + " · AIC", fmt(r.logLik, 4) + " · " + fmt(r.aic, 3)]);
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
+      $("tests-note").textContent = testsNote; $("tests-note").hidden = !testsNote;
 
       // predictions
       $("pred-cov").textContent = covariateNote(modValue, !modv.length);
@@ -403,7 +417,7 @@
       _last = { _schema: "dose-response-results-v3", engine: "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
         shape: r.model === "rcs" ? r.knots.length + "-knot-rcs" : r.model, model: r.model, knots: r.knots, covariance: r.covariance, approach: r.proc, method: ui.M,
         metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
-        qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
+        qtest: r.qtest, I2: saturated ? null : r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
         predictions: preds.map(function (p) { return { dose: p.dose, rr: p.rr, lo: p.rrLo, hi: p.rrHi, logRR: p.logRR, se: p.se }; }),
         perStudy: (r.perStudy || []).map(function (p) { return { id: p.id, beta: p.beta, cov: p.cov }; }), excluded: r.excluded, warnings: warnings };
