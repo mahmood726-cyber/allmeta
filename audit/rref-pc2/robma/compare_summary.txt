@@ -1,20 +1,25 @@
-RoBMA (final run not finished) BMA() vs robma page; sample=20000 x 4 chains
-cases: 33; compared: 33; flagged/not compared: 0
-comparisons (7 quantities per compared case): 231; within 4 MCSE: 230
-  P(effect): 33/33 within 4 MCSE; max |diff| 9.34e-3; max |z| 2.48
-  P(heterogeneity): 33/33 within 4 MCSE; max |diff| 1.02e-2; max |z| 2.13
-  muMA: 33/33 within 4 MCSE; max |diff| 2.95e-3; max |z| 2.68
-  P(H0FE): 32/33 within 4 MCSE; max |diff| 3.27e-3; max |z| 6.14
-  P(H1FE): 33/33 within 4 MCSE; max |diff| 1.02e-2; max |z| 3.92
-  P(H0RE): 33/33 within 4 MCSE; max |diff| 9.36e-3; max |z| 5.87
-  P(H1RE): 33/33 within 4 MCSE; max |diff| 6.10e-3; max |z| 5.87
+RoBMA 5.0.0 BMA() vs robma page; sample=20000 x 4 chains
+cases: 59; compared: 54; flagged/not compared: 5
+comparisons (7 quantities per compared case): 378; within 4 MCSE: 377
+  P(effect): 54/54 within 4 MCSE; max |diff| 9.34e-3; max |z| 4.58
+  P(heterogeneity): 54/54 within 4 MCSE; max |diff| 1.02e-2; max |z| 2.13
+  muMA: 54/54 within 4 MCSE; max |diff| 5.71e-3; max |z| 2.68
+  P(H0FE): 53/54 within 4 MCSE; max |diff| 6.19e-3; max |z| 6.14
+  P(H1FE): 54/54 within 4 MCSE; max |diff| 1.02e-2; max |z| 4.62
+  P(H0RE): 54/54 within 4 MCSE; max |diff| 9.36e-3; max |z| 5.87
+  P(H1RE): 54/54 within 4 MCSE; max |diff| 6.10e-3; max |z| 5.87
 largest |z|:
-  val09_strong_mu2_tau0.3 P(effect): page 0.99999 RoBMA 1.0000 (z=Infinity)
-  val09_strong_mu2_tau0.3 P(H0RE): page 0.000014328 RoBMA 0.0000 (z=Infinity)
-  val31_precise_mu1_tau1 P(effect): page 1.0000 RoBMA 1.0000 (z=Infinity)
-  val31_precise_mu1_tau1 P(H0RE): page 0.0000012037 RoBMA 0.0000 (z=Infinity)
-  val32_precise_mu0.5_tau0.5 P(effect): page 1.0000 RoBMA 1.0000 (z=Infinity)
-  val32_precise_mu0.5_tau0.5 P(H0RE): page 0.0000011759 RoBMA 0.0000 (z=Infinity)
-  val33_precise_mu2_tau0.3 P(effect): page 0.99999 RoBMA 1.0000 (z=Infinity)
-  val33_precise_mu2_tau0.3 P(H0RE): page 0.0000071048 RoBMA 0.0000 (z=Infinity)
+  val29_imprecise_mu0.5_tau0.5 P(H0FE): page 0.28124 RoBMA 0.27796 (z=6.14)
+  val24_bcg-logrr_mu2_tau0.3 P(H0RE): page 0.0080062 RoBMA 0.0072250 (z=5.87)
+  val24_bcg-logrr_mu2_tau0.3 P(H1RE): page 0.99199 RoBMA 0.99277 (z=-5.87)
+  val38_k20_mu0.5_tau0.5 P(H1RE): page 0.13057 RoBMA 0.13356 (z=-4.65)
+  val38_k20_mu0.5_tau0.5 P(H1FE): page 0.86941 RoBMA 0.86644 (z=4.62)
+  val39_k20_mu2_tau0.3 P(effect): page 0.99993 RoBMA 0.99999 (z=-4.58)
+  val39_k20_mu2_tau0.3 P(H0RE): page 0.000069789 RoBMA 0.000012500 (z=4.58)
+  val22_bcg-logrr_mu1_tau1 P(H0RE): page 0.028951 RoBMA 0.031587 (z=-4.49)
 not compared:
+  A11_a11: RoBMA error: Input row 1 has 'sei' = 9.3132257461547852e-10 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the
+  A11_tiny_1e9: RoBMA error: Input row 1 has 'sei' = 1.0000000000000001e-09 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the
+  A11_tiny_diff: RoBMA error: Input row 1 has 'sei' = 1e-08 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the effects, SEs, co
+  A11_mixed: RoBMA error: Input row 1 has 'sei' = 9.9999999999999995e-08 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the
+  A11_null_tight: RoBMA flag: muMA Rhat>=1.05 or ESS<=400

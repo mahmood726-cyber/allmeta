@@ -70,3 +70,210 @@ Graph information:
 
 Initializing model
 
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 15
+   Total graph size: 365
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 27
+   Unobserved stochastic nodes: 20
+   Total graph size: 378
+
+Initializing model
+
+ done
+osteopain ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 74
+   Unobserved stochastic nodes: 26
+   Total graph size: 843
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 74
+   Unobserved stochastic nodes: 26
+   Total graph size: 843
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 74
+   Unobserved stochastic nodes: 34
+   Total graph size: 867
+
+Initializing model
+
+ done
+psoriasis100 ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 57
+   Unobserved stochastic nodes: 27
+   Total graph size: 667
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 57
+   Unobserved stochastic nodes: 27
+   Total graph size: 667
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 57
+   Unobserved stochastic nodes: 35
+   Total graph size: 677
+
+Initializing model
+
+ done
+psoriasis75 ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 81
+   Unobserved stochastic nodes: 37
+   Total graph size: 943
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 81
+   Unobserved stochastic nodes: 37
+   Total graph size: 943
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 81
+   Unobserved stochastic nodes: 46
+   Total graph size: 954
+
+Initializing model
+
+ done
+psoriasis90 ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 71
+   Unobserved stochastic nodes: 33
+   Total graph size: 829
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 71
+   Unobserved stochastic nodes: 33
+   Total graph size: 829
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 71
+   Unobserved stochastic nodes: 42
+   Total graph size: 840
+
+Initializing model
+
+ done
+ssri ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 145
+   Unobserved stochastic nodes: 65
+   Total graph size: 1636
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 145
+   Unobserved stochastic nodes: 65
+   Total graph size: 1628
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 145
+   Unobserved stochastic nodes: 70
+   Total graph size: 1649
+
+Initializing model
+
+ done
+triptans ...Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 182
+   Unobserved stochastic nodes: 77
+   Total graph size: 2017
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 182
+   Unobserved stochastic nodes: 77
+   Total graph size: 2005
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Fully observed stochastic nodes: 182
+   Unobserved stochastic nodes: 84
+   Total graph size: 2040
+
+Initializing model
+
+ done

@@ -6,7 +6,7 @@
 ## including the 3rd validation scenario whose page prior was unequal (page re-run with equal weights, see run_page.cjs).
 ## Output: robma_ref.json, one record per case. Run from repo root: Rscript audit/rref-pc2/robma/robma_ref.R
 suppressMessages({ library(RoBMA); library(jsonlite) })
-OUT <- "audit/rref-pc2/robma/robma_ref.json"
+OUT <- Sys.getenv("RREF_OUT", "audit/rref-pc2/robma/robma_ref.json"); SEED0 <- as.integer(Sys.getenv("RREF_SEED0", "1000"))
 SAMPLE <- as.integer(Sys.getenv("RREF_SAMPLE", "20000")); CHAINS <- 4L
 fx <- fromJSON("hub/shared/tests/unit/robma-r-validation.json", simplifyVector = FALSE)$cases
 cases <- lapply(seq_along(fx), function(i) { c <- fx[[i]]
@@ -46,7 +46,7 @@ fit1 <- function(cs, seed) {
 }
 res <- list()
 for (i in seq_along(cases)) { cs <- cases[[i]]; cat(sprintf("[%d/%d] %s ...", i, length(cases), cs$case)); flush.console()
-  res[[i]] <- fit1(cs, seed = 1000 + i); cat(if (is.null(res[[i]]$error)) sprintf(" %.0fs\n", res[[i]]$seconds) else paste(" ERROR:", res[[i]]$error, "\n")); flush.console()
+  res[[i]] <- fit1(cs, seed = SEED0 + i); cat(if (is.null(res[[i]]$error)) sprintf(" %.0fs\n", res[[i]]$seconds) else paste(" ERROR:", res[[i]]$error, "\n")); flush.console()
   writeLines(toJSON(list(sample = SAMPLE, chains = CHAINS, results = res), auto_unbox = TRUE, digits = NA, pretty = TRUE, na = "null"), OUT) }
 vers <- list(R = R.version.string, RoBMA = as.character(packageVersion("RoBMA")), BayesTools = as.character(packageVersion("BayesTools")),
              rjags = as.character(packageVersion("rjags")), JAGS = as.character(rjags::jags.version()), jsonlite = as.character(packageVersion("jsonlite")))

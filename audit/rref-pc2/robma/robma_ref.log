@@ -36,4 +36,27 @@ package 'RoBMA' was built under R version 4.6.2
 [34/59] val34_mixed-sign_mu1_tau1 ... 242s
 [35/59] val35_mixed-sign_mu0.5_tau0.5 ... 211s
 [36/59] val36_mixed-sign_mu2_tau0.3 ... 63s
-[37/59] val37_k20_mu1_tau1 ...
+[37/59] val37_k20_mu1_tau1 ... 74s
+[38/59] val38_k20_mu0.5_tau0.5 ... 56s
+[39/59] val39_k20_mu2_tau0.3 ... 63s
+[40/59] val40_k40_mu1_tau1 ... 48s
+[41/59] val41_k40_mu0.5_tau0.5 ... 28s
+[42/59] val42_k40_mu2_tau0.3 ... 28s
+[43/59] val43_small-negative_mu1_tau1 ... 18s
+[44/59] val44_small-negative_mu0.5_tau0.5 ... 12s
+[45/59] val45_small-negative_mu2_tau0.3 ... 10s
+[46/59] val46_raw-units_mu1_tau1 ... 13s
+[47/59] val47_raw-units_mu0.5_tau0.5 ... 13s
+[48/59] val48_raw-units_mu2_tau0.3 ... 12s
+[49/59] A11_a11 ... ERROR: Input row 1 has 'sei' = 9.3132257461547852e-10 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the effects, SEs, covariances, outcome-scale priors, and any supplied 'prior_unit_information_sd' consistently. 
+[50/59] A11_tiny_1e9 ... ERROR: Input row 1 has 'sei' = 1.0000000000000001e-09 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the effects, SEs, covariances, outcome-scale priors, and any supplied 'prior_unit_information_sd' consistently. 
+[51/59] A11_tiny_diff ... ERROR: Input row 1 has 'sei' = 1e-08 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the effects, SEs, covariances, outcome-scale priors, and any supplied 'prior_unit_information_sd' consistently. 
+[52/59] A11_mixed ... ERROR: Input row 1 has 'sei' = 9.9999999999999995e-08 outside the supported range [1e-06, 1e+09] for measure 'GEN'. Rescale the effects, SEs, covariances, outcome-scale priors, and any supplied 'prior_unit_information_sd' consistently. 
+[53/59] A11_tiny_1e6 ... 14s
+[54/59] A11_ordinary ... 15s
+[55/59] A11_k1 ... 14s
+[56/59] A11_wide ... 8s
+[57/59] A11_null_tight ... 15s
+[58/59] A11_raw_scale ... 4s
+[59/59] A11_far ... 3s
+done
