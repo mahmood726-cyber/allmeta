@@ -1,5 +1,118 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse06: clustering variable handling; NA rows, subset=, na.exclude, zero weights; nesting checks #####
+
+== A. lm: type of the clustering variable (numeric, character with '10' < '2', factor, factor with unused levels)
+numeric id                                                     n=3  SE 0.498147 0.551290 0.145005 | df 4.5886 9.2548 5.4458
+character id                                                   n=3  SE 0.498147 0.551290 0.145005 | df 4.5886 9.2548 5.4458
+factor id                                                      n=3  SE 0.498147 0.551290 0.145005 | df 4.5886 9.2548 5.4458
+factor with 9 unused levels                                    n=3  SE 0.498147 0.551290 0.145005 | df 4.5886 9.2548 5.4458
+data sorted by id (refit)                                      n=3  SE 0.498147 0.551290 0.145005 | df 4.5886 9.2548 5.4458
+cluster with one NA                                            ERROR: Clustering variable cannot have missing values.
+
+== B. lm with NA rows / subset= / na.exclude / zero weights: cluster passed at full length or at fitted length; reference = refit on the rows used
+REFERENCE refit on complete rows                               n=3  SE 0.453352 0.539451 0.172117 | df 4.2687 8.5561 5.0220
+na.omit (default), cluster full length                         n=3  SE 0.453352 0.539451 0.172117 | df 4.2687 8.5561 5.0220
+na.omit, cluster of fitted length                              n=3  SE 0.453352 0.539451 0.172117 | df 4.2687 8.5561 5.0220
+na.exclude, cluster full length                                ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+   [warning] data length is not a multiple of split variable 
+na.exclude, cluster of fitted length                           ERROR: non-conformable arguments
+REFERENCE refit on subset & complete rows                      n=3  SE 0.435048 0.542028 0.189775 | df 4.7665 9.1967 4.7616
+subset=, cluster full length                                   ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+subset=, cluster[keep] (NA rows still in)                      n=3  SE 0.435048 0.542028 0.189775 | df 4.7665 9.1967 4.7616
+subset=, cluster of fitted length                              n=3  SE 0.435048 0.542028 0.189775 | df 4.7665 9.1967 4.7616
+REFERENCE WLS refit on positive-weight complete rows           n=3  SE 0.479630 0.559136 0.147647 | df 4.8145 7.9408 6.2693
+zero weights + NA rows, cluster full length                    n=3  SE 0.479630 0.559136 0.147647 | df 4.8145 7.9408 6.2693
+zero weights + NA rows, cluster of na.omit length              ERROR: Clustering variable cannot have missing values.
+zero weights + NA rows, cluster of fitted (w>0) length         n=3  SE 0.479630 0.559136 0.147647 | df 4.8145 7.9408 6.2693
+-- zero weights sitting in the LAST rows, cluster given at na.omit length (one plausible way to get a silently shifted cluster vector):
+REFERENCE                                                      n=3  SE 0.479630 0.559136 0.147647 | df 4.8145 7.9408 6.2693
+cluster full length                                            n=3  SE 0.479630 0.559136 0.147647 | df 4.8145 7.9408 6.2693
+cluster of na.omit length                                      n=3  SE 0.210596 0.217251 0.266025 | df 5.0488 8.1259 4.6766
+
+== C. glm: NA rows, na.exclude, subset, zero prior weights
+REFERENCE poisson refit on complete rows                       n=3  SE 0.2105810 0.2167610 0.0829643 | df 4.2622 7.9160 3.7722
+na.omit, cluster full length                                   n=3  SE 0.2105810 0.2167610 0.0829643 | df 4.2622 7.9160 3.7722
+na.exclude, cluster full length                                ERROR: missing value where TRUE/FALSE needed
+   [warning] data length is not a multiple of split variable 
+na.exclude, cluster of fitted length                           ERROR: non-conformable arguments
+subset=, cluster full length                                   ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+subset=, cluster of fitted length                              n=3  SE 0.236537 0.254481 0.110858 | df 4.7245 8.6579 3.5334
+REFERENCE (refit on subset & complete)                         n=3  SE 0.236537 0.254481 0.110858 | df 4.7245 8.6579 3.5334
+REFERENCE weighted refit on w > 0 rows                         n=3  SE 0.198052 0.217068 0.131331 | df 4.9511 8.7641 5.2253
+zero prior weights, cluster full length, CR2                   ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+zero prior weights, cluster full length, CR0                   ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+zero prior weights, cluster of fitted (w>0) length, CR2        ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+zero prior weights, cluster of na.omit length, CR0             ERROR: the leading minor of order 2 is not positive
+
+== D. lme / gls: NA rows with na.action = na.omit, subset=, both together (rows of subset scattered through the data)
+REFERENCE lme refit on complete rows                           n=3  SE 0.483555 0.560562 0.109672 | df 4.9502 9.8818 6.7837
+lme na.omit, default cluster                                   n=3  SE 0.483555 0.560562 0.109672 | df 4.9502 9.8818 6.7837
+lme na.omit, cluster = full-length id                          n=3  SE 0.483555 0.560562 0.109672 | df 4.9502 9.8818 6.7837
+lme na.exclude, default cluster                                ERROR: non-conformable arrays
+REFERENCE lme refit on subset rows (no NA in play)             n=3  SE 0.4919510 0.5528870 0.0944512 | df 5.0255 9.9673 6.2030
+lme subset= (no NA), default cluster                           n=3  SE 0.4919510 0.5528870 0.0944512 | df 5.0255 9.9673 6.2030
+REFERENCE lme refit on subset & complete rows                  n=3  SE 0.4608770 0.5499670 0.0863671 | df 5.0005 9.9030 6.1162
+   lme with subset= and na.omit: nobs = 42 ; rows used by clubSandwich model_matrix: 41 
+lme subset= + na.omit, default cluster, CR2                    ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+lme subset= + na.omit, default cluster, CR0                    ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+   rows of clubSandwich's X identical to the rows the model was fitted to: FALSE | rows that differ: NA of 42 
+REFERENCE gls refit on subset & complete rows                  n=3  SE 0.4608770 0.5499670 0.0863671 | df 5.0005 9.9030 6.1162
+gls subset= + na.omit, default cluster, CR2                    ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+gls subset= + na.omit, default cluster, CR0                    ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+REFERENCE gls refit on complete rows                           n=3  SE 0.483555 0.560562 0.109672 | df 4.9502 9.8818 6.7837
+gls na.omit only, default cluster                              n=3  SE 0.483555 0.560562 0.109672 | df 4.9502 9.8818 6.7837
+
+== E. lme / gls / lmer: cluster not nested within (crossed with) the random-effects grouping
+lme ~1|id, default cluster (id)                                n=2  SE 0.329942 0.151804 | df 6.9980 5.0899
+lme ~1|id, cluster = time, balanced 8 x 8, both labelled 1..8  n=2  SE 0.145932 0.108565 | df 6.9951 6.4440
+same, time labelled a..h                                       ERROR: Random effects are not nested within clustering variable.
+same, time labelled 11..18                                     ERROR: Random effects are not nested within clustering variable.
+   what a time-clustered CR2 SE is for this model via the general formula (lm on the lme GLS-transformed data is not available; shown: lm CR2 clustered by time): 0.1448880 0.0949549 
+gls corCompSymm(~1|id), cluster = time (1..8)                  n=2  SE 0.145932 0.108565 | df 6.9951 6.4440
+gls corCompSymm(~1|id), cluster = time (a..h)                  ERROR: Random effects are not nested within clustering variable.
+lme unbalanced, cluster = time (1..8)                          ERROR: Random effects are not nested within clustering variable.
+lmer (1|id), cluster = time (1..8)                             ERROR: Non-nested random effects detected. clubSandwich methods are not available for such models.
+lmer (1|id), cluster finer than id (id:time halves)            ERROR: Non-nested random effects detected. clubSandwich methods are not available for such models.
+lme, cluster finer than id                                     ERROR: Random effects are not nested within clustering variable.
+
+== F. lme / gls: unsorted data and character ids ('10' sorts before '2'); varIdent + corAR1; compare with the fit on sorted data
+lme, rows in random order                                      n=3  SE 0.901660 0.925430 0.180976 | df 4.9372 9.8819 5.1810
+lme, sorted by numeric id, tm                                  n=3  SE 0.901660 0.925430 0.180976 | df 4.9372 9.8819 5.1810
+lme, sorted by character id, tm                                n=3  SE 0.901660 0.925430 0.180976 | df 4.9372 9.8819 5.1810
+lme random order, cluster = numeric id vector                  n=3  SE 0.901660 0.925430 0.180976 | df 4.9372 9.8819 5.1810
+gls, rows in random order                                      n=3  SE 0.459148 0.539203 0.159334 | df 2.6960 5.4230 5.0347
+gls, sorted by numeric id, tm                                  n=3  SE 0.459148 0.539203 0.159334 | df 2.6960 5.4230 5.0347
+gls, sorted by character id, tm                                n=3  SE 0.459148 0.539203 0.159334 | df 2.6960 5.4230 5.0347
+gls random order, cluster = numeric id vector                  n=3  SE 0.459148 0.539203 0.159334 | df 2.6960 5.4230 5.0347
+
+== F2. gls: clubSandwich rebuilds the design matrix by re-evaluating the `data` argument when vcovCR is called (gls.R get_data(), lines 56-90)
+gls fitted inside a function, then coef_test at top level      ERROR: object 'y' not found
+gls fitted inside lapply()                                     ERROR: object 'y' not found
+REFERENCE gls, data unchanged since the fit                    n=3  SE 0.510122 0.560389 0.113433 | df 4.9827 9.9512 6.8659
+same fitted object after the data frame was re-sorted by x     n=3  SE 0.578430 1.005440 0.175983 | df 3.9746 2.5084 6.1708
+  ... CR0                                                      n=3  SE 0.552388 0.953865 0.158290 | df 4.0887 2.5600 6.8272
+same fitted object after x was rescaled in the data frame      n=3  SE 0.523946 0.564750 1.124440 | df 0.19928 0.48171 0.87581
+REFERENCE lme, data unchanged                                  n=3  SE 0.510122 0.560389 0.113433 | df 4.9827 9.9512 6.8659
+lme after the data frame was re-sorted (lme stores its data)   n=3  SE 0.510122 0.560389 0.113433 | df 4.9827 9.9512 6.8659
+
+== D2. lme with subset= AND na.omit where the row COUNT happens to match (search over random NA positions)
+seed 7021 : nobs 44 ; NA rows at 21 33 39 ; rows of clubSandwich X that are not the fitted rows: 15 of 44 
+REFERENCE lme refit on subset & complete rows                  n=3  SE 0.4918530 0.5501170 0.0968207 | df 5.0260 9.9614 6.1115
+lme subset= + na.omit, default cluster, CR2                    ERROR: non-conformable arrays
+lme subset= + na.omit, default cluster, CR0                    ERROR: non-conformable arrays
+REFERENCE CR0                                                  n=3  SE 0.4489790 0.5004080 0.0933094 | df 5.0267 9.9678 6.8851
+
+== G. metafor rma.uni / rma.mv with subset= and a full-length cluster
+REFERENCE rma.uni refit                                        n=2  SE 27.6882000  0.0138786 | df 1.9874 1.9899
+rma.uni subset= + NA, cluster full length                      ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj.
+rma.uni subset= + NA, cluster[subset]                          n=2  SE 27.6882000  0.0138786 | df 1.9874 1.9899
+rma.uni subset= + NA, cluster of fitted length                 n=2  SE 27.6882000  0.0138786 | df 1.9874 1.9899
+REFERENCE rma.mv refit                                         n=2  SE 36.3699000  0.0182369 | df 2.1605 2.1638
+rma.mv subset= + NA, default cluster                           n=2  SE 36.3699000  0.0182369 | df 2.1605 2.1638
+rma.mv subset= + NA, cluster full length                       ERROR: arguments must have same length
+rma.mv subset= + NA, cluster[subset]                           n=2  SE 36.3699000  0.0182369 | df 2.1605 2.1638
+
+--- STDERR ---
+Warning message:
+package 'metafor' was built under R version 4.6.1 
