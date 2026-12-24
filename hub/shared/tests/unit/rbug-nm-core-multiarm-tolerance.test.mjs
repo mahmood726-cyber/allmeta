@@ -27,7 +27,7 @@ test('a grossly inconsistent three-arm study that passes only because of the uni
     const n = r.toleranceNotes[0];
     assert.equal(n.study, 's1');
     assert.equal(n.verdict, 'accepted');
-    assert.ok(Math.abs(n.percentOfSmallestSe - 100 * (0.5 * 2 / 3) / 0.3) < 1e-6, String(n.percentOfSmallestSe));   // unit-free
+    assert.ok(Math.abs(n.percentOfSmallestSe - 100 * (0.5 / 3) / 0.3) < 1e-6, String(n.percentOfSmallestSe));   // unit-free; 0.5 / 3 is the largest departure from the least-squares arm means
     assert.match(n.message, /study 's1'/);
     assert.match(n.message, /0\.001/);
     assert.match(n.message, /unit/);
