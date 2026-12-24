@@ -1,5 +1,200 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+R 4.6.0 clubSandwich 0.7.0 
 
+##### cse05: coef_test / conf_int / linear_contrast; saddlepoint p-values #####
+saddlepoint_pval(1, diag(3)) -> [1] "ERROR: f() values at end points not of opposite sign"
+saddlepoint_pval(-1, diag(c(5,3,1))) ->        s    p_val 
+0.000000 0.413296 
+
+== A. saddlepoint_pval(t, Q) against the exact t distribution when all eigenvalues of Q are equal (k = 3 and k = 12): two-sided p
+ k         t saddlepoint_s    p_saddle     p_exact   ratio
+ 3 1.000e-09    -3.750e+17 1.00000e+00 1.00000e+00 1.00000
+ 3 1.000e-06    -3.750e+11 9.99999e-01 9.99999e-01 1.00000
+ 3 1.000e-03    -3.750e+05 9.99144e-01 9.99265e-01 0.99988
+ 3 1.000e-01    -3.712e+01 9.19096e-01 9.26652e-01 0.99185
+ 3 5.000e-01    -1.125e+00 6.42790e-01 6.51448e-01 0.98671
+ 3 9.000e-01    -8.796e-02 4.33286e-01 4.34451e-01 0.99732
+ 3 9.900e-01    -7.634e-03 3.88991e-01 3.95158e-01 0.98439
+ 3 9.990e-01    -7.513e-04 3.91177e-01 3.91416e-01 0.99939
+ 3 1.000e+00            NA          NA 3.91002e-01      NA
+ 3 1.001e+00     7.564e-04 3.91666e-01 3.90589e-01 1.00280
+ 3 1.010e+00     7.389e-03 3.93877e-01 3.86888e-01 1.01810
+ 3 1.100e+00     6.507e-02 3.53843e-01 3.51683e-01 1.00610
+ 3 2.000e+00     2.812e-01 1.43944e-01 1.39326e-01 1.03310
+ 3 3.000e+00     3.333e-01 6.08553e-02 5.76689e-02 1.05530
+ 3 5.000e+00     3.600e-01 1.66528e-02 1.53924e-02 1.08190
+ 3 1.000e+01     3.713e-01 2.36612e-03 2.12840e-03 1.11170
+ 3 3.000e+01     3.746e-01 9.28403e-05 8.13528e-05 1.14120
+ 3 1.000e+02     3.750e-01 2.55038e-06 2.20452e-06 1.15690
+  k         t saddlepoint_s     p_saddle     p_exact      ratio
+ 12 1.000e-09    -4.615e+17  1.00000e+00 1.00000e+00  1.0000000
+ 12 1.000e-06    -4.615e+11  9.99999e-01 9.99999e-01  1.0000000
+ 12 1.000e-03    -4.615e+05  9.99100e-01 9.99219e-01  0.9998800
+ 12 1.000e-01    -4.569e+01  9.14285e-01 9.21996e-01  0.9916400
+ 12 5.000e-01    -1.385e+00  6.15144e-01 6.26117e-01  0.9824700
+ 12 9.000e-01    -1.083e-01  3.81729e-01 3.85825e-01  0.9893800
+ 12 9.900e-01    -9.378e-03  3.33548e-01 3.41717e-01  0.9760900
+ 12 9.990e-01    -9.279e-04  3.34289e-01 3.37514e-01  0.9904400
+ 12 1.000e+00            NA           NA 3.37049e-01         NA
+ 12 1.001e+00     9.217e-04  3.34455e-01 3.36585e-01  0.9936700
+ 12 1.010e+00     9.096e-03  3.35216e-01 3.32428e-01  1.0084000
+ 12 1.100e+00     8.008e-02  2.92175e-01 2.92910e-01  0.9974900
+ 12 2.000e+00     3.461e-01  7.03232e-02 6.86550e-02  1.0243000
+ 12 3.000e+00     4.103e-01  1.16298e-02 1.10667e-02  1.0509000
+ 12 5.000e+00     4.431e-01  3.35192e-04 3.09311e-04  1.0837000
+ 12 1.000e+01     4.569e-01  3.99391e-07 3.58132e-07  1.1152000
+ 12 3.000e+01     4.610e-01  1.34275e-12 1.17732e-12  1.1405000
+ 12 1.000e+02     4.615e-01 -3.26282e-21 6.69110e-19 -0.0048764
+
+== B. behaviour near |t| = 1 (the code switches formula when |s| <= 0.01): fine grid, unequal eigenvalues (5, 3, 1, 0.5, 0.2, 0.1); Monte-Carlo reference (4e6 draws, MC SE ~ 0.00024)
+     t           s p_saddle      p_MC    p_Satt diff_saddle_MC
+ 0.500 -1.08312000 0.651428 0.6507140 0.6546830    0.000714450
+ 0.900 -0.08551420 0.443883 0.4331740 0.4405750    0.010709100
+ 0.950 -0.03944100 0.422250 0.4108550 0.4186520    0.011394800
+ 0.970 -0.02294490 0.413855 0.4021840 0.4101770    0.011670700
+ 0.980 -0.01505470 0.396987 0.3979180 0.4060020   -0.000931212
+ 0.985 -0.01124200 0.459144 0.3957990 0.4039290    0.063344800
+ 0.990 -0.00743268 0.398816 0.3936790 0.4018670    0.005136460
+ 0.995 -0.00368592 0.400174 0.3915740 0.3998150    0.008600070
+ 1.000          NA       NA 0.3894900 0.3977740             NA
+ 1.005  0.00362947 0.402910 0.3874290 0.3957420    0.015480800
+ 1.010  0.00720628 0.404287 0.3853270 0.3937210    0.018959900
+ 1.015  0.01073140 0.395212 0.3832630 0.3917100    0.011948800
+ 1.020  0.01420600 0.393239 0.3811700 0.3897090    0.012068600
+ 1.030  0.02100700 0.389316 0.3771300 0.3857370    0.012185500
+ 1.050  0.03404300 0.381563 0.3691000 0.3779130    0.012462600
+ 1.100  0.06364030 0.363072 0.3498080 0.3590410    0.013264000
+ 2.000  0.28287600 0.143817 0.1329520 0.1486610    0.010864800
+ 4.000  0.37083100 0.022232 0.0198395 0.0335192    0.002392520
+p_saddle should decrease monotonically in |t|; successive differences on the fine grid 0.97..1.03:
+      t         s  p_saddle      step
+ 0.9700 -0.022940 0.4138552        NA
+ 0.9725 -0.020950 0.4128162 -0.001040
+ 0.9750 -0.018980 0.4117795 -0.001040
+ 0.9775 -0.017010 0.4107451 -0.001030
+ 0.9800 -0.015050 0.3969865 -0.013800
+ 0.9825 -0.013110 0.3746951 -0.022300
+ 0.9850 -0.011240 0.4591435  0.084400
+ 0.9875 -0.009329 0.3981392 -0.061000
+ 0.9900 -0.007433 0.3988157  0.000677
+ 0.9925 -0.005552 0.3994939  0.000678
+ 0.9950 -0.003686 0.4001738  0.000680
+ 0.9975 -0.001835 0.4008553  0.000682
+ 1.0000        NA        NA        NA
+ 1.0025  0.001821 0.4022232        NA
+ 1.0050  0.003629 0.4029095  0.000686
+ 1.0075  0.005424 0.4035973  0.000688
+ 1.0100  0.007206 0.4042866  0.000689
+ 1.0125  0.008975 0.4049774  0.000691
+ 1.0150  0.010730 0.3952121 -0.009770
+ 1.0175  0.012470 0.3942244 -0.000988
+ 1.0200  0.014210 0.3932388 -0.000986
+ 1.0225  0.015920 0.3922551 -0.000984
+ 1.0250  0.017630 0.3912734 -0.000982
+ 1.0275  0.019320 0.3902936 -0.000980
+ 1.0300  0.021010 0.3893158 -0.000978
+number of grid steps where p increases with |t|: 9 of 24 
+
+== C. through coef_test: small design, t moved through 1 with null_constants; and the same for one-sided alternatives
+t=0.500 df_Satt 3.198 | two-sided p_Satt 0.64947 p_saddle 0.64947 | greater: p_Satt 0.32473 p_saddle 0.32474 | less: p_Satt 0.67527 p_saddle 0.67526 | greater+less (saddle) 1
+t=0.980 df_Satt 3.198 | two-sided p_Satt 0.39527 p_saddle 0.40069 | greater: p_Satt 0.19764 p_saddle 0.20034 | less: p_Satt 0.80236 p_saddle 0.79966 | greater+less (saddle) 1
+t=0.983 df_Satt 3.198 | two-sided p_Satt 0.39421 p_saddle 0.39067 | greater: p_Satt 0.1971 p_saddle 0.19533 | less: p_Satt 0.8029 p_saddle 0.80467 | greater+less (saddle) 1
+t=0.985 df_Satt 3.198 | two-sided p_Satt 0.39315 p_saddle 0.35902 | greater: p_Satt 0.19657 p_saddle 0.17951 | less: p_Satt 0.80343 p_saddle 0.82049 | greater+less (saddle) 1
+t=0.995 df_Satt 3.198 | two-sided p_Satt 0.38893 p_saddle 0.39088 | greater: p_Satt 0.19447 p_saddle 0.19544 | less: p_Satt 0.80553 p_saddle 0.80456 | greater+less (saddle) 1
+t=1.000: coef_test(test = 'saddlepoint') ERROR: f() values at end points not of opposite sign
+t=1.005 df_Satt 3.198 | two-sided p_Satt 0.38476 p_saddle 0.39345 | greater: p_Satt 0.19238 p_saddle 0.19673 | less: p_Satt 0.80762 p_saddle 0.80327 | greater+less (saddle) 1
+t=1.020 df_Satt 3.198 | two-sided p_Satt 0.37858 p_saddle 0.38317 | greater: p_Satt 0.18929 p_saddle 0.19159 | less: p_Satt 0.81071 p_saddle 0.80841 | greater+less (saddle) 1
+t=2.500 df_Satt 3.198 | two-sided p_Satt 0.082484 p_saddle 0.068682 | greater: p_Satt 0.041242 p_saddle 0.034341 | less: p_Satt 0.95876 p_saddle 0.96566 | greater+less (saddle) 1
+Monte-Carlo size check of this design under the working model (i.i.d. errors), 20000 replicates, nominal 5%: rejection rates for trt
+df_Satt = 3.198 | rejection rates: z 0.1161  Satt 0.03225  saddle 0.0452  naive 0.072  (MC SE ~ 0.0015)
+
+== D. coef_test(test = 'saddlepoint') when the t statistic is not finite (CR2 SE = 0 from the cut-off fault) or exactly 0
+Satterthwaite :                    Coef      beta SE null_value tstat df_Satt p_Satt
+(Intercept) (Intercept) -4.548466  0          0  -Inf     NaN    NaN
+trtb               trtb  0.151786  0          0   Inf     NaN    NaN
+saddlepoint : ERROR: missing value where TRUE/FALSE needed 
+null_constants equal to the estimate (t = 0): p_Satt 1 p_saddle 1 saddlepoint NA 
+
+== E. conf_int: level given as a vector; level edge values
+level = c(0.9, 0.95) : ERROR: the condition has length > 1 
+level = 0.95 : 
+                   Coef       beta        SE       df       CI_L     CI_U
+(Intercept) (Intercept)  0.3322666 0.3776457 3.382138 -0.7962853 1.460819
+trt                 trt  1.8526073 1.1601896 3.198295 -1.7134477 5.418662
+x                     x -0.1049094 0.2138535 4.567487 -0.6706699 0.460851
+level = 1 : ERROR: Confidence level must be between 0 and 1. 
+level = 0 : ERROR: Confidence level must be between 0 and 1. 
+
+== F. aliased (NA) coefficients: coefs given by name / index / logical; SEs must match a refit without the aliased column
+(Intercept)         trt         dup           x          x2 
+ 0.32998853  1.83042398          NA -0.09635886  0.05201246 
+reference (refit):
+        Coef        beta        SE  df_Satt
+ (Intercept)  0.32998853 0.3800935 3.349852
+         trt  1.83042398 1.2351141 3.350066
+           x -0.09635886 0.2371021 4.842395
+          x2  0.05201246 0.2589995 4.709472
+coef_test all : 
+        Coef        beta        SE  df_Satt
+ (Intercept)  0.32998853 0.3800935 3.349852
+         trt  1.83042398 1.2351141 3.350066
+           x -0.09635886 0.2371021 4.842395
+          x2  0.05201246 0.2589995 4.709472
+coef_test coefs = c('x','x2') : 
+ Coef        beta        SE  df_Satt
+    x -0.09635886 0.2371021 4.842395
+   x2  0.05201246 0.2589995 4.709472
+coef_test coefs = 4:5 (x, x2 by position in coef()) : 
+ Coef        beta        SE  df_Satt
+    x -0.09635886 0.2371021 4.842395
+   x2  0.05201246 0.2589995 4.709472
+coef_test coefs = c(F,F,F,T,T) : 
+ Coef        beta        SE  df_Satt
+    x -0.09635886 0.2371021 4.842395
+   x2  0.05201246 0.2589995 4.709472
+coef_test coefs = 'dup' (aliased only) : 
+[1] Coef    beta    SE      df_Satt
+<0 rows> (or 0-length row.names)
+coef_test coefs = c('dup','x2'), null_constants = c(0, 0.1) : ERROR: null_constants must be a numeric vector with length equal to the number of coefficients to be tested. 
+conf_int coefs = c('dup','x2') : 
+ Coef       beta        SE       df       CI_L      CI_U
+   x2 0.05201246 0.2589995 4.709472 -0.6263123 0.7303372
+conf_int coefs = 3:5 : 
+ Coef        beta        SE       df       CI_L      CI_U
+    x -0.09635886 0.2371021 4.842395 -0.7118642 0.5191465
+   x2  0.05201246 0.2589995 4.709472 -0.6263123 0.7303372
+
+== G. linear_contrast: vector, matrix, list, constrain_*; aliased coefficients; p-value adjustment
+vector contrast c(0,1,0,-1) on refit (trt - x2... 4 coefs) : 
+     Coef      Est       SE       df      CI_L     CI_U     p_val
+ Contrast 1.926783 1.316172 4.697874 -1.523049 5.376614 0.2067228
+same on the aliased fit: vector of length 4 (non-NA coefficients) : 
+     Coef      Est       SE       df      CI_L     CI_U     p_val
+ Contrast 1.926783 1.316172 4.697874 -1.523049 5.376614 0.2067228
+aliased fit: vector of length 5 (all coefficients) : ERROR: non-conformable arguments 
+list of constrain_zero + constrain_equal on aliased fit : 
+ Coef         Est        SE       df       CI_L      CI_U     p_val
+  z.1 -0.09635886 0.2371021 4.842395 -0.7118642 0.5191465 0.7017822
+  z.2  0.05201246 0.2589995 4.709472 -0.6263123 0.7303372 0.8492211
+    e -1.92678283 1.3161717 4.697874 -5.3766142 1.5230485 0.2067228
+... with holm : 
+ Coef         Est        SE       df       CI_L      CI_U     p_val
+  z.1 -0.09635886 0.2371021 4.842395 -0.7118642 0.5191465 1.0000000
+  z.2  0.05201246 0.2589995 4.709472 -0.6263123 0.7303372 1.0000000
+    e -1.92678283 1.3161717 4.697874 -5.3766142 1.5230485 0.6201684
+reference (refit), same contrasts with holm : 
+ Coef         Est        SE       df       CI_L      CI_U     p_val
+  z.1 -0.09635886 0.2371021 4.842395 -0.7118642 0.5191465 1.0000000
+  z.2  0.05201246 0.2589995 4.709472 -0.6263123 0.7303372 1.0000000
+    e -1.92678283 1.3161717 4.697874 -5.3766142 1.5230485 0.6201684
+constrain_pairwise on refit, bonferroni : 
+     Coef        Est        SE       df       CI_L      CI_U     p_val
+  x - trt -1.9267828 1.3161717 4.697874 -5.3766142 1.5230485 0.6201684
+ x2 - trt -1.7784115 1.3938793 4.163755 -5.5891478 2.0323248 0.8055898
+   x2 - x  0.1483713 0.2419466 3.351454 -0.5778872 0.8746298 1.0000000
+contrast = c(0,0,0,0) (all zero) : 
+     Coef Est SE  df CI_L CI_U p_val
+ Contrast   0  0 NaN  NaN  NaN   NaN
+level = c(0.9, 0.95) : ERROR: the condition has length > 1 
+linear_contrast df vs Wald_test HTZ df for the same single contrast (should agree): 4.69787 4.69787 
+
+--- STDERR ---
