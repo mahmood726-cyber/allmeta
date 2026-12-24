@@ -1,5 +1,186 @@
-﻿
---- STDERR ---
-Error: unexpected input in "ï»¿"
-Execution halted
+===== 1. EDT ignores null_constant =====
+null_constant = 0 : chi-sq=0.660815  Naive-F=0.660815  Naive-Fp=0.660815  HTA=0.553631  HTB=0.555928  HTZ=0.562709  EDF=0.677639  EDT=0.577283 
+null_constant = 0.5 : chi-sq=43.678800  Naive-F=43.678800  Naive-Fp=43.678800  HTA=36.594100  HTB=36.746000  HTZ=37.194200  EDF=44.790900  EDT= 0.577283 
+null_constant = 5 : chi-sq=3587.620000  Naive-F=3587.620000  Naive-Fp=3587.620000  HTA=3005.710000  HTB=3018.180000  HTZ=3055.000000  EDF=3678.960000  EDT=   0.577283 
 
+===== 2. Wald q=1 against coef_test (F should be t^2, HTZ df = Satterthwaite df) =====
+t^2 = 0.479633  df_Satt = 4.72119  p = 0.521164 
+      test     Fstat delta df_num df_denom     p_val
+1   chi-sq 0.4796327     1      1      Inf 0.4885887
+2  Naive-F 0.4796327     1      1 10.00000 0.5043531
+3 Naive-Fp 0.4796327     1      1  7.00000 0.5109029
+4      HTA 0.4796327     1      1  4.72119 0.5211636
+5      HTB 0.4796327     1      1  4.72119 0.5211636
+6      HTZ 0.4796327     1      1  4.72119 0.5211636
+7      EDF 0.4796327     1      1  4.72119 0.5211636
+8      EDT 0.4115908     1      1      Inf 0.5211632
+
+===== 3. Row-order invariance (rows shuffled so clusters are not contiguous) =====
+CR0  max rel diff: rma.mv 6.38025e-11  rma.uni 2.45359e-14  rma.uni user weights 1.02141e-14 
+CR1  max rel diff: rma.mv 5.96516e-11  rma.uni 8.65974e-15  rma.uni user weights 2.89768e-14 
+CR2  max rel diff: rma.mv 5.91198e-11  rma.uni 4.44089e-15  rma.uni user weights 2.66454e-15 
+CR3  max rel diff: rma.mv 5.25926e-11  rma.uni 3.10862e-15  rma.uni user weights 1.9984e-15 
+robu CORR CR0 sorted: 0.18915800 0.00302339 0.18558800 13.1578 16.2596 13.3521 | shuffled: 0.18915800 0.00302339 0.18558800 13.1578 16.2596 13.3521 
+robu CORR CR2 sorted: 0.19769600 0.00315722 0.19769900 12.6734 15.7385 12.8720 | shuffled: 0.19769600 0.00315722 0.19769900 12.6734 15.7385 12.8720 
+robu CORR CR3 sorted: 0.20680100 0.00329895 0.21075800 12.1936 15.2065 12.4044 | shuffled: 0.20680100 0.00329895 0.21075800 12.1936 15.2065 12.4044 
+robu HIER CR0 sorted: 0.037909 0.109840 5.53174 5.25812 | shuffled: 0.037909 0.109840 5.53174 5.25812 
+robu HIER CR2 sorted: 0.0391175 0.1230410 3.67851 4.19351 | shuffled: 0.0391175 0.1230410 3.67851 4.19351 
+robu HIER CR3 sorted: 0.0407111 0.1380380 2.47752 3.33411 | shuffled: 0.0407111 0.1380380 2.47752 3.33411 
+robu's own SE/df sorted vs shuffled: 0.19769600 0.00315722 0.19769900 12.6734 15.7385 12.8720 | 0.19769600 0.00315722 0.19769900 12.6734 15.7385 12.8720 
+
+===== 4. Missing values =====
+
+-- rma.uni NA rows, cluster full length --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1370 0.0861          0  1.592        7.37        0.153     
+       z   0.0484 0.0599          0  0.807        6.58        0.448     
+
+-- rma.uni complete-case refit --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1370 0.0861          0  1.592        7.37        0.153     
+       z   0.0484 0.0599          0  0.807        6.58        0.448     
+
+-- rma.uni NA rows, cluster already trimmed --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1370 0.0861          0  1.592        7.37        0.153     
+       z   0.0484 0.0599          0  0.807        6.58        0.448     
+
+-- rma.mv NA rows, default cluster --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1810 0.0872          0  2.075        9.79       0.0653    .
+       z   0.0316 0.0364          0  0.868        5.19       0.4238     
+
+-- rma.mv complete-case --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1810 0.0872          0  2.075        9.79       0.0653    .
+       z   0.0316 0.0364          0  0.868        5.19       0.4238     
+
+-- rma.mv NA rows, cluster full length --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1810 0.0872          0  2.075        9.79       0.0653    .
+       z   0.0316 0.0364          0  0.868        5.19       0.4238     
+
+-- NA in cluster variable, rma.uni --
+[1] "ERROR: Clustering variable cannot have missing values."
+
+-- subset= in rma.uni, cluster full length --
+[1] "ERROR: Clustering variable must have length equal to the number of rows in the data used to fit obj."
+
+-- subset= in rma.mv, cluster full length --
+[1] "ERROR: arguments must have same length"
+
+-- subset= AND NA rows in rma.mv, cluster full length --
+[1] "ERROR: arguments must have same length"
+
+-- same, default cluster --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.2084 0.0972          0  2.145        6.91       0.0697    .
+       z   0.0273 0.0529          0  0.516        4.05       0.6327     
+
+===== 5. Zero weights =====
+
+-- zero weights, rma.uni --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.0538 0.1445          0  0.372        1.12        0.768     
+       z  -0.0214 0.0497          0 -0.431        1.13        0.734     
+
+-- rows removed instead (tau2 fixed to the same value) --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.0538 0.1445          0  0.372        1.12        0.768     
+       z  -0.0214 0.0497          0 -0.431        1.13        0.734     
+tau2 with zero-weight rows kept: 0.08876767  (metafor estimates tau2 from all rows)
+
+===== 6. Few clusters / singletons / cluster-level dummy =====
+
+-- single cluster --
+[1] "ERROR: Cluster-robust variance estimation will not work when the data only includes a single cluster."
+
+-- two clusters --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (z) p-val (z) Sig. d.f. (naive-t) p-val (naive-t) Sig. d.f. (naive-tp) p-val (naive-tp) Sig. d.f. (Satt) p-val (Satt) Sig.  s.p. p-val (Saddle) Sig.
+ intrcpt   0.0356 0.0903          0  0.395      Inf     0.693                   1           0.761                    1            0.761                1        0.761      -1.36          0.748     
+
+-- dummy for ONE cluster, CR2 (rma.uni) --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (z) p-val (z) Sig. d.f. (naive-t) p-val (naive-t) Sig. d.f. (naive-tp) p-val (naive-tp) Sig. d.f. (Satt) p-val (Satt) Sig.  s.p. p-val (Saddle) Sig.
+ intrcpt    0.137 0.0822          0   1.67      Inf   0.09530    .             10          0.1263                    9           0.1296             6.88       0.1400      0.281         0.1410     
+    only   -0.259 0.0823          0  -3.15      Inf   0.00162   **             10          0.0103    *               9           0.0117    *        7.76       0.0141    * 0.404         0.0131    *
+
+-- dummy for ONE cluster, CR3 (rma.uni) --
+[1] "ERROR: system is computationally singular: reciprocal condition number = 3.22272e-17"
+
+-- dummy for ONE cluster, CR2 (rma.mv) --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt    0.207 0.0879          0   2.36        8.94      0.04289    *
+    only   -0.331 0.0894          0  -3.70        9.29      0.00463   **
+
+-- every row its own cluster, CR2 rma.uni --
+Alternative hypothesis: two-sided 
+   Coef. Estimate     SE Null value t-stat d.f. (Satt) p-val (Satt) Sig.
+ intrcpt   0.1313 0.0455          0  2.886        50.0      0.00575   **
+       z   0.0474 0.0489          0  0.971        22.7      0.34203     
+
+===== 7. p-value adjustment in Wald_test and linear_contrast =====
+raw p (rows = chi-sq, HTZ):
+       gb - ga   gc - ga   gc - gb
+[1,] 0.8193549 0.2080543 0.5101463
+[2,] 0.8289223 0.2439346 0.5287979
+holm, list form:
+     gb - ga   gc - ga gc - gb
+[1,]       1 0.6241629       1
+[2,]       1 0.7318038       1
+expected holm per test:
+     gb - ga   gc - ga gc - gb
+[1,]       1 0.6241629       1
+[2,]       1 0.7318038       1
+tidy form:
+  hypothesis   test      Fstat delta df_num df_denom     p_val
+1    gb - ga chi-sq 0.05215505     1      1      Inf 1.0000000
+2    gb - ga    HTZ 0.05215505     1      1 4.716966 1.0000000
+3    gc - ga chi-sq 1.58491403     1      1      Inf 0.6241629
+4    gc - ga    HTZ 1.58491403     1      1 7.910258 0.7318038
+5    gc - gb chi-sq 0.43376691     1      1      Inf 1.0000000
+6    gc - gb    HTZ 0.43376691     1      1 7.931255 1.0000000
+one test only, holm list form: 1.000000 0.731804 1.000000  expected: 1.000000 0.731804 1.000000 
+
+===== 8. coef_test options =====
+
+-- coefs subset by name + null_constants --
+Alternative hypothesis: two-sided 
+ Coef. Estimate     SE Null value t-stat d.f. (z) p-val (z) Sig. d.f. (naive-t) p-val (naive-t) Sig. d.f. (naive-tp) p-val (naive-tp) Sig. d.f. (Satt) p-val (Satt) Sig.    s.p. p-val (Saddle) Sig.
+     z   0.0283 0.0409        0.1 -1.755      Inf    0.0792    .             10           0.110                    7            0.123             4.72        0.143       0.2840          0.141     
+    gb  -0.0135 0.0892       -0.1  0.969      Inf    0.3324                  10           0.355                    7            0.365             4.77        0.379      -0.0266          0.381     
+
+-- one-sided --
+Alternative hypothesis: greater 
+ Coef. Estimate     SE Null value t-stat d.f. (z) p-val (z) Sig. d.f. (Satt) p-val (Satt) Sig.   s.p. p-val (Saddle) Sig.
+     z   0.0283 0.0409          0  0.693      Inf     0.244             4.72        0.261      -0.444           0.26     
+     z   0.0283 0.0409          0  0.693      Inf     0.756             4.72        0.739      -0.444           0.74     
+
+-- conf_int p_values with null (no null option) --
+   Coef. Estimate     SE d.f. Lower 95% CI Upper 95% CI p-value Sig.
+ intrcpt   0.2139 0.0954 9.14      -0.0013       0.4292  0.0511    .
+       z   0.0283 0.0409 4.72      -0.0786       0.1352  0.5212     
+      gb  -0.0135 0.0892 4.77      -0.2461       0.2190  0.8855     
+      gc  -0.0736 0.0652 8.01      -0.2239       0.0766  0.2914     
+
+--- STDERR ---
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'robumeta' was built under R version 4.6.2 
+Warning message:
+5 studies with NAs omitted from model fitting. 
+Warning message:
+5 rows with NAs omitted from model fitting. 
+Warning message:
+3 rows with NAs omitted from model fitting. 
