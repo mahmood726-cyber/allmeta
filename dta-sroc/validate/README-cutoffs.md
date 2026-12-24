@@ -74,5 +74,14 @@ Tests: `hub/shared/tests/unit/dta-cutoffs-r.test.mjs` (13, about two minutes) an
    `diagmeta(level = 0.8)` followed by `diagstats(fit)` prints 95% intervals. The page uses the chosen level and the
    R code it writes passes `level` on.
 
+7. **What the intervals are (kept as R, stated on the page).** The intervals of sensitivity, specificity and the
+   curve are R's: standard error of the fitted mean line plus a within-study term, the number of studies divided by
+   the summed weights of all study-cutoff rows (`diagmeta.R`, `var.nondiseased <- k / sum(w0.iv)`). They contain no
+   between-study variance. The two numbers R prints beside the AUC are the areas under the pointwise bands. The
+   increment is added to every count of every row. The panel says each of these under the results, gives the
+   within-study term with the number of rows in place of the number of studies, the interval for a new study at the
+   optimal cutoff, and a delta-method interval for the exact AUC (Schneider 2017, CICS: band areas 0.667 to 0.794,
+   interval 0.711 to 0.756). Test: `hub/shared/tests/unit/dtapkg-diagmeta-interval-notes.test.mjs`.
+
 diagmeta is GPL (>= 2); the page code is written from the published model and the documented behaviour, and the R
 script only records numbers.

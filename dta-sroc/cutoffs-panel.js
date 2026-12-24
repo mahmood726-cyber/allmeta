@@ -50,14 +50,30 @@
       if (c.res.atOptcut) { row('optimal cutoff', 'sensitivity', c.res.atOptcut.Sens, c.res.atOptcut.lowerSens, c.res.atOptcut.upperSens); row('optimal cutoff', 'specificity', c.res.atOptcut.Spec, c.res.atOptcut.lowerSpec, c.res.atOptcut.upperSpec); }
       row('optimal cutoff', 'cutoff by R iteration or formula', c.res.optcutR.optcut, c.res.optcutR.lower, c.res.optcutR.upper);
       row('AUC', 'AUC (R, trapezoidal, along specificity)', c.res.auc.AUCSens, c.res.auc.AUCSensLower, c.res.auc.AUCSensUpper); row('AUC', 'AUC (R, trapezoidal, along sensitivity)', c.res.auc.AUCSpec, c.res.auc.AUCSpecLower, c.res.auc.AUCSpecUpper);
-      row('AUC', 'AUC (exact area)', c.res.aucExact);
+      row('AUC', 'AUC (exact area)', c.res.aucExact, c.res.aucExactCI ? c.res.aucExactCI.lower : NaN, c.res.aucExactCI ? c.res.aucExactCI.upper : NaN);
     }
     (c.stats || []).forEach((s) => { const t = 'cutoff ' + v(s.cutoff); row(t, 'sensitivity', s.Sens, s.lowerSens, s.upperSens); row(t, 'specificity', s.Spec, s.lowerSpec, s.upperSpec); row(t, 'weighted Youden index', s.youden, s.lowerYouden, s.upperYouden);
       if (Number.isFinite(s.prevalence)) { row(t, 'prevalence', s.prevalence); row(t, 'PPV', s.PPV); row(t, 'NPV', s.NPV); row(t, 'probability of disease at the cutoff', s.PD); } });
     return L.join('\n') + '\n';
   }
 
-  C.rCode = rCode; C.toCSV = toCSV;
+  // What the intervals of the panel are (they are computed as diagmeta computes them): shown under the results.
+  function intervalNotes(R) {
+    const F = R.fit, out = []; if (!F || R.refused) return out;
+    const P = R.intervalParts, f4 = (v) => (Number.isFinite(v) ? v.toFixed(4) : 'NA');
+    let t = 'Intervals of sensitivity and specificity (tables and bands in the plots) are computed as R (diagmeta) computes them: from the standard error of the fitted average line plus a within-study term, ' +
+      F.k + ' studies divided by the summed weights of all ' + F.rows.length + ' rows (' + f4(F.varNondiseased) + ' non-diseased, ' + f4(F.varDiseased) + ' diseased; with the number of rows in place of the number of studies it would be ' +
+      f4(F.varNondiseasedByRows) + ' and ' + f4(F.varDiseasedByRows) + '). They describe the average curve: they contain no between-study variation and are not prediction intervals for a new study.';
+    if (P && Number.isFinite(P.sens.varBetween) && Number.isFinite(P.spec.varBetween)) t += ' At the optimal cutoff, adding the between-study variance of the model in place of the within-study term gives, for a new study, sensitivity ' +
+      pct(P.sens.newStudy[0]) + ' to ' + pct(P.sens.newStudy[1]) + ' and specificity ' + pct(P.spec.newStudy[0]) + ' to ' + pct(P.spec.newStudy[1]) + '.';
+    out.push(t);
+    if (R.auc && Number.isFinite(R.auc.AUCSensLower)) out.push('The two numbers beside "AUC (as R)" are the areas under the lower and upper band of the curve, which is what R prints. They are not a confidence interval for the AUC. ' +
+      'The interval beside the exact area is one: delta method on the logit scale from the covariance of the four coefficients' + (R.aucExactCI && Number.isFinite(R.aucExactCI.se) ? ' (standard error ' + sig(R.aucExactCI.se, 3) + ')' : '') + '. Like the other intervals it is for the average curve.');
+    if (F.incr > 0) out.push('As in R, the increment ' + sig(F.incr, 3) + ' was added to every count in all ' + F.rows.length + ' rows, including the ' + F.rowsWithoutZero + ' rows without a zero cell. With large studies this changes little; with small ones it pulls proportions towards 0.5.');
+    return out;
+  }
+
+  C.rCode = rCode; C.toCSV = toCSV; C.intervalNotes = intervalNotes;
   if (typeof document === 'undefined') return;
 
   function init() {
@@ -192,8 +208,8 @@
           h += '<tr><th scope="row">Specificity at that cutoff</th>' + cell('spec-optcut', a.Spec, pct(a.Spec)) + '<td>' + ci(a.lowerSpec, a.upperSpec, pct) + '</td></tr>';
           h += '<tr><th scope="row">Weighted Youden index there</th>' + cell('youden-optcut', o.youden, sig(o.youden, 4)) + '<td>' + ci(a.lowerYouden, a.upperYouden, (v) => sig(v, 4)) + '</td></tr>';
         } else h += '<tr><th scope="row">Optimal cutoff</th><td data-key="optcut" data-value="NA">none</td><td></td></tr>';
-        h += '<tr><th scope="row">AUC (as R: trapezoidal rule)</th>' + cell('auc', R.auc.AUC, sig(R.auc.AUC, 4)) + '<td>' + ci(R.auc.AUCSensLower, R.auc.AUCSensUpper, (v) => sig(v, 4)) + '</td></tr>';
-        h += '<tr><th scope="row">AUC (exact area under the fitted curve)</th>' + cell('auc-exact', R.aucExact, sig(R.aucExact, 4)) + '<td></td></tr></tbody></table></div>';
+        h += '<tr><th scope="row">AUC (as R: trapezoidal rule)</th>' + cell('auc', R.auc.AUC, sig(R.auc.AUC, 4)) + '<td data-key="auc-bands" data-lower="' + R.auc.AUCSensLower + '" data-upper="' + R.auc.AUCSensUpper + '">' + ci(R.auc.AUCSensLower, R.auc.AUCSensUpper, (v) => sig(v, 4)) + ' <small>areas under the bands, not an interval for the AUC</small></td></tr>';
+        h += '<tr><th scope="row">AUC (exact area under the fitted curve)</th>' + cell('auc-exact', R.aucExact, sig(R.aucExact, 4)) + (R.aucExactCI && Number.isFinite(R.aucExactCI.lower) ? '<td data-key="auc-exact-ci" data-lower="' + R.aucExactCI.lower + '" data-upper="' + R.aucExactCI.upper + '">' + ci(R.aucExactCI.lower, R.aucExactCI.upper, (v) => sig(v, 4)) + '</td>' : '<td></td>') + '</tr></tbody></table></div>';
         if (!Number.isFinite(o.value) || !R.interior) notes.push(Number.isFinite(o.value) ? 'With this λ the weighted Youden index is higher when everyone is called ' + (F.lambda > 0.5 ? 'positive' : 'negative') + ' than at any cutoff, so the cutoff shown is only a local maximum.' : 'The weighted Youden index has no maximum at a finite cutoff for these distributions and this λ.');
         if (R.nMaxima > 1) notes.push('The weighted Youden index has ' + R.nMaxima + ' local maxima; the highest is reported.');
         const rr = R.optcutR;
@@ -209,6 +225,7 @@
           h += '</tbody></table></div>';
         }
       }
+      intervalNotes(R).forEach((n) => notes.push(n));
       if (notes.length) h += '<ul id="dtacut-notes">' + notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>';
       h += '<div id="dtacut-plots"></div><details><summary>Equivalent R code (diagmeta)</summary><pre id="dtacut-r"></pre></details>';
       $('dtacut-out').innerHTML = h; $('dtacut-r').textContent = rCode(c.rows, c.opts, c.query);
