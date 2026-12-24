@@ -1,0 +1,10 @@
+﻿Paste row 8 in natural data: puni_star(method='P'/'LNP') runs to maxit, enters the 'oscillation rescue' branch, whose pdist_nsig() call lacks ycv and cv_P -> error -> NA.
+For each such case the rescue is redone here with the missing arguments supplied (as the surrounding code clearly intends).
+Loading 'puniform' package (Version 0.2.8)
+Warning message:
+package 'puniform' was built under R version 4.6.2 
+Error in if (est.l < 0 & est.u > 0) { : 
+  missing value where TRUE/FALSE needed
+Calls: <Anonymous>
+In addition: There were 20 warnings (use warnings() to see them)
+Execution halted
