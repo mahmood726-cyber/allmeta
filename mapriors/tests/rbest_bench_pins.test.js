@@ -16,7 +16,7 @@ test('A01 ELIR with a beta shape at the constrain_gt1 floor 1+1e-8 is the exact 
   assert.ok(Math.abs(E.ess({ family: 'beta', comps: [{ w: 1, a: 1 + 1e-8, b: 10 }] }, 'elir') - 11.00000001) < 1e-6);
   assert.ok(Math.abs(E.ess({ family: 'beta', comps: [{ w: 1, a: 10, b: 1 + 1e-8 }] }, 'elir') - 11.00000001) < 1e-6);
 });
-test('A05/A18 mixture quantile is accurate to 1e-12 of the mixture scale from scale 1 down to 1e-6', () => {
+test('A05 mixture quantile is accurate to 1e-12 of the mixture scale from scale 1 down to 1e-6', () => {
   for (const sc of [1, 1e-2, 1e-3, 1e-4, 1e-6]) {
     const m = { family: 'normal', sigma: 1, comps: [N(.6, 0, sc), N(.4, 3 * sc, 2 * sc)] };
     for (const p of [.025, .1, .5, .9, .975]) { const q = E.qmix(m, p); let lo = -50 * sc, hi = 60 * sc; for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; E.pmix(m, mid) < p ? lo = mid : hi = mid; } assert.ok(Math.abs(q - lo) / sc < 1e-12, `scale ${sc} p ${p}: ${(q - lo) / sc}`); }
@@ -28,7 +28,7 @@ test('A07 qmix at p = 0 and 1 for multi-component mixtures is the support end, n
   const b = { family: 'beta', comps: [{ w: .5, a: 2, b: 3 }, { w: .5, a: 5, b: 5 }] };
   assert.strictEqual(E.qmix(b, 0), 0); assert.strictEqual(E.qmix(b, 1), 1);
 });
-test('A14/A15/A27 robustify and postmix refuse negative weights and Beta(0, b)', () => {
+test('A14/A15 robustify and postmix refuse negative weights and Beta(0, b)', () => {
   assert.throws(() => E.robustify({ family: 'normal', sigma: 1, comps: [N(1.5, 0, 1), N(-.5, 1, 1)] }, .2, 0, 1, 1));
   assert.throws(() => E.postmix({ family: 'beta', comps: [{ w: 1, a: 0, b: 3 }] }, { r: 1, n: 5 }));
 });
@@ -36,7 +36,7 @@ test('A22 control (summary path): postmix with n = 0 returns the prior, no NaN (
   const p = E.postmix({ family: 'normal', sigma: 1, comps: [N(1, 0, 1)] }, { m: 0, n: 0 });
   assert.strictEqual(p.comps[0].m, 0); assert.strictEqual(p.comps[0].s, 1);
 });
-test('A35 gMAP refuses a negative reference sigma', () => { assert.throws(() => E.gMAP({ family: 'continuous', sigma: -1, data: [{ y: 1, se: .2 }, { y: 1.2, se: .2 }] })); });
+test('gMAP refuses a negative reference sigma (row A35 itself, sigma = 0, is copied from RBesT)', () => { assert.throws(() => E.gMAP({ family: 'continuous', sigma: -1, data: [{ y: 1, se: .2 }, { y: 1.2, se: .2 }] })); });
 test('B19 expit does not clamp at |eta| = 30 (expit(-40) = 4.248354255291589e-18)', () => {
   assert.ok(Math.abs(E.expit(-40) / 4.248354255291589e-18 - 1) < 1e-14); assert.strictEqual(E.expit(800), 1);
 });
