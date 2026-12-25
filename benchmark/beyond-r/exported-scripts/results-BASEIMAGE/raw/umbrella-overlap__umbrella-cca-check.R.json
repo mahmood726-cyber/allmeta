@@ -1,0 +1,262 @@
+{
+ "app": "umbrella-overlap",
+ "file": "umbrella-cca-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "b908620061334c052e7a0ecec97a528edd5bcab659b8d550ec6263db0115c919",
+ "seconds": 0.4,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "reviews (c)",
+   "page": 4,
+   "r": 4,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "unique studies (r)",
+   "page": 10,
+   "r": 10,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations (N)",
+   "page": 20,
+   "r": 20,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "studies cited by >1 review",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "CCA (full precision)",
+   "page": 0.333333333333333,
+   "r": 0.333333333333333,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "CCA % as displayed (1 dp)",
+   "page": 33.3,
+   "r": 33.3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [1,1]",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [1,2]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [1,3]",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [1,4]",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [2,1]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [2,2]",
+   "page": 5,
+   "r": 5,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [2,3]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [2,4]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [3,1]",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [3,2]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [3,3]",
+   "page": 4,
+   "r": 4,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [3,4]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [4,1]",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [4,2]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [4,3]",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "shared studies [4,4]",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "most-shared: number shown",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 105",
+   "page": 4,
+   "r": 4,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 104",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 106",
+   "page": 3,
+   "r": 3,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 103",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 107",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "citations of study 108",
+   "page": 2,
+   "r": 2,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "most-shared: distinct, each cited by >1 review",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "most-shared: no unshown study cited more",
+   "page": 2,
+   "r": null,
+   "diff": null,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nreviews (c)                        page=4              R=4              |diff|=0         OK\r\nunique studies (r)                 page=10             R=10             |diff|=0         OK\r\ncitations (N)                      page=20             R=20             |diff|=0         OK\r\nstudies cited by >1 review         page=6              R=6              |diff|=0         OK\r\nCCA (full precision)               page=0.333333333333333 R=0.333333333333333 |diff|=0         OK\r\nCCA % as displayed (1 dp)          page=33.3           R=33.3           |diff|=-         OK\r\ngroove                             page=Very High      R=Very High      |diff|=-         OK\r\nreview labels                      page=Review A (2019) | Review B (2021) | Review C (2022) | Review D (2023) R=Review A (2019) | Review B (2021) | Review C (2022) | Review D (2023) |diff|=-         OK\r\nshared studies [1,1]               page=5              R=5              |diff|=0         OK\r\nshared studies [1,2]               page=3              R=3              |diff|=0         OK\r\nshared studies [1,3]               page=2              R=2              |diff|=0         OK\r\nshared studies [1,4]               page=1              R=1              |diff|=0         OK\r\nshared studies [2,1]               page=3              R=3              |diff|=0         OK\r\nshared studies [2,2]               page=5              R=5              |diff|=0         OK\r\nshared studies [2,3]               page=3              R=3              |diff|=0         OK\r\nshared studies [2,4]               page=3              R=3              |diff|=0         OK\r\nshared studies [3,1]               page=2              R=2              |diff|=0         OK\r\nshared studies [3,2]               page=3              R=3              |diff|=0         OK\r\nshared studies [3,3]               page=4              R=4              |diff|=0         OK\r\nshared studies [3,4]               page=3              R=3              |diff|=0         OK\r\nshared studies [4,1]               page=1              R=1              |diff|=0         OK\r\nshared studies [4,2]               page=3              R=3              |diff|=0         OK\r\nshared studies [4,3]               page=3              R=3              |diff|=0         OK\r\nshared studies [4,4]               page=6              R=6              |diff|=0         OK\r\nmost-shared: number shown          page=6              R=6              |diff|=-         OK\r\ncitations of study 105             page=4              R=4              |diff|=0         OK\r\ncitations of study 104             page=3              R=3              |diff|=0         OK\r\ncitations of study 106             page=3              R=3              |diff|=0         OK\r\ncitations of study 103             page=2              R=2              |diff|=0         OK\r\ncitations of study 107             page=2              R=2              |diff|=0         OK\r\ncitations of study 108             page=2              R=2              |diff|=0         OK\r\nmost-shared: distinct, each cited by >1 review page=6              R=6              |diff|=-         OK\r\nmost-shared: most-cited first      page=4 3 3 2 2 2    R=non-increasing |diff|=-         OK\r\nmost-shared: no unshown study cited more page=2              R=NA             |diff|=-         OK\r\nMATCH 34/34\r\n",
+ "stderr": ""
+}

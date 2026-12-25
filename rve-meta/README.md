@@ -31,3 +31,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/rve-meta/
 - To check a result in R, use the **R script (.R)** export and run it with robumeta and clubSandwich installed.
 
 <!-- ALM-AUTO-README-END -->
+
+## Live rho slider and tipping points
+Under the results table: a slider that refits the CORR model at the ρ you drop it on (about 10 ms per refit on the 172-effect example), and "Find tipping points", which scans ρ = 0 to 1 in steps of 0.01 and bisects (to 1e-10) every place where a coefficient's p < 0.05 status or sign changes (`AlmRVEExtras.rhoTipping`, same engine as the fit). Output: tipping ρ with the side that is significant, a p-versus-ρ plot per coefficient with the current ρ marked, and a downloadable R script (`toRhoTippingRScript`) that finds the same points with `uniroot` over robumeta + clubSandwich.
+What was checked: at every one of the six robumeta grid values the fine-grid refits equal the frozen robumeta/clubSandwich numbers to 1e-6 (estimate, p, CI) on `ds2-rho-grid`; the tipping point (ρ = 0.7144, intercept) lies between the frozen R p-values at ρ = 0.6 (0.0502) and 0.8 (0.0498) and the engine's p at it equals 0.05 to 1e-9. What was NOT checked: the tipping ρ itself against R's `uniroot`, because R with robumeta and clubSandwich was not available where this was built (run the downloaded script on a machine with R to compare). HIER has no ρ, so the slider and search are off there.
