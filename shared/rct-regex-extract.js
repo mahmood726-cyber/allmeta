@@ -27,8 +27,9 @@
   "use strict";
 
   // A number: integer or decimal, accepting the Lancet middle dot (·) as a decimal point.
-  var N = "(\\d+(?:[.\\u00B7]\\d+)?)";
-  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".")); }
+  // A leading minus (hyphen, U+2212 or en dash) is part of the number: "MD -0.5 (95% CI -1.2 to 0.8)".
+  var N = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)";
+  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".").replace(/[\u2212\u2013]/g, "-")); }
 
   // Measure families, most-specific first (SMD before MD, IRR before RR/rate ratio).
   // `kw` matches the spelled-out name OR a bracketed/standalone abbreviation.
@@ -54,7 +55,7 @@
       "(9[05]|99)\\s*%?\\s*(?:CI|confidence\\s+interval)" + // (2) CI level
       "[^\\d\\n]{0,12}?" +                   // "[CI]," / ", " / " " etc.
       N +                                    // (3) lower
-      "\\s*(?:to|[-\\u2013\\u2014]|,)\\s*" +
+      "\\s*(?:to|[-\\u2013\\u2014]|,(?=\\s))\\s*" + // a comma separates limits only before a space: "0,70 to 0,91" is a decimal comma
       N,                                     // (4) upper
       "gi"
     );
@@ -86,7 +87,7 @@
         // ---- anti-fabrication guards ----
         if (inYearRange(est)) continue;                       // a year is not an estimate
         if (!(lo < hi)) continue;                             // degenerate / inverted CI
-        if (c.m.ratio && est <= 0) continue;                  // ratio must be > 0
+        if (c.m.ratio && (est <= 0 || lo <= 0)) continue;     // ratio and its limits must be > 0
         // estimate must sit inside its own interval (allow tiny rounding slack)
         var slack = (hi - lo) * 0.05 + 1e-9;
         if (est < lo - slack || est > hi + slack) continue;
