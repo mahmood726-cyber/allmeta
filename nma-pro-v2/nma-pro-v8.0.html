@@ -391,8 +391,12 @@ const Security={
 escapeHtml(str){if(str===null||str===undefined)return'';return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')},
 sanitizeNumber(val,defaultVal=0,min=-Infinity,max=Infinity){const num=parseFloat(val);if(isNaN(num))return defaultVal;return Math.max(min,Math.min(max,num))},
 sanitizeInteger(val,defaultVal=0,min=-Infinity,max=Infinity){const num=parseInt(val,10);if(isNaN(num))return defaultVal;return Math.max(min,Math.min(max,num))},
-toFiniteNumber(val,fallback=''){const num=Number(val);return Number.isFinite(num)?num:fallback},
-csvCell(value){const str=value===null||value===undefined?'':String(value);const formulaSafe=/^[=+\-@]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
+// A blank cell ('' / whitespace / null / undefined) is MISSING and gives the fallback: Number('') is 0, so until
+// 2026-12-24 a blank count, mean, SD, TE or SE was shown in the data table and written by exportCSV() as 0.
+toFiniteNumber(val,fallback=''){if(val===null||val===undefined||typeof val==='boolean'||(typeof val==='string'&&val.trim()===''))return fallback;const num=Number(val);return Number.isFinite(num)?num:fallback},
+// Text that a spreadsheet would run as a formula (= + - @ first) gets a leading apostrophe. A plain number does not:
+// until 2026-12-24 every negative number was written as '-0.5, which neither importCSV() nor read.csv() reads as a number.
+csvCell(value){const str=value===null||value===undefined?'':String(value);const plainNumber=/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(str);const formulaSafe=!plainNumber&&/^[=+\-@]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
 toRString(value){const str=value===null||value===undefined?'':String(value);return`"${str.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\r?\n/g,'\\n')}"`},
 toPyString(value){const str=value===null||value===undefined?'':String(value);return`'${str.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n')}'`}
 };
@@ -547,19 +551,21 @@ const badSize=s=>['n1','n2'].find(k=>{const v=s?.[k];return v!==''&&v!=null&&Str
 return studies.map(s=>{let yi,vi,why=null;const directYi=num(s?.yi);const directVi=num(s?.vi);const directSe=num(s?.se);const bad=badSize(s);if(bad){yi=NaN;vi=NaN;why=`${bad} = ${String(s[bad]).trim()} is not a whole number above 0`}else if(Number.isFinite(directYi)&&((Number.isFinite(directVi)&&directVi>0)||(Number.isFinite(directSe)&&directSe>0))){yi=directYi;vi=Number.isFinite(directVi)&&directVi>0?directVi:directSe**2}else if(['OR','RR','HR'].includes(effectMeasure)){const e1=s.events1||0,e2=s.events2||0,n1=s.n1,n2=s.n2;const hasZero=e1===0||e2===0||(n1-e1)===0||(n2-e2)===0||(s&&s.name!=null&&zeroStudy.has(String(s.name).trim()));const isDoubleZero=(e1===0&&e2===0)||((n1-e1)===0&&(n2-e2)===0);
 // Skip double-zero studies if using exclusion method
 if(isDoubleZero&&zeroCellCorrection==='exclude'){return{...s,yi:null,vi:null,se:null,excluded:true,reason:'Double-zero'}}
-// Calculate continuity correction
-let cc=0;
+// Calculate continuity correction. cc goes to the cells of arm 1, cc2 to the cells of arm 2 (the same value unless set).
+let cc=0,cc2=null;
 if(hasZero){
 if(zeroCellCorrection==='haldane')cc=0.5;
-else if(zeroCellCorrection==='tacc')cc=n1/(n1+n2);// Treatment-arm continuity correction
+// Treatment-arm continuity correction (Sweeting, Sutton & Lambert 2004; meta::metabin(incr = "TACC")): each arm gets
+// n_arm/(n1+n2), so the two increments sum to 1. Until 2026-12-24 ONE increment n1/(n1+n2) went to both arms, n1 being
+// whichever arm was entered first, so a trial typed as (T, C) or as (C, T) gave two different effects.
+else if(zeroCellCorrection==='tacc'||zeroCellCorrection==='sweeting'){cc=n1/(n1+n2);cc2=n2/(n1+n2)}
 else if(zeroCellCorrection==='reciprocal')cc=1/(n1+n2);// Reciprocal of total n
-else if(zeroCellCorrection==='sweeting'){const R=(n2/n1);cc=1/(1+R);} // Sweeting's empirical
 else if(zeroCellCorrection==='none')cc=0.001;// Minimal for computation
 else cc=0.5}// Default Haldane
-const a=e1+cc,b=(n1-e1)+cc,c=e2+cc,d=(n2-e2)+cc;if(effectMeasure==='OR'||effectMeasure==='HR'){yi=Math.log((a*d)/(b*c));vi=1/a+1/b+1/c+1/d}else{
+const ccB=cc2===null?cc:cc2;const a=e1+cc,b=(n1-e1)+cc,c=e2+ccB,d=(n2-e2)+ccB;if(effectMeasure==='OR'||effectMeasure==='HR'){yi=Math.log((a*d)/(b*c));vi=1/a+1/b+1/c+1/d}else{
 // RR as meta::metabin's default (RR.Cochrane = FALSE, the convention netmeta's pairwise() inherits): the increment is
 // added to the events and ONCE to n. Until 2026-11-14 both engines used n + 2*incr (metabin RR.Cochrane = TRUE, RevMan).
-const m1=n1+cc,m2=n2+cc;yi=Math.log((a/m1)/(c/m2));vi=1/a-1/m1+1/c-1/m2}}else if(effectMeasure==='RD'){const p1=(s.events1||0)/s.n1,p2=(s.events2||0)/s.n2;yi=p1-p2;// until 2026-11-15 only the rows touching the zero arm got the increment (OR/RR/HR had the all-arm rule, RD not)
+const m1=n1+cc,m2=n2+ccB;yi=Math.log((a/m1)/(c/m2));vi=1/a-1/m1+1/c-1/m2}}else if(effectMeasure==='RD'){const p1=(s.events1||0)/s.n1,p2=(s.events2||0)/s.n2;yi=p1-p2;// until 2026-11-15 only the rows touching the zero arm got the increment (OR/RR/HR had the all-arm rule, RD not)
 vi=rdVariance(s.events1||0,s.n1,s.events2||0,s.n2,!!(s&&s.name!=null&&zeroStudy.has(String(s.name).trim())))}else if(effectMeasure==='SMD'){const n1=num(s.n1),n2=num(s.n2),m1=num(s.mean1),m2=num(s.mean2),sd1=num(s.sd1),sd2=num(s.sd2);
 // No usable SMD (a mean, SD or n missing, an SD <= 0, or n1 + n2 <= 2): not computable, so analyze() leaves the row
 // out and lists it (netmeta / pairwise give such a comparison TE = NA and drop it). Until 2026-11-15 it entered the
@@ -1243,9 +1249,10 @@ createSeededRNG(seed=123456789){let state=(Number(seed)>>>0)||1;const next=()=>{
 seedFromResult(effectsResult,treatments,direction='lower'){const payload={direction,treatments:[...treatments],correctionFactor:Number(effectsResult?.correctionFactor||1),effects:treatments.map(t=>{const e=effectsResult?.effects?.[t]||{};return[t,Number(e.estimate)||0,Number(e.se)||0]}),vcov:Array.isArray(effectsResult?.vcov)?effectsResult.vcov.map(row=>(Array.isArray(row)?row.map(v=>Number(v)||0):[])):[]};const hash=Reproducibility.hashString(JSON.stringify(payload));const seed=parseInt(hash.slice(0,8),16);return Number.isFinite(seed)&&seed>0?seed:123456789},
 calcPScores(effectsResult,treatments,direction='lower'){const{effects,vcov,correctionFactor}=effectsResult;const pScores={};for(let i=0;i<treatments.length;i++){const ti=treatments[i];let sumP=0,count=0;for(let j=0;j<treatments.length;j++){if(i===j)continue;const tj=treatments[j];const diff=(effects[ti]?.estimate||0)-(effects[tj]?.estimate||0);const idxI=i-1,idxJ=j-1;let varDiff;if(idxI<0)varDiff=vcov[idxJ]?.[idxJ]??0;else if(idxJ<0)varDiff=vcov[idxI]?.[idxI]??0;else varDiff=(vcov[idxI]?.[idxI]??0)+(vcov[idxJ]?.[idxJ]??0)-2*(vcov[idxI]?.[idxJ]??0);const se=Math.sqrt(Math.max(NMA_CONSTANTS.VARIANCE_GUARD,varDiff)*correctionFactor),z=diff/se;sumP+=direction==='lower'?Stats.pnorm(-z):Stats.pnorm(z);count++}pScores[ti]=count>0?sumP/count:0.5}return pScores},
 calcRankProbs(effectsResult,treatments,direction='lower',nSim=1500,seed){const{effects,vcov,correctionFactor}=effectsResult;const n=treatments.length,rankCounts=treatments.map(()=>Array(n).fill(0));const resolvedSeed=Number.isFinite(Number(seed))&&Number(seed)>0?Math.floor(Number(seed)):this.seedFromResult(effectsResult,treatments,direction);const rng=this.createSeededRNG(resolvedSeed);// the mean and SD of each treatment do not change between simulations: computed once (same expressions, bit-identical)
-const mu=treatments.map(t=>effects[t]?.estimate||0),sd=treatments.map((t,i)=>i===0?0:Math.sqrt(Math.max(0,(vcov[i-1]?.[i-1]??0)*correctionFactor)));// one draw array and one index array reused across simulations, refilled in the same order, sorted by the same
+const mu=treatments.map(t=>effects[t]?.estimate||0);// effects are contrasts against the reference, so their errors are correlated: draw them jointly from N(mu, vcov * correctionFactor) through a Cholesky factor (an independent draw per treatment biased the rank probabilities; netmeta's simulated SUCRA uses the full covariance)
+const mm=n-1,Lc=Array.from({length:Math.max(0,mm)},()=>Array(Math.max(0,mm)).fill(0));for(let a=0;a<mm;a++){for(let b=0;b<=a;b++){let sum=(vcov[a]?.[b]??0)*correctionFactor;for(let k=0;k<b;k++)sum-=Lc[a][k]*Lc[b][k];if(a===b)Lc[a][a]=Math.sqrt(Math.max(0,sum));else Lc[a][b]=Lc[b][b]>1e-12?sum/Lc[b][b]:0}}const zDraw=Array(Math.max(0,mm)).fill(0);// one draw array and one index array reused across simulations, refilled in the same order, sorted by the same
 // comparator from the same initial order 0..n-1 (Array#sort is stable), so the counts are identical to allocating both per draw
-const simEffects=Array(n).fill(0),indices=Array(n).fill(0),cmp=direction==='lower'?((a,b)=>simEffects[a]-simEffects[b]):((a,b)=>simEffects[b]-simEffects[a]);for(let sim=0;sim<nSim;sim++){for(let i=0;i<n;i++){simEffects[i]=i===0?0:mu[i]+rng.rnorm(0,sd[i]);indices[i]=i}indices.sort(cmp);for(let r=0;r<n;r++)rankCounts[indices[r]][r]++}return{probabilities:rankCounts.map(counts=>counts.map(c=>c/nSim)),seed:resolvedSeed,nSim}},
+const simEffects=Array(n).fill(0),indices=Array(n).fill(0),cmp=direction==='lower'?((a,b)=>simEffects[a]-simEffects[b]):((a,b)=>simEffects[b]-simEffects[a]);for(let sim=0;sim<nSim;sim++){for(let a=0;a<mm;a++)zDraw[a]=rng.rnorm(0,1);for(let i=0;i<n;i++){let e=0;if(i>0){const row=Lc[i-1];for(let k=0;k<i;k++)e+=row[k]*zDraw[k]}simEffects[i]=i===0?0:mu[i]+e;indices[i]=i}indices.sort(cmp);for(let r=0;r<n;r++)rankCounts[indices[r]][r]++}return{probabilities:rankCounts.map(counts=>counts.map(c=>c/nSim)),seed:resolvedSeed,nSim}},
 rank(effectsResult,treatments,direction='lower',options={}){const pScores=this.calcPScores(effectsResult,treatments,direction);const nSim=Number.isFinite(Number(options?.nSim))?Math.max(200,Math.floor(Number(options.nSim))):1500;const rankOut=this.calcRankProbs(effectsResult,treatments,direction,nSim,options?.seed);const rankProbs=rankOut.probabilities;const ranking=treatments.map((t,i)=>{const probs=rankProbs[i],meanRank=probs.reduce((s,p,r)=>s+p*(r+1),0),varRank=probs.reduce((s,p,r)=>s+p*(r+1-meanRank)**2,0);return{treatment:t,pScore:pScores[t],sucra:pScores[t]*100,meanRank,rankCI:[Math.max(1,meanRank-getCritVal(0.95)*Math.sqrt(varRank)),Math.min(treatments.length,meanRank+getCritVal(0.95)*Math.sqrt(varRank))],probBest:probs[0],rankProbs:probs}}).sort((a,b)=>b.pScore-a.pScore).map((item,i)=>({...item,rank:i+1}));ranking.seed=rankOut.seed;ranking.nSim=rankOut.nSim;return ranking}
 };
 
@@ -2790,12 +2797,13 @@ const RScriptBuilder={
 isNum(v){if(typeof v==='number')return Number.isFinite(v);if(typeof v!=='string'||v.trim()==='')return false;return Number.isFinite(Number(v.trim()))},
 num(v){return this.isNum(v)?String(Number(v)):'NA'},
 str(v){return Security.toRString(v)},
-dataKind(studies){const N=v=>this.isNum(v),direct=studies.some(s=>N(s?.yi)&&((N(s?.se)&&Number(s.se)>0)||(N(s?.vi)&&Number(s.vi)>0)));if(direct)return'direct';const cont=studies.some(s=>N(s?.mean1)&&N(s?.sd1)&&N(s?.mean2)&&N(s?.sd2));return cont?'continuous':'counts'},
+// the data calcEffects uses: a direct effect with its SE, means / SDs for MD and SMD, else event counts (a study may hold both)
+dataKind(studies,em){const N=v=>this.isNum(v),direct=studies.some(s=>N(s?.yi)&&((N(s?.se)&&Number(s.se)>0)||(N(s?.vi)&&Number(s.vi)>0)));if(direct)return'direct';const cont=studies.some(s=>N(s?.mean1)&&N(s?.sd1)&&N(s?.mean2)&&N(s?.sd2));return cont&&(em==='MD'||em==='SMD')?'continuous':'counts'},
 arms(studies,fields){const by=new Map(),notes=[];studies.forEach((s,i)=>{const id=s&&s.name!=null&&String(s.name).trim()?String(s.name).trim():`row${i+1}`;if(!by.has(id))by.set(id,new Map());const m=by.get(id);[[s.treatment1,1],[s.treatment2,2]].forEach(([t,k])=>{const key=String(t);const val=fields.map(f=>s[f+k]);if(m.has(key)){const old=m.get(key);if(old.some((x,j)=>Number(x)!==Number(val[j])))notes.push(`study ${id} arm ${key}: rows disagree (${old.join('/')} vs ${val.join('/')}); the first is used`)}else m.set(key,val)})});const rows=[];by.forEach((m,id)=>m.forEach((val,t)=>rows.push({id,t,val})));return{rows,notes}},
 build(studies,options={}){
 studies=Array.isArray(studies)?studies:[];
 const em=String(options.effectMeasure||'OR'),est=String(options.estimator||'REML').toUpperCase(),zc=String(options.zeroCellCorrection||'haldane'),corr=String(options.smallStudyCorrection||'none'),level=Number(options.confLevel)||0.95;
-const kind=this.dataKind(studies),notes=[];let reproducible=true;
+const kind=this.dataKind(studies,em),notes=[];let reproducible=true;
 let code='';const smR=(kind==='counts'&&em==='HR')?'OR':em;
 if(kind==='counts'&&em==='HR')notes.push('the page computes "HR" from event counts as a log odds ratio; the script uses sm = "OR"');
 if(kind==='direct'){
@@ -3243,7 +3251,7 @@ const effects={};effects[matrices.treatments[0]]={estimate:0,se:0,ci_lower:0,ci_
 for(let j=0;j<matrices.p;j++){const t=matrices.treatments[j+1];const est=fit.beta[j];const se=Math.sqrt(Math.max(NMA_CONSTANTS.VARIANCE_GUARD,fit.vcov[j][j]??NMA_CONSTANTS.VARIANCE_FLOOR));effects[t]={estimate:est,se,ci_lower:est-getCritVal(0.95)*se,ci_upper:est+getCritVal(0.95)*se,pValue:2*(Stats.pnormU(Math.abs(est/se)))}}
 const pairwiseEstimates=new Map();const comparisonKey=(t1,t2)=>[t1,t2].sort().join('|');
 processed.forEach(s=>{const key=comparisonKey(s.treatment1,s.treatment2);if(!pairwiseEstimates.has(key))pairwiseEstimates.set(key,[]);pairwiseEstimates.get(key).push(s)});
-const directEstimates={};pairwiseEstimates.forEach((studyList,key)=>{const w=studyList.map(s=>1/Math.max(NMA_CONSTANTS.VARIANCE_GUARD,s.vi));const sumW=Stats.sum(w);const pooled=sumW>0?Stats.sum(studyList.map((s,i)=>w[i]*s.yi))/sumW:0;const se=sumW>0?Math.sqrt(1/sumW):null;directEstimates[key]={estimate:Number.isFinite(pooled)?pooled.toFixed(4):'N/A',se:Number.isFinite(se)?se.toFixed(4):'N/A',nStudies:studyList.length}});
+const directEstimates={};pairwiseEstimates.forEach((studyList,key)=>{const w=studyList.map(s=>1/Math.max(NMA_CONSTANTS.VARIANCE_GUARD,s.vi));const sumW=Stats.sum(w);/* the estimate is "first name alphabetically vs second": a row entered the other way changes sign (until 2026-12-24 it was pooled as entered) */const pooled=sumW>0?Stats.sum(studyList.map((s,i)=>w[i]*([s.treatment1,s.treatment2].sort()[0]===s.treatment1?s.yi:-s.yi)))/sumW:0;const se=sumW>0?Math.sqrt(1/sumW):null;directEstimates[key]={estimate:Number.isFinite(pooled)?pooled.toFixed(4):'N/A',se:Number.isFinite(se)?se.toFixed(4):'N/A',nStudies:studyList.length}});
 const Q=Math.max(0,fit.Q),df=Math.max(1,matrices.dfQ??(matrices.n-matrices.p)),I2=Math.max(0,((Q-df)/Math.max(Q,NMA_CONSTANTS.TOLERANCE))*100);
 return{applicable:true,effects,tau2,heterogeneity:{Q,df,I2},directEstimates,method:'Composite likelihood (GLS approximation)',advantages:['Uses all network contrasts','Fast and numerically stable','Provides uncertainty for all basic parameters'],limitations:['Approximate composite-likelihood interpretation','Less fully specified than Bayesian survival/IPD models'],reference:'Rao et al, medRxiv 2024; Rucker et al, netmeta framework'}
 }
@@ -4187,9 +4195,12 @@ if(!['OR','RR','RD'].includes(effectMeasure))return{applicable:false,message:'MH
 // Group studies by treatment comparison
 const compMap={};
 binStudies.forEach(s=>{
-const key=[s.treatment1,s.treatment2].sort().join(' vs ');
-if(!compMap[key])compMap[key]={t1:s.treatment1,t2:s.treatment2,studies:[]};
-compMap[key].studies.push(s);
+// Every row of a comparison is pooled as "first name alphabetically vs second": a row entered the other way has its
+// arms swapped first. Until 2026-12-24 rows were grouped by the sorted pair but summed as entered, so one trial typed
+// as (P, A) among trials typed as (A, P) put its arms in the wrong sums (A vs P OR 0.588 became 0.959).
+const pair=[s.treatment1,s.treatment2].sort();const key=pair.join(' vs ');
+if(!compMap[key])compMap[key]={t1:pair[0],t2:pair[1],studies:[]};
+compMap[key].studies.push(s.treatment1===pair[0]?s:{...s,treatment1:s.treatment2,treatment2:s.treatment1,events1:s.events2,n1:s.n2,events2:s.events1,n2:s.n1});
 });
 const allTrts=new Set();
 binStudies.forEach(s=>{allTrts.add(s.treatment1);allTrts.add(s.treatment2);});
@@ -14428,6 +14439,9 @@ async function runFullValidation(){
         else await webR.evalRVoid('library(metafor)');
       }catch(e){}
     }
+
+    // Both R scripts below return their result with jsonlite, which neither netmeta nor metafor brings along.
+    if(!(await webR.evalRBoolean('requireNamespace("jsonlite",quietly=TRUE)')))await webR.installPackages(['jsonlite'],{quiet:true});
 
     /* ── Step 3: Build data and send to R ── */
     showProgress(40,useNetmeta?'Running R netmeta NMA...':'Running R metafor NMA (netmeta unavailable)...');
