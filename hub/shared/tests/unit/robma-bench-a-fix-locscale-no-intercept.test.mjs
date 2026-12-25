@@ -65,3 +65,12 @@ test('control: with an intercept column in Z the fit is unchanged by this fix (v
   close(f.alpha[0], -0.8036724159036677, 1e-6, 'alpha0'); close(f.alpha[1], -0.40764908414705564, 1e-6, 'alpha1');
   close(f.beta[0], 0.0920533153387384, 1e-6, 'beta0'); close(f.beta[1], 0.3347221464641984, 1e-6, 'beta1'); close(f.logLik, -3.7241485862341315, 1e-8, 'logLik');
 });
+
+test('a constant column that is not 1 is a coefficient of its own, not the intercept', () => {
+  const v = A.se.map((s) => s * s), X = A.x.map((t) => [1, t]);
+  const f = LS.fit(A.y, v, X, A.x.map((t) => [2, t]));
+  const g = LS.fit(A.y, v, X, A.x.map((t) => [1, t]));
+  close(f.logLik, g.logLik, 1e-6, 'same model as intercept + x'); close(f.alpha[0], g.alpha[0] / 2, 1e-4, 'alpha of the column of 2s'); close(f.alpha[1], g.alpha[1], 1e-4, 'slope');
+  assert.throws(() => LS.fit(A.y, v, X, A.x.map((t) => [0, t])), /0 in every study/);
+  assert.throws(() => LS.fit(A.y, v, X, A.x.map(() => [1, 2])), /collinear/);
+});

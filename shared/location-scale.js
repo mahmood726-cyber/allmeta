@@ -165,16 +165,24 @@
     // (a scale slope multiplying a covariate ranging in the tens must be tiny). We
     // optimise in standardised space then map α and its vcov back exactly (linear).
     var mean = new Array(q).fill(0), sd = new Array(q).fill(1), isIntercept = new Array(q).fill(false);
+    var constant = [];
     for (j = 0; j < q; j++) {
       var col = Z.map(function (z) { return z[j]; }), mu = col.reduce(function (a, b) { return a + b; }, 0) / k;
       var vr = col.reduce(function (a, b) { return a + (b - mu) * (b - mu); }, 0) / k;
-      if (vr < 1e-12) { isIntercept[j] = true; mean[j] = 0; sd[j] = 1; } // constant column (intercept)
+      // only a column of ones is an intercept: another constant column (all 2, all 0) is a coefficient of its own
+      var lo = Math.min.apply(null, col), hi = Math.max.apply(null, col);
+      if (hi - lo <= 1e-12 * Math.max(Math.abs(lo), Math.abs(hi))) {
+        if (Math.abs(mu - 1) < 1e-12) { isIntercept[j] = true; mean[j] = 0; sd[j] = 1; }
+        else if (mu === 0) throw new Error("A scale moderator is 0 in every study (an empty level?): remove it");
+        else { mean[j] = 0; sd[j] = Math.abs(mu); constant.push(j); }
+      }
       else { mean[j] = mu; sd[j] = Math.sqrt(vr); }
     }
     // Centring a column is only the same model when an intercept column absorbs the shift. Without one
     // (scale = ~ 0 + x, or one indicator column per level) the columns are rescaled only, by their root mean
     // square: centring fitted log tau2 = a (z - mean)/sd while alpha = a/sd was returned as the coefficient of z.
     var hasIntercept = isIntercept.indexOf(true) >= 0;
+    if (constant.length && (hasIntercept || constant.length > 1)) throw new Error("Constant scale moderators are collinear with the intercept or each other: remove one");
     if (!hasIntercept) for (j = 0; j < q; j++) {
       var ms = Z.reduce(function (a, z) { return a + z[j] * z[j]; }, 0) / k;
       mean[j] = 0; sd[j] = ms > 0 ? Math.sqrt(ms) : 1;
