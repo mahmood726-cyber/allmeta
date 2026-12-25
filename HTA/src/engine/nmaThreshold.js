@@ -225,15 +225,17 @@
       return out;
     }
     var same = function (p, q) { return p.length === q.length && p.every(function (t, r) { return t === q[r]; }); };
-    var cand = [], add = function (x) { if (isFinite(x) && x !== 0) cand.push(x); };
+    // A crossing at 0 (an effect or a difference exactly on the mcid now) counts: any move that way may change the set.
+    var cand = [], add = function (x) { if (isFinite(x)) cand.push(x + 0); };   // + 0 turns -0 into 0
     for (i = 0; i < dab.length; i++) {
       var a = dab[i].a, b = dab[i].b, g = DH[i][j];
-      if (!inSub(a) || !inSub(b) || g === 0 || !isFinite(g)) continue;
-      if (a === 1) add(((optMax ? mcid : -mcid) - contr[i]) / g);          // b reaches or leaves the mcid against treatment 1
-      else { add((mcid - contr[i]) / g); add((-mcid - contr[i]) / g); }     // a and b come to differ by exactly the mcid
+      if (!inSub(b) || g === 0 || !isFinite(g)) continue;
+      // b reaches or leaves the mcid against treatment 1; setAt() tests that even when treatment 1 is not in the subset
+      if (a === 1) add(((optMax ? mcid : -mcid) - contr[i]) / g);
+      else if (inSub(a)) { add((mcid - contr[i]) / g); add((-mcid - contr[i]) / g); }     // a and b come to differ by exactly the mcid
     }
     function side(neg) {
-      var c = cand.filter(function (x) { return neg ? x < 0 : x > 0; }).sort(function (p, q) { return Math.abs(p) - Math.abs(q); });
+      var c = cand.filter(function (x) { return neg ? x <= 0 : x >= 0; }).sort(function (p, q) { return Math.abs(p) - Math.abs(q); });
       for (var s = 0; s < c.length; s++) {
         var next = s + 1 < c.length ? c[s + 1] : c[s] + (neg ? -1 : 1) * Math.max(1, Math.abs(c[s]));
         if (next === c[s]) continue;
