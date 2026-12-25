@@ -224,6 +224,14 @@
     for (i = 0; i < n; i++) for (a = 0; a < p; a++) for (b = 0; b < p; b++) XtX[a * p + b] += X[i][a] * X[i][b];
     var xx = symInverse(XtX, p);
     if (!xx) fail("The fixed effects cannot be separated (a level without data, or two columns that carry the same information).");
+    // y'Py is unchanged by y -> y - X b0 and the coefficients move by b0 (see shared/crossed-ma.js): without
+    // this, rss = y'Wy - b'X'Wy loses every digit when the outcomes are far from zero.
+    var b0 = new Float64Array(p), Xty = new Float64Array(p);
+    var sdv = Math.sqrt(typical(blocks.reduce(function (all, bl) { return all.concat(bl.rows.map(function (_, r) { return bl.V[r * bl.rows.length + r]; })); }, [])));
+    var far = y.some(function (yi) { return Math.abs(yi) > 1e3 * sdv; });     // otherwise y is used as it is
+    if (far) for (i = 0; i < n; i++) for (a = 0; a < p; a++) Xty[a] += X[i][a] * y[i];
+    for (a = 0; a < p; a++) for (b = 0; b < p; b++) b0[a] += xx.inv[a * p + b] * Xty[b];
+    if (far) y = y.map(function (yi, r) { var f = 0; for (var k = 0; k < p; k++) f += X[r][k] * b0[k]; return yi - f; });
     var constant = reml ? -0.5 * (n - p) * Math.log(2 * Math.PI) + 0.5 * xx.logdet : -0.5 * n * Math.log(2 * Math.PI);
 
     function evaluate(th, wantGrad, rangeRight) {
@@ -263,7 +271,8 @@
       for (a = 0; a < p; a++) { for (b = 0; b < p; b++) beta[a] += vb[a * p + b] * XtWy[b]; }
       for (a = 0; a < p; a++) rss -= beta[a] * XtWy[a];
       var ll = constant - 0.5 * logdet - 0.5 * rss - (reml ? 0.5 * xi.logdet : 0);
-      var out = { ll: ll, beta: beta, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
+      var betaY = beta.map(function (bc, k) { return b0[k] + bc; });
+      var out = { ll: ll, beta: betaY, vb: vb, rss: rss, logdet: logdet, reliable: reliable };
       if (!wantGrad) return out;
       var grad = new Float64Array(q);
       for (bi = 0; bi < blocks.length; bi++) {

@@ -197,6 +197,51 @@
     return b;
   }
 
+  /* evaluate() works on y - X b0 and on an orthonormal basis Q of the columns of X (X = Q R). With P X = 0,
+   * y'Py is the same for y - X b0 whatever b0 is, the coefficients of y are b0 + those of y - X b0, and the
+   * restricted likelihood written with Q needs no log|X'X|. This keeps the digits when the outcomes, or a
+   * moderator such as a calendar year, are far from zero. */
+  /* Only when the data are far from zero; otherwise y and X are used as they are (the same arithmetic). */
+  function farFromZero(y, v, X) {
+    var sd = Math.sqrt(v.slice().sort(function (a, b) { return a - b; })[v.length >> 1]);
+    if (y.some(function (yi) { return Math.abs(yi) > 1e3 * sd; })) return true;
+    return X[0].some(function (_, a) {
+      var lo = Infinity, hi = -Infinity;
+      X.forEach(function (row) { lo = Math.min(lo, row[a]); hi = Math.max(hi, row[a]); });
+      return hi > lo && Math.max(Math.abs(lo), Math.abs(hi)) > 100 * (hi - lo);
+    });
+  }
+  function orthoDesign(y, v, X, logdetXtX) {
+    if (!farFromZero(y, v, X)) return { Q: X, y: y, logdet: logdetXtX, beta: function (bq) { return Array.from(bq); }, vcov: function (Vq) { return Vq; } };
+    var n = y.length, p = X[0].length, Q = [], R = [], Ri = [], c = [], res = y.slice(), i, a, b, k, t;
+    for (i = 0; i < n; i++) Q.push(new Array(p));
+    for (a = 0; a < p; a++) { R.push(new Array(p).fill(0)); Ri.push(new Array(p).fill(0)); }
+    for (a = 0; a < p; a++) {                  // modified Gram-Schmidt
+      var col = X.map(function (row) { return row[a]; });
+      for (k = 0; k < a; k++) { t = 0; for (i = 0; i < n; i++) t += Q[i][k] * col[i]; R[k][a] = t; for (i = 0; i < n; i++) col[i] -= t * Q[i][k]; }
+      t = 0; for (i = 0; i < n; i++) t += col[i] * col[i];
+      R[a][a] = Math.sqrt(t);
+      for (i = 0; i < n; i++) Q[i][a] = col[i] / R[a][a];
+      t = 0; for (i = 0; i < n; i++) t += Q[i][a] * res[i]; c.push(t);
+      for (i = 0; i < n; i++) res[i] -= t * Q[i][a];
+    }
+    for (a = 0; a < p; a++) {                  // R^-1
+      Ri[a][a] = 1 / R[a][a];
+      for (b = a - 1; b >= 0; b--) { t = 0; for (k = b + 1; k <= a; k++) t += R[b][k] * Ri[k][a]; Ri[b][a] = -t / R[b][b]; }
+    }
+    var b0 = Ri.map(function (row) { var s = 0; for (var k2 = 0; k2 < p; k2++) s += row[k2] * c[k2]; return s; });
+    var yc = y.map(function (yi, r) { var f = 0; for (var k3 = 0; k3 < p; k3++) f += X[r][k3] * b0[k3]; return yi - f; });
+    return {
+      Q: Q, y: yc, logdet: 0,
+      beta: function (bq) { return Ri.map(function (row, r) { var s = b0[r]; for (var k4 = 0; k4 < p; k4++) s += row[k4] * bq[k4]; return s; }); },
+      vcov: function (Vq) {                   // R^-1 Vq R^-T
+        var V = new Float64Array(p * p), r, c2, k5, l;
+        for (r = 0; r < p; r++) for (c2 = 0; c2 < p; c2++) { var s = 0; for (k5 = 0; k5 < p; k5++) for (l = 0; l < p; l++) s += Ri[r][k5] * Vq[k5 * p + l] * Ri[c2][l]; V[r * p + c2] = s; }
+        return V;
+      }
+    };
+  }
+
   /* The model object: precomputed data and the likelihood with its derivatives. */
   function makeModel(y, v, X, groups, method) {
     var n = y.length, p = X[0].length, q = groups.length, i, j, a, b;
@@ -206,6 +251,7 @@
     if (cx) for (a = 0; a < p; a++) if (!(cx.inv[a * p + a] * XtX[a * p + a] < 1e10)) { cx = null; break; }   // variance inflation: numerically rank deficient
     if (!cx) fail("The moderators are collinear (or constant): the model matrix is not of full rank.");
     var logdetXtX = cx.logdet, reml = method === "REML", hasK = groups.some(function (g0) { return !!g0.K; });
+    var design = orthoDesign(y, v, X, logdetXtX);
     function Dmat(j) {                          // n x n matrix of d M / d sigma2_j
       var g = groups[j].index, Kj = groups[j].K, rl = groups[j].levels, Dm = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) for (c = 0; c < n; c++) Dm[r * n + c] = Kj ? Kj[g[r] * rl + g[c]] : (g[r] === g[c] ? 1 : 0);
@@ -258,6 +304,7 @@
       }
     }
     function evaluate(s, wantDeriv) {
+      var X = design.Q, y = design.y;
       var M = new Float64Array(n * n), r, c;
       for (r = 0; r < n; r++) M[r * n + r] = v[r];
       for (j = 0; j < q; j++) if (s[j] !== 0) {
@@ -277,8 +324,8 @@
       var Py = new Float64Array(n), yPy = 0;
       for (r = 0; r < n; r++) { var w = Miy[r]; for (a = 0; a < p; a++) w -= MiX[r * p + a] * beta[a]; Py[r] = w; yPy += y[r] * w; }
       var ll = -0.5 * (ch.logdet + yPy);
-      ll += reml ? -0.5 * (n - p) * Math.log(2 * Math.PI) + 0.5 * logdetXtX - 0.5 * cb.logdet : -0.5 * n * Math.log(2 * Math.PI);
-      var out = { ll: ll, beta: Array.from(beta), Vb: Vb, yPy: yPy };
+      ll += reml ? -0.5 * (n - p) * Math.log(2 * Math.PI) + 0.5 * design.logdet - 0.5 * cb.logdet : -0.5 * n * Math.log(2 * Math.PI);
+      var out = { ll: ll, beta: design.beta(beta), Vb: design.vcov(Vb), yPy: yPy };
       if (!wantDeriv) return out;
       // A = P (REML) or M^-1 (ML). Z_j' A Z_l for all j, l gives every trace needed.
       var A = Mi;
@@ -369,7 +416,7 @@
       }
       return { sigma2: s, fit: cur, iterations: it, converged: converged };
     }
-    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, n: n, p: p, q: q };
+    return { evaluate: evaluate, maximise: maximise, checkIdentifiable: checkIdentifiable, design: design, n: n, p: p, q: q };
   }
 
   /* Root of f on [a, b] where f(a) and f(b) have opposite signs (bisection with secant steps). */
@@ -534,11 +581,11 @@
     out.AIC = -2 * cur.ll + 2 * parms; out.BIC = -2 * cur.ll + parms * Math.log(kk);
     out.AICc = -2 * cur.ll + 2 * parms * Math.max(kk, parms + 2) / (Math.max(kk, parms + 2) - parms - 1);
     // Q test of residual heterogeneity (weights 1 / v only) and the typical sampling variance
-    var XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), a, b;
-    for (i = 0; i < n; i++) for (a = 0; a < p; a++) { XtWy[a] += X[i][a] * y[i] / v[i]; for (b = 0; b < p; b++) XtWX[a * p + b] += X[i][a] * X[i][b] / v[i]; }
+    var yc = model.design.y, XtWX = new Float64Array(p * p), XtWy = new Float64Array(p), a, b;
+    for (i = 0; i < n; i++) for (a = 0; a < p; a++) { XtWy[a] += X[i][a] * yc[i] / v[i]; for (b = 0; b < p; b++) XtWX[a * p + b] += X[i][a] * X[i][b] / v[i]; }
     var iw = smallInverse(XtWX, p).inv, bw = new Array(p).fill(0), QE = 0, trP = 0;
     for (a = 0; a < p; a++) for (b = 0; b < p; b++) bw[a] += iw[a * p + b] * XtWy[b];
-    for (i = 0; i < n; i++) { var fitv = 0, h = 0; for (a = 0; a < p; a++) { fitv += X[i][a] * bw[a]; for (b = 0; b < p; b++) h += X[i][a] * iw[a * p + b] * X[i][b]; } QE += (y[i] - fitv) * (y[i] - fitv) / v[i]; trP += 1 / v[i] - h / (v[i] * v[i]); }
+    for (i = 0; i < n; i++) { var fitv = 0, h = 0; for (a = 0; a < p; a++) { fitv += X[i][a] * bw[a]; for (b = 0; b < p; b++) h += X[i][a] * iw[a * p + b] * X[i][b]; } QE += (yc[i] - fitv) * (yc[i] - fitv) / v[i]; trP += 1 / v[i] - h / (v[i] * v[i]); }
     out.QE = { statistic: QE, df: n - p, p: pchisqUpper(QE, n - p) };
     var typ = (n - p) / trP;
     out.typicalVariance = typ; out.I2total = 100 * sumS / (sumS + typ);
