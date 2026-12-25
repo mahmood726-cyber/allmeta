@@ -49,7 +49,7 @@ test('B04 beta M-step solves digamma(a)-digamma(a+b)=c1, digamma(b)-digamma(a+b)
   const f = ctx2.MAPEngine.betaMStep(psi(.5) - psi(10.5), psi(10) - psi(10.5)); // unconstrained solution has a = 0.5 < 1
   assert.ok(f.a >= 1 + 1e-8 - 1e-12 && f.a < 1.001 && f.b > 1, `floor: (${f.a},${f.b})`);
 });
-test('A01/A02 ELIR of a single beta with a shape just above 1 equals the closed form; RBesT 1.12-2 on pc2 gave 1.000003 (Beta(10,1+1e-8)), 3.533435 (Beta(10,1.01)), 4.347705 (Beta(1.2,1.1))', () => {
+test('A01/A02 ELIR of a single beta with a shape just above 1 equals the closed form; RBesT 1.12-2 on pc2 gave 1.000003 (Beta(10,1+1e-8)), 3.533435 (Beta(10,1.01)), 2.047705 (Beta(1.2,1.1))', () => {
   const el = (a, b) => E.ess({ family: 'beta', comps: [{ w: 1, a, b }] }, 'elir');
   for (const [a, b, ex] of [[10, 1 + 1e-8, 11.00000001], [10, 1.01, 11.01], [1.2, 1.1, 2.3], [2, 3, 5], [30, 70, 100], [300, 700, 1000]]) assert.ok(Math.abs(el(a, b) - ex) < 1e-6 * ex, `Beta(${a},${b}): ${el(a, b)}`);
 });
