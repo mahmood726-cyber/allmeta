@@ -59,3 +59,10 @@ test('se next to sei: se is the standard error and sei is named as not used; vi 
   assert.match(b.d.reasons.join(' '), /standard error[^.]*\bse\b/);
   assert.match(b.d.reasons.join(' '), /\bvi\b[^.]*not used/);
 });
+
+for (const name of ['hedgesg', 'oddsratio', 'cohensd']) {
+  test('a subgroup column called g loses to ' + name, () => {
+    const d = A.detect(A.parseTable('study,g,' + name + ',sei\nA,1,0.5,0.2\nB,2,0.7,0.3'));
+    assert.equal(d.headers[d.mapping.est], name);
+  });
+}

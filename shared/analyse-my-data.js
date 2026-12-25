@@ -48,7 +48,7 @@
     sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
     m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
     sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
-    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio"),
+    est: R("yi|est|estimate|effect|effectsize|logor|logrr|loghr|lnor|lnrr|lnhr|hedgesg|cohensd|oddsratio|riskratio|hazardratio|meandifference|logratio|lnratio|smd|md|es|coef|beta|diff|rd|or|rr|hr|ratio|g|d"),
     se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
     vi: R("vi|var|variance|vari"),
     lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
