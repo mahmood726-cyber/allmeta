@@ -1,0 +1,711 @@
+{
+ "design": {
+  "mu": -0.3,
+  "nsim": 4000,
+  "ncd": 1000,
+  "B": 1000,
+  "I2S": [
+   0,
+   0.3,
+   0.6,
+   0.9,
+   0.97
+  ],
+  "DESIGNS": [
+   "equal",
+   "unequal"
+  ]
+ },
+ "rows": [
+  {
+   "design": "equal",
+   "k": 10,
+   "I2": 0,
+   "tau2": 0,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9637,
+     "meanWidth": 0.263,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9637,
+     "meanWidth": 0.2632,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9517,
+     "meanWidth": 0.2735,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.985,
+     "meanWidth": 0.3053,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9517,
+     "meanWidth": 0.2737,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9517,
+     "meanWidth": 0.2737,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.967,
+     "meanWidth": 0.2814,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.9898,
+     "meanWidth": 0.4388,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9557,
+     "meanWidth": 0.4004,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9738,
+     "meanWidth": 0.373,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.989,
+     "meanWidth": 0.5883,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "equal",
+   "k": 10,
+   "I2": 0.3,
+   "tau2": 0.01714,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9393,
+     "meanWidth": 0.2971,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9387,
+     "meanWidth": 0.2972,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9513,
+     "meanWidth": 0.3309,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9675,
+     "meanWidth": 0.3454,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9517,
+     "meanWidth": 0.3313,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9515,
+     "meanWidth": 0.3311,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.961,
+     "meanWidth": 0.3292,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.868,
+     "meanWidth": 0.6664,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.8433,
+     "meanWidth": 0.6418,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.8285,
+     "meanWidth": 0.5664,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.948,
+     "meanWidth": 0.8154,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "equal",
+   "k": 10,
+   "I2": 0.6,
+   "tau2": 0.06,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9183,
+     "meanWidth": 0.3789,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9173,
+     "meanWidth": 0.3788,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9473,
+     "meanWidth": 0.4352,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9543,
+     "meanWidth": 0.44,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9475,
+     "meanWidth": 0.4354,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9473,
+     "meanWidth": 0.4352,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.949,
+     "meanWidth": 0.4223,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.8858,
+     "meanWidth": 1.1217,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.8782,
+     "meanWidth": 1.0982,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.8498,
+     "meanWidth": 0.9533,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.936,
+     "meanWidth": 1.207,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "equal",
+   "k": 10,
+   "I2": 0.9,
+   "tau2": 0.36,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.916,
+     "meanWidth": 0.7623,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9143,
+     "meanWidth": 0.7614,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.949,
+     "meanWidth": 0.8799,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.949,
+     "meanWidth": 0.8814,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.949,
+     "meanWidth": 0.88,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.949,
+     "meanWidth": 0.8797,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.946,
+     "meanWidth": 0.859,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.9417,
+     "meanWidth": 2.8175,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9385,
+     "meanWidth": 2.7639,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9087,
+     "meanWidth": 2.3947,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.947,
+     "meanWidth": 2.813,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "equal",
+   "k": 10,
+   "I2": 0.97,
+   "tau2": 1.29333,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9197,
+     "meanWidth": 1.3961,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.918,
+     "meanWidth": 1.3928,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9537,
+     "meanWidth": 1.6115,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.954,
+     "meanWidth": 1.6122,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9537,
+     "meanWidth": 1.6115,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9537,
+     "meanWidth": 1.6113,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.94,
+     "meanWidth": 1.5635,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.953,
+     "meanWidth": 5.364,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9493,
+     "meanWidth": 5.2621,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9195,
+     "meanWidth": 4.5591,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.949,
+     "meanWidth": 5.2484,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "unequal",
+   "k": 10,
+   "I2": 0,
+   "tau2": 0,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9605,
+     "meanWidth": 0.1749,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.963,
+     "meanWidth": 0.177,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9543,
+     "meanWidth": 0.1848,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9858,
+     "meanWidth": 0.2071,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9553,
+     "meanWidth": 0.1899,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.955,
+     "meanWidth": 0.1875,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.97,
+     "meanWidth": 0.2134,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.988,
+     "meanWidth": 0.286,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9577,
+     "meanWidth": 0.2637,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9683,
+     "meanWidth": 0.2431,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.989,
+     "meanWidth": 0.4624,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "unequal",
+   "k": 10,
+   "I2": 0.3,
+   "tau2": 0.00958,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.914,
+     "meanWidth": 0.2094,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9145,
+     "meanWidth": 0.2095,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9317,
+     "meanWidth": 0.2334,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9543,
+     "meanWidth": 0.2481,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.933,
+     "meanWidth": 0.2379,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9327,
+     "meanWidth": 0.2352,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.946,
+     "meanWidth": 0.2554,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.8628,
+     "meanWidth": 0.4735,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.8423,
+     "meanWidth": 0.4574,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.8225,
+     "meanWidth": 0.4024,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.937,
+     "meanWidth": 0.6376,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "unequal",
+   "k": 10,
+   "I2": 0.6,
+   "tau2": 0.03354,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.907,
+     "meanWidth": 0.2868,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9097,
+     "meanWidth": 0.2865,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.937,
+     "meanWidth": 0.3285,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9473,
+     "meanWidth": 0.3384,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9367,
+     "meanWidth": 0.332,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.937,
+     "meanWidth": 0.3284,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.945,
+     "meanWidth": 0.3348,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.892,
+     "meanWidth": 0.8529,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.8848,
+     "meanWidth": 0.8354,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.8505,
+     "meanWidth": 0.725,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.926,
+     "meanWidth": 0.9502,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "unequal",
+   "k": 10,
+   "I2": 0.9,
+   "tau2": 0.20125,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9135,
+     "meanWidth": 0.573,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9063,
+     "meanWidth": 0.5702,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9455,
+     "meanWidth": 0.6611,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9485,
+     "meanWidth": 0.667,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9463,
+     "meanWidth": 0.662,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9447,
+     "meanWidth": 0.6582,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.93,
+     "meanWidth": 0.6346,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.9365,
+     "meanWidth": 2.0871,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9337,
+     "meanWidth": 2.0474,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9032,
+     "meanWidth": 1.7739,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.93,
+     "meanWidth": 2.0499,
+     "n": 1000
+    }
+   }
+  },
+  {
+   "design": "unequal",
+   "k": 10,
+   "I2": 0.97,
+   "tau2": 0.723,
+   "nSim": 4000,
+   "nCD": 1000,
+   "cdFailures": 0,
+   "B": 1000,
+   "ci": {
+    "reml_wald": {
+     "coverage": 0.9177,
+     "meanWidth": 1.0471,
+     "n": 4000
+    },
+    "dl_wald": {
+     "coverage": 0.9067,
+     "meanWidth": 1.0349,
+     "n": 4000
+    },
+    "reml_hksj": {
+     "coverage": 0.9507,
+     "meanWidth": 1.2087,
+     "n": 4000
+    },
+    "reml_hksj_floor": {
+     "coverage": 0.9513,
+     "meanWidth": 1.2121,
+     "n": 4000
+    },
+    "pm_hksj": {
+     "coverage": 0.9507,
+     "meanWidth": 1.2088,
+     "n": 4000
+    },
+    "dl_hksj": {
+     "coverage": 0.9497,
+     "meanWidth": 1.2062,
+     "n": 4000
+    },
+    "cd_edgington": {
+     "coverage": 0.942,
+     "meanWidth": 1.1805,
+     "n": 1000
+    }
+   },
+   "pi": {
+    "hts_t_k2": {
+     "coverage": 0.9513,
+     "meanWidth": 4.0015,
+     "n": 4000
+    },
+    "core_t_k1_hksj": {
+     "coverage": 0.9477,
+     "meanWidth": 3.9254,
+     "n": 4000
+    },
+    "z_wald": {
+     "coverage": 0.9125,
+     "meanWidth": 3.401,
+     "n": 4000
+    },
+    "pcd_full": {
+     "coverage": 0.953,
+     "meanWidth": 3.9531,
+     "n": 1000
+    }
+   }
+  }
+ ]
+}

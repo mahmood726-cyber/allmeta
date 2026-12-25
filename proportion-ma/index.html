@@ -608,7 +608,7 @@
 
       // URL state
       if (!(options && options.suppressURL) && window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ src: text, trans: trans, tau: tauEst });
+        window.alm.urlState.write({ src: text, trans: trans, tau: tauEst }, { dropStaleOnOversize: true });
       }
     }
 
@@ -635,7 +635,7 @@
       // Under the fixed-effect option tau2 is set to 0, so this interval only reflects the uncertainty of the pooled
       // value; metafor (method = "EE") and meta (common-effect model) report no prediction interval. Numbers unchanged.
       if (piTxt && pooled.fixed) piTxt += ' <span id="pi-fe-note">(fixed-effect model: &tau;&sup2; is set to 0, so this is not a between-study prediction interval; metafor and meta report no prediction interval for this model)</span>';
-      het.innerHTML = '<span data-gloss="tau2">&tau;&sup2;</span> = <code>' + fmt(pooled.het.tau2, 4) + '</code> &middot; Q = <code>' + fmt(pooled.het.Q, 2) + '</code> (df=' + pooled.het.df + ') &middot; <span data-gloss="i2">I&sup2;</span> = <code>' + pooled.het.i2.toFixed(1) + '%</code>' + piTxt;
+      het.innerHTML = '<span data-gloss="tau2">&tau;&sup2;</span> = <code>' + fmt(pooled.het.tau2, 4) + '</code> &middot; Q = <code>' + fmt(pooled.het.Q, 2) + '</code> (df=' + pooled.het.df + ') &middot; <span data-gloss="i2">I&sup2;</span> = <code>' + pooled.het.i2.toFixed(1) + '%</code> <span id="i2-note" class="hint">(Q-based, 100&middot;(Q&minus;df)/Q, as meta::metaprop; <code>metafor::rma</code> reports a &tau;&sup2;-based I&sup2; by default, which equals this for DL and the common-effect model and is larger or smaller for PM, REML and ML)</span>' + piTxt;
 
       drawForest(rows, pooled);
     }
@@ -788,7 +788,7 @@
       if (snap.tau   !== undefined) document.getElementById('tau-est').value = snap.tau;
       // Invalid/empty runs return before their URL write. Persist the explicit empty state too,
       // otherwise reload restores the previous analysis (or the built-in example).
-      window.alm.urlState.write(snapshot());
+      window.alm.urlState.write(snapshot(), { dropStaleOnOversize: true });
       if (window.AlmAutosave) document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }
