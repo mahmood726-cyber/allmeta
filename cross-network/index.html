@@ -154,7 +154,21 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       return { prior: any ? prior : null };
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // The table and the export belong to the inputs of the last run. An edit (also "Restore draft" and "Load a benchmark",
+    // which fire the same input event) used to leave both in place, so the export wrote results of data no longer shown.
+    var ranOn = null;
+    function inputsNow() {
+      return JSON.stringify(["src", "bp-obs-mean", "bp-obs-sd", "bp-ipd-mean", "bp-ipd-sd"].map(function (id) { return document.getElementById(id).value; }));
+    }
+    function onEdit() {
+      if (ranOn === null || inputsNow() === ranOn) return;
+      ranOn = null;
+      window.__almLastCrossNetwork = function () { return null; };
+      document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Inputs changed. Press “Run bias-corrected synthesis” for results of the current inputs.</td></tr>';
+      document.getElementById("warnings").innerHTML = "";
+    }
     function run() {
+      ranOn = inputsNow();
       var rows = parse(document.getElementById("src").value);
       if (rows.bad.length || !rows.length) {
         window.__almLastCrossNetwork = function () { return null; };
@@ -188,6 +202,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    ["src", "bp-obs-mean", "bp-obs-sd", "bp-ipd-mean", "bp-ipd-sd"].forEach(function (id) { document.getElementById(id).addEventListener("input", onEdit); });
     run();
   })();
   </script>
