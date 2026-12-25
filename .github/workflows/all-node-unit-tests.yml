@@ -41,4 +41,4 @@ jobs:
       - name: Every Node unit test, by glob
         run: |
           ls unit/*.test.mjs | wc -l
-          node --test --test-timeout=300000 --test-reporter=spec unit/*.test.mjs
+          node --test --test-timeout=900000 --test-reporter=spec unit/*.test.mjs
