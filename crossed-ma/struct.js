@@ -529,6 +529,56 @@
     return best;
   }
 
+  // The same kind of check for the structures without one shared correlation: UN (two or three levels; with more
+  // levels the search costs tens of seconds, so none is made) and the spatial structures.
+  // Spatial: the range held on a grid from far below the smallest to far above the largest within-study distance,
+  // the variance maximised, and the best points released. UN: deterministic starts with strong correlations of every
+  // sign pattern, unequal variances, and variances near 0 (the Cholesky form has stationary points on the boundary).
+  function widerSearchOther(P, model, from) {
+    var S = P.S, fixed = from.fixed, scale = from.scale, best = from, m = P.m, i, j;
+    var better = function (r) { return !!r && r.converged && r.fit.reliable !== false && r.fit.ll > best.fit.ll + 1e-11 * (1 + Math.abs(best.fit.ll)); };
+    var base = starts(P, typical(P.v)), t2 = S.chol ? 0 : S.spatial ? base[0][0] : 0;
+    if (S.spatial) {
+      var ds = [], seen = Object.create(null);
+      for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) { var d = S.D[i * m + j]; if (P.pairs[i][j] > 0 && d > 0 && !seen[d]) { seen[d] = true; ds.push(d); } }
+      ds.sort(function (a, b) { return a - b; });
+      var from0 = ds[0] / 30, to = ds[ds.length - 1] * 1000, grid = [], held = [];
+      for (i = 0; i <= 24; i++) grid.push(from0 * Math.pow(to / from0, i / 24));
+      grid.forEach(function (range) {
+        var fx = fixed.slice(); fx[1] = range;
+        [t2, t2 / 20].forEach(function (v0) { var r = maximise(model, S, [v0, range], fx, scale); if (r) held.push(r); });
+      });
+      held.sort(function (a, b) { return b.fit.ll - a.fit.ll; });
+      held.slice(0, 4).forEach(function (h) {
+        var r = null; try { r = optimise(P, model, null, [h.theta]); } catch (ignore) { r = null; }
+        if (better(r)) best = r;
+      });
+    } else {
+      var v = base[0], sd = [], list = [];
+      if (S.chol) { var G0 = S.G(v); for (i = 0; i < m; i++) sd.push(Math.sqrt(G0[i * m + i]) || Math.sqrt(typical(P.v))); }
+      else for (i = 0; i < m; i++) sd.push(v[i] || Math.sqrt(typical(P.v)));
+      var fromSd = function (s, sign, r) {
+        if (S.chol) { var Gm = []; for (var a = 0; a < m; a++) { Gm.push([]); for (var b = 0; b < m; b++) Gm[a].push(a === b ? s[a] * s[a] : s[a] * s[b] * r * sign[a] * sign[b]); } return S.fromG(Gm); }
+        return s.concat([r * sign[0] * sign[1]]);
+      };
+      var patterns = [];
+      for (var bits = 0; bits < Math.pow(2, Math.min(m - 1, 4)); bits++) { var sg = [1]; for (i = 1; i < m; i++) sg.push((bits >> ((i - 1) % 4)) & 1 ? -1 : 1); patterns.push(sg); }
+      patterns.forEach(function (sg) { (m === 2 ? [0.5, 0.95] : [0.95]).forEach(function (r) { (m === 2 ? [0.3, 1, 3] : [0.3, 2]).forEach(function (mult) { list.push(fromSd(sd.map(function (x) { return x * mult; }), sg, r)); }); }); });
+      var flat = sd.map(function () { return 1; });
+      for (var one = 0; one < m; one++) [[1, 0.05], [0.05, 1], [3, 0.3]].forEach(function (mm) {
+        var s1 = sd.map(function (x, a) { return x * (a === one ? mm[0] : mm[1]); });
+        (m === 2 ? [0, 0.6, -0.6] : [0.6]).forEach(function (r) { list.push(fromSd(s1, flat, r)); });
+      });
+      list.forEach(function (st) {
+        var r = maximise(model, S, st, fixed, scale);
+        if (better(r)) best = r;
+      });
+    }
+    if (best === from) return null;
+    best.fixed = fixed; best.scale = scale;
+    return best;
+  }
+
   // A wider search for the main fit, run as a CHECK after optimise(): it never changes what optimise() returns.
   // Returns a converged fit with a higher likelihood than `from`, or null. A run that slides towards a singular
   // marginal covariance (where the likelihood has no maximum) is not taken.
@@ -615,14 +665,17 @@
     // standard starting values stays the reported result unless the caller asks for the wider search
     // (input.restarts === true); input.check === false skips the check.
     var optDefault = opt, wider = null, widerInfo = null;
-    if (!input.start && (input.check !== false || input.restarts === true) && !S.chol && !S.spatial && (S.nr === 1 || S.struct === "HCS" || S.struct === "HAR")) {
-      try { wider = widerSearch(P, model, opt); } catch (ignoreWider) { wider = null; }
+    var oneRho = !S.chol && !S.spatial && (S.nr === 1 || S.struct === "HCS" || S.struct === "HAR") && S.struct !== "UN";
+    if (!input.start && (input.check !== false || input.restarts === true) && (oneRho || S.spatial || (S.struct === "UN" && P.m <= 3))) {
+      try { wider = (oneRho ? widerSearch : widerSearchOther)(P, model, opt); } catch (ignoreWider) { wider = null; }
       // tolerance of the report: a gap that could not be seen in the printed log-likelihood is not reported
       if (wider && !(wider.fit.ll - opt.fit.ll > 1e-6 * (1 + Math.abs(opt.fit.ll)))) wider = null;
       if (wider) {
         var dw = describe(P, wider.theta), dd0 = describe(P, opt.theta);
         widerInfo = { logLik: wider.fit.ll, defaultLogLik: opt.fit.ll, gap: wider.fit.ll - opt.fit.ll, tau2: dw.tau2, rho: dw.rho, indefiniteG: csIndefinite(S, dw, P.m),
           defaultTau2: dd0.tau2, defaultRho: dd0.rho, defaultConverged: opt.converged };
+        // a spatial range far outside the distances in the data: the likelihood is at a limit, not at a determined range
+        if (S.spatial) widerInfo.rangeLimit = dw.rho[0] > 100 * S.maxDistance ? "long" : dw.rho[0] < S.rangeScale * 1e-3 ? "zero" : null;
         if (input.restarts === true) opt = wider;
       }
     }
