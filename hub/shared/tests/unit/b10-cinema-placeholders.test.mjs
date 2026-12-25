@@ -200,3 +200,12 @@ test('the page states the limits: reporting bias has no rule, and the header no 
   assert.match(p.html, /cinema-data\.js/);
   assert.doesNotMatch(p.html, /Domain judgements are entered by you here\./);
 });
+
+test('the demo rows never feed a real network, even when its treatments are called A, B and C', () => {
+  const p = page();
+  run(p, 'assessFromData("S1,A,B,0,1\\nS2,B,C,0,1\\nS3,A,C,0,1", { model: "random", delta: 0.5 })');
+  const rows = J(p, 'ROWS');
+  assert.deepEqual(rows.map(r => r.comparison), ['A vs B', 'A vs C', 'B vs C']);
+  for (const r of rows) assert.ok(!Object.values(r.rationale || {}).includes('Demo reason (invented)'), r.comparison);
+  assert.deepEqual(J(p, 'ROWS.map(r => finalRating(r).label)'), ['Not fully assessed', 'Not fully assessed', 'Not fully assessed']);
+});

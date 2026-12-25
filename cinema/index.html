@@ -286,8 +286,9 @@
         row.auto = Object.fromEntries(DOMAINS.map(d => [d, c.domains[d]]));
         row.estimate = { est: c.est, lower: c.lower, upper: c.upper, piLower: c.piLower, piUpper: c.piUpper, kDirect: c.kDirect };
         for (const d of DOMAINS) { const v = autoValue(row, d); if (v !== null) row[d] = v; }
-        // a judgement the reviewer had already made by hand, with its reason, is kept
-        if (prev) for (const d of DOMAINS) if (domainSource(prev, d) === "reviewer" && rationaleOf(prev, d)) { row[d] = prev[d]; (row.rationale = row.rationale || {})[d] = rationaleOf(prev, d); }
+        // a judgement the reviewer had already made by hand, with its reason, is kept (never a demo one: the demo's treatments are
+        // also called A to D, and its invented judgements must not rate a real network)
+        if (prev) for (const d of DOMAINS) if (domainSource(prev, d) === "reviewer" && rationaleOf(prev, d) && rationaleOf(prev, d) !== DEMO_WHY) { row[d] = prev[d]; (row.rationale = row.rationale || {})[d] = rationaleOf(prev, d); }
         return row;
       });
       NETWORK = { model: res.model, tau2: res.tau2, clinicallyImportantDifference: res.delta, withinStudyBiasRule: res.robRule, indirectnessRule: res.indirectRule,
