@@ -185,6 +185,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var records = [];
     var controller = null;
+    var searchedQuery = "";   // the query that produced the records now listed
 
     // ---- helpers ----
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 6000; return s.length > cap ? s.slice(0, cap) : s; }
@@ -469,7 +470,7 @@
       if (!chosen.length) { toast("Select at least one source."); return; }
       $("btn-search").disabled = true; $("btn-cancel").disabled = false;
       $("msg").textContent = "Searching " + chosen.length + " source(s)…";
-      records = []; renderResults();
+      records = []; renderResults(); searchedQuery = q();
       controller = new AbortController();
       var signal = controller.signal;
       chosen.forEach(function (s) { setStatus(s.id, "run", "…"); setCount(s.id, null); });
@@ -545,7 +546,7 @@
 
     function srEnvelope() {
       return {
-        _schema: SR_RECORDS_KEY, _savedAt: new Date().toISOString(), query: q(),
+        _schema: SR_RECORDS_KEY, _savedAt: new Date().toISOString(), query: searchedQuery || q(),
         records: uniqueRecords().map(function (r) {
           return { id: r.id, title: r.title, abstract: r.abstract, abstractSource: r.abstractSource || "",
             authors: r.authors, journal: r.journal, year: r.year, doi: r.doi, pmid: r.pmid, source: r.source,
@@ -677,7 +678,7 @@
       $("btn-ris").addEventListener("click", exportRIS);
       $("btn-csv").addEventListener("click", exportCSV);
       $("btn-json").addEventListener("click", exportJSON);
-      $("btn-clear").addEventListener("click", function () { records = []; renderResults(); renderStats(); $("msg").textContent = "Cleared."; SOURCES.forEach(function (s) { setStatus(s.id, "", ""); setCount(s.id, null); }); });
+      $("btn-clear").addEventListener("click", function () { if (controller) cancelSearch(); searchedQuery = ""; records = []; renderResults(); renderStats(); $("msg").textContent = "Cleared."; SOURCES.forEach(function (s) { setStatus(s.id, "", ""); setCount(s.id, null); }); });
       $("btn-load-design").addEventListener("click", loadFromDesign);
       $("btn-expand").addEventListener("click", doExpand);
       $("btn-snowball").addEventListener("click", doSnowball);
