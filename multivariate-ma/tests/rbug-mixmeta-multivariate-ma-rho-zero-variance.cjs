@@ -69,3 +69,21 @@ test('default example (Berkey 1998) is unchanged: correlation 0.609', () => {
   const f = engine.fit([['a', 0.1, 0.0001, 0.2, 0.0001, 0], ['b', 0.5, 0.0001, 1.0, 0.0001, 0], ['c', 0.9, 0.0001, 1.8, 0.0001, 0], ['d', 1.3, 0.0001, 2.6, 0.0001, 0], ['e', -0.3, 0.0001, -0.6, 0.0001, 0]].map(study));
   assert.equal(f.rho, 1);
 });
+
+test('page: moments and VC rows with a variance raised from zero to the sqrt(eps) floor show no correlation either', () => {
+  // AL is 0.50 in every study: both estimators floor its variance at 1.490e-8, and printed "0.0000" beside it.
+  const data = text([['a', 0.21, 0.020, 0.50, 0.030, 0], ['b', -0.10, 0.015, 0.50, 0.012, 0], ['c', 0.55, 0.040, 0.50, 0.025, 0],
+    ['d', 0.02, 0.010, 0.50, 0.018, 0], ['e', 0.33, 0.025, 0.50, 0.040, 0], ['f', 0.47, 0.012, 0.50, 0.022, 0]]);
+  const rowsOf = (p) => p.d.getElementById('est-g-body').children.map(tr => tr.children.map(td => td.textContent));
+  // the shared harness does not load the estimator panel: add it to the same context
+  const withPanel = () => { const q = page(); q.d.querySelectorAll = () => [];
+    for (const f of ['estimators.js', 'estimators-ui.js']) require('node:vm').runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), q.ctx);
+    return q; };
+  const p = withPanel(); run(p, data);
+  const rows = rowsOf(p);
+  assert.equal(rows.length, 4);
+  for (const r of rows.slice(2)) { assert.match(r[2], /^1\.490e-8$/, r.join(' | ')); assert.equal(r[4], '—', r.join(' | ')); }
+  // the default example keeps its four correlations
+  const q = withPanel(); run(q, q.w.AlmMvPage.EXAMPLE);
+  for (const r of rowsOf(q)) assert.match(r[4], /^-?\d\.\d{4}$/, r.join(' | '));
+});
