@@ -28,8 +28,9 @@ const SCALES = [1e-4, 1e-2, 1, 1e3, 1e6];
 const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
 
 test("ma-core tau2 estimators do not depend on the unit of the outcome (pimeta PM, REML, ML, EB do)", () => {
-  // metafor 4.8 at control = list(threshold = 1e-13), unit 1
-  const want = { k5: { DL: 0.0129666071, PM: 0.0163123865, REML: 0.00984306675, HE: 0.01315, HS: 0.00363981952, SJ: 0.0308716923, EB: 0.0163123865 } };
+  // metafor 4.8 at control = list(threshold = 1e-13), unit 1. ML is not from metafor: it is 0 because the score of the
+  // log-likelihood at tau2 = 0 is negative on these data.
+  const want = { k5: { DL: 0.0129666071, PM: 0.0163123865, REML: 0.00984306675, HE: 0.01315, HS: 0.00363981952, SJ: 0.0308716923, EB: 0.0163123865, ML: 0 } };
   for (const d of [k5, k8]) {
     for (const m of ["DL", "PM", "REML", "ML", "HE", "HS", "SJ", "EB"]) {
       const at1 = M.pool(d.y, d.se.map((s) => s * s), { method: m }).tau2;
