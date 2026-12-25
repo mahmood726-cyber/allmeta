@@ -49,9 +49,6 @@
   }
 
   // ---- small dense linear algebra (networks are small, ≤ ~30 nodes) -------
-  // Key of an unordered pair of labels. JSON keeps the two labels apart whatever characters they hold: the pasted key
-  // "t1|t2" made (A, B|C) and (A|B, C) one comparison.
-  function pairKeyOf(a, b) { return JSON.stringify([String(a), String(b)].sort()); }
   function zeros(r, c) { var M = new Array(r); for (var i = 0; i < r; i++) M[i] = new Array(c).fill(0); return M; }
   function matmul(A, B) {
     var m = A.length, n = A[0].length, p = B[0].length, C = zeros(m, p);
@@ -79,6 +76,11 @@
     return Inv;
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
+
+  // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
+  // so a four-arm study with such names was refused as holding a duplicated comparison. The maps keyed by a label
+  // have no prototype: a treatment called "__proto__" was otherwise not counted as an arm.
+  function pairId(a, b) { return JSON.stringify([a, b].sort()); }
 
   // ---- group rows into studies; build independent baseline contrasts ------
   // rows: [{study, t1, t2, est, se}] where est is (t2 - t1) on the analysis scale.
@@ -119,7 +121,7 @@
       var need = m * (m - 1) / 2;
       var pairKey = Object.create(null);
       for (var p2 = 0; p2 < rs.length; p2++) {
-        var k = pairKeyOf(rs[p2].t1, rs[p2].t2);
+        var k = pairId(rs[p2].t1, rs[p2].t2);
         pairKey[k] = rs[p2];
       }
       if (Object.keys(pairKey).length < need) {
@@ -131,7 +133,7 @@
       var s2 = zeros(m, m);
       var T = 0;
       for (var ii = 0; ii < m; ii++) for (var jj = ii + 1; jj < m; jj++) {
-        var pr = pairKey[pairKeyOf(arms[ii], arms[jj])];
+        var pr = pairKey[pairId(arms[ii], arms[jj])];
         var v = finite(pr.se * pr.se, "study variance");
         s2[ii][jj] = v; s2[jj][ii] = v; T += v;
       }
@@ -158,7 +160,7 @@
       var contrasts = [];
       for (var z = 1; z < m; z++) {
         var toArm = arms[z];
-        var prow = pairKey[pairKeyOf(base, toArm)];
+        var prow = pairKey[pairId(base, toArm)];
         var estVal = prow.est;                   // est = t2 - t1
         // want (toArm - base):
         if (prow.t1 === toArm && prow.t2 === base) estVal = -estVal;       // row is (base - toArm) ⇒ flip
@@ -585,13 +587,13 @@
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
   function auditStudies(rows, opts) {
     opts = opts || {};
-    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = {};
+    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null);
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     order.forEach(function (id) {
       var rs = byStudy[id], armSet = Object.create(null);
       rs.forEach(function (r) { armSet[r.t1] = true; armSet[r.t2] = true; });
       var arms = Object.keys(armSet).sort(), m = arms.length, seen = Object.create(null), dup = false;
-      rs.forEach(function (r) { var k = pairKeyOf(r.t1, r.t2); if (seen[k]) dup = true; seen[k] = r; });
+      rs.forEach(function (r) { var k = pairId(r.t1, r.t2); if (seen[k]) dup = true; seen[k] = r; });
       if (dup) { problems.push("study '" + id + "' has a duplicated comparison"); return; }
       if (rs.length !== m * (m - 1) / 2) { problems.push("study '" + id + "' has an incomplete set of comparisons (" + rs.length + " of " + (m * (m - 1) / 2) + " for " + m + " arms)"); return; }
       if (m < 3) return;
@@ -790,6 +792,11 @@
   }
   function analyseFinite(rows, opts) {
     opts = opts || {};
+    // An option this function does not know was silently read as the default: smallValues "Undesirable", "bad" or -1
+    // ranked the treatments with small values desirable, the wrong way round. Unknown values are refused, as
+    // netmeta's setsv() does.
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable")
+      return { ok: false, error: "unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable)" };
     var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals });   // ref matters only to netmeta's REML/ML
     if (!fe.ok) return fe;
     var method = String(opts.method || "DL").toUpperCase();
