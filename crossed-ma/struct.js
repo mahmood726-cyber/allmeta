@@ -581,10 +581,14 @@
     if (S.struct === "SPEXP" && P.method === "REML" && P.blocks.length === 1 && th[0] > 0 &&
         th[1] > S.maxDistance && (S.maxDistance / th[1] / 2 <= 1e-8 || e.reliable === false))
       fail("The single-study SPEXP REML fit cannot reliably distinguish a finite optimum from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
+    // The search did not converge and stopped where V + ZGZ' is singular to machine precision (CS and HCS allow a G
+    // that is not a covariance matrix, and there the likelihood can grow without limit): the printed numbers are then
+    // rounding noise. Seen on random data: the log-likelihood was off by whole units and the SE was near 1e-9.
+    var numericallySingular = !opt.converged && e.reliable === false;
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
     var out = { k: n, p: p, m: m, struct: P.struct, method: P.method, fixed: P.fixed, rhoW: P.rhoW, test: test, level: level, ddf: ddf, names: P.names, levels: P.levels,
-      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
+      outerLevels: P.blocks.length, kLevel: P.kLevel, outerPerLevel: P.sLevel, outerPerPair: P.pairs, numericallySingular: numericallySingular, converged: opt.converged, atKink: !!opt.atKink, gradMax: opt.gradMax, iterations: opt.iterations, theta: th.slice() };
     out.beta = Array.from(e.beta); out.vb = []; for (a = 0; a < p; a++) { out.vb.push([]); for (b = 0; b < p; b++) out.vb[a].push(e.vb[a * p + b]); }
     out.se = out.beta.map(function (_, k) { return Math.sqrt(e.vb[k * p + k]); });
     out.statistic = out.beta.map(function (bv, k) { return bv / out.se[k]; });
