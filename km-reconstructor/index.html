@@ -132,6 +132,12 @@
         <input id="tot-events" type="number" step="1" placeholder="e.g. 145" aria-label="Reported total events (IPDfromKM tot.events).">
         <span class="hint">Used as IPDfromKM <code>tot.events</code>: it sets the censoring in the last at-risk interval; the reconstructed total is not forced to equal it (the earlier heuristic method does force it).</span>
       </label>
+      <label id="km-cal-row" style="display:flex; gap:0.4rem; align-items:flex-start">
+        <input id="km-calibrate" type="checkbox" aria-describedby="km-cal-hint">
+        <span><span>Match the reported total events (needs a total and no at-risk table)</span>
+        <span class="hint" id="km-cal-hint" style="display:block">With only the starting N and the total events, IPDfromKM spreads N &minus; events censored patients evenly over the curve, which usually leaves the event count wrong (by about 30 events on average in the benchmark) because patients still followed at the end are not spread. This option chooses the censored number that reproduces your reported total; the result then differs from plain IPDfromKM, and the R script uses the matching <code>tot.events</code> so R reproduces it exactly. Off by default.</span></span>
+      </label>
+      <div id="km-cal-note" class="note" style="display:none" role="status"></div>
       <div style="display:flex; gap:0.5rem; margin-top:0.4rem">
         <button type="button" id="btn-run" class="primary">Reconstruct</button>
         <button type="button" id="btn-export" class="secondary">Download IPD CSV</button>
@@ -170,6 +176,8 @@
   </footer>
   <script src="../shared/km-fusion-v1.js"></script>
   <script src="../shared/km-guyot-v1.js"></script>
+  <script src="../shared/km-total-events-calibrate.js"></script>
+  <script src="../shared/km-error-bands.js"></script>
   <script src="km-compare.js"></script>
   <script>
     let IPD = [];
@@ -370,6 +378,14 @@
       el.style.display = "";
       el.style.borderLeftColor = t.severity === "flag" ? "var(--err, #912121)" : t.severity === "warn" ? "var(--warn, #b05a1c)" : "var(--ok, #0d7a27)";
       el.innerHTML = "<strong>Reconstruction tier " + t.tier + " — " + t.label + ":</strong> " + t.verdict;
+      const B = window.AlmKmErrorBands;
+      if (B && src === "digitized") {
+        const b = hasAtRisk ? B.withAtRisk : B.noAtRisk, pct = (x) => (100 * x).toFixed(1) + "%";
+        const sp = document.createElement("span"); sp.id = "km-bands"; sp.style.display = "block";
+        sp.textContent = "Simulation in this repository (" + B.design.cells + " settings x " + B.design.reps + " trials, curve read to 0 to 2 points of survival; see benchmark/beyond-r/km-reconstruction): with " + (hasAtRisk ? "an at-risk table" : "only the starting N") +
+          " the hazard ratio was typically off by " + pct(b.logHRmae) + " (95% of runs within " + pct(b.logHRp95) + "), the median by " + b.medianMAE.toFixed(1) + " months and the number of events by " + b.eventsMAE.toFixed(0) + ". A simulation of this design, not a guarantee for your figure.";
+        el.appendChild(sp);
+      }
     }
     function run() {
       window.__almKmLast = null;
@@ -386,7 +402,8 @@
       const method = ((document.getElementById("km-method") || {}).value) || "guyot";
       // read whole: parseInt made 1e2 a total of 1, and -0.5 and 200.9 totals of 0 and 200
       const teText = String(document.getElementById("tot-events").value || "").trim(), te = teText === "" ? NaN : Number(teText);
-      let ipd, raw = null, maxy = null, eff, curve, risk;
+      let ipd, raw = null, maxy = null, eff, curve, risk, calib = null;
+      const calEl = document.getElementById("km-cal-note"); if (calEl) { calEl.style.display = "none"; calEl.textContent = ""; }
       try {
         // a line that cannot be read unambiguously is refused here, like any other unusable input
         eff = effectiveCurve();
@@ -440,7 +457,13 @@
             if (lost.length) throw new Error("the IPDfromKM clean-up of digitised points would discard the exact anchor point(s) at time " +
               lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
           }
-          ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
+          const wantCal = !!(document.getElementById("km-calibrate") || {}).checked && risk.length === 1 && Number.isFinite(te) && te > 0 && window.AlmKmCalibrate;
+          if (wantCal) {
+            const cal = AlmKmCalibrate.reconstructCalibrated(raw, risk, te, maxy);
+            ipd = cal.ipd;
+            // R reproduces this result with the same preprocess() and getIPD(tot.events = N - censored): the script below uses that value
+            if (cal.censoredAssumed !== undefined) calib = { reported: te, effectiveTot: risk[0].n - cal.censoredAssumed, achieved: cal.achievedEvents, matched: cal.calibrated, note: cal.note };
+          } else ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
           // IPDfromKM can return more subjects than the cohort at time 0 (R: 32 from 29 on some steep curves);
           // that is impossible, so the page refuses rather than show it
           if (ipd.length > risk[0].n) throw new Error("the reconstruction gives " + ipd.length + " subjects from a cohort of " +
@@ -460,12 +483,13 @@
       try { digitizedNow = parseCurve(document.getElementById("curve").value); } catch (e) { digitizedNow = []; }
       window.__almKmLast = { source: eff.src, digitized: digitizedNow,
         anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
-        risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(), method: method,
+        risk: risk, totEvents: calib ? calib.effectiveTot : (Number.isFinite(te) ? te : null), reportedTotEvents: Number.isFinite(te) ? te : null, calibration: calib, ipd: ipd.slice(), method: method,
         // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
         guyotPoints: raw ? raw.map(p => ({ t: p.t, s: p.s })) : null, guyotMaxy: maxy,
         n: ipd.length, events: ipd.filter(r => r.event === 1).length, median: null };
       document.getElementById("c-n").textContent = ipd.length;
       document.getElementById("c-ev").textContent = ipd.filter(r => r.event === 1).length;
+      if (calib && calEl) { calEl.style.display = ""; calEl.textContent = "Calibrated to the reported total: " + calib.achieved + " reconstructed events for " + calib.reported + " reported (" + (risk[0].n - calib.effectiveTot) + " censored before the end of follow-up assumed). To reproduce in R: getIPD(prep, armID = 1, tot.events = " + calib.effectiveTot + "). " + calib.note; }
       const km = kmFromIPD(ipd);
       document.getElementById("c-median").textContent = fmt(medianSurvival(km), 1);
       window.__almKmLast.median = medianSurvival(km);
