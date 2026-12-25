@@ -467,7 +467,10 @@
         parts.push(statCard("t(df)", fmt(egg.tAlpha, 2) + " (" + egg.df + ")"));
         parts.push(statCard("p-value", fmtP(egg.p)));
       }
-      if (tf) {
+      if (tf && tf.sideUndetermined) {
+        // Every SE equal: the side of the missing studies cannot be chosen from the data (R's meta and metafor stop here).
+        parts.push(statCard("Trim-and-fill", "not run: every study has the same standard error, so the side cannot be chosen"));
+      } else if (tf) {
         parts.push(statCard("Trim-and-fill k₀", tf.k0 + " imputed (" + tf.side + ")"));
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
@@ -540,7 +543,7 @@
       const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
         ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
         : null;
-      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = tf; _lastLFK = lfk;
+      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)
