@@ -193,7 +193,11 @@ async function loadReport() {
   if (slug !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("The report name may only contain lower-case letters, digits and hyphens.");
   }
-  const response = await fetch(slug ? `./data/report-${slug}.json` : "./data/report.json", { cache: "no-store" });
+  const reportUrl = slug ? `./data/report-${slug}.json` : "./data/report.json";
+  // The "report JSON" link must open the report that is on screen, not always the demo topic.
+  const reportLink = document.querySelector("a[data-report-json]");
+  if (reportLink) reportLink.setAttribute("href", reportUrl);
+  const response = await fetch(reportUrl, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Unable to load report: ${response.status}`);
   }
