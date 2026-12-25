@@ -10053,6 +10053,8 @@ async function runCSTREAM(){if(!AppState.results){Toast.show('Run analysis first
 
 async function runCumulative(){if(AppState.studies.length<3){Toast.show('Need ≥3 studies', "warn");return}showLoading('Running cumulative analysis...',30);await new Promise(r=>setTimeout(r,100));try{AppState.cumulativeResults=CumulativeNMA.analyze(AppState.studies,{effectMeasure:AppState.effectMeasure});renderCumulativeResults(AppState.cumulativeResults);hideLoading();switchTab('cumulative');announce('Cumulative analysis complete')}catch(e){hideLoading();Toast.show('Cumulative analysis failed: '+e.message, "warn")}}
 
+// A curve from an earlier run must not stay under a "no result" message.
+function clearDoseResponsePlot(){const c=document.getElementById('doseResponsePlotContainer'),el=document.getElementById('doseResponsePlot');if(el){if(typeof Plotly!=='undefined')Plotly.purge(el);el.innerHTML=''}const d=c&&c.querySelector('.download-dropdown');if(d&&d.parentElement!==c)d.parentElement.remove()}
 async function runDoseResponse(){
 showLoading('Running dose-response...',30);
 await new Promise(r=>setTimeout(r,100));
@@ -10062,6 +10064,7 @@ AppState.doseResponseResults=DoseResponseNMA.analyze(AppState.studies,{effectMea
 if(!AppState.doseResponseResults.applicable){
 hideLoading();
 document.getElementById('doseResults').innerHTML=`<p class="text-secondary">${Security.escapeHtml(AppState.doseResponseResults.message)}</p>`;
+clearDoseResponsePlot();
 return
 }
 const dr=AppState.doseResponseResults;

@@ -17,3 +17,20 @@ test('spline: no model is claimed when none is fitted', () => {
   assert.equal(r.applicable, false);
   assert.match(r.message, /no spline is fitted/i);
 });
+
+test('a run without a result removes the curve of an earlier run', async () => {
+  const from = html.indexOf('function clearDoseResponsePlot(){'), to = html.indexOf('async function runLeaveOneOut(){');
+  assert.ok(from > 0 && to > from);
+  const purged = [], header = { removed: false, remove() { this.removed = true; } };
+  const plot = { innerHTML: 'old curve' }, box = { querySelector: () => ({ parentElement: header }) };
+  const els = { doseModelSelect: { value: 'spline' }, doseResults: {}, doseResponsePlot: plot, doseResponsePlotContainer: box };
+  const run = vm.runInNewContext(html.slice(from, to) + '\n;runDoseResponse', {
+    document: { getElementById: id => els[id] }, Plotly: { purge: el => purged.push(el) }, AppState: { studies: [] },
+    DoseResponseNMA: { analyze: () => ({ applicable: false, message: 'none' }) },
+    Security: { escapeHtml: s => s }, showLoading() {}, hideLoading() {}, setTimeout: f => f(), Promise,
+  });
+  await run();
+  assert.equal(purged[0], plot);
+  assert.equal(plot.innerHTML, '');
+  assert.equal(header.removed, true);
+});
