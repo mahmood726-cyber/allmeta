@@ -48,3 +48,25 @@ test('Clear during a search keeps the list empty', async () => {
   assert.equal(await page.locator('#results tbody tr').count(), 0);
   await page.context().close();
 });
+
+test('Clear after one source has answered and another has not leaves the list and message cleared', async () => {
+  const context = await browser.newContext();
+  await context.route(/^https?:/, async route => {
+    const slow = !route.request().url().includes('europepmc');
+    if (slow) await new Promise(r => setTimeout(r, 1500));
+    const body = slow ? {} : { resultList: { result: [{ title: 'Aspirin trial', doi: '10.1/x' }] } };
+    await route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }).catch(() => {});
+  });
+  const page = await context.newPage();
+  await page.goto(PAGE);
+  for (const id of ['s-openalex', 's-ctgov']) await page.uncheck('#' + id);
+  for (const id of ['s-epmc', 's-crossref']) await page.check('#' + id);
+  await page.fill('#f-query', 'aspirin');
+  await page.click('#btn-search');
+  await page.waitForFunction(() => document.querySelectorAll('#results tbody tr').length === 1);
+  await page.click('#btn-clear');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#results tbody tr').count(), 0);
+  assert.equal(await page.locator('#msg').innerText(), 'Cleared.');
+  await context.close();
+});
