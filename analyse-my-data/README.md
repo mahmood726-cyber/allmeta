@@ -11,6 +11,9 @@ A front door for people who do not know which of the ~150 pages to open. Paste o
 
 Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set is real, the rest are artificial), `../shared/analyse-my-data.js` (engine).
 
+## Check your numbers against the papers
+Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.
+
 ## What was checked
 - Engine: `hub/shared/tests/unit/analyse-my-data.test.mjs` (17 tests): 9 data types detected, BCG trials reproduce the published metafor result (REML, RR: -0.7145, SE 0.1798, tau-squared 0.3132, I-squared 92.2), binary effects equal the fragility engine's escalc, the messy example is caught, routing rules, R script contents.
 - Browser: `hub/shared/tests/analyse-my-data.spec.mjs` (Chromium).
@@ -25,6 +28,3 @@ Files: `index.html`, `page.js` (page), `examples.js` (examples; only the BCG set
 ## Reproducibility bundle
 "Download reproducibility bundle (.zip)" writes one store-only zip (`shared/repro-bundle.js`): `data.txt` (as pasted), `settings.json`, a timestamped `log.txt`, `results.json`, `analysis.R`, `methods.txt`, `report.html` (`shared/analysis-report.js`, an identical copy of the file in PR #1240), `README.txt` and `MANIFEST.json` (SHA-256 of every other file, tool version and build). "Check a reproducibility bundle" on the same page recomputes every hash and re-runs the analysis from `data.txt`, comparing k, pooled estimate, SE, tau-squared, I-squared and Q to 1e-9. Equal inputs give byte-identical zips; Python's `zipfile` reads them and its SHA-256 equals the manifest (unit test).
 What a pass means: the files are unchanged since written and this code reproduces the stored numbers from the stored data. Hashes are not signatures: it does not show who wrote the bundle, and a forger who also edits the manifest is still caught only if the numbers no longer reproduce. It says nothing about whether the data are right. The build stamp in a locally served copy is the all-zero placeholder; a deployed copy carries the real commit.
-
-## Check your numbers against the papers
-Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.

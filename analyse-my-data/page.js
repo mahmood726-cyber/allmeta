@@ -3,8 +3,6 @@
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
   var state = null, gen = 0;
-  var papers = Object.create(null); // text pasted from each paper, by study name; kept in this tab only, never saved or sent
-  var SRC_ROLES = { binary: ["ev1", "n1", "ev0", "n0"], continuous: ["m1", "sd1", "n1", "m0", "sd0", "n0"], correlation: ["r", "n"], proportion: ["events", "total"], "effect-se": ["est", "se", "vi"], "effect-ci": ["est", "lo", "hi"] };
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
@@ -56,7 +54,18 @@
   }
   function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
 
+  function setOptions(det, prev) {
+    var sel = $("mbin"), box = $("opts"); sel.innerHTML = "";
+    var list = det.type === "binary" ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : det.type === "continuous" ? [["SMD", "Standardised mean difference (Hedges' g)"], ["MD", "Mean difference (same units in every study)"]] : null;
+    if (!list) { box.hidden = true; return; }
+    list.forEach(function (p) { var o = el("option", null, p[1]); o.value = p[0]; sel.appendChild(o); });
+    if (prev && list.some(function (p) { return p[0] === prev; })) sel.value = prev;
+    box.hidden = false;
+  }
+
   // ---- are the typed numbers in the paper? (shared/source-check.js) ----
+  var papers = Object.create(null); // text pasted from each paper, by study name; kept in this tab only, never saved or sent
+  var SRC_ROLES = { binary: ["ev1", "n1", "ev0", "n0"], continuous: ["m1", "sd1", "n1", "m0", "sd0", "n0"], correlation: ["r", "n"], proportion: ["events", "total"], "effect-se": ["est", "se", "vi"], "effect-ci": ["est", "lo", "hi"] };
   function sourcePanel(table, det) {
     var p = panel("Check your numbers against the papers"), C = window.AlmSourceCheck, m = det.mapping; p.id = "sc";
     var d = el("details"); d.appendChild(el("summary", null, "Paste a paper's abstract, results or table and see which of your numbers are in it")); p.appendChild(d);
@@ -96,15 +105,7 @@
     if (Object.keys(papers).some(function (k) { return papers[k] && papers[k].trim(); })) d.open = true;
     return p;
   }
-
-  function setOptions(det, prev) {
-    var sel = $("mbin"), box = $("opts"); sel.innerHTML = "";
-    var list = det.type === "binary" ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : det.type === "continuous" ? [["SMD", "Standardised mean difference (Hedges' g)"], ["MD", "Mean difference (same units in every study)"]] : null;
-    if (!list) { box.hidden = true; return; }
-    list.forEach(function (p) { var o = el("option", null, p[1]); o.value = p[0]; sel.appendChild(o); });
-    if (prev && list.some(function (p) { return p[0] === prev; })) sel.value = prev;
-    box.hidden = false;
-  }
+  $("clear").addEventListener("click", function () { papers = Object.create(null); });
 
   function run() {
     gen++; var out = $("out"); out.textContent = "";
@@ -217,7 +218,7 @@
     r.readAsArrayBuffer(f);
   });
   $("mbin").addEventListener("change", run);
-  $("clear").addEventListener("click", function () { papers = Object.create(null); $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
+  $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
   function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });

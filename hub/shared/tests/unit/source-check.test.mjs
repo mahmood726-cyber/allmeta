@@ -21,6 +21,7 @@ test('the dash of a range is not a minus sign, and a lost minus sign is reported
 test('a percentage, the 95 of a 95% CI and the digits of a name never pass for a count',()=>{
   assert.equal(one({ev1:'12',n1:'139'},'Relapse occurred in 12% of 139 patients.','ev1').verdict,'absent');
   assert.equal(one({ev1:'95',n1:'139'},'Of 139 patients (95% CI 0.2 to 0.4) some relapsed.','ev1').verdict,'absent');
+  assert.equal(one({est:'95',se:'2'},'The mean was 3 (SE 2; 95% CI \u22121 to 7).','est').verdict,'absent');
   assert.equal(one({ev1:'14',n1:'139'},'In 139 patients CD14 was measured.','ev1').verdict,'absent');
 });
 test('events given only as a percentage count as support when the percentage pins the count down, not otherwise',()=>{
