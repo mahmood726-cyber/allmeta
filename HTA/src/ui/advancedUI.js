@@ -9,6 +9,40 @@
  * - Discrete Event Simulation (DES)
  */
 
+/** Replace expression-valued parameters ("c_drug * 2") by their numbers, in whatever order they depend on each other */
+function resolveDesParameters(evaluate, params) {
+    let pending = Object.keys(params).filter(id => typeof params[id] === 'string');
+    while (pending.length) {
+        const known = Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === 'number'));
+        const left = [];
+        let failure = null;
+        for (const id of pending) {
+            try {
+                params[id] = evaluateDesExpression(evaluate, params[id], known, `Parameter ${id}`);
+            } catch (error) {
+                failure = failure || error;
+                left.push(id);
+            }
+        }
+        if (left.length === pending.length) throw failure;
+        pending = left;
+    }
+}
+
+function evaluateDesExpression(evaluate, expr, params, where) {
+    let value;
+    try {
+        value = evaluate(expr, params);
+    } catch (error) {
+        const timed = typeof expr === 'string' && /\b(cycle|time|age)\b/.test(expr);
+        throw new Error(timed
+            ? `${where}: "${expr}" changes over time, which this simulation (constant rates) cannot represent; use the cohort model or the microsimulation`
+            : `${where}: "${expr}" could not be read (${error.message})`);
+    }
+    if (!Number.isFinite(value)) throw new Error(`${where}: "${expr}" is not a number`);
+    return value;
+}
+
 class AdvancedFeaturesUI {
     constructor(app) {
         this.app = app;
@@ -100,6 +134,8 @@ class AdvancedFeaturesUI {
         if (desBtn) {
             desBtn.addEventListener('click', () => this.runDES());
         }
+        const desDiscount = document.getElementById('des-discount');
+        if (desDiscount) desDiscount.addEventListener('input', () => { desDiscount.dataset.edited = 'true'; });
 
         // Calibration
         const calibrationBtn = document.getElementById('btn-run-calibration');
@@ -669,9 +705,34 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const numPatients = parseInt(document.getElementById('des-patients')?.value || '1000');
-        const maxTime = parseInt(document.getElementById('des-max-time')?.value || '50');
-        const seed = parseInt(document.getElementById('des-seed')?.value || '12345');
+        const read = (id, fallback) => {
+            const text = document.getElementById(id)?.value ?? fallback;
+            return text.trim() === '' ? NaN : Number(text);
+        };
+        const numPatients = read('des-patients', '1000');
+        const maxTime = read('des-max-time', '50');
+        const seed = read('des-seed', '12345');
+        if (!Number.isInteger(numPatients) || numPatients < 1 || numPatients > 100000 ||
+            !(maxTime > 0) || !Number.isFinite(maxTime) || !Number.isSafeInteger(seed) || seed < 0) {
+            this.app.showToast('Enter a whole number of patients (up to 100,000), a maximum time above 0 and a whole-number seed', 'error');
+            return;
+        }
+
+        // The rates are the project's until the user edits the box, which then sets both. The box shows the rate in use.
+        const settings = this.app.project.settings || {};
+        const discountBox = document.getElementById('des-discount');
+        // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
+        let discountRate = settings.discount_rate_costs ?? 0.035;
+        let discountRateQalys = settings.discount_rate_qalys ?? settings.discount_rate_costs ?? 0.035;
+        if (discountBox?.dataset.edited === 'true') {
+            discountRate = discountRateQalys = read('des-discount', '');
+            if (!(discountRate >= 0 && discountRate < 1)) {
+                this.app.showToast('The discount rate must be a proportion, for example 0.035', 'error');
+                return;
+            }
+        } else if (discountBox) {
+            discountBox.value = String(discountRate);
+        }
 
         this.app.showLoading('Running DES...');
         const progressBar = document.getElementById('des-progress-bar');
@@ -688,17 +749,35 @@ class AdvancedFeaturesUI {
 
             // Convert Markov model to DES model
             const desModel = this.convertToDesModel(this.app.project);
+            const strategies = Object.entries(this.app.project.strategies || {});
+            const runs = strategies.length + 1;
+            let done = 0;
+            const simulate = async (model) => {
+                const outcome = await this.desEngine.run(model, null, {
+                    discountRate,
+                    discountRateQalys,
+                    onProgress: (progress) => {
+                        const pct = Math.round((done * 100 + progress.percent) / runs);
+                        if (progressBar) progressBar.style.width = `${pct}%`;
+                        if (progressText) progressText.textContent = `${pct}%`;
+                    }
+                });
+                done++;
+                return outcome;
+            };
 
-            const results = await this.desEngine.run(desModel, null, {
-                // an entered rate of 0 is kept (it used to be replaced by 3.5%); QALYs use their own rate
-                discountRate: this.app.project.settings?.discount_rate_costs ?? 0.035,
-                discountRateQalys: this.app.project.settings?.discount_rate_qalys ?? this.app.project.settings?.discount_rate_costs ?? 0.035,
-                onProgress: (progress) => {
-                    const pct = Math.round(progress.percent);
-                    if (progressBar) progressBar.style.width = `${pct}%`;
-                    if (progressText) progressText.textContent = `${pct}%`;
-                }
-            });
+            const results = await simulate(desModel);
+            // Every strategy from the same seed; the cards keep the parameter values as entered
+            results.strategies = [];
+            for (const [id, strategy] of strategies) {
+                const model = this.convertToDesModel(this.app.project, strategy.parameter_overrides || {});
+                results.strategies.push({
+                    label: strategy.label || id,
+                    isComparator: !!strategy.is_comparator,
+                    summary: (await simulate(model)).summary
+                });
+            }
+            results.discount = { costs: discountRate, qalys: discountRateQalys };
 
             this.displayDESResults(results);
             this.app.hideLoading();
@@ -713,7 +792,7 @@ class AdvancedFeaturesUI {
         }
     }
 
-    convertToDesModel(project) {
+    convertToDesModel(project, overrides = {}) {
         // Convert Markov cohort to DES model structure
         const states = {};
         const events = {};
@@ -724,6 +803,14 @@ class AdvancedFeaturesUI {
         for (const [id, param] of Object.entries(project.parameters || {})) {
             params[id] = typeof param === 'object' ? param.value : param;
         }
+        const evaluate = (expr, values) => this.evaluateExpression(expr, values);
+        resolveDesParameters(evaluate, params);
+        // Strategy overrides are read in the context of the base values, as in the cohort model
+        const changed = {};
+        for (const [id, value] of Object.entries(overrides)) {
+            changed[id] = evaluateDesExpression(evaluate, value, params, `Override ${id}`);
+        }
+        Object.assign(params, changed);
 
         // Convert states
         for (const [id, state] of Object.entries(project.states || {})) {
@@ -737,19 +824,23 @@ class AdvancedFeaturesUI {
                 costValue = params[costExpr];
             } else if (typeof costExpr === 'string' && costExpr.trim() !== '') {
                 // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
-                const evaluated = this.evaluateExpression(costExpr, params);
+                const evaluated = evaluateDesExpression(evaluate, costExpr, params, `State ${id}`);
                 if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${costExpr}" is not a number`);
                 costValue = evaluated;
             }
 
-            let utilValue = 0;
+            const label = String(state.label || id).toLowerCase();
+            const absorbing = state.type === 'absorbing';
+            const dead = absorbing && (label.includes('dead') || label.includes('death'));
+            // A state without a utility counts 1, as in the cohort model (0 for the dead)
+            let utilValue = dead ? 0 : 1;
             if (typeof utilExpr === 'number') {
                 utilValue = utilExpr;
             } else if (typeof utilExpr === 'string' && params[utilExpr] !== undefined) {
                 utilValue = params[utilExpr];
             } else if (typeof utilExpr === 'string' && utilExpr.trim() !== '') {
                 // an expression (for example "c_drug + c_admin") is evaluated, not read as 0
-                const evaluated = this.evaluateExpression(utilExpr, params);
+                const evaluated = evaluateDesExpression(evaluate, utilExpr, params, `State ${id}`);
                 if (!Number.isFinite(evaluated)) throw new Error(`State ${id}: "${utilExpr}" is not a number`);
                 utilValue = evaluated;
             }
@@ -757,7 +848,10 @@ class AdvancedFeaturesUI {
             states[id] = {
                 costPerTime: costValue,
                 utilityPerTime: utilValue,
-                terminal: state.type === 'absorbing',
+                // An absorbing state with a payoff (for example "Cured") goes on counting to the end of follow-up
+                terminal: absorbing && !costValue && !utilValue,
+                absorbing,
+                lifeYearWeight: absorbing && (dead || utilValue <= 0) ? 0 : 1,
                 scheduledEvents: []
             };
         }
@@ -781,7 +875,7 @@ class AdvancedFeaturesUI {
                 entry.complement = true;
             } else {
                 // A probability that cannot be evaluated stops the run (it used to be replaced by 0.1).
-                entry.prob = this.evaluateExpression(trans.probability, params);
+                entry.prob = evaluateDesExpression(evaluate, trans.probability, params, `Transition ${id}`);
                 if (!Number.isFinite(entry.prob) || entry.prob < 0 || entry.prob > 1) {
                     throw new Error(`Transition ${id}: probability ${entry.prob} is not between 0 and 1`);
                 }
@@ -789,7 +883,7 @@ class AdvancedFeaturesUI {
             (exitsByState[trans.from] || (exitsByState[trans.from] = [])).push(entry);
         }
         for (const [from, list] of Object.entries(exitsByState)) {
-            if (states[from].terminal) continue;
+            if (states[from].absorbing) continue;
             const explicit = list.filter(e => !e.complement).reduce((sum, e) => sum + e.prob, 0);
             if (explicit > 1 + 1e-9) {
                 throw new Error(`State ${from}: transition probabilities sum to ${explicit}, above 1`);
@@ -815,16 +909,15 @@ class AdvancedFeaturesUI {
         }
 
         // Determine initial state
-        let initialState = 'stable';
+        const initialDistribution = {};
         for (const [id, state] of Object.entries(project.states || {})) {
-            if (state.initial_probability > 0) {
-                initialState = id;
-                break;
-            }
+            if (state.initial_probability > 0) initialDistribution[id] = state.initial_probability;
         }
+        const initialState = Object.keys(initialDistribution)[0] || Object.keys(states)[0] || 'stable';
 
         return {
             initialState,
+            initialDistribution,
             states,
             events,
             transitions
@@ -861,9 +954,30 @@ class AdvancedFeaturesUI {
         container.style.display = 'block';
 
         const s = results.summary;
-        document.getElementById('des-mean-cost').textContent = `£${s.meanDiscountedCost?.toFixed(2) || s.meanCost?.toFixed(2)}`;
-        document.getElementById('des-mean-qaly').textContent = (s.meanDiscountedQALY || s.meanQALY)?.toFixed(4);
+        const currency = typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
+        const money = value => `${currency} ${value.toFixed(2)}`;
+        document.getElementById('des-mean-cost').textContent = money(s.meanDiscountedCost ?? s.meanCost);
+        document.getElementById('des-mean-qaly').textContent = (s.meanDiscountedQALY ?? s.meanQALY)?.toFixed(4);
         document.getElementById('des-mean-ly').textContent = s.meanLY?.toFixed(2);
+
+        const strategyBox = document.getElementById('des-strategies');
+        if (strategyBox) {
+            const rows = results.strategies || [];
+            const comparators = rows.filter(row => row.isComparator);
+            const ref = rows.length > 1 && comparators.length === 1 ? comparators[0].summary : null;
+            const rate = value => `${+(value * 100).toFixed(3)}%`;
+            strategyBox.innerHTML = `
+                <p style="margin: 16px 0 8px;">The cards and the state and event tables use the parameter values as entered, before any strategy override.${results.discount
+                    ? ` Costs are discounted at ${rate(results.discount.costs)} and QALYs at ${rate(results.discount.qalys)} a year.` : ''}</p>
+                ${rows.length ? `<div style="overflow-x: auto;"><table class="data-table" style="width: 100%;">
+                    <thead><tr><th>Strategy</th><th>Mean cost</th><th>Mean QALYs</th><th>Life years (undiscounted)</th><th>Incremental cost</th><th>Incremental QALYs</th></tr></thead>
+                    <tbody>${rows.map(row => {
+                        const cells = [money(row.summary.meanDiscountedCost), row.summary.meanDiscountedQALY.toFixed(4), row.summary.meanLY.toFixed(2),
+                            ...(ref && row.summary !== ref ? [money(row.summary.meanDiscountedCost - ref.meanDiscountedCost),
+                                (row.summary.meanDiscountedQALY - ref.meanDiscountedQALY).toFixed(4)] : ['-', '-'])];
+                        return `<tr><td>${this.escapeHTML(row.label)}${row.isComparator ? ' (comparator)' : ''}</td>${cells.map(cell => `<td>${this.escapeHTML(cell)}</td>`).join('')}</tr>`;
+                    }).join('')}</tbody></table></div>` : ''}`;
+        }
 
         // State statistics
         const stateBody = document.getElementById('des-state-stats-body');
@@ -871,7 +985,7 @@ class AdvancedFeaturesUI {
         for (const [name, stats] of Object.entries(results.stateStatistics || {})) {
             stateHtml += `
                 <tr>
-                    <td>${name}</td>
+                    <td>${this.escapeHTML(name)}</td>
                     <td>${stats.entries}</td>
                     <td>${stats.meanTime?.toFixed(2) || '-'}</td>
                     <td>${stats.totalTime?.toFixed(2) || '-'}</td>
@@ -886,7 +1000,7 @@ class AdvancedFeaturesUI {
         for (const [name, stats] of Object.entries(results.eventStatistics || {})) {
             eventHtml += `
                 <tr>
-                    <td>${name}</td>
+                    <td>${this.escapeHTML(name)}</td>
                     <td>${stats.count}</td>
                     <td>${stats.meanTime?.toFixed(2) || '-'}</td>
                 </tr>
