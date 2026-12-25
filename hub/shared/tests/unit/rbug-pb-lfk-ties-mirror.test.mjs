@@ -49,3 +49,18 @@ test('LFK is unchanged when effects and SEs are multiplied by a constant (holds 
   const base = lfk(te, se).lfk;
   for (const c of [1e-4, 1e-2, 100, 1e4]) assert.ok(Math.abs(lfk(te.map((x) => x * c), se.map((x) => x * c)).lfk - base) < 1e-9);
 });
+
+test('tieRange covers every order of the tied rows, not only the SE-sorted ones', () => {
+  const t = [0.1, 0.1, 0.1, 0.3, 0.5, 0.5], s = [0.05, 0.2, 0.4, 0.1, 0.3, 0.08];
+  const at = (o) => lfk(o.map((i) => t[i]), o.map((i) => s[i]));
+  const low = at([1, 2, 0, 3, 4, 5]), high = at([2, 0, 1, 3, 5, 4]);
+  for (const r of [at([0, 1, 2, 3, 4, 5]), low, high]) {
+    assert.equal(r.tieRange.complete, true);
+    assert.ok(Math.abs(r.tieRange.min - 2.687) < 5e-4 && Math.abs(r.tieRange.max - 5.709) < 5e-4, `${r.tieRange.min} ${r.tieRange.max}`);
+  }
+});
+
+test('many tied rows: the range is flagged as incomplete', () => {
+  const t = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3], s = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.1];
+  assert.equal(lfk(t, s).tieRange.complete, false);
+});

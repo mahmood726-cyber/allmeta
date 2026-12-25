@@ -471,7 +471,7 @@
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
       if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"
-        + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + "), as in metasens" : "")));
+        + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
