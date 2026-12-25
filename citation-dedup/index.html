@@ -722,10 +722,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // (`|| 0.85` turned 0 into 0.85 silently; KNOWN_BUGS B25 b).
       const thrRaw = parseFloat(document.getElementById("threshold").value);
       const threshold = Number.isFinite(thrRaw) ? thrRaw : 0.85;
-      const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
+      const yearTolRaw = document.getElementById("year-tol").value.trim();
+      const yearTol = parseInt(yearTolRaw, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
       // Nothing from an earlier run may stay on screen or in the exports when this input is refused.
       const clearRun = () => { LAST_STATE = { records: [], groups: [] }; render(); };
+      // A threshold outside 0 to 1 (a Jaccard similarity) or a negative / fractional year tolerance used to be
+      // applied as typed: -0.2 merged every record, 1.5 merged none, and neither said so.
+      if (Number.isFinite(thrRaw) && (thrRaw < 0 || thrRaw > 1)) {
+        clearRun(); Toast.show("Title similarity threshold must be between 0 and 1 (you typed " + document.getElementById("threshold").value + "). Nothing was run.", "error"); return;
+      }
+      if (yearTolRaw !== "" && !/^\d+$/.test(yearTolRaw)) {
+        clearRun(); Toast.show("Year tolerance must be a whole number of 0 or more (you typed " + yearTolRaw + "). Nothing was run.", "error"); return;
+      }
       let records;
       try { records = parseInput(text, format); }
       catch (e) { if (!(e instanceof RangeError)) throw e; clearRun(); Toast.show(e.message, "error"); return; }
