@@ -84,6 +84,7 @@ A, D, -0.48, 0.14, AD
 B, D, -0.25, 0.18, BD
 C, D, -0.35, 0.14, CD</textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit &amp; test</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit &amp; test</div>
     </section>
     <section class="panel">
       <h2>Model comparison</h2>
@@ -346,6 +347,7 @@ C, D, -0.35, 0.14, CD</textarea>
     let _lastNgi = null;
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const refuse = (msg) => {
         _lastNgi = null;
         for (const id of ["cmp-body", "per-body", "plot"]) document.getElementById(id).innerHTML = "";
@@ -437,6 +439,10 @@ C, D, -0.35, 0.14, CD</textarea>
 
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>

@@ -74,6 +74,7 @@ AND
         <button type="button" id="btn-run" class="primary">Translate</button>
         <button type="button" id="btn-clear" class="secondary">Clear</button>
       </div>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Translate</div>
       <div class="note"><strong>Caveats:</strong>
         <ul>
           <li>MeSH → Emtree mapping uses a small built-in dictionary. Unmapped MeSH are emitted as free-text with a warning comment.</li>
@@ -272,6 +273,7 @@ AND
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const src = document.getElementById("src").value;
       const { embase, central } = translate(src);
       document.getElementById("out-embase").textContent = embase;
@@ -289,12 +291,17 @@ AND
       return { embase: r.embase, central: r.central, warnings: warnings.slice() };
     };
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-clear").addEventListener("click", () => {
       document.getElementById("src").value = "";
       document.getElementById("out-embase").textContent = "";
       document.getElementById("out-central").textContent = "";
       document.getElementById("out-warn").textContent = "";
+      document.getElementById("analysis-stale").hidden = true;
       drawBars([0, 0, 0], ["PubMed", "Embase", "CENTRAL"]);
     });
     run();
