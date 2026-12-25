@@ -197,3 +197,12 @@ test("an unidentified term is found however the moderators are coded (uncentred 
   const centred = { y1: [-1, -1, 0, 0, 1, 1], y2: [1, 1, 0, 0, 1, 1] };
   for (const mods of [raw, centred]) assert.equal(flagged(inp(mods)).hit, true, JSON.stringify(mods.y1));
 });
+
+test("known matrix: a term the fixed effects absorb is refused however the moderators are coded", () => {
+  const inp = (mods) => ({ yi: [0.1, 0.4, 0.2, 0.9, 0.3, 0.5], vi: [0.01, 0.01, 0.012, 0.01, 0.02, 0.02], columns: { yr: ["a", "a", "b", "b", "c", "c"] }, terms: ["yr"], R: { yr: { labels: ["a", "b", "c"], matrix: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } }, mods, method: "REML", profile: false });
+  for (const base of [100, 150]) {
+    const raw = [base, base, base + 1, base + 1, base + 2, base + 2];
+    assert.throws(() => X.fit(inp({ y1: raw, y2: raw.map((t) => t * t) })), /not identifiable/, String(base));
+  }
+  assert.throws(() => X.fit(inp({ y1: [-1, -1, 0, 0, 1, 1], y2: [1, 1, 0, 0, 1, 1] })), /not identifiable/);
+});

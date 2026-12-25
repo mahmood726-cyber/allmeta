@@ -215,7 +215,7 @@
       if (!hasK) return;
       // ML identifies the D_j themselves; REML only sees their residual contrasts
       // H D_j H, H = I - X (X'X)^-1 X'. A nonidentity K need not distinguish terms.
-      var basis = [], tol = 1e-10;
+      var vecs = [], tol = 1e-10, B = reml ? basis() : null;   // the same orthonormal basis of X as checkTerms
       function norm(d) { var ss = 0; for (var k = 0; k < d.length; k++) ss += d[k] * d[k]; return Math.sqrt(ss); }
       function reject() {
         fail('The variance components are not identifiable under ' + method +
@@ -223,7 +223,7 @@
           ': their covariance matrices are linearly dependent. Drop a redundant random-effects term or use a distinguishable known matrix.');
       }
       for (var term = 0; term < q; term++) {
-        var d = Dmat(term), scale = 0, k, r, c, a, b, pass;
+        var d = Dmat(term), scale = 0, k, r, c, a, pass;
         for (k = 0; k < d.length; k++) scale = Math.max(scale, Math.abs(d[k]));
         for (k = 0; k < d.length; k++) d[k] /= scale;
         var originalNorm = norm(d);
@@ -231,12 +231,11 @@
         if (reml) for (pass = 0; pass < 2; pass++) {
           var projected = new Float64Array(n * n);
           for (r = 0; r < n; r++) {
-            var dx = new Float64Array(p), coef = new Float64Array(p);
-            for (c = 0; c < n; c++) for (a = 0; a < p; a++) dx[a] += d[r * n + c] * X[c][a];
-            for (a = 0; a < p; a++) for (b = 0; b < p; b++) coef[a] += cx.inv[a * p + b] * dx[b];
+            var coef = new Float64Array(p);
+            for (c = 0; c < n; c++) for (a = 0; a < p; a++) coef[a] += d[r * n + c] * B[a][c];
             for (c = 0; c < n; c++) {
               var value = d[r * n + c];
-              for (a = 0; a < p; a++) value -= coef[a] * X[c][a];
+              for (a = 0; a < p; a++) value -= coef[a] * B[a][c];
               projected[c * n + r] = value;
             }
           }
@@ -247,14 +246,14 @@
         for (k = 0; k < d.length; k++) d[k] /= length;
         // Reorthogonalized Gram-Schmidt on normalized covariance vectors keeps
         // this rank check invariant to the units of each supplied matrix.
-        for (pass = 0; pass < 2; pass++) basis.forEach(function (v0) {
+        for (pass = 0; pass < 2; pass++) vecs.forEach(function (v0) {
           var dot = 0; for (k = 0; k < d.length; k++) dot += d[k] * v0[k];
           for (k = 0; k < d.length; k++) d[k] -= dot * v0[k];
         });
         length = norm(d);
         if (!(length > tol)) reject();
         for (k = 0; k < d.length; k++) d[k] /= length;
-        basis.push(d);
+        vecs.push(d);
       }
     }
     /* Terms without a known matrix: D_j = Z_j Z_j'. REML sees them only through H D_j H (H removes the fixed
