@@ -30,6 +30,17 @@ test('changing the setting mid-block does not change the minutes logged for it',
   await page.clock.runFor(60_000);
   await page.fill('#focusDuration', '90');
   await page.locator('#focusDuration').dispatchEvent('change');
-  await page.clock.runFor(25 * 60_000);
+  await page.clock.fastForward(25 * 60_000);   // one jump: 6000 rendered ticks ran past the test timeout
   await expect(page.locator('#minutesToday')).toHaveText('25');
+});
+
+test('a block that ran out while the page was closed is dated when it ran out', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-02T10:00:00') });
+  await page.goto(BASE + '/focus-studio/');
+  await page.click('#toggleTimer');
+  await page.clock.setSystemTime(new Date('2026-03-03T09:00:00'));
+  await page.reload();
+  await page.clock.runFor(1_000);
+  await expect(page.locator('#sessionsTotal')).toHaveText('1');
+  await expect(page.locator('#sessionsToday')).toHaveText('0');
 });

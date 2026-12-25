@@ -693,14 +693,15 @@
         }
       }
 
-      function finishTimer() {
+      function finishTimer(endedAt) {
         state.running = false;
         state.lastTick = null;
         if (state.mode === "focus") {
           state.sessionsCompleted += 1;
           state.log.unshift({
             id: crypto.randomUUID(),
-            completedAt: new Date().toISOString(),
+            // A block that ran out while the page was closed is dated when it ran out, not at reopening.
+            completedAt: new Date(endedAt || Date.now()).toISOString(),
             minutes: state.blockMinutes || state.durations.focus,
             taskTitle: activeTask() ? activeTask().title : "Untargeted focus block"
           });
@@ -724,10 +725,11 @@
         if (elapsed <= 0) {
           return;
         }
+        const endedAt = lastTick + state.remaining * 1000;
         state.lastTick = now;
         state.remaining = Math.max(0, state.remaining - elapsed);
         if (state.remaining <= 0) {
-          finishTimer();
+          finishTimer(endedAt);
           return;
         }
         persistAndRender(false);
