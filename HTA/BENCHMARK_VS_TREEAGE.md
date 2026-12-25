@@ -109,7 +109,7 @@ The following table documents **50 validated features/functions** implemented in
 | 48 | MR-IVW | MR | `mrIVW()` | Burgess et al 2013 | **NO** |
 | 49 | MR-Egger Regression | MR | `mrEgger()` | Bowden et al 2015 | **NO** |
 | 50 | Weighted Median MR | MR | `weightedMedian()` | Bowden et al 2016 | **NO** |
-| 51 | MR-PRESSO | MR | `mrPresso()` | Verbanck et al 2018 | **NO** |
+| 51 | Outlier-removed IVW (simplified; not MR-PRESSO) | MR | `mrPresso()` | Verbanck et al 2018 | **NO** |
 | 52 | Power Prior | Historical | `powerPrior()` | Ibrahim & Chen 2000 | **NO** |
 | 53 | MAP Prior | Historical | `mapPrior()` | Neuenschwander et al 2010 | **NO** |
 | 54 | Robust MAP | Historical | `robustMAP()` | Schmidli et al 2014 | **NO** |
@@ -460,7 +460,7 @@ class MendelianRandomizationMA {
         // Returns: median-based causal estimate
     }
 
-    // MR-PRESSO (Verbanck et al. 2018)
+    // Simplified outlier-removed IVW (not MR-PRESSO: no per-variant empirical p-values)
     mrPresso(data, options) {
         // Outlier detection and removal
         // Global pleiotropy test
@@ -468,7 +468,7 @@ class MendelianRandomizationMA {
     }
 }
 ```
-**Matches TwoSampleMR**: Full MR toolkit in browser.
+IVW and MR-Egger match TwoSampleMR; the weighted median uses the MendelianRandomization weights; the outlier step is not MR-PRESSO.
 
 ### Historical Borrowing (Power Priors)
 ```javascript
@@ -600,7 +600,7 @@ class FederatedMetaAnalysis {
 | **Mendelian Randomization** |
 | TwoSampleMR | mr_ivw() | MendelianRandomizationMA.ivw() | **Full** |
 | TwoSampleMR | mr_egger() | MendelianRandomizationMA.mrEgger() | **Full** |
-| TwoSampleMR | mr_weighted_median() | MendelianRandomizationMA.weightedMedian() | **Full** |
+| TwoSampleMR | mr_weighted_median() | MendelianRandomizationMA.weightedMedian() | **MendelianRandomization weights** (differs from TwoSampleMR) |
 | MR-PRESSO | mr_presso() | MendelianRandomizationMA.mrPresso() | **Simplified: not MR-PRESSO** |
 | **Historical Borrowing** |
 | RBesT | gMAP() | HistoricalBorrowing.mapPrior() | **Full** |
