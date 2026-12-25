@@ -45,10 +45,14 @@
           'element was used. The CI and the p-value of the adjusted effect are built from it.';
     }
     var parts = [];
-    if (carried + diagonal > 0)
-      parts.push('At ' + (carried + diagonal) + ' of the ' + n + ' points (marked \u2020) the standard error and the CI ' +
+    if (carried > 0)
+      parts.push('At ' + carried + ' of the ' + n + ' points (marked \u2020) the standard error and the CI ' +
         'were not computed at that point: the curvature of the likelihood there is not positive, and, as in ' +
         'metasens, the standard error of the previous point is shown (R reports only "NaNs produced").');
+    if (diagonal > 0)
+      parts.push('At ' + diagonal + ' of the ' + n + ' points (marked \u2020) the standard error is an approximation: ' +
+        'the curvature of the likelihood could not be inverted, so, as in metasens, only its first diagonal ' +
+        'element was used.');
     var c4 = count(fit.convergence_slope), c5 = count(fit.convergence_rsb);
     if (c4 + c5 > 0)
       parts.push('The optimiser did not report convergence at ' +

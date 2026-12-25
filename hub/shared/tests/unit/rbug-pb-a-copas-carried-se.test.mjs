@@ -110,3 +110,9 @@ test("the HTA publication-bias panel carries the same information", () => {
   const ui = readFileSync(path.join(here, "../../../../HTA/src/ui/advancedUI.js"), "utf8");
   assert.match(ui, /adjustedSECarriedFrom != null/);
 });
+
+test('a diagonal approximation is not described as the previous point\'s standard error', () => {
+  const N = createRequire(import.meta.url)('../../../../copas/copas-fit-notes.js');
+  const t = N.notes({ seTE_source: [{ kind: 'diagonal' }, { kind: 'hessian' }], publprob: [0.9, 0.8], sel_adj: 1 }).table;
+  assert.match(t, /At 1 of the 2 points .* approximation/); assert.doesNotMatch(t, /previous point/);
+});
