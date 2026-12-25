@@ -3,6 +3,7 @@
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
   var state = null, gen = 0;
+  var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
@@ -53,6 +54,33 @@
     r.references.forEach(function (x) { d.appendChild(el("p", "hint", x.text)); }); notes.appendChild(d);
   }
   function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
+
+  // ---- what changed since an earlier version (shared/what-changed.js) ----
+  function whatChangedPanel(text, measure) {
+    var p = panel("What changed since an earlier version?"), W = window.AlmWhatChanged;
+    p.id = "wc"; p.appendChild(el("p", "hint", "Updated a review, corrected an extraction or answering a reviewer? Paste the earlier version of the same table. Studies are matched by name, and the move in the pooled result is shared out between the studies added, removed and corrected."));
+    if (!W) { p.appendChild(msg("err", "The comparison did not load.")); return p; }
+    var lb = el("label", "hint", "Earlier version, with its header row:"), ta = el("textarea"), row = el("div", "row"), go = el("button", null, "Compare with the data above"), res = el("div");
+    lb.htmlFor = ta.id = "wc-old"; ta.spellcheck = false; ta.style.minHeight = "6rem"; ta.value = earlier; go.type = "button"; go.id = "wc-go"; res.id = "wc-out"; res.setAttribute("role", "status");
+    ta.addEventListener("input", function () { earlier = ta.value; res.textContent = ""; });
+    go.addEventListener("click", function () {
+      res.textContent = ""; earlier = ta.value; var r;
+      if (!earlier.trim()) { res.appendChild(msg("warn", "Paste the earlier version first.")); return; }
+      try { r = W.compare(earlier, text, { measure: measure }); } catch (e) { res.appendChild(msg("err", e.message)); return; }
+      W.summary(r).forEach(function (s) { res.appendChild(el("p", null, s)); });
+      if (!r.changes.length) return;
+      var ratio = r.scale === "log", wrap = el("div", "tablewrap"), t = el("table"), h = el("tr"), th = el("thead"), b = el("tbody");
+      wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Share of each change in the move of the pooled result");
+      ["Change", ratio ? "Share of the move (factor)" : "Share of the move", "Share in lower limit", "Share in upper limit", "Result with only this change"].forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.whiteSpace = "normal"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+      W.ranked(r).forEach(function (c) { var tr = el("tr"); [W.label(c), W.showShare(r, c.share.mu), W.showShare(r, c.share.lo), W.showShare(r, c.share.hi), fmt(c.alone.shown.est) + " (" + fmt(c.alone.shown.lo) + " to " + fmt(c.alone.shown.hi) + ")"].forEach(function (x, i) { var d = el("td", null, x); if (!i) d.style.whiteSpace = "normal"; tr.appendChild(d); }); b.appendChild(tr); });
+      var tot = el("tr", "pooled"); ["All changes together", W.showShare(r, r.after.mu - r.before.mu), W.showShare(r, r.after.lo - r.before.lo), W.showShare(r, r.after.hi - r.before.hi), fmt(r.after.shown.est) + " (" + fmt(r.after.shown.lo) + " to " + fmt(r.after.shown.hi) + ")"].forEach(function (x) { tot.appendChild(el("td", null, x)); }); b.appendChild(tot);
+      t.appendChild(b); wrap.appendChild(t); res.appendChild(wrap);
+      if (r.scale === "fisher" || r.scale === "logit") res.appendChild(el("p", "hint", "Shares are on the analysis scale (" + (r.scale === "fisher" ? "Fisher's z" : "logit") + ")."));
+      var cp = el("button", null, "Copy this explanation"); cp.type = "button"; cp.id = "wc-copy";
+      cp.addEventListener("click", function () { copy(W.summary(r).join(" ") + "\n" + W.ranked(r).map(function (c) { return W.label(c) + ": " + W.showShare(r, c.share.mu); }).join("\n"), cp); }); res.appendChild(cp);
+    });
+    p.appendChild(lb); p.appendChild(ta); row.appendChild(go); p.appendChild(row); p.appendChild(res); return p;
+  }
 
   function setOptions(det, prev) {
     var sel = $("mbin"), box = $("opts"); sel.innerHTML = "";
@@ -119,6 +147,7 @@
     out.appendChild(p4);
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
+    out.appendChild(whatChangedPanel(text, measure));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
@@ -173,7 +202,7 @@
     r.readAsArrayBuffer(f);
   });
   $("mbin").addEventListener("change", run);
-  $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
+  $("clear").addEventListener("click", function () { earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
   function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
