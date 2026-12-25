@@ -26112,6 +26112,10 @@ function runFragilityAnalysis() {
   `;
   showToast(`Fragility Index = ${results.fragilityIndex}`, results.fragilityIndex <= 2 ? 'warning' : 'success');
 }
+// true when the page's direction setting for the analysed result is "higher is better"
+function resultHigherIsBetter() {
+  return ((AppState.results && AppState.results.direction) || (AppState.settings && AppState.settings.direction)) === 'higher';
+}
 function runClinicalTranslation() {
   if (!AppState.results) {
     showToast('Run analysis first', 'warning');
@@ -26132,8 +26136,10 @@ function runClinicalTranslation() {
   if (results.riskRatio !== undefined) rows.push(`<div><strong>Risk Ratio:</strong> ${results.riskRatio.toFixed(2)} (control event rate ${cer})</div>`);
   if (results.absoluteRiskReduction !== undefined) {
     rows.push(`<div><strong>ARR:</strong> ${(results.absoluteRiskReduction * 100).toFixed(1)}%</div>`);
-    // Fewer events with treatment: NNT. More events: the same number is a number needed to harm (it was shown as "NNT").
-    rows.push(`<div><strong>${results.absoluteRiskReduction < 0 ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
+    // The direction set on the page says whether fewer events ("lower", the default) or more events ("higher", e.g. response) is the
+    // benefit. A change the other way is a number needed to harm (it was always shown as "NNT").
+    const harm = resultHigherIsBetter() ? results.absoluteRiskReduction > 0 : results.absoluteRiskReduction < 0;
+    rows.push(`<div><strong>${harm ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
     <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
@@ -26206,12 +26212,12 @@ function computeClinical() {
       const arr = cer * (1 - rr);
       if (Math.abs(arr) > 0.001) {
         nnt = Math.abs(1 / arr);
-        nntInterpret = arr > 0 ? 'NNT (benefit)' : 'NNH (harm)';
+        nntInterpret = (arr > 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
       if (Math.abs(effect) > 0.001) {
         nnt = Math.abs(1 / effect);
-        nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
+        nntInterpret = (effect < 0) !== resultHigherIsBetter() ? 'NNT (benefit)' : 'NNH (harm)';
       }
     }
     // LaEV calculation

@@ -26,14 +26,14 @@ function cut(src, name) {
   return src.slice(i + 1, src.indexOf('\n}', i) + 2);
 }
 
-function translateCard(page, measure, theta, cer) {
+function translateCard(page, measure, theta, cer, direction) {
   const src = read(page), box = { innerHTML: '' };
   const c = vm.createContext({
     Math, isFinite, parseFloat, pnorm: () => 0.5, showToast() {},
-    AppState: { results: { measure, pooled: { theta, se: 0.1 } } },
+    AppState: { results: { measure, direction, pooled: { theta, se: 0.1 } } },
     document: { getElementById: id => (id === 'clinicalCER' ? { value: String(cer) } : box) },
   });
-  vm.runInContext(cut(src, 'clinicalTranslation') + '\n' + cut(src, 'runClinicalTranslation') + '\nrunClinicalTranslation();', c);
+  vm.runInContext(cut(src, 'clinicalTranslation') + '\n' + cut(src, 'resultHigherIsBetter') + '\n' + cut(src, 'runClinicalTranslation') + '\nrunClinicalTranslation();', c);
   const m = /<strong>(NN[^<]*):<\/strong> ([^<]*)</.exec(box.innerHTML);
   return { label: m[1], value: Number(m[2]) };
 }
@@ -47,6 +47,31 @@ for (const page of PAGES) {
       assert.equal(got.label, r.nnt < 0 ? 'NNH (harm)' : 'NNT');
     });
   }
+}
+
+// "Compute Clinical" card of the same page: its label and number.
+function clinicalCard(page, measure, theta, cer, direction) {
+  const src = read(page), box = { innerHTML: '' };
+  const c = vm.createContext({
+    Math, isFinite, parseFloat, console: { log() {}, error() {} }, showToast() {}, event: undefined,
+    AppState: { results: { measure, direction, pooled: { theta, se: 0.1 } } },
+    document: { getElementById: id => (id === 'clinicalCER' ? { value: String(cer) } : box) },
+  });
+  vm.runInContext(cut(src, 'resultHigherIsBetter') + '\n' + cut(src, 'computeClinical') + '\ncomputeClinical();', c);
+  return /stat-card__label">(NN[^<]*)</.exec(box.innerHTML)[1];
+}
+
+for (const page of PAGES) {
+  test(`${path.dirname(page)} NNT cards: with "higher is better", more events are the benefit`, () => {
+    // Response 20% on control: OR/RR 2 and RD +0.1 mean more responders; 0.5 and -0.1 mean fewer.
+    for (const [measure, more, fewer] of [['OR', Math.log(2), Math.log(0.5)], ['RR', Math.log(2), Math.log(0.5)], ['RD', 0.1, -0.1]]) {
+      for (const [direction, theta, benefit] of [['higher', more, true], ['higher', fewer, false], ['lower', more, false], ['lower', fewer, true], [undefined, fewer, true]]) {
+        const what = `${measure} ${theta} ${direction}`;
+        assert.equal(translateCard(page, measure, theta, 0.2, direction).label, benefit ? 'NNT' : 'NNH (harm)', what);
+        assert.equal(clinicalCard(page, measure, theta, 0.2, direction), benefit ? 'NNT (benefit)' : 'NNH (harm)', what);
+      }
+    }
+  });
 }
 
 function exporter() {
