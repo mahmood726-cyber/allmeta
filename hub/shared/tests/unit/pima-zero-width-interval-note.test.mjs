@@ -32,6 +32,18 @@ test('no method is named when the estimates differ, and missing or NaN limits ar
   assert.deepEqual(K.zeroWidthMethods({ A: { lci: 1, uci: 1 } }, ['A']), ['A']);
 });
 
+// With unequal SEs, or an estimate such as 1.1, the weighted mean of identical estimates is off by one rounding
+// step, so the Sidik-Jonkman limits differ by about 1e-16 and still print as "1.100 to 1.100".
+test('identical estimates that leave only a rounding-sized width are still named', () => {
+  for (const [y, se] of [[0.1, [0.1, 0.1, 0.1]], [0.3, [0.1, 0.2, 0.3]], [1.1, [0.1, 0.1, 0.1]], [-0.2, [0.1, 0.2, 0.3]], [100.1, [0.1, 0.2, 0.3]]]) {
+    const res = fit(se.map(() => y), se);
+    assert.ok(res.SJ.uci - res.SJ.lci > 0, `the case ${y} must exercise a non-zero rounding width`);
+    assert.ok(K.zeroWidthMethods(res, ORDER).includes('SJ'), `${y} / ${se}: ${res.SJ.lci} ${res.SJ.uci}`);
+  }
+  // a narrow but real interval is not named
+  assert.deepEqual(K.zeroWidthMethods({ A: { lci: 1, uci: 1.000001 }, B: { lci: -1e-12, uci: 1e-12 } }, ['A', 'B']), []);
+});
+
 test('the page prints the note under the methods table', () => {
   assert.match(page, /K\.zeroWidthMethods\(c\.res, ORDER\)/); assert.match(page, /id="zero-width-note"/);
 });
