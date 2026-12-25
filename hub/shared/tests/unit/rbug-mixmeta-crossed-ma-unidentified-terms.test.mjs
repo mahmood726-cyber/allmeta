@@ -198,8 +198,10 @@ test("an unidentified term is found however the moderators are coded (uncentred 
   for (const mods of [raw, centred]) assert.equal(flagged(inp(mods)).hit, true, JSON.stringify(mods.y1));
 });
 
-test("known matrix: a term the fixed effects absorb is refused however the moderators are coded", () => {
-  const inp = (mods) => ({ yi: [0.1, 0.4, 0.2, 0.9, 0.3, 0.5], vi: [0.01, 0.01, 0.012, 0.01, 0.02, 0.02], columns: { yr: ["a", "a", "b", "b", "c", "c"] }, terms: ["yr"], R: { yr: { labels: ["a", "b", "c"], matrix: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } }, mods, method: "REML", profile: false });
+test("known matrix: two terms that REML cannot tell apart are refused however the moderators are coded", () => {
+  const ids = ["1", "2", "3", "4", "5", "6"], w = [1, 1, 0, 0, 1, 1];   // w is in the column space of X, so H(I + ww')H = H
+  const R = { t: { labels: ids, matrix: ids.map((_, i) => ids.map((_, j) => (i === j ? 1 : 0) + 1000 * w[i] * w[j])) } };
+  const inp = (mods) => ({ yi: [0.1, 0.4, 0.2, 0.9, 0.3, 0.5], vi: [0.01, 0.01, 0.012, 0.01, 0.02, 0.02], columns: { s: ids, t: ids }, terms: ["s", "t"], R, mods, method: "REML", profile: false });
   for (const base of [100, 150]) {
     const raw = [base, base, base + 1, base + 1, base + 2, base + 2];
     assert.throws(() => X.fit(inp({ y1: raw, y2: raw.map((t) => t * t) })), /not identifiable/, String(base));
