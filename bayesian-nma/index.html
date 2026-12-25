@@ -346,6 +346,15 @@ A, B, -0.32, 0.08</textarea>
         return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
+      // A reference that is not in the network used to fall back to the first treatment without a word, while the box kept
+      // the typed name. Say which treatment was used.
+      {
+        const names = [...new Set(rows.flatMap(r => [r.A, r.B]))].sort();
+        if (pw && names.length && !names.includes(refTrt)) {
+          pw.textContent = `Reference "${refTrt}" is not in the network, so "${names[0]}" is used as the reference. Check the spelling in the Reference box.`;
+          pw.style.display = "block";
+        }
+      }
       // Disconnected-network guard: every treatment must reach the reference through
       // the comparison graph, else the design matrix is singular and NMA is undefined
       // (advanced-stats.md: disconnected networks cannot be pooled). Without this the
