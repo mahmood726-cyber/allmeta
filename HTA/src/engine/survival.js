@@ -86,6 +86,11 @@ class SurvivalAnalysisEngine {
      * Uses the algorithm from Guyot et al. (2012) BMC Medical Research Methodology
      */
     reconstructEvents(points, options = {}) {
+        const numbers = points.map(p => p.atRisk);
+        const complete = numbers.length > 0 && numbers.every((n, i) => Number.isFinite(n) && n >= 0 && (i === 0 || n <= numbers[i - 1]));
+        // atRiskProvided: true keeps the older interval rule (censorings placed at the next point), false ignores them
+        if (complete && options.atRiskProvided === undefined) return this.reconstructFromAtRisk(points);
+
         const { totalPatients = 100, atRiskProvided = false } = options;
 
         const events = [];
@@ -144,6 +149,38 @@ class SurvivalAnalysisEngine {
             events,
             totalPatients,
             totalEvents: events.reduce((sum, e) => sum + e.events, 0)
+        };
+    }
+
+    /**
+     * Events and censorings when every point carries its number at risk n(t), the number still followed just
+     * before t (n.risk in R's survfit): d = n (1 - S/S_previous), and whoever is neither an event nor at risk at
+     * the next point was censored in between (placed at t, exact when every censoring time has its own row).
+     */
+    reconstructFromAtRisk(points) {
+        const events = [];
+        let previous = 1;
+        points.forEach((point, i) => {
+            const died = Math.min(point.atRisk, Math.round(point.atRisk * (1 - (previous > 0 ? point.survival / previous : 1))));
+            const nextAtRisk = i + 1 < points.length ? points[i + 1].atRisk : 0;
+            const censored = Math.max(0, point.atRisk - died - nextAtRisk);
+            if (died > 0 || censored > 0) {
+                events.push({
+                    time: point.time,
+                    events: died,
+                    censored,
+                    atRisk: point.atRisk,
+                    survival: point.survival,
+                    cumHazard: -Math.log(Math.max(point.survival, 0.001))
+                });
+            }
+            previous = point.survival;
+        });
+        return {
+            events,
+            totalPatients: points[0].atRisk,
+            totalEvents: events.reduce((sum, e) => sum + e.events, 0),
+            fromAtRisk: true
         };
     }
 
