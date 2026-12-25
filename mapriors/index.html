@@ -301,6 +301,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
 /* Time-to-event */
 .tte-info { background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius); padding:12px; margin-top:8px; font-size:0.82rem; }
 </style>
+<script src="../shared/build-info.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -4141,6 +4142,12 @@ async function generateTruthCert() {
   const mapData = (typeof mapResult !== 'undefined' ? mapResult : null);
   const bundle = {
     version: '1.0', tool: 'MAPriors',
+    // Build stamp of the allmeta code that produced the numbers (same fields as the other Bayesian pages).
+    // Not part of the sha256 below, so the result hash is unchanged.
+    build: (typeof window !== 'undefined' && window.AlmBuildInfo && typeof window.AlmBuildInfo === 'object')
+      ? { app: String(window.AlmBuildInfo.app || 'allmeta'), version: String(window.AlmBuildInfo.version || 'unknown'),
+          sha: String(window.AlmBuildInfo.sha || 'unknown'), builtAt: String(window.AlmBuildInfo.builtAt || '') }
+      : { app: 'allmeta', version: 'unknown', sha: 'unknown', builtAt: '' },
     generated: new Date().toISOString(),
     data: { studies: studies.map(s => ({ study: s.study, ...s })), k: studies.length, endpoint: getEndpointType() },
     results: mapData ? {
