@@ -24,10 +24,17 @@
     { id: 'C7', label: 'follow-up split by exposure', options: ['NA'].concat(YN), reached: function (a) { return nn(a.C6); } },
     { id: 'C8', label: 'exposure changes tied to outcome predictors', options: ['NA'].concat(YN), reached: function (a) { return yy(a.C7); } }
   ];
+  // Keep only the answers of items that are reached. An answer left over from before an earlier answer changed
+  // belongs to a skipped item and must not drive anything. Items only depend on items listed before them.
+  function live(items, answers) {
+    var kept = {};
+    items.forEach(function (it) { if (answers && answers[it.id] !== undefined && it.reached(kept)) kept[it.id] = answers[it.id]; });
+    return kept;
+  }
   // Very high risk, no further assessment, when any of B2, B3, B4 is Y/PY.
-  function triageVeryHigh(a) { return yy(a.B2) || yy(a.B3) || yy(a.B4); }
-  function d1Variant(c) { return (yy(c.C7) && yy(c.C8)) ? 'b' : 'a'; }
-  function d2Variant(c) { return nn(c.C5) ? 'a' : (yy(c.C5) && yy(c.C6)) ? 'b' : (yy(c.C5) && nn(c.C6) && yy(c.C7)) ? 'c' : null; }
+  function triageVeryHigh(prelim) { var a = live(PRELIM, prelim); return yy(a.B2) || yy(a.B3) || yy(a.B4); }
+  function d1Variant(prelim) { var c = live(PRELIM, prelim); return (yy(c.C7) && yy(c.C8)) ? 'b' : 'a'; }
+  function d2Variant(prelim) { var c = live(PRELIM, prelim); return nn(c.C5) ? 'a' : (yy(c.C5) && yy(c.C6)) ? 'b' : (yy(c.C5) && nn(c.C6) && yy(c.C7)) ? 'c' : null; }
   var D1 = {
     a: [
       { id: '1.1', label: 'all important confounders controlled', options: ['Y', 'PY', 'WN', 'SN', 'NI'], reached: always },
@@ -95,7 +102,8 @@
   }
   // Items a reviewer must answer, in order, given earlier answers (an unreached item is not asked).
   function reachedItems(domain, prelim, answers) {
-    return domainItems(domain, prelim).filter(function (it) { return it.reached(answers || {}); }).map(function (it) { return it.id; });
+    var items = domainItems(domain, prelim), kept = live(items, answers);
+    return items.filter(function (it) { return it.reached(kept); }).map(function (it) { return it.id; });
   }
   var api = { PRELIM: PRELIM, LEVELS: LEVELS, triageVeryHigh: triageVeryHigh, d1Variant: d1Variant, d2Variant: d2Variant, domainItems: domainItems, reachedItems: reachedItems,
     OVERALL_LEVELS: ['Low risk of bias except for concerns about uncontrolled confounding', 'Some concerns', 'High risk', 'Very high risk'] };

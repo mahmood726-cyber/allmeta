@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const S = createRequire(import.meta.url)('../../../../robins-e/robins-e-structure.js');
 
 test('triage: Y/PY to B2, B3 or B4 means very high risk, otherwise continue', () => {
-  assert.equal(S.triageVeryHigh({ B2: 'PY' }), true);
+  assert.equal(S.triageVeryHigh({ B1: 'N', B2: 'PY' }), true);
   assert.equal(S.triageVeryHigh({ B3: 'Y' }), true);
   assert.equal(S.triageVeryHigh({ B4: 'PY' }), true);
   assert.equal(S.triageVeryHigh({ B1: 'Y', B2: 'N', B3: 'PN', B4: 'N' }), false);
@@ -16,8 +16,8 @@ test('B2 is asked only when B1 is N/PN', () => {
   assert.equal(b2.reached({ B1: 'N' }), true); assert.equal(b2.reached({ B1: 'Y' }), false);
 });
 test('domain 1 variant: b only when C7 and C8 are both Y/PY', () => {
-  assert.equal(S.d1Variant({ C7: 'Y', C8: 'PY' }), 'b');
-  assert.equal(S.d1Variant({ C7: 'Y', C8: 'N' }), 'a');
+  assert.equal(S.d1Variant({ C5: 'Y', C6: 'N', C7: 'Y', C8: 'PY' }), 'b');
+  assert.equal(S.d1Variant({ C5: 'Y', C6: 'N', C7: 'Y', C8: 'N' }), 'a');
   assert.equal(S.d1Variant({ C5: 'N' }), 'a');
 });
 test('domain 2 variant: a (N/PN C5), b (Y/PY C5 and C6), c (Y/PY C5, N/PN C6, Y/PY C7)', () => {
@@ -33,7 +33,7 @@ test('domain 1 variant a skip rules', () => {
   assert.deepEqual(S.reachedItems(1, p, { '1.1': 'Y' }), ['1.1', '1.2', '1.3', '1.4']);
 });
 test('domain 1 variant b skip rules', () => {
-  const p = { C7: 'Y', C8: 'Y' };
+  const p = { C5: 'Y', C6: 'N', C7: 'Y', C8: 'Y' };
   assert.deepEqual(S.reachedItems(1, p, { '1.1': 'N' }), ['1.1', '1.4', '1.5']);
   assert.deepEqual(S.reachedItems(1, p, { '1.1': 'Y', '1.2': 'SN' }), ['1.1', '1.2', '1.5']);
   assert.deepEqual(S.reachedItems(1, p, { '1.1': 'Y', '1.2': 'WN' }), ['1.1', '1.2', '1.3', '1.5']);
@@ -64,8 +64,17 @@ test('domains 4, 6, 7', () => {
   assert.deepEqual(S.reachedItems(7, {}, { '7.1': 'N' }), ['7.1', '7.2', '7.3', '7.4', '7.5']);
 });
 test('item counts equal the template (D1 a:4 b:5, D2 4, D3 7, D4 2, D5 10, D6 3, D7 5) and judgement levels', () => {
-  assert.equal(S.domainItems(1, { C5: 'N' }).length, 4); assert.equal(S.domainItems(1, { C7: 'Y', C8: 'Y' }).length, 5);
+  assert.equal(S.domainItems(1, { C5: 'N' }).length, 4); assert.equal(S.domainItems(1, { C5: 'Y', C6: 'N', C7: 'Y', C8: 'Y' }).length, 5);
   assert.equal(S.domainItems(2, { C5: 'N' }).length, 4);
   assert.deepEqual([3, 4, 5, 6, 7].map(d => S.domainItems(d, {}).length), [7, 2, 10, 3, 5]);
   assert.deepEqual(S.LEVELS, ['Low risk', 'Some concerns', 'High risk', 'Very high risk']);
+});
+
+test('answers left over on skipped items drive nothing', () => {
+  assert.equal(S.triageVeryHigh({ B1: 'Y', B2: 'Y', B3: 'N', B4: 'N' }), false);
+  assert.equal(S.d1Variant({ C5: 'N', C7: 'Y', C8: 'Y' }), 'a');
+  assert.equal(S.d2Variant({ C5: 'Y', C6: 'Y', C7: 'Y' }), 'b');
+  const stale = { '5.1': 'Y', '5.2': 'Y', '5.3': 'Y', '5.4': 'N', '5.7': 'N' };
+  assert.deepEqual(S.reachedItems(5, {}, stale), ['5.1', '5.2', '5.3']);
+  assert.deepEqual(S.reachedItems(3, {}, { '3.1': 'Y', '3.2': 'N', '3.3': 'N' }), ['3.1', '3.3']);
 });
