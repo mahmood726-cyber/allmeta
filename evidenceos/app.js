@@ -13,6 +13,20 @@ function formatDate(value) {
   return String(value);
 }
 
+// A link from report data is used only when it is http(s); anything else
+// (javascript:, data:, ...) is not made clickable.
+function safeHref(value) {
+  try {
+    const u = new URL(String(value));
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch (e) { return null; }
+}
+
+function setSourceLink(link, value) {
+  const href = safeHref(value);
+  if (href) link.href = href; else link.removeAttribute("href");
+}
+
 function formatNumber(value) {
   if (value === null || value === undefined || value === "") return "Not reported";
   return Number(value).toLocaleString();
@@ -90,7 +104,7 @@ function renderTrial(trial) {
   const node = template.content.firstElementChild.cloneNode(true);
   node.querySelector("h3").textContent = trial.title;
   const sourceLink = node.querySelector(".source-link");
-  sourceLink.href = trial.ctgov_url;
+  setSourceLink(sourceLink, trial.ctgov_url);
   sourceLink.textContent = trial.nct_id;
 
   const list = node.querySelector("dl");
@@ -117,7 +131,7 @@ function renderPublication(publication) {
   const node = template.content.firstElementChild.cloneNode(true);
   node.querySelector("h3").textContent = publication.title || "Untitled publication";
   const sourceLink = node.querySelector(".source-link");
-  sourceLink.href = publication.doi || publication.oa_url || publication.id;
+  setSourceLink(sourceLink, [publication.doi, publication.oa_url, publication.id].find(safeHref));
   sourceLink.textContent = publication.doi ? "DOI" : "OpenAlex";
 
   const list = node.querySelector("dl");
