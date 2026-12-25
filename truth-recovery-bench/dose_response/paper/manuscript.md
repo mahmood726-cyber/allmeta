@@ -259,7 +259,7 @@ the two-stage GLS slope against the R reference implementation `dosresmeta`
 the package is not installed here). Because our stage-1 estimator is the same GL-GLS
 construction that `dosresmeta` implements, and reduces to the documented closed
 forms, we expect agreement; but a direct `dosresmeta` numerical anchor on a public
-dataset (e.g. the Bonjour cohort coffee–CHD data shipped with `dosresmeta`) is a
+dataset (e.g. the `alcohol_esoph` case-control data shipped with `dosresmeta`) is a
 genuine external-validation step that remains to be added, and is listed as such in
 `READINESS.md`. The pairwise and DTA modalities of this bench *do* carry live R
 anchors (metafor/metasens; mada), and the same harness pattern applies here.
