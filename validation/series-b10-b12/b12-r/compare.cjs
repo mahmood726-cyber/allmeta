@@ -49,13 +49,13 @@ const out = []; const chk = (name, ok, detail) => { out.push({ name, ok: !!ok, d
   await pg.reload(); await pg.waitForTimeout(400);
   const txt = (await pg.evaluate(() => [...document.querySelectorAll('#svg-host svg text')].map(t => t.textContent.replace(/\s+/g, ' ').trim()))).join(' ');
   const labels = fs.readFileSync(path.join(__dirname, 'prisma2020_labels.txt'), 'utf8').replace(/\\n/g, ' ');
-  const after = (hay, lab) => { const i = hay.indexOf(lab); if (i < 0) return null; const m = hay.slice(i + lab.length).match(/\(n = ([\d,]+)\)/); return m ? m[1] : null; };
+  const after = (hay, lab, stops = []) => { const i = hay.indexOf(lab); if (i < 0) return null; let rest = hay.slice(i + lab.length); for (const s of stops) { const j = rest.indexOf(s); if (j >= 0) rest = rest.slice(0, j); } const m = rest.match(/\(n = ([\d,]+)\)/); return m ? m[1] : null; };
   // [label in PRISMA2020, label on the page]; each count is read from the box that carries the label, zeros included
   const boxes = [['Databases', 'Databases'], ['Registers', 'Registers'], ['Duplicate records', 'Total'], ['Records screened', 'Records screened'], ['Records excluded', 'Records excluded'],
     ['Reports sought for retrieval', 'Reports sought for retrieval'], ['Reports not retrieved', 'Reports not retrieved'], ['Reports assessed for eligibility', 'Reports assessed for eligibility'],
     ['Reports excluded', 'Reports excluded'], ['New studies included in review', 'Studies included in review'], ['Reports of new included studies', 'Reports of included studies']];
   for (const [rLab, pLab] of boxes) {
-    const want = after(labels, rLab), got = after(pLab === 'Total' ? txt.slice(txt.indexOf('Records removed before screening')) : txt, pLab);
+    const want = after(labels, rLab), got = after(pLab === 'Total' ? txt.slice(txt.indexOf('Records removed before screening')) : txt, pLab, boxes.map(x => x[1]).filter(x => x !== 'Total' && x !== pLab));   // never read into the next box
     chk('box "' + pLab + '": count and separators equal PRISMA2020', want !== null && got === want, 'R ' + want + ' / page ' + got);
   }
   await b.close();
