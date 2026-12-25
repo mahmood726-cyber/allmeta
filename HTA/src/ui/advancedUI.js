@@ -2763,21 +2763,27 @@ class AdvancedFeaturesUI {
             const tbody = document.getElementById('threshold-results-table');
             if (!tbody) return;
 
+            const heads = ['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio'];
+            // a refused run leaves nothing of an earlier analysis on the page
+            const refuse = message => {
+                tbody.innerHTML = '';
+                this.setThresholdHead(heads);
+                this.showMethodNote('threshold-method-note', null);
+                this.app.showToast(message, 'warning');
+            };
             if (context === 'cea') {
-                const strategies = {};
-                rows.forEach((row, idx) => {
-                    const name = this.getRowValue(row, ['strategy', 'treatment', 'name'], `Strategy${idx + 1}`);
-                    const costs = this.parseNumber(this.getRowValue(row, ['cost', 'costs'], ''), NaN);
-                    const qalys = this.parseNumber(this.getRowValue(row, ['qaly', 'qalys', 'effect'], ''), NaN);
-                    if (Number.isFinite(costs) && Number.isFinite(qalys)) {
-                        strategies[name] = { costs, qalys };
-                    }
-                });
-
-                if (Object.keys(strategies).length < 2) {
-                    this.app.showToast('For CEA threshold analysis, provide at least two rows with treatment,cost,qaly', 'warning');
+                const read = this.readThresholdRows(rows, ['strategy', 'treatment', 'name'], 'Strategy',
+                    { costs: ['cost', 'costs'], qalys: ['qaly', 'qalys', 'effect'] });
+                const strategies = read.items;
+                if (read.repeated.length) {
+                    refuse(`Entered more than once: ${read.repeated.join(', ')}. Keep one row for each treatment.`);
                     return;
                 }
+                if (Object.keys(strategies).length < 2) {
+                    refuse('For CEA threshold analysis, provide at least two rows with treatment,cost,qaly');
+                    return;
+                }
+                this.showMethodNote('threshold-method-note', null);
 
                 this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
                 const result = engine.voiThreshold({ strategies }, { willingnessToPay: 30000 });
@@ -2789,21 +2795,24 @@ class AdvancedFeaturesUI {
                         <td style="padding: 12px; text-align: center;">-</td>
                     </tr>
                 `).join('');
+                const beyond = (engine.voiThreshold({ strategies }, { willingnessToPay: 30000, maxWTP: Number.MAX_VALUE }).thresholdWTP || [])
+                    .filter(point => point.wtp > 100000);
+                this.showThresholdNotes([
+                    read.omittedText,
+                    beyond.length ? `Not in the table, because it is above 100,000 per QALY: ${beyond.map(p => `switch to ${p.best} at ${this.formatNum(p.wtp, 0)}`).join(', ')}.` : ''
+                ]);
                 this.app.showToast('CEA threshold analysis completed', 'success');
             } else if (context === 'nma-distance') {
                 this.setThresholdHead(['Treatment', 'Current Effect', 'Threshold', 'Robustness Ratio']);
-                const effects = {};
-                rows.forEach((row, idx) => {
-                    const name = this.getRowValue(row, ['treatment', 'name', 'strategy'], `Treatment${idx + 1}`);
-                    const estimate = this.parseNumber(this.getRowValue(row, ['effect', 'estimate'], ''), NaN);
-                    const se = this.parseNumber(this.getRowValue(row, ['se', 'std_error'], ''), NaN);
-                    if (Number.isFinite(estimate) && Number.isFinite(se) && se > 0) {
-                        effects[name] = { estimate, se };
-                    }
-                });
-
+                const read = this.readThresholdRows(rows, ['treatment', 'name', 'strategy'], 'Treatment',
+                    { estimate: ['effect', 'estimate'], se: ['se', 'std_error'] }, item => item.se > 0);
+                const effects = read.items;
+                if (read.repeated.length) {
+                    refuse(`Entered more than once: ${read.repeated.join(', ')}. Keep one row for each treatment.`);
+                    return;
+                }
                 if (Object.keys(effects).length < 2) {
-                    this.app.showToast('Provide at least two treatment rows with treatment,effect,se', 'warning');
+                    refuse('Provide at least two treatment rows with treatment,effect,se');
                     return;
                 }
 
@@ -2821,6 +2830,7 @@ class AdvancedFeaturesUI {
                     `;
                 }).join('');
                 this.showMethodNote('threshold-method-note', 'threshold:nma-distance');
+                this.showThresholdNotes([read.omittedText]);
                 this.app.showToast('NMA ranking distance analysis (simplified) completed', 'success');
             } else {
                 this.runPhillippoThreshold(engine, tbody);
@@ -2828,6 +2838,30 @@ class AdvancedFeaturesUI {
         } catch (e) {
             this.app.showToast(`Threshold analysis failed: ${e.message}`, 'error');
         }
+    }
+
+    /** Treatment-level rows of the threshold panel, with the names of the rows that cannot be used and of repeats. */
+    readThresholdRows(rows, nameKeys, prefix, fields, valid = () => true) {
+        const items = {}, omitted = [], repeated = new Set();
+        rows.forEach((row, idx) => {
+            const name = String(this.getRowValue(row, nameKeys, `${prefix}${idx + 1}`));
+            const item = {};
+            for (const [key, columns] of Object.entries(fields)) {
+                item[key] = this.parseNumber(this.getRowValue(row, columns, ''), NaN);
+            }
+            if (!Object.values(item).every(Number.isFinite) || !valid(item)) omitted.push(name);
+            else if (Object.prototype.hasOwnProperty.call(items, name)) repeated.add(name);
+            else items[name] = item;
+        });
+        const omittedText = omitted.length ? `Left out, because a number is missing or not usable: ${omitted.join(', ')}.` : '';
+        return { items, repeated: [...repeated], omittedText };
+    }
+
+    showThresholdNotes(notes) {
+        const summary = document.getElementById('threshold-summary');
+        if (!summary) return;
+        summary.textContent = notes.filter(Boolean).join(' ');
+        summary.hidden = !summary.textContent;
     }
 
     /** Column headings of the threshold results table (it serves three analyses). */
