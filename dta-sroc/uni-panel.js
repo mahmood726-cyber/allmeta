@@ -10,6 +10,8 @@
  * MH:  Mantel-Haenszel pooling of the corrected tables, as metafor::rma.mh(correct = FALSE) on those tables:
  *      odds ratio with the Robins-Breslow-Greenland variance; the likelihood ratios are risk ratios (positive test
  *      among diseased against not diseased, negative test likewise) with the Greenland-Robins variance.
+ *      When a correction was applied, result.uncorrected holds the same estimators on the counts as entered
+ *      (Mantel-Haenszel needs no correction), shown under the table.
  *
  * Where this differs from mada 0.5.12 on purpose (each difference is reproduced in result.mada so it can be seen):
  *   - Heterogeneity. mada prints Cochran's Q and I^2 computed with the random-effects weights 1/(se^2 + tau^2),
@@ -144,7 +146,6 @@
     const wf = v.map((x) => 1 / x), swf = sum(wf);
     const out = { type, method, k, level, correction, control, correctedStudies: cells.filter((c, i) => c.TP !== studies[i].TP).length,
       studies: ps.map((p, i) => ({ theta: p.theta, ln: y[i], se: p.se, lower: Math.exp(y[i] - z * p.se), upper: Math.exp(y[i] + z * p.se) })) };
-    const N = cells.map((c) => c.TP + c.FN + c.FP + c.TN);
     if (method === 'DSL') {
       const muF = sum(wf.map((w, i) => w * y[i])) / swf, Q = sum(wf.map((w, i) => w * (y[i] - muF) * (y[i] - muF)));
       const tau2 = Q < k - 1 ? 0 : (Q - k + 1) / (swf - sum(wf.map((w) => w * w)) / swf);
@@ -162,18 +163,26 @@
         tau_sq_lower: root(qchisqUpper((1 - level) / 2, k - 1)), tau_sq_upper: root(qchisqUpper(1 - (1 - level) / 2, k - 1)) };
     } else {
       // 2x2 table per study with exposure = disease status: a, b in the diseased; c, d in the not diseased.
-      const tab = cells.map((c) => (type === 'negLR' ? { a: c.FN, b: c.TP, c: c.TN, d: c.FP } : { a: c.TP, b: c.FN, c: c.FP, d: c.TN }));
-      let est, vv;
-      if (type === 'DOR') {
-        const R = tab.map((t, i) => t.a * t.d / N[i]), S = tab.map((t, i) => t.b * t.c / N[i]);
-        const P = tab.map((t, i) => (t.a + t.d) / N[i]), Qq = tab.map((t, i) => (t.b + t.c) / N[i]), sR = sum(R), sS = sum(S);
-        est = Math.log(sR / sS);
-        vv = sum(P.map((p, i) => p * R[i])) / (2 * sR * sR) + sum(P.map((p, i) => p * S[i] + Qq[i] * R[i])) / (2 * sR * sS) + sum(Qq.map((q, i) => q * S[i])) / (2 * sS * sS);
-      } else {
+      const mh = (cc) => {
+        const tab = cc.map((c) => (type === 'negLR' ? { a: c.FN, b: c.TP, c: c.TN, d: c.FP } : { a: c.TP, b: c.FN, c: c.FP, d: c.TN })), N = cc.map((c) => c.TP + c.FN + c.FP + c.TN);
+        if (type === 'DOR') {
+          const R = tab.map((t, i) => t.a * t.d / N[i]), S = tab.map((t, i) => t.b * t.c / N[i]);
+          const P = tab.map((t, i) => (t.a + t.d) / N[i]), Qq = tab.map((t, i) => (t.b + t.c) / N[i]), sR = sum(R), sS = sum(S);
+          return { est: Math.log(sR / sS), vv: sum(P.map((p, i) => p * R[i])) / (2 * sR * sR) + sum(P.map((p, i) => p * S[i] + Qq[i] * R[i])) / (2 * sR * sS) + sum(Qq.map((q, i) => q * S[i])) / (2 * sS * sS) };
+        }
         const n1 = tab.map((t) => t.a + t.b), n2 = tab.map((t) => t.c + t.d);
         const R = sum(tab.map((t, i) => t.a * n2[i] / N[i])), S = sum(tab.map((t, i) => t.c * n1[i] / N[i]));
-        est = Math.log(R / S);
-        vv = sum(tab.map((t, i) => (n1[i] * n2[i] * (t.a + t.c) - t.a * t.c * N[i]) / (N[i] * N[i]))) / (R * S);
+        return { est: Math.log(R / S), vv: sum(tab.map((t, i) => (n1[i] * n2[i] * (t.a + t.c) - t.a * t.c * N[i]) / (N[i] * N[i]))) / (R * S) };
+      };
+      const { est, vv } = mh(cells);
+      // The Mantel-Haenszel estimator needs no continuity correction: zero cells enter its sums as they are. The
+      // table keeps the estimate on the corrected tables (the per-study values and Q need them); when a correction
+      // was applied, the estimate on the counts as entered is given beside it (metafor::rma.mh on the raw counts).
+      out.uncorrected = null;
+      if (out.correctedStudies > 0) {
+        const raw = mh(studies);
+        if (Number.isFinite(raw.est) && raw.vv > 0 && Number.isFinite(raw.vv)) { const rs = Math.sqrt(raw.vv);
+          out.uncorrected = { estimate: raw.est, se: rs, ratio: Math.exp(raw.est), ratio_lower: Math.exp(raw.est - z * rs), ratio_upper: Math.exp(raw.est + z * rs) }; }
       }
       if (!Number.isFinite(est) || !(vv > 0)) fail('The Mantel-Haenszel ' + type + ' cannot be computed (no events in one direction across all studies).');
       const Q = sum(wf.map((w, i) => w * (y[i] - est) * (y[i] - est)));
@@ -294,6 +303,13 @@
           '<td>' + fmt(r.Q, 2) + ' (' + r.Qdf + '), ' + fp(r.Qp) + '</td><td>' + fmt(r.I2, 1) + '%' + (dsl ? ' (' + fmt(r.I2_lower, 1) + '% to ' + fmt(r.I2_upper, 1) + '%)' : '') + '</td></tr>';
       }
       h += '</tbody></table>';
+      if (!dsl && c.results.some((r) => r.uncorrected)) {
+        const SHORT = { DOR: 'DOR', posLR: 'LR+', negLR: 'LR−' };
+        h += '<p id="dtauni-mhraw">Mantel–Haenszel pooling does not need a continuity correction: zero cells enter its sums as they are. The table above pools the corrected tables (' + r0.correction + ' added to every cell of ' + r0.correctedStudies + ' stud' + (r0.correctedStudies === 1 ? 'y' : 'ies') +
+          '), which the per-study values and Q need. On the counts as entered the Mantel–Haenszel estimates are: ' +
+          c.results.filter((r) => r.uncorrected).map((r) => SHORT[r.type] + ' ' + fmt(r.uncorrected.ratio) + ' (' + fmt(r.uncorrected.ratio_lower) + ' to ' + fmt(r.uncorrected.ratio_upper) + ')').join('; ') +
+          ' (' + pct + '% intervals; as <code>metafor::rma.mh</code> on the uncorrected counts).</p>';
+      }
       if (dsl && c.results.some((r) => r.tau2 < r.tau2_lower || r.tau2 > r.tau2_upper)) h += '<p id="dtauni-qpnote">A DerSimonian–Laird τ² can lie outside its Q-profile interval: the two come from different equations. Both are shown as metafor reports them.</p>';
       const m = c.results.map((r) => r.mada);
       h += '<details id="dtauni-mada"><summary>Where these numbers differ from mada\'s own output</summary>' +
