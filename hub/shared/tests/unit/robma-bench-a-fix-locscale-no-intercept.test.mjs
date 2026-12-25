@@ -74,3 +74,8 @@ test('a constant column that is not 1 is a coefficient of its own, not the inter
   assert.throws(() => LS.fit(A.y, v, X, A.x.map((t) => [0, t])), /0 in every study/);
   assert.throws(() => LS.fit(A.y, v, X, A.x.map(() => [1, 2])), /collinear/);
 });
+
+test('two intercept columns in the scale design are refused', () => {
+  const v = A.se.map((s) => s * s), X = A.x.map((t) => [1, t]);
+  assert.throws(() => LS.fit(A.y, v, X, A.x.map(() => [1, 1])), /collinear/);
+});

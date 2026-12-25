@@ -182,7 +182,7 @@
     // (scale = ~ 0 + x, or one indicator column per level) the columns are rescaled only, by their root mean
     // square: centring fitted log tau2 = a (z - mean)/sd while alpha = a/sd was returned as the coefficient of z.
     var hasIntercept = isIntercept.indexOf(true) >= 0;
-    if (constant.length && (hasIntercept || constant.length > 1)) throw new Error("Constant scale moderators are collinear with the intercept or each other: remove one");
+    if (isIntercept.indexOf(true) !== isIntercept.lastIndexOf(true) || (constant.length && (hasIntercept || constant.length > 1))) throw new Error("Constant scale moderators are collinear with the intercept or each other: remove one");
     if (!hasIntercept) for (j = 0; j < q; j++) {
       var ms = Z.reduce(function (a, z) { return a + z[j] * z[j]; }, 0) / k;
       mean[j] = 0; sd[j] = ms > 0 ? Math.sqrt(ms) : 1;
