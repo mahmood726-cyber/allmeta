@@ -23,3 +23,9 @@ test('a stated double- or triple-blind trial still seeds unaware', () => {
   for (const v of ['double', 'double-blind', 'Triple blind'])
     assert.deepEqual(seeded(v), ['PN', 'PN', 'PN'], v);
 });
+test('a negated design next to a stated open one is read as open', () => {
+  for (const v of ['open-label, not double-blind', 'Not double-blind; open label', 'non-double-blind, open'])
+    assert.deepEqual(seeded(v).slice(0, 2), ['PY', 'PY'], v);
+  for (const v of ['non-double-blind', 'not double- or triple-blind'])
+    assert.deepEqual(seeded(v), untouched, v);
+});
