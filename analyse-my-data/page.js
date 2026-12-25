@@ -36,24 +36,6 @@
     });
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
-  // ---- methods paragraph (shared/methods-text.js) ----
-  function renderMethods(fx, an, verified, mt, notes) {
-    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
-    var r = window.AlmMethodsText.write({ k: an.k, measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
-      model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
-      zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
-      excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the allmeta 'Analyse my data' page" }, rVerified: verified || undefined,
-      result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
-    mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
-    while (notes.firstChild) notes.removeChild(notes.firstChild);
-    var todo = r.missing.filter(function (x) { return !/software/.test(x); });
-    if (todo.length) notes.appendChild(msg("info", "Still to add before you reuse this: " + todo.join("; ") + "."));
-    r.warnings.forEach(function (w) { notes.appendChild(msg("warn", w)); });
-    var d = document.createElement("details"), sm = document.createElement("summary"); sm.textContent = "References for the methods named"; d.appendChild(sm);
-    r.references.forEach(function (x) { d.appendChild(el("p", "hint", x.text)); }); notes.appendChild(d);
-  }
-  function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
-
   // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
   function checkFirstPanel(table, det, measure) {
     var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
@@ -88,6 +70,24 @@
     }
     row.appendChild(go); row.appendChild(st); p.appendChild(row); p.appendChild(res); return p;
   }
+
+  // ---- methods paragraph (shared/methods-text.js) ----
+  function renderMethods(fx, an, verified, mt, notes) {
+    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
+    var r = window.AlmMethodsText.write({ k: an.k, measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
+      model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
+      zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
+      excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the allmeta 'Analyse my data' page" }, rVerified: verified || undefined,
+      result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
+    mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
+    while (notes.firstChild) notes.removeChild(notes.firstChild);
+    var todo = r.missing.filter(function (x) { return !/software/.test(x); });
+    if (todo.length) notes.appendChild(msg("info", "Still to add before you reuse this: " + todo.join("; ") + "."));
+    r.warnings.forEach(function (w) { notes.appendChild(msg("warn", w)); });
+    var d = document.createElement("details"), sm = document.createElement("summary"); sm.textContent = "References for the methods named"; d.appendChild(sm);
+    r.references.forEach(function (x) { d.appendChild(el("p", "hint", x.text)); }); notes.appendChild(d);
+  }
+  function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
 
   function setOptions(det, prev) {
     var sel = $("mbin"), box = $("opts"); sel.innerHTML = "";
