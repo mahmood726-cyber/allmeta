@@ -69,11 +69,13 @@ test('R7 (conditional rejection probability slightly below 0): conditional power
 
 test('G7 (sfXG2 / sfXG3 return NaN for negative t): spending is 0 at t <= 0, alpha at t >= 1, and bad fractions are refused', () => {
   for (const family of ['LDOF', 'LDPocock', 'Power', 'HSD']) {
-    const sf = G.spendingFunctions ? G.spendingFunctions[family] : null;
+    const sf = G.sf[family], g = family === 'HSD' ? -4 : 1;
+    assert.equal(sf(0.025, -0.1, g), 0); assert.equal(sf(0.025, 0, g), 0);
+    assert.ok(Math.abs(sf(0.025, 1, g) - 0.025) < 1e-12, `${family} at 1: ${sf(0.025, 1, g)}`);
+    assert.equal(sf(0.025, 1.5, g), sf(0.025, 1, g));
     assert.throws(() => G.design({ testType: 1, timing: [-0.1, 0.5, 1], sfu: { family, param: 1 } }), /timing must be increasing and > 0/);
     assert.throws(() => G.design({ testType: 1, timing: [0, 0.5, 1], sfu: { family, param: 1 } }), /timing must be increasing and > 0/);
     assert.throws(() => G.design({ testType: 1, timing: [0.5, 1.5], sfu: { family, param: 1 } }), /timing must end at 1/);
-    void sf;
   }
 });
 
