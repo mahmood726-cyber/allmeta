@@ -176,7 +176,8 @@
       let totalCodes = 0;
       const themeSizes = themes.map(t => Object.keys(byTheme[t]).length);
       totalCodes = themeSizes.reduce((a, b) => a + b, 0);
-      const H = Math.max(500, 50 + totalCodes * 32 + 30);
+      // A theme takes at least 40 units (below), so size the canvas by the same rule or the last rows fall outside it.
+      const H = Math.max(500, 80 + themeSizes.reduce((a, n) => a + Math.max(n * 32, 40), 0));
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = "";
 
