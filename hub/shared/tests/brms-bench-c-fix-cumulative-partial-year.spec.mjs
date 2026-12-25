@@ -38,3 +38,12 @@ test('no message when every row has a year, when none has, or in the subgroup vi
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => document.getElementById('warn-banner').innerText)).not.toMatch(/no year/);
 });
+
+test('the live validator expects the message on the page it checks @slow', async ({ page }) => {
+  test.setTimeout(300000);
+  await page.goto('/cumulative-subgroup/');
+  await page.waitForFunction(() => !!window.AlmCumSubValidation);
+  await run(page, ROWS.join('\n'));
+  const r = await page.evaluate(() => AlmCumSubValidation.runLive());
+  expect(r.rows.filter((x) => !x.pass)).toEqual([]);
+});
