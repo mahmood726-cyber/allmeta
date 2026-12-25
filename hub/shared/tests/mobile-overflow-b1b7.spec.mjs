@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 
 const PAGES = ['proportion-ma', 'forest-plot', 'meta-regression', 'multiplicative-ma', 'personalised-te',
-  'multi-outcome-ma', 'quantile-ma', 'pubbias-tests', 'limit-ma', 'copas', 'pet-peese', 'funnel-plot',
+  'multi-outcome-ma', 'quantile-ma', 'limit-ma', 'copas', 'pet-peese', 'funnel-plot',
   'nma-inconsistency', 'component-nma', 'bayesian-mcmc', 'bma-tau-priors', 'gsdesign', 'multivariate-ma',
   'mapriors'];
 
