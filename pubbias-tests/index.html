@@ -56,7 +56,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
       /* mobile: keep wide tables/controls inside the panel instead of widening the page */
-    @media (max-width:1000px){ .panel table{display:block;max-width:100%;overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
+    @media (max-width:1000px){ .panel{overflow-x:clip} .panel table{display:block;max-width:100%;overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 Task 3 shared UX modules — wired per RETROFIT_AUDIT.md:
