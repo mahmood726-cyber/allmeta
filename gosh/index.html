@@ -166,13 +166,6 @@
         <div id="alm-export-mount"></div>
       </div>
 
-      <!-- self-checking R script -->
-      <div class="actions">
-        <span style="font-size:0.8rem;color:var(--muted)">R check:</span>
-        <button type="button" id="btn-r-script" class="secondary" aria-describedby="r-script-hint">Export self-checking R script</button>
-        <span id="r-script-hint" role="status" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that fits every subset with metafor (<code>rma</code>) and compares the subset count and the median, quartiles, minimum and maximum estimate and the median I&#178; with this page; its last line says PASS or FAIL. Up to 15 studies (every subset is fitted).</span>
-      </div>
-
       <div class="note"><strong>Interpretation:</strong> Multiple modes can suggest sensitivity to study inclusion; they do not establish distinct populations. A thick horizontal band, where most subsets give a similar estimate, does not by itself establish homogeneous evidence. Streaks along the <span data-gloss="i2">I&#178;</span> axis can point to one or two influential studies and motivate further influence diagnostics.</div>
     </section>
 
@@ -181,6 +174,14 @@
 <section id="alm-exact"></section>
 <section id="alm-validate"></section>
 <section id="alm-plus"></section>
+<section id="alm-r-check" style="grid-column:1/-1">
+      <!-- self-checking R script: kept below the extras panel so that the #plus-plot pixel reference does not move -->
+      <div class="actions">
+        <span style="font-size:0.8rem;color:var(--muted)">R check:</span>
+        <button type="button" id="btn-r-script" class="secondary" aria-describedby="r-script-hint">Export self-checking R script</button>
+        <span id="r-script-hint" role="status" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that fits every subset with metafor (<code>rma</code>) and compares the subset count and the median, quartiles, minimum and maximum estimate and the median I&#178; with this page; its last line says PASS or FAIL. Up to 15 studies (every subset is fitted).</span>
+      </div>
+</section>
 <section id="alm-parity-b2"></section>
 </main>
   <footer>
