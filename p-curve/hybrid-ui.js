@@ -40,11 +40,14 @@
    * any digit and with at least two fields is a heading; a single word is read as a data row and refused. */
   function readData() {
     const isVar = el('hyb-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
-    const lines = el('hyb-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
+    const lines = el('hyb-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), raw: l, no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
     const labels = [], yi = [], vi = [], conv = [];
     lines.forEach((l, idx) => {
       const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
-      const f = l.text.split(sep).map((t) => t.trim()).filter((t) => t !== '');
+      const cells = l.raw.split(sep).map((t) => t.trim()), f = cells.filter((t) => t !== '');
+      // Blank cells are skipped below. One among the last three would move the cells before it into its place: "Smith, 2010, 0.42, , c"
+      // was read as effect 2010 and variance 0.42.
+      if (sep.source !== '\\s+' && /\d/.test(l.text) && cells.slice(-3).includes('')) throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") has an empty cell where the effect, its ' + what + ' or c/r should be. Fill it in, leave the study out, or delete a separator too many at the end of the line.');
       if (decimalCommas(l.text, f, 3)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 3], b = f[f.length - 2], c = (f[f.length - 1] || '').toLowerCase();
       if (f.length < 3 || !NUM.test(a) || !NUM.test(b) || !Object.prototype.hasOwnProperty.call(TYPE, c)) {
