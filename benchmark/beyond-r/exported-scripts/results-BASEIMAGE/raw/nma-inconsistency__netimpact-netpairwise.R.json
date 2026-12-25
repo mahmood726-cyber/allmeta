@@ -1,0 +1,13 @@
+{
+ "app": "nma-inconsistency",
+ "file": "netimpact-netpairwise.R",
+ "via": "download",
+ "button": "Download R code",
+ "sha256": "e2cd5b4910ae30dba3aff5c47fbf684b5412dc9f009eceef6475be5b2c72f81c",
+ "seconds": 76.5,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "          A:B    A:C    A:D    B:C    B:D    C:D\r\nrow_1  0.2076 0.0303 0.0079 0.0469 0.0373 0.0014\r\nrow_2  0.3244 0.0542 0.0145 0.0828 0.0663 0.0025\r\nrow_3  0.2563 0.0395 0.0104 0.0609 0.0485 0.0018\r\nrow_4  0.0339 0.2269 0.0175 0.1244 0.0005 0.0560\r\nrow_5  0.0548 0.3267 0.0286 0.1902 0.0008 0.0893\r\nrow_6  0.0722 0.1670 0.0044 0.2928 0.0442 0.0553\r\nrow_7  0.0475 0.1138 0.0028 0.2096 0.0288 0.0361\r\nrow_8  0.0111 0.0219 0.2694 0.0039 0.2071 0.1737\r\nrow_9  0.0385 0.0005 0.1608 0.0293 0.2129 0.1313\r\nrow_10 0.0030 0.1037 0.2460 0.0749 0.2424 0.3641\r\nrow_11 0.0135 0.0265 0.3093 0.0047 0.2408 0.2033\r\n  comparison k      common  se.common      random  se.random tau2           Q\r\n1     A vs B 3 -0.30172729 0.05131872 -0.30172729 0.05131872    0 0.110749848\r\n2     A vs C 2 -0.21180328 0.07682213 -0.21180328 0.07682213    0 0.016393443\r\n3     A vs D 2 -0.48931116 0.10234774 -0.48931116 0.10234774    0 0.009501188\r\n4     B vs C 2  0.09165517 0.08397249  0.09165517 0.08397249    0 0.013793103\r\n5     B vs D 1 -0.25000000 0.18000000 -0.25000000 0.18000000   NA 0.000000000\r\n6     C vs D 1 -0.35000000 0.14000000 -0.35000000 0.14000000   NA 0.000000000\r\n  I2\r\n1  0\r\n2  0\r\n3  0\r\n4  0\r\n5 NA\r\n6 NA\r\n",
+ "stderr": "Loading required package: meta\r\nLoading required package: metabook\r\nLoading 'meta' package (version 8.5-0).\r\nType 'help(meta)' for a brief overview.\r\nLoading 'netmeta' package (version 3.7-0).\r\nType 'help(\"netmeta-package\")' for a brief overview.\r\nWarning messages:\r\n1: package 'netmeta' was built under R version 4.6.1 \r\n2: package 'meta' was built under R version 4.6.1 \r\n3: package 'metabook' was built under R version 4.6.1 \r\n"
+}

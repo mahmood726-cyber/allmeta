@@ -1,0 +1,1716 @@
+{
+ "example|fe|DL": {
+  "rows": [
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 40,
+    "ptime": 1000
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 30,
+    "ptime": 1000
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 45,
+    "ptime": 900
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "1",
+    "events": 20,
+    "ptime": 900
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 850
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "1",
+    "events": 22,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 20,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 35,
+    "ptime": 800
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 25,
+    "ptime": 700
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "2",
+    "events": 30,
+    "ptime": 700
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "2",
+    "events": 33,
+    "ptime": 650
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "2",
+    "events": 24,
+    "ptime": 600
+   }
+  ],
+  "opts": {
+   "model": "fe",
+   "cc": 0.5
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.3770669313940432,
+       "se": 0.2039048099959188
+      },
+      "C": {
+       "logHR": -0.682194688008369,
+       "se": 0.21601098106001704
+      }
+     },
+     "tau2": 0
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": 0.5010255841059894,
+       "se": 0.22358033178241682
+      },
+      "C": {
+       "logHR": 0.22403934702548647,
+       "se": 0.21999178624852841
+      }
+     },
+     "tau2": 0
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": 0.021649489251128678,
+     "se": 0.150659152312902
+    },
+    "C": {
+     "logHR": -0.23735110523925043,
+     "se": 0.154130982428279
+    }
+   },
+   "warnings": [],
+   "globalRef": "A"
+  }
+ },
+ "example|re|DL": {
+  "rows": [
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 40,
+    "ptime": 1000
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 30,
+    "ptime": 1000
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 45,
+    "ptime": 900
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "1",
+    "events": 20,
+    "ptime": 900
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 850
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "1",
+    "events": 22,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 20,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 35,
+    "ptime": 800
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 25,
+    "ptime": 700
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "2",
+    "events": 30,
+    "ptime": 700
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "2",
+    "events": 33,
+    "ptime": 650
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "2",
+    "events": 24,
+    "ptime": 600
+   }
+  ],
+  "opts": {
+   "model": "re",
+   "cc": 0.5
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.3770669313940432,
+       "se": 0.2039048099959188
+      },
+      "C": {
+       "logHR": -0.682194688008369,
+       "se": 0.21601098106001704
+      }
+     },
+     "tau2": 0
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": 0.5010255841059894,
+       "se": 0.22358033178241682
+      },
+      "C": {
+       "logHR": 0.22403934702548647,
+       "se": 0.21999178624852841
+      }
+     },
+     "tau2": 0
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": 0.021649489251128678,
+     "se": 0.150659152312902
+    },
+    "C": {
+     "logHR": -0.23735110523925043,
+     "se": 0.154130982428279
+    }
+   },
+   "warnings": [],
+   "globalRef": "A"
+  }
+ },
+ "example|re|REML": {
+  "rows": [
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 40,
+    "ptime": 1000
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 30,
+    "ptime": 1000
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 45,
+    "ptime": 900
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "1",
+    "events": 20,
+    "ptime": 900
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 850
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "1",
+    "events": 22,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 20,
+    "ptime": 800
+   },
+   {
+    "study": "s1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 35,
+    "ptime": 800
+   },
+   {
+    "study": "s2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 25,
+    "ptime": 700
+   },
+   {
+    "study": "s2",
+    "treatment": "C",
+    "interval": "2",
+    "events": 30,
+    "ptime": 700
+   },
+   {
+    "study": "s3",
+    "treatment": "B",
+    "interval": "2",
+    "events": 33,
+    "ptime": 650
+   },
+   {
+    "study": "s3",
+    "treatment": "C",
+    "interval": "2",
+    "events": 24,
+    "ptime": 600
+   }
+  ],
+  "opts": {
+   "model": "re",
+   "cc": 0.5,
+   "method": "REML"
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.3770669313940432,
+       "se": 0.2039048099959188
+      },
+      "C": {
+       "logHR": -0.682194688008369,
+       "se": 0.21601098106001704
+      }
+     },
+     "tau2": 0
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C"
+     ],
+     "effects": {
+      "B": {
+       "logHR": 0.5010255841059894,
+       "se": 0.22358033178241682
+      },
+      "C": {
+       "logHR": 0.22403934702548647,
+       "se": 0.21999178624852841
+      }
+     },
+     "tau2": 0
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": 0.021649489251128678,
+     "se": 0.150659152312902
+    },
+    "C": {
+     "logHR": -0.23735110523925043,
+     "se": 0.154130982428279
+    }
+   },
+   "warnings": [],
+   "globalRef": "A",
+   "method": "REML"
+  }
+ },
+ "synthetic_4trt_3arm|fe|DL": {
+  "rows": [
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 56,
+    "ptime": 895
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 56,
+    "ptime": 907
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "1",
+    "events": 58,
+    "ptime": 744
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 69,
+    "ptime": 661
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 792
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "1",
+    "events": 47,
+    "ptime": 1093
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "1",
+    "events": 65,
+    "ptime": 1196
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "1",
+    "events": 54,
+    "ptime": 1076
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "1",
+    "events": 33,
+    "ptime": 728
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "1",
+    "events": 50,
+    "ptime": 1035
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "1",
+    "events": 16,
+    "ptime": 674
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "1",
+    "events": 52,
+    "ptime": 1042
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "1",
+    "events": 36,
+    "ptime": 732
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "1",
+    "events": 59,
+    "ptime": 1105
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "1",
+    "events": 31,
+    "ptime": 752
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 42,
+    "ptime": 1044
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 22,
+    "ptime": 652
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "2",
+    "events": 55,
+    "ptime": 1097
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 43,
+    "ptime": 639
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "2",
+    "events": 54,
+    "ptime": 925
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "2",
+    "events": 50,
+    "ptime": 974
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "2",
+    "events": 63,
+    "ptime": 864
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "2",
+    "events": 18,
+    "ptime": 715
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "2",
+    "events": 34,
+    "ptime": 996
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "2",
+    "events": 31,
+    "ptime": 973
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "2",
+    "events": 43,
+    "ptime": 990
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "2",
+    "events": 56,
+    "ptime": 1005
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "2",
+    "events": 64,
+    "ptime": 778
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "2",
+    "events": 15,
+    "ptime": 805
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "2",
+    "events": 50,
+    "ptime": 1113
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "3",
+    "events": 49,
+    "ptime": 1188
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "3",
+    "events": 34,
+    "ptime": 790
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "3",
+    "events": 27,
+    "ptime": 941
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "3",
+    "events": 35,
+    "ptime": 666
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "3",
+    "events": 45,
+    "ptime": 945
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "3",
+    "events": 69,
+    "ptime": 761
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "3",
+    "events": 57,
+    "ptime": 727
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "3",
+    "events": 16,
+    "ptime": 873
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "3",
+    "events": 41,
+    "ptime": 647
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "3",
+    "events": 49,
+    "ptime": 895
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "3",
+    "events": 64,
+    "ptime": 892
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "3",
+    "events": 56,
+    "ptime": 771
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "3",
+    "events": 51,
+    "ptime": 1173
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "3",
+    "events": 61,
+    "ptime": 762
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "3",
+    "events": 22,
+    "ptime": 991
+   }
+  ],
+  "opts": {
+   "model": "fe",
+   "cc": 0.5
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2",
+    "3"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.21364248095690572,
+       "se": 0.11880246449790091
+      },
+      "C": {
+       "logHR": 0.045352669949710295,
+       "se": 0.11993088003671708
+      },
+      "D": {
+       "logHR": -0.18522428345085584,
+       "se": 0.14039637836230948
+      }
+     },
+     "tau2": 0
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.16563867939218788,
+       "se": 0.13373294652653
+      },
+      "C": {
+       "logHR": 0.25448732329867774,
+       "se": 0.11627059730933922
+      },
+      "D": {
+       "logHR": 0.4848319847298558,
+       "se": 0.14120951853021993
+      }
+     },
+     "tau2": 0
+    },
+    "3": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.043301241236320454,
+       "se": 0.12970063505662252
+      },
+      "C": {
+       "logHR": -0.2901000419301796,
+       "se": 0.12219361841189375
+      },
+      "D": {
+       "logHR": -0.3522178167652799,
+       "se": 0.13003750970488615
+      }
+     },
+     "tau2": 0
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": -0.14484926876450338,
+     "se": 0.07328202154647871
+    },
+    "C": {
+     "logHR": 0.012109799547478331,
+     "se": 0.06892966256449767
+    },
+    "D": {
+     "logHR": -0.03694415305893478,
+     "se": 0.07905192181221125
+    }
+   },
+   "warnings": [],
+   "globalRef": "A"
+  }
+ },
+ "synthetic_4trt_3arm|re|DL": {
+  "rows": [
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 56,
+    "ptime": 895
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 56,
+    "ptime": 907
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "1",
+    "events": 58,
+    "ptime": 744
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 69,
+    "ptime": 661
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 792
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "1",
+    "events": 47,
+    "ptime": 1093
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "1",
+    "events": 65,
+    "ptime": 1196
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "1",
+    "events": 54,
+    "ptime": 1076
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "1",
+    "events": 33,
+    "ptime": 728
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "1",
+    "events": 50,
+    "ptime": 1035
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "1",
+    "events": 16,
+    "ptime": 674
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "1",
+    "events": 52,
+    "ptime": 1042
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "1",
+    "events": 36,
+    "ptime": 732
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "1",
+    "events": 59,
+    "ptime": 1105
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "1",
+    "events": 31,
+    "ptime": 752
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 42,
+    "ptime": 1044
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 22,
+    "ptime": 652
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "2",
+    "events": 55,
+    "ptime": 1097
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 43,
+    "ptime": 639
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "2",
+    "events": 54,
+    "ptime": 925
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "2",
+    "events": 50,
+    "ptime": 974
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "2",
+    "events": 63,
+    "ptime": 864
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "2",
+    "events": 18,
+    "ptime": 715
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "2",
+    "events": 34,
+    "ptime": 996
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "2",
+    "events": 31,
+    "ptime": 973
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "2",
+    "events": 43,
+    "ptime": 990
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "2",
+    "events": 56,
+    "ptime": 1005
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "2",
+    "events": 64,
+    "ptime": 778
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "2",
+    "events": 15,
+    "ptime": 805
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "2",
+    "events": 50,
+    "ptime": 1113
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "3",
+    "events": 49,
+    "ptime": 1188
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "3",
+    "events": 34,
+    "ptime": 790
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "3",
+    "events": 27,
+    "ptime": 941
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "3",
+    "events": 35,
+    "ptime": 666
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "3",
+    "events": 45,
+    "ptime": 945
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "3",
+    "events": 69,
+    "ptime": 761
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "3",
+    "events": 57,
+    "ptime": 727
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "3",
+    "events": 16,
+    "ptime": 873
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "3",
+    "events": 41,
+    "ptime": 647
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "3",
+    "events": 49,
+    "ptime": 895
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "3",
+    "events": 64,
+    "ptime": 892
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "3",
+    "events": 56,
+    "ptime": 771
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "3",
+    "events": 51,
+    "ptime": 1173
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "3",
+    "events": 61,
+    "ptime": 762
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "3",
+    "events": 22,
+    "ptime": 991
+   }
+  ],
+  "opts": {
+   "model": "re",
+   "cc": 0.5
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2",
+    "3"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.2574367497942939,
+       "se": 0.2893259049390377
+      },
+      "C": {
+       "logHR": 0.029850986309459884,
+       "se": 0.29018671899623116
+      },
+      "D": {
+       "logHR": -0.2900650540579124,
+       "se": 0.33652961703486994
+      }
+     },
+     "tau2": 0.2080286036806019
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.16563867939218788,
+       "se": 0.13373294652653
+      },
+      "C": {
+       "logHR": 0.25448732329867774,
+       "se": 0.11627059730933922
+      },
+      "D": {
+       "logHR": 0.4848319847298558,
+       "se": 0.14120951853021993
+      }
+     },
+     "tau2": 0
+    },
+    "3": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.10839992043861937,
+       "se": 0.3918717165409344
+      },
+      "C": {
+       "logHR": -0.18741991646285303,
+       "se": 0.390519339492073
+      },
+      "D": {
+       "logHR": -0.46283438620649764,
+       "se": 0.4471764147414994
+      }
+     },
+     "tau2": 0.4097965466669733
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": -0.1753719977169364,
+     "se": 0.11595624869739292
+    },
+    "C": {
+     "logHR": 0.1942591652074901,
+     "se": 0.10402947605175314
+    },
+    "D": {
+     "logHR": 0.30381918662240104,
+     "se": 0.1250187420387255
+    }
+   },
+   "warnings": [],
+   "globalRef": "A"
+  }
+ },
+ "synthetic_4trt_3arm|re|REML": {
+  "rows": [
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "1",
+    "events": 56,
+    "ptime": 895
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "1",
+    "events": 56,
+    "ptime": 907
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "1",
+    "events": 58,
+    "ptime": 744
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "1",
+    "events": 69,
+    "ptime": 661
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "1",
+    "events": 28,
+    "ptime": 792
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "1",
+    "events": 47,
+    "ptime": 1093
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "1",
+    "events": 65,
+    "ptime": 1196
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "1",
+    "events": 54,
+    "ptime": 1076
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "1",
+    "events": 33,
+    "ptime": 728
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "1",
+    "events": 50,
+    "ptime": 1035
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "1",
+    "events": 16,
+    "ptime": 674
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "1",
+    "events": 52,
+    "ptime": 1042
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "1",
+    "events": 36,
+    "ptime": 732
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "1",
+    "events": 59,
+    "ptime": 1105
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "1",
+    "events": 31,
+    "ptime": 752
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "2",
+    "events": 42,
+    "ptime": 1044
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "2",
+    "events": 22,
+    "ptime": 652
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "2",
+    "events": 55,
+    "ptime": 1097
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "2",
+    "events": 43,
+    "ptime": 639
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "2",
+    "events": 54,
+    "ptime": 925
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "2",
+    "events": 50,
+    "ptime": 974
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "2",
+    "events": 63,
+    "ptime": 864
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "2",
+    "events": 18,
+    "ptime": 715
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "2",
+    "events": 34,
+    "ptime": 996
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "2",
+    "events": 31,
+    "ptime": 973
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "2",
+    "events": 43,
+    "ptime": 990
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "2",
+    "events": 56,
+    "ptime": 1005
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "2",
+    "events": 64,
+    "ptime": 778
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "2",
+    "events": 15,
+    "ptime": 805
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "2",
+    "events": 50,
+    "ptime": 1113
+   },
+   {
+    "study": "w1",
+    "treatment": "A",
+    "interval": "3",
+    "events": 49,
+    "ptime": 1188
+   },
+   {
+    "study": "w1",
+    "treatment": "B",
+    "interval": "3",
+    "events": 34,
+    "ptime": 790
+   },
+   {
+    "study": "w1",
+    "treatment": "C",
+    "interval": "3",
+    "events": 27,
+    "ptime": 941
+   },
+   {
+    "study": "w2",
+    "treatment": "A",
+    "interval": "3",
+    "events": 35,
+    "ptime": 666
+   },
+   {
+    "study": "w2",
+    "treatment": "B",
+    "interval": "3",
+    "events": 45,
+    "ptime": 945
+   },
+   {
+    "study": "w3",
+    "treatment": "A",
+    "interval": "3",
+    "events": 69,
+    "ptime": 761
+   },
+   {
+    "study": "w3",
+    "treatment": "D",
+    "interval": "3",
+    "events": 57,
+    "ptime": 727
+   },
+   {
+    "study": "w4",
+    "treatment": "B",
+    "interval": "3",
+    "events": 16,
+    "ptime": 873
+   },
+   {
+    "study": "w4",
+    "treatment": "C",
+    "interval": "3",
+    "events": 41,
+    "ptime": 647
+   },
+   {
+    "study": "w5",
+    "treatment": "C",
+    "interval": "3",
+    "events": 49,
+    "ptime": 895
+   },
+   {
+    "study": "w5",
+    "treatment": "D",
+    "interval": "3",
+    "events": 64,
+    "ptime": 892
+   },
+   {
+    "study": "w6",
+    "treatment": "A",
+    "interval": "3",
+    "events": 56,
+    "ptime": 771
+   },
+   {
+    "study": "w6",
+    "treatment": "C",
+    "interval": "3",
+    "events": 51,
+    "ptime": 1173
+   },
+   {
+    "study": "w7",
+    "treatment": "B",
+    "interval": "3",
+    "events": 61,
+    "ptime": 762
+   },
+   {
+    "study": "w7",
+    "treatment": "D",
+    "interval": "3",
+    "events": 22,
+    "ptime": 991
+   }
+  ],
+  "opts": {
+   "model": "re",
+   "cc": 0.5,
+   "method": "REML"
+  },
+  "res": {
+   "intervalIds": [
+    "1",
+    "2",
+    "3"
+   ],
+   "intervals": {
+    "1": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.2577605134212073,
+       "se": 0.2943248764071739
+      },
+      "C": {
+       "logHR": 0.029791784391131435,
+       "se": 0.2951746343254932
+      },
+      "D": {
+       "logHR": -0.29090853558422675,
+       "se": 0.34227120989474347
+      }
+     },
+     "tau2": 0.21677644492768738
+    },
+    "2": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.16563867939218788,
+       "se": 0.13373294652653
+      },
+      "C": {
+       "logHR": 0.25448732329867774,
+       "se": 0.11627059730933922
+      },
+      "D": {
+       "logHR": 0.4848319847298558,
+       "se": 0.14120951853021993
+      }
+     },
+     "tau2": 0
+    },
+    "3": {
+     "refTreat": "A",
+     "treatments": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "effects": {
+      "B": {
+       "logHR": -0.11084799644314015,
+       "se": 0.444151572165199
+      },
+      "C": {
+       "logHR": -0.18386483395487022,
+       "se": 0.4429833663541738
+      },
+      "D": {
+       "logHR": -0.46621412688866654,
+       "se": 0.5081930525882479
+      }
+     },
+     "tau2": 0.5409018152899044
+    }
+   },
+   "pooled": {
+    "B": {
+     "logHR": -0.17647165128217862,
+     "se": 0.11742198516931598
+    },
+    "C": {
+     "logHR": 0.201333859554753,
+     "se": 0.10509207146586279
+    },
+    "D": {
+     "logHR": 0.3201166940681865,
+     "se": 0.1264321635719444
+    }
+   },
+   "warnings": [],
+   "globalRef": "A",
+   "method": "REML"
+  }
+ }
+}
