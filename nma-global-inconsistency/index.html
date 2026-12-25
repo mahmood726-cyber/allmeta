@@ -94,6 +94,7 @@ C, D, -0.35, 0.14, CD</textarea>
       <h2 style="margin-top:0.6rem">Likelihood-ratio test</h2>
       <div id="lr-result"></div>
       <h2 style="margin-top:0.6rem">Per-design effect on the observed contrast</h2>
+      <p>Observed effect = the inverse-variance-weighted mean of that design's study contrasts (common-effect, 1/SE² weights). Prediction = the consistency model's fitted contrast for the design. Residual = observed − prediction, in the direction the rows were entered. This is this page's own per-design residual; it is not a netmeta output (netmeta reports the Q split by design, not these residuals) and it is not a standardised or leverage-adjusted residual. Values are shown to 3 decimals; the exact values are checked against R to 1e-9 of the effect scale.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Table 2"><table>
         <thead><tr><th>Design</th><th>Observed effect</th><th>Consistency-model prediction</th><th>Residual</th></tr></thead>
         <tbody id="per-body"></tbody>
@@ -105,7 +106,7 @@ C, D, -0.35, 0.14, CD</textarea>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </main>
   <footer>
-    Method: fit the common-effect WLS consistency model (X' W X)⁻¹ X' W y; the τ² column is the generalised DerSimonian-Laird τ² of each model, (Q − df)/tr(P), reported for heterogeneity only (it does not enter the fit or the LR test). Fit "design model": effect = basic-parameter sum + design-specific deviation. Q_cons - Q_full has Chi-squared distribution on (n_designs - n_basic) df. <strong>R-parity:</strong> consistency / full-design / ΔQ match <code>netmeta(common=TRUE)</code> <code>decomp.design()</code> (Total / Within designs / Between designs) and the LR p uses an exact χ² CDF — verified to 1e-4; the τ² column matches <code>netmeta(method.tau = "DL")</code> (consistency) and <code>metafor::rma(method = "DL", mods = design)</code> (design model) (<code>hub/shared/tests/nma-global-inconsistency-parity.spec.mjs</code>).
+    Method: fit the common-effect WLS consistency model (X' W X)⁻¹ X' W y; the τ² column is the generalised DerSimonian-Laird τ² of each model, (Q − df)/tr(P), reported for heterogeneity only (it does not enter the fit or the LR test). Fit "design model": effect = basic-parameter sum + design-specific deviation. Q_cons - Q_full has Chi-squared distribution on (n_designs - n_basic) df. <strong>R-parity:</strong> consistency / full-design / ΔQ match <code>netmeta(common=TRUE)</code> <code>decomp.design()</code> (Total / Within designs / Between designs) and the LR p uses an exact χ² CDF — verified to 1e-4 on the page spec; the unit check agrees with netmeta to 6e-14 (relative) on 12 fits; the τ² column matches <code>netmeta(method.tau = "DL")</code> (consistency) and <code>metafor::rma(method = "DL", mods = design)</code> (design model) (<code>hub/shared/tests/nma-global-inconsistency-parity.spec.mjs</code>).
   </footer>
   <script>
     // A whole field that is one finite number ("0,5", "-20x" and "" are not).
@@ -405,6 +406,7 @@ C, D, -0.35, 0.14, CD</textarea>
         cons: { Q: cons.Q, df: cons.df, tau2: cons.tau2, I2: cons.I2 },
         full: { Q: full.Q, df: full.df, tau2: full.tau2, I2: full.I2 },
         dQ: dQ, dDf: dDf, p: p,
+        designResiduals: residuals,   // full precision; the table prints 3 decimals
       };
     }
 
