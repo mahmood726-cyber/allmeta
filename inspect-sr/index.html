@@ -76,12 +76,22 @@
     .eff { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
     .eff label { font-size: 0.78rem; }
     .eff input { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
+    .tc label { display: block; font-size: 0.78rem; margin-bottom: 0.5rem; }
+    .tc textarea { display: block; width: 100%; max-width: 100%; min-height: 3.6rem; margin-top: 0.15rem; padding: 0.3rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.78rem/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
+    .tc .eff input[type=number] { width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
+    .tc .chk { display: flex; align-items: center; gap: 0.4rem; }
+    #tc-out ul { margin: 0.3rem 0 0.5rem; padding-left: 1.1rem; font-size: 0.8rem; }
+    #tc-out li { margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+    #tc-out .sev-error { color: var(--red); font-weight: 600; } #tc-out .sev-warn { color: var(--warn); font-weight: 600; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
+  <script src="../shared/benford-v1.js"></script>
+  <script src="../shared/data-checks.js"></script>
+  <script src="../shared/trust-checks.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -107,6 +117,20 @@
           <label>Effect (analysis scale, e.g. logOR)<input id="eff-est" type="number" step="any" placeholder="e.g. -0.35"></label>
           <label>Standard error<input id="eff-se" type="number" step="any" placeholder="e.g. 0.12"></label>
         </div>
+      </fieldset>
+      <fieldset class="tc">
+        <legend>Computable checks from summary data (optional)</legend>
+        <p class="suggest" style="margin:0 0 0.5rem">Whole-number outcomes (GRIM, GRIMMER, SD limits), effect against arm data, SE-as-SD, and baseline p values (Carlisle-style). Cues for checks 4.3, 4.7, 4.8 and 4.9 only: you answer the checks.</p>
+        <label for="tc-outcome">Outcome rows: label, mean1, sd1, n1, mean0, sd0, n0 [, effect, lower, upper] (type means as printed, e.g. 4.10)
+          <textarea id="tc-outcome" spellcheck="false" placeholder="PHQ-9, 8.40, 4.10, 52, 9.90, 4.30, 50, -1.50, -3.2, 0.2"></textarea></label>
+        <div class="eff">
+          <label for="tc-lo">Scale minimum (whole-number scale)<input id="tc-lo" type="number" step="1" placeholder="e.g. 0"></label>
+          <label for="tc-hi">Scale maximum<input id="tc-hi" type="number" step="1" placeholder="e.g. 27"></label>
+        </div>
+        <label class="chk" for="tc-adj"><input id="tc-adj" type="checkbox"> Reported effect is covariate-adjusted (relaxes the effect-versus-means check)</label>
+        <label for="tc-baseline">Baseline rows (same columns, first seven): one per baseline variable, at least 4 for the baseline test
+          <textarea id="tc-baseline" spellcheck="false" placeholder="Age, 54.2, 11.1, 120, 53.8, 10.7, 118"></textarea></label>
+        <div id="tc-out" role="status" aria-live="polite"></div>
       </fieldset>
     </section>
     <section class="panel">
@@ -187,7 +211,7 @@
     var KEY = "inspect-sr-v1";
 
     function newTrial(name) {
-      return { id: "t" + Date.now() + Math.floor(Math.random() * 1e4), label: name || "", resp: {}, dj: {}, overall: "", why: {}, est: "", se: "" };
+      return { id: "t" + Date.now() + Math.floor(Math.random() * 1e4), label: name || "", resp: {}, dj: {}, overall: "", why: {}, est: "", se: "", tc: { outcome: "", baseline: "", lo: "", hi: "", adj: false } };
     }
     var state = load() || { trials: [newTrial("Trial 1")], cur: 0 };
 
@@ -209,6 +233,7 @@
         if (JUDGE.indexOf(t.overall) >= 0) n.overall = t.overall;
         if (obj(t.why)) Object.keys(t.why).forEach(function (k) { if (typeof t.why[k] === "string" && (k === "overall" || /^[1-4]$/.test(k))) n.why[k] = t.why[k]; });
         n.est = str(t.est); n.se = str(t.se);
+        if (obj(t.tc)) n.tc = { outcome: str(t.tc.outcome), baseline: str(t.tc.baseline), lo: str(t.tc.lo), hi: str(t.tc.hi), adj: t.tc.adj === true };
         return n;
       });
       if (!trials.length) return null;
@@ -330,6 +355,7 @@
       });
       document.getElementById("eff-est").value = t.est;
       document.getElementById("eff-se").value = t.se;
+      fillTrust();
     }
 
     // Free-text reasons per domain and for the overall judgement (INSPECT-SR asks reviewers to justify
@@ -440,6 +466,58 @@
     }
     function commit() { save(); renderSuggestions(); renderSummary(); renderPooled(); }
 
+    // ---- computable checks from summary data (shared/trust-checks.js) ----
+    // A line is "label, m1, sd1, n1, m0, sd0, n0 [, effect, lower, upper]"; numbers are kept as typed so the number
+    // of printed decimals (which GRIM and GRIMMER need) is not lost.
+    function parseTrustRows(text) {
+      var rows = [], bad = [];
+      String(text || "").split(/\r?\n/).forEach(function (line, i) {
+        if (!line.trim()) return;
+        var tok = line.split(/[,;\t]/).map(function (x) { return x.trim(); });
+        var label = "";
+        if (tok.length && tok[0] !== "" && !isFinite(Number(tok[0]))) label = tok.shift();
+        var ok = tok.length >= 6 && tok.slice(0, 6).every(function (x) { return x !== "" && isFinite(Number(x)); });
+        if (!ok) { bad.push(i + 1); return; }
+        var r = { label: label || ("Row " + (rows.length + 1)) }, K = ["m1", "sd1", "n1", "m0", "sd0", "n0", "est", "lo", "hi"];
+        K.forEach(function (k, j) { if (tok[j] !== undefined && tok[j] !== "" && isFinite(Number(tok[j]))) { r[k] = Number(tok[j]); r[k + "Raw"] = tok[j]; } });
+        rows.push(r);
+      });
+      return { rows: rows, bad: bad };
+    }
+    function trustFindings(t) {
+      var c = t.tc || {}, o = parseTrustRows(c.outcome), b = parseTrustRows(c.baseline), opts = { adjusted: !!c.adj };
+      var lo = String(c.lo).trim(), hi = String(c.hi).trim();
+      if (lo !== "" && hi !== "" && isFinite(Number(lo)) && isFinite(Number(hi)) && Number(hi) > Number(lo)) { opts.lo = Number(lo); opts.hi = Number(hi); }
+      if (b.rows.length) opts.baseline = b.rows;
+      var f = (window.AlmTrustChecks && (o.rows.length || b.rows.length)) ? AlmTrustChecks.check(o.rows, opts) : [];
+      return { findings: f, bad: o.bad.concat(b.bad), nOut: o.rows.length, nBase: b.rows.length, scale: opts.lo !== undefined };
+    }
+    function renderTrust() {
+      var el = document.getElementById("tc-out"); if (!el) return;
+      var r = trustFindings(cur()), h = "";
+      if (!r.nOut && !r.nBase && !r.bad.length) { el.textContent = ""; return; }
+      if (r.bad.length) h += "<p class='suggest' style='color:var(--warn)'>Line " + r.bad.join(", ") + " not read: need a label (optional) and six numbers.</p>";
+      if (r.nBase === 1) h += "<p class='suggest'>One baseline row: the baseline test needs at least two (four or more for any power).</p>";
+      if (r.nOut && !r.scale) h += "<p class='suggest'>No scale limits entered: whole-number checks (GRIM, GRIMMER, SD limits) are skipped.</p>";
+      if (r.findings.length) {
+        h += "<ul>" + r.findings.map(function (x) {
+          var chk = AlmTrustChecks.CHECK_FOR[x.code];
+          return "<li><span class='sev-" + (x.severity === "error" ? "error" : "warn") + "'>" + esc(x.code) + "</span>: " + esc(x.msg) + (chk ? " <span class='suggest'>Bears on INSPECT-SR check " + chk + ".</span>" : "") + "</li>";
+        }).join("") + "</ul>";
+      } else if (r.nOut || r.nBase >= 2) h += "<p class='suggest'>No flags from these checks. This is not evidence of trustworthiness: a wrong but plausible number passes, and GRIM has no power once n is about 10^decimals or more.</p>";
+      el.innerHTML = h;
+    }
+    function fillTrust() {
+      var c = cur().tc || (cur().tc = { outcome: "", baseline: "", lo: "", hi: "", adj: false });
+      document.getElementById("tc-outcome").value = c.outcome; document.getElementById("tc-baseline").value = c.baseline;
+      document.getElementById("tc-lo").value = c.lo; document.getElementById("tc-hi").value = c.hi; document.getElementById("tc-adj").checked = !!c.adj;
+      renderTrust();
+    }
+    [["tc-outcome", "outcome"], ["tc-baseline", "baseline"], ["tc-lo", "lo"], ["tc-hi", "hi"]].forEach(function (p) {
+      document.getElementById(p[0]).addEventListener("input", function (e) { var t = cur(); if (!t.tc) t.tc = {}; t.tc[p[1]] = e.target.value; save(); renderTrust(); });
+    });
+    document.getElementById("tc-adj").addEventListener("change", function (e) { var t = cur(); if (!t.tc) t.tc = {}; t.tc.adj = e.target.checked; save(); renderTrust(); });
+
     document.getElementById("trial-sel").addEventListener("change", function (e) { state.cur = +e.target.value; save(); renderChecks(); document.getElementById("trial-name").value = cur().label; });
     document.getElementById("trial-name").addEventListener("input", function (e) { cur().label = e.target.value; save(); renderTrialSelect(); renderSummary(); });
     document.getElementById("btn-add").addEventListener("click", function () { state.trials.push(newTrial("Trial " + (state.trials.length + 1))); state.cur = state.trials.length - 1; save(); renderAll(); });
@@ -466,7 +544,8 @@
             // explicit judgement used to be indistinguishable in the export).
             domainOverrides: DOMAINS.reduce(function (o, dm) { if (t.dj[dm.d]) o[dm.d] = t.dj[dm.d]; return o; }, {}),
             overallOverride: t.overall || "",
-            overall: effectiveOverall(t), reasons: t.why || {}, est: t.est, se: t.se };
+            overall: effectiveOverall(t), reasons: t.why || {}, est: t.est, se: t.se,
+            summaryDataChecks: { input: t.tc || null, flags: trustFindings(t).findings } };
         }),
         analysis: { method: "Paule-Mandel random effects (shared/ma-core.js), normal 95% CI, I^2 from the PM tau^2; a set with one trial shows that trial's estimate +/- z(0.975) x SE",
           scale: "analysis scale as entered (displayScale only changes the display)", sets: lastSets },
@@ -489,7 +568,7 @@
         if (!j || j._schema !== "inspect-sr-v1" || !Array.isArray(j.trials)) throw new Error("not an inspect-sr JSON download");
         var s = sanitize({ cur: 0, scale: j.displayScale, trials: j.trials.map(function (t) {
           return t && typeof t === "object" ? { id: t.id, label: t.label, resp: t.responses, dj: t.domainOverrides, overall: t.overallOverride,
-            why: t.reasons, est: t.est, se: t.se } : null; }) });
+            why: t.reasons, est: t.est, se: t.se, tc: t.summaryDataChecks && t.summaryDataChecks.input } : null; }) });
         if (!s) throw new Error("the file holds no trials");
         // An export written before domainOverrides/overallOverride existed holds only the effective judgements.
         // Restore each one that differs from what the loaded responses suggest as the reviewer's own, so every
