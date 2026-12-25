@@ -247,12 +247,16 @@
     }
     const sum = (a) => a.reduce((s, v) => s + v, 0);
     const varNon = k / sum(w0), varDis = k / sum(w1);
+    // the same term with the number of rows in place of the number of studies (the reciprocal of the mean row weight);
+    // not used in any interval, shown beside R's value so that a reader can see what the choice does
+    const varNonRows = nr / sum(w0), varDisRows = nr / sum(w1);
+    const rowsWithoutZero = rows.filter((r) => r.TP > 0 && r.FP > 0 && r.FN > 0 && r.TN > 0).length;
     let w;
     if (o.weights === 'equal') w = new Array(2 * nr).fill(1);
     else if (o.weights === 'size') { const N = rows.map((r) => r.N0).concat(rows.map((r) => r.N1)), t = sum(N); w = N.map((v) => 2 * nr * v / t); }
     else { const all = w0.concat(w1), t = sum(all); w = all.map((v) => 2 * nr * v / t); }
     if (w.some((v) => !(v > 0) || !Number.isFinite(v))) fail('A study has a weight of 0 (a group without participants). Remove it or use equal weights.');
-    return { o, D, rows, labels, k, nr, w, varNon, varDis };
+    return { o, D, rows, labels, k, nr, w, varNon, varDis, varNonRows, varDisRows, rowsWithoutZero };
   }
 
   // fit(): the mixed model. Returns coefficients in R's layout (alpha0, alpha1, beta0, beta1 and their covariance).
@@ -306,7 +310,7 @@
     const dev = F.dev + 2 * nC * Math.log(scale);   // log |X' V^-1 X| depends on the unit of the cutoff column(s)
     const npar = p + m + 1;
     const out = { model: o.model, distr: o.distr, equalvar: o.equalvar, weights: o.weights, logCutoff: o.logCutoff, incr: o.incr, lambda: o.lambda, level: o.level,
-      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, varNondiseased: P.varNon, varDiseased: P.varDis,
+      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, varNondiseased: P.varNon, varDiseased: P.varDis, varNondiseasedByRows: P.varNonRows, varDiseasedByRows: P.varDisRows, rowsWithoutZero: P.rowsWithoutZero,
       coef: beta, vcov: vc, sigma: Math.sqrt(F.sigma2), Sigma, reNames: zs.map((nm) => (nm === 'GC' && o.model !== 'DIDS' ? 'Cutoff:Group' : ZNAME[nm])),   /* lme4's names */ remlCrit: dev, logLik: -dev / 2, npar,
       AIC: dev + 2 * npar, BIC: dev + Math.log(n) * npar,
       gradNorm: best.gradNorm, startsAgree: runs.every((r) => Math.abs(r.value - best.value) < 1e-7 * (1 + Math.abs(best.value))), startValues: runs.map((r) => r.value + 2 * nC * Math.log(scale)) };
@@ -450,7 +454,38 @@
       AUCSpec: -trapz(Sens, Spec) / rng(Sens), AUCSpecLower: -trapz(Sens, lP) / rng(Sens), AUCSpecUpper: -trapz(Sens, uP) / rng(Sens) };
     out.auc.AUC = out.auc.AUCSens;
     out.aucExact = aucExact(r, F.distr);
+    out.aucExactCI = aucExactCI(r, F.distr, out.aucExact, out.covCommon, zq);
+    out.intervalParts = Number.isFinite(oc.x) ? intervalParts(F, oc.x, zq) : null;
     return out;
+  }
+  // Interval for the AUC itself (R gives the areas under the pointwise bands instead, see out.auc): delta method on the
+  // logit scale, gradient of the exact area in (alpha0, alpha1, beta0, beta1) by central differences.
+  function aucExactCI(r, distr, auc, cov, zq) {
+    const nm = ['alpha0', 'alpha1', 'beta0', 'beta1'], v0 = nm.map((n) => r[n]), none = { se: NaN, lower: NaN, upper: NaN };
+    if (!(auc > 0 && auc < 1) || !cov.every((row) => row.every(Number.isFinite))) return none;
+    const f = (v) => aucExact({ alpha0: v[0], alpha1: v[1], beta0: v[2], beta1: v[3] }, distr);
+    const g = v0.map((x, i) => { const h = 1e-5 * Math.max(1, Math.abs(x)), p = v0.slice(), m = v0.slice(); p[i] += h; m[i] -= h; return (f(p) - f(m)) / (2 * h); });
+    let v = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) v += g[i] * cov[i][j] * g[j];
+    if (!(v >= 0)) return none;
+    const se = Math.sqrt(v), sl = se / (auc * (1 - auc)), lg = Math.log(auc / (1 - auc));
+    return { se, lower: plogis(lg - zq * sl), upper: plogis(lg + zq * sl) };
+  }
+  // What the interval of sensitivity and of specificity at a cutoff is made of (R: ciRegr): the variance of the fitted
+  // mean line, plus the within-study term k / sum(weights). Beside it, for the notes of the panel: the between-study
+  // variance of a study's own line at that cutoff (z' Sigma z, which R's interval leaves out), the interval with the
+  // within-study term taken per row, and the interval for a new study (line + between-study variance).
+  function intervalParts(F, x, zq) {
+    const r = F.regr, D = dist(F.distr), zs = F.model && F.Sigma ? ZSPEC[F.model] : null;
+    const one = (g) => {
+      const al = g ? r.alpha1 : r.alpha0, be = g ? r.beta1 : r.beta0, y = al + be * x;
+      const varLine = (g ? r.varAlpha1 : r.varAlpha0) + x * x * (g ? r.varBeta1 : r.varBeta0) + 2 * x * (g ? r.covAlpha1Beta1 : r.covAlpha0Beta0);
+      const varWithin = g ? F.varDiseased : F.varNondiseased, varWithinByRows = g ? F.varDiseasedByRows : F.varNondiseasedByRows;
+      let varBetween = NaN;
+      if (zs) { const val = { 1: 1, G: g, C: x, GC: g * x }, z = zs.map((nm) => val[nm]); varBetween = 0; for (let a = 0; a < z.length; a++) for (let b = 0; b < z.length; b++) varBetween += z[a] * F.Sigma[a][b] * z[b]; }
+      const lim = (v) => { const s = Math.sqrt(v); return g ? [D.pu(y + zq * s), D.pu(y - zq * s)] : [D.p(y - zq * s), D.p(y + zq * s)]; };
+      return { varLine, varWithin, varWithinByRows, varBetween, shown: lim(varLine + varWithin), lineOnly: lim(varLine), byRows: lim(varLine + varWithinByRows), newStudy: lim(varLine + varBetween) };
+    };
+    return { cutoffInternal: x, spec: one(0), sens: one(1) };
   }
   // P(value of a diseased person > value of a non-diseased person) under the two fitted distributions
   function aucExact(r, distr) {
