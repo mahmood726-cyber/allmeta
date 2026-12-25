@@ -389,6 +389,16 @@
         return (d1 || d2) === "include";
       });
     }
+    // The records as screening left them. The Screen app keeps its decisions in its own project
+    // ("screen-v1") and never writes them back to the Search import ("sr-records-v1"), so a review that
+    // was screened in Screen read "no output yet" here. The Screen project is used when it holds any
+    // decision (same r1 / r2 / resolved / dup fields); otherwise the Search import, as before.
+    function screenEnv() {
+      var sc = lsGet("screen-v1");
+      var recs = sc && Array.isArray(sc.records) ? sc.records : null;
+      if (recs && recs.some(function (r) { return r && ((r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved); })) return { records: recs };
+      return lsGet("sr-records-v1");
+    }
     function readStudies() { try { return (window.MaStudies && MaStudies.read && MaStudies.read()) || []; } catch (e) { return []; } }
     function readPooled() { try { return (window.MaPooled && MaPooled.read && MaPooled.read()) || []; } catch (e) { return []; } }
 
@@ -434,7 +444,7 @@
         return { summary: recs.length + " records imported", value: e };
       },
       screening: function () {
-        var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : null;
+        var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : null;
         if (!recs || !recs.length) return null;
         var decided = recs.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
         if (!decided) return null;
@@ -485,7 +495,7 @@
         return { summary: "GRADE summary-of-findings present", value: g };
       },
       report: function () {
-        var pl = readPooled(); var e = lsGet("sr-records-v1");
+        var pl = readPooled(); var e = screenEnv();
         var recs = e && Array.isArray(e.records) ? e.records : [];
         if (!pl.length && !recs.length) return null;
         var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
@@ -542,7 +552,7 @@
         return wrapPrev("Imported records", "<div class='chips'><span class='chip'><b>" + recs.length + "</b> imported</span><span class='chip'><b>" + uniq + "</b> after dedup</span>" + (dup ? "<span class='chip'><b>" + dup + "</b> duplicates</span>" : "") + "</div>");
       }
       if (id === "screening") {
-        var e2 = lsGet("sr-records-v1"); var recs2 = e2 && Array.isArray(e2.records) ? e2.records : null; if (!recs2 || !recs2.length) return "";
+        var e2 = screenEnv(); var recs2 = e2 && Array.isArray(e2.records) ? e2.records : null; if (!recs2 || !recs2.length) return "";
         var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs2) : null;
         var inc = sum ? sum.consensusIncluded : includedRecords(recs2).length, conf = sum ? (sum.conflicts || 0) : 0;
         var decided = recs2.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
@@ -657,7 +667,7 @@
     function droppedWarn(studies, live) {
       var poolable = (studies || []).filter(function (s) { return isFinite(s.est) && isFinite(s.se) && s.se > 0; }).length;
       // How many records did screening consensus-INCLUDE? (the honest denominator)
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       if (!recs.length) return "";
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
       var inc = sum ? sum.consensusIncluded : includedRecords(recs).length;
@@ -914,7 +924,7 @@
 
     // ---- Overview dashboard: live PRISMA funnel + headline cards ----
     function funnelData() {
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       var imported = recs.length, dup = recs.filter(function (r) { return r && r.dup; }).length, uniq = imported - dup;
       var decided = recs.filter(function (r) { return (r.r1 && r.r1.d) || (r.r2 && r.r2.d) || r.resolved; }).length;
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
@@ -990,7 +1000,7 @@
       function add(label, status, detail) { checks.push({ label: label, status: status, detail: detail || "" }); }
       var pico = (function () { var p = lsGet("sr-project-v1"); return p && p.pico; })();
       add("Protocol (PICO) framed", pico ? "pass" : "warn", pico ? "" : "no PICO on the bus");
-      var e = lsGet("sr-records-v1"); var recs = e && Array.isArray(e.records) ? e.records : [];
+      var e = screenEnv(); var recs = e && Array.isArray(e.records) ? e.records : [];
       add("Records imported", recs.length ? "pass" : "warn", recs.length ? recs.length + " records" : "none");
       var sum = (window.SrCollab && SrCollab.summarize) ? SrCollab.summarize(recs) : null;
       var conflicts = sum ? (sum.conflicts || 0) : 0;
