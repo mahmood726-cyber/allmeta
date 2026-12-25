@@ -88,6 +88,7 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">Overall is shown as not judged / no information while any domain is unanswered, even if another domain is already high or critical. This differs from the published guidance by design.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 620 220" role="img" aria-label="Traffic-light plot of ROBINS-I domain judgments"></svg>
     </section>
@@ -321,6 +322,8 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
     render();
     evaluate();
   </script>
