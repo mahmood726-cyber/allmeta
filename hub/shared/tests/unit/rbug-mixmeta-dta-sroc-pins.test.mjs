@@ -107,8 +107,30 @@ test('J: coefficient p-values keep their size (z = 30 and z = 37 are not 0) and 
   const pU = B._internal.pnormUpper;
   assert.ok(2 * pU(30) > 0 && 2 * pU(30) < 1e-190); near(Math.log10(2 * pU(30)), -197.0088, 1e-3, 'log10 p at z = 30');   // R: 2 * pnorm(-30) = 9.813e-198
   assert.ok(2 * pU(37) > 0, 'z = 37');
-  // beyond z of about 38.5 the two-sided p-value is below the smallest double (R prints 0 there as well);
-  // the page prints any p below 0.0001 as "< 0.0001"
-  const html = fs.readFileSync(path.join(ROOT, 'dta-sroc/index.html'), 'utf8');
-  assert.match(html, /pv = p => p < 0\.0001 \? "< 0\.0001" : fmt\(p, 4\)/);
+});
+
+// The page renders the table: its own parser, analysis and render functions run in a small DOM (as p03-deeks does).
+function renderPage(data, cov) {
+  const els = new Map(), get = id => { if (!els.has(id)) els.set(id, { value: '', innerHTML: '', textContent: '', classList: { add() {}, remove() {} } }); return els.get(id); };
+  const ctx = vm.createContext({ document: { getElementById: get }, localStorage: { setItem() {} }, matchMedia: () => ({ matches: false }), AlmDTABivariate: B,
+    window: { AlmDTABivariate: B, alm: { analysisLifecycle: render => render } } });
+  const html = fs.readFileSync(path.join(ROOT, 'dta-sroc/index.html'), 'utf8'), start = html.indexOf('(function () {'), end = html.indexOf('    // Initial load', start);
+  assert.ok(start >= 0 && end > start, 'page script boundaries');
+  vm.runInContext(html.slice(start, end) + '\n})();', ctx, { filename: 'dta-sroc/index.html' });
+  ctx.window.__almRestore({ data, method: 'reml', cc: 'all', cov, title: 't' });
+  return get('stats-wrap').innerHTML;
+}
+
+test('J: a coefficient p-value below 0.0001 is shown in the meta-regression table as "< 0.0001", never as 0', () => {
+  // two groups of studies with very different sensitivity (about 0.6 and 0.95) and specificity
+  const data = [0, 1, 2, 3, 4, 5].map(i => `a${i}, ${600 + 3 * i}, ${100 + 2 * i}, ${400 - 3 * i}, ${900 - 2 * i}, A`)
+    .concat([0, 1, 2, 3, 4, 5].map(i => `b${i}, ${950 + i}, ${300 + 3 * i}, ${50 - i}, ${700 - 3 * i}, B`)).join('\n');
+  const out = renderPage(data, 'last');
+  const table = out.slice(out.indexOf('Bivariate meta-regression'));
+  assert.ok(table.length > 100, 'the meta-regression table is rendered');
+  const body = table.slice(table.indexOf('<tbody>'), table.indexOf('</tbody>'));
+  const ps = [...body.matchAll(/<tr>.*?<\/tr>/g)].map(m => [...m[0].matchAll(/<td>(.*?)<\/td>/g)].map(c => c[1]).at(-1));
+  assert.equal(ps.length, 4, 'two outcomes x (intercept, group): ' + ps);
+  for (const v of ps) assert.ok(v === '< 0.0001' || (/^\d\.\d{4}$/.test(v) && Number(v) >= 0.0001), 'p cell: ' + v);
+  assert.ok(ps.filter(v => v === '< 0.0001').length >= 3, 'very small p-values are present: ' + ps);
 });

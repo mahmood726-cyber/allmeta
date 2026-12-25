@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -77,10 +78,33 @@ test('G: dta-glmm AIC and BIC use 5 parameters and log(number of binomial observ
 });
 
 // ---- class J (row 25): confidence level labels -----------------------------------------------------------
-test('J: dta-glmm offers 90%, 95% and 99% only, so no level is rounded in a label', () => {
+// The page's own inline script, run at one confidence level; returns what it wrote into the result area.
+function glmmPage(level) {
+  const els = new Map(), get = id => { if (!els.has(id)) els.set(id, { value: '', innerHTML: '', textContent: '', disabled: false, on: {},
+    addEventListener(k, fn) { this.on[k] = fn; } }); return els.get(id); };
+  const ctx = vm.createContext({ console, document: { getElementById: get, addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [] }, Event: function () {}, setTimeout: () => 0 });
+  ctx.window = ctx; ctx.alm = { analysisLifecycle: fn => fn };
+  for (const f of ['shared/dta-glmm.js', 'dta-glmm/page-kit.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
+  const html = fs.readFileSync(path.join(ROOT, 'dta-glmm/index.html'), 'utf8');
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(x => x.includes('__almDtaGlmm'));
+  get('f-data').value = 'study,TP,FN,FP,TN\n' + BASE.map((d, i) => `s${i},${d.tp},${d.fn},${d.fp},${d.tn}`).join('\n');
+  get('f-nagq').value = '1'; get('f-level').value = level;
+  vm.runInContext(script, ctx);
+  get('btn-run').on.click();
+  return { out: get('result').innerHTML + get('studies').innerHTML, level: ctx.__almDtaGlmm && ctx.__almDtaGlmm.fit.level };
+}
+
+test('J: dta-glmm offers 90%, 95% and 99% only, and each is the level its labels show', () => {
   const html = fs.readFileSync(path.join(ROOT, 'dta-glmm/index.html'), 'utf8');
   const sel = html.match(/<select id="f-level">([\s\S]*?)<\/select>/)[1];
   assert.deepEqual([...sel.matchAll(/value="([^"]+)"[^>]*>([^<]+)</g)].map(m => m[1] + '=' + m[2]), ['0.9=90%', '0.95=95%', '0.99=99%']);
+  for (const [value, label] of [['0.9', '90'], ['0.95', '95'], ['0.99', '99']]) {
+    const r = glmmPage(value);
+    assert.equal(r.level, +value, 'the fit used the chosen level');
+    const shown = [...r.out.matchAll(/(\d+(?:\.\d+)?)% (?:confidence interval|CI\b)|(\d+(?:\.\d+)?)% intervals/g)].map(m => m[1] || m[2]);
+    assert.ok(shown.length >= 3, 'the result area labels its intervals: ' + shown);
+    for (const s of shown) assert.equal(s, label, 'a label says ' + s + '% when ' + label + '% was chosen');
+  }
 });
 
 // ---- hsroc -----------------------------------------------------------------------------------------------

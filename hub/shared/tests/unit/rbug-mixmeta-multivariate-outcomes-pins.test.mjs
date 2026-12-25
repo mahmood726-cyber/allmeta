@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import vm from 'node:vm';
 import { logLik } from './helpers/rbug-mixmeta-mo-loglik.mjs';
 
 const require = createRequire(import.meta.url);
@@ -87,12 +88,29 @@ test('I: asymmetric covariance, correlations .9/.9/-.9, a correlation of 1.2 and
   assert.match(fitText('a, 0.1, -0.01, 0.2, 0.01, 0.2\nb, 0.3, 0.01, 0.1, 0.01, 0.5\nc, 0.2, 0.01, 0.4, 0.01, 0.5').parseError, /the variance must be positive/);
 });
 
+// The page's own inline script, run with a small DOM: fill the text box, press Fit, read the p column.
+function renderedP(text) {
+  const els = new Map(), get = id => { if (!els.has(id)) els.set(id, { value: '', innerHTML: '', textContent: '', hidden: false, checked: false, on: {},
+    addEventListener(k, fn) { this.on[k] = fn; }, querySelectorAll: () => [], select() {}, setAttribute() {}, removeAttribute() {}, focus() {} }); return els.get(id); };
+  const window = { AlmMultivariateOutcomes: E };
+  const ctx = vm.createContext({ window, document: { getElementById: get, querySelectorAll: () => [], body: { setAttribute() {} } }, navigator: {}, setTimeout: () => 0, clearTimeout() {} });
+  const html = readFileSync(new URL('../../../../multivariate-outcomes/index.html', import.meta.url), 'utf8');
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(x => x.includes('__almMVO'));
+  get('src').value = text; get('wmode').value = 'given';
+  vm.runInContext(script, ctx);
+  get('btn-run').on.click();
+  assert.equal(window.__almMVO.last && window.__almMVO.last.ok, true, get('result').innerHTML.slice(0, 300));
+  return [...get('result').innerHTML.matchAll(/<td data-k="p">(.*?)<\/td>/g)].map(m => m[1]);
+}
+
 // ---- class J [rows 24, 68]: tiny p-values and outcome names containing "NA"
 test('J: p-values far in the tail are not 0 until the double underflows; outcome names DNA, RNA, NA are kept', () => {
   assert.ok(Math.abs(E._pNorm2(30) / 9.813e-198 - 1) < 1e-3);             // R: 2 * pnorm(-30) = 9.813e-198
   assert.ok(E._pNorm2(8.3) > 1e-17 && E._pNorm2(8.3) < 1.1e-16);          // 1 - pnorm would already give 0 here
-  const page = readFileSync(new URL('../../../../multivariate-outcomes/index.html', import.meta.url), 'utf8');
-  assert.match(page, /o\.pval === 0 \? "&lt; 1e-300"/);                    // an underflowed p is shown as "< 1e-300", not 0
+  // the rendered table: identical estimates near 5 with tiny variances give |z| above 40, where the double underflows to 0
+  const cells = renderedP('outcomes: A, B\n' + [0, 1, 2, 3].map(i => `s${i}, ${5 + i / 1000}, 0.0001, ${0.02 * (i % 2 ? 1 : -1)}, 0.01, 0.2`).join('\n'));
+  assert.equal(cells[0], '&lt; 1e-300', 'an underflowed p is shown as a bound, not as 0');
+  assert.ok(Number(cells[1]) > 0.0001 && Number(cells[1]) <= 1, 'an ordinary p is shown as a number: ' + cells[1]);
   const p = E.parseText('outcomes: DNA, RNA, NA\na, 0.1,0.01, 0.2,0.01, 0.3,0.01, 0.2,0.2,0.2\nb, 0.3,0.01, 0.1,0.01, NA,NA, 0.5,,\nc, 0.2,0.01, 0.4,0.01, 0.1,0.01, 0.5,0.5,0.5\nd, 0.25,0.01, 0.3,0.01, 0.15,0.01, 0.5,0.5,0.5');
   assert.deepEqual(p.outcomes, ['DNA', 'RNA', 'NA']);
   const f = E.fit(E.buildData(p.outcomes, p.rows, null));

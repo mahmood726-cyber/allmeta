@@ -114,6 +114,15 @@ test('I: a non-positive-definite or asymmetric within-study covariance is refuse
 });
 
 // ---- class J (rows 24, 25, 68): display ----
+// The page harness loads the pooled card only; add the three result panels and their engines to the same context.
+// spans stands for the "<span class=...-lv>" level labels in the column headings.
+function panels() {
+  const q = page(), spans = new Map();
+  q.d.querySelectorAll = sel => { if (!spans.has(sel)) spans.set(sel, { textContent: '95' }); return [spans.get(sel)]; };
+  for (const f of ['inference.js', 'inference-ui.js', 'estimators.js', 'estimators-ui.js', 'metareg.js', 'metareg-ui.js'])
+    require('node:vm').runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8'), q.ctx);
+  return Object.assign(q, { spans });
+}
 test('J: very small p-values stay positive until they underflow, and are never written as 0', () => {
   // R: 2 * pnorm(-30) = 9.8134278543e-198; pchisq(1400, 3, lower.tail = FALSE) = 2.9456193610e-303;
   //    pchisq(128.226716212968, 8, lower.tail = FALSE) = 6.5931313323e-24
@@ -123,10 +132,22 @@ test('J: very small p-values stay positive until they underflow, and are never w
   const p = page(), fp = p.w.AlmMvPlus.fmt.p;
   for (const v of [0, 1e-300, 9.8e-198, 9.9e-5]) assert.equal(fp(v), '<0.0001', String(v));
   assert.equal(fp(0.00012), '0.0001'); assert.equal(fp(NaN), '\u2014');
-  for (const f of ['inference-ui.js', 'estimators-ui.js', 'metareg-ui.js']) {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
-    assert.match(src, /function fmtP\(p\) \{ return \(typeof p === "number" && isFinite\(p\)\) \? \(p < 1e-4 \? "< 0\.0001" : p\.toFixed\(4\)\) : "—"; \}/, f + ' prints "< 0.0001", not 0');
+  // what the three panels actually show, on data with very large z (pooled means near 5, tiny variances)
+  const q = panels();
+  run(q, text([0, 1, 2, 3, 4].map(i => [5 + i / 10, 0.0001, -4 - i / 20, 0.0001, 0])));
+  q.d.getElementById('mr-data').value = [1, 2, 3, 5, 4].map((x, i) => 'Trial ' + (i + 1) + ', ' + x).join('\n');
+  q.d.getElementById('mr-method').value = 'FIXED'; q.w.AlmMvMetaregUI.fit();
+  const cells = (id, col) => q.d.getElementById(id).children.map(tr => tr.children[col].textContent);
+  const columns = { 'inf-het-body': cells('inf-het-body', 3), 'inf-fe-body': cells('inf-fe-body', 4), 'est-mu-body': cells('est-mu-body', 4), 'mr-coef-body': cells('mr-coef-body', 4) };
+  for (const [id, col] of Object.entries(columns)) {
+    assert.ok(col.length >= 2, id + ' rendered: ' + col);
+    for (const v of col) assert.ok(v === '< 0.0001' || (/^\d\.\d{4}$/.test(v) && Number(v) >= 0.0001), id + ' p cell: ' + v);
+    assert.ok(col.includes('< 0.0001'), id + ' has a very small p: ' + col);
   }
+  // p-values written inside a sentence
+  const sentences = cells('inf-joint-body', 1).concat(cells('mr-tests-body', 1)).filter(t => /\bp\b/.test(t));
+  assert.ok(sentences.length >= 3, 'sentences with p: ' + sentences.length);
+  for (const t of sentences) for (const m of t.matchAll(/\bp (?:= )?(< 0\.0001|[\d.eE+-]+)/g)) assert.ok(m[1] === '< 0.0001' || Number(m[1]) >= 0.0001, 'in "' + t + '": p ' + m[1]);
   const mrP = mr.fit({ y: rows.map(r => [r.y[0] + 3, r.y[1]]), S: rows.map(r => [r.v[0], r.cov, r.v[1]]), X: [[1], [2], [3], [5], [4]], names: ['x'] }, { method: 'FIXED' });
   assert.ok(mrP.coef.some(c => Math.abs(c.z) > 10 && Math.abs(c.z) < 37), 'a coefficient with 10 < |z| < 37: ' + mrP.coef.map(c => c.z));
   mrP.coef.forEach(c => { if (Math.abs(c.z) < 37) assert.ok(c.p > 0, 'meta-regression p at z = ' + c.z + ': ' + c.p); });
@@ -139,9 +160,17 @@ test('J: confidence levels 97.5 and 99.5 are used and labelled as typed (not 98%
     assert.equal(String(inf.compute(rows, f, L).level), String(Number(L))); assert.equal(String(est.compute(rows, f, L).level), String(Number(L)));
     assert.equal(String(mr.fit({ y: rows.map(r => r.y), S: rows.map(r => [r.v[0], r.cov, r.v[1]]), X: [[1], [2], [3], [5], [4]], names: ['x'] }, { level: Number(L) }).level), String(Number(L)));
   }
-  for (const f2 of ['inference-ui.js', 'estimators-ui.js', 'metareg-ui.js']) {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f2), 'utf8');
-    assert.match(src, /lv = String\(r\.level\)/, f2 + ' writes the level as given');
+  // what the three panels print when the level is typed
+  for (const L of ['97.5', '99.5', '99.9']) {
+    const q = panels();
+    for (const id of ['inf-level', 'est-level', 'mr-level']) q.d.getElementById(id).value = L;
+    run(q, text(B));
+    q.d.getElementById('mr-data').value = [1, 2, 3, 5, 4].map((x, i) => 'Trial ' + (i + 1) + ', ' + x).join('\n');
+    q.d.getElementById('mr-method').value = 'REML'; q.w.AlmMvMetaregUI.fit();
+    assert.equal(q.d.getElementById('inf-status').textContent, 'k = 5 studies; confidence level ' + L + '%.');
+    assert.equal(q.d.getElementById('est-status').textContent, 'k = 5 studies; level ' + L + '%.');
+    assert.ok(q.d.getElementById('mr-status').textContent.endsWith('level ' + L + '%.'), q.d.getElementById('mr-status').textContent);
+    for (const cls of ['.inf-lv', '.est-lv', '.mr-lv']) assert.equal(q.spans.get(cls).textContent, L, cls + ' column headings');
   }
 });
 test('J: outcomes named "DNA" and "NA" and a study labelled "NA" keep their names', () => {
