@@ -1,0 +1,83 @@
+{
+ "page_example_tierA": {
+  "tier": "A",
+  "method": "qp",
+  "tau": 24,
+  "arms": [
+   {
+    "arm_id": "OG000",
+    "role": "experimental",
+    "n": 200,
+    "events": 115,
+    "median_interp": 20.124999999999982,
+    "median_step": 20.25,
+    "rmst": 16.84999999999999
+   },
+   {
+    "arm_id": "OG001",
+    "role": "comparator",
+    "n": 200,
+    "events": 156,
+    "median_interp": 10.764705882352935,
+    "median_step": 10.823529411764707,
+    "rmst": 12.339999999999996
+   }
+  ],
+  "rmst_diff": 4.5099999999999945,
+  "shown_text": "Arm Median RMST(τ=24 month) Drug A 20.1 16.85 Placebo 10.8 12.34 RMST difference (experimental − comparator) = +4.51 month over τ=24 — a non-proportional-hazards-robust effect; report τ alongside it. Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy."
+ },
+ "engine_test_tierA": {
+  "tier": "A",
+  "method": "qp",
+  "tau": 20,
+  "arms": [
+   {
+    "arm_id": "e",
+    "role": "experimental",
+    "n": 200,
+    "events": 99,
+    "median_interp": null,
+    "median_step": null,
+    "rmst": 14.989999999999995
+   },
+   {
+    "arm_id": "c",
+    "role": "comparator",
+    "n": 200,
+    "events": 134,
+    "median_interp": 13.583333333333323,
+    "median_step": 13.666666666666668,
+    "rmst": 12.859999999999994
+   }
+  ],
+  "rmst_diff": 2.130000000000001,
+  "shown_text": "Arm Median RMST(τ=20 month) Drug not reached 14.99 Placebo 13.6 12.86 RMST difference (experimental − comparator) = +2.13 month over τ=20 — a non-proportional-hazards-robust effect; report τ alongside it. Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy."
+ },
+ "radiation_curve_as_anchors": {
+  "tier": "A",
+  "method": "qp",
+  "tau": 50,
+  "arms": [
+   {
+    "arm_id": "rt",
+    "role": "comparator",
+    "n": 213,
+    "events": 134,
+    "median_interp": 14.523078989600485,
+    "median_step": 14.642857142857142,
+    "rmst": 23.662182930591783
+   },
+   {
+    "arm_id": "rtc",
+    "role": "experimental",
+    "n": 211,
+    "events": 110,
+    "median_interp": 22.94659147287053,
+    "median_step": 23.75,
+    "rmst": 28.7454379751048
+   }
+  ],
+  "rmst_diff": 5.083255044513017,
+  "shown_text": "Arm Median RMST(τ=50) Radiotherapy 14.5 23.66 Radiotherapy + cetuximab 22.9 28.75 RMST difference (experimental − comparator) = +5.08 over τ=50 — a non-proportional-hazards-robust effect; report τ alongside it. Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy."
+ }
+}

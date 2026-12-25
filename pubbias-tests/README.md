@@ -19,6 +19,13 @@ The Thompson-Sharp row of the main results table is now the REML random-effects 
 quantity and agreed with R in none of the 152 paper configurations. It now agrees in 151 (largest difference 6e-13) and
 refuses together with R in the remaining one; the comparison is part of the extras replay.
 
+## Selection model when studies contribute several effects
+
+A separate panel with its own data box (study, effect, variance) fits the one-step selection model of Pustejovsky and
+colleagues 2026 (doi:10.1017/rsm.2026.10117), with intervals that allow for effects from the same study. Engine
+`clustered-selection.js`, panel `clustered-selection-ui.js`. In simulations it is better than metafor and weightr, which
+treat all effects as independent, and level with the R package metaselection: `../validation/clustered-selection/RESULTS.md`.
+
 ## More tests for two-by-two data (meta::metabias)
 
 In two-by-two mode a separate panel runs the `meta::metabias` tests for odds-ratio data that the main table does not:
