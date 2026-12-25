@@ -183,8 +183,10 @@
             <div class="text">
               <strong>${title}.</strong> ${desc}
               <label for="${locId}" class="visually-hidden" style="position:absolute;left:-10000px">Location for ${title}</label>
-              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})">${st.location || st.note || ""}</textarea>
+              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})"></textarea>
             </div>`;
+          // Saved or loaded text is data: never parsed as HTML.
+          row.querySelector("textarea").value = st.location || st.note || "";
           host.appendChild(row);
         }
       }
