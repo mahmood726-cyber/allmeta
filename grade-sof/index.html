@@ -330,6 +330,10 @@
         if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
         vals.push(v);
       }
+      // A confidence interval that does not contain its own estimate cannot be turned into a
+      // credible absolute interval (it would print "61 per 1,000 (76 to 86)").
+      const lim = Math.min(vals[1], vals[2]), up = Math.max(vals[1], vals[2]), tol = 1e-9 * Math.max(1, Math.abs(vals[0]));
+      if (vals[0] < lim - tol || vals[0] > up + tol) return no("Cannot compute: the estimate " + String(o.effect).trim() + " lies outside its confidence interval (" + String(o.ciLo).trim() + " to " + String(o.ciHi).trim() + "). Check that the estimate and both limits are for the same outcome and are in the right boxes.");
       const pts = vals.map((x) => absoluteEffect(type, x, p));
       for (let i = 0; i < 3; i++) {
         if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
