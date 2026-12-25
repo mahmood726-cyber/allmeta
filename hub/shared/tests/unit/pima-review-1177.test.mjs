@@ -7,6 +7,7 @@ import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const P = require('../../../../shared/pima.js');
 const K = require('../../../../prediction-interval-ma/page-kit.js');
+const S = require('../../../../shared/proportion-beyond.js');
 const html = readFileSync(new URL('../../../../prediction-interval-ma/index.html', import.meta.url), 'utf8');
 
 // Run the actual page controller and exporter with a minimal DOM, real parser and engine.
@@ -16,9 +17,9 @@ function page(exp) {
     if (!nodes.has(id)) nodes.set(id, { value: '', checked: false, innerHTML: '', addEventListener() {} });
     return nodes.get(id);
   };
-  for (const [id, value] of Object.entries({ 'f-method': 'HTS', 'f-level': '0.95', 'f-B': '200', 'f-seed': '3141592', 'f-sampling': 'table' })) get(id).value = value;
+  for (const [id, value] of Object.entries({ 'f-method': 'HTS', 'f-level': '0.95', 'f-B': '200', 'f-seed': '3141592', 'f-sampling': 'table', 'f-tail': 'above' })) get(id).value = value;
   get('f-exp').checked = exp;
-  const window = { AlmPima: P, AlmPageKit: K, alm: { analysisLifecycle: fn => fn } };
+  const window = { AlmPima: P, AlmPageKit: K, AlmProportionBeyond: S, alm: { analysisLifecycle: fn => fn } };
   const context = vm.createContext({ window, document: { getElementById: get, addEventListener() {} }, setTimeout: fn => fn() });
   for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(script[1], context);
   assert.ok(window.__almPima, get('input-issues').innerHTML);
