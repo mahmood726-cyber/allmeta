@@ -43,6 +43,8 @@
  root.EValueMultiple=api;
  if(typeof document!=='undefined') {
   const get=k=>document.getElementById('multi-'+k);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  get('panel').addEventListener('input',()=>{const out=get('output');if(out.textContent) out.textContent='Inputs changed since the last result. Press the button above to calculate again.';});
   get('run').addEventListener('click',()=>{
    try {
     const a={};
