@@ -77,3 +77,18 @@ test('records sharing an id keep separate extractions', async () => {
   assert.deepEqual(bus, [['First', 0.5], ['Second', 0.6], ['Third', 0.7]]);
   await page.context().close();
 });
+
+test('typed study characteristics survive a reload', async () => {
+  const page = await open();
+  await page.click('#btn-example');
+  await page.click('tr.row-click[data-id="ex1"] .etitle');
+  await page.fill('input[data-dm="country"][data-id="ex1"]', 'Denmark');
+  await page.fill('input[data-dm="age"][data-id="ex1"]', '66.3');
+  const was = (await state(page)).env[0].demographics;
+  await page.reload();
+  const now = (await state(page)).env[0].demographics;
+  assert.deepEqual(now, was);
+  assert.equal(now.country, 'Denmark');
+  assert.equal(now.age, 66.3);
+  await page.context().close();
+});

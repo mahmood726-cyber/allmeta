@@ -862,7 +862,7 @@
         if (p && p._schema === EXTRACT_KEY && Array.isArray(p.records) && p.records.length) {
           records = p.records.map(normRec);
           p.records.forEach(function (pr, i) {
-            var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
+            var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, demographics: pr.demographics || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
             extractions[r.id] = ex;
             restoreEdits(ex, pr);
           });
