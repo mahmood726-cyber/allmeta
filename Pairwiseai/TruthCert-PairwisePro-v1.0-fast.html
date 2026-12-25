@@ -3048,11 +3048,11 @@ Test B 2021,72,8,18,202</pre>
                 <!-- Copas Selection Model -->
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
-                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Copas Selection Model</h3>
-                    <p class="card__subtitle">Best-performing bias adjustment (2024 comparative study)</p>
+                    <h3 class="card__title" style="font-size: var(--text-base);">📊 Selection sensitivity display (heuristic, not a Copas model fit)</h3>
+                    <p class="card__subtitle" id="copasHeuristicNote">Heuristic sensitivity display, not a Copas selection-model fit. No selection likelihood is fitted: the value returned is the unadjusted common-effect estimate with a widened standard error, and it does not measure or test for publication bias. For the Copas model (as metasens::copas) see the <a href="../copas/index.html">Copas selection model page</a>.</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run Copas</button>
+                    <button class="btn btn--primary btn--sm" onclick="runCopasModel()">Run heuristic display</button>
                     <div id="copasResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
                   </div>
                 </div>
