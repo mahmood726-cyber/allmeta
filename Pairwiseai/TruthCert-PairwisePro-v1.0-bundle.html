@@ -26118,7 +26118,8 @@ function runClinicalTranslation() {
   if (results.riskRatio !== undefined) rows.push(`<div><strong>Risk Ratio:</strong> ${results.riskRatio.toFixed(2)} (control event rate ${cer})</div>`);
   if (results.absoluteRiskReduction !== undefined) {
     rows.push(`<div><strong>ARR:</strong> ${(results.absoluteRiskReduction * 100).toFixed(1)}%</div>`);
-    rows.push(`<div><strong>NNT:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
+    // Fewer events with treatment: NNT. More events: the same number is a number needed to harm (it was shown as "NNT").
+    rows.push(`<div><strong>${results.absoluteRiskReduction < 0 ? 'NNH (harm)' : 'NNT'}:</strong> ${results.nnt === Infinity ? '∞' : results.nnt}</div>`);
   }
   document.getElementById('clinicalResults').innerHTML = `
     <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
