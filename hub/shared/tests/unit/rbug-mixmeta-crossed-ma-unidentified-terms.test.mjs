@@ -77,6 +77,8 @@ test("(b) REML with moderators that are dummies for every level of the term: mai
   assert.throws(() => X.fit({ ...dummies("REML"), profile: true }), (e) => {
     assert.match(e.userMessage, /^The variance of "s" cannot be estimated under REML/);
     assert.match(e.userMessage, /the fit itself also failed \(The marginal covariance matrix is not positive definite at the start values\.\)/);
+    assert.match(e.userMessage, /so a value from one search is not an estimate: it depends on the starting value/);
+    assert.doesNotMatch(e.userMessage, /shown/);
     return true;
   });
 });

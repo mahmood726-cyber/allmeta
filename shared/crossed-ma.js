@@ -532,7 +532,9 @@
     try { out = fitCore(input, box); }
     catch (e) {
       if (!box.unidentified || !e || typeof e.message !== "string") throw e;
-      fail(box.unidentified.message + " On these data the fit itself also failed (" + (e.userMessage || "internal error: " + e.message) + ").");
+      // nothing is shown, so the message must not speak of a "value shown"
+      var why = box.unidentified.message.replace(/so the (split|value) shown is not an estimate: it is where the search stopped, and it depends/, "so a $1 from one search is not an estimate: it depends");
+      fail(why + " On these data the fit itself also failed (" + (e.userMessage || "internal error: " + e.message) + ").");
     }
     if (box.unidentified) {
       out.unidentified = box.unidentified;
