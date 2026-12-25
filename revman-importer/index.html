@@ -229,6 +229,16 @@
         var note = skipped > 0
           ? ' <span class="err">' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (incomplete or impossible counts).</span>'
           : '';
+        // The bus carries one outcome per push (the first count-based outcome with studies).
+        // Name it, and name every other outcome of the comparison that was left out.
+        var withRows = comparison.outcomes.filter(function (o) { return o.studies && o.studies.length; });
+        var sent = null;
+        for (var oi = 0; oi < withRows.length; oi++) { if (withRows[oi].type !== "o_e_var") { sent = withRows[oi]; break; } }
+        var left = withRows.filter(function (o) { return o !== sent; }).map(function (o) { return o.name; });
+        var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+        var outNote = sent ? ' Outcome sent: <strong>' + esc(sent.name) + '</strong> (' + esc(sent.effectMeasure) + ').' : '';
+        if (left.length) outNote += ' <span class="err">Not sent (one outcome per push): ' + left.map(esc).join(', ') + '.</span>';
+        note += outNote;
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
           env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
           'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
