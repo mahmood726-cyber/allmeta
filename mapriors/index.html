@@ -299,6 +299,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
 /* Time-to-event */
 .tte-info { background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius); padding:12px; margin-top:8px; font-size:0.82rem; }
 </style>
+<script src="../shared/build-info.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -3682,7 +3683,12 @@ function runAutoConflictDetection() {
   const qPval = r.k > 1 ? chi2Upper(r.Q, r.k - 1) : 1;
 
   let severity, lightClass, msg;
-  if (conflictingStudies.length === 0 && qPval >= 0.10) {
+  if (r.k === 1) {
+    // One historical study: heterogeneity and prior-data consistency cannot be assessed, so no green light.
+    severity = 'yellow';
+    lightClass = 'traffic-yellow';
+    msg = '<span class="traffic-light traffic-yellow"></span> <strong>Only one historical study.</strong> Consistency between studies cannot be assessed, so this banner cannot support borrowing. Check the study against the new trial population and keep a vague component.';
+  } else if (conflictingStudies.length === 0 && qPval >= 0.10) {
     severity = 'green';
     lightClass = 'traffic-green';
     msg = '<span class="traffic-light traffic-green"></span> <strong>No prior-data conflict detected.</strong> All historical studies are consistent with the MAP estimate (Cochran Q p=' + qPval.toFixed(3) + '). Borrowing is well-supported.';
@@ -4134,6 +4140,12 @@ async function generateTruthCert() {
   const mapData = (typeof mapResult !== 'undefined' ? mapResult : null);
   const bundle = {
     version: '1.0', tool: 'MAPriors',
+    // Build stamp of the allmeta code that produced the numbers (same fields as the other Bayesian pages).
+    // Not part of the sha256 below, so the result hash is unchanged.
+    build: (typeof window !== 'undefined' && window.AlmBuildInfo && typeof window.AlmBuildInfo === 'object')
+      ? { app: String(window.AlmBuildInfo.app || 'allmeta'), version: String(window.AlmBuildInfo.version || 'unknown'),
+          sha: String(window.AlmBuildInfo.sha || 'unknown'), builtAt: String(window.AlmBuildInfo.builtAt || '') }
+      : { app: 'allmeta', version: 'unknown', sha: 'unknown', builtAt: '' },
     generated: new Date().toISOString(),
     data: { studies: studies.map(s => ({ study: s.study, ...s })), k: studies.length, endpoint: getEndpointType() },
     results: mapData ? {
