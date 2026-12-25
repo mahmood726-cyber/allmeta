@@ -34,7 +34,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 26rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .layout > * { min-width: 0; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -55,7 +56,7 @@
     .loo-table tr.dropped td { opacity: 0.5; text-decoration: line-through; }
     .loo-table .tog { display: inline-block; width: 1.1rem; }
     .loo-table tr.dropped .tog { text-decoration: none; }
-    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 1rem; margin: 0 0 1rem; }
+    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 1rem; margin: 0 0 1rem; min-width: 0; }
     legend { padding: 0 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
     label { display: block; margin-bottom: 0.5rem; font-size: 0.88rem; }
     label span.lbl { display: block; margin-bottom: 0.15rem; }
