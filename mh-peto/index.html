@@ -1272,7 +1272,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var lines = [['omitted', 'label'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return m + '_' + k; }); }))).concat(['flags']).join(',')];
       [{ omit: 'none', label: '', full: true }].concat(_lastLoo.rows).forEach(function (r) {
         var src = r.full ? _lastLoo.full : r;
-        lines.push([r.omit, '"' + String(r.label).replace(/"/g, '""') + '"'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return cell(src[m][k]); }); })))
+        lines.push([r.omit, '"' + (function (s) { return /^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" + s : s; })(String(r.label)).replace(/"/g, '""') + '"'].concat([].concat.apply([], ms.map(function (m) { return q.map(function (k) { return cell(src[m][k]); }); })))
           .concat(['"' + (r.full ? '' : looFlags(r.flags).join('; ')) + '"']).join(','));
       });
       return lines.join('\n') + '\n';
