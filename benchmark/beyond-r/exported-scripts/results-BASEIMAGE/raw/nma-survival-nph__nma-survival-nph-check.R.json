@@ -1,0 +1,126 @@
+{
+ "app": "nma-survival-nph",
+ "file": "nma-survival-nph-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "d2c01ad11969544d00109cff1ca7541bdd2447c210fbdeab13a4b708ab18a36c",
+ "seconds": 8.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "interval 1 fitted (1=yes)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv1 B vs A logHR",
+   "page": -0.3770669314,
+   "r": -0.3770669314,
+   "diff": 2.78e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv1 B vs A SE",
+   "page": 0.20390481,
+   "r": 0.20390481,
+   "diff": 2.78e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv1 C vs A logHR",
+   "page": -0.682194688,
+   "r": -0.682194688,
+   "diff": 6.66e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv1 C vs A SE",
+   "page": 0.2160109811,
+   "r": 0.2160109811,
+   "diff": 1.11e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "interval 2 fitted (1=yes)",
+   "page": 1,
+   "r": 1,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv2 B vs A logHR",
+   "page": 0.5010255841,
+   "r": 0.5010255841,
+   "diff": 2.22e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv2 B vs A SE",
+   "page": 0.2235803318,
+   "r": 0.2235803318,
+   "diff": 8.33e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv2 C vs A logHR",
+   "page": 0.224039347,
+   "r": 0.224039347,
+   "diff": 6.38e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "iv2 C vs A SE",
+   "page": 0.2199917862,
+   "r": 0.2199917862,
+   "diff": 1.11e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pooled B logHR",
+   "page": 0.0216494893,
+   "r": 0.0216494893,
+   "diff": 4.34e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pooled B SE",
+   "page": 0.1506591523,
+   "r": 0.1506591523,
+   "diff": 2.78e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pooled C logHR",
+   "page": -0.2373511052,
+   "r": -0.2373511052,
+   "diff": 2.78e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "pooled C SE",
+   "page": 0.1541309824,
+   "r": 0.1541309824,
+   "diff": 5.55e-17,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | netmeta 3.7.0 | metafor 5.2.1 \r\ninterval 1 fitted (1=yes)          page=   1.0000000000  R=   1.0000000000  |diff|= 0.00e+00  ok\r\niv1 B vs A logHR                   page=  -0.3770669314  R=  -0.3770669314  |diff|= 2.78e-16  ok\r\niv1 B vs A SE                      page=   0.2039048100  R=   0.2039048100  |diff|= 2.78e-17  ok\r\niv1 C vs A logHR                   page=  -0.6821946880  R=  -0.6821946880  |diff|= 6.66e-16  ok\r\niv1 C vs A SE                      page=   0.2160109811  R=   0.2160109811  |diff|= 1.11e-16  ok\r\ninterval 2 fitted (1=yes)          page=   1.0000000000  R=   1.0000000000  |diff|= 0.00e+00  ok\r\niv2 B vs A logHR                   page=   0.5010255841  R=   0.5010255841  |diff|= 2.22e-16  ok\r\niv2 B vs A SE                      page=   0.2235803318  R=   0.2235803318  |diff|= 8.33e-17  ok\r\niv2 C vs A logHR                   page=   0.2240393470  R=   0.2240393470  |diff|= 6.38e-16  ok\r\niv2 C vs A SE                      page=   0.2199917862  R=   0.2199917862  |diff|= 1.11e-16  ok\r\npooled B logHR                     page=   0.0216494893  R=   0.0216494893  |diff|= 4.34e-16  ok\r\npooled B SE                        page=   0.1506591523  R=   0.1506591523  |diff|= 2.78e-17  ok\r\npooled C logHR                     page=  -0.2373511052  R=  -0.2373511052  |diff|= 2.78e-17  ok\r\npooled C SE                        page=   0.1541309824  R=   0.1541309824  |diff|= 5.55e-17  ok\r\nMATCH 14/14\r\n",
+ "stderr": "Warning messages:\r\n1: package 'netmeta' was built under R version 4.6.1 \r\n2: package 'meta' was built under R version 4.6.1 \r\n3: package 'metabook' was built under R version 4.6.1 \r\n4: package 'metafor' was built under R version 4.6.1 \r\n5: package 'metadat' was built under R version 4.6.1 \r\n6: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}
