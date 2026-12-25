@@ -220,8 +220,7 @@
           const cell = parts[j + 1];
           if (cell == null || cell === "") {
             ratings.push(null);
-            // an empty cell inside the line (trailing ones are reported once per line below)
-            if (cell === "" && parts.slice(j + 2).some(c => c !== "")) warnings.push("Line " + (i+1) + " col " + (j+2) + ": no rating; this study is left out of that domain's summary bar");
+            if (cell === "") warnings.push("Line " + (i+1) + " col " + (j+2) + ": no rating; this study is left out of that domain's summary bar");
             continue;
           }
           const norm = normalizeRating(cell);
@@ -238,8 +237,9 @@
           }
         }
         rows.push({ label: label, ratings: ratings, line: "Line " + (i+1) });
-        if (!bad && parts.length - 1 < nDomains) {
-          warnings.push("Line " + (i+1) + ": only " + (parts.length - 1) + " of " + nDomains + " domain ratings supplied");
+        const supplied = parts.slice(1, nDomains + 1).filter(c => c !== "").length;
+        if (!bad && supplied < nDomains) {
+          warnings.push("Line " + (i+1) + ": only " + supplied + " of " + nDomains + " domain ratings supplied");
         }
       }
       return { rows: rows, warnings: warnings };
@@ -422,7 +422,7 @@
       const summary = summarise(parsed.rows, domains.length);
       // a summary bar is the share of the studies rated on that domain; say so when some studies are missing from it
       const partial = [];
-      summary.forEach(function (s, j) { if (s.total > 0 && s.total < parsed.rows.length) partial.push(domains[j] + ": summary bar covers " + s.total + " of " + parsed.rows.length + " studies (the others have no usable rating)"); });
+      summary.forEach(function (s, j) { if (s.total < parsed.rows.length) partial.push(domains[j] + ": summary bar covers " + s.total + " of " + parsed.rows.length + " studies (the others have no usable rating)"); });
       renderWarnings(parsed.warnings.concat(overallWarnings(parsed.rows, domains), partial));
       const svg = (domains.length && parsed.rows.length)
         ? buildSvg(state, parsed.rows, domains, summary)
