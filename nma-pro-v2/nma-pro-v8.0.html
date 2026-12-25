@@ -4973,53 +4973,70 @@ else row.push(p[c]??0);
 return row;
 });
 const targetVec=covNames.map(c=>targets[c]);
-const alpha=new Array(covNames.length).fill(0);
-for(let iter=0;iter<100;iter++){
-const expAx=X.map(xi=>{let s=0;xi.forEach((x,j)=>s+=alpha[j]*x);return Math.exp(Math.min(20,s));});
-const sumW=expAx.reduce((s,w)=>s+w,0);
-const grad=covNames.map((_c,j)=>{
-const sumWx=expAx.reduce((s,w,i)=>s+w*X[i][j],0);
-return sumWx-targetVec[j]*sumW;
-});
-if(Math.max(...grad.map(Math.abs))<1e-6)break;
-const lr=0.01/N;
-grad.forEach((g,j)=>{alpha[j]-=lr*g;});
+// Method-of-moments weights exp(alpha'z), z = (covariate - target)/SD: Newton steps on the convex log(sum exp(alpha'z)),
+// halved until it falls. Until 2026-12-26 this was 100 gradient steps of length 0.01/N on uncentred age: the weights
+// stayed 1.000, nothing was matched, and the text still said "Covariates balanced after weighting".
+// A covariate that every patient has at the target value is matched already and takes no part in the fit.
+const active=covNames.map((_c,j)=>j).filter(j=>X.some(x=>x[j]!==targetVec[j]));
+const k=active.length;
+const scale=active.map(j=>{const m=X.reduce((s,x)=>s+x[j],0)/N;return Math.sqrt(X.reduce((s,x)=>s+(x[j]-m)**2,0)/N);});
+const outside=active.filter(j=>{const v=X.map(x=>x[j]);return !(Math.min(...v)<targetVec[j]&&Math.max(...v)>targetVec[j]);});
+if(outside.length)return{applicable:false,message:'No weights can match the target mean of '+outside.map(j=>covNames[j]).join(', ')+': it lies outside the range of the individual patient data.'};
+const Z=X.map(x=>active.map((j,a)=>(x[j]-targetVec[j])/scale[a]));
+const fit=a=>{const eta=Z.map(z=>z.reduce((s,v,j)=>s+a[j]*v,0));const top=Math.max(...eta);const w=eta.map(t=>Math.exp(t-top));const sum=w.reduce((s,v)=>s+v,0);
+return{w:w.map(v=>v/sum),f:top+Math.log(sum)};};
+let alpha=new Array(k).fill(0),cur=fit(alpha),matched=false;
+for(let iter=0;iter<200;iter++){
+const g=active.map((_c,j)=>cur.w.reduce((s,w,i)=>s+w*Z[i][j],0));
+if(!k||Math.max(...g.map(Math.abs))<1e-9){matched=true;break;}
+const H=g.map((gj,j)=>g.map((gl,l)=>cur.w.reduce((s,w,i)=>s+w*Z[i][j]*Z[i][l],0)-gj*gl));
+let step;try{const inv=Matrix.inverse(H);step=inv.map(r=>r.reduce((s,v,l)=>s+v*g[l],0));}catch(_e){break;}
+let t=1,next=null;
+for(let h=0;h<40;h++,t/=2){const a=alpha.map((v,j)=>v-t*step[j]);const c=fit(a);if(Number.isFinite(c.f)&&c.f<=cur.f){next={a,c};break;}}
+if(!next)break;
+alpha=next.a;cur=next.c;
 }
-const weights=X.map(xi=>{let s=0;xi.forEach((x,j)=>s+=alpha[j]*x);return Math.exp(Math.min(20,s));});
-const sumW=weights.reduce((s,w)=>s+w,0);
-const normWeights=weights.map(w=>w/sumW*N);
-const ESS=Math.pow(normWeights.reduce((s,w)=>s+w,0),2)/normWeights.reduce((s,w)=>s+w*w,0);
+if(!matched)return{applicable:false,message:'No weights match all target means at once (too little overlap between the individual patient data and the target population).'};
+const normWeights=cur.w.map(w=>w*N);
+const ESS=1/cur.w.reduce((s,w)=>s+w*w,0);
 const indexed=patients.map((p,i)=>({...p,_origIdx:i}));
 const trtPatients=indexed.filter(p=>p.arm===ipdStudy.treatment||p.treatment===ipdStudy.treatment);
 const ctrlPatients=indexed.filter(p=>p.arm===ipdStudy.comparator||p.treatment===ipdStudy.comparator);
 const em=options.effectMeasure??'OR';
-const wMeanTrt=trtPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1)*(p.outcome??0),0)/trtPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1),0);
-const wMeanCtrl=ctrlPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1)*(p.outcome??0),0)/ctrlPatients.reduce((s,p)=>s+(normWeights[p._origIdx]??1),0);
-let adjEffect,adjSE;
+if(em==='HR')return{applicable:false,message:'A hazard ratio needs event times for each patient, which this data does not have. Choose OR, RR or RD.'};
+// Weighted mean of one arm and its robust (sandwich, HC0) variance sum w^2 (y - m)^2 / (sum w)^2, as in NICE DSU TSD 18.
+// Until 2026-12-26 both arms used the ESS of the whole trial (SE too small by about sqrt 2), the RR used the log-odds
+// formula, and RD/SMD used sqrt(sum w^2)/(sum of unscaled weights), which does not depend on the outcome.
+const armFit=ps=>{const w=ps.map(p=>normWeights[p._origIdx]),y=ps.map(p=>p.outcome??0),sw=w.reduce((s,v)=>s+v,0);const m=w.reduce((s,v,i)=>s+v*y[i],0)/sw;
+return{m,v:w.reduce((s,v,i)=>s+(v*(y[i]-m))**2,0)/(sw*sw)};};
+if(!trtPatients.length||!ctrlPatients.length)return{applicable:false,message:'Both arms of the IPD study need patients.'};
+const A=armFit(trtPatients),C=armFit(ctrlPatients);
+let adjEffect,adjSE,effectLabel;
 if(em==='OR'||em==='RR'){
-const p1=Math.max(0.001,Math.min(0.999,wMeanTrt));
-const p2=Math.max(0.001,Math.min(0.999,wMeanCtrl));
-adjEffect=em==='OR'?Math.log((p1/(1-p1))/(p2/(1-p2))):Math.log(p1/p2);
-adjSE=Math.sqrt(1/(ESS*p1*(1-p1))+1/(ESS*p2*(1-p2)));
+if(!(A.m>0&&A.m<1&&C.m>0&&C.m<1))return{applicable:false,message:'An arm has no events or only events, so the weighted '+em+' has no finite standard error.'};
+adjEffect=em==='OR'?Math.log((A.m/(1-A.m))/(C.m/(1-C.m))):Math.log(A.m/C.m);
+adjSE=em==='OR'?Math.sqrt(A.v/(A.m*(1-A.m))**2+C.v/(C.m*(1-C.m))**2):Math.sqrt(A.v/A.m**2+C.v/C.m**2);
+effectLabel='log '+em;
 }else{
-adjEffect=wMeanTrt-wMeanCtrl;
-adjSE=Math.sqrt(normWeights.reduce((s,w)=>s+w*w,0)/(sumW*sumW));
+adjEffect=A.m-C.m;
+adjSE=Math.sqrt(A.v+C.v);
+effectLabel=em==='RD'?'risk difference':'difference in means, not standardised';
 }
 const z=getCritVal(AppState.confLevel??0.95);
 return{
 applicable:true,
-adjustedEffect:adjEffect,adjustedSE:adjSE,
+adjustedEffect:adjEffect,adjustedSE:adjSE,effectLabel,contrast:ipdStudy.treatment+' vs '+ipdStudy.comparator,
 adjustedCI:[adjEffect-z*adjSE,adjEffect+z*adjSE],
 originalESS:N,effectiveESS:ESS,
 essReduction:((N-ESS)/N*100).toFixed(1)+'%',
 weights:{min:Math.min(...normWeights).toFixed(3),max:Math.max(...normWeights).toFixed(3),cv:(Math.sqrt(normWeights.reduce((s,w)=>s+(w-1)**2,0)/N)).toFixed(3)},
 covariateBalance:covNames.map((c,j)=>{
 const before=X.reduce((s,xi)=>s+xi[j],0)/N;
-const after=weights.reduce((s,w,i)=>s+w*X[i][j],0)/sumW;
+const after=cur.w.reduce((s,w,i)=>s+w*X[i][j],0);
 return{covariate:c,target:targetVec[j],before:before.toFixed(2),after:after.toFixed(2),balanced:Math.abs(after-targetVec[j])<0.01};
 }),
-interpretation:'MAIC adjusted '+N+' IPD patients to match aggregate population (ESS='+ESS.toFixed(0)+', '+(((N-ESS)/N*100).toFixed(0))+'% reduction). Covariates balanced after weighting.',
-citation:'Signorovitch et al., J Comp Eff Res 2010; Phillippo et al., Res Synth Methods 2018'
+interpretation:'MAIC adjusted '+N+' IPD patients to match aggregate population (ESS='+ESS.toFixed(0)+', '+(((N-ESS)/N*100).toFixed(0))+'% reduction). The weighted covariate means equal the targets.',
+citation:'Signorovitch et al., PharmacoEconomics 2010;28:935-945; Phillippo et al., Med Decis Making 2018;38:200-211'
 };
 },
 generateDemo(results){
@@ -12687,10 +12704,10 @@ result=MAICAnalysis.analyze(demo.ipdStudy,demo.aggStudy,{effectMeasure:AppState.
 if(result.applicable===false){html=`<h4 class="font-semibold mb-2">MAIC / STC</h4><p class="text-secondary">${Security.escapeHtml(result.message??'Not estimable')}</p>`;break}
 const maicTone=result.effectiveESS>=result.originalESS*0.5?'success':'warning';
 html=`<h4 class="font-semibold mb-2">MAIC / STC — Population-Adjusted Indirect Comparison</h4>
-<div class="alert alert--info mb-4"><div class="alert__text"><strong>Demo Mode</strong>: MAIC requires individual patient data (IPD) for one trial and aggregate data for another. Below is a demonstration using simulated IPD (${result.originalESS} patients) matched to your network's aggregate data. In practice, provide real IPD via the data model.</div></div>
+<div class="alert alert--info mb-4"><div class="alert__text"><strong>Demo Mode</strong>: MAIC requires individual patient data (IPD) for one trial and aggregate data for another. Below, simulated IPD (${result.originalESS} patients) are weighted to an example target population (mean age ${demo.aggStudy.meanAge}, ${(demo.aggStudy.propMale*100).toFixed(0)}% male). Neither comes from your network, so do not report these numbers. The estimate is the simulated trial's own contrast in the target population; no indirect comparison with a third treatment is made.</div></div>
 <div class="alert alert--${maicTone} mb-4"><div class="alert__text">${Security.escapeHtml(result.interpretation)}</div></div>
 <div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">${result.originalESS}</div><div class="stat-card__label">Original N</div></div><div class="stat-card"><div class="stat-card__value">${result.effectiveESS.toFixed(0)}</div><div class="stat-card__label">Effective SS</div></div><div class="stat-card stat-card--warning"><div class="stat-card__value">${Security.escapeHtml(result.essReduction)}</div><div class="stat-card__label">ESS Reduction</div></div><div class="stat-card"><div class="stat-card__value">${result.adjustedEffect.toFixed(3)}</div><div class="stat-card__label">Adjusted Effect</div></div></div>
-<h5 class="font-semibold mt-4 mb-2">Adjusted Effect</h5>
+<h5 class="font-semibold mt-4 mb-2">Adjusted Effect: ${Security.escapeHtml(result.contrast)} (${Security.escapeHtml(result.effectLabel)})</h5>
 <table class="data-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>
 <tr><td>Adjusted Estimate</td><td class="font-mono">${result.adjustedEffect.toFixed(4)}</td></tr>
 <tr><td>Adjusted SE</td><td class="font-mono">${result.adjustedSE.toFixed(4)}</td></tr>
