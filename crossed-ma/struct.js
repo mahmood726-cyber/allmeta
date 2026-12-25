@@ -582,8 +582,9 @@
         th[1] > S.maxDistance && (S.maxDistance / th[1] / 2 <= 1e-8 || e.reliable === false))
       fail("The single-study SPEXP REML fit cannot reliably distinguish a finite optimum from an unbounded variance/range ridge; the mean's standard error is undetermined. Use a simpler covariance model or additional independent studies.");
     // The search did not converge and stopped where V + ZGZ' is singular to machine precision (CS and HCS allow a G
-    // that is not a covariance matrix, and there the likelihood can grow without limit): the printed numbers are then
-    // rounding noise. Seen on random data: the log-likelihood was off by whole units and the SE was near 1e-9.
+    // that is not a covariance matrix, and there the likelihood can grow without limit): the printed numbers can then be
+    // rounding noise. Seen on random data: the log-likelihood was off by whole units and the SE was near 1e-9. Other
+    // flagged fits still reproduce, but they are not maxima either.
     var numericallySingular = !opt.converged && e.reliable === false;
     var level = input.level == null ? 0.95 : +input.level, test = input.test === "t" ? "t" : "z", ddf = Math.max(1, n - p);
     var crit = test === "t" ? D.qt(1 - (1 - level) / 2, ddf) : D.qnorm(1 - (1 - level) / 2);
