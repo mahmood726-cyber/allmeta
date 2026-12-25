@@ -282,7 +282,7 @@
     if (k <= p + 1) throw new DTAError("too few studies for this many covariates");
     var ctx = { m: k, P: 2 * p, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
       X: Xd.map(function (x) { var z = new Array(p).fill(0); return [x.concat(z), z.concat(x)]; }) };
-    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null;
+    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null, polishInfo = null, polishBefore = null;
     if (method === "fixed") {
       Psi = mz(2, 2); g = glsfit(ctx, Psi); ll = loglik(ctx, Psi, false);
     } else if (method === "reml" || method === "ml") {
@@ -291,7 +291,17 @@
       var U0 = cholU(P0); if (!U0) throw new DTAError("initial between-study covariance is not positive definite");
       var opt = vmmin(function (q) { return -loglik(ctx, parToPsi(q), reml); },
         function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); }, [U0[0][0], U0[0][1], U0[1][1]], 100, SQRT_EPS);
-      Psi = parToPsi(opt.x); g = glsfit(ctx, Psi); ll = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      converged = opt.fail === 0; niter = opt.iter;
+      if (opts.polish) { // opt-in (off by default, so the default stays an exact port of mada): restart the optimiser from perturbed starts, keep the best
+        var fnq = function (q) { return -loglik(ctx, parToPsi(q), reml); }, grq = function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); };
+        var best = opt, x0 = opt.x, starts = [], sc = [0.25, 0.5, 2, 4];
+        sc.forEach(function (a) { starts.push([x0[0] * a, x0[1] * a, x0[2] * a]); });
+        starts.push([x0[0], 0, x0[2]], [x0[0], x0[1], 1e-3], [1e-2, 0, 1e-2], [Math.max(1e-2, Math.abs(x0[0])), 0.1, Math.max(1e-2, Math.abs(x0[2]))], [U0[0][0], U0[0][1], U0[1][1]]);
+        starts.concat([x0]).forEach(function (st) { try { var o = vmmin(fnq, grq, st, 1000, 1e-14); if (isFinite(o.f) && o.f < best.f - 1e-12) best = o; } catch (e) { /* a failed start is skipped */ } });
+        polishInfo = { applied: true, gain: 0, logLikBefore: null, logLikAfter: null, startsTried: starts.length + 1, improved: best !== opt };
+        polishBefore = -opt.f; opt = best;
+      }
+      Psi = parToPsi(opt.x); g = glsfit(ctx, Psi); ll = -opt.f;
     } else if (method === "mm") {
       var mm = mmPsi(ctx); Psi = mm.M; negeigen = mm.negeigen; g = glsfit(ctx, Psi);
     } else {
@@ -300,6 +310,10 @@
     var coef = g.coef, vcov = vcovOf(g), df = 2 * p + 3, names = opts.covariateNames || [];
     var sumJac = st.reduce(function (a, s) { return a + s.logJac; }, 0);
     var logLik = isFinite(ll) ? ll + sumJac : null; // mada adds the log-Jacobian of the logit transform
+    if (opts.polish) {
+      if (!polishInfo) polishInfo = { applied: false, reason: "this method has no optimiser to polish" };
+      else { polishInfo.logLikBefore = polishBefore + sumJac; polishInfo.logLikAfter = logLik; polishInfo.gain = logLik - polishInfo.logLikBefore; }
+    }
     var out = {
       method: method, correctionControl: opts.correctionControl || "all", correction: opts.correction == null ? 0.5 : +opts.correction,
       k: k, p: p, coef: coef, vcov: vcov, Psi: Psi, Sigma: Psi, logLik: logLik, df: df,
@@ -312,6 +326,7 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    if (polishInfo) out.polish = polishInfo;
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;

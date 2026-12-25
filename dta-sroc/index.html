@@ -156,6 +156,14 @@
           </select>
         </label>
         <label>
+          <span class="lbl">Optimiser</span>
+          <select id="f-polish" aria-label="Optimiser">
+            <option value="">Same as mada (default; stops where mada stops)</option>
+            <option value="on">Polish: restart from several starting points, keep the best likelihood</option>
+          </select>
+          <span class="hint">On a few datasets mada's optimiser stops slightly short of the REML optimum. Polish can find a higher likelihood, so the numbers can then differ from mada's; the gain is reported. Applies to REML and ML.</span>
+        </label>
+        <label>
           <span class="lbl">Meta-regression</span>
           <select id="f-cov" aria-label="Meta-regression">
             <option value="">No covariate</option>
@@ -216,7 +224,7 @@
     "use strict";
     const LS_KEY = "dta-sroc-v1";
 
-    const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
+    const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov", polish:"f-polish" };
     let renderedHash = null;
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
@@ -458,6 +466,7 @@
       const B = window.AlmDTABivariate;
       const parsed = parseStudies(state.data, state.cov);
       const opts = { method: state.method || "reml", correctionControl: state.cc || "all" };
+      if (state.polish === "on") opts.polish = true;
       const rows = parsed.studies.map(s => ({ tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn }));
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
@@ -661,6 +670,7 @@
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
       if (b && b.method === "fixed") extras.push("Fixed-effect model: no between-study variance, so no SROC curve and the prediction region equals the confidence region.");
+      if (b && b.polish) extras.push(b.polish.applied ? "Optimiser polish is on: " + (b.polish.gain > 1e-9 ? "it found a higher log-likelihood than mada's optimiser (gain " + b.polish.gain.toPrecision(3) + "), so these estimates differ slightly from mada's. Switch polish off to reproduce mada exactly." : "it found no improvement, so these numbers equal mada's.") : "Optimiser polish does not apply to " + METHOD_LABEL[b.method] + ".");
       if (b && b.converged === false) extras.push("The " + METHOD_LABEL[b.method] + " estimation did not converge within 100 iterations; interpret with caution.");
       extras.push(...a.warnings);
       if (studies.length < 4) extras.push("The bivariate model needs at least 4 studies with valid TP, FP, FN and TN counts (currently " + studies.length + ")." + (studies.length ? " Any displayed means and plots describe the entered studies; no bivariate fit is available." : ""));
