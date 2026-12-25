@@ -64,14 +64,19 @@
   function _diffStudies(aStudies, bStudies, path) {
     var aMap = new Map();
     var bMap = new Map();
-    (aStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      aMap.set(k, s);
-    });
-    (bStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      bMap.set(k, s);
-    });
+    // Studies are matched by label, but labels are not unique ("Smith 2010" twice): a plain Map kept
+    // only the last one and hid every change to the others. Repeats are keyed by occurrence.
+    function keyed(list, map) {
+      var seen = Object.create(null);
+      (list || []).forEach(function (s, i) {
+        var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
+        seen[k] = (seen[k] || 0) + 1;
+        if (seen[k] > 1) k += ' #' + seen[k];
+        map.set(k, s);
+      });
+    }
+    keyed(aStudies, aMap);
+    keyed(bStudies, bMap);
     var added = [];
     var removed = [];
     var changed = [];
