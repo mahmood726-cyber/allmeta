@@ -192,6 +192,7 @@
     var SCREEN_KEY = "screen-v1";
     var SR_RECORDS_KEY = "sr-records-v1";
     var EXTRACT_KEY = "sr-extract-v1";
+    var MEASURE_KEY = "extract-measure-v1";
     var AI_KEY_LS = "extract-ai-key";
     var toast = function (m) { try { if (window.Toast && Toast.show) return Toast.show(m); } catch (e) {} try { console.log(m); } catch (e) {} };
     var $ = function (id) { return document.getElementById(id); };
@@ -594,8 +595,19 @@
         fullText: clean(r.fullText, 200000), source: clean(r.source, 20)
       };
     }
+    // Extractions are keyed by record id, so two records with one id would show and send one
+    // study's numbers twice and lose the other. A repeated (or missing) id gets a free one.
+    function uniqueIds(list, existing) {
+      var taken = Object.create(null);
+      existing.forEach(function (r) { taken[r.id] = 1; });
+      list.forEach(function (r) {
+        while (taken[r.id] || r.id in Object.prototype) r.id = freshId();
+        taken[r.id] = 1;
+      });
+      return list;
+    }
     function setRecords(recs) {
-      records = recs.map(normRec); _id = records.length + 1;
+      records = uniqueIds(recs.map(normRec), []);
       extractAll(); save();
       $("msg").innerHTML = "Extracted <strong>" + records.length + "</strong> record(s). Click any row to review/edit; then <strong>Send to meta-analysis</strong>.";
     }
@@ -670,11 +682,23 @@
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
       return parseCSV(t);
     }
-    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
+    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
 
+    // Our own "Export JSON" holds the extraction and the reviewer's edits: restore it, do not re-extract.
+    function restoreExport(text) {
+      var p; try { p = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (e) { return false; }
+      if (!p || p._schema !== EXTRACT_KEY || !Array.isArray(p.records) || !p.records.length || !p.records[0].effects) return false;
+      extractions = {}; open = {};
+      if (!load(p)) return false;
+      if (p.measurePref) { $("f-measure").value = p.measurePref; saveMeasurePref(); }
+      save(); render();
+      $("msg").innerHTML = "Restored <strong>" + records.length + "</strong> record(s) from an Extract export, with its edits.";
+      return true;
+    }
+    function saveMeasurePref() { try { localStorage.setItem(MEASURE_KEY, $("f-measure").value); } catch (e) {} }
     // Append (don't replace) normalised records + run extraction over them.
     function appendRecords(recs) {
-      var add = recs.map(normRec);
+      var add = uniqueIds(recs.map(normRec), records);
       records = records.concat(add);
       add.forEach(function (r) { var ex = extractRecord(r); ex.useInMa = true; extractions[r.id] = ex; });
       save(); render();
@@ -709,6 +733,8 @@
         records: records.map(function (r) {
           var ex = extractions[r.id] || {}; var eff = pickPrimary(ex);
           return {
+            abstract: r.abstract, journal: r.journal, authors: r.authors, source: r.source,
+            manual: ex.manual || null, manualQuote: ex.manualQuote || "", manualGrounded: !!ex.manualGrounded,
             id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
             design: ex.design || "", pico: ex.pico || {}, sampleSizes: ex.sampleSizes || {}, events: ex.events || [],
             demographics: ex.demographics || {},
@@ -717,7 +743,7 @@
         })
       };
     }
-    function exportJSON() { downloadBlob(new Blob([JSON.stringify(envelope(), null, 2)], { type: "application/json" }), "extraction.json"); }
+    function exportJSON() { downloadBlob(new Blob([JSON.stringify(Object.assign({ measurePref: preferredMeasure() }, envelope()), null, 2)], { type: "application/json" }), "extraction.json"); }
     function exportCSV() {
       var header = ["id", "title", "year", "first_author", "country", "centre", "mean_age", "pct_female", "design", "n_total", "measure", "effect", "ci_low", "ci_high", "population", "intervention", "comparator", "outcome", "randomized", "blinding", "itt", "use_in_ma"];
       var rows = records.map(function (r) {
@@ -810,15 +836,35 @@
     }
 
     // ===================== persistence =====================
-    function save() { try { localStorage.setItem(EXTRACT_KEY, JSON.stringify(envelope())); } catch (e) {} }
-    function load() {
+    function save() {
+      var env = envelope();
+      try { localStorage.setItem(EXTRACT_KEY, JSON.stringify(env)); }
+      catch (e) {
+        // Too large for browser storage with the abstracts: keep the extraction and edits, and say so.
+        env.records.forEach(function (r) { r.abstract = ""; });
+        try {
+          localStorage.setItem(EXTRACT_KEY, JSON.stringify(env));
+          toast("Too large to save abstracts in this browser: extractions and edits are saved, but re-import the records before Re-extract.");
+        } catch (e2) { toast("Could not save in this browser. Export JSON to keep your work."); }
+      }
+    }
+    // A typed (or AI-proposed) effect overrides the automatic pick, so it has to survive a reload.
+    // Saves made before `manual` was stored only have primaryEffect: keep it when it is not one of the detected effects.
+    function restoreEdits(ex, pr) {
+      var pe = pr.primaryEffect;
+      if (pr.manual !== undefined) ex.manual = pr.manual;
+      else if (pe && !ex.effects.some(function (e) { return e.measure === pe.measure && e.point === pe.point && e.lo === pe.lo && e.hi === pe.hi; })) ex.manual = pe;
+      if (pr.manualQuote) { ex.manualQuote = pr.manualQuote; ex.manualGrounded = !!pr.manualGrounded; }
+    }
+    function load(saved) {
       try {
-        var p = JSON.parse(localStorage.getItem(EXTRACT_KEY) || "null");
+        var p = saved || JSON.parse(localStorage.getItem(EXTRACT_KEY) || "null");
         if (p && p._schema === EXTRACT_KEY && Array.isArray(p.records) && p.records.length) {
           records = p.records.map(normRec);
           p.records.forEach(function (pr, i) {
             var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
             extractions[r.id] = ex;
+            restoreEdits(ex, pr);
           });
           return true;
         }
@@ -852,7 +898,8 @@
       $("btn-json").addEventListener("click", exportJSON);
       $("btn-csv").addEventListener("click", exportCSV);
       $("btn-reset").addEventListener("click", function () { if (!confirm("Clear all extractions?")) return; records = []; extractions = {}; open = {}; try { localStorage.removeItem(EXTRACT_KEY); } catch (e) {} render(); $("msg").textContent = "Cleared."; });
-      $("f-measure").addEventListener("change", function () { render(); save(); });
+      $("f-measure").addEventListener("change", function () { saveMeasurePref(); render(); save(); });
+      try { var mp = localStorage.getItem(MEASURE_KEY); if (mp) $("f-measure").value = mp; } catch (e) {}
       $("btn-ai-export").addEventListener("click", aiExport);
       $("btn-ai-import").addEventListener("click", function () { $("ai-file").click(); });
       $("ai-file").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; if (f) aiImport(f); e.target.value = ""; });
