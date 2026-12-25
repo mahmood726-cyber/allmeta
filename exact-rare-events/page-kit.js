@@ -181,13 +181,18 @@
   }
 
   // Sets of 2x2 studies (x of n treated, y of m control) that say nothing about an odds ratio: no event in any arm
-  // of any study, or an event in every participant. Returns the reason, or "" when there is something to estimate.
+  // of any study, or an event in every participant, or each study one or the other (a study with a zero column total
+  // carries nothing whatever the other studies hold). Returns the reason, or "" when there is something to estimate.
   function noInformation(studies) {
-    var ev = 0, non = 0;
-    (studies || []).forEach(function (s) { ev += s.x + s.y; non += (s.n - s.x) + (s.m - s.y); });
+    var ev = 0, non = 0, informative = 0;
+    (studies || []).forEach(function (s) {
+      var e = s.x + s.y, f = (s.n - s.x) + (s.m - s.y);
+      ev += e; non += f; if (e > 0 && f > 0) informative += 1;
+    });
     if (!studies || !studies.length) return "";
     if (ev === 0) return "no study has an event in either arm, so the data carry no information on the odds ratio";
     if (non === 0) return "every participant in every study had the event, so the data carry no information on the odds ratio";
+    if (informative === 0) return "every study has either no event or an event in every participant, so the data carry no information on the odds ratio";
     return "";
   }
 

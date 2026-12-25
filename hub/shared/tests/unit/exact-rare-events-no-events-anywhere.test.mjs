@@ -22,6 +22,12 @@ test('an event in every participant is refused with the reason', () => {
   assert.match(K.noInformation(st([[50, 50, 50, 50], [8, 8, 7, 7]])), /every participant in every study had the event/);
 });
 
+// Each study on its own has a zero column total, so none of them says anything, although the data set as a whole
+// has both events and non-events. The engine stopped with "function cannot be evaluated at initial parameters".
+test('studies that are each empty or each full are refused too', () => {
+  assert.match(K.noInformation(st([[0, 10, 0, 12], [8, 8, 9, 9]])), /every study has either no event or an event in every participant/);
+});
+
 test('data with any information are not refused', () => {
   assert.equal(K.noInformation(st([[0, 50, 0, 50], [1, 80, 0, 75]])), '');   // one event in one study
   assert.equal(K.noInformation(st([[0, 50, 3, 50], [0, 80, 2, 75]])), '');   // one arm empty everywhere: handled by the page's own note
