@@ -21,3 +21,13 @@ test('quoted phrases keep one pair of quotes', async () => {
     '("heart failure" OR HFrEF)\nAND\n("SGLT2 inhibitor" OR "dapagliflozin")\nAND\n("standard care")');
   await page.close();
 });
+
+test('a quoted phrase that holds parentheses keeps one pair of quotes', async () => {
+  const page = await browser.newPage();
+  await page.goto(PAGE);
+  await page.fill('#P', '"non-small cell lung cancer (NSCLC)"');
+  await page.fill('#I', 'immune checkpoint inhibitor');
+  assert.equal(await page.locator('#bool').innerText(),
+    '("non-small cell lung cancer (NSCLC)")\nAND\n("immune checkpoint inhibitor")');
+  await page.close();
+});

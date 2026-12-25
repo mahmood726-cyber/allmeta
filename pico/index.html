@@ -149,16 +149,16 @@
 
       // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
       const tokenize = s => (s || "").split(/\s*(?:\bor\b|;|\/|,)\s*/i).filter(Boolean)
-                               .map(t => t.includes(" ") ? `"${t}"` : t);
+                               // A term the user already quoted (straight or curly) is left as they wrote it, not ""quoted twice"".
+                               .map(t => t.replace(/[\u201C\u201D\u201E]/g, '"'))
+                               .map(t => t.includes(" ") && !t.includes('"') ? `"${t}"` : t);
       const boolBlocks = [];
       boolBlocks.push(`(${tokenize(P).join(" OR ") || "[P]"})`);
       boolBlocks.push(`(${tokenize(IorE).join(" OR ") || `[${ioeLabel}]`})`);
       if (C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
       if (O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
       if (S) boolBlocks.push(`(${tokenize(S).join(" OR ")})`);
-      // A term the user already put in quotes (straight or curly) keeps one pair, not ""two"".
-      document.getElementById("bool").textContent = boolBlocks.join("\nAND\n")
-        .replace(/[\u201C\u201D\u201E]/g, '"').replace(/""([^"()]+)""/g, '"$1"');
+      document.getElementById("bool").textContent = boolBlocks.join("\nAND\n");
 
       drawWheel(f);
     }
