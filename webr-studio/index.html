@@ -388,7 +388,7 @@ d <- .allmeta.data
 # bayesmeta 3.5 finds modes, ML / MAP estimates and shortest intervals with an absolute tolerance near 1e-4,
 # so those rows depend on the unit of the outcome (checked on this template's example in R 4.5.1).
 s <- stats::median(d$se)
-if (s < 0.002 || s > 2) cat("Caution: the standard errors are around ", signif(s, 2), ". With standard errors below about 0.002 the modes and shortest intervals printed by bayesmeta 3.5 can be off, or the fit stops; above about 2 the 'ML marginal' value of tau can be off. Rescale the outcome so the standard errors lie between 0.01 and 1, run again and compare.\\n\\n", sep = "")
+if (s < 0.002 || s > 2) cat("Caution: the standard errors are around ", signif(s, 2), ". With standard errors below about 0.002 the modes and shortest intervals printed by bayesmeta 3.5 can be off, or the fit stops; above about 2 the 'ML marginal' value of tau can be off. To compare, rescale the outcome so the standard errors lie between 0.01 and 1 AND multiply the standard deviation in mu.prior and the scale in dhalfnormal by the same factor (the priors below are in the units of the data; rescaling the outcome alone changes the model).\\n\\n", sep = "")
 res <- bayesmeta(y = d$te, sigma = d$se, labels = d$label,
                  mu.prior = c(0, 100),
                  tau.prior = function(t) dhalfnormal(t, scale = 1))
