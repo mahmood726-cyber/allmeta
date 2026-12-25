@@ -1,0 +1,1217 @@
+{
+ "HTA": {
+  "html": "HTA/index.html",
+  "expected": [
+   "hta-basecase-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "hta-basecase-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 22423
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "IPD-Meta-Pro": {
+  "html": "IPD-Meta-Pro/ipd-meta-pro.html",
+  "expected": [
+   "analysis.R",
+   "ipd_meta_analysis.R"
+  ],
+  "pressed": [],
+  "files": [],
+  "errors": [
+   "TimeoutError: locator.waitFor: Timeout 900000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#webrBtnCurrent:not([disabled])').first() to be visible\u001b[22m\n"
+  ]
+ },
+ "analyse-my-data": {
+  "html": "analyse-my-data/index.html",
+  "expected": [
+   "analyse-my-data.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "analyse-my-data.R",
+    "button": "Download R script",
+    "id": "",
+    "via": "download",
+    "bytes": 1048
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "bayesian-ma": {
+  "html": "bayesian-ma/index.html",
+  "expected": [
+   "bayesian-ma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "bayesian-ma-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 5165
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "bayesian-mcmc": {
+  "html": "bayesian-mcmc/index.html",
+  "expected": [
+   "bayesian-mcmc-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "bayesian-mcmc-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 8471
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "benefit-risk": {
+  "html": "benefit-risk/index.html",
+  "expected": [
+   "benefit-risk-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "benefit-risk-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 6395
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "bma-tau-priors": {
+  "html": "bma-tau-priors/index.html",
+  "expected": [
+   "bma-tau-priors-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "bma-tau-priors-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 8787
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "component-nma": {
+  "html": "component-nma/index.html",
+  "expected": [
+   "cnma-interactions.R"
+  ],
+  "pressed": [
+   "Fit",
+   "Fit with multi-arm studies",
+   "Fit with interactions"
+  ],
+  "files": [
+   {
+    "file": "cnma-interactions.R",
+    "button": "Download R code",
+    "id": "cia-r",
+    "via": "download",
+    "bytes": 1507
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "copas": {
+  "html": "copas/index.html",
+  "expected": [
+   "copas-fit.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "copas-fit.R",
+    "button": "Download an R reference analysis",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 1218
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "correlation-ma": {
+  "html": "correlation-ma/index.html",
+  "expected": [
+   "correlation-ma-dependent.R",
+   "correlation-ma-hunter-schmidt.R",
+   "correlation-ma-moderator.R"
+  ],
+  "pressed": [
+   "Load example",
+   "Run leave-one-out"
+  ],
+  "files": [
+   {
+    "file": "correlation-ma-REML-z.R",
+    "button": "Download R script",
+    "id": "alm-plus-r",
+    "via": "download",
+    "bytes": 1815
+   },
+   {
+    "file": "correlation-ma-hunter-schmidt.R",
+    "button": "Download R script (psychmeta)",
+    "id": "alm-hs-r",
+    "via": "download",
+    "bytes": 510
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "correlation-ma-dependent.R",
+   "correlation-ma-moderator.R"
+  ],
+  "pageErrors": []
+ },
+ "crossed-ma": {
+  "html": "crossed-ma/index.html",
+  "expected": [
+   "crossed-ma-metafor.R",
+   "crossed-ma-structure.R"
+  ],
+  "pressed": [
+   "Run analysis",
+   "Fit this structure"
+  ],
+  "files": [
+   {
+    "file": "crossed-ma-metafor.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 2439
+   },
+   {
+    "file": "crossed-ma-structure.R",
+    "button": "Download R script",
+    "id": "almst-r",
+    "via": "download",
+    "bytes": 1487
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "cumulative-subgroup": {
+  "html": "cumulative-subgroup/index.html",
+  "expected": [
+   "cumsub-validate.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "cumsub-validate.R",
+    "button": "Export R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 670
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "dose-response-ma": {
+  "html": "dose-response-ma/index.html",
+  "expected": [
+   "fractional-polynomials.R"
+  ],
+  "pressed": [
+   "Run analysis",
+   "Fit fractional polynomials"
+  ],
+  "files": [
+   {
+    "file": "fractional-polynomials.R",
+    "button": "Download R code",
+    "id": "fp-rdl",
+    "via": "download",
+    "bytes": 2855
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "dosehtml": {
+  "html": "dosehtml/dose-response-pro.html",
+  "expected": [
+   "dose_response_v18_analysis.R"
+  ],
+  "pressed": [
+   "Load Sample"
+  ],
+  "files": [],
+  "errors": [],
+  "missing": [
+   "dose_response_v18_analysis.R"
+  ],
+  "pageErrors": []
+ },
+ "dta-glmm": {
+  "html": "dta-glmm/index.html",
+  "expected": [
+   "dta-glmm-lme4.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "dta-glmm-lme4.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 1783
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "dta-sroc": {
+  "html": "dta-sroc/index.html",
+  "expected": [
+   "dta-several-cutoffs.R"
+  ],
+  "pressed": [
+   "Load example",
+   "Run analysis",
+   "Fit extras",
+   "Pool",
+   "Fit and plot",
+   "Fit the model"
+  ],
+  "files": [],
+  "errors": [],
+  "missing": [
+   "dta-several-cutoffs.R"
+  ],
+  "pageErrors": []
+ },
+ "effect-size-converter": {
+  "html": "effect-size-converter/index.html",
+  "expected": [
+   "effect-size-converter-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "effect-size-converter-check.R",
+    "button": "Download R script",
+    "id": "btn-download-r",
+    "via": "download",
+    "bytes": 8917
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "evalue": {
+  "html": "evalue/index.html",
+  "expected": [
+   "evalue-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "evalue-check.R",
+    "button": "Download R script",
+    "id": "btn-download-r",
+    "via": "download",
+    "bytes": 6855
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "exact-rare-events": {
+  "html": "exact-rare-events/index.html",
+  "expected": [
+   "exact-rare-events-gmeta.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "exact-rare-events-gmeta.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 1104
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "fragility": {
+  "html": "fragility/index.html",
+  "expected": [
+   "allmeta-r-check.R",
+   "fragility-r-check.R"
+  ],
+  "pressed": [
+   "Load example",
+   "Compute fragility index",
+   "Run sensitivity analysis",
+   "Run alternate analysis",
+   "Run trajectory analysis"
+  ],
+  "files": [
+   {
+    "file": "fragility-r-check.R",
+    "button": "Download R script",
+    "id": "rcheck-dl",
+    "via": "download",
+    "bytes": 4661
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "allmeta-r-check.R"
+  ],
+  "pageErrors": []
+ },
+ "gosh": {
+  "html": "gosh/index.html",
+  "expected": [
+   "gosh-marginals.R"
+  ],
+  "pressed": [
+   "Run analysis",
+   "Run exact enumeration",
+   "Run large analysis",
+   "Fit all subsets with this estimator",
+   "Run optional analysis"
+  ],
+  "files": [],
+  "errors": [],
+  "missing": [
+   "gosh-marginals.R"
+  ],
+  "pageErrors": []
+ },
+ "gsdesign": {
+  "html": "gsdesign/index.html",
+  "expected": [
+   "gsdesign-check.R",
+   "gsdesign-dataset-plot.R"
+  ],
+  "pressed": [
+   "Load example counts",
+   "Compute boundaries"
+  ],
+  "files": [
+   {
+    "file": "gsdesign-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 4567
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "gsdesign-dataset-plot.R"
+  ],
+  "pageErrors": []
+ },
+ "influence": {
+  "html": "influence/index.html",
+  "expected": [
+   "influence-analysis.R",
+   "influence-parity.R",
+   "influence-residuals.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "influence-analysis.R",
+    "button": "Download R script (.R)",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 15029
+   },
+   {
+    "file": "influence-parity.R",
+    "button": "R script for these plots (.R)",
+    "id": "par-export-r",
+    "via": "download",
+    "bytes": 9017
+   },
+   {
+    "file": "influence-residuals.R",
+    "button": "R script that checks them (.R)",
+    "id": "par-resid-r",
+    "via": "download",
+    "bytes": 13815
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "inspect-sr": {
+  "html": "inspect-sr/index.html",
+  "expected": [
+   "inspect-sr-r-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "inspect-sr-r-check.R",
+    "button": "Download R script",
+    "id": "rcheck-dl",
+    "via": "download",
+    "bytes": 3585
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "km-reconstructor": {
+  "html": "km-reconstructor/index.html",
+  "expected": [
+   "km-reconstructor-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "km-reconstructor-check.R",
+    "button": "Download R script",
+    "id": "rv-download",
+    "via": "download",
+    "bytes": 6936
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "mapriors": {
+  "html": "mapriors/index.html",
+  "expected": [
+   "map_prior_quick_approximation.R",
+   "map_prior_rbest.R"
+  ],
+  "pressed": [
+   "Run Simulation"
+  ],
+  "files": [
+   {
+    "file": "map_prior_rbest.R",
+    "button": "Export R Code",
+    "id": "",
+    "via": "download",
+    "bytes": 735
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "map_prior_quick_approximation.R"
+  ],
+  "pageErrors": []
+ },
+ "median-to-mean": {
+  "html": "median-to-mean/index.html",
+  "expected": [
+   "median-to-mean-check.R",
+   "median-to-mean-conv-fivenum-check.R"
+  ],
+  "pressed": [
+   "Estimate",
+   "Run Box-Cox",
+   "Estimate with these methods"
+  ],
+  "files": [
+   {
+    "file": "median-to-mean-check.R",
+    "button": "Download R script",
+    "id": "btn-download-r",
+    "via": "download",
+    "bytes": 8665
+   },
+   {
+    "file": "median-to-mean-conv-fivenum-check.R",
+    "button": "Download R check script (metafor)",
+    "id": "fm-download-r",
+    "via": "download",
+    "bytes": 1856
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "meta-regression": {
+  "html": "meta-regression/index.html",
+  "expected": [
+   "metareg-validate.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "metareg-validate.R",
+    "button": "Export R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 807
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "missing-outcome-ma": {
+  "html": "missing-outcome-ma/index.html",
+  "expected": [
+   "missing-outcome-metasens.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "missing-outcome-metasens.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 2219
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "multiplicative-ma": {
+  "html": "multiplicative-ma/index.html",
+  "expected": [
+   "multiplicative-ma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "multiplicative-ma-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 3923
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "multiplicative-nma": {
+  "html": "multiplicative-nma/index.html",
+  "expected": [
+   "multiplicative-nma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "multiplicative-nma-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 7709
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "multivariate-ma": {
+  "html": "multivariate-ma/index.html",
+  "expected": [
+   "multivariate-ma-analysis.R",
+   "multivariate-ma-estimators.R",
+   "multivariate-ma-inference.R",
+   "multivariate-ma-metaregression.R"
+  ],
+  "pressed": [
+   "Load example: Berkey 1998 (periodontal)",
+   "Run ρw sweep",
+   "Fit meta-regression"
+  ],
+  "files": [
+   {
+    "file": "multivariate-ma-inference.R",
+    "button": "Download R script (this panel)",
+    "id": "inf-dl-r",
+    "via": "download",
+    "bytes": 2789
+   },
+   {
+    "file": "multivariate-ma-analysis.R",
+    "button": "Download R script",
+    "id": "plus-dl-r",
+    "via": "download",
+    "bytes": 4149
+   },
+   {
+    "file": "multivariate-ma-estimators.R",
+    "button": "Download R script (this panel)",
+    "id": "est-dl-r",
+    "via": "download",
+    "bytes": 3313
+   },
+   {
+    "file": "multivariate-ma-metaregression.R",
+    "button": "Download R script (mvmeta)",
+    "id": "mr-dl-r",
+    "via": "download",
+    "bytes": 2597
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "nma-inconsistency": {
+  "html": "nma-inconsistency/index.html",
+  "expected": [
+   "netimpact-netpairwise.R"
+  ],
+  "pressed": [
+   "Run tests",
+   "Compute impact and pairwise meta-analyses"
+  ],
+  "files": [
+   {
+    "file": "nma-inconsistency-FE.R",
+    "button": "Download R script (self-verifying)",
+    "id": "plus-r",
+    "via": "download",
+    "bytes": 15857
+   },
+   {
+    "file": "nma-inconsistency-FE-loo.R",
+    "button": "R script with leave-one-out refits",
+    "id": "plus-r-loo",
+    "via": "download",
+    "bytes": 79748
+   },
+   {
+    "file": "netimpact-netpairwise.R",
+    "button": "Download R code",
+    "id": "ni-r",
+    "via": "download",
+    "bytes": 1739
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "nma-meta-reg": {
+  "html": "nma-meta-reg/index.html",
+  "expected": [
+   "nma-meta-reg-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "nma-meta-reg-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 9988
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "nma-pro-v2": {
+  "html": "nma-pro-v2/nma-pro-v8.0.html",
+  "expected": [
+   "nma-analysis.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "nma-benchmark-1798061627424.R",
+    "button": "Export R Benchmark Script",
+    "id": "exportRBenchmarkScriptBtn",
+    "via": "download",
+    "bytes": 2820
+   },
+   {
+    "file": "nma-golden-parity-1798061627722.R",
+    "button": "Export Golden R Script",
+    "id": "exportGoldenParityScriptBtn",
+    "via": "download",
+    "bytes": 2955
+   },
+   {
+    "file": "nma-analysis.R",
+    "button": "Export R Code",
+    "id": "exportRCodeBtn",
+    "via": "download",
+    "bytes": 1931
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "nma-survival-nph": {
+  "html": "nma-survival-nph/index.html",
+  "expected": [
+   "nma-survival-nph-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "nma-survival-nph-check.R",
+    "button": "Download R script",
+    "id": "rv-download",
+    "via": "download",
+    "bytes": 7871
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "p-curve": {
+  "html": "p-curve/index.html",
+  "expected": [
+   "pcurve-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "pcurve-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 4867
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "poth": {
+  "html": "poth/index.html",
+  "expected": [
+   "poth-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "poth-results.R",
+    "button": "Download package R script",
+    "id": "export-r",
+    "via": "download",
+    "bytes": 873
+   },
+   {
+    "file": "poth-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 3311
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "powerma": {
+  "html": "powerma/index.html",
+  "expected": [
+   "powerma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "powerma-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 3485
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "prediction-interval-ma": {
+  "html": "prediction-interval-ma/index.html",
+  "expected": [
+   "prediction-intervals-pimeta.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "prediction-intervals-pimeta.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 1691
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "prediction-model-ma": {
+  "html": "prediction-model-ma/index.html",
+  "expected": [
+   "prediction-model-metamisc.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "prediction-model-metamisc.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 2037
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "rare-events-glmm": {
+  "html": "rare-events-glmm/index.html",
+  "expected": [
+   "allmeta-r-check.R",
+   "rare-events-UM-RS.R",
+   "rare-events-glmm-r-check.R"
+  ],
+  "pressed": [
+   "Fit GLMM",
+   "Run optional analysis",
+   "Calculate study effects",
+   "Run rank-correlation test",
+   "Fit UM.RS"
+  ],
+  "files": [
+   {
+    "file": "rare-events-glmm-r-check.R",
+    "button": "Download R script",
+    "id": "rcheck-dl",
+    "via": "download",
+    "bytes": 4872
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "allmeta-r-check.R",
+   "rare-events-UM-RS.R"
+  ],
+  "pageErrors": []
+ },
+ "rate-glmm": {
+  "html": "rate-glmm/index.html",
+  "expected": [
+   "rate-glmm-metafor.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "rate-glmm-metafor.R",
+    "button": "Download R script",
+    "id": "btn-r",
+    "via": "download",
+    "bytes": 1201
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "reverse-bayes": {
+  "html": "reverse-bayes/index.html",
+  "expected": [
+   "reverse-bayes-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "reverse-bayes-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 4011
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "rmst-ma": {
+  "html": "rmst-ma/index.html",
+  "expected": [
+   "allmeta-r-check.R",
+   "rmst-ma-r-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "rmst-ma-r-check.R",
+    "button": "Download R script",
+    "id": "rcheck-dl",
+    "via": "download",
+    "bytes": 2899
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "allmeta-r-check.R"
+  ],
+  "pageErrors": []
+ },
+ "robma": {
+  "html": "robma/index.html",
+  "expected": [
+   "robma-analysis.R",
+   "robma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "robma-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 6848
+   }
+  ],
+  "errors": [],
+  "missing": [
+   "robma-analysis.R"
+  ],
+  "pageErrors": []
+ },
+ "rve-meta": {
+  "html": "rve-meta/index.html",
+  "expected": [
+   "rve-meta.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "rve-meta.R",
+    "button": "R script (.R)",
+    "id": "",
+    "via": "download",
+    "bytes": 10232
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "sequential-ma": {
+  "html": "sequential-ma/index.html",
+  "expected": [
+   "sequential-ma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "sequential-ma-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 11487
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "spec-collapse": {
+  "html": "spec-collapse/index.html",
+  "expected": [
+   "spec-collapse-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "spec-collapse-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 10371
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "surrogate-validation": {
+  "html": "surrogate-validation/index.html",
+  "expected": [
+   "surrogate-validation-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "surrogate-validation-check.R",
+    "button": "Download R script",
+    "id": "rv-download",
+    "via": "download",
+    "bytes": 4524
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "transportability": {
+  "html": "transportability/index.html",
+  "expected": [
+   "transportability-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "transportability-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 5793
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "transported-nma": {
+  "html": "transported-nma/index.html",
+  "expected": [
+   "transported-nma-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "transported-nma-check.R",
+    "button": "Download R script",
+    "id": "btn-rscript",
+    "via": "download",
+    "bytes": 9015
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "tsa": {
+  "html": "tsa/index.html",
+  "expected": [
+   "tsa-r-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "tsa-r-check.R",
+    "button": "Download R script",
+    "id": "rcheck-dl",
+    "via": "download",
+    "bytes": 7562
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "umbrella-overlap": {
+  "html": "umbrella-overlap/index.html",
+  "expected": [
+   "umbrella-cca-check.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "umbrella-cca-check.R",
+    "button": "Download R script",
+    "id": "btn-r-script",
+    "via": "download",
+    "bytes": 6723
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ },
+ "vibration-of-effects": {
+  "html": "vibration-of-effects/index.html",
+  "expected": [
+   "vibration-of-effects-check.R"
+  ],
+  "pressed": [
+   "Example: magnesium (zero cell)",
+   "Run"
+  ],
+  "files": [],
+  "errors": [],
+  "missing": [
+   "vibration-of-effects-check.R"
+  ],
+  "pageErrors": []
+ },
+ "webr-validator": {
+  "html": "webr-validator/index.html",
+  "expected": [
+   "validate.R"
+  ],
+  "pressed": [],
+  "files": [
+   {
+    "file": "validate.R",
+    "button": "Export R script",
+    "id": "btn-export-r",
+    "via": "download",
+    "bytes": 1383
+   }
+  ],
+  "errors": [],
+  "missing": [],
+  "pageErrors": []
+ }
+}

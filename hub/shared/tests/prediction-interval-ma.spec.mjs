@@ -27,7 +27,8 @@ test('the first example is built in and every method on screen equals R pimeta',
   const s = await state(page);
   expect(s.studies.length).toBe(12);
   for (const m of Object.keys(e.pima)) for (const f of ['muhat', 'lpi', 'upi', 'lci', 'uci', 'tau2h']) close(R(s.results[m][f]) ?? NaN, R(e.pima[m][f]), 1e-10);
-  for (const m of ['PL', 'BC']) for (const f of ['lci', 'uci']) close(s.results[m][f], e.cima[m][f], 1e-9);
+  // pimeta stops PL/BC at uniroot's default tolerance (about 1.2e-4); the page solves in unit-free coordinates to 1e-10
+  for (const m of ['PL', 'BC']) for (const f of ['lci', 'uci']) close(s.results[m][f], e.cima[m][f], 1e-4);
   for (const f of ['lpi', 'upi', 'lci', 'uci']) close(s.results.boot[f], e.boot[f], 1e-9);
   const row = page.locator('#tbl-methods tbody tr', { hasText: 'Higgins' });
   await expect(row).toContainText(fmt(e.pima.HTS.lpi));
