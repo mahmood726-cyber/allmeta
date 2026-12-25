@@ -30,6 +30,9 @@ test('the R² interval on screen equals R on every reference data set', async ({
     expect(Math.abs(got.lo - s.lo), s.name).toBeLessThan(1e-7);
     expect(Math.abs(got.hi - s.hi), s.name).toBeLessThan(1e-7);
     await expect(card(page)).toContainText(`${pct(s.lo)} to ${pct(s.hi)}`);
+    // The wide-interval sentence is a note under the cards (not a warning), shown exactly when the width exceeds 0.5.
+    await expect(page.locator('#r2-wide-note[role="note"]')).toHaveCount(s.hi - s.lo > 0.5 ? 1 : 0);
+    await expect(page.locator('#warn-banner')).not.toContainText('interval for R²');
   }
   expect(errors).toEqual([]);
 });

@@ -77,10 +77,9 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/permutest.js"></script>
   <script src="../shared/location-scale.js"></script>
-  <script src="../shared/rate-glmm.js"></script>
-  <script src="../shared/r2-interval.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/rate-glmm.js"></script>
+  <script src="../shared/r2-interval.js"></script>
   <script src="../shared/metareg-prediction.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -732,7 +731,6 @@
           try { _lastR2CI = window.AlmR2Interval.interval(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x)); } catch (e) { _lastR2CI = null; }
         }
         parts.push(statCard("95% interval for R²", _lastR2CI ? fmt(100 * _lastR2CI.lo, 1) + "% to " + fmt(100 * _lastR2CI.hi, 1) + "%" : "needs 4 studies"));
-        if (_lastR2CI && _lastR2CI.hi - _lastR2CI.lo > 0.5) extras.push("The interval for R² is wide: these studies say little about how much of the heterogeneity the moderator explains.");
         if (tau2Null === null) extras.push("Paule-Mandel null-model fit failed; R² is unavailable because no finite estimate could be obtained.");
         // Residual heterogeneity test: Q_E = sum w_i * r_i² with w from null
         // model (Cochrane Handbook §10.11.4 follow-up). df = k-2.
@@ -771,7 +769,10 @@
         var tmin = Math.min.apply(null, ls.tau2), tmax = Math.max.apply(null, ls.tau2);
         parts.push(statCard("τ² range over x", fmt(tmin, 4) + " – " + fmt(tmax, 4)));
       }
-      statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
+      // A wide interval is an ordinary result, not a warning about the input: said under the cards, outside #warn-banner.
+      const r2Wide = _lastR2CI && _lastR2CI.hi - _lastR2CI.lo > 0.5;
+      statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>"
+        + (r2Wide ? "<p id=\"r2-wide-note\" role=\"note\">The interval for R² is wide: these studies say little about how much of the heterogeneity the moderator explains.</p>" : "");
       renderNewStudy(parsed.studies, state.newx);
 
       if (!fitted && parsed.studies.length >= 3) {
