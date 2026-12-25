@@ -122,3 +122,14 @@ test('the outlier-removed IVW is labelled as simplified, not as MR-PRESSO (PR-1 
     const r = E().mrPresso(rows(), { nDistributions: 50 });
     assert.ok(r.outlierTest.outlierIndices.length <= 1, 'at most one variant is removed');
 });
+
+test('weighted median p-value is the two-sided normal p of its own estimate and SE', () => {
+    const w = E().weightedMedian(rows()), z = Math.abs(w.estimate / w.se);
+    assert.ok(w.pValue > 0 && w.pValue < 1e-10, `p ${w.pValue}`);
+    near(Math.log(w.pValue) / Math.log(2 * Math.exp(-z * z / 2) / (z * Math.sqrt(2 * Math.PI))), 1, 1e-3, 'log p against the normal tail');
+});
+
+test('the outlier step removes exactly the one planted outlier', () => {
+    const d = rows(); d[4] = { ...d[4], betaOutcome: d[4].betaOutcome + 0.2 };
+    assert.deepEqual(E().mrPresso(d, { nDistributions: 200 }).outlierTest.outlierIndices, [4]);
+});
