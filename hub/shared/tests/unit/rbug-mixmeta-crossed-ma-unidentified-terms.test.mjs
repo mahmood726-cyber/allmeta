@@ -188,3 +188,10 @@ test("page, identified fit: no warning, no mark", () => {
   const p = pageRun({ yi: y, vi: v, columns: { s, e }, terms: ["s/e"], method: "REML", profile: true, test: "z", level: 0.95 });
   assert.doesNotMatch(p.result + p.components + p.plot + p.csv, /unidentified|†|not identified|NOT IDENTIFIED/);
 });
+
+test("an unidentified term is found however the moderators are coded (uncentred polynomial = centred)", () => {
+  const inp = (mods) => ({ yi: [0.1, 0.4, 0.2, 0.9, 0.3, 0.5], vi: [0.01, 0.01, 0.012, 0.01, 0.02, 0.02], columns: { yr: ["100", "100", "101", "101", "102", "102"] }, terms: ["yr"], mods, method: "REML", profile: false });
+  const raw = { y1: [100, 100, 101, 101, 102, 102], y2: [10000, 10000, 10201, 10201, 10404, 10404] };
+  const centred = { y1: [-1, -1, 0, 0, 1, 1], y2: [1, 1, 0, 0, 1, 1] };
+  for (const mods of [raw, centred]) assert.equal(flagged(inp(mods)).hit, true, JSON.stringify(mods.y1));
+});

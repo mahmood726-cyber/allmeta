@@ -263,12 +263,34 @@
      * fixed effects absorb completely; a singular Gram matrix means the variances cannot be told apart. In
      * both cases the likelihood is flat in some direction and an optimiser returns a starting-value artefact.
      * Returns null when every variance is identified, otherwise { terms, absorbed, fixedAffected, contrasts }. */
+    function basis() {                          // orthonormal columns spanning the model matrix
+      var cols = [], c, r;
+      for (c = 0; c < p; c++) cols.push(X.map(function (x) { return x[c]; }));
+      var isConst = cols.map(function (v) { return v[0] !== 0 && v.every(function (x) { return x === v[0]; }); });
+      if (isConst.indexOf(true) >= 0) cols = cols.map(function (v, k) {
+        if (isConst[k]) return v;
+        var m = v.reduce(function (s, x) { return s + x; }, 0) / v.length;
+        return v.map(function (x) { return x - m; });
+      });
+      var Qc = [];
+      cols.forEach(function (v) {
+        var w = v.slice(), pass, k, d;
+        for (pass = 0; pass < 2; pass++) for (k = 0; k < Qc.length; k++) { d = 0; for (r = 0; r < n; r++) d += Qc[k][r] * w[r]; for (r = 0; r < n; r++) w[r] -= d * Qc[k][r]; }
+        d = 0; for (r = 0; r < n; r++) d += w[r] * w[r]; d = Math.sqrt(d);
+        Qc.push(w.map(function (x) { return d > 0 ? x / d : 0; }));   // full rank was checked above
+      });
+      return Qc;
+    }
     function checkTerms() {
       if (hasK) return null;
       var ZX = [], gram = [], raw = [], rawGram = [], l, t;
+      // REML projects the moderators out. Only their column space matters, so work from an orthonormal basis of it
+      // (centred first when there is an intercept): with uncentred polynomial moderators the normal equations
+      // left cancellation noise that hid an unidentified term.
+      var B = reml ? basis() : null;
       for (j = 0; j < q; j++) {
         var zx = new Float64Array(groups[j].levels * p), g0 = groups[j].index;
-        for (i = 0; i < n; i++) for (a = 0; a < p; a++) zx[g0[i] * p + a] += X[i][a];
+        for (i = 0; i < n; i++) for (a = 0; a < p; a++) zx[g0[i] * p + a] += B ? B[a][i] : X[i][a];
         ZX.push(zx); gram.push(new Array(q).fill(0)); rawGram.push(new Array(q).fill(0));
       }
       for (j = 0; j < q; j++) for (l = j; l < q; l++) {
@@ -276,9 +298,7 @@
         for (i = 0; i < n; i++) C[gj[i] * rl + gl[i]] += 1;
         for (k = 0; k < rj * rl; k++) s0 += C[k] * C[k];
         if (reml) {
-          var T = new Float64Array(rj * p);
-          for (i = 0; i < rj; i++) for (a = 0; a < p; a++) { t = 0; for (b = 0; b < p; b++) t += ZX[j][i * p + b] * cx.inv[b * p + a]; T[i * p + a] = t; }
-          for (i = 0; i < rj; i++) for (k = 0; k < rl; k++) { t = 0; for (a = 0; a < p; a++) t += T[i * p + a] * ZX[l][k * p + a]; C[i * rl + k] -= t; }
+          for (i = 0; i < rj; i++) for (k = 0; k < rl; k++) { t = 0; for (a = 0; a < p; a++) t += ZX[j][i * p + a] * ZX[l][k * p + a]; C[i * rl + k] -= t; }
         }
         for (k = 0; k < rj * rl; k++) ss += C[k] * C[k];
         gram[j][l] = gram[l][j] = ss; rawGram[j][l] = rawGram[l][j] = s0; if (j === l) raw.push(s0);
