@@ -82,3 +82,17 @@ test('prisma-screen: Load example and Import', async ({ page }) => {
   await undo(page).click();
   await expect(page.locator('#f-data')).toHaveValue(mine);
 });
+
+test('workbench: Load example and Load from bus', async ({ page }) => {
+  await page.goto(BASE + '/workbench/');
+  const mine = 'My trial, 0.5, 0.2\nOther trial, 0.1, 0.3';
+  await page.fill('#f-data', mine);
+  await page.click('#btn-example');
+  await undo(page).click();
+  await expect(page.locator('#f-data')).toHaveValue(mine);
+  await page.click('#btn-save-bus');
+  await page.fill('#f-data', 'Newer, 0.2, 0.1');
+  await page.click('#btn-load-bus');
+  await undo(page).click();
+  await expect(page.locator('#f-data')).toHaveValue('Newer, 0.2, 0.1');
+});
