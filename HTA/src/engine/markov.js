@@ -564,8 +564,11 @@ class MarkovEngine {
                 }
             }
 
-            // Get utility for this state
-            let utility = 1;
+            // Get utility for this state: 1 when none is given, but 0 for an absorbing dead state (it gave the dead
+            // a full QALY a year while their life-years were rightly 0)
+            const label = String(state.label || stateId).toLowerCase();
+            const appearsDead = label.includes('dead') || label.includes('death');
+            let utility = state.type === 'absorbing' && appearsDead ? 0 : 1;
             if (typeof state.utility === 'number') {
                 utility = state.utility;
             } else if (typeof state.utility === 'string') {
@@ -601,8 +604,6 @@ class MarkovEngine {
             if (typeof state.life_year_weight === 'number' && Number.isFinite(state.life_year_weight)) {
                 lyWeight = state.life_year_weight;
             } else {
-                const label = String(state.label || stateId).toLowerCase();
-                const appearsDead = label.includes('dead') || label.includes('death');
                 if (state.type === 'absorbing' && (appearsDead || utility <= 0)) {
                     lyWeight = 0;
                 }
@@ -664,7 +665,9 @@ class MarkovEngine {
             }
 
             if (trans.from in matrix && trans.to in matrix[trans.from]) {
-                matrix[trans.from][trans.to] = prob;
+                // Two transitions between the same states (two causes of death, say) add up, as the validator
+                // counts them; the second used to replace the first.
+                matrix[trans.from][trans.to] += prob;
             } else {
                 this.warnOnce(
                     `transition_reference.${transId}`,
@@ -674,6 +677,7 @@ class MarkovEngine {
         }
 
         // Handle complement transitions
+        const complementFrom = {};
         for (const [transId, trans] of Object.entries(transitions || {})) {
             const rawProbability = typeof trans.probability === 'string'
                 ? trans.probability.trim()
@@ -681,6 +685,14 @@ class MarkovEngine {
             if (typeof rawProbability === 'string' &&
                 (rawProbability.toLowerCase() === 'complement' || rawProbability.toUpperCase() === 'C')) {
                 if (trans.from in matrix && trans.to in matrix[trans.from]) {
+                    if (complementFrom[trans.from]) {
+                        this.warnOnce(
+                            `transition_complement.${trans.from}`,
+                            `State "${trans.from}" has more than one complement transition; the first (${complementFrom[trans.from]}) takes the remainder and ${transId} gets 0.`
+                        );
+                        continue;
+                    }
+                    complementFrom[trans.from] = transId;
                     // Calculate complement probability
                     let rowSum = 0;
                     for (const toId of stateIds) {
