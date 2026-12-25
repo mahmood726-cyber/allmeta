@@ -96,6 +96,24 @@ test.describe("Screen · dedup", () => {
     expect(n).toBe(1);
   });
 
+  test("different titles in other scripts are not duplicates; identical ones are", async ({ page }) => {
+    await hook(page);
+    const n = await page.evaluate(() => {
+      const count = (a, b) => {
+        window.__almScreenpro.setState({ records: [{ id: "a", title: a }, { id: "b", title: b }] });
+        return window.__almScreenpro.dedupCount();
+      };
+      const pairs = [
+        ["Эффективность метформина у пациентов после COVID-19", "Безопасность варфарина при лечении COVID-19"],
+        ["二甲双胍治疗2型糖尿病的随机对照试验", "阿司匹林预防2型糖尿病心血管事件的队列研究"],
+        ["Η επίδραση της στατίνης: μια RCT", "Η ασφάλεια της ινσουλίνης: μια RCT"],
+      ];
+      return { different: pairs.map(p => count(p[0], p[1])), same: pairs.map(p => count(p[0], p[0])) };
+    });
+    expect(n.different).toEqual([0, 0, 0]);
+    expect(n.same).toEqual([1, 1, 1]);
+  });
+
   test("jaccard / trigrams primitives behave", async ({ page }) => {
     await hook(page);
     const r = await page.evaluate(() => {
