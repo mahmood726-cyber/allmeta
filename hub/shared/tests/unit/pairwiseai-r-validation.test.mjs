@@ -9,7 +9,7 @@
 // Result classes (nothing is tuned to hide a difference):
 //   AGREE    asserted at the stated tolerance.
 //   DISAGREE page and R give different numbers. Registered with { todo } so that the run prints them and stays green;
-//            (now only Peto Q/I2 and the SMD small-sample factor; Begg, fail-safe N, Cook/rstudent/dffits, meta-regression and RD
+//            (now only the SMD small-sample factor; Peto Q/I2, Begg, fail-safe N, Cook/rstudent/dffits, meta-regression and RD
 //            with a zero cell were fixed). Remove `todo` when fixed.
 // PW_PRINT=1 prints every compared number.
 import test from 'node:test';
@@ -96,7 +96,7 @@ test('Peto OR and its standard error vs rma.peto', () => {
   const p = g('petoMethod')(arms);
   agree('Peto OR', p.estimate, R.peto.exp, 1e-9); agree('Peto se(log)', p.se, R.peto.se, 1e-9);
 });
-disagree('Peto heterogeneity Q and I2 vs rma.peto', () => {
+test('Peto heterogeneity Q and I2 vs rma.peto', () => {
   const p = g('petoMethod')(arms);
   agree('Peto Q', p.heterogeneity.Q, R.peto.QE, 1e-6); agree('Peto I2', p.heterogeneity.I2, R.peto.I2, 1e-6);
 });

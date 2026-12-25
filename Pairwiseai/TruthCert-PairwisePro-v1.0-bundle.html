@@ -10347,6 +10347,7 @@ function petoMethod(studies) {
   let sumV = 0;    // Sum of variances
 
   const studyResults = [];
+  const exact = [];  // unrounded O - E and V for the heterogeneity test (studyDetails holds display strings)
 
   for (let i = 0; i < k; i++) {
     const s = studies[i];
@@ -10376,6 +10377,7 @@ function petoMethod(studies) {
       sumO_E += (O - E);
       sumV += V;
       studyResults.push({ study: i + 1, O, E: E.toFixed(2), V: V.toFixed(4), O_E: (O - E).toFixed(3), excluded: false });
+      exact.push({ oe: O - E, v: V });
     }
   }
 
@@ -10389,13 +10391,7 @@ function petoMethod(studies) {
 
   // Heterogeneity test
   let Q = 0;
-  for (const sr of studyResults) {
-    if (!sr.excluded && parseFloat(sr.V) > 0) {
-      const oe = parseFloat(sr.O_E);
-      const v = parseFloat(sr.V);
-      Q += (oe - logOR * v) * (oe - logOR * v) / v;
-    }
-  }
+  for (const x of exact) Q += (x.oe - logOR * x.v) * (x.oe - logOR * x.v) / x.v;
   const df = studyResults.filter(s => !s.excluded).length - 1;
   const pQ = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
   const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
