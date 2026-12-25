@@ -347,7 +347,9 @@
       var head = "k = " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
       if (r.model === "linear" && !r.mod) {
         var b = r.coef[0], se = Math.sqrt(r.vcov[0][0]);
-        head += "<br>" + (r.k === 1 ? "Slope" : "Pooled slope") + " <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
+        // 4 decimals, or more when the RR per unit is within 0.001 of 1 (a small dose unit), so that it is not printed as 1.0000 [1.0000, 1.0000].
+        var off = Math.abs(Math.expm1(b)), rd = off > 0 && off < 1e-3 ? Math.min(15, Math.ceil(-Math.log10(off)) + 2) : 4;
+        head += "<br>" + (r.k === 1 ? "Slope" : "Pooled slope") + " <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), rd) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), rd) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), rd) + "].";
       } else if (r.waldNonlin) {
         head += "<br>Test for non-linearity: χ² = " + fmt(r.waldNonlin.chi2, 2) + " on " + r.waldNonlin.df + " df, " + ptxt(r.waldNonlin.p) + ".";
       }
