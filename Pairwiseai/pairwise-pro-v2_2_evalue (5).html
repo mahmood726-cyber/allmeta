@@ -3457,15 +3457,22 @@
     /**
      * Calculate risk difference from 2x2 table
      */
-    function calculateRD(a, b, c, d) {
-      const n1 = a + b;
-      const n2 = c + d;
-      const p1 = a / n1;
-      const p2 = c / n2;
-      const RD = p1 - p2;
-      const variance = (p1 * (1 - p1) / n1) + (p2 * (1 - p2) / n2);
-      
-      return { yi: RD, vi: variance };
+    function calculateRD(e, t, n, a, s = {
+      cc_t: .5,
+      cc_c: .5
+    }) {
+      // metafor escalc(measure = "RD") default: add = 1/2, to = "only0": a study with a zero cell gets 0.5 added to all four cells
+      const i = "number" == typeof s ? s : s.cc_t || .5,
+        o = "number" == typeof s ? s : s.cc_c || .5;
+      0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += o, a += o);
+      const r = e + t,
+        l = n + a,
+        d = e / r,
+        c = n / l;
+      return {
+        yi: d - c,
+        vi: d * (1 - d) / r + c * (1 - c) / l
+      }
     }
     
     /**
@@ -7862,128 +7869,103 @@
      * @param {string} method - τ² estimator
      * @returns {object} Meta-regression results
      */
-    function metaRegression(yi, vi, xi, covariateName = 'Covariate', method = 'REML') {
-      const k = yi.length;
-      
-      if (k < 5) {
-        return {
-          available: false,
-          warning: 'At least 5 studies required for meta-regression',
-          covariate: covariateName
+    function metaRegression(e, t, n, a = "Covariate", s = "REML") {
+      if (e.length < 5) return {
+        available: !1,
+        warning: "At least 5 studies required for meta-regression",
+        covariate: a
+      };
+      const i = n.map((e, t) => !isNaN(e) && isFinite(e) ? t : -1).filter(e => e >= 0);
+      if (i.length < 5) return {
+        available: !1,
+        warning: "Insufficient valid covariate values",
+        covariate: a
+      };
+      const r = i.map(t => e[t]),
+        o = i.map(e => t[e]),
+        l = i.map(e => n[e]),
+        d = r.length,
+        b = d - 2;
+      // weighted least squares at a given tau2 (intercept + one moderator), and the pieces the tau2 estimators need
+      const fit = c => {
+        const w = o.map(v => 1 / (v + c)), sw = sum(w), mx = sum(l.map((x, j) => w[j] * x)) / sw, my = sum(r.map((y, j) => w[j] * y)) / sw,
+          sxx = sum(l.map((x, j) => w[j] * Math.pow(x - mx, 2))), b1 = sum(l.map((x, j) => w[j] * (x - mx) * (r[j] - my))) / sxx, b0 = my - b1 * mx,
+          res = r.map((y, j) => y - b0 - b1 * l[j]);
+        // tr[(X'WX)^-1 X'W^2 X] for X = [1, x]
+        const swx = sum(l.map((x, j) => w[j] * x)), swxx = sum(l.map((x, j) => w[j] * x * x)), det = sw * swxx - swx * swx,
+          w2 = sum(w.map(q => q * q)), w2x = sum(l.map((x, j) => w[j] * w[j] * x)), w2xx = sum(l.map((x, j) => w[j] * w[j] * x * x)),
+          trace = (swxx * w2 - swx * w2x - swx * w2x + sw * w2xx) / det;
+        return { w, sw, b0, b1, res, sxx, trace, sw2: w2 };
+      };
+      // tau2 of the residual (moderator) model, as rma(yi, vi, mods, method): DL, REML, ML and PM; other estimators keep tau2 of the model without the moderator
+      const resTau2 = (m, f0) => {
+        if ("DL" === m) return Math.max(0, (sum(f0.res.map((q, j) => f0.w[j] * q * q)) - b) / (f0.sw - f0.trace));
+        if (!["REML", "ML", "PM"].includes(m)) return null;
+        const g = c => {
+          const f = fit(c), sq = sum(f.res.map((q, j) => f.w[j] * f.w[j] * q * q));
+          return "REML" === m ? sq - (f.sw - f.trace) : "ML" === m ? sq - f.sw : sum(f.res.map((q, j) => f.w[j] * q * q)) - b;
         };
-      }
-      
-      // Check for valid covariate values
-      const validIndices = xi.map((x, i) => !isNaN(x) && isFinite(x) ? i : -1).filter(i => i >= 0);
-      if (validIndices.length < 5) {
-        return {
-          available: false,
-          warning: 'Insufficient valid covariate values',
-          covariate: covariateName
-        };
-      }
-      
-      const yi_valid = validIndices.map(i => yi[i]);
-      const vi_valid = validIndices.map(i => vi[i]);
-      const xi_valid = validIndices.map(i => xi[i]);
-      const k_valid = yi_valid.length;
-      
-      // Estimate τ² residual using method of moments
-      // Start with overall τ²
-      const tau2_init = estimateTau2(yi_valid, vi_valid, method).tau2;
-      
-      // Weighted regression with random-effects weights
-      const wi = vi_valid.map(v => 1 / (v + tau2_init));
-      const sumW = sum(wi);
-      const x_bar = sum(xi_valid.map((x, i) => wi[i] * x)) / sumW;
-      const y_bar = sum(yi_valid.map((y, i) => wi[i] * y)) / sumW;
-      
-      const sumWXX = sum(xi_valid.map((x, i) => wi[i] * Math.pow(x - x_bar, 2)));
-      const sumWXY = sum(xi_valid.map((x, i) => wi[i] * (x - x_bar) * (yi_valid[i] - y_bar)));
-      
-      const beta1 = sumWXY / sumWXX;  // Slope
-      const beta0 = y_bar - beta1 * x_bar;  // Intercept
-      
-      // Predicted values and residuals
-      const predicted = xi_valid.map(x => beta0 + beta1 * x);
-      const residuals = yi_valid.map((y, i) => y - predicted[i]);
-      
-      // Residual heterogeneity (Q_E)
-      const Q_E = sum(residuals.map((r, i) => wi[i] * r * r));
-      const df_E = k_valid - 2;  // k - p (p=2 for intercept + slope)
-      const p_E = 1 - pchisq(Q_E, df_E);
-      
-      // Update τ² residual estimate
-      const C = sumW - (sum(wi.map(w => w * w)) / sumW);
-      const tau2_res = Math.max(0, (Q_E - df_E) / C);
-      
-      // Standard errors with Knapp-Hartung adjustment
-      const wi_final = vi_valid.map(v => 1 / (v + tau2_res));
-      const sumW_final = sum(wi_final);
-      const sumWXX_final = sum(xi_valid.map((x, i) => wi_final[i] * Math.pow(x - x_bar, 2)));
-      
-      const se_beta1_naive = Math.sqrt(1 / sumWXX_final);
-      
-      // Knapp-Hartung adjustment
-      const predicted_final = xi_valid.map(x => beta0 + beta1 * x);
-      const wss = sum(yi_valid.map((y, i) => wi_final[i] * Math.pow(y - predicted_final[i], 2)));
-      const q_kh = Math.max(1, wss / df_E);
-      const se_beta1 = se_beta1_naive * Math.sqrt(q_kh);
-      
-      // t-test for slope
-      const t_stat = beta1 / se_beta1;
-      const p_slope = 2 * (1 - pt(Math.abs(t_stat), df_E));
-      
-      // CI for slope
-      const t_crit = qt(0.975, df_E);
-      const ci_lower = beta1 - t_crit * se_beta1;
-      const ci_upper = beta1 + t_crit * se_beta1;
-      
-      // R² analog (proportion of heterogeneity explained)
-      // Thompson & Higgins (2002) pseudo R² = 1 - τ²_res/τ²_total
-      // Note: Can be negative when covariate increases unexplained variance
-      // We truncate at 0 for interpretability (negative indicates poor fit)
-      const I2_unexplained = tau2_res > 0 ? ((Q_E - df_E) / Q_E) * 100 : 0;
-      const tau2_total = estimateTau2(yi_valid, vi_valid, method).tau2;
-      const R2_raw = tau2_total > 0 ? (1 - tau2_res / tau2_total) * 100 : 0;
-      const R2 = Math.max(0, R2_raw);
-      const R2_truncated = R2_raw < 0;
-      
+        if (g(0) <= 0) return 0;
+        let lo = 0, hi = 1;
+        for (let q = 0; g(hi) > 0 && q < 200; q++) hi *= 2;
+        for (let q = 0; q < 200; q++) { const mid = (lo + hi) / 2; g(mid) > 0 ? lo = mid : hi = mid; }
+        return (lo + hi) / 2;
+      };
+      const f0 = fit(0), QE = sum(f0.res.map((q, j) => f0.w[j] * q * q));
+      const L = estimateTau2(r, o, s).tau2;
+      let M = resTau2(s, f0), tauNote = null;
+      if (null === M) { M = L; tauNote = "tau2 of the model without the moderator (estimator " + s + " has no moderator version here)"; }
+      const F0 = fit(M), g = F0.b1, f = F0.b0, S = F0.w,
+        R = l.map(x => f + g * x),
+        I = sum(r.map((y, j) => S[j] * Math.pow(y - R[j], 2))),
+        x = AlmTail.pchisqUpper(QE, b),
+        T = Math.max(1, I / b),
+        A = Math.sqrt(1 / F0.sxx),
+        C = A * Math.sqrt(T),
+        P = g / C,
+        k = 2 * AlmTail.ptUpper(Math.abs(P), b),
+        D = qt(.975, b),
+        $ = g - D * C,
+        N = g + D * C,
+        Fh = QE > 0 ? (QE - b) / QE * 100 : 0,
+        O = L > 0 ? 100 * (1 - M / L) : 0,
+        B = Math.max(0, O),
+        H = O < 0,
+        u = S;
       return {
-        available: true,
-        covariate: covariateName,
-        k: k_valid,
-        intercept: beta0,
-        slope: beta1,
-        se_slope: se_beta1,
-        t_statistic: t_stat,
-        p_value: p_slope,
-        ci_lower,
-        ci_upper,
-        tau2_residual: tau2_res,
-        Q_E,
-        df_E,
-        p_residual: p_E,
-        R2,
-        R2_truncated,
-        R2_note: R2_truncated ? 'R² was negative (covariate did not reduce heterogeneity), truncated to 0' : null,
-        I2_residual: Math.max(0, I2_unexplained),
-        interpretation: p_slope < 0.05 
-          ? `Significant association (p=${p_slope.toFixed(4)}): ${beta1 > 0 ? 'positive' : 'negative'} relationship`
-          : 'No significant association with covariate',
-        bubble_data: xi_valid.map((x, i) => ({
-          x,
-          y: yi_valid[i],
-          weight: wi_final[i],
-          study: validIndices[i]
+        available: !0,
+        covariate: a,
+        k: d,
+        intercept: f,
+        slope: g,
+        se_slope: C,
+        t_statistic: P,
+        p_value: k,
+        ci_lower: $,
+        ci_upper: N,
+        tau2_residual: M,
+        tau2_note: tauNote,
+        Q_E: QE,
+        df_E: b,
+        p_residual: x,
+        R2: B,
+        R2_truncated: H,
+        R2_note: H ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
+        I2_residual: Math.max(0, Fh),
+        interpretation: k < .05 ? `Significant association (p=${k.toFixed(4)}): ${g>0?"positive":"negative"} relationship` : "No significant association with covariate",
+        bubble_data: l.map((e, t) => ({
+          x: e,
+          y: r[t],
+          weight: u[t],
+          study: i[t]
         })),
         regression_line: {
-          x_min: Math.min(...xi_valid),
-          x_max: Math.max(...xi_valid),
-          y_min: beta0 + beta1 * Math.min(...xi_valid),
-          y_max: beta0 + beta1 * Math.max(...xi_valid)
+          x_min: Math.min(...l),
+          x_max: Math.max(...l),
+          y_min: f + g * Math.min(...l),
+          y_max: f + g * Math.max(...l)
         }
-      };
+      }
     }
     
     // =============================================

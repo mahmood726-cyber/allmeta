@@ -48,13 +48,42 @@ test("KR with few studies: nu - 1 <= 0 gives no prediction interval, as R (qt is
   assert.ok(Number.isFinite(got.muhat));
 });
 
-test("profile likelihood and Bartlett-corrected intervals equal R (uniroot with its default tolerance)", () => {
+// Saved set 1 is a package failure: an interior fixed point loses to tau^2 = 0.
+// Independent base R: optimize the dnorm likelihood over 160 log-spaced variance
+// brackets plus zero, then uniroot the PL/BC equations (tolerance 1e-12).
+// Preserve the raw pimeta fixture; compare this exception to the corrected oracle.
+const boundaryCI = {
+  'PL_0.05': [-0.2552096262556382, 0.97580868481686089],
+  'BC_0.05': [-0.71055714088868704, 1.4004511396249393],
+  'PL_0.1': [-0.082683175747616508, 0.8327833536060375],
+  'BC_0.1': [-0.36974518433829029, 1.0796513363209568]
+};
+
+// Saved pimeta PL/BC values use an absolute root tolerance of about 1.2e-4
+// and early variance stopping. Normalized, converged fits need not match bitwise.
+test("PL/BC agree within saved R solver precision except its inferior interior fit", () => {
   ref.sets.forEach((s, i) => {
     for (const key of Object.keys(s.cima)) {
       const [m, al] = key.split("_"), want = s.cima[key];
       if (want.error) { assert.throws(() => P.cima(s.y, s.se, { method: m, alpha: +al }), `set ${i} ${key}`); continue; }
       const got = P.cima(s.y, s.se, { method: m, alpha: +al });
-      for (const f of ["muhat", "lci", "uci", "tau2h"]) note("likelihood", same(got[f], want[f], 1e-10, `set ${i} ${key} ${f}`));
+      if (i === 1) {
+        const mu = s.y.reduce((sum, y, j) => sum + y / s.se[j] ** 2, 0) / s.se.reduce((sum, se) => sum + 1 / se ** 2, 0);
+        const ll = (mu, tau2) => s.y.reduce((sum, y, j) => {
+          const v = s.se[j] ** 2 + tau2;
+          return sum - (Math.log(v) + (y - mu) ** 2 / v) / 2;
+        }, 0);
+        assert.ok(ll(mu, 0) > ll(want.muhat, want.tau2h), 'boundary beats saved pimeta fit');
+        assert.equal(got.tau2h, 0);
+        same(got.muhat, mu, 1e-12, `${key} boundary mean`);
+        const tight = P.cima(s.y, s.se, { method: m, alpha: +al, tight: true });
+        for (const [j, f] of ['lci', 'uci'].entries()) {
+          same(got[f], boundaryCI[key][j], 1e-4, `${key} default boundary ${f}`);
+          same(tight[f], boundaryCI[key][j], 1e-6, `${key} tight boundary ${f}`);
+        }
+        continue;
+      }
+      for (const f of ["muhat", "lci", "uci", "tau2h"]) note("likelihood", same(got[f], want[f], 1e-4, `set ${i} ${key} ${f}`));
     }
   });
 });
@@ -72,7 +101,7 @@ test("the three built-in examples equal R at B = 25000, seed 3141592", () => {
   for (const nm of Object.keys(ref.examples)) {
     const e = ref.examples[nm];
     for (const m of Object.keys(e.pima)) { const got = P.pima(e.y, e.se, { method: m }); for (const f of Object.keys(e.pima[m])) note("examples", same(got[f], e.pima[m][f], 1e-11, `${nm} ${m} ${f}`)); }
-    for (const m of Object.keys(e.cima)) { const got = P.cima(e.y, e.se, { method: m }); for (const f of Object.keys(e.cima[m])) note("examples", same(got[f], e.cima[m][f], 1e-10, `${nm} ${m} ${f}`)); }
+    for (const m of Object.keys(e.cima)) { const got = P.cima(e.y, e.se, { method: m }); for (const f of Object.keys(e.cima[m])) note("examples", same(got[f], e.cima[m][f], 1e-4, `${nm} ${m} ${f}`)); }
     const got = P.pima(e.y, e.se, { method: "boot", B: e.boot.B, seed: e.boot.seed });
     for (const f of ["lpi", "upi", "lci", "uci", "tau2h"]) note("examples", same(got[f], e.boot[f], 1e-10, `${nm} boot ${f}`));
   }

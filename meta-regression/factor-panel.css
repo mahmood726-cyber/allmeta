@@ -17,3 +17,4 @@
 #mrfac-status.mrfac-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
 @media (prefers-color-scheme: dark) { #mrfac-status.mrfac-refused { color:#ff8a80; border-left-color:#ff8a80; } }
 @media (max-width: 600px) { #alm-facpanel { padding:1rem; margin:1rem 0; } #alm-facpanel dl { grid-template-columns:1fr; gap:0; } }
+#alm-facpanel svg.mrfac-curve { display:block; width:100%; max-width:640px; height:auto; margin:.4rem 0 1rem; color:var(--accent, currentColor); }
