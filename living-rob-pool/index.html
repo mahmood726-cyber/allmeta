@@ -44,11 +44,17 @@
     th { color: var(--muted); font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     .plot { background:#fff; border:1px solid var(--border); border-radius:6px; padding:0.6rem; margin-top:0.7rem; }
+    .panel { min-width: 0; }
+    @media (max-width: 640px) { .panel table { display: block; overflow-x: auto; max-width: 100%; } .panel code { overflow-wrap: anywhere; } }
+    .tbl-wrap { overflow-x: auto; max-width: 100%; }
+    .fc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.2rem 0.9rem; }
+    .fc-grid select { width: 100%; padding: 0.4rem 0.55rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/sequential-ma.js"></script>
+  <script src="../shared/living-forecast.js"></script>
   <script src="../shared/living-rob-pool.js"></script>
   <script src="../shared/citation.js"></script>
 </head>
@@ -101,15 +107,37 @@
       <table id="sens"><thead><tr><th>Factor</th><th>k</th><th>μ̂</th><th>95% CI</th><th>CI excludes 0?</th></tr></thead><tbody></tbody></table>
       <p id="sens-tip" role="status" style="font-size:0.85rem"></p>
       <h2 style="margin-top:1.2rem">Protection against chance findings (α-spending boundaries)</h2>
-      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Each snapshot is a look at accumulating information. The O'Brien-Fleming-type Lan-DeMets boundary (two-sided alpha split as alpha/2 spent on each side, the gsDesign convention) says how large |z| must be at that look for a result to stay significant after repeated updating (same engine as the sequential-ma and tsa pages). A pooled effect that is significant at the usual 1.96 but inside the boundary is provisional.</p>
       <table id="seq"><thead><tr><th>Date</th><th>Information fraction</th><th>|z|</th><th>Boundary</th><th>Beyond boundary?</th></tr></thead><tbody></tbody></table>
       <p id="seq-note" role="status" style="font-size:0.82rem"></p>
       <div class="plot"><svg id="seq-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Cumulative z against the spending boundary"></svg></div>
+      <h2 style="margin-top:1.2rem">Will the next trial change this result? (predictive forecast)</h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.5rem">Uses the latest snapshot's pooled estimate (μ̂, SE, τ²). A new trial with variance v gives an observed effect y ~ N(μ̂, SE² + τ² + v); the updated pool is (Wμ̂ + w·y)/(W + w) with W = 1/SE², w = 1/(v + τ²). The probability is the predictive mass of the y values for which the updated pool is significant (or crosses your threshold). It is a plug-in forecast: τ², μ̂ and SE are treated as known.</p>
+      <div class="fc-grid">
+        <label><span>Decision to forecast</span>
+          <select id="fc-mode" aria-label="Decision to forecast"><option value="significance">Updated pool is significant (95% CI excludes the null)</option><option value="threshold">Updated estimate crosses a threshold</option></select></label>
+        <label><span>Threshold for the pooled estimate (threshold decision only)</span>
+          <input id="fc-threshold" type="number" step="any" value="-0.2" aria-label="Threshold for the pooled estimate"></label>
+        <label><span>Significance level α</span>
+          <input id="fc-alpha" type="number" step="any" min="0.0001" max="0.9999" value="0.05" aria-label="Significance level alpha"></label>
+        <label><span>New trial size, as a multiple of a typical existing trial (1 = same precision)</span>
+          <input id="fc-mult" type="number" step="any" min="0.01" value="1" aria-label="New trial size as a multiple of a typical existing trial"></label>
+        <label><span>Or the new trial's standard error (overrides the multiple)</span>
+          <input id="fc-se" type="number" step="any" min="0" value="" aria-label="New trial standard error, overrides the multiple"></label>
+        <label><span>Effect every new trial is assumed to show, for "how many trials to flip" (blank = no effect / mirror of the estimate)</span>
+          <input id="fc-assumed" type="number" step="any" value="" aria-label="Effect assumed for each new trial when counting trials to flip"></label>
+      </div>
+      <p id="fc-summary" role="status" style="font-size:0.95rem;font-weight:600;margin:0.4rem 0"></p>
+      <span id="fc-p-event" hidden></span>
+      <div class="tbl-wrap"><table id="fc-contour"><caption style="text-align:left;font-size:0.8rem;color:var(--muted)">Flip contour: the new-trial effect that moves the updated pool exactly onto the decision boundary, by precision of the new trial</caption><thead><tr><th scope="col">Size (× typical)</th><th scope="col">SE of new trial</th><th scope="col">Effect that flips it</th><th scope="col">Flips when</th><th scope="col">P(flip)</th></tr></thead><tbody></tbody></table></div>
+      <div class="plot"><svg id="fc-plot" viewBox="0 0 720 300" width="100%" role="img" aria-label="Flip contour: new-trial effect that flips the decision against the standard error of the new trial"></svg></div>
+      <p id="fc-trials" role="status" style="font-size:0.88rem"></p>
+      <p id="fc-note" style="font-size:0.8rem;color:var(--muted)"></p>
     </section>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some concerns=0.25, moderate=0.25, high=0.5, serious=0.5, critical=0.5, unclear=0.25, no information=0.25 (ratings are matched whole; upper or lower case and spaces or hyphens are read alike). Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma (archived reference generated with R 4.6.0 and metafor 5.2.1) to 1e-9 on 179 pooled snapshots; another 48 archived snapshots check insufficient-study handling, for 227 snapshots in total, including all 16 default page snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Every study must have a publication date. Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format; the engine rejects missing publication dates and surrounding whitespace in date values. The page trims surrounding input whitespace before validation. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
+    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some concerns/moderate=0.25, high/serious/critical=0.5, very high=0.7, unclear/no information=0.25; any other rating, and any date not written YYYY-MM-DD, is refused. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma (archived reference generated with R 4.6.0 and metafor 5.2.1) to 1e-9 on 179 pooled snapshots; another 48 archived snapshots check insufficient-study handling, for 227 snapshots in total, including all 16 default page snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Every study must have a publication date. Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format; the engine rejects missing publication dates and surrounding whitespace in date values. The page trims surrounding input whitespace before validation. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
   </footer>
   <script>
   (function () {
@@ -268,6 +296,65 @@
       window.__almLastSequential = function () { return ov; };
     }
 
+
+    function renderForecast(rows, series) {
+      if (typeof AlmLivingForecast === "undefined") return;   // module not loaded: the rest of the page is unaffected
+      var sum = document.getElementById("fc-summary"), tb = document.querySelector("#fc-contour tbody"),
+          svg = document.getElementById("fc-plot"), tr = document.getElementById("fc-trials"), nt = document.getElementById("fc-note");
+      sum.textContent = ""; tb.innerHTML = ""; svg.innerHTML = ""; tr.textContent = ""; nt.textContent = "";
+      var last = null;
+      for (var i = series.length - 1; i >= 0; i--) if (isFinite(series[i].mu)) { last = series[i]; break; }
+      if (!last) { sum.textContent = "No pooled estimate to forecast from."; return; }
+      var typ = (last.detail || []).map(function (d) { return d.vi; });
+      var mode = document.getElementById("fc-mode").value;
+      var alpha = parseFloat(document.getElementById("fc-alpha").value);
+      var dec = { type: mode };
+      if (isFinite(alpha)) dec.alpha = alpha;
+      if (mode === "threshold") dec.threshold = parseFloat(document.getElementById("fc-threshold").value);
+      var seIn = parseFloat(document.getElementById("fc-se").value), mult = parseFloat(document.getElementById("fc-mult").value);
+      var newTrial = (isFinite(seIn) && seIn > 0) ? { se: seIn } : { sizeMultiple: isFinite(mult) ? mult : 1 };
+      var assumedIn = document.getElementById("fc-assumed").value.trim();
+      var f, ttf, cont, typVar = AlmLivingForecast.typicalVariance(typ);
+      try {
+        f = AlmLivingRoB.updateForecast(last, newTrial, dec, { typicalVi: typ });
+        var seList = []; for (var g = 0; g < 25; g++) seList.push(Math.sqrt(typVar / Math.pow(2, -3 + g * 7 / 24)));  // sizes 1/8 .. 16 x typical
+        cont = AlmLivingForecast.flipContour({ mu: last.mu, se: last.se, tau2: last.tau2 }, seList, f.decision);
+        ttf = AlmLivingForecast.trialsToFlip({ mu: last.mu, se: last.se, tau2: last.tau2 }, { v: typVar }, f.decision,
+          assumedIn !== "" && isFinite(Number(assumedIn)) ? { assumedEffect: Number(assumedIn) } : {});
+      } catch (e) { sum.textContent = "No forecast: " + e.message; return; }
+      var pct = function (p) { return (100 * p).toFixed(1) + "%"; };
+      document.getElementById("fc-p-event").textContent = pct(f.p_event);
+      sum.textContent = "As of " + f.forecast_for + ": probability that " + f.event + " after one new trial with SE " + fmt(f.se_new, 3) +
+        " = " + pct(f.p_event) + " (probability the decision flips: " + pct(f.p_flip) + ").";
+      var html = "";
+      [0.25, 0.5, 1, 2, 4, 8].forEach(function (m) {
+        var c = AlmLivingForecast.flipContour({ mu: last.mu, se: last.se, tau2: last.tau2 }, [Math.sqrt(typVar / m)], f.decision)[0];
+        html += "<tr><td>" + m + "</td><td>" + fmt(c.se_new, 3) + "</td><td>" + fmt(c.y_cross, 3) + "</td><td>" + c.flips_when.replace("new effect", "effect").replace("y_cross", "the value shown") + "</td><td>" + pct(c.p_flip) + "</td></tr>";
+      });
+      tb.innerHTML = html;
+      tr.textContent = "Average-sized new trials (variance " + fmt(typVar, 4) + ") needed to flip: " + ttf.message;
+      nt.textContent = f.approximation;
+      // plot: flip effect against new-trial SE
+      var W = 720, H = 300, pl = 60, pr = 20, pt = 15, pb = 42;
+      var xs = cont.map(function (c) { return c.se_new; }), ys = cont.map(function (c) { return c.y_cross; });
+      var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs);
+      var yMin = Math.min.apply(null, ys.concat([last.mu])), yMax = Math.max.apply(null, ys.concat([last.mu]));
+      var padY = (yMax - yMin) * 0.1 || 0.1; yMin -= padY; yMax += padY;
+      function X(x) { return pl + (W - pl - pr) * (x - xMin) / (xMax - xMin || 1); }
+      function Y(y) { return pt + (H - pt - pb) * (1 - (y - yMin) / (yMax - yMin || 1)); }
+      var o = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (H - pb) + '" y2="' + (H - pb) + '" stroke="currentColor"/><line x1="' + pl + '" x2="' + pl + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="currentColor"/>';
+      o += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(last.mu) + '" y2="' + Y(last.mu) + '" stroke="#9aa0a8" stroke-dasharray="4 3"/><text x="' + (W - pr) + '" y="' + (Y(last.mu) - 4) + '" text-anchor="end" font-size="10" fill="currentColor">current estimate</text>';
+      o += '<polyline points="' + cont.map(function (c) { return X(c.se_new) + "," + Y(c.y_cross); }).join(" ") + '" fill="none" stroke="#b05a1c" stroke-width="2"/>';
+      o += '<circle cx="' + X(Math.min(Math.max(f.se_new, xMin), xMax)) + '" cy="' + Y(f.y_cross) + '" r="4" fill="#2c5e8a"/>';
+      for (var t = 0; t < 5; t++) { var xv = xMin + (xMax - xMin) * t / 4, yv = yMin + (yMax - yMin) * t / 4;
+        o += '<text x="' + X(xv) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="10" fill="currentColor">' + xv.toFixed(2) + '</text>';
+        o += '<text x="' + (pl - 5) + '" y="' + (Y(yv) + 3) + '" text-anchor="end" font-size="10" fill="currentColor">' + yv.toFixed(2) + '</text>'; }
+      o += '<text x="' + ((pl + W - pr) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="currentColor">Standard error of the new trial (smaller = larger trial)</text>';
+      o += '<text x="14" y="' + ((pt + H - pb) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 14 ' + ((pt + H - pb) / 2) + ')">Effect that flips the decision</text>';
+      svg.innerHTML = o;
+      window.__almLastForecast = function () { return { forecast: f, contour: cont, trials: ttf }; };
+    }
+
     // A refusal must not leave an earlier run's bias-size and α-spending results under it.
     function clearResults() {
       document.getElementById("plot-host").innerHTML = "";
@@ -279,6 +366,10 @@
       document.getElementById("rob-issues").textContent = "";
       window.__almLastSensitivity = function () { return null; };
       window.__almLastSequential = function () { return null; };
+      ["fc-summary", "fc-trials", "fc-note", "fc-p-event"].forEach(function (i) { var e = document.getElementById(i); if (e) e.textContent = ""; });
+      document.querySelector("#fc-contour tbody").innerHTML = "";
+      document.getElementById("fc-plot").innerHTML = "";
+      window.__almLastForecast = function () { return null; };
     }
 
     // RoB ratings the bias map does not know count as no bias; say which, never leave it silent.
@@ -286,8 +377,8 @@
       var map = AlmLivingRoB.DEFAULT_BIAS_MAP, unk = [];
       rows.forEach(function (r) {
         r.rob_history.forEach(function (h) {
-          var k = AlmLivingRoB.robKey(h.rob);
-          if (!Object.prototype.hasOwnProperty.call(map, k) && unk.indexOf(h.rob) < 0) unk.push(h.rob);
+          // the engine's own matcher: "Some concerns" or "High risk" are counted with their bias, so must not be listed
+          if (!AlmLivingRoB.isKnownRob(h.rob, map) && unk.indexOf(h.rob) < 0) unk.push(h.rob);
         });
       });
       return unk.length ? "RoB rating" + (unk.length > 1 ? "s" : "") + " not in the bias map, counted as no bias: " + unk.join(", ") + ". Known ratings: " + Object.keys(map).join(", ") + "." : "";
@@ -343,10 +434,14 @@
       drawPlot(series);
       renderSensitivity(rows, series);
       renderSequential(series);
+      renderForecast(rows, series);
       window.__almLastLivingRoB = function () { return { rows: rows, snaps: snaps, series: series }; };
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
+    ["fc-mode", "fc-threshold", "fc-alpha", "fc-mult", "fc-se", "fc-assumed"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () { if (window.__almLastLivingRoB) { var d = window.__almLastLivingRoB(); renderForecast(d.rows, d.series); } });
+    });
     run();
   })();
   </script>

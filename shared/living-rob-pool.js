@@ -45,6 +45,10 @@
     try { require("./sequential-ma.js"); } catch (e) { /* page loads it by <script> */ }
   }
 
+  if (typeof global.AlmLivingForecast === "undefined" && typeof require === "function") {
+    try { require("./living-forecast.js"); } catch (e) { /* page loads it by <script> */ }
+  }
+
   // ---- RoB → bias map (reuse from network-bias-adjust default) ----------
 
   var DEFAULT_BIAS_MAP = {
@@ -53,17 +57,29 @@
     unclear: 0.25, "no-info": 0.25, "no-information": 0.25,
   };
 
-  // Ratings are matched whole, after trimming, lower-casing and reading
-  // spaces or underscores as hyphens: "Some concerns" is "some-concerns".
+  // "Some concerns", "some_concerns" and "High risk" are the same ratings as some-concerns and high
+  // (they were looked up verbatim and fell through to bias 0, i.e. low risk).
   function robKey(rob) {
-    return String(rob).toLowerCase().trim().replace(/[\s_]+/g, "-");
+    return rob.toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/-risk(-of-bias)?$/, "");
   }
-
+  // The rating as written (lower case, as main looked it up), else its normalised form, else a map key
+  // that normalises to the same rating: a custom map keyed "some concerns" keeps working.
+  function lookupRob(rob, m) {
+    if (typeof rob !== "string") return undefined;
+    var v = m[rob.toLowerCase().trim()];
+    if (isFinite(v)) return v;
+    var k = robKey(rob);
+    if (isFinite(m[k])) return m[k];
+    for (var key in m) if (Object.prototype.hasOwnProperty.call(m, key) && robKey(key) === k && isFinite(m[key])) return m[key];
+    return undefined;
+  }
   function biasFromRob(rob, customMap) {
-    var m = customMap || DEFAULT_BIAS_MAP;
-    if (typeof rob !== "string") return 0;
-    var v = Object.prototype.hasOwnProperty.call(m, robKey(rob)) ? m[robKey(rob)] : m[rob.toLowerCase().trim()];
+    var v = lookupRob(rob, customMap || DEFAULT_BIAS_MAP);
     return isFinite(v) ? v : 0;
+  }
+  // True when the rating is in the map; an unknown rating would otherwise count as low risk.
+  function isKnownRob(rob, customMap) {
+    return isFinite(lookupRob(rob, customMap || DEFAULT_BIAS_MAP));
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
@@ -168,7 +184,7 @@
     return new Date(t).toISOString().slice(0, 10) !== d;
   }
 
-  function _checkDates(rows, snapshotDates) {
+  function _checkDates(rows, snapshotDates, biasMap) {
     var problems = [];
     rows.forEach(function (r, i) {
       if (_badDate(r.published_date)) {
@@ -176,6 +192,8 @@
       }
       (r.rob_history || []).forEach(function (h) {
         if (_badDate(String(h.date))) problems.push("study " + (i + 1) + ': RoB rating date "' + h.date + '" is not a date (use yyyy-mm-dd)');
+        // An unknown rating would count as low risk (bias 0) without a word: refuse it and name it.
+        if (!isKnownRob(h.rob, biasMap)) problems.push("study " + (i + 1) + ': RoB rating "' + h.rob + '" is not in the bias map');
       });
     });
     snapshotDates.forEach(function (d) {
@@ -191,13 +209,14 @@
    */
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
-    _checkDates(rows, snapshotDates);
+    _checkDates(rows, snapshotDates, opts && opts.biasMap);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
       var snap = _poolSnapshot(rows, d, opts);
+      // No change is defined next to a snapshot without a pooled estimate (null, not 0).
       snap.drift_vs_prev = (prev && isFinite(snap.mu) && isFinite(prev.mu))
-        ? (snap.mu - prev.mu) : 0;
+        ? (snap.mu - prev.mu) : (prev ? null : 0);
       prev = snap;
       return snap;
     });
@@ -239,7 +258,7 @@
   // search says so (jump: true) instead of reporting a smooth root.
   function biasSensitivity(rows, asOf, opts) {
     opts = opts || {};
-    _checkDates(rows, [asOf]);
+    _checkDates(rows, [asOf], opts.biasMap);
     var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];
     var nullV = (opts.null == null) ? 0 : Number(opts.null);
     var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;
@@ -281,7 +300,9 @@
   //
   // Repeated updating tests the pooled effect at each snapshot, so the chance of a spurious "significant" result at
   // some snapshot exceeds alpha. sequentialOverlay() turns a snapshot series into looks (z = mu / se, information
-  // I = 1 / se^2, t = I / required information) and gives the Lan-DeMets alpha-spending boundary at each look from
+  // I = 1 / se^2, t = I / required information) and gives the Lan-DeMets alpha-spending boundary at each look (per-side
+  // convention by default: the spending function of alpha/2 on each side, as in gsDesign, ldbounds and RTSA; the
+  // 'total' convention spent alpha/2 per side from a(t) = 2 - 2*Phi(z/sqrt t) and sat 0.3 below gsDesign at early looks) from
   // shared/sequential-ma.js (exact recursive integration; checked against gsDesign-style exact solutions and RTSA in
   // sequential-ma-r-validation.*). Required information: opts.requiredInfo, else (z_{1-alpha/2} + z_{1-beta})^2 /
   // opts.delta^2 (Wetterslev 2008, in units of sum 1/SE^2), else the information of the last snapshot (then the last
@@ -311,7 +332,7 @@
       req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = "delta";
     } else { req = looks[looks.length - 1].I; source = "last-snapshot"; }
     var res = SM.computeBoundary(looks.map(function (l) { return { t: l.I / req, z: l.z }; }),
-      { alpha: alpha, beta: beta, family: opts.family || "OBF", sided: 2, spendingConvention: opts.spendingConvention || "total" });
+      { alpha: alpha, beta: beta, family: opts.family || "OBF", sided: 2, spendingConvention: opts.spendingConvention || "per-side" });
     looks.forEach(function (l, i) {
       var r = res.looks[i];
       l.t = r.t; l.boundary = r.alpha_boundary; l.alpha_exhausted = !isFinite(r.alpha_boundary);
@@ -329,11 +350,29 @@
     };
   }
 
+  // ---- Will the next trial change this pool? (shared/living-forecast.js) --------------------------------------------
+  // Forecast for ONE snapshot (as returned by poolOverTime). The snapshot's mu, se and tau2 are used as given; a
+  // study that is added gets the ordinary random-effects weight 1/(v + tau2), whereas the snapshot may have
+  // down-weighted studies by RoB, so with RoB down-weighting the update is an approximation (said in the result).
+  function updateForecast(snapshot, newTrial, decision, ctx) {
+    var LF = global.AlmLivingForecast;
+    if (!LF) throw new Error("shared/living-forecast.js is not loaded");
+    if (!snapshot || !isFinite(snapshot.mu) || !(snapshot.se > 0)) throw new Error("the snapshot has no pooled estimate");
+    var fit = { mu: snapshot.mu, se: snapshot.se, tau2: snapshot.tau2, k: snapshot.k };
+    var res = LF.forecast(fit, newTrial, decision, ctx);
+    res.forecast_for = snapshot.date;
+    var rob = (snapshot.detail || []).some(function (d) { return d.bias > 0; });
+    if (rob) res.approximation += " This snapshot down-weights studies by RoB; the new trial is added with its ordinary weight, so the update is approximate.";
+    return res;
+  }
+
   var api = {
+    updateForecast: updateForecast,
     biasSensitivity: biasSensitivity,
     sequentialOverlay: sequentialOverlay,
     biasFromRob: biasFromRob,
-    robKey: robKey,
+    isKnownRob: isKnownRob,
+    isKnownRob: isKnownRob,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     poolOverTime: poolOverTime,
     defaultSnapshots: defaultSnapshots,
