@@ -130,18 +130,20 @@
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         // a heading line (first row, no digit in any cell: "y_cum, se_cum, n_cum") is not a look
-        if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line)) continue;
+        if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) continue;
         if (parts.length === 2) {
           var t = cell(parts[0]), z = cell(parts[1]);
           if (!isFinite(t) || !isFinite(z)) { errors.push("line " + (i + 1) + ": t and z must each be one number"); continue; }
-          rows.push({ kind: "tz", t: t, z: z });
+          rows.push({ kind: "tz", t: t, z: z, line: i + 1 });
         } else if (parts.length >= 3) {
           var y = cell(parts[0]), se = cell(parts[1]), n = cell(parts[2]);
           if (!isFinite(y) || !isFinite(se) || !isFinite(n)) { errors.push("line " + (i + 1) + ": y_cum, se_cum and n_cum must each be one number"); continue; }
           if (se <= 0 || n <= 0) { errors.push("line " + (i + 1) + ": se_cum and n_cum must be above 0"); continue; }
-          rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n });
+          rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n, line: i + 1 });
         } else errors.push("line " + (i + 1) + ": a look needs t, z or y_cum, se_cum, n_cum");
       }
+      // all looks are of one kind, that of the first: a three-value look missing a value would read as t, z
+      rows.forEach(function (r) { if (r.kind !== rows[0].kind) errors.push("line " + r.line + ": this look has " + (r.kind === "tz" ? "two values (t, z)" : "three values (y_cum, se_cum, n_cum)") + " but the first look does not"); });
       rows.errors = errors;
       return rows;
     }

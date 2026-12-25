@@ -47,6 +47,14 @@ for (const bad of BAD_LOOK_2) {
   });
 }
 
+test('a first look of NAs is refused, not read as a heading; a look of the other kind is refused', async ({ page }) => {
+  await run(page, ['NA, NA, NA'].concat(LOOKS.slice(1)));
+  await expect(page.locator('#overall')).toContainText('line 1');
+  await run(page, [LOOKS[0], '-0.764204, 0.261630', LOOKS[2]]);
+  await expect(page.locator('#overall')).toContainText('line 2');
+  await expect(page.locator('#looks tbody tr')).toHaveCount(0);
+});
+
 test('a t, z row with an unreadable z is refused by line too', async ({ page }) => {
   await run(page, ['0.25, 1.1', '0.5, abc', '0.75, 2.2', '1, 2.4']);
   await expect(page.locator('#overall')).toContainText('Nothing was calculated');
