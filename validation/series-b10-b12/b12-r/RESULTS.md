@@ -13,7 +13,7 @@ Run: `node compare.cjs` (page against the pinned R outputs in robvis_output.txt 
 
 | Check | Result |
 |---|---|
-| Symbols per cell (Low +, Some concerns -, High x), 24 cells | equal robvis |
+| Symbols per cell (Low +, Some concerns -, High x), 24 cells | equal the robvis source (`scale_shape_manual(values = c(h = 120, s = 45, l = 43))` in rob_traffic_light.R, read, not captured by the R run: its shape output is NULL) |
 | Judgement per cell and order Low/Some/High | equal robvis |
 | Summary bar fractions, weighted (all weights 1) and unweighted, 11 segments | equal robvis |
 | Colours | DIFFER: page #14a550/#f8c100/#e03b3b, robvis cochrane #02C100/#E2DF07/#BF0000. Page said "matches the robvis convention": claim corrected (PR "rob-traffic-light: do not say the colours match robvis") |

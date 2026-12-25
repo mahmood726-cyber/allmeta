@@ -23,20 +23,41 @@ const out = []; const chk = (name, ok, detail) => { out.push({ name, ok: !!ok, d
   const colourOf = {}; cells.forEach((c, i) => { (colourOf[rVals[i]] ??= new Set()).add(c[0]); });
   chk('one colour per judgement, three distinct', ['l', 's', 'h'].every(k => colourOf[k] && colourOf[k].size === 1) && new Set(['l', 's', 'h'].map(k => [...colourOf[k]][0])).size === 3, JSON.stringify(Object.fromEntries(Object.entries(colourOf).map(([k, v]) => [k, [...v]]))));
   chk('colours equal robvis cochrane colours (expected NOT to hold: page uses its own palette)', ['l', 's', 'h'].every(k => [...colourOf[k]][0].toLowerCase() === ({ l: '#02c100', s: '#e2df07', h: '#bf0000' })[k]), 'page ' + ['l', 's', 'h'].map(k => [...colourOf[k]][0]).join('/'));
-  // summary bar: robvis weighted fill fractions (ymin..ymax) per domain, from output; page prints percentages
-  const pct = await pg.evaluate(() => [...document.querySelectorAll('#svg-host svg text')].map(t => t.textContent).filter(t => /^\d+%$/.test(t)));
-  const nums = pct.slice(0, 11).map(p => +p.replace('%', '') / 100);
-  const rExp = [.75, .25, .5, .5, .75, .25, 1, .75, .25, .75, .25];
-  chk('page bar fractions (in page order) equal the robvis ymax-ymin values', JSON.stringify(nums) === JSON.stringify(rExp), JSON.stringify(nums));
+  // summary bar: every segment by domain and colour, against the h/s/l counts table in robvis_output.txt
+  const bars = await pg.evaluate(() => {
+    const els = [...document.querySelector('#svg-host svg').children], out = [];
+    let on = false, row = null, segs = [];
+    for (const e of els) {
+      if (e.textContent === 'WEIGHTED SUMMARY') { on = true; continue; }
+      if (!on) continue;
+      if (e.tagName === 'text' && e.getAttribute('text-anchor') === 'end' && !/%$/.test(e.textContent)) { row = e.textContent; segs = []; }
+      else if (e.tagName === 'rect' && e.getAttribute('fill') !== 'none') segs.push([e.getAttribute('fill').toLowerCase(), +e.getAttribute('width')]);
+      else if (e.tagName === 'rect') out.push([row, segs.map(([f, w]) => [f, Math.round(1e4 * w / +e.getAttribute('width')) / 1e4])]);
+    }
+    return out;
+  });
+  const robName = { D1: 'Bias arising from the randomization process', D2: 'Bias due to deviations from intended interventions', D3: 'Bias due to missing outcome data', D4: 'Bias in measurement of the outcome', D5: 'Bias in selection of the reported result', Overall: 'Overall risk of bias' };
+  const exp = order.map(d => {
+    const m = rob.match(new RegExp('^\\s*' + robName[d] + '\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*$', 'm'));
+    const n = { h: +m[1], s: +m[2], l: +m[3] }, tot = n.h + n.s + n.l;
+    return [d, ['l', 's', 'h'].filter(k => n[k]).map(k => [[...colourOf[k]][0].toLowerCase(), Math.round(1e4 * n[k] / tot) / 1e4])];
+  });
+  chk('every summary segment (domain, judgement colour, fraction) equals the robvis counts', JSON.stringify(bars) === JSON.stringify(exp), JSON.stringify(bars));
   // ---- flow vs PRISMA2020
   pg = await b.newPage(); await pg.goto('file://' + root + '/prisma-flow/index.html');
   await pg.evaluate(() => localStorage.setItem('prisma-flow-v1', JSON.stringify({ db: 2019, reg: 0, removed: 17, screened: 2002, excludedScreen: 1619, sought: 383, notRetrieved: 0, assessed: 383, excludedEligible: 283, studies: 100, reports: 100, title: '' })));
   await pg.reload(); await pg.waitForTimeout(400);
-  const txt = (await pg.evaluate(() => [...document.querySelectorAll('#svg-host svg text')].map(t => t.textContent.replace(/\s+/g, ' ').trim()))).join(' | ');
-  const labels = fs.readFileSync(path.join(__dirname, 'prisma2020_labels.txt'), 'utf8');
-  const nR = [...labels.matchAll(/n = ([\d,]+)/g)].map(m => m[1]);
-  chk('every count PRISMA2020 prints appears in the page diagram with the same digits and separators', nR.filter(n => n !== '0').every(n => txt.includes('(n = ' + n + ')')), nR.join(' '));
-  for (const lab of ['Records screened', 'Records excluded', 'Reports sought for retrieval', 'Reports not retrieved', 'Reports assessed for eligibility', 'Reports excluded']) chk('box label "' + lab + '" in both', labels.includes(lab) && txt.includes(lab), '');
+  const txt = (await pg.evaluate(() => [...document.querySelectorAll('#svg-host svg text')].map(t => t.textContent.replace(/\s+/g, ' ').trim()))).join(' ');
+  const labels = fs.readFileSync(path.join(__dirname, 'prisma2020_labels.txt'), 'utf8').replace(/\\n/g, ' ');
+  const after = (hay, lab) => { const i = hay.indexOf(lab); if (i < 0) return null; const m = hay.slice(i + lab.length).match(/\(n = ([\d,]+)\)/); return m ? m[1] : null; };
+  // [label in PRISMA2020, label on the page]; each count is read from the box that carries the label, zeros included
+  const boxes = [['Databases', 'Databases'], ['Registers', 'Registers'], ['Duplicate records', 'Total'], ['Records screened', 'Records screened'], ['Records excluded', 'Records excluded'],
+    ['Reports sought for retrieval', 'Reports sought for retrieval'], ['Reports not retrieved', 'Reports not retrieved'], ['Reports assessed for eligibility', 'Reports assessed for eligibility'],
+    ['Reports excluded', 'Reports excluded'], ['New studies included in review', 'Studies included in review'], ['Reports of new included studies', 'Reports of included studies']];
+  for (const [rLab, pLab] of boxes) {
+    const want = after(labels, rLab), got = after(pLab === 'Total' ? txt.slice(txt.indexOf('Records removed before screening')) : txt, pLab);
+    chk('box "' + pLab + '": count and separators equal PRISMA2020', want !== null && got === want, 'R ' + want + ' / page ' + got);
+  }
   await b.close();
   for (const r of out) console.log((r.ok ? 'PASS' : 'DIFF') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
 })();
