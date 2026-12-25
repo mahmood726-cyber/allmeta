@@ -28,7 +28,7 @@ const out = []; const chk = (name, ok, detail) => { out.push({ name, ok: !!ok, d
     const els = [...document.querySelector('#svg-host svg').children], out = [];
     let on = false, row = null, segs = [];
     for (const e of els) {
-      if (e.textContent === 'WEIGHTED SUMMARY') { on = true; continue; }
+      if (e.textContent.includes('SUMMARY')) { on = true; continue; }
       if (!on) continue;
       if (e.tagName === 'text' && e.getAttribute('text-anchor') === 'end' && !/%$/.test(e.textContent)) { row = e.textContent; segs = []; }
       else if (e.tagName === 'rect' && e.getAttribute('fill') !== 'none') segs.push([e.getAttribute('fill').toLowerCase(), +e.getAttribute('width')]);
