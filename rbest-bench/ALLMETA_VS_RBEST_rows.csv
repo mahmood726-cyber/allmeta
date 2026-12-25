@@ -31,11 +31,11 @@ A29,qmixdiff,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows th
 A30,qmixdiff for non-normal mixtures,inaccurate,medium (not run),ran; output not judged against claim,not applicable (page has no such function/path),
 A31,"pmixdiff (beta/gamma, multi-component mi",inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
 A32,\.gq_integrate_to_tol,inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
-A33,integrate_density(_log).default boundary,inaccurate,low,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
+A33,integrate_density(_log).default boundary,inaccurate,low,row script is comment only: not executed,avoided on tested inputs (pinned in #1847),
 A34,"ess.gammaMix(method='morita', likelihood",inaccurate,medium (effect small),ran; output not judged against claim,not applicable (page has no such function/path),
 A35,"mixnorm, sigma<-, ess.normMix",misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,copied on purpose for RBesT parity (noted),ess with sigma 0 gives 0 as RBesT; gMAP config replaces sigma 0 by 1 silently (not same fault) and refuses negative
 A36,mixnormdiff / dmixdiff / pmixdiff / deci,wrong-result,low,ran; output not judged against claim,not applicable (page has no such function/path),
-A37,test,misleading,high,ran; output not judged against claim,not applicable (page has no such function/path),
+A37,test,misleading,high,row script is comment only: not executed,not applicable (page has no such function/path),
 B01,EM_bmm_ab,wrong-result,high,ran; output not judged against claim,copied on purpose for RBesT parity (noted),port copies the weights-only stopping rule on purpose for parity (validated 85/85 vs RBesT)
 B02,EM_* (all),inaccurate,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),port copies the -30 floor for parity
 B03,EM_bmm_ab,inaccurate,medium,ran; output not judged against claim,copied on purpose for RBesT parity (noted),copied (draws at 0/1 moved to eps)
@@ -71,7 +71,7 @@ C05,gMAP / .gmap_sampler_control,inaccurate,medium,ran; output not judged agains
 C06,gMAP -> predict.gMAP -> mixfit.gMAPpred,misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
 C07,decision2S_boundary_gammaMix_atomic,misleading,low,ran; output not judged against claim,not applicable (page has no such function/path),
 C08,decision2S_boundary.normMix / oc2S.normM,misleading,low,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
-C09,solve_boundary1S_normMix,crash,medium,ran; output not judged against claim,not applicable (page has no such function/path),
+C09,solve_boundary1S_normMix,crash,medium,ran; claimed crash not reproduced (returned 1),not applicable (page has no such function/path),
 C10,solve_boundary1S_normMix,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
 C11,gMAP,inaccurate,low,ran; output not judged against claim,not applicable (page has no such function/path),
 C12,gMAP,misleading,low,ran; output not judged against claim,not applicable (page has no such function/path),

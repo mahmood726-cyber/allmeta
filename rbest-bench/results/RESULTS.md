@@ -6,6 +6,8 @@ Note: rows that print ERROR may be deliberate probes of RBesT error behaviour; I
 
 Rows: 82; ran: 64; error: 18
 
+Read the two counts with care. A33 and A37 are comment-only scripts, so nothing was executed for them although they are counted as "ran". The errors for B27, C14 and C17 come from placeholder scripts (prose or `...`), not from RBesT. C09 returned `[1] 1`, which is the expected value: the register's claimed crash did not reproduce on this input.
+
 | row | status | warnings | last output line / error |
 |---|---|---|---|
 | A01 | ran | 0 | [1] 3.533435 |
