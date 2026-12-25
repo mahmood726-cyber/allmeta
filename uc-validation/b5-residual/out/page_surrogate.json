@@ -1,0 +1,701 @@
+{
+ "page_example_4col": {
+  "pairs": [
+   {
+    "label": "Trial A",
+    "s": -9.4,
+    "f": -0.21,
+    "seF": 0.06
+   },
+   {
+    "label": "Trial B",
+    "s": -4.3,
+    "f": -0.26,
+    "seF": 0.11
+   },
+   {
+    "label": "Trial C",
+    "s": -8.7,
+    "f": -0.3,
+    "seF": 0.18
+   },
+   {
+    "label": "Trial D",
+    "s": -7,
+    "f": -0.18,
+    "seF": 0.09
+   },
+   {
+    "label": "Trial E",
+    "s": -11,
+    "f": -0.34,
+    "seF": 0.14
+   },
+   {
+    "label": "Trial F",
+    "s": -2.3,
+    "f": -0.13,
+    "seF": 0.07
+   }
+  ],
+  "r": {
+   "ok": true,
+   "k": 6,
+   "slope": 0.012571058045683052,
+   "intercept": -0.11780652245342553,
+   "r2_naive": 0.44372510008209787,
+   "pearson": 0.697603463308602,
+   "Q": 2.6814185455411526,
+   "df": 5,
+   "i2": 0,
+   "r2_adj": null,
+   "adj_degenerate": true,
+   "adj_reason": "Moment-corrected R² withheld: Q does not exceed its degrees of freedom; adjusted final variance is no more than a quarter of observed variance. These are estimation guards, not proof that true final-effect variance is zero.",
+   "ste": 9.37124958180276,
+   "loo": [
+    {
+     "left_out": "Trial A",
+     "r2": 0.6320933205218258
+    },
+    {
+     "left_out": "Trial B",
+     "r2": 0.6958848636413717
+    },
+    {
+     "left_out": "Trial C",
+     "r2": 0.4438610635372142
+    },
+    {
+     "left_out": "Trial D",
+     "r2": 0.46670825116578596
+    },
+    {
+     "left_out": "Trial E",
+     "r2": 0.35996659162290523
+    },
+    {
+     "left_out": "Trial F",
+     "r2": 0.02223343084558904
+    }
+   ],
+   "loo_min": 0.02223343084558904,
+   "loo_max": 0.6958848636413717,
+   "verdict": "Surrogacy is UNDETERMINED — the moment-corrected R² is withheld by its estimation guard (I² 0%). Naive R² = 0.44; association alone does not validate a surrogate. Signed association: signed slope = 0.013; Pearson r = 0.70. Squaring covariance hides direction; leave-one-out R² does not test slope stability."
+  },
+  "biv": null,
+  "dh": null,
+  "errs": []
+ },
+ "page_example_bivariate_6col": {
+  "pairs": [
+   {
+    "label": "Trial A",
+    "s": -9.4,
+    "f": -0.33,
+    "seF": 0.06,
+    "seS": 0.7,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial B",
+    "s": -4.3,
+    "f": -0.1,
+    "seF": 0.07,
+    "seS": 0.8,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial C",
+    "s": -8.7,
+    "f": -0.22,
+    "seF": 0.09,
+    "seS": 0.9,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial D",
+    "s": -7,
+    "f": -0.36,
+    "seF": 0.06,
+    "seS": 0.6,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial E",
+    "s": -11,
+    "f": -0.3,
+    "seF": 0.08,
+    "seS": 0.8,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial F",
+    "s": -2.3,
+    "f": -0.16,
+    "seF": 0.05,
+    "seS": 0.6,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial G",
+    "s": -5.6,
+    "f": -0.21,
+    "seF": 0.07,
+    "seS": 0.7,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial H",
+    "s": -12.4,
+    "f": -0.24,
+    "seF": 0.09,
+    "seS": 1,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial I",
+    "s": -1.2,
+    "f": -0.09,
+    "seF": 0.06,
+    "seS": 0.7,
+    "rho": 0.2
+   },
+   {
+    "label": "Trial J",
+    "s": -6.5,
+    "f": -0.12,
+    "seF": 0.08,
+    "seS": 0.9,
+    "rho": 0.2
+   }
+  ],
+  "r": {
+   "ok": true,
+   "k": 10,
+   "slope": 0.019991296150884855,
+   "intercept": -0.09227523654363656,
+   "r2_naive": 0.5080228142355279,
+   "pearson": 0.6702960423982218,
+   "Q": 20.366246886237125,
+   "df": 9,
+   "i2": 0.5580923647703633,
+   "r2_adj": 1,
+   "adj_degenerate": false,
+   "adj_reason": null,
+   "ste": 4.615770575713885,
+   "loo": [
+    {
+     "left_out": "Trial A",
+     "r2": 0.4288551779821417
+    },
+    {
+     "left_out": "Trial B",
+     "r2": 0.5095171596987171
+    },
+    {
+     "left_out": "Trial C",
+     "r2": 0.5220589977890262
+    },
+    {
+     "left_out": "Trial D",
+     "r2": 0.6444311294654774
+    },
+    {
+     "left_out": "Trial E",
+     "r2": 0.47588375872174393
+    },
+    {
+     "left_out": "Trial F",
+     "r2": 0.49034436946974524
+    },
+    {
+     "left_out": "Trial G",
+     "r2": 0.5083720810633596
+    },
+    {
+     "left_out": "Trial H",
+     "r2": 0.5872884869693566
+    },
+    {
+     "left_out": "Trial I",
+     "r2": 0.3789830471157747
+    },
+    {
+     "left_out": "Trial J",
+     "r2": 0.564063590929218
+    }
+   ],
+   "loo_min": 0.3789830471157747,
+   "loo_max": 0.6444311294654774,
+   "verdict": "Adjusted trial-level R² = 1.00 — descriptive association, not a clinical validation rule. Signed association: signed slope = 0.020; Pearson r = 0.67. Squaring covariance hides direction; leave-one-out R² does not test slope stability."
+  },
+  "biv": {
+   "reml": {
+    "ok": true,
+    "method": "REML",
+    "k": 10,
+    "mu": {
+     "s": -6.80420671949322,
+     "f": -0.2255061831112353,
+     "seS": 1.1463042331690823,
+     "seF": 0.03241945092311634,
+     "cov": 0.02593050225542088
+    },
+    "psi": {
+     "ss": 12.534268303580566,
+     "ff": 0.0058340416264213045,
+     "sf": 0.24815284108767202
+    },
+    "rho": 0.9176667510547136,
+    "r2": 0.8421122659913137,
+    "slope": 0.019797951908910722,
+    "intercept": -0.09079682570042133,
+    "condVar": 0.000921123612508009,
+    "logLik": -15.965179670138763,
+    "boundary": null,
+    "gradNorm": 7.567221635440103e-15,
+    "ci": {
+     "rho": [
+      0.176877199425362,
+      1
+     ],
+     "r2": [
+      0.03128554367655928,
+      1
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   },
+   "ml": {
+    "ok": true,
+    "method": "ML",
+    "k": 10,
+    "mu": {
+     "s": -6.799806160031533,
+     "f": -0.22705121516043214,
+     "seS": 1.087182870878621,
+     "seF": 0.03075129130490914,
+     "cov": 0.023569608535039237
+    },
+    "psi": {
+     "ss": 11.214150775975343,
+     "ff": 0.0048418354076101835,
+     "sf": 0.22454288444577267
+    },
+    "rho": 0.9636317276320567,
+    "r2": 0.9285861064991424,
+    "slope": 0.02002317330410989,
+    "intercept": -0.09089751798376677,
+    "condVar": 0.00034577431814775735,
+    "logLik": -14.118493093957499,
+    "boundary": null,
+    "gradNorm": 1.7751042315331687e-15,
+    "ci": {
+     "rho": [
+      0.24739187839906657,
+      1
+     ],
+     "r2": [
+      0.06120274149781854,
+      1
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   }
+  },
+  "dh": {
+   "ok": true
+  },
+  "errs": []
+ },
+ "real_berkey98_6col": {
+  "pairs": [
+   {
+    "label": "Trial 1",
+    "s": 0.47,
+    "f": -0.32,
+    "seF": 0.08774964387392122,
+    "seS": 0.08660254037844387,
+    "rho": 0.3947710169758614
+   },
+   {
+    "label": "Trial 2",
+    "s": 0.2,
+    "f": -0.6,
+    "seF": 0.0282842712474619,
+    "seS": 0.0754983443527075,
+    "rho": 0.4214636152117623
+   },
+   {
+    "label": "Trial 3",
+    "s": 0.4,
+    "f": -0.12,
+    "seF": 0.03741657386773942,
+    "seS": 0.0458257569495584,
+    "rho": 0.408248290463863
+   },
+   {
+    "label": "Trial 4",
+    "s": 0.26,
+    "f": -0.31,
+    "seF": 0.03872983346207417,
+    "seS": 0.053851648071345036,
+    "rho": 0.4315169713368457
+   },
+   {
+    "label": "Trial 5",
+    "s": 0.56,
+    "f": -0.39,
+    "seF": 0.17435595774162693,
+    "seS": 0.1216552506059644,
+    "rho": 0.3394414288821214
+   }
+  ],
+  "r": {
+   "ok": true,
+   "k": 5,
+   "slope": 1.7368201593854973,
+   "intercept": -0.8827895148314318,
+   "r2_naive": 0.6945317754304721,
+   "pearson": 0.3939332562122158,
+   "Q": 112.08080688005985,
+   "df": 4,
+   "i2": 0.9643114632081433,
+   "r2_adj": 0.21549644198760032,
+   "adj_degenerate": false,
+   "adj_reason": null,
+   "ste": 0.5082791733277501,
+   "loo": [
+    {
+     "left_out": "Trial 1",
+     "r2": 0.7891375435295671
+    },
+    {
+     "left_out": "Trial 2",
+     "r2": 0.2503752801220601
+    },
+    {
+     "left_out": "Trial 3",
+     "r2": 0.3854756033911405
+    },
+    {
+     "left_out": "Trial 4",
+     "r2": 0.8006607259486789
+    },
+    {
+     "left_out": "Trial 5",
+     "r2": 0.7704654066363358
+    }
+   ],
+   "loo_min": 0.2503752801220601,
+   "loo_max": 0.8006607259486789,
+   "verdict": "Adjusted trial-level R² = 0.22 — descriptive association, not a clinical validation rule. Signed association: signed slope = 1.737; Pearson r = 0.39. Squaring covariance hides direction; leave-one-out R² does not test slope stability."
+  },
+  "biv": {
+   "reml": {
+    "ok": true,
+    "method": "REML",
+    "k": 5,
+    "mu": {
+     "s": 0.3534281696369738,
+     "f": -0.33921517845922056,
+     "seS": 0.058848631489936826,
+     "seF": 0.08790513609254436,
+     "cov": 0.002828928868356526
+    },
+    "psi": {
+     "ss": 0.011733025311033126,
+     "ff": 0.03265133231167655,
+     "sf": 0.011915963411912717
+    },
+    "rho": 0.6087986822870334,
+    "r2": 0.3706358355544282,
+    "slope": 1.0155917247282817,
+    "intercept": -0.6981539028283945,
+    "condVar": 0.020549578478373014,
+    "logLik": 2.082329781936224,
+    "boundary": null,
+    "gradNorm": 9.444350662765358e-16,
+    "ci": {
+     "rho": [
+      -0.5996181814512237,
+      1
+     ],
+     "r2": [
+      0,
+      1
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   },
+   "ml": {
+    "ok": true,
+    "method": "ML",
+    "k": 5,
+    "mu": {
+     "s": 0.34483916802261805,
+     "f": -0.33793811510748073,
+     "seS": 0.049459844621686504,
+     "seF": 0.0797631532652878,
+     "cov": 0.002329734735437882
+    },
+    "psi": {
+     "ss": 0.007001998501092459,
+     "ff": 0.026144517308087218,
+     "sf": 0.00946066480784861
+    },
+    "rho": 0.6992304536168784,
+    "r2": 0.48892322726526555,
+    "slope": 1.3511377939273406,
+    "intercept": -0.8038633478493005,
+    "condVar": 0.01336185553052462,
+    "logLik": 5.840656884775072,
+    "boundary": null,
+    "gradNorm": 1.1385701673721003e-15,
+    "ci": {
+     "rho": [
+      -1,
+      1
+     ],
+     "r2": [
+      0,
+      1
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   }
+  },
+  "dh": {
+   "ok": true
+  },
+  "errs": []
+ },
+ "real_hyp_6col": {
+  "pairs": [
+   {
+    "label": "Hyp1",
+    "s": -6.66,
+    "f": -2.99,
+    "seF": 0.27,
+    "seS": 0.72,
+    "rho": 0.78
+   },
+   {
+    "label": "Hyp2",
+    "s": -14.17,
+    "f": -7.87,
+    "seF": 1.44,
+    "seS": 4.73,
+    "rho": 0.45
+   },
+   {
+    "label": "Hyp3",
+    "s": -12.88,
+    "f": -6.01,
+    "seF": 1.77,
+    "seS": 10.31,
+    "rho": 0.59
+   },
+   {
+    "label": "Hyp4",
+    "s": -8.71,
+    "f": -5.11,
+    "seF": 0.1,
+    "seS": 0.3,
+    "rho": 0.77
+   },
+   {
+    "label": "Hyp5",
+    "s": -8.7,
+    "f": -4.64,
+    "seF": 0.05,
+    "seS": 0.14,
+    "rho": 0.66
+   },
+   {
+    "label": "Hyp6",
+    "s": -10.6,
+    "f": -5.56,
+    "seF": 0.18,
+    "seS": 0.58,
+    "rho": 0.49
+   },
+   {
+    "label": "Hyp7",
+    "s": -11.36,
+    "f": -3.98,
+    "seF": 0.27,
+    "seS": 0.3,
+    "rho": 0.5
+   },
+   {
+    "label": "Hyp8",
+    "s": -17.93,
+    "f": -6.54,
+    "seF": 1.31,
+    "seS": 5.82,
+    "rho": 0.61
+   },
+   {
+    "label": "Hyp9",
+    "s": -6.55,
+    "f": -2.08,
+    "seF": 0.11,
+    "seS": 0.41,
+    "rho": 0.45
+   },
+   {
+    "label": "Hyp10",
+    "s": -10.26,
+    "f": -3.49,
+    "seF": 0.04,
+    "seS": 0.2,
+    "rho": 0.51
+   }
+  ],
+  "r": {
+   "ok": true,
+   "k": 10,
+   "slope": 0.024825512620405943,
+   "intercept": -3.7097372390870493,
+   "r2_naive": 0.0011829259955850047,
+   "pearson": 0.7954161617870505,
+   "Q": 851.5166657854982,
+   "df": 9,
+   "i2": 0.9894306237779882,
+   "r2_adj": 0.823597356895865,
+   "adj_degenerate": false,
+   "adj_reason": null,
+   "ste": 149.4324526470297,
+   "loo": [
+    {
+     "left_out": "Hyp1",
+     "r2": 0.000015746461153987035
+    },
+    {
+     "left_out": "Hyp2",
+     "r2": 0.0007250060832917349
+    },
+    {
+     "left_out": "Hyp3",
+     "r2": 0.0010566453612737003
+    },
+    {
+     "left_out": "Hyp4",
+     "r2": 0.01441883162890778
+    },
+    {
+     "left_out": "Hyp5",
+     "r2": 0.13462275331267637
+    },
+    {
+     "left_out": "Hyp6",
+     "r2": 0.00037202395416646716
+    },
+    {
+     "left_out": "Hyp7",
+     "r2": 0.0011628098524758546
+    },
+    {
+     "left_out": "Hyp8",
+     "r2": 0.0005664045272077978
+    },
+    {
+     "left_out": "Hyp9",
+     "r2": 0.3637214637165046
+    },
+    {
+     "left_out": "Hyp10",
+     "r2": 0.6593777897247426
+    }
+   ],
+   "loo_min": 0.000015746461153987035,
+   "loo_max": 0.6593777897247426,
+   "verdict": "Adjusted trial-level R² = 0.82 — descriptive association, not a clinical validation rule. Signed association: signed slope = 0.025; Pearson r = 0.80. Squaring covariance hides direction; leave-one-out R² does not test slope stability."
+  },
+  "biv": {
+   "reml": {
+    "ok": true,
+    "method": "REML",
+    "k": 10,
+    "mu": {
+     "s": -9.508636077458824,
+     "f": -4.43243882950652,
+     "seS": 0.7330511498201309,
+     "seF": 0.4681468666475255,
+     "cov": 0.22226892521543057
+    },
+    "psi": {
+     "ss": 3.919899454385642,
+     "ff": 1.8309010176437182,
+     "sf": 1.8082161276413926
+    },
+    "rho": 0.6749637386191483,
+    "r2": 0.4555760484507379,
+    "slope": 0.4612914562434333,
+    "intercept": -0.046186246446691115,
+    "condVar": 0.9967863669211583,
+    "logLik": -38.9958215260239,
+    "boundary": null,
+    "gradNorm": 2.4923851591956083e-15,
+    "ci": {
+     "rho": [
+      -0.061420591906644464,
+      0.9328959682630372
+     ],
+     "r2": [
+      0,
+      0.8702948876014297
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   },
+   "ml": {
+    "ok": true,
+    "method": "ML",
+    "k": 10,
+    "mu": {
+     "s": -9.465754457427408,
+     "f": -4.405286159566035,
+     "seS": 0.6766767402342323,
+     "seF": 0.4370773692043654,
+     "cov": 0.18895351802534896
+    },
+    "psi": {
+     "ss": 3.285373708742057,
+     "ff": 1.5720411365975062,
+     "sf": 1.5121170572565341
+    },
+    "rho": 0.6653667136432552,
+    "r2": 0.4427128636244255,
+    "slope": 0.46025724660574807,
+    "intercept": -0.048604075944409963,
+    "condVar": 0.8760783032790275,
+    "logLik": -39.4213758500334,
+    "boundary": null,
+    "gradNorm": 8.111875382723738e-15,
+    "ci": {
+     "rho": [
+      -0.03089808022137734,
+      0.9250404934259132
+     ],
+     "r2": [
+      0,
+      0.855699914477657
+     ],
+     "level": 0.95,
+     "note": "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals."
+    }
+   }
+  },
+  "dh": {
+   "ok": true
+  },
+  "errs": []
+ }
+}
