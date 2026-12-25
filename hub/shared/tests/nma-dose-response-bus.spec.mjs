@@ -5,13 +5,14 @@
  * MaComparisons.toDoseResponse into the app's CSV format
  * (study,treatment,dose,effect,se), writes it to the data box, and triggers the
  * existing Parse CSV → analysis flow. The lowest-dose arm becomes the (dose,0)
- * reference anchor; other arms carry log-OR-vs-reference + SE.
+ * reference anchor; other arms carry log-OR-vs-reference. Every row carries the
+ * SE of its own arm (2026-12-24), so comparisons of one study share the reference arm.
  *
  * Expected (seed S1: control 20/100 @0, drugLo 30/100 @10, drugHi 45/100 @20, OR),
  * derived in Python:
- *   control → dose 0, effect 0, se "" (anchor)
- *   drugLo  → dose 10, effect 0.538997, se 0.331842
- *   drugHi  → dose 20, effect 1.185624, se 0.320787
+ *   control → dose 0, effect 0, se 0.25 (anchor; sqrt(1/20 + 1/80))
+ *   drugLo  → dose 10, effect 0.538997, se 0.218218
+ *   drugHi  → dose 20, effect 1.185624, se 0.201008
  *
  * Run from hub/shared/tests/:
  *   npx playwright test nma-dose-response-bus.spec.mjs --reporter=list
@@ -88,10 +89,12 @@ test.describe('nma-dose-response-app ← ma-comparisons-v1 reader', () => {
       const p = lines[i].split(',');
       byT[p[1]] = { dose: parseFloat(p[2]), effect: parseFloat(p[3]), seRaw: p[4] };
     }
-    // Reference anchor: lowest dose, effect 0, empty SE.
+    // Reference anchor: lowest dose, effect 0, the reference arm's own SE.
     expect(byT['control'].dose).toBe(0);
     expect(byT['control'].effect).toBe(0);
-    expect(byT['control'].seRaw).toBe('');
+    expect(parseFloat(byT['control'].seRaw)).toBeCloseTo(0.25, 10);
+    expect(parseFloat(byT['drugLo'].seRaw)).toBeCloseTo(0.218218, 5);
+    expect(parseFloat(byT['drugHi'].seRaw)).toBeCloseTo(0.201008, 5);
     // Dose arms: log-OR vs reference.
     expect(byT['drugLo'].dose).toBe(10);
     expect(byT['drugLo'].effect).toBeCloseTo(0.538997, 5);
