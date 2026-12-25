@@ -339,6 +339,7 @@
           estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r10(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
         errors: a.errors,
         warnings: a.warnings,
+        sparse_data: a.sparse,
         rows: rows,
         // Shown on screen (Deeks card and funnel, Fagan nomogram), so exported too. Appended after the
         // older keys; 0.2 is the fixed pre-test probability of the nomogram.
@@ -466,6 +467,16 @@
       if (studies.length) {
         let sse = 0, sfp = 0; studies.forEach(s => { sse += s.se; sfp += s.fpr; });
         out.mean = { se: sse / studies.length, fpr: sfp / studies.length };
+      }
+      // Sparse data. The model is a normal approximation on (continuity-corrected) logits, as mada::reitsma; with small
+      // cell counts or accuracy near 0 or 1 it pulls the pooled values towards 0.5. The numbers are kept (they are
+      // mada's); the note names the page with the exact binomial likelihood. "Sparse" = a cell count below 5.
+      const nSmall = parsed.studies.filter(s => Math.min(s.tp, s.fp, s.fn, s.tn) < 5).length, nZero = parsed.studies.filter(s => Math.min(s.tp, s.fp, s.fn, s.tn) === 0).length;
+      out.sparse = nSmall ? { studies_with_cell_below_5: nSmall, studies_with_zero_cell: nZero } : null;
+      if (nSmall) {
+        out.sparseNote = nSmall + " stud" + (nSmall === 1 ? "y has" : "ies have") + " a cell count below 5" + (nZero ? " (" + nZero + " with a zero cell)" : "") +
+          ". This page pools logit sensitivity and logit false-positive rate with a normal approximation (as mada::reitsma), after the continuity correction where it applies. With counts this small, or accuracy near 0 or 1, that approximation pulls the pooled sensitivity and specificity towards 0.5. The bivariate binomial model uses the exact likelihood and no continuity correction: see the dta-glmm page.";
+        out.warnings.push(out.sparseNote);
       }
       if (studies.length && !finite) errors.push("At least one study has a zero cell and the continuity correction is set to none, so its logit sensitivity or false-positive rate is infinite; mada refuses this fit too. Choose 'All studies' or 'Only studies with a zero cell'.");
       if (B && finite && rows.length >= 3) {
@@ -667,7 +678,7 @@
       else if (studies.length && studies.length < 10) extras.push("k = " + studies.length + " — with fewer than about 10 studies the between-study covariance, and hence the prediction region, is imprecise.");
       const all = a.parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
-      else { warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible"); }
+      else { warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + (w === a.sparseNote ? " <a href=\"../dta-glmm/\">Open the bivariate binomial model &rarr;</a>" : "") + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible"); }
 
       const svg = studies.length
         ? buildSvg(state, studies, a.moses ? { alpha: a.moses.A1, beta: a.moses.B1 } : null, b)
