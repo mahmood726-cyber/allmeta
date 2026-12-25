@@ -26,6 +26,8 @@
  *   - Log-likelihood. R's value for the heterogeneity model is on the scale of z/w and for the homogeneity model on
  *     the scale of z, so their AICs cannot be compared. Both are also given here on the scale of z (logLikZ).
  *   - plot.phm() draws its confidence band at 95% whatever level is asked for; here the band uses the chosen level.
+ * Kept as R with a note: the interval for tau^2 is R's Wald interval, which can reach below 0 (four of mada's six example
+ *   datasets). The table shows it; tau2LowerCut (0 in that case) and a note under the table say how to read it.
  */
 (function (root) {
   'use strict';
@@ -241,7 +243,9 @@
     const kap = qnorm(1 - (1 - level) / 2), k = q.k, npar = hetero ? 2 : 1, se = Math.sqrt(f.varTheta);
     const out = Object.assign({}, f, { se, lower: f.theta - kap * se, upper: f.theta + kap * se, npar, AIC: -2 * f.logLik + 2 * npar, BIC: -2 * f.logLik + Math.log(k) * npar,
       AICz: -2 * f.logLikZ + 2 * npar, BICz: -2 * f.logLikZ + Math.log(k) * npar, chisqDf: k - npar });
-    if (hetero) { const st = Math.sqrt(f.varTau2); out.seTau2 = st; out.tau2Lower = f.tau2 - kap * st; out.tau2Upper = f.tau2 + kap * st; }
+    if (hetero) { const st = Math.sqrt(f.varTau2); out.seTau2 = st; out.tau2Lower = f.tau2 - kap * st; out.tau2Upper = f.tau2 + kap * st;
+      // R: a Wald interval, which can reach below 0. Kept as R prints it; a variance cannot be negative, so the cut limit is given beside it.
+      out.tau2LowerCut = Math.max(0, out.tau2Lower); out.tau2Cut = out.tau2Lower < 0; }
     out.chisqP = out.chisqDf > 0 ? pchisqUpper(f.chisq, out.chisqDf) : null;
     const a = q.fprRange[0], b = q.fprRange[1], pauc = (t) => (b > a ? 1 / (t + 1) * (Math.pow(b, t + 1) - Math.pow(a, t + 1)) / (b - a) : NaN);
     out.AUC = 1 / (f.theta + 1); out.pAUC = pauc(f.theta);
@@ -357,7 +361,7 @@
     const n = (v) => (v === null || v === undefined || !Number.isFinite(v) ? 'NA' : String(v)), m = c.model, q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
     const rows = [['section', 'item', 'estimate', 'ci_lower', 'ci_upper', 'se', 'note']];
     rows.push(['model', 'theta', n(m.theta), n(m.lower), n(m.upper), n(m.se), q('Wald interval; sensitivity = FPR^theta')]);
-    if (m.hetero) rows.push(['model', 'tau2', n(m.tau2), n(m.tau2Lower), n(m.tau2Upper), n(m.seTau2), q(m.boundary ? 'the likelihood is highest at 0' : '')]);
+    if (m.hetero) rows.push(['model', 'tau2', n(m.tau2), n(m.tau2Lower), n(m.tau2Upper), n(m.seTau2), q([m.boundary ? 'the likelihood is highest at 0' : '', m.tau2Cut ? 'Wald interval as R prints it: it reaches below 0; a variance cannot be negative, read the lower limit 0' : ''].filter(Boolean).join('; '))]);
     rows.push(['model', 'AUC', n(m.AUC), n(m.AUClower), n(m.AUCupper), '', q(m.cut ? 'lower limit of theta cut at 0; R prints ' + m.madaAUCci[0] : '')]);
     rows.push(['model', 'partial AUC (FPR ' + m.fprRange[0] + ' to ' + m.fprRange[1] + ')', n(m.pAUC), n(m.pAUClower), n(m.pAUCupper), '', '']);
     rows.push(['model', 'logLik (as R)', n(m.logLik), '', '', '', q(m.npar + ' parameters; AIC ' + m.AIC + '; BIC ' + m.BIC)]);
@@ -479,6 +483,7 @@
       h += '<p id="dtaphm-fit">Goodness of fit: χ² = ' + fmt(m.chisq, 3) + (m.chisqDf > 0 ? ' on ' + m.chisqDf + ' degrees of freedom, p = ' + fp(m.chisqP) : '; with ' + m.k + ' studies and ' + m.npar + ' parameter' + (m.npar === 1 ? '' : 's') + ' no degrees of freedom are left, so there is no test') +
         '. Log-likelihood as R reports it: ' + fmt(m.logLik, 3) + ' (AIC ' + fmt(m.AIC, 1) + ', BIC ' + fmt(m.BIC, 1) + '); on the scale of log sensitivity, where the two models can be compared: ' + fmt(m.logLikZ, 3) + ' (AIC ' + fmt(m.AICz, 1) + ', BIC ' + fmt(m.BICz, 1) + ').</p>';
       if (m.hetero && m.boundary) h += '<p id="dtaphm-trunc">τ² is 0: the likelihood is highest with no between-study variance, so θ is the same as in the homogeneity model.</p>';
+      if (m.hetero && m.tau2Cut) h += '<p id="dtaphm-tau2cut" class="dtaphm-warn">The interval for τ² reaches below 0 (' + fmt(m.tau2Lower, 4) + '). A variance cannot be negative: this is the Wald interval (estimate ± z × SE) that R prints, and it is not reliable for a variance this close to 0. Read it as ' + fmt(m.tau2LowerCut, 4).replace(/^0\.0000$/, '0') + ' to ' + fmt(m.tau2Upper, 4) + '; it does not show that τ² differs from 0.</p>';
       if (m.cut) h += '<p id="dtaphm-cut" class="dtaphm-warn">The Wald interval for θ reaches below 0, which the model does not allow. The AUC limits use 0 instead (AUC = 1); R prints an upper AUC limit of ' + fmt(m.madaAUCci[0]) + '.</p>';
       h += '<div class="dtaphm-plots"><figure><svg id="dtaphm-roc" viewBox="0 0 520 480" width="520" height="480" role="img" aria-labelledby="dtaphm-roc-t dtaphm-roc-d"><title id="dtaphm-roc-t">Crosshair plot with the Lehmann summary ROC curve</title>' +
         '<desc id="dtaphm-roc-d">' + m.k + ' studies with ' + pct + '% confidence intervals for sensitivity and false positive rate; fitted curve sensitivity = FPR^' + fmt(m.theta) + '.</desc></svg>' +
