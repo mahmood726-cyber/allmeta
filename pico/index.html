@@ -156,7 +156,9 @@
       if (C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
       if (O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
       if (S) boolBlocks.push(`(${tokenize(S).join(" OR ")})`);
-      document.getElementById("bool").textContent = boolBlocks.join("\nAND\n");
+      // A term the user already put in quotes (straight or curly) keeps one pair, not ""two"".
+      document.getElementById("bool").textContent = boolBlocks.join("\nAND\n")
+        .replace(/[\u201C\u201D\u201E]/g, '"').replace(/""([^"()]+)""/g, '"$1"');
 
       drawWheel(f);
     }
