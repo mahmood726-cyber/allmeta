@@ -738,6 +738,8 @@
       if (["linear", "quadratic", "rcs", "fp"].indexOf(model) < 0) throw new DRError("unknown model " + model);
       if (["gl", "h", "indep"].indexOf(covariance) < 0) throw new DRError("unknown covariance " + covariance);
       if (proc === "2stage" ? ["reml", "ml", "mm", "fixed"].indexOf(method) < 0 : ["reml", "ml", "fixed"].indexOf(method) < 0) throw new DRError("method " + method + " is not available for the " + proc + " approach");
+      // A covariate asked for with the one-stage approach was dropped without a word; refuse instead.
+      if (opts.mod && proc !== "2stage") throw new DRError("meta-regression is available for the two-stage approach only; choose the two-stage approach or leave the covariate out");
       var S = [];
       studies.forEach(function (st) {
         var rows = st.rows, type = (rows[0] && rows[0].type) || opts.type || "cc";
@@ -810,12 +812,17 @@
         }
       });
       if (useMod && S.some(function (s) { return !isFinite(s.mod); })) throw new DRError("every study needs a numeric covariate value for meta-regression");
+      // One covariate value for all studies makes the meta-regression design singular (a raw Cholesky or least-squares error before).
+      if (useMod && S.every(function (s) { return +s.mod === +S[0].mod; })) throw new DRError("meta-regression needs a covariate that differs between studies (every study has covariate " + (+S[0].mod) + ")");
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
       if (proc === "2stage") res = twoStage(S, q, method, useMod, !!opts.polish);
       else res = oneStage(S, q, method, maxiter, !!opts.polish);
       for (var key in res) out[key] = res[key];
+      // Two studies and a covariate: as many coefficients as study estimates, so nothing is left to estimate Psi from.
+      // The numbers are left as dosresmeta gives them (REML stays at its starting value 0.001 I); the fit says so.
+      if (useMod && out.Psi && S.length * q - out.coef.length <= 0) out.warnings.push("This meta-regression has as many coefficients as study estimates (" + S.length + " studies, " + out.coef.length + " coefficients), so the between-study variance cannot be estimated: the value shown is not an estimate (with REML it is the optimiser's starting value 0.001, as in dosresmeta), and the standard errors and tests depend on it. Use the fixed-effect method or add studies.");
       if (out.converged === false) out.warnings.push(proc === "1stage"
         ? "The optimiser stopped at its iteration limit (" + maxiter + " likelihood evaluations, dosresmeta's default) before converging; dosresmeta reports the same warning."
         : "The optimiser stopped at its iteration limit before converging.");
