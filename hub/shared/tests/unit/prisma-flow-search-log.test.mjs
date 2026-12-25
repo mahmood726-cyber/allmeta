@@ -63,7 +63,7 @@ test('a thousands separator is read as one number (1,245 = 1245) and the line is
   const r = open()('CENTRAL, 442\nMEDLINE, 1,245\nEmbase, 12,345,678\nClinicalTrials.gov, 1,187, register');
   assert.deepEqual([r.db, r.reg], [String(442 + 1245 + 12345678), '1187']);
   assert.match(r.warn, /Search log line 2[^]*1245/);
-  assert.match(r.svg, /Databases \(n = 12347365\)/);
+  assert.match(r.svg, /Databases \(n = 12,347,365\)/);
 });
 
 test('after the log is corrected the diagram and export come back', () => {
@@ -71,7 +71,7 @@ test('after the log is corrected the diagram and export come back', () => {
   run('CENTRAL, 442\nMEDLINE, 1245,0');
   const r = run('CENTRAL, 442\nMEDLINE, 1245');
   assert.deepEqual([r.db, r.reg], ['1687', '0']);
-  assert.match(r.svg, /Databases \(n = 1687\)/);
+  assert.match(r.svg, /Databases \(n = 1,687\)/);
   r.click('btn-json');
   assert.equal(r.newBlobs(), 1);
   assert.match(r.blobs[r.blobs.length - 1], /1687/);
