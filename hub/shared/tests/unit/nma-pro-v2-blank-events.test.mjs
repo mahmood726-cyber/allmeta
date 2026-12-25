@@ -49,3 +49,19 @@ test('dose-response: a row without events does not change the curve', () => {
   assert.equal(b.parameters.ED50, a.parameters.ED50);
   assert.equal(b.parameters.Emax, a.parameters.Emax);
 });
+
+// The left-out row must not act on its sibling rows either: a blank cell of a multi-arm study is not a zero cell, so it
+// does not switch on the all-arm continuity correction.
+const multi = [row('t1', 'A', 17, 83, 'P', 9, 79), row('m', 'A', 23, 91, 'P', 14, 88), row('m', 'B', 31, 90, 'P', 14, 88), row('t2', 'B', 12, 60, 'P', 7, 64)];
+for (const effectMeasure of ['OR', 'RR', 'HR', 'RD']) {
+  for (const [label, blankRow] of Object.entries({ 'all cells blank': row('m', 'C', '', '', 'P', '', ''), 'events blank': row('m', 'C', '', 77, 'P', 14, 88) })) {
+    test(`${effectMeasure}: a left-out row of a multi-arm study (${label}) does not change the other rows`, () => {
+      assert.deepEqual(estimates([...multi, blankRow], effectMeasure), { ...estimates(multi, effectMeasure), dropped: ['m'] });
+    });
+  }
+}
+
+test('a blank cell of a multi-arm study does not block the TACC zero-cell option', () => {
+  assert.deepEqual(Array.from(nma.zeroCellOptionProblems([...multi, row('m', 'C', '', '', 'P', '', '')], 'OR', 'tacc')), []);
+  assert.deepEqual(Array.from(nma.zeroCellOptionProblems([...multi, row('m', 'C', 0, 77, 'P', 14, 88)], 'OR', 'tacc')), ['m']);
+});
