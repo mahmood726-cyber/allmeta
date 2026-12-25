@@ -365,10 +365,18 @@
 
     function preferredMeasure() { return $("f-measure").value; }
     function pickPrimary(ex) {
-      if (ex.manual && ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null) return ex.manual;
+      // An edit that is not yet (or not) three numbers is not sent: falling back to the automatic value would send a number the reviewer replaced.
+      if (ex.manual) return ex.manual.point != null && ex.manual.lo != null && ex.manual.hi != null ? ex.manual : null;
       var pref = preferredMeasure();
       if (pref !== "auto") { for (var i = 0; i < ex.effects.length; i++) if (ex.effects[i].measure === pref) return ex.effects[i]; }
       return ex.effects[0] || null;
+    }
+
+    // A typed effect or limit: a point is the decimal mark. A comma is refused, never read as a
+    // thousands separator ("0,74" was read as 74).
+    function typedNumber(s) {
+      var t = String(s).trim().replace(/^[\u2212\u2013]/, "-").replace(/\u00B7/g, ".");
+      return /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(t) && isFinite(Number(t)) ? Number(t) : null;
     }
 
     // ---- ma-studies-v1 bus feed ----
@@ -462,6 +470,7 @@
           "<td>" + (n == null ? "—" : n) + "</td>" +
           "<td>" + (eff ? '<span class="badge ' + (ex.manual ? "warn" : "ok") + '">' + escapeHtml(effLabel(eff)) + "</span>" + (ex.effects.length > 1 ? ' <span class="hint">+' + (ex.effects.length - 1) + "</span>" : "") : '<span class="badge err">none found</span>') + "</td>" +
           "<td>" + robBadges(ex.rob) + "</td></tr>";
+        if (ex.manual && !eff) main = main.replace('<span class="badge err">none found</span>', '<span class="badge err">edit incomplete: not sent</span>');
         if (!open[r.id]) return main;
         return main + detailRow(r, ex);
       });
@@ -563,8 +572,10 @@
           var ex = extractions[inp.getAttribute("data-id")]; if (!ex) return;
           var base = ex.manual || Object.assign({}, pickPrimary(ex) || { measure: "HR", point: null, lo: null, hi: null });
           var f = inp.getAttribute("data-m");
-          base[f] = f === "measure" ? inp.value : num(inp.value);
+          base[f] = f === "measure" ? inp.value : typedNumber(inp.value);
           ex.manual = base; renderStats(); save();
+          var eff = pickPrimary(ex), cell = inp.closest("tr").previousElementSibling.cells[4];
+          cell.innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
         });
       });
     }
