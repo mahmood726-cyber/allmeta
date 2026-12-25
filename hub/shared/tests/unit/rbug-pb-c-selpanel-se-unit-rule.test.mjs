@@ -61,9 +61,12 @@ test('no note when tau^2 is 0 or at least a tenth of the smallest sampling varia
 });
 
 test('the same holds for a continuous weight function (half-normal)', () => {
-  const a = fit(1, 'halfnorm'), b = fit(0.1, 'halfnorm');
-  if (rel(a.se, b.se / 0.1) > 1e-3) {
-    assert.ok(a.unitRule && b.unitRule, 'both fits carry unitRule');
-    assert.ok(rel(a.unitRule.seOther, b.se / 0.1) < 1e-4 && rel(b.unitRule.seOther / 0.1, a.se) < 1e-4);
-  } else assert.ok(rel(a.mu, b.mu / 0.1) < 1e-5);
+  // the same studies with their spread around 0.22 shrunk to 0.87, which puts tau^2 inside the unit-dependent zone
+  const y = yi.map((v) => 0.22 + (v - 0.22) * 0.87);
+  const hn = (c) => S.fit(y.map((v) => v * c), vi.map((v) => v * c * c), { type: 'halfnorm' });
+  const a = hn(1), b = hn(0.1);
+  assert.ok(a.tau2 > 0 && a.tau2 < Math.min(...vi) / 10, 'tau^2 ' + a.tau2);
+  assert.ok(rel(a.se, b.se / 0.1) > 0.05, 'the SE depends on the unit here: ' + a.se + ' ' + b.se / 0.1);
+  assert.ok(a.unitRule && b.unitRule, 'both fits carry unitRule');
+  assert.ok(rel(a.unitRule.seOther, b.se / 0.1) < 1e-4 && rel(b.unitRule.seOther / 0.1, a.se) < 1e-4);
 });
