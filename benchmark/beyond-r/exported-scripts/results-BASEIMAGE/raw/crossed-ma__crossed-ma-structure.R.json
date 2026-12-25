@@ -1,0 +1,13 @@
+{
+ "app": "crossed-ma",
+ "file": "crossed-ma-structure.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "b64b96613b707b9737b103402bb748f95da520fdcd8e9f0dcc66fa643b4c8105",
+ "seconds": 1.8,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\nMultivariate Meta-Analysis Model (k = 10; method: REML)\r\n\r\nVariance Components:\r\n\r\nouter factor: outer (nlvls = 5)\r\ninner factor: inner (nlvls = 2)\r\n\r\n            estim    sqrt  k.lvl  fixed  level \r\ntau^2.1    0.0097  0.0985      5     no     PD \r\ntau^2.2    0.0330  0.1817      5     no     AL \r\n\r\n    rho.PD  rho.AL    PD  AL \r\nPD       1             -   5 \r\nAL  0.7752       1    no   - \r\n\r\nTest for Residual Heterogeneity:\r\nQE(df = 8) = 124.9021, p-val < .0001\r\n\r\nTest of Moderators (coefficients 1:2):\r\nQM(df = 2) = 130.4119, p-val < .0001\r\n\r\nModel Results:\r\n\r\n         estimate      se     zval    pval    ci.lb    ci.ub      \r\ninnerPD    0.3446  0.0546   6.3105  <.0001   0.2375   0.4516  *** \r\ninnerAL   -0.3254  0.0879  -3.7033  0.0002  -0.4975  -0.1532  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\nHypothesis:                          \r\n1: -innerPD + innerAL = 0 \r\n\r\nResults:\r\n   estimate     se    zval   pval     \r\n1:  -0.6699 0.0697 -9.6144 <.0001 *** \r\n\r\nTest of Hypothesis:\r\nQM(df = 1) = 92.4361, p-val < .0001\r\n\r\n",
+ "stderr": "Loading required package: Matrix\r\nLoading required package: metadat\r\nLoading required package: numDeriv\r\n\r\nLoading the 'metafor' package (version 5.2-1). For an\r\nintroduction to the package please type: help(metafor)\r\n\r\nWarning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

@@ -1,0 +1,510 @@
+{
+ "generated": "seeded; see simulate.mjs",
+ "reps": 2000,
+ "cells": [
+  {
+   "k": 10,
+   "tau": 0,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.052,
+    "Begg": 0.0405,
+    "Thompson-Sharp": 0.0465,
+    "Selection model LRT": 0.044
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.1145,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.0335,
+    "at least 2 of 4 at 0.05": 0.046,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0425,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.5635
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0.0004999999999999449,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 10,
+   "tau": 0,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0955,
+    "Begg": 0.082,
+    "Thompson-Sharp": 0.0595,
+    "Selection model LRT": 0.2835
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.336,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.1495,
+    "at least 2 of 4 at 0.05": 0.1035,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.079,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.5735
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 10,
+   "tau": 0,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.2575,
+    "Begg": 0.196,
+    "Thompson-Sharp": 0.3015,
+    "Selection model LRT": 0.141
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.396,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.1865,
+    "at least 2 of 4 at 0.05": 0.271,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.253,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.7025
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0.0004999999999999449,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 10,
+   "tau": 0.2,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0335,
+    "Begg": 0.03,
+    "Thompson-Sharp": 0.075,
+    "Selection model LRT": 0.0615
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.138,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.044,
+    "at least 2 of 4 at 0.05": 0.042,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0395,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.464
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 10,
+   "tau": 0.2,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.054,
+    "Begg": 0.0535,
+    "Thompson-Sharp": 0.0875,
+    "Selection model LRT": 0.164
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.238,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.098,
+    "at least 2 of 4 at 0.05": 0.0675,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0575,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.479
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 10,
+   "tau": 0.2,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.124,
+    "Begg": 0.0935,
+    "Thompson-Sharp": 0.217,
+    "Selection model LRT": 0.086
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.272,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.135,
+    "at least 2 of 4 at 0.05": 0.1485,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.137,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.4755
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.051,
+    "Begg": 0.044,
+    "Thompson-Sharp": 0.0465,
+    "Selection model LRT": 0.052
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.1135,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.0315,
+    "at least 2 of 4 at 0.05": 0.0505,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0475,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.5895
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.127,
+    "Begg": 0.1235,
+    "Thompson-Sharp": 0.0855,
+    "Selection model LRT": 0.4145
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.465,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.2525,
+    "at least 2 of 4 at 0.05": 0.1465,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.112,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.6685
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.555,
+    "Begg": 0.458,
+    "Thompson-Sharp": 0.5665,
+    "Selection model LRT": 0.346
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.6675,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.438,
+    "at least 2 of 4 at 0.05": 0.5625,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.541,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.853
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0.2,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.031,
+    "Begg": 0.0285,
+    "Thompson-Sharp": 0.0625,
+    "Selection model LRT": 0.044
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.108,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.0335,
+    "at least 2 of 4 at 0.05": 0.038,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.035,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.49
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0.2,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0565,
+    "Begg": 0.0595,
+    "Thompson-Sharp": 0.0895,
+    "Selection model LRT": 0.289
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.347,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.1535,
+    "at least 2 of 4 at 0.05": 0.0835,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0625,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.56
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 20,
+   "tau": 0.2,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.2295,
+    "Begg": 0.192,
+    "Thompson-Sharp": 0.374,
+    "Selection model LRT": 0.1065
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.423,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.2265,
+    "at least 2 of 4 at 0.05": 0.263,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.2465,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.6145
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0515,
+    "Begg": 0.0445,
+    "Thompson-Sharp": 0.048,
+    "Selection model LRT": 0.0475
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.1105,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.027,
+    "at least 2 of 4 at 0.05": 0.048,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.047,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.681
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.2225,
+    "Begg": 0.254,
+    "Thompson-Sharp": 0.176,
+    "Selection model LRT": 0.769
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.791,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.6005,
+    "at least 2 of 4 at 0.05": 0.283,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.2065,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.8005
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.9265,
+    "Begg": 0.881,
+    "Thompson-Sharp": 0.932,
+    "Selection model LRT": 0.5875
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.9475,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.8565,
+    "at least 2 of 4 at 0.05": 0.9285,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.9245,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.9845
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0.2,
+   "bias": false,
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0265,
+    "Begg": 0.03,
+    "Thompson-Sharp": 0.0495,
+    "Selection model LRT": 0.057
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.1145,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.0265,
+    "at least 2 of 4 at 0.05": 0.0295,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.029,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.5585
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0.2,
+   "bias": "selection",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.0765,
+    "Begg": 0.09,
+    "Thompson-Sharp": 0.116,
+    "Selection model LRT": 0.622
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.649,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.4315,
+    "at least 2 of 4 at 0.05": 0.125,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.0875,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.6695
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  },
+  {
+   "k": 50,
+   "tau": 0.2,
+   "bias": "small-study",
+   "pns": 0.3,
+   "theta": 0.3,
+   "gamma": 2,
+   "reps": 2000,
+   "singles": {
+    "Egger": 0.5905,
+    "Begg": 0.5385,
+    "Thompson-Sharp": 0.728,
+    "Selection model LRT": 0.229
+   },
+   "rules": {
+    "any of 4 tests at 0.05": 0.76,
+    "any of 4 tests at 0.0125 (Bonferroni)": 0.56,
+    "at least 2 of 4 at 0.05": 0.6215,
+    "at least 2 of 3 (Egger, Begg, Thompson-Sharp) at 0.05": 0.6045,
+    "trim-and-fill imputes at least 1 study (not a test)": 0.8355
+   },
+   "nonComputable": {
+    "Egger": 0,
+    "Begg": 0,
+    "Thompson-Sharp": 0,
+    "Selection model LRT": 0
+   }
+  }
+ ]
+}

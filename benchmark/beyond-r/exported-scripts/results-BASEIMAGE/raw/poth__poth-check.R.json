@@ -1,0 +1,94 @@
+{
+ "app": "poth",
+ "file": "poth-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "58183db73abebe4bd7d1e97054ed87d0b9eb435a8c3d7da54efdbfe271ba17e5",
+ "seconds": 0.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "n treatments",
+   "page": 6,
+   "r": 6,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "percent input (1 = yes)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": 0,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug A",
+   "page": 0.92,
+   "r": 0.92,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug B",
+   "page": 0.74,
+   "r": 0.74,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug C",
+   "page": 0.55,
+   "r": 0.55,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug D",
+   "page": 0.41,
+   "r": 0.41,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug E",
+   "page": 0.23,
+   "r": 0.23,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "SUCRA Drug F",
+   "page": 0.15,
+   "r": 0.15,
+   "diff": 0,
+   "tol": 1e-12,
+   "pass": true
+  },
+  {
+   "label": "mean SUCRA",
+   "page": 0.5,
+   "r": 0.5,
+   "diff": 0,
+   "tol": 1e-9,
+   "pass": true
+  },
+  {
+   "label": "POTH",
+   "page": 0.6285714286,
+   "r": 0.6285714286,
+   "diff": 1.110223025e-16,
+   "tol": 1e-9,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nPOTH = 0.628571 (n = 6 treatments, mean SUCRA = 0.500000)\r\n                quantity         page            R   tol        abs_diff   ok\r\n            n treatments 6.0000000000 6.0000000000 0e+00 0.000000000e+00 TRUE\r\n percent input (1 = yes) 0.0000000000 0.0000000000 0e+00 0.000000000e+00 TRUE\r\n            SUCRA Drug A 0.9200000000 0.9200000000 1e-12 0.000000000e+00 TRUE\r\n            SUCRA Drug B 0.7400000000 0.7400000000 1e-12 0.000000000e+00 TRUE\r\n            SUCRA Drug C 0.5500000000 0.5500000000 1e-12 0.000000000e+00 TRUE\r\n            SUCRA Drug D 0.4100000000 0.4100000000 1e-12 0.000000000e+00 TRUE\r\n            SUCRA Drug E 0.2300000000 0.2300000000 1e-12 0.000000000e+00 TRUE\r\n            SUCRA Drug F 0.1500000000 0.1500000000 1e-12 0.000000000e+00 TRUE\r\n              mean SUCRA 0.5000000000 0.5000000000 1e-09 0.000000000e+00 TRUE\r\n                    POTH 0.6285714286 0.6285714286 1e-09 1.110223025e-16 TRUE\r\nMATCH 10/10\r\n",
+ "stderr": ""
+}
