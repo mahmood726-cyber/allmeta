@@ -164,10 +164,20 @@ test('IPD-Meta-Pro: risk-of-bias CSV quotes and neutralises the study name; the 
   assert.deepEqual(csv.split('\n'), [EVIL_CELL + ',x', `'${DASH},-0.5`]);
 });
 
+test('IPD-Meta-Pro league-table CSV: negative estimates and interval cells keep their text, formulas do not run', () => {
+  for (const f of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/02_23_truthcert.js']) {
+    const cell = vm.runInNewContext('(' + block(f, 'const escCsv = function(v)').replace('const escCsv = ', '') + ')');
+    for (const x of FORMULAS) assert.equal(plain(cell(x)), "'" + x, f);
+    for (const x of [-0.41, '-0.41', '-1.5e-7', '-']) assert.equal(cell(x), String(x), f);
+    assert.equal(cell('-0.41 (-0.90, 0.08)'), '"-0.41 (-0.90, 0.08)"', f);
+  }
+});
+
 test('NMA Pro v8: rapid-review, evidence and table CSVs go through the guarded cell writer', () => {
   const f = 'nma-pro-v2/nma-pro-v8.0.html', src = read(f);
   const cell = vm.runInNewContext(`({ ${block(f, 'csvCell(value)')} }).csvCell`);
   assert.equal(cell(EVIL), EVIL_CELL); assert.equal(cell(-0.4), '"-0.4"');
+  assert.equal(cell('\t=1+1'), '"\'\t=1+1"'); assert.equal(cell('\r=1+1'), '"\'\r=1+1"');
   assert.equal(src.split(".map(value=>Security.csvCell(value))").length - 1, 3);
   const td = (innerText) => ({ innerText });
   const table = { querySelectorAll: () => [{ querySelectorAll: () => [td(EVIL), td(DASH), td('-'), td('-0.41 (-0.90, 0.08)')] }] };

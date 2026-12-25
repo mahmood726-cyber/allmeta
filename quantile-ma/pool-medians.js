@@ -285,7 +285,7 @@
     return L.join("\n");
   };
   api.csv = function (r) {
-    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { s = String(s); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
+    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));

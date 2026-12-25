@@ -396,7 +396,7 @@ sanitizeInteger(val,defaultVal=0,min=-Infinity,max=Infinity){const num=parseInt(
 toFiniteNumber(val,fallback=''){if(val===null||val===undefined||typeof val==='boolean'||(typeof val==='string'&&val.trim()===''))return fallback;const num=Number(val);return Number.isFinite(num)?num:fallback},
 // Text that a spreadsheet would run as a formula (= + - @ first) gets a leading apostrophe. A plain number does not:
 // until 2026-12-24 every negative number was written as '-0.5, which neither importCSV() nor read.csv() reads as a number.
-csvCell(value){const str=value===null||value===undefined?'':String(value);const plainNumber=/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(str);const formulaSafe=!plainNumber&&/^[=+\-@]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
+csvCell(value){const str=value===null||value===undefined?'':String(value);const plainNumber=/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(str);const formulaSafe=!plainNumber&&/^[=+\-@\t\r]/.test(str)?`'${str}`:str;return`"${formulaSafe.replace(/"/g,'""')}"`},
 toRString(value){const str=value===null||value===undefined?'':String(value);return`"${str.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\r?\n/g,'\\n')}"`},
 toPyString(value){const str=value===null||value===undefined?'':String(value);return`'${str.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n')}'`}
 };
