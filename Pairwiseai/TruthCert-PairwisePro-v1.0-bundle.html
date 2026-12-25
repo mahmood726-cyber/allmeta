@@ -3259,7 +3259,7 @@ document.addEventListener("DOMContentLoaded", function() {
   }), document.getElementById("exportCsvBtn").addEventListener("click", () => {
     const e = getStudyData().filter(e => e.valid);
     if (0 === e.length) return void alert("No valid studies to export.");
-    const t = ["Study,Events_T,N_T,Events_C,N_C", ...e.map(e => `"${e.name.replace(/"/g,'""')}",${e.events_t},${e.n_t},${e.events_c},${e.n_c}`)].join("\n"),
+    const t = ["Study,Events_T,N_T,Events_C,N_C", ...e.map(e => `${csvTextCell(e.name)},${e.events_t},${e.n_t},${e.events_c},${e.n_c}`)].join("\n"),
       n = new Blob([t], {
         type: "text/csv;charset=utf-8;"
       }),
@@ -21595,16 +21595,16 @@ if (typeof exportCSV === 'undefined') {
 
       if (dataType === 'binary') {
         headers = ['study', 'events_t', 'n_t', 'events_c', 'n_c', 'subgroup'];
-        rows = studies.map(s => [s.name, s.events_t, s.n_t, s.events_c, s.n_c, s.subgroup || ''].join(','));
+        rows = studies.map(s => [csvTextCell(s.name), s.events_t, s.n_t, s.events_c, s.n_c, csvTextCell(s.subgroup)].join(','));
       } else if (dataType === 'continuous') {
         headers = ['study', 'mean_t', 'sd_t', 'n_t', 'mean_c', 'sd_c', 'n_c', 'subgroup'];
-        rows = studies.map(s => [s.name, s.mean_t, s.sd_t, s.n_t, s.mean_c, s.sd_c, s.n_c, s.subgroup || ''].join(','));
+        rows = studies.map(s => [csvTextCell(s.name), s.mean_t, s.sd_t, s.n_t, s.mean_c, s.sd_c, s.n_c, csvTextCell(s.subgroup)].join(','));
       } else if (dataType === 'hr') {
         headers = ['study', 'hr', 'ci_lower', 'ci_upper', 'subgroup'];
-        rows = studies.map(s => [s.name, s.hr, s.ci_lower, s.ci_upper, s.subgroup || ''].join(','));
+        rows = studies.map(s => [csvTextCell(s.name), s.hr, s.ci_lower, s.ci_upper, csvTextCell(s.subgroup)].join(','));
       } else {
         headers = ['study', 'yi', 'vi', 'subgroup'];
-        rows = studies.map(s => [s.name, s.yi, s.vi, s.subgroup || ''].join(','));
+        rows = studies.map(s => [csvTextCell(s.name), s.yi, s.vi, csvTextCell(s.subgroup)].join(','));
       }
 
       const csv = [headers.join(','), ...rows].join('\n');
@@ -25985,6 +25985,12 @@ function runIPDSimulation() {
   `;
   showToast(`Simulated ${ipd.length} patients`, 'success');
 }
+function csvTextCell(v) {
+  // Quote text for CSV; a name a spreadsheet would run as a formula gets a leading apostrophe.
+  let s = String(v == null ? '' : v);
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
 function downloadIPD() {
   if (!AppState.simulatedIPD) {
     showToast('Run IPD simulation first', 'warning');
@@ -25992,7 +25998,7 @@ function downloadIPD() {
   }
   const csv = 'patientId,studyId,studyName,treatment,outcome\n' +
     AppState.simulatedIPD.map(p =>
-      `${p.patientId},${p.studyId},${p.studyName},${p.treatment},${p.outcome.toFixed(4)}`
+      `${p.patientId},${p.studyId},${csvTextCell(p.studyName)},${p.treatment},${p.outcome.toFixed(4)}`
     ).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);

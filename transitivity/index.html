@@ -187,7 +187,7 @@
     }
     function csvCell(v) {
       var t = String(v == null ? "" : v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     }
     function judgementCsv() {
