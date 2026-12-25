@@ -2987,6 +2987,11 @@ cat("This static copy does not compare anything with the page's results.
     if (t === -Infinity) return 1;
     var at = Math.abs(t);
     if (at === 0) return 0.5;
+    // Very large df: the incomplete beta with a = df / 2 loses accuracy from about df = 1e10 (14% at
+    // pt(2, 1e16), a factor 4.6 at pt(6, 1e100), a factor 1e197 at pt(30, 1e20), against R 4.5.1). Use
+    // Wallace's (1959) normal transform z = (8 df + 1) / (8 df + 3) * sqrt(df * log(1 + t^2 / df)) there:
+    // within 2e-10 of R for df >= 1e7 and |t| <= 30, 1e-13 or better from 1e9 (reference JSON in tests/unit).
+    if (df > 1e7) { var zw = (8 * df + 1) / (8 * df + 3) * Math.sqrt(df * Math.log1p(t * t / df)); return pnormUpper(t < 0 ? -zw : zw); }
     // x = df / (df + t^2) = r^2 / (1 + r^2), y = 1 - x = 1 / (1 + r^2), r = sqrt(df) / |t|
     var r = Math.sqrt(df) / at, r2 = r * r;
     var x, y, lx, ly;
