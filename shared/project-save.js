@@ -93,6 +93,7 @@
     host.querySelector(".alm-proj-save").addEventListener("click", function () { var s = download(opts.filename); status("Saved " + s.count + " items."); });
     host.querySelector(".alm-proj-load input").addEventListener("change", function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
+      e.target.value = "";   // so that choosing the same file again fires "change" and loads it again
       importFile(f).then(function (n) { status("Loaded " + n + " items — reopen apps to see restored state."); if (opts.onRestore) opts.onRestore(n); })
         .catch(function (err) { status("Error: " + (err.message || err)); });
     });
