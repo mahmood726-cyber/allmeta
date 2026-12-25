@@ -470,7 +470,6 @@
           "<td>" + (n == null ? "—" : n) + "</td>" +
           "<td>" + (eff ? '<span class="badge ' + (ex.manual ? "warn" : "ok") + '">' + escapeHtml(effLabel(eff)) + "</span>" + (ex.effects.length > 1 ? ' <span class="hint">+' + (ex.effects.length - 1) + "</span>" : "") : '<span class="badge err">none found</span>') + "</td>" +
           "<td>" + robBadges(ex.rob) + "</td></tr>";
-        if (ex.manual && !eff) main = main.replace('<span class="badge err">none found</span>', '<span class="badge err">edit incomplete: not sent</span>');
         if (!open[r.id]) return main;
         return main + detailRow(r, ex);
       });
@@ -574,12 +573,19 @@
           var f = inp.getAttribute("data-m");
           base[f] = f === "measure" ? inp.value : typedNumber(inp.value);
           ex.manual = base; renderStats(); save();
-          var eff = pickPrimary(ex), cell = inp.closest("tr").previousElementSibling.cells[4];
-          cell.innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
         });
       });
     }
+    // The effect cell of an edited row follows the edit, so the table shows what will be sent.
+    function markEdited() {
+      Array.prototype.forEach.call($("etable").querySelectorAll(".row-click"), function (tr) {
+        var ex = extractions[tr.getAttribute("data-id")]; if (!ex || !ex.manual) return;
+        var eff = pickPrimary(ex);
+        tr.cells[4].innerHTML = '<span class="badge ' + (eff ? "warn" : "err") + '">' + escapeHtml(eff ? effLabel(eff) : "edit incomplete: not sent (use a point for decimals)") + "</span>";
+      });
+    }
     function renderStats() {
+      markEdited();
       var withEff = 0, withN = 0, busable = 0, rct = 0;
       records.forEach(function (r) {
         var ex = extractions[r.id]; if (!ex) return;
