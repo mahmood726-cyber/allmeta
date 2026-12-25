@@ -379,6 +379,8 @@
       } else rows.push(["Between-study variance", "0 (fixed effect)"]);
       rows.push(["Wald test, all dose coefficients = 0", "χ² = " + fmt(r.wald.chi2, 3) + ", df = " + r.wald.df + ", " + ptxt(r.wald.p)]);
       if (r.waldNonlin) rows.push(["Wald test for non-linearity (terms after the first = 0)", "χ² = " + fmt(r.waldNonlin.chi2, 3) + ", df = " + r.waldNonlin.df + ", " + ptxt(r.waldNonlin.p)]);
+      // With a covariate the engine gives no non-linearity test; say so instead of dropping the row.
+      else if (r.mod && r.q > 1) rows.push(["Wald test for non-linearity", "not reported with a covariate: the shape of the curve then depends on the covariate (" + 2 * (r.q - 1) + " non-linear coefficients), and the page does not test them jointly"]);
       rows.push(["Goodness of fit: deviance (fixed-effect fit to all points)", "D = " + fmt(r.gof.D, 3) + ", df = " + r.gof.df + ", " + ptxt(r.gof.p)]);
       rows.push(["Coefficient of determination R² (adjusted)", fmt(r.gof.R2, 4) + " (" + fmt(r.gof.R2adj, 4) + ")"]);
       if (r.logLik != null) rows.push(["Log-likelihood" + (r.method === "reml" ? " (restricted)" : "") + " · AIC", fmt(r.logLik, 4) + " · " + fmt(r.aic, 3)]);
