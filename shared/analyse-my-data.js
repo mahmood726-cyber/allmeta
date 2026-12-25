@@ -48,7 +48,7 @@
     sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
     m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
     sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
-    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio"),
+    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio"),
     se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
     vi: R("vi|var|variance|vari"),
     lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
@@ -78,7 +78,10 @@
   // ---------- detection ----------
   function detect(table) {
     var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
+    // "ni" is the total sample size (metafor) unless a second arm's n is there to pair it with.
+    if (m.n1 !== undefined && m.n === undefined && m.n0 === undefined && norm(table.headers[m.n1]) === "ni") { m.n = m.n1; delete m.n1; }
     if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
+    if (m.r === undefined && m.events !== undefined && m.total === undefined && m.n !== undefined) { m.total = m.n; delete m.n; }
     function fin(t, why, c) { return { type: t, mapping: m, confidence: c || conf, reasons: why, headers: table.headers }; }
     if (has(m, "tp", "fp", "fn", "tn")) return fin("dta", ["Columns TP, FP, FN, TN found: diagnostic accuracy 2x2 tables."]);
     var labelsRepeat = false;
@@ -89,7 +92,7 @@
       return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
     if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
     if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
-    if (has(m, "m1", "sd1", "m0", "sd0") && m.n !== undefined) { m.n1 = m.n; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
+    if (has(m, "m1", "sd1", "m0", "sd0") && m.n1 === undefined && m.n0 === undefined && (m.n !== undefined || m.total !== undefined)) { m.n1 = m.n0 = m.n !== undefined ? m.n : m.total; delete m.n; delete m.total; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
     if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
     if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."]);
     if (has(m, "est", "se") || (has(m, "est", "vi"))) return fin("effect-se", ["An effect size with its standard error or variance: generic inverse-variance meta-analysis."]);
@@ -332,11 +335,11 @@
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
     var call;
-    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0", drop00 = FALSE)'; }
-    else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
-    else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
-    else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0")'; }
-    else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
+    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0", drop00 = FALSE)'; }
+    else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
+    else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
+    else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0")'; }
+    else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
     L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
     return L.join("\n") + "\n";
   }

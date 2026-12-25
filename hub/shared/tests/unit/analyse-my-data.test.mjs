@@ -100,3 +100,24 @@ test('R script is runnable-looking metafor code for each pairwise type and the c
 test('studies handed to other pages use the log scale for ratios (ma-studies-v1)',()=>{
   const {fx}=run('binary-bcg',{measure:'OR'}), b=A.busStudies(fx); assert.equal(b.length,13); assert.ok(Math.abs(b[0].est-fx.studies[0].yi)<1e-15&&Math.abs(b[0].se-Math.sqrt(fx.studies[0].vi))<1e-15);
 });
+
+test('study,ri,ni is read as correlations (ni is the total sample size)',()=>{
+  const t=A.parseTable('study,ri,ni\nA,0.3,40\nB,0.4,60'), d=A.detect(t);
+  assert.equal(d.type,'correlation'); assert.equal(A.toEffects(t,d,{}).studies.length,2);
+});
+test('events,ni is read as proportions',()=>{
+  const t=A.parseTable('study,events,ni\nA,3,40\nB,9,60'), d=A.detect(t);
+  assert.equal(d.type,'proportion'); assert.equal(A.toEffects(t,d,{}).studies.length,2);
+});
+test('two means and SDs with one n column use it for both arms',()=>{
+  const t=A.parseTable('study,m1,sd1,m0,sd0,n\nA,10,2,8,2,20\nB,9,3,8.5,3,30'), d=A.detect(t);
+  assert.equal(d.type,'continuous'); assert.equal(d.confidence,'medium');
+  const fx=A.toEffects(t,d,{}); assert.equal(fx.studies.length,2);
+  assert.ok(Math.abs(fx.studies[0].vi-(1/20+1/20+fx.studies[0].yi**2/(2*40)))<1e-12);
+});
+test('the R script follows the Knapp-Hartung setting of the analysis; irr headers are detected',()=>{
+  const t=A.parseTable('study,irr,lower,upper\nA,0.8,0.6,1.07\nB,0.9,0.7,1.16'), d=A.detect(t), fx=A.toEffects(t,d,{});
+  assert.equal(d.type,'effect-ci'); assert.equal(fx.scale,'log');
+  assert.match(A.rScript(t,d,fx,A.analyse(fx,{})),/test = "knha"/);
+  assert.match(A.rScript(t,d,fx,A.analyse(fx,{knha:false})),/test = "z"/);
+});
