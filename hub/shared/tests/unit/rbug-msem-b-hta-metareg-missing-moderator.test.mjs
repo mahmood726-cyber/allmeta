@@ -61,3 +61,8 @@ test('advancedMeta networkMetaRegression: a study with no covariate is refused, 
     assert.throws(() => A.networkMetaRegression(data(D, miss), ['x']), (e) => /covariate/i.test(e.message) && /\bx\b/.test(e.message) && /S03/.test(e.message), tag);
   }
 });
+
+test('advancedStatistics MetaRegression.fit: a missing FIRST row is refused, not fitted without the moderator', () => {
+  const m = new MetaRegression();
+  for (const first of [null, undefined, []]) assert.throws(() => m.fit([0.1, 0.5, 0.9], [0.01, 0.01, 0.01], [first, [2], [4]]), /missing or not a number/);
+});
