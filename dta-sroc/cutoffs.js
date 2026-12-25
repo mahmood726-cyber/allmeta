@@ -210,6 +210,7 @@
 
   // random-effects columns of each model, in lme4's order
   const ZSPEC = { CI: ['1'], DI: ['1', 'G'], CS: ['C'], DS: ['C', 'GC'], CICS: ['1', 'C'], DICS: ['1', 'C', 'G'], CIDS: ['1', 'C', 'GC'], DIDS: ['1', 'G', 'C', 'GC'] };
+  const SHIFT_INVARIANT = ['CI', 'DI', 'CICS', 'DICS', 'DIDS'];   // each random slope comes with its random intercept
   const ZNAME = { 1: '(Intercept)', G: 'Group', C: 'Cutoff', GC: 'Group:Cutoff' };
 
   function prepare(data, opts) {
@@ -258,12 +259,19 @@
   // fit(): the mixed model. Returns coefficients in R's layout (alpha0, alpha1, beta0, beta1 and their covariance).
   function fit(data, opts) {
     const P = prepare(data, opts), o = P.o, D = P.D, nr = P.nr;
-    const scale = Math.sqrt(P.rows.reduce((s, r) => s + r.c * r.c, 0) / nr) || 1;   // the model is the same in any unit of the cutoff
     const zs = ZSPEC[o.model], q = zs.length, p = o.equalvar ? 3 : 4;
+    // The model is the same in any unit of the cutoff, so the cutoff is rescaled. Where every random slope has its
+    // random intercept (all models but CS, DS, CIDS) it is also the same after subtracting a constant, and cutoffs that
+    // are large compared with their spread (mean more than 20 standard deviations from 0, e.g. values near 100000 that
+    // differ by tens) are centred first: without that the cross-products lose their digits and the search ends in a
+    // worse fit. Ordinary data are not centred, so their numbers are exactly what they were.
+    const cMean = P.rows.reduce((s, r) => s + r.c, 0) / nr, cSD = Math.sqrt(P.rows.reduce((s, r) => s + (r.c - cMean) * (r.c - cMean), 0) / nr);
+    const centre = SHIFT_INVARIANT.indexOf(o.model) >= 0 && cSD > 0 && Math.abs(cMean) > 20 * cSD ? cMean : 0;
+    const scale = (centre ? cSD : Math.sqrt(P.rows.reduce((s, r) => s + r.c * r.c, 0) / nr)) || 1;
     if (P.k < 2) fail('At least two studies are needed.');
     const lmRows = [];
     for (let g = 0; g < 2; g++) P.rows.forEach((r, i) => {
-      const c = r.c / scale, val = { 1: 1, G: g, C: c, GC: g * c };
+      const c = (r.c - centre) / scale, val = { 1: 1, G: g, C: c, GC: g * c };
       lmRows.push({ s: r.s, x: o.equalvar ? [1, g, c] : [1, g, c, g * c], z: zs.map((nm) => val[nm]), y: D.q(g === 0 ? r.nn0 : r.nn1), w: P.w[g * nr + i] });
     });
     const n = lmRows.length, m = q * (q + 1) / 2;
@@ -301,12 +309,20 @@
     // back to the unit of the cutoff
     const sx = o.equalvar ? [1, 1, scale] : [1, 1, scale, scale], sz = zs.map((nm) => (nm === 'C' || nm === 'GC' ? scale : 1));
     const nC = o.equalvar ? 1 : 2;
-    const beta = F.beta.map((v, i) => v / sx[i]), vc = F.vcov.map((r, i) => r.map((v, j) => v / (sx[i] * sx[j])));
-    const Sigma = F.Sigma.map((r, i) => r.map((v, j) => v / (sz[i] * sz[j])));
+    let beta = F.beta.map((v, i) => v / sx[i]), vc = F.vcov.map((r, i) => r.map((v, j) => v / (sx[i] * sx[j])));
+    let Sigma = F.Sigma.map((r, i) => r.map((v, j) => v / (sz[i] * sz[j])));
+    if (centre) {   // back from c - centre to c: intercepts take up -centre x slope, for the coefficients and for the study effects
+      const T = mat(p, p); for (let i = 0; i < p; i++) T[i][i] = 1; T[0][2] = -centre; if (!o.equalvar) T[1][3] = -centre;
+      const sand = (M, A) => A.map((ra) => A.map((rb) => { let v = 0; for (let i = 0; i < M.length; i++) for (let j = 0; j < M.length; j++) v += ra[i] * M[i][j] * rb[j]; return v; }));
+      beta = T.map((row) => row.reduce((t, v, j) => t + v * beta[j], 0)); vc = sand(vc, T);
+      const A = mat(q, q), at = (nm) => zs.indexOf(nm); for (let i = 0; i < q; i++) A[i][i] = 1;
+      if (at('C') >= 0) A[at('1')][at('C')] = -centre; if (at('GC') >= 0) A[at('G')][at('GC')] = -centre;
+      Sigma = sand(Sigma, A);
+    }
     const dev = F.dev + 2 * nC * Math.log(scale);   // log |X' V^-1 X| depends on the unit of the cutoff column(s)
     const npar = p + m + 1;
     const out = { model: o.model, distr: o.distr, equalvar: o.equalvar, weights: o.weights, logCutoff: o.logCutoff, incr: o.incr, lambda: o.lambda, level: o.level,
-      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, varNondiseased: P.varNon, varDiseased: P.varDis,
+      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, centred: centre, varNondiseased: P.varNon, varDiseased: P.varDis,
       coef: beta, vcov: vc, sigma: Math.sqrt(F.sigma2), Sigma, reNames: zs.map((nm) => (nm === 'GC' && o.model !== 'DIDS' ? 'Cutoff:Group' : ZNAME[nm])),   /* lme4's names */ remlCrit: dev, logLik: -dev / 2, npar,
       AIC: dev + 2 * npar, BIC: dev + Math.log(n) * npar,
       gradNorm: best.gradNorm, startsAgree: runs.every((r) => Math.abs(r.value - best.value) < 1e-7 * (1 + Math.abs(best.value))), startValues: runs.map((r) => r.value + 2 * nC * Math.log(scale)) };
