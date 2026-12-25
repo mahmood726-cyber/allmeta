@@ -64,3 +64,11 @@ test('many tied rows: the range is flagged as incomplete', () => {
   const t = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3], s = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.1];
   assert.equal(lfk(t, s).tieRange.complete, false);
 });
+
+test('tied rows that share an SE do not use up the order cap', async () => {
+  const { createRequire } = await import('node:module');
+  const { lfk } = createRequire(import.meta.url)('../../../../shared/doi-lfk.js');
+  const r = lfk([.1,.1,.1,.1,.1,.1,.1,.1,.5,.5], [.2,.2,.2,.2,.2,.2,.2,.2,.1,.4]);
+  assert.ok(r.tieRange && r.tieRange.complete, 'every distinct order was tried');
+  assert.equal(r.tieRange.min.toFixed(2), '0.61'); assert.equal(r.tieRange.max.toFixed(2), '1.73');
+});

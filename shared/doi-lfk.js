@@ -49,7 +49,7 @@
       // every order of the rows inside each group of tied effects, up to MAX_ORDERS in total
       var orders = [[]], complete = true, MAX_ORDERS = 5040;
       keys.sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k2) {
-        var perms = permutations(groups[k2], Math.floor(MAX_ORDERS / orders.length));
+        var perms = permutations(groups[k2], seTE, Math.floor(MAX_ORDERS / orders.length));
         if (!perms.complete) complete = false;
         var next = [];
         orders.forEach(function (o) { perms.list.forEach(function (p) { next.push(o.concat(p)); }); });
@@ -65,12 +65,14 @@
     return res;
   }
 
-  // Orders of items, at most cap of them (at least the order given).
-  function permutations(items, cap) {
+  // Orders of items that differ in their SEs (swapping two rows with the same effect and SE changes nothing),
+  // at most cap of them.
+  function permutations(items, se, cap) {
+    items = items.slice().sort(function (a, b) { return se[a] - se[b]; });
     var list = [], complete = true;
     (function walk(head, rest) {
       if (!rest.length) { if (list.length < Math.max(1, cap)) list.push(head); else complete = false; return; }
-      for (var i = 0; i < rest.length && complete; i++) walk(head.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
+      for (var i = 0; i < rest.length && complete; i++) if (i === 0 || se[rest[i]] !== se[rest[i - 1]]) walk(head.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
     })([], items);
     return { list: list, complete: complete };
   }
