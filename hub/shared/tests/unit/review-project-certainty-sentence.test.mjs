@@ -42,3 +42,19 @@ test('the certainty of a different outcome is not given to the pooled result', (
 test('a single rated GRADE row is still quoted', () => {
   assert.match(sentence(null, [{ outcome: 'Stroke', certainty: 'moderate' }]), /at moderate-certainty evidence/);
 });
+
+// grade-sof-v1 can come from someone else's project file or an imported GRADE JSON file. The old code
+// printed any unknown certainty as it was, so script in that field ran when the page opened.
+test('text in the certainty field never reaches the page HTML', () => {
+  for (const certainty of ['<img src=x onerror=alert(1)>', 'constructor', '__proto__']) {
+    const p = loadPage('review-project/index.html', {
+      shared: SHARED,
+      pick: s => s.includes('"review-project-v1"'),
+      storage: { 'ma-pooled-v1': pooled(null), 'grade-sof-v1': JSON.stringify({ outcomes: [{ outcome: 'Stroke', certainty }] }) },
+    });
+    p.ctx.renderWhatThisMeans();
+    const html = p.el('what-this-means').innerHTML;
+    assert.match(html, /pooled RR was 0\.800/);
+    assert.doesNotMatch(html, /<img|function|\[object|certainty evidence/, html);
+  }
+});
