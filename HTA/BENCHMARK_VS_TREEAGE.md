@@ -215,7 +215,7 @@ The following table documents **50 validated features/functions** implemented in
 | **Mendelian Randomization (v0.5 NEW)** |
 | IVW Method | **Full** | No | TwoSampleMR | mrrobust | No |
 | MR-Egger | **Full** | No | TwoSampleMR | mrrobust | No |
-| Weighted Median | **Full** | No | TwoSampleMR | mrrobust | No |
+| Weighted Median | **MendelianRandomization weights** | No | MendelianRandomization | mrrobust | No |
 | MR-PRESSO | **Simplified (outlier-removed IVW, not MR-PRESSO)** | No | MR-PRESSO | No | No |
 | **Historical Borrowing (v0.5 NEW)** |
 | Power Prior | **Full** | No | RBesT | No | No |
@@ -644,7 +644,7 @@ src/engine/
     ├── AdvancedPublicationBias # Copas, RoBMA, Andrews-Kasy, E-value
     ├── DataFabricationDetection# GRIM, SPRITE, GRIMMER, StatCheck
     ├── MLAssistedScreening     # TF-IDF, Naive Bayes, PICO
-    ├── MendelianRandomizationMA# IVW, Egger, Median, PRESSO
+    ├── MendelianRandomizationMA# IVW, Egger, Median, outlier-removed IVW
     ├── HistoricalBorrowing     # Power Prior, MAP, Commensurate
     ├── SurvivalMetaAnalysis    # FP, Royston-Parmar
     ├── ThresholdAnalysis       # NMA threshold, VOI threshold
