@@ -531,6 +531,16 @@
 
     function render() {
       var state = readState();
+      // Save what is typed before any early return: fewer than 3 studies (a new data set half typed, or an
+      // emptied box) used to skip the save, so a reload brought the old data or the example back.
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+      // The link in the address bar is saved the same way, or it keeps the previous data and wins on reload.
+      // Push url-state if available
+      try {
+        if (window.alm && window.alm.urlState && window.alm.urlState.write) {
+          window.alm.urlState.write(state);
+        }
+      } catch(e) {}
       var parsed = parseStudies(state.data);
       var studies = parsed.studies;
       var warnings = parsed.warnings;
@@ -634,23 +644,13 @@
 
       // SROC plot
       srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
-
-      // Persist to localStorage
-      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
-
-      // Push url-state if available
-      try {
-        if (window.alm && window.alm.urlState && window.alm.urlState.write) {
-          window.alm.urlState.write(state);
-        }
-      } catch(e) {}
     }
 
     function loadState() {
       // localStorage first, then example (url-state read happens after module init)
       try {
         var saved = localStorage.getItem(LS_KEY);
-        if (saved) { var obj = JSON.parse(saved); if (obj && obj.data) { writeState(obj); return; } }
+        if (saved) { var obj = JSON.parse(saved); if (obj && typeof obj.data === "string") { writeState(obj); return; } }
       } catch(e) {}
       // Default example
       document.getElementById("f-data").value = EXAMPLE_DATA;
