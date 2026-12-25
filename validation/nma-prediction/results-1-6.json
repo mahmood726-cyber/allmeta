@@ -1,0 +1,200 @@
+[
+ {
+  "k": 6,
+  "arms": "2-arm",
+  "tau2": 0.02,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.98738,
+    "mcse": 0.00106,
+    "mcseDifference": 0.00191,
+    "width": 2.6316
+   },
+   "netmeta REML": {
+    "coverage": 0.98679,
+    "mcse": 0.00106,
+    "mcseDifference": 0.00192,
+    "width": 2.6411
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.98783,
+    "mcse": 0.0018,
+    "mcseDifference": 0.00212,
+    "width": 3.2673
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.98282,
+    "mcse": 0.00198,
+    "mcseDifference": 0,
+    "width": 3.1313
+   }
+  }
+ },
+ {
+  "k": 6,
+  "arms": "2-arm",
+  "tau2": 0.05,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.96991,
+    "mcse": 0.00192,
+    "mcseDifference": 0.00209,
+    "width": 3.0043
+   },
+   "netmeta REML": {
+    "coverage": 0.96898,
+    "mcse": 0.00191,
+    "mcseDifference": 0.00216,
+    "width": 3.0059
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.98497,
+    "mcse": 0.00171,
+    "mcseDifference": 0.00217,
+    "width": 3.703
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.97244,
+    "mcse": 0.00227,
+    "mcseDifference": 0,
+    "width": 3.4939
+   }
+  }
+ },
+ {
+  "k": 6,
+  "arms": "2-arm",
+  "tau2": 0.2,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.93176,
+    "mcse": 0.00376,
+    "mcseDifference": 0.00255,
+    "width": 4.0281
+   },
+   "netmeta REML": {
+    "coverage": 0.92988,
+    "mcse": 0.00383,
+    "mcseDifference": 0.00284,
+    "width": 4.0462
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.96338,
+    "mcse": 0.00255,
+    "mcseDifference": 0.00327,
+    "width": 5.0638
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.94977,
+    "mcse": 0.00386,
+    "mcseDifference": 0,
+    "width": 4.5266
+   }
+  }
+ },
+ {
+  "k": 6,
+  "arms": "one third 3-arm",
+  "tau2": 0.02,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.95962,
+    "mcse": 0.00231,
+    "mcseDifference": 0.00192,
+    "width": 1.61
+   },
+   "netmeta REML": {
+    "coverage": 0.95673,
+    "mcse": 0.00237,
+    "mcseDifference": 0.00213,
+    "width": 1.585
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.98877,
+    "mcse": 0.0012,
+    "mcseDifference": 0.00188,
+    "width": 2.2008
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.9789,
+    "mcse": 0.00195,
+    "mcseDifference": 0,
+    "width": 2.0835
+   }
+  }
+ },
+ {
+  "k": 6,
+  "arms": "one third 3-arm",
+  "tau2": 0.05,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.92761,
+    "mcse": 0.00347,
+    "mcseDifference": 0.00243,
+    "width": 1.8695
+   },
+   "netmeta REML": {
+    "coverage": 0.92355,
+    "mcse": 0.00347,
+    "mcseDifference": 0.00263,
+    "width": 1.868
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.97949,
+    "mcse": 0.00158,
+    "mcseDifference": 0.00221,
+    "width": 2.5433
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.96403,
+    "mcse": 0.00268,
+    "mcseDifference": 0,
+    "width": 2.3596
+   }
+  }
+ },
+ {
+  "k": 6,
+  "arms": "one third 3-arm",
+  "tau2": 0.2,
+  "reps": 1000,
+  "refused": 0,
+  "methods": {
+   "netmeta DL (default)": {
+    "coverage": 0.90407,
+    "mcse": 0.00476,
+    "mcseDifference": 0.00279,
+    "width": 2.8495
+   },
+   "netmeta REML": {
+    "coverage": 0.89956,
+    "mcse": 0.00494,
+    "mcseDifference": 0.00338,
+    "width": 2.8479
+   },
+   "Kenward-Roger (PINMA)": {
+    "coverage": 0.95308,
+    "mcse": 0.0029,
+    "mcseDifference": 0.00258,
+    "width": 3.4935
+   },
+   "tau2 averaged (page)": {
+    "coverage": 0.94873,
+    "mcse": 0.00336,
+    "mcseDifference": 0,
+    "width": 3.2774
+   }
+  }
+ }
+]

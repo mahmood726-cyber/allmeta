@@ -88,14 +88,33 @@
     return { kind: kind, rows: rows, errors: errors, studies: order, treatments: trts };
   }
   function toData(parsed) { return parsed.kind === "contrast" ? { ab: [], re: parsed.rows } : { ab: parsed.rows, re: [] }; }
-  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies
-  function fromPageContrasts(text) {
-    var out = [], n = 0;
-    String(text || "").split(/\r?\n/).forEach(function (l) {
-      var p = l.split(",").map(function (x) { return x.trim(); }), te = parseFloat(p[2]), se = parseFloat(p[3]);
-      if (!p[0] || !p[1] || !isFinite(te) || !(se > 0)) return;
-      n++; out.push("row" + n + ", " + p[1] + ", NA, NA", "row" + n + ", " + p[0] + ", " + te + ", " + se);
-    });
+  // the page's own contrast lines "A, B, effect, SE" (effect of A against B) as two-arm contrast studies.
+  // pageParse is the quick analysis's own parser (window.__almBNMAParse): the lines are read exactly as that analysis
+  // reads them, and if it refuses any line nothing is copied (the error names the line). Standing alone (no page),
+  // the same rule is applied here: four fields, two different names, two whole decimal numbers, SE above 0.
+  // It used to read each line with parseFloat and skip what it could not read, so "A, B, -0,32, 0,08" was copied as
+  // effect 0 with SE 32, "-0.32x" as -0.32, and unreadable lines vanished: the MCMC panel analysed other data than
+  // the box above shows.
+  function fromPageContrasts(text, pageParse) {
+    pageParse = pageParse || global.__almBNMAParse;
+    var rows = [], NUM = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    if (typeof pageParse === "function") {
+      var parsed = pageParse(String(text == null ? "" : text));
+      if (parsed.errors && parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason + (parsed.errors.length > 1 ? " (and " + (parsed.errors.length - 1) + " more)" : ""));
+      rows = parsed.rows;
+    } else {
+      var first = true;
+      String(text == null ? "" : text).split(/\r?\n/).forEach(function (l, i) {
+        var t = l.trim(); if (!t || t.charAt(0) === "#") return;
+        var p = t.split(",").map(function (x) { return x.trim(); }), header = first && p.length === 4 && !/\d/.test(p[2]) && !/\d/.test(p[3]) && /^[A-Za-z]/.test(p[2]) && /^[A-Za-z]/.test(p[3]) && !/^[+-]?inf/i.test(p[2]) && !/^(na|nan)$/i.test(p[2]);
+        first = false; if (header) return;
+        if (p.length !== 4 || !p[0] || !p[1] || p[0] === p[1] || !NUM.test(p[2]) || !NUM.test(p[3]) || !isFinite(Number(p[2])) || !(Number(p[3]) > 0) || !isFinite(Number(p[3])))
+          throw new Error("line " + (i + 1) + ": expected treatmentA, treatmentB, effect, SE with two different treatments, whole decimal numbers and an SE above 0");
+        rows.push({ A: p[0], B: p[1], te: Number(p[2]), se: Number(p[3]) });
+      });
+    }
+    var out = [];
+    rows.forEach(function (r, k) { out.push("row" + (k + 1) + ", " + r.B + ", NA, NA", "row" + (k + 1) + ", " + r.A + ", " + r.te + ", " + r.se); });
     return out.join("\n");
   }
 
@@ -127,7 +146,7 @@
     if (maxRhat > 1.05) warnings.push("R-hat is " + maxRhat.toFixed(3) + " for at least one quantity (above 1.05): the chains have not settled on the same distribution. Run more iterations before using these numbers.");
     if (minEss < 400) warnings.push("The smallest effective sample size is " + Math.round(minEss) + " (below 400): the ends of the 95% intervals are still noisy. Run more iterations.");
     return { kind: parsed.kind, reference: ref, direction: direction, linearModel: mdl.linearModel, treatments: mdl.trts.slice(), nStudies: mdl.studies.length,
-      omScale: mdl.omScale, priorSd: mdl.rePriorSd, sdUpper: mdl.hyUpper, run: res.run, vsRef: vsRef, relative: res.relative, sd: res.sd, ranking: rank, dic: res.dic, maxRhat: maxRhat, minEss: minEss, warnings: warnings };
+      omScale: mdl.omScale, priorSd: mdl.rePriorSd, baselinePriorSd: mdl.muPriorSd, sdUpper: mdl.hyUpper, run: res.run, vsRef: vsRef, relative: res.relative, sd: res.sd, ranking: rank, dic: res.dic, maxRhat: maxRhat, minEss: minEss, warnings: warnings };
   }
   function analyse(text, kind, opts) {
     opts = opts || {};
@@ -146,8 +165,8 @@
     L.push(""); L.push(["ranking (" + (rep.direction === "low" ? "lower" : "higher") + " is better)", "treatment", "SUCRA", "P(best)", "mean rank"].concat(rep.treatments.map(function (_, k) { return "P(rank " + (k + 1) + ")"; })).join(","));
     rep.ranking.forEach(function (r) { L.push(["ranking", q(r.treatment), num(r.sucra), num(r.pBest), num(r.meanRank)].concat(r.probs.map(num)).join(",")); });
     L.push(""); L.push("model fit,Dbar,pD,DIC,data points"); L.push(["model fit", num(rep.dic.Dbar), num(rep.dic.pD), num(rep.dic.DIC), num(rep.dic.dataPoints)].join(","));
-    L.push(""); L.push("run,model,reference,chains,adaptation,iterations,thinning,seed,draws kept,om.scale,prior sd of effects,upper limit of heterogeneity sd");
-    L.push(["run", rep.linearModel + " effects", q(rep.reference), rep.run.nChain, rep.run.nAdapt, rep.run.nIter, rep.run.thin, rep.run.seed, rep.run.kept, num(rep.omScale), num(rep.priorSd), rep.linearModel === "random" ? num(rep.sdUpper) : "NA"].join(","));
+    L.push(""); L.push("run,model,reference,chains,adaptation,iterations,thinning,seed,draws kept,om.scale,prior sd of effects,upper limit of heterogeneity sd,prior sd of study baselines");
+    L.push(["run", rep.linearModel + " effects", q(rep.reference), rep.run.nChain, rep.run.nAdapt, rep.run.nIter, rep.run.thin, rep.run.seed, rep.run.kept, num(rep.omScale), num(rep.priorSd), rep.linearModel === "random" ? num(rep.sdUpper) : "NA", rep.kind === "poisson" || rep.kind === "contrast" ? "NA" : num(rep.baselinePriorSd)].join(","));
     return L.join("\n") + "\n";
   }
   function rStr(v) { return '"' + String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
@@ -168,6 +187,8 @@
       "network <- mtc.network(" + (k === "contrast" ? "data.re" : "data.ab") + " = dat)",
       "model <- mtc.model(network, type = \"consistency\", " + KINDS[k].gemtc + ", linearModel = " + rStr(opts.linearModel === "fixed" ? "fixed" : "random") + ", n.chain = " + s.nChain + ")",
       "# JAGS draws its own random numbers, so results agree with the page within Monte Carlo error, not digit for digit",
+      (k === "binom" || k === "normal") ? "# Study baselines: gemtc gives them the same N(0, (15 * om.scale)^2) prior as the effects; the page widens that prior when the" : null,
+      (k === "binom" || k === "normal") ? "# baselines sit far from 0 (rare events, outcomes with a distant origin), where gemtc's prior can shift the effects. Then the two differ." : null,
       "result <- mtc.run(model, n.adapt = " + s.nAdapt + ", n.iter = " + s.nIter + ", thin = " + s.thin + ")",
       "summary(result)                                   # basic parameters, sd.d, DIC",
       "summary(relative.effect(result, t1 = " + rStr(ref) + "))   # every treatment against the reference",
@@ -255,7 +276,9 @@
       rep.ranking.slice().sort(function (a, b) { return b.sucra - a.sucra; }).forEach(function (r) { tr("mc-rank-body", [r.treatment, fmt(r.sucra), fmt(r.pBest), fmt(r.meanRank, 2)].concat(r.probs.map(function (p) { return fmt(p); }))); });
       $("mc-fit").textContent = "Model fit: mean residual deviance " + fmt(rep.dic.Dbar, 2) + " on " + rep.dic.dataPoints + " data points, effective number of parameters pD " + fmt(rep.dic.pD, 2) + ", DIC " + fmt(rep.dic.DIC, 2) + ". " +
         "Convergence: largest R-hat " + fmt(rep.maxRhat) + ", smallest effective sample size " + Math.round(rep.minEss) + " of " + rep.run.kept + " draws kept.";
-      $("mc-model-note").textContent = "Priors as in gemtc: effects against the reference and study baselines normal with mean 0 and SD " + fmt(rep.priorSd, 2) + " (15 times the largest difference seen in any study, " + fmt(rep.omScale, 3) + ")" +
+      var wider = (rep.kind === "binom" || rep.kind === "normal") && rep.baselinePriorSd > rep.priorSd;
+      $("mc-model-note").textContent = "Priors as in gemtc: effects against the reference" + (wider || rep.kind === "poisson" || rep.kind === "contrast" ? "" : " and study baselines") + " normal with mean 0 and SD " + fmt(rep.priorSd, 2) + " (15 times the largest difference seen in any study, " + fmt(rep.omScale, 3) + ")" +
+        (wider ? "; study baselines normal with mean 0 and SD " + fmt(rep.baselinePriorSd, 2) + " (15 times the largest arm value: wider than gemtc's, which would pull baselines this far from 0 towards 0 and shift the effects)" : "") +
         (rep.linearModel === "random" ? "; heterogeneity SD uniform from 0 to " + fmt(rep.sdUpper, 3) : "") + (rep.kind === "poisson" ? "; baseline rates Gamma(0.001, 0.001)" : "") + ". " +
         "MC error is the Monte Carlo standard error of the posterior mean; a different seed changes results by about that much. gemtc run in R agrees within the same error, not digit for digit, because JAGS uses other random numbers.";
       list("mc-warnings", rep.warnings);
@@ -292,7 +315,9 @@
     $("mc-stop").addEventListener("click", function () { clear("Stopped. Nothing is shown from an unfinished run."); });
     $("mc-load").addEventListener("click", function () { var ex = api.EXAMPLES[$("mc-example").value]; if (!ex) return; $("mc-kind").value = ex.kind; $("mc-data").value = ex.text; $("mc-direction").value = ex.direction; cols(); $("mc-ref").value = ""; refOptions(); clear("Example loaded: " + ex.label + ". Run the MCMC."); });
     $("mc-from-page").addEventListener("click", function () {
-      var src = doc.getElementById("src"), text = fromPageContrasts(src ? src.value : "");
+      var src = doc.getElementById("src"), text;
+      try { text = fromPageContrasts(src ? src.value : ""); }
+      catch (e) { clear("Not copied: the box above has a line that cannot be read exactly (" + e.message + "). Correct it there first; nothing was copied."); return; }
       if (!text) { clear("No contrasts found in the box above."); return; }
       $("mc-kind").value = "contrast"; $("mc-data").value = text; cols(); refOptions();
       var pref = doc.getElementById("ref"), pd = doc.getElementById("direction");
