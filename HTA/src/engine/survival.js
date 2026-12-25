@@ -267,8 +267,11 @@ class SurvivalAnalysisEngine {
             .map(([name, result], rank) => ({
                 ...result,
                 rank: rank + 1,
-                deltaAIC: rank === 0 ? 0 : result.aic - Object.values(results).filter(r => !r.error)[0].aic
+                deltaAIC: 0
             }));
+        // Difference from the best (lowest) AIC. It used to be taken from the first distribution in the list,
+        // so worse models could show 0 or a negative difference.
+        for (const model of ranked) model.deltaAIC = model.aic - ranked[0].aic;
 
         return {
             fits: results,
