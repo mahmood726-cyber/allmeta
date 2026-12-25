@@ -2467,13 +2467,12 @@ class AdvancedFeaturesUI {
                 n1: this.parseNumber(this.getRowValue(row, ['n1'], ''), NaN),
                 n2: this.parseNumber(this.getRowValue(row, ['n2'], ''), NaN)
             })).filter(item =>
-                Number.isFinite(item.n) &&
-                Number.isFinite(item.mean) &&
-                Number.isFinite(item.sd)
+                // a row is used by GRIM/GRIMMER/SPRITE (n, mean, sd) or by StatCheck (a test statistic or p)
+                [item.n, item.mean, item.sd].every(Number.isFinite) || [item.t, item.F, item.p].some(Number.isFinite)
             );
 
             if (data.length === 0) {
-                this.app.showToast('Enter fabrication-test data with study,n,mean,sd', 'warning');
+                this.app.showToast('Enter study,n,mean,sd rows, or study,t,df,p (or F,df1,df2,p) rows for StatCheck', 'warning');
                 return;
             }
 
@@ -2483,9 +2482,10 @@ class AdvancedFeaturesUI {
             const runSprite = document.getElementById('test-sprite')?.checked;
             const runStatcheck = document.getElementById('test-statcheck')?.checked;
 
-            const grim = runGrim ? engine.grim(data, { decimals }) : null;
-            const grimmer = runGrimmer ? engine.grimmer(data, { decimals }) : null;
-            const sprite = runSprite ? engine.sprite(data, { decimals }) : null;
+            const summaryRows = data.filter(item => [item.n, item.mean, item.sd].every(Number.isFinite));
+            const grim = runGrim ? engine.grim(summaryRows, { decimals }) : null;
+            const grimmer = runGrimmer ? engine.grimmer(summaryRows, { decimals }) : null;
+            const sprite = runSprite ? engine.sprite(summaryRows, { decimals }) : null;
             const statcheck = runStatcheck ? engine.statcheck(data) : null;
 
             const byStudy = {};
@@ -2510,13 +2510,14 @@ class AdvancedFeaturesUI {
                     const failed = [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag =>
                         flag && flag !== '-' && flag !== 'OK' && flag !== 'POSSIBLE' && flag !== 'NOT_CHECKED'
                     );
+                    const tested = [row.grim, row.grimmer, row.sprite, row.statcheck].some(flag => flag && !['-', 'NOT_CHECKED'].includes(flag));
                     return `
                         <tr>
                             <td style="padding: 12px;">${this.escapeHTML(row.study)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grim)}</td>
                             <td style="padding: 12px; text-align: center;">${this.escapeHTML(row.grimmer)}</td>
-                            <td style="padding: 12px; text-align: center; font-weight: 600; color: ${failed ? '#dc2626' : '#16a34a'};">
-                                ${failed ? 'FLAG' : 'OK'}
+                            <td style="padding: 12px; text-align: center; font-weight: 600; color: ${failed ? '#dc2626' : tested ? '#16a34a' : '#6b7280'};">
+                                ${failed ? 'FLAG' : tested ? 'OK' : 'Not checked'}
                             </td>
                         </tr>
                     `;
