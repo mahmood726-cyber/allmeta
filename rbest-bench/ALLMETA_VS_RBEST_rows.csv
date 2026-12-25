@@ -1,5 +1,5 @@
 id,function,severity,confidence,pc2_reproduction,allmeta_mapriors,note
-A01,"ess.betaMix(method='elir'), betaMixInfo,",wrong-result,high (arithmetic); medium that users hit it through constrain_gt1 fits,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),page ELIR exact (11.00000001; 11.01; 2.3); RBesT gives 1.000003/3.533/2.048
+A01,"ess.betaMix(method='elir'), betaMixInfo,",wrong-result,high (arithmetic); medium that users hit it through constrain_gt1 fits,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),page ELIR exact (11.00000001; 11.01; 2.3); RBesT gives 1.000003/3.533/4.348
 A02,integrate_density.default / .integrate,inaccurate,"low (cannot run R; size of the error unverified, guaranteed tolerance only ~1e-4)",reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),
 A03,ess.gammaMix(method='elir'),misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
 A04,ess.gammaMix elir with likelihood='exp',misleading,medium,ran; output not judged against claim,not applicable (page has no such function/path),
@@ -15,10 +15,10 @@ A13,summary.*Mix quantile labels,misleading,medium,reproduced on pc2 (RBesT 1.12
 A14,mixdist3 / mix constructors,misleading,high,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),validate() refuses negative weights; summary() alone does not
 A15,"mixbeta, ms2beta, mn2beta",misleading,medium,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
 A16,ess.betaMix(method='morita'),misleading,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
-A17,ess.betaMix(method='elir') parameter che,misleading,medium,ran; output not judged against claim,avoided on tested inputs (pinned in #1847),
+A17,ess.betaMix(method='elir') parameter che,misleading,medium,ran; output not judged against claim,avoided on tested inputs (not pinned by a test),
 A18,"mixmode, calc_loc, ess(method='morita')",inaccurate,medium (not run),ran; output not judged against claim,not tested,
 A19,"mixmode, ess morita for a<1 or b<1",misleading,medium,row script invalid: script calls internal mixmode (not exported),not tested,
-A20,postmix.normMix with individual data,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (pinned in #1847),
+A20,postmix.normMix with individual data,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,avoided on tested inputs (not pinned by a test),
 A21,postmix.normMix(data=),inaccurate,medium (design vs documentation),reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,not applicable (page has no such function/path),
 A22,postmix.normMix(data=numeric(0)),wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,shared (fixed in draft #1848),fix draft #1848 (page guard for non-finite mean)
 A23,postmix.gammaMix,wrong-result,medium,ran; output not judged against claim,not applicable (page has no such function/path),
@@ -31,7 +31,7 @@ A29,qmixdiff,wrong-result,high,reproduced on pc2 (RBesT 1.12.2): output shows th
 A30,qmixdiff for non-normal mixtures,inaccurate,medium (not run),ran; output not judged against claim,not applicable (page has no such function/path),
 A31,"pmixdiff (beta/gamma, multi-component mi",inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
 A32,\.gq_integrate_to_tol,inaccurate,medium,ran; output not judged against claim,not applicable (page has no such function/path),
-A33,integrate_density(_log).default boundary,inaccurate,low,row script is comment only: not executed,avoided on tested inputs (pinned in #1847),
+A33,integrate_density(_log).default boundary,inaccurate,low,row script is comment only: not executed,not tested,
 A34,"ess.gammaMix(method='morita', likelihood",inaccurate,medium (effect small),ran; output not judged against claim,not applicable (page has no such function/path),
 A35,"mixnorm, sigma<-, ess.normMix",misleading,medium,reproduced on pc2 (RBesT 1.12.2): output shows the claimed behaviour,copied on purpose for RBesT parity (noted),ess with sigma 0 gives 0 as RBesT; gMAP config replaces sigma 0 by 1 silently (not same fault) and refuses negative
 A36,mixnormdiff / dmixdiff / pmixdiff / deci,wrong-result,low,ran; output not judged against claim,not applicable (page has no such function/path),
