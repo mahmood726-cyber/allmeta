@@ -1,5 +1,14 @@
 # TruthCert-PairwisePro vs R metafor Comparison
 
+> **Status of this file (23 Dec 2026).** The "Match" marks in the tables below are claims written by hand; they were not produced by a stored run.
+> The evidence is now `hub/shared/tests/unit/pairwiseai-r-validation.{R,json,test.mjs}`: R 4.6.0 with metafor 5.2.1 on BCG (13 trials) and on arm-level inputs, compared with the engine in
+> `TruthCert-PairwisePro-v1.0-bundle.html`. The stored run covers the estimators, pooled estimate and Knapp-Hartung interval, Q/I2/H2 and the Q-profile CI of tau2,
+> Mantel-Haenszel, Peto, Egger, Begg, fail-safe N, leave-one-out, Cook distance, cumulative analysis, meta-regression, and the OR/RR/RD/SMD/MD effect sizes.
+> Everything else in the tables (the plots, `rma.mv`, `rma.glmm`, `selmodel`, `profile`, ROM/IRR/PLO/PR/ZCOR, the engine names that do not exist in the bundle) has no stored run and is unverified.
+> Where the run found a difference it is listed under "Validation Results" below; the old numbers in that table are replaced because they did not match R.
+> Open #906 changes some of these functions in the bundle; run the test on that branch with `PW_FILE`.
+
+
 ## Overview
 
 | Package | Version | Language | Functions |
@@ -143,20 +152,35 @@
 
 ---
 
-## Validation Results (BCG Vaccine Data)
+## Validation Results (BCG Vaccine Data, log RR, k = 13)
 
-| Method | metafor (R) | TruthCert (JS) | Difference |
-|--------|-------------|----------------|------------|
-| **Mantel-Haenszel OR** | 0.6355 | 0.6355 | <0.01% |
-| **Mantel-Haenszel RR** | 0.6349 | 0.6349 | <0.01% |
-| **Peto OR** | 0.6310 | 0.6310 | <0.01% |
-| **Peto I²** | 92.11% | 92.11% | <0.1% |
-| **Cook's D (max study)** | Study 6 | Study 6 | ✅ Match |
-| **DL tau²** | 0.3132 | 0.3132 | <0.01% |
-| **REML tau²** | 0.3615 | 0.3615 | <0.01% |
-| **Egger p-value** | 0.0032 | 0.0032 | <0.01% |
+Stored run: `hub/shared/tests/unit/pairwiseai-r-validation.json` (R 4.6.0, metafor 5.2.1). Page = the bundle's engine, run headlessly on the same inputs.
+The earlier version of this table gave numbers that do not match R on either the log RR or the log OR scale (DL tau2 0.3132, REML tau2 0.3615, Egger p 0.0032, MH OR 0.6355, Peto OR 0.6310); they are replaced.
 
----
+| Quantity | metafor | Page | Agree |
+|---|---|---|---|
+| DL tau2 | 0.308760 | 0.308760 | yes (1e-15) |
+| REML tau2 | 0.313243 | 0.313243 | yes (7e-8) |
+| ML, HS, HSk, SJ, HE, EB tau2, pooled estimate, SE, CI, Knapp-Hartung (adhoc) | see JSON | see test | yes, 1e-6 |
+| PM tau2 | 0.318094 (metafor PM) / 0.318069 (metafor EB, the same estimator) | 0.318068 | yes against EB; metafor's PM stops 2.5e-5 short |
+| Q, I2, H2 | 152.233, 92.117, 12.686 | same | yes (1e-12) |
+| Q-profile CI of tau2 | 0.11970 to 1.11149 | 0.11972 to 1.11148 | yes (metafor solves to about 1e-5) |
+| Mantel-Haenszel OR / RR | 0.622874 / 0.635267 | same | yes (1e-16) |
+| Peto OR | 0.622229 | 0.622229 | yes |
+| Peto Q, I2 | 167.7302, 92.8457 | 167.7288, 92.8456 | **no** (1.4e-3 in Q) |
+| Egger (regtest, lm): t, p | -1.4013, 0.18871 | same | yes (1e-15); the earlier 0.0032 was not this |
+| Begg rank test: tau, p | 0.0256, 0.952 | -0.179, 0.393 | **no** |
+| Fail-safe N, Rosenthal / Orwin | 598 / 13 | 417 / 393 | **no** (page uses two-sided 1.96 for Rosenthal: (40.65/1.96)^2 - 13 = 417; metafor 1.645 gives 598; Orwin targets differ) |
+| Cook distance | max 0.2295, trial 4 | tau2 held fixed at the full-data value; matches that variant to 1e-3, not influence() (up to 0.04 apart) | **no**, definition |
+| Studentised residual, dffits | influence() | largest gap 0.19 in the residual | **no** (same cause) |
+| Leave-one-out estimate and tau2 | leave1out | same | yes (2e-7) |
+| Cumulative DL by year | rma() on each prefix | same | yes |
+| Meta-regression on year, REML | slope 0.026663, tau2 residual re-estimated | slope 0.026758 (tau2 of the no-moderator model held fixed; equals rma(mods, tau2 = that) to 1e-6) | **no** |
+| OR, RR, MD effect sizes | escalc | same | yes (1e-9) |
+| RD with a zero cell | -0.09756 (add = 0.5) | -0.1 (no correction) | **no** |
+| SMD (Hedges g) | -0.768862 | -0.768879 | within 2e-5; page uses the approximate small-sample factor |
+
+Run: `node --test hub/shared/tests/unit/pairwiseai-r-validation.test.mjs` (the differences are registered as `todo`; `PW_PRINT=1` prints every number).
 
 ## Summary Scorecard
 
