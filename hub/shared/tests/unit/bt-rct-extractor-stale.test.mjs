@@ -58,3 +58,21 @@ test('text typed after choosing a PDF is what gets extracted', async () => {
   assert.match(await page.inputValue('#text'), /^Hazard ratio 0\.50/);
   await page.context().close();
 });
+test('editing the preview of a long PDF does not reduce the run to the preview', async () => {
+  const page = await open();
+  const printer = await browser.newPage();
+  await printer.setContent('<p>' + 'Background text about the trial. '.repeat(120) + '</p><p>Odds ratio 2.00; 95% CI 1.50 to 2.60.</p>');
+  const pdf = await printer.pdf();
+  await printer.close();
+  await page.fill('#text', '');
+  await page.setInputFiles('#pdf', { name: 'long.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await page.click('#btn-run');
+  await page.waitForFunction(() => !document.getElementById('btn-run').disabled && window.LAST_EXTRACTIONS[0]?.point_estimate === 2);
+  assert.match(await page.inputValue('#text'), /truncated in preview/);
+  await page.locator('#text').press('End');
+  await page.locator('#text').press('Space');
+  await page.click('#btn-run');
+  await page.waitForFunction(() => !document.getElementById('btn-run').disabled);
+  assert.equal(await page.evaluate(() => window.LAST_EXTRACTIONS[0]?.point_estimate), 2);
+  await page.context().close();
+});

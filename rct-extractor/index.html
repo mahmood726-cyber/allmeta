@@ -545,7 +545,8 @@
       drawConfidenceBar([]);
     }
     // Text typed or pasted after choosing a PDF replaces it; otherwise the file would overwrite the box.
-    textEl.addEventListener("input", () => { pdfEl.value = ""; });
+    // An edit to a long PDF's preview keeps the file: the box holds only the first 2000 characters of it.
+    textEl.addEventListener("input", () => { if (!textEl.value.includes("(truncated in preview; full text sent to extractor)")) pdfEl.value = ""; });
 
     async function run() {
       // Security guard FIRST: refuse a non-loopback API URL before the demo
