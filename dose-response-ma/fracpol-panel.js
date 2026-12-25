@@ -115,8 +115,10 @@
       // nothing: it is reported in a note, and the polished (multistart) fit of this curve is computed and shown only
       // when the reader asks for it with the button in that note.
       var check = null, rcheck = null, polished = null;
-      if (!polAll && quick.Psi && chosen.powers.length > 1) { // one power: one variance, the check adds no start
-        try { check = FP.checkFit(studies, quick, fo); } catch (e) { check = { ok: false, reason: e && e.message ? e.message : String(e) }; }
+      // one power: one variance, the check adds no start. The ranking check does not depend on the estimation chosen
+      // for the reported curve (a fixed-effect fit has no Psi), so it is gated on the ranking fit's Psi.
+      if (!polAll && chosen.powers.length > 1) {
+        if (quick.Psi) try { check = FP.checkFit(studies, quick, fo); } catch (e) { check = { ok: false, reason: e && e.message ? e.message : String(e) }; }
         if (s.rank === "ml" && method !== "ml" && chosen.Psi) {
           try { rcheck = FP.checkFit(studies, { ok: true, Psi: chosen.Psi, powers: chosen.powers, logLik: chosen.logLik }, Object.assign({}, fo, { method: "ml" })); } catch (e) { rcheck = null; }
         } else if (s.rank === "ml" && method === "ml") rcheck = check;

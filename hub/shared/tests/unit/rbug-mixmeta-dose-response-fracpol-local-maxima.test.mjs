@@ -149,3 +149,9 @@ test('wording: the page and the generated R code do not call a fit exact', () =>
   const code = FP.rCode(studiesOf('alcohol_cvd'), FP.search(studiesOf('alcohol_cvd'), { powers: [1], degree: '1' }), [1], 'reml', [10], 0);
   assert.doesNotMatch(code, /exact|continues to the maximum/);
 });
+
+test('panel, fixed-effect estimation with an ML ranking: the ranking likelihood is still checked', () => {
+  const p = panel('alcohol_esoph', { 'fp-powers': '3', 'fp-degree': '2', 'fp-method': 'fixed' }); p.run();
+  assert.ok(p.last(), p.txt('fp-msg'));
+  assert.match(p.txt('fp-polnote'), /ranking likelihood/);
+});
