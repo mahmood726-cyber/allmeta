@@ -207,7 +207,7 @@
     function busLabel(t, cap) {
       t = clean(t, 100000);
       if (t.length <= cap) return t;
-      var tail = "", m = /\s*\(([^()]{2,30})\)\s*$/.exec(t);
+      var tail = "", m = /\s*\(([^()]{2,30})\)[\s.]*$/.exec(t);   // PubMed titles end with a full stop
       if (m) { tail = " (" + m[1] + ")"; t = t.slice(0, m.index); }
       var room = cap - tail.length - 1, head = t.slice(0, Math.max(room, 0)), sp = head.lastIndexOf(" ");
       if (sp > room * 0.5 && t.charAt(room) !== " ") head = head.slice(0, sp);

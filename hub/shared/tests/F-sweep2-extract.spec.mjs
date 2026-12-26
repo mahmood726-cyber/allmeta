@@ -22,3 +22,14 @@ test('extract example: bus labels are at most 80 characters and end in the trial
   expect(studies[0].est).toBeCloseTo(-0.3011050927839216, 12);
   expect(studies[1].se).toBeCloseTo(0.06778266535223057, 12);
 });
+
+test('a title that ends with a full stop (PubMed) keeps its acronym too', async ({ page }) => {
+  await page.goto(BASE + '/extract/index.html');
+  await page.waitForFunction(() => window.__almExtract);
+  const label = await page.evaluate(() => {
+    window.__almExtract.setRecords([{ id: 'x1', title: 'Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction and Other Conditions (DAPA-HF).', year: '2019', abstract: 'Hazard ratio 0.74; 95% CI 0.65 to 0.85.' }]);
+    return window.__almExtract.busStudies()[0].label;
+  });
+  expect(label.length).toBeLessThanOrEqual(80);
+  expect(label).toMatch(/\(DAPA-HF\)$/);
+});
