@@ -20,6 +20,9 @@ async function render(page,c=corpus[0],model='DL') {
   await page.evaluate(({c,model})=>AlmGoshPlus.render(AlmGoshPlus.capture(c.te.map((x,i)=>`${x}, ${c.se[i]}, ${c.source_rows[i]}`).join('\n'),model,5000)),{c,model});
 }
 async function failures(page,c=corpus[0],model='DL') {
+  // Chromium can return the previous computed style of an SVG mark until the next frame; on a busy machine the check
+  // then compares the plot as it was before the test changed it. Let two frames pass first.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   return page.evaluate(({r,k,model})=>{const failures=[];AlmGoshPlusAdapter.compareDisplay(r,k,model,(q,a,b,kind)=>{if(!AlmValidate.compare(a,b,kind,1e-9).pass)failures.push(q);});return failures;},{r:refs.find(r=>r.key===c.id+'::'+model),k:c.k,model});
 }
 for(const variation of ['zero-width stroke','unfilled tick','class colour','cursor','stroke-linecap','stroke-dasharray'])test('extras legal style '+variation,async({page})=>{
