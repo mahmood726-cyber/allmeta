@@ -481,6 +481,12 @@ class HTAApp {
         this.populateStates();
         this.populateTransitions();
         this.updateBadges();
+        // A discount rate typed for the previous model must not be applied to this one
+        const desDiscount = document.getElementById('des-discount');
+        if (desDiscount?.dataset) {
+            delete desDiscount.dataset.edited;
+            desDiscount.value = String(this.project?.settings?.discount_rate_costs ?? 0.035);
+        }
     }
 
     populateSummary() {
