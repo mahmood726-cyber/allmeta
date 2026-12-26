@@ -406,7 +406,7 @@
       var s = String(e && e.message || e);
       if (/m<=p/.test(s)) return m + " cluster" + (m === 1 ? "" : "s") + " cannot support " + p + " coefficient" + (p === 1 ? "" : "s") + " (intercept + " + (p - 1) + " predictor" + (p === 2 ? "" : "s") + "): robust variance estimation needs more clusters than coefficients. " + (p === 1 ? "Add independent clusters." : "Add clusters or remove predictors.");
       if (/(non-finite|non-positive) weights/i.test(s)) return "The fit cannot be computed because its weights are non-finite or non-positive. Check the sampling variances and the scale of the effect sizes.";
-      if (/singular/i.test(s)) return "The coefficients cannot be estimated because the predictors are collinear (for example a constant column, or one predictor equal to a combination of others). Remove or recode a predictor.";
+      if (/singular/i.test(s)) return "The coefficients cannot be estimated because the predictors are collinear (for example a constant column, or one predictor equal to a combination of others). Remove or recode a predictor. A predictor in very large units can cause the same failure: rescale it (for example per thousand).";
       if (/rho/.test(s)) return "ρ must be a number between 0 and 1.";
       if (/invalid comparison with complex values/.test(s)) return "A CR2 adjustment matrix has complex eigenvalues, so robumeta refuses this design (R reports 'invalid comparison with complex values'). The same data fail in R. Check for duplicated or near-collinear rows within a cluster, or remove a predictor.";
       return s;
@@ -462,7 +462,18 @@
         fit = model === "HIER" ? AlmRVE.fitHIER(fitRows) : AlmRVE.fitCORR(fitRows, { rho: rho });
         summary = AlmRVE.summary(fit);
       } catch (e) {
-        showError(friendlyEngineError(e, e && e.m_clusters, nPred + 1));
+        // "Singular to machine precision" is not always collinearity: a predictor far from zero (a calendar
+        // year entered as 100,000 + ...) or in very large units stops robumeta and this engine the same way,
+        // and centring removes it. Say so when the centred design can be fitted.
+        var unitsHint = "";
+        if (/computationally singular/.test(String(e && e.message)) && nPred > 0 && !centred) {
+          try {
+            var c2 = E.centreRows(parsed.rows);
+            if (model === "HIER") AlmRVE.fitHIER(c2.rows); else AlmRVE.fitCORR(c2.rows, { rho: rho });
+            unitsHint = "The fit fails with the predictors as entered, but not because they are collinear: a predictor is far from zero or in very large units, so the weighted cross-product matrix is singular to machine precision (robumeta stops with 'computationally singular' on the same data). The same model can be fitted after centring: tick \"Centre predictors\" and fit again. The slopes, their standard errors, degrees of freedom and p-values are those of the uncentred model; the intercept becomes the expected effect at the predictor means.";
+          } catch (e2) { unitsHint = ""; }
+        }
+        showError(unitsHint || friendlyEngineError(e, e && e.m_clusters, nPred + 1));
         return;
       }
       var kappa = E.kappaXtWX(fitRows, fit.weights);
