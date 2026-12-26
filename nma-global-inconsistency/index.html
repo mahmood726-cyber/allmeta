@@ -376,7 +376,7 @@ C, D, -0.35, 0.14, CD</textarea>
       const label = p < 0.05 ? "evidence of inconsistency" : "no evidence of inconsistency";
       lr.innerHTML = dDf <= 0
         ? `<p><span class="chip">not testable</span> The network has no closed loop of designs (Δdf = 0), so direct and indirect evidence cannot be compared. This is not evidence of consistency.</p>`
-        : `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p = <code>${fmt(p, 3)}</code>. <span class="chip ${flag}">${label}</span></p>`;
+        : `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p ${p < 0.001 ? "<code>&lt; 0.001</code>" : `= <code>${fmt(p, 3)}</code>`}. <span class="chip ${flag}">${label}</span></p>`;
       if (parsed.warns.length) lr.innerHTML = parsed.warns.map((w) => `<p style="color:var(--warn)">${escHtml(w)}</p>`).join("") + lr.innerHTML;
 
       // Per-design residuals under consistency model
