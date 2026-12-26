@@ -1,0 +1,25 @@
+{
+ "source": "Output of rbug-pb-e-mathur-vanderweele.R: PublicationBias 2.4.0, metabias 0.1.1, robumeta 2.1 (CRAN sources) in webR, R 4.5.1, metafor 4.8-0; run 24 Dec 2026. One line per call: stats, then values$q, values$k, values$k_affirmative.",
+ "lines": [
+  "A1 fixed q0.1 fav+ sval_est=Not possible sval_ci=31.8195005025487 | q 0.1 k 2.30600413520417 kA 5 ",
+  "A2 mirrored fixed q-0.1 fav- sval_est=Not possible sval_ci=31.8195005025487 | q 0.1 k 2.30600413520417 kA 5 ",
+  "A3 robust q0.1 fav+ sval_est=Not possible sval_ci=8.20850330849635 | q 0.1 k 9 kA 5 ",
+  "A4 mirrored robust q-0.1 fav- sval_est=Not possible sval_ci=8.20850330849635 | q 0.1 k 9 kA 5 ",
+  "A5 meta fixed eta4 worst model=pubbias;worst_case estimate=0.416856992893418;0.355138921641192 se=0.057056363560162;0.156164744128257 ci_lower=0.285284782583972;0.0490616474948959 ci_upper=0.548429203202864;0.661216195787487 p_value=8.339808378377e-05;0.0229581744770692 | q NA k 9 kA 5 ",
+  "A6 meta fixed eta4 worst alpha.10 level.90 model=pubbias;worst_case estimate=0.409837601155833;0.290248865946609 se=0.0556476152784642;0.18276047954019 ci_lower=0.30635818737149;-0.0103653716884632 ci_upper=0.513317014940175;0.590863103581681 p_value=7.88044961619327e-05;0.112255132850034 | q NA k 9 kA 6 ",
+  "A7 meta robust eta4 worst alpha.10 level.90 model=pubbias;worst_case estimate=0.398743508675884;0.27200884403162 se=0.0908310033332711;0.167908150359191 ci_lower=0.20656247782806;-0.527081877123544 ci_upper=0.590924539523708;1.07109956518678 p_value=0.0111003536687553;0.259157072057925 | q NA k 9 kA 6 ",
+  "A8 meta robust eta4 worst alpha.10 level.95 model=pubbias;worst_case estimate=0.398743508675884;0.27200884403162 se=0.0908310033332711;0.167908150359191 ci_lower=0.149155426281135;-0.527081877123544 ci_upper=0.648331591070633;1.07109956518678 p_value=0.0111003536687553;0.259157072057925 | q NA k 9 kA 6 ",
+  "A9 sval robust q0.1 alpha.10 sval_est=Not possible sval_ci=8.20850330849635 | q 0.1 k 9 kA 6 ",
+  "B fixed fav- q 0 sval_est=Not possible sval_ci=Not possible | q -0 k 2.2621571627982 kA 1 ",
+  "B robust fav- q 0 sval_est=1.00006610529211 sval_ci=2.2812943699629 | q -0 k 10 kA 1 ",
+  "B fixed fav- q 0.1 sval_est=Not possible sval_ci=Not possible | q -0.1 k 2.2621571627982 kA 1 ",
+  "B robust fav- q 0.1 sval_est=1.00006610529211 sval_ci=2.2812943699629 | q -0.1 k 10 kA 1 ",
+  "B fixed fav- q 0.3 sval_est=Not possible sval_ci=Not possible | q -0.3 k 2.2621571627982 kA 1 ",
+  "B robust fav- q 0.3 sval_est=1.00006610529211 sval_ci=2.2812943699629 | q -0.3 k 10 kA 1 ",
+  "B fixed fav- q 0.5 ERROR The uncorrected pooled point estimate is 0.379210332889572. q must be less than this value (i.e., closer to zero). ",
+  "B robust fav- q 0.5 ERROR The uncorrected pooled point estimate is 0.34722902807888. q must be less than this value (i.e., closer to zero). ",
+  "B meta fixed eta 10 fav- model=pubbias estimate=0.428052129849511 se=0.0469656946688322 ci_lower=0.321808347248619 ci_upper=0.534295912450403 p_value=7.70074054701197e-06 | q NA k 10 kA 1 ",
+  "C fixed worst model=pubbias;worst_case estimate=0.455;0.02 se=0.0661437827766148;0.2 ci_lower=0.244500962885074;-0.371992796908011 ci_upper=0.665499037114926;0.411992796908011 p_value=0.00629234070196771;0.920344325445942 | q NA k 4 kA 3 ",
+  "C robust worst model=pubbias;worst_case estimate=0.332555591946682;0.02 se=0.266065451977401;0.2 ci_lower=-1.6662518602094;-0.371992796908011 ci_upper=2.33136304410276;0.411992796908011 p_value=0.390922208419939;0.920344325445942 | q NA k 4 kA 3"
+ ]
+}
