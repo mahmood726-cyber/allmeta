@@ -19,7 +19,7 @@
  * Nothing is emitted at "confidently wrong" — a failed guard drops the candidate.
  *
  * API:  RctRegexExtract.extract(text) -> [{
- *          effect_type, point_estimate, ci:{lower,upper}, ci_level, p_value,
+ *          effect_type, point_estimate, ci:{lower,upper}, ci_level, p_value, p_text,
  *          standard_error:null, confidence, automation_tier:"browser-regex",
  *          source_text }]
  */
@@ -61,15 +61,21 @@
   }
   var COMPILED = MEASURES.map(function (m) { return { m: m, re: buildRe(m.kw) }; });
 
-  // p-value near a match: "P<0.001", "P = 0.02", "p=0·03".
-  var P_RE = /\bp\s*([<>=])\s*(\d+(?:[.·]\d+)?)/i;
+  // p-value of a match: "P<0.001", "P = .02" (JAMA omits the leading zero), "p=0\u00B703".
+  var P_RE = /\bp\s*([<>=\u2264\u2265])\s*(\d+(?:[.\u00B7]\d+)?|[.\u00B7]\d+)/i;
+  // The P value of one estimate stands after its interval and before the next result: stop at the
+  // next interval, the next named measure, or the next sentence (unless that sentence is the P value).
+  var P_STOP = /\d\s*%?\s*(?:CI\b|confidence\s+interval)|\b(?:a?[HO]R|a?I?RR|S?MD|WMD|RD|ARR)\b|(?:hazards?|odds|risk|rate)\s+ratio|relative\s+risk|(?:mean|risk)\s+difference|\.\s+(?![Pp]\s*[<>=\u2264\u2265])[A-Z]/;
 
-  function pValueNear(text, idx) {
-    var window = text.slice(idx, idx + 220);
+  // { value, text }: text keeps the operator, because "P>0.05" and "P<0.001" are not P = 0.05 and
+  // P = 0.001. value is null for a lower bound (P>0.05), which is no value at all.
+  function pValueAfter(text, end) {
+    var window = text.slice(end, end + 160), stop = P_STOP.exec(window);
+    if (stop) window = window.slice(0, stop.index);
     var m = P_RE.exec(window);
-    if (!m) return null;
+    if (!m) return { value: null, text: null };
     var v = num(m[2]);
-    return (m[1] === "<") ? v : v; // store the reported number; the operator is in source_text
+    return { value: m[1] === ">" || m[1] === "\u2265" ? null : v, text: (m[1] === "=" ? "" : m[1]) + v };
   }
 
   function inYearRange(v) { return v >= 1900 && v <= 2099 && Number.isInteger(v); }
@@ -90,7 +96,7 @@
         // estimate must sit inside its own interval (allow tiny rounding slack)
         var slack = (hi - lo) * 0.05 + 1e-9;
         if (est < lo - slack || est > hi + slack) continue;
-        var start = m.index, snippet = text.slice(start, Math.min(text.length, start + 160)).replace(/\s+/g, " ").trim();
+        var start = m.index, p = pValueAfter(text, start + m[0].length), snippet = text.slice(start, Math.min(text.length, start + 160)).replace(/\s+/g, " ").trim();
         // dedupe identical (type, estimate, lo, hi)
         var key = c.m.type + "|" + est + "|" + lo + "|" + hi;
         if (seen[key]) continue; seen[key] = 1;
@@ -101,7 +107,8 @@
           point_estimate: est,
           ci: { lower: lo, upper: hi },
           ci_level: level,
-          p_value: pValueNear(text, start),
+          p_value: p.value,
+          p_text: p.text,
           standard_error: null,
           confidence: named ? 0.9 : 0.75,
           automation_tier: "browser-regex",

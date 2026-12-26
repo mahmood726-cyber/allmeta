@@ -432,7 +432,7 @@
           <td><code>${esc(e.effect_type || "?")}</code></td>
           <td>${esc(e.point_estimate ?? "—")}${e.standard_error != null ? ` <span style="color:var(--muted); font-size:0.76rem">(SE ${esc(e.standard_error)})</span>` : ""}</td>
           <td>${esc(ci)}</td>
-          <td>${e.p_value != null ? esc(e.p_value) : "—"}</td>
+          <td>${e.p_text ? esc(e.p_text) : e.p_value != null ? esc(e.p_value) : "—"}</td>
           <td>${e.confidence != null ? (e.confidence * 100).toFixed(0) + "%" : "—"}${e.automation_tier ? ` <span style="color:var(--muted); font-size:0.72rem">${esc(e.automation_tier)}</span>` : ""}</td>
           <td>${src}</td>
         </tr>`;
@@ -771,7 +771,7 @@
       const body = (window.LAST_EXTRACTIONS || []).map(e => [
         e.effect_type, e.point_estimate,
         e.ci?.lower, e.ci?.upper,
-        e.p_value, e.standard_error, e.confidence,
+        e.p_text || e.p_value, e.standard_error, e.confidence,
         e.source_text
       ].map(q).join(",")).join("\n");
       const blob = new Blob([head + body], { type: "text/csv;charset=utf-8" });
