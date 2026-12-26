@@ -84,6 +84,7 @@
       <h2>Interval-specific relative effects (log-HR)</h2>
       <div id="out" tabindex="0" aria-live="polite" aria-label="Analysis results"></div>
       <div class="note" id="note" role="status" aria-live="polite" hidden></div>
+      <p class="note" id="cc-note" role="status" aria-live="polite" hidden></p>
     </section>
   </main>
   <footer>
@@ -156,6 +157,7 @@
       function onEdit() {
         if (fittedOn === null || inputsNow() === fittedOn) return;
         fittedOn = null; window.__almNphLast = null;
+        $("cc-note").hidden = true; $("cc-note").textContent = "";
         $("out").textContent = ""; $("note").hidden = false; $("note").textContent = "Inputs changed. Press Fit for results of the current inputs.";
       }
       function run() {
@@ -163,6 +165,7 @@
         window.__almNphLast = null;   // a failed fit must not leave the previous analysis for r-verify.js
         var rows = parse($("data").value);
         var note = $("note"); note.hidden = true; note.textContent = "";
+        $("cc-note").hidden = true; $("cc-note").textContent = "";
         if (rows.errors.length) { note.hidden = false; note.textContent = "Not fitted: " + rows.errors.join("  ·  "); $("out").textContent = ""; return; }
         if (rows.length < 2) { note.hidden = false; note.textContent = "Need at least two arm rows."; $("out").textContent = ""; return; }
         var ccRaw = $("cc").value.trim(), ccVal = NUM.test(ccRaw) ? Number(ccRaw) : NaN;
@@ -187,6 +190,8 @@
           var hp = document.createElement("h3"); hp.textContent = window.AlmNphPage.pooledHeading(res.globalRef); out.appendChild(hp);
           out.appendChild(effTable(res.pooled));
         }
+        var ccs = window.AlmNphPage.correctionSummary(rows, fitOpts, window.AlmNmaSurvivalNPH);
+        $("cc-note").hidden = false; $("cc-note").textContent = ccs.text;
         if (res.warnings && res.warnings.length) { note.hidden = false; note.textContent = res.warnings.join("  ·  "); }
       }
 
