@@ -98,6 +98,7 @@
     <section class="panel">
       <h2>Posterior summary</h2>
       <div id="input-warn" role="alert" style="display:none;margin:0 0 0.75rem;padding:0.6rem 0.8rem;background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:4px;font-weight:600"></div>
+      <div id="prior-scale-note" class="hint" role="note" style="display:none;color:#b45309;font-weight:600"></div>
       <table>
         <thead><tr><th>Parameter</th><th>Mean</th><th>SD</th><th>95% CrI</th><th>R-hat</th><th>ESS</th></tr></thead>
         <tbody id="body"></tbody>
@@ -338,6 +339,13 @@
       };
       // A warning belongs to the run that produced it: every refusal below, and any later settings check, leaves it cleared.
       showInputWarn([]);
+      // The τ prior is in the unit of the outcome and is not rescaled to the data. With a scale far below the spread of
+      // the studies it holds τ down: -2, -42, -22 mmHg gave [-26, -15], and [-49, 6] with scale 20. Cleared by every new run.
+      const showPriorScaleNote = (text) => {
+        const box = document.getElementById("prior-scale-note");
+        if (box) { box.textContent = text; box.style.display = text ? "block" : "none"; }
+      };
+      showPriorScaleNote("");
       const refuse = (msg) => {
         showInputWarn([]);
         status.textContent = msg;
@@ -439,6 +447,10 @@
           rhat_mu: rMu, rhat_tau: rTau, ess_mu: Math.round(essMu), ess_tau: Math.round(essTau),
           converged: !(singleChain || rhatBad || essBad) };
 
+        const meanEst = rows.reduce((a, r) => a + r.te, 0) / rows.length;
+        const spread = Math.sqrt(rows.reduce((a, r) => a + (r.te - meanEst) ** 2, 0) / (rows.length - 1));
+        // Not for the half-Cauchy: its heavy tail lets τ follow the data (same three effects, scale 1: [-51, 7]).
+        if (priorType !== "halfcauchy" && spread > (priorType === "uniform" ? 1 : 3) * tauPrior) showPriorScaleNote(`⚠ The τ prior scale (${tauPrior}) is small against the spread of the study effects (SD ${Number(spread.toPrecision(3))}), so the prior holds τ down and the intervals can be far too narrow. The scale is in the unit of the outcome: 1 suits log ratios and standardised differences. Raise it to suit your unit.`);
         drawDensity("mu-density", muAll, "μ posterior");
         drawDensity("tau-density", tauAll, "τ posterior");
         drawTrace(chains.map(c => c.mu));
