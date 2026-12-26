@@ -130,8 +130,9 @@
       var EMPTY = '<p class="empty-state">Paste two JSON snapshots above and click Compare.</p>';
       // A comparison describes the text it was made from; once that changes, withdraw it.
       function withdraw() {
+        setErr('');   // "snapshot A is empty" was also about the earlier text
         if (!summary.children.length) return;
-        summary.innerHTML = ''; setErr('');
+        summary.innerHTML = '';
         out.innerHTML = '<p class="empty-state">A snapshot changed: click Compare for the current text.</p>';
       }
 
@@ -166,6 +167,9 @@
         var pb = tryParse(taB.value);
         if (!pa.ok) { setErr('A is not valid JSON: ' + pa.error); out.innerHTML = '<p class="empty-state">Fix the JSON in A and retry.</p>'; summary.innerHTML = ''; return; }
         if (!pb.ok) { setErr('B is not valid JSON: ' + pb.error); out.innerHTML = '<p class="empty-state">Fix the JSON in B and retry.</p>'; summary.innerHTML = ''; return; }
+        // The comparison reads named fields: a bare list, number or text has none, so two different ones read "no semantic changes".
+        var bare = [['A', pa.value], ['B', pb.value]].filter(function (s) { return s[1] === null || typeof s[1] !== 'object' || Array.isArray(s[1]); });
+        if (bare.length) { setErr(bare.map(function (s) { return s[0]; }).join(' and ') + (bare.length > 1 ? ' are' : ' is') + ' not a snapshot: a JSON object { … } is needed. To compare lists of studies, write {"studies": [ … ]}.'); out.innerHTML = EMPTY; summary.innerHTML = ''; return; }
         var d = window.AlmDiff.diffJson(pa.value, pb.value);
         renderSummary(d);
         out.innerHTML = window.AlmDiff.renderHtml(d);

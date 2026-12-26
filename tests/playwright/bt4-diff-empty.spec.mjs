@@ -41,3 +41,17 @@ test('two equal snapshots still read as no change', async ({ page }) => {
   await page.locator('#btn-diff').click();
   await expect(page.locator('#summary')).toHaveText('no semantic changes');
 });
+
+test('two different bare lists do not read as no change', async ({ page }) => {
+  await page.goto('/diff/index.html');
+  await page.locator('#ta-a').fill('[{"label": "A", "est": 0.1}]');
+  await page.locator('#ta-b').fill('[{"label": "A", "est": 0.9}]');
+  await page.locator('#btn-diff').click();
+  await expect(page.locator('#err')).toContainText('A and B are not a snapshot');
+  await expect(page.locator('#summary')).toBeEmpty();
+  await page.locator('#ta-a').fill('{"studies": [{"label": "A", "est": 0.1}]}');
+  await expect(page.locator('#err')).toBeEmpty();
+  await page.locator('#ta-b').fill('{"studies": [{"label": "A", "est": 0.9}]}');
+  await page.locator('#btn-diff').click();
+  await expect(page.locator('#summary')).toContainText('1 study mutated');
+});
