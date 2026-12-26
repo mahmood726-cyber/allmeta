@@ -260,7 +260,7 @@
     });
   }
 
-  const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+  const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function csv(all, model, ranges) {
     const lines = ['model,component,type,item,share,estimate,coefficients,shortest,lowest_share,highest_share'];
     for (const c of all) {

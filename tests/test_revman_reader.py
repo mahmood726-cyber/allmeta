@@ -166,3 +166,41 @@ def test_rejects_non_revman_xml():
     """)
     assert out["caught"] is True
     assert "COCHRANE_REVIEW" in out["msg"]
+
+
+def test_study_with_binary_and_continuous_outcome_loses_neither():
+    """A study (GUSTO-1) has a binary AND a continuous outcome in the same
+    comparison. The bus carries one effect measure per envelope, so each outcome
+    must be pushable on its own (outcomeIndex) with every study and arm
+    unchanged, and a default push must say which outcomes it did not send."""
+    out = _run_node(f"""
+        const fs = require('fs');
+        const Mc = require({json.dumps(str(ROOT / "shared" / "ma-comparisons-v1.js"))});
+        globalThis.MaComparisons = Mc;
+        const buf = fs.readFileSync({json.dumps(str(FIXTURE_RM5))});
+        M.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+         .then(r => {{
+           const c = r.comparisons[0];
+           const idxBin = c.outcomes.findIndex(o => o.type === "binary");
+           const idxCont = c.outcomes.findIndex(o => o.type === "continuous");
+           const def = M.comparisonToBus(c);
+           const bin = M.comparisonToBus(c, {{ outcomeIndex: idxBin }});
+           const cont = M.comparisonToBus(c, {{ outcomeIndex: idxCont }});
+           console.log(JSON.stringify({{
+             defOther: def._otherOutcomes.map(o => o.name),
+             bin: {{ em: bin.effectMeasure, n: bin.studies.length, ok: Mc.validate(bin).ok }},
+             cont: {{ em: cont.effectMeasure, n: cont.studies.length, ok: Mc.validate(cont).ok,
+                      ids: cont.studies.map(s => s.id),
+                      arms: cont.studies[0].arms }},
+             contOther: cont._otherOutcomes.map(o => o.name),
+           }}));
+         }});
+    """)
+    assert out["defOther"] == ["Bleeding score"]
+    assert out["bin"] == {"em": "OR", "n": 3, "ok": True}
+    assert out["cont"]["em"] == "MD" and out["cont"]["n"] == 2 and out["cont"]["ok"]
+    assert out["cont"]["ids"] == ["GUSTO-1", "GISSI-2"]
+    a = out["cont"]["arms"]
+    assert (a[0]["mean"], a[0]["sd"], a[0]["n"]) == (2.3, 1.1, 13780)
+    assert (a[1]["mean"], a[1]["sd"], a[1]["n"]) == (2.0, 1.0, 13746)
+    assert out["contOther"] == ["30-day mortality"]
