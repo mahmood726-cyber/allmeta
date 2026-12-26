@@ -226,7 +226,7 @@
       out.push(cur.trim());
       return q ? null : out;
     }
-    function csvQuote(v) { const s = String(v||""); return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    function csvQuote(v) { const s = String(v||""); return /[",]|^\s*#/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
     const TAGS = ["", "include", "exclude", "duplicate", "maybe"];
 
     function parseRecords(text) {

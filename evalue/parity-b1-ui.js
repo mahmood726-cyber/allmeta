@@ -1,6 +1,11 @@
 (function () {
   'use strict';
   const byId = id => document.getElementById(id);
+  // A result must not stay on screen beside inputs it was not calculated from.
+  byId('parity-panel').addEventListener('input', function () {
+    const out = byId('parity-output');
+    if (out.textContent) out.textContent = 'Inputs changed since the last result. Press the button above to calculate again.';
+  });
   byId('parity-run').addEventListener('click', function () {
     const out = byId('parity-output');
     out.textContent = '';
