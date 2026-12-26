@@ -641,7 +641,7 @@
       // Push url-state if available
       try {
         if (window.alm && window.alm.urlState && window.alm.urlState.write) {
-          window.alm.urlState.write(state);
+          window.alm.urlState.write(state, { dropStaleOnOversize: true });
         }
       } catch(e) {}
     }
