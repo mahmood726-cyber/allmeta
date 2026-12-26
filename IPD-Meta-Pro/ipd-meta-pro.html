@@ -4060,76 +4060,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
  <div class="form-group">
 
- <label>Heterogeneity Prior (τ²)</label>
-
- <input type="range" id="tauPriorSlider" min="0" max="1" step="0.01" value="0.1"
-
- oninput="updateSensitivityRealtime()" style="width: 100%;" aria-label="Heterogeneity Prior (τ²)">
-
- <span id="tauPriorValue">0.10</span>
-
- </div>
-
-
-
- <div class="form-group">
-
- <label>Effect Size Transformation</label>
-
- <select id="effectTransform" onchange="updateSensitivityRealtime()" aria-label="Effect Size Transformation">
-
- <option value="none">None (as reported)</option>
-
- <option value="log">Log transform</option>
-
- <option value="fisher">Fisher\'s z</option>
-
- <option value="arcsine">Arcsine</option>
-
+ <label for="sensMethod">Pooling method (τ² estimator)</label>
+ <select id="sensMethod" onchange="updateSensitivityRealtime()">
+ <option value="REML">REML</option>
+ <option value="DL">DerSimonian-Laird</option>
+ <option value="PM">Paule-Mandel</option>
+ <option value="ML">Maximum likelihood</option>
+ <option value="SJ">Sidik-Jonkman</option>
+ <option value="HE">Hedges</option>
+ <option value="FE">Common effect (τ² = 0)</option>
  </select>
-
+ </div>
+ <div class="form-group">
+ <label for="sensInterval">Confidence interval</label>
+ <select id="sensInterval" onchange="updateSensitivityRealtime()">
+ <option value="hksj">Hartung-Knapp (t)</option>
+ <option value="z">Normal (z)</option>
+ </select>
  </div>
 
 
 
  <div class="form-group">
 
- <label>Correlation Assumption (ρ)</label>
-
- <input type="range" id="rhoSlider" min="0" max="0.9" step="0.1" value="0.5"
-
- oninput="updateSensitivityRealtime()" style="width: 100%;" aria-label="Correlation Assumption (ρ)">
-
- <span id="rhoValue">0.50</span>
-
- </div>
-
-
-
- <div class="form-group">
-
- <label>Outlier Threshold (IQR multiplier)</label>
-
- <input type="range" id="outlierSlider" min="1" max="4" step="0.5" value="2.5"
-
+ <label>Leave out outliers beyond (IQR multiplier)</label>
+ <input type="range" id="outlierSlider" min="1" max="4.5" step="0.5" value="4.5"
  oninput="updateSensitivityRealtime()" style="width: 100%;" aria-label="Outlier Threshold (IQR multiplier)">
-
- <span id="outlierValue">2.5</span>
-
- </div>
-
-
-
- <div class="form-group">
-
- <label>Weight Cap (%)</label>
-
- <input type="range" id="weightCapSlider" min="10" max="100" step="5" value="100"
-
- oninput="updateSensitivityRealtime()" style="width: 100%;" aria-label="Weight Cap (%)">
-
- <span id="weightCapValue">100%</span>
-
+ <span id="outlierValue">off</span>
  </div>
 
 
@@ -4159,8 +4116,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
  <div class="stat-box" style="text-align: center;">
 
  <div class="stat-value" id="sensCI">-</div>
-
- <div class="stat-label">95% CI</div>
+ <div class="stat-label" id="sensCILabel">CI</div>
 
  </div>
 
@@ -4256,35 +4212,19 @@ function performSensitivityUpdate() {
 
 
 
- var tauPrior = parseFloat(document.getElementById('tauPriorSlider').value);
-
- var rho = parseFloat(document.getElementById('rhoSlider').value);
-
  var outlierThreshold = parseFloat(document.getElementById('outlierSlider').value);
-
- var weightCap = parseFloat(document.getElementById('weightCapSlider').value) / 100;
-
-
-
- // Validate slider inputs - guard against NaN and out-of-range values
-
- if (isNaN(tauPrior) || tauPrior < 0) tauPrior = 0;
-
- if (isNaN(rho) || rho < 0 || rho > 1) rho = 0;
-
- if (isNaN(outlierThreshold) || outlierThreshold < 0) outlierThreshold = 2.5;
-
- if (isNaN(weightCap) || weightCap <= 0 || weightCap > 1) weightCap = 1;
-
-
-
- document.getElementById('tauPriorValue').textContent = tauPrior.toFixed(2);
-
- document.getElementById('rhoValue').textContent = rho.toFixed(2);
-
- document.getElementById('outlierValue').textContent = outlierThreshold.toFixed(1);
-
- document.getElementById('weightCapValue').textContent = Math.round(weightCap * 100) + '%';
+ if (!(outlierThreshold > 0) || outlierThreshold > 4) outlierThreshold = Infinity; // the last step of the slider is "off"
+ document.getElementById('outlierValue').textContent = outlierThreshold === Infinity ? 'off' : outlierThreshold.toFixed(1);
+ // Too few studies left: do not leave the previous numbers on the screen.
+ var tooFew = function() {
+ document.getElementById('sensPooled').textContent = 'Need ≥2';
+ ['sensCI', 'sensI2', 'sensPval'].forEach(function(id) { document.getElementById(id).textContent = '-'; });
+ document.getElementById('sensitivityInterpretation').innerHTML = '<strong>Interpretation:</strong> fewer than two studies are left, so nothing is pooled.';
+ ['sensForestPlot', 'sensImpactPlot'].forEach(function(id) {
+ var c = document.getElementById(id), g = c && c.getContext && c.getContext('2d');
+ if (g) g.clearRect(0, 0, c.width, c.height);
+ });
+ };
 
 
 
@@ -4306,16 +4246,8 @@ function performSensitivityUpdate() {
 
 
 
- if (activeStudies.length < 2) {
-
- document.getElementById('sensPooled').textContent = 'Need ≥2';
-
- return;
-
- }
-
-
-
+ if (activeStudies.length < 2) { tooFew(); return; }
+ if (outlierThreshold !== Infinity) {
  var effects = activeStudies.map(function(s) { return s.effect; });
 
  var q1 = jStat.percentile(effects, 0.25);
@@ -4333,26 +4265,15 @@ function performSensitivityUpdate() {
  activeStudies = activeStudies.filter(function(s) {
 
  return s.effect >= lowerBound && s.effect <= upperBound;
-
  });
-
-
-
- if (activeStudies.length < 2) {
-
- document.getElementById('sensPooled').textContent = 'Too few';
-
- return;
-
+ if (activeStudies.length < 2) { tooFew(); return; }
  }
-
-
-
- var result = recalculatePooledEffect(activeStudies, tauPrior, weightCap);
-
-
-
- var isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
+ var shown = getIPDFittedDisplay(APP.results);
+ var mainResult = APP.results.pooled;
+ var useHKSJ = document.getElementById('sensInterval').value === 'hksj';
+ var result = recalculatePooledEffect(activeStudies, document.getElementById('sensMethod').value, useHKSJ, shown.level);
+ var isLogScale = shown.ratio;
+ document.getElementById('sensCILabel').textContent = Number((shown.level * 100).toFixed(1)) + '% CI';
 
  var displayEffect = isLogScale ? Math.exp(result.pooled) : result.pooled;
 
@@ -4372,167 +4293,51 @@ function performSensitivityUpdate() {
 
 
 
- var originalEffect = APP.results.pooled.pooled;
-
- var changePercent = Math.abs((result.pooled - originalEffect) / originalEffect * 100);
-
+ // What matters for the conclusion is the side of "no effect" the interval lies on, not the % change of a log ratio.
+ var nullValue = isLogScale ? 1 : 0;
+ var side = function(lo, hi) { return lo > nullValue ? 'above' : hi < nullValue ? 'below' : 'includes'; };
+ var words = { above: 'lies above no effect', below: 'lies below no effect', includes: 'includes no effect' };
+ var mainText = shown.measure + ' ' + shown.effect.toFixed(3) + (shown.ci ? ' (' + shown.ci[0].toFixed(2) + ' to ' + shown.ci[1].toFixed(2) + ')' : '');
+ var now = side(displayLower, displayUpper), before = shown.ci ? side(shown.ci[0], shown.ci[1]) : null;
+ var leftOut = APP.results.studies.filter(function(s) { return !activeStudies.includes(s); }).map(function(s) { return escapeHTML(String(s.study)); });
  var interpretation = '';
-
-
-
- if (changePercent < 5) {
-
- interpretation = '<span style="color: var(--accent-success);">✓ Results are ROBUST</span> - conclusions stable across parameter variations.';
-
- } else if (changePercent < 15) {
-
- interpretation = '<span style="color: var(--accent-warning);">⚠ MODERATE sensitivity</span> - some variation but direction consistent.';
-
+ if (!before) {
+ interpretation = 'the main result has no interval to compare with.';
+ } else if (now !== before) {
+ interpretation = '<span style="color: var(--accent-danger);">⚠ The conclusion changes</span> - with these settings the interval ' + words[now] + '; in the main result it ' + words[before] + '.';
  } else {
-
- interpretation = '<span style="color: var(--accent-danger);">⚠ HIGH sensitivity</span> - conclusions depend on analytical choices.';
-
+ interpretation = '<span style="color: var(--accent-success);">The conclusion is the same</span> with these settings - the interval ' + words[now] + ', as in the main result. This describes the settings chosen here only.';
  }
-
-
-
- interpretation += '<br><small>Effect changed by ' + changePercent.toFixed(1) + '% from original (' +
-
- (isLogScale ? Math.exp(originalEffect) : originalEffect).toFixed(3) + ')</small>';
-
-
-
+ interpretation += '<br><small>Main result: ' + mainText + '.' + (leftOut.length ? ' Left out here: ' + leftOut.join(', ') + '.' : '') + '</small>';
  document.getElementById('sensitivityInterpretation').innerHTML = '<strong>Interpretation:</strong> ' + interpretation;
-
-
-
  drawSensitivityForest(activeStudies, result);
-
- drawImpactPlot(result, APP.results.pooled);
-
- }
-
-
-
-function recalculatePooledEffect(studies, tauPrior, weightCap) {
-
- var n = studies.length;
-
- if (n === 0) return { pooled: NaN, lower: NaN, upper: NaN, se: NaN, tau2: 0, I2: 0, pValue: NaN };
-
- var effects = studies.map(function(s) { return s.effect; });
-
- var variances = studies.map(function(s) { return s.se * s.se; });
-
-
-
- var weights = variances.map(function(v) { return 1 / v; });
-
- var totalWeight = weights.reduce(function(a, b) { return a + b; }, 0);
-
- if (totalWeight < 1e-10) return { pooled: NaN, lower: NaN, upper: NaN, se: NaN, tau2: 0, I2: 0, pValue: NaN };
-
- // V11 F-01 — compute Q, C, τ², I² from RAW (uncapped) inverse-variance
- // weights. Capping was previously applied BEFORE Q, distorting τ² and
- // I² (Cochrane Handbook does not recommend weight-capping for IV/DL).
- var rawWeights = weights.slice();
- var rawTotalWeight = totalWeight;
-
- var feEffect = 0;
-
- for (var i = 0; i < n; i++) {
-
- feEffect += rawWeights[i] * effects[i];
-
- }
-
- feEffect /= rawTotalWeight;
-
-
-
- var Q = 0;
-
- for (var i = 0; i < n; i++) {
-
- Q += rawWeights[i] * Math.pow(effects[i] - feEffect, 2);
+ drawImpactPlot(result, { pooled: mainResult.pooled, se: shown.cfg.useHKSJ && Number.isFinite(mainResult.seHKSJ) ? mainResult.seHKSJ : mainResult.se, tau2: mainResult.tau2, I2: mainResult.I2 });
 
  }
 
 
 
- var C = rawTotalWeight - rawWeights.reduce(function(a, w) { return a + w * w; }, 0) / rawTotalWeight;
-
- var tau2 = (C > 1e-10) ? Math.max(0, (Q - (n - 1)) / C) : 0;
-
- // V10-04: removed unjustified linear shrinkage `tau2 = tau2*(1-tauPrior) + tauPrior*0.1`
- // — the 0.1 was a magic constant with no Bayesian/frequentist basis.
- // The slider now influences only the smoothing of tau2 in plot displays
- // (handled downstream); the pooled estimate uses the data-driven DL τ².
-
-
-
- var reWeights = variances.map(function(v) { return 1 / (v + tau2); });
-
- var reTotalWeight = reWeights.reduce(function(a, b) { return a + b; }, 0);
-
- if (reTotalWeight < 1e-10) return { pooled: NaN, lower: NaN, upper: NaN, se: NaN, tau2: tau2, I2: 0, pValue: NaN };
-
-
-
- var reEffect = 0;
-
- for (var i = 0; i < n; i++) {
-
- reEffect += reWeights[i] * effects[i];
-
- }
-
- reEffect /= reTotalWeight;
-
-
-
- var reVar = 1 / reTotalWeight;
-
- var reSE = Math.sqrt(reVar);
-
-
-
- var I2 = (Q > (n - 1) && Q > 0) ? Math.max(0, (Q - (n - 1)) / Q * 100) : 0;
-
-
-
- var z = (reSE > 0) ? Math.abs(reEffect) / reSE : 0;
-
- var pValue = 2 * AlmTail.pnormUpper(z);
-
-
-
+// Pools the studies left in with the chosen estimator, by the same code as the main analysis.
+function recalculatePooledEffect(studies, method, useHKSJ, level) {
+ var methods = { FE: 'fixedEffect', DL: 'randomEffectsDL', REML: 'randomEffectsREML', PM: 'randomEffectsPM', SJ: 'randomEffectsSJ', HE: 'randomEffectsHE', ML: 'randomEffectsML' };
+ var y = studies.map(function(s) { return s.effect; });
+ var v = studies.map(function(s) { return Number.isFinite(s.variance) ? s.variance : s.se * s.se; });
+ var r = MetaAnalysis[methods[method] || 'randomEffectsREML'](y, v);
+ if (useHKSJ) r = MetaAnalysis.applyHKSJ(r, y, v);
+ var se = useHKSJ ? r.seHKSJ : r.se;
+ var tail = 1 - (1 - level) / 2;
+ var crit = useHKSJ ? Stats.tQuantile(tail, y.length - 1) : Stats.normalQuantile(tail);
  return {
-
- pooled: reEffect,
-
- se: reSE,
-
- lower: reEffect - getConfZ() *reSE,
-
- upper: reEffect + getConfZ() *reSE,
-
- tau2: tau2,
-
- I2: I2,
-
- Q: Q,
-
- pValue: pValue,
-
- nStudies: n
-
+ pooled: r.pooled,
+ se: se,
+ lower: r.pooled - crit * se,
+ upper: r.pooled + crit * se,
+ tau2: r.tau2 || 0,
+ I2: r.I2 || 0,
+ pValue: useHKSJ ? r.pHKSJ : 2 * AlmTail.pnormUpper(Math.abs(r.pooled) / r.se),
+ nStudies: y.length
  };
-
  }
-
-
-
 function drawSensitivityForest(studies, result) {
 
  var canvas = document.getElementById('sensForestPlot');
@@ -4866,22 +4671,14 @@ var togglesDiv = document.getElementById('studyToggles');
 
 
  panel.classList.add('active');
-
- updateSensitivityRealtime();
-
+ resetSensitivityDefaults(); // start from the settings of the main result
  }
-
-
-
 function resetSensitivityDefaults() {
 
- document.getElementById('tauPriorSlider').value = 0.1;
-
- document.getElementById('rhoSlider').value = 0.5;
-
- document.getElementById('outlierSlider').value = 2.5;
-
- document.getElementById('weightCapSlider').value = 100;
+ var shown = getIPDFittedDisplay(APP.results);
+ document.getElementById('sensMethod').value = shown.cfg.reMethod || 'REML';
+ document.getElementById('sensInterval').value = shown.cfg.useHKSJ ? 'hksj' : 'z';
+ document.getElementById('outlierSlider').value = 4.5;
 
  document.querySelectorAll('#studyToggles input').forEach(function(cb) { cb.checked = true; });
 
