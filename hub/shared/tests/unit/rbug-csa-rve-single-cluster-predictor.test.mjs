@@ -97,3 +97,34 @@ test('page: the warning is shown, names the cluster and the coefficient, and tra
   assert.doesNotMatch(text(p.el('meta-row').innerHTML), /rests on one cluster/);
   assert.ok(!p.ctx.__almLastRVE().warnings.some(w => /alone determines/.test(w)));
 });
+
+test('HIER: the same design is reported too, in any unit; the numbers do not move, ordinary designs are not flagged', async () => {
+  if (eigen.ready) await eigen.ready;
+  const target = clusters[3];
+  for (const sc of [1e-3, 1, 1e3]) {
+    const fit = RVE.fitHIER(dummyRows(target).map(r => ({ ...r, yi: r.yi * sc, vi: r.vi * sc * sc })));
+    assert.equal(fit.leverage_one.length, 1, 'scale ' + sc);
+    assert.equal(String(fit.leverage_one[0].cluster), String(target));
+    assert.equal(fit.leverage_one[0].coefficients.join(','), '1');
+  }
+  let n = 0;
+  for (const c of fx.cases) {
+    let fit; try { fit = RVE.fitHIER(c.rows); } catch (e) { continue; }
+    n++; assert.equal(fit.leverage_one.length, 0, c.name);
+  }
+  assert.ok(n >= 40, 'designs fitted: ' + n);
+});
+
+test('page: the warning is shown for the HIER model as well', async () => {
+  const p = loadPage('rve-meta/index.html', {
+    shared: ['shared/stats-qt.js', 'shared/rve-eigen.js', 'shared/rve.js', 'shared/rve-extras.js'],
+    globals: { WebAssembly, atob }
+  });
+  await p.ctx.AlmRVEEigen.ready;
+  p.el('f-names').value = 'onlystudy4'; p.el('f-model').value = 'HIER'; p.el('f-rho').value = '0.8';
+  p.el('src').value = dummyRows(clusters[3]).map(r => ['s' + r.cluster, r.yi, r.vi, r.X[1]].join(',')).join('\n');
+  p.fire('fit-form', 'submit');
+  const shown = text(p.el('meta-row').innerHTML);
+  assert.match(shown, /Cluster (&quot;|")s4(&quot;|") \(6 effects\) alone determines onlystudy4/);
+  assert.match(shown, /robumeta gives no warning either/);
+});
