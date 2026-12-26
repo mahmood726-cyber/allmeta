@@ -244,3 +244,41 @@ test("a table-driven fit that misses the table and leaves the posted curve is no
   assert.doesNotMatch(q.text("verdict-box"), /could not be matched/i);
   events(s).forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i]));
 });
+
+test("at-risk counts after the last KM point: a contradiction is stated, an impossible count is refused", () => {
+  // They were dropped without a word: 28 and 12 at risk at month 22 in the export where 2 are posted.
+  const t = TRIAL(); t.arms.forEach((x) => x.number_at_risk.push({ t: 22, n: 2 }));
+  const p = page(), r = p.run(t);
+  r.arms.forEach((a) => assert.match(p.text("verdict-box"), new RegExp(`Arm ${a.arm_id}: the posted number at risk at time 22 is 2, and the reconstruction has ${a.ipd.filter((x) => x.time >= 22).length}`)));
+  assert.equal(r.cautions.length, 2, "the export carries them too");
+  for (const [n, why] of [[-3, /time 22 is -3; it must be 0 or more/], [60, /rises from 28 \(time 18\) to 60 \(time 22\)/]]) {
+    const bad = TRIAL(); bad.arms[0].number_at_risk.push({ t: 22, n });
+    const q = page(); q.run(bad); assert.match(q.text("verdict-box"), why);
+    assert.doesNotMatch(q.text("verdict-box"), /Pseudo-IPD reconstructed/);
+  }
+});
+
+test("two at-risk tables that differ are refused; the same table twice is accepted", () => {
+  // nar_points was used and number_at_risk ignored: 109 and 157 events for 90 and 133, without a word.
+  const both = (f) => { const t = TRIAL(); t.arms.forEach((a) => { a.nar_points = a.number_at_risk.map((p) => ({ t: p.t, n: f(p.n, p.t) })).reverse(); }); return t; };
+  const p = page(); p.run(both((n, t) => (t ? n + 1 : n)));
+  assert.match(p.text("verdict-box"), /nar_points and number_at_risk give different tables/);
+  assert.deepEqual(events(page().run(both((n) => n))), events(page().run(TRIAL())));
+});
+
+test("nar_points and number_at_risk are two names of one table: the same result and the same warnings", () => {
+  // Under the name nar_points the checks above were skipped: 0/0 at risk at month 9 and HR 2.12, exportable, for a cohort with 30/10 and 0.97.
+  const arm = (id, role, ts, S, n) => ({ arm_id: id, label: id, role, N: 100, follow_up_max: 12,
+    km_points: ts.map((t, i) => ({ t, S: S[i] })), number_at_risk: ts.map((t, i) => ({ t, n: n[i] })) });
+  const two = (e, c) => () => ({ nct_id: "R-NAMES", time_unit: "months", arms: [arm("e", "experimental", ...e), arm("c", "comparator", ...c)] });
+  const cases = [
+    two([[0, 3, 6, 9], [1, .8, .4, .4], [100, 100, 60, 30]], [[0, 3, 7, 9], [1, .8, .2, .2], [100, 100, 40, 10]]),
+    two([[0, 3, 6, 9], [1, .9, .525, .45], [100, 100, 60, 35]], [[0, 3, 7, 9], [1, .95, .57, .57], [100, 100, 75, 40]]), TRIAL];
+  cases.forEach((trial, i) => {
+    const renamed = trial(); renamed.arms.forEach((a) => { a.nar_points = a.number_at_risk; delete a.number_at_risk; });
+    const p = page(), q = page(), r = p.run(trial()), s = q.run(renamed);
+    assert.equal(JSON.stringify(s.arms), JSON.stringify(r.arms), "case " + i);
+    assert.equal(q.text("verdict-box"), p.text("verdict-box"), "case " + i);
+    if (i < 2) assert.match(q.text("verdict-box"), /number at risk could not be matched/i);
+  });
+});

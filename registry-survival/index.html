@@ -180,7 +180,7 @@
     // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
     function prepareTrial(trial) {
       if (!trial || !Array.isArray(trial.arms) || !trial.arms.length) return { error: "Invalid trial JSON — load an example to see the shape." };
-      var errs = [], t = JSON.parse(JSON.stringify(trial)), fromNumberAtRisk = false;
+      var errs = [], t = JSON.parse(JSON.stringify(trial)), hasTable = false, late = [];
       t.arms.forEach(function (a, i) {
         if (!a || typeof a !== "object") { errs.push("arm " + (i + 1) + " is not an object (error in the JSON)"); return; }
         var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
@@ -193,13 +193,36 @@
         // The engine calls the number at risk nar_points. A value after the last KM point says nothing about the
         // curve, and the engine would move it back to that point.
         var key = a.nar_points != null && !(Array.isArray(a.nar_points) && !a.nar_points.length) ? "nar_points" : "number_at_risk", nar = list(key);
-        if (key === "number_at_risk" && nar.length) fromNumberAtRisk = true;
+        if (nar.length) hasTable = true;
         nar.every(function (p) { return need(p.t, key + " t") && need(p.n, key + " n"); });
         var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
+        if (key === "nar_points" && a.number_at_risk != null) {   // both fields: one of them would be dropped unseen
+          var table = function (rows) { return JSON.stringify(rows.map(function (p) { return [p.t, p.n]; }).sort(function (x, y) { return x[0] - y[0]; })); };
+          var second = list("number_at_risk");
+          if (second.length && table(second) !== table(nar)) errs.push(who + "nar_points and number_at_risk give different tables; keep the right one");
+        }
+        // The rows that the engine will not see are checked here, against the row before them.
+        nar.slice().sort(function (x, y) { return x.t - y.t; }).forEach(function (p, j, all) {
+          if (!(p.t > last)) return;
+          if (p.n < 0) errs.push(who + "the number at risk at time " + p.t + " is " + p.n + "; it must be 0 or more");
+          else if (j && p.n > all[j - 1].n) errs.push(who + "the number at risk rises from " + all[j - 1].n + " (time " + all[j - 1].t + ") to " + p.n + " (time " + p.t + ")");
+          else if (km.length) late.push({ arm: a.arm_id, who: a.label || a.arm_id || i + 1, t: p.t, n: p.n });
+        });
         a.nar_points = nar.filter(function (p) { return p.t <= last; });
         if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
       });
-      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, fromNumberAtRisk: fromNumberAtRisk };
+      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, hasTable: hasTable, late: late };
+    }
+
+    // At-risk counts after the last KM point cannot steer the reconstruction. Where it contradicts them, both numbers are stated.
+    function lateCautions(late, r) {
+      return (late || []).map(function (p) {
+        var rec = (r.arms || []).filter(function (x) { return x.arm_id === p.arm; })[0];
+        if (!rec || !rec.ipd) return "";
+        var n = rec.ipd.filter(function (x) { return x.time >= p.t; }).length;
+        return n === p.n ? "" : "Arm " + p.who + ": the posted number at risk at time " + p.t + " is " + p.n + ", and the reconstruction has " + n +
+          ". That time is after the last KM point, so the count was not used; censoring after the curve ends is not right for this arm.";
+      }).filter(Boolean);
     }
 
     // Total distance between the reconstructed and the posted number at risk, over every arm and posted time.
@@ -282,10 +305,10 @@
         if (c6 && c6.applies && !c6.pass && alt) {
           var r2 = recon(trial, alt);
           if (r2.exportable && r2.audit.checks.C6_nar.pass && r2.wasserstein_to_anchors <= r.wasserstein_to_anchors + 1e-9) { r = r2; r.flags.push("number at risk honoured: " + alt + " used (the curve-only pick missed it)"); }
-          // Neither method meets a number_at_risk table. Main did not read that field and reconstructed from the curve
+          // Neither method meets the at-risk table (under either field name). Main did not read that field and reconstructed from the curve
           // only; when that reading is closer to the posted at-risk counts than the table-driven one, keep main's reading
           // and say so (a table forced in wrongly left 10 at risk instead of 40; Codex review of #911 @dec3aa13).
-          else if (prepared.fromNumberAtRisk) {
+          else if (prepared.hasTable) {
             var bare = JSON.parse(JSON.stringify(trial));
             bare.arms.forEach(function (a) { a.nar_points = []; });
             var r3 = recon(bare);
@@ -313,7 +336,7 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      var cautions = refused ? [] : eventCautions(trial, r), notes = refused ? [] : auditNotes(r, trial).concat(narNote ? [narNote] : []);
+      var cautions = refused ? [] : eventCautions(trial, r).concat(lateCautions(prepared.late, r)), notes = refused ? [] : auditNotes(r, trial).concat(narNote ? [narNote] : []);
       r.cautions = cautions;
       vb.innerHTML = head + verdict + (cautions.length ? '<div class="verdict bad" id="event-cautions"><strong>Check before use.</strong> ' + cautions.map(esc).join(" ") + "</div>" : "")
         + impossibleCounts(trial) + competingShortfall(r, trial) + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "")
