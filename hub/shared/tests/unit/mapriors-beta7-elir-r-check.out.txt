@@ -1,0 +1,1 @@
+RBesT 1.12.2 ess(method='elir'): 43.671708   exact integral: 37.773734   RBesT - exact: 5.8980 (relative 0.156)
