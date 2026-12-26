@@ -2,7 +2,8 @@
   "use strict";
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
-  var state = null, gen = 0;
+  var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
+  var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
   var none = document.createElement("option"); none.value = ""; none.textContent = "Choose an example..."; $("example").insertBefore(none, $("example").firstChild); $("example").value = "";
@@ -36,6 +37,41 @@
     });
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
+  // ---- which typed numbers to double-check first (shared/entry-slips.js) ----
+  function checkFirstPanel(table, det, measure) {
+    var p = panel("Which numbers to double-check first"), E = window.AlmEntrySlips, SHOW = 10;
+    p.id = "cf"; p.appendChild(el("p", "hint", "Nobody re-checks every number twice. This tries single typing slips in every number you entered (a wrong digit, two digits exchanged, one left out or typed twice, a decimal point one place out in a number typed with one, a lost minus sign, a standard error typed as an SD) and lists the numbers where a slip would change your conclusion."));
+    if (!E) { p.appendChild(msg("err", "The check did not load.")); return p; }
+    var row = el("div", "row"), go = el("button", null, "Find them"), st = el("span", "hint"), res = el("div");
+    go.type = "button"; go.id = "cf-go"; st.id = "cf-status"; st.setAttribute("role", "status"); res.id = "cf-out";
+    go.addEventListener("click", function () {
+      go.disabled = true; res.textContent = ""; st.textContent = "Working...";
+      E.runAsync(table, det, { measure: measure, cancelled: function () { return !p.isConnected; }, progress: function (i, n) { st.textContent = i < n ? "Tried " + i + " of " + n + " numbers..." : ""; } }).then(function (r) {
+        go.disabled = false; if (r) show(r);
+      }, function (e) { go.disabled = false; st.textContent = ""; res.appendChild(msg("err", "Could not run the check: " + e.message)); });
+    });
+    function show(r) {
+      E.summary(r).forEach(function (s) { res.appendChild(el("p", null, s)); });
+      var list = r.decisive ? r.cells.filter(function (c) { return c.flips; }) : r.cells.slice(0, SHOW);
+      function table1(cs, from) {
+        var wrap = el("div", "tablewrap"), t = el("table"), th = el("thead"), h = el("tr"), b = el("tbody");
+        wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Numbers to double-check, in order");
+        ["Study", "Number", "Typed", r.decisive ? "Slips that change the conclusion" : "Largest move (standard errors)"].concat(r.decisive ? ["For example, if it should be"] : []).forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.whiteSpace = "normal"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+        cs.forEach(function (c, i) {
+          var tr = el("tr"), S = c.example && c.example.shown, a = [(from + i + 1) + ". " + c.study, c.column, c.typed, r.decisive ? c.flips + " of " + c.tried : fmt(c.maxShift)];
+          if (r.decisive) a.push(c.example.text + " (" + E.KIND_TEXT[c.example.kind] + "): " + fmt(S.est) + " (" + fmt(S.lo) + " to " + fmt(S.hi) + ")");
+          a.forEach(function (x, j) { var d = el("td", null, x); if (j === 0 || j === 4) d.style.whiteSpace = "normal"; tr.appendChild(d); }); b.appendChild(tr);
+        });
+        t.appendChild(b); wrap.appendChild(t); return wrap;
+      }
+      res.appendChild(table1(list.slice(0, SHOW), 0));
+      if (list.length > SHOW) { var d = el("details"); d.appendChild(el("summary", null, "Show the other " + (list.length - SHOW))); d.appendChild(table1(list.slice(SHOW), SHOW)); res.appendChild(d); }
+      var cp = el("button", null, "Copy as a checklist"); cp.type = "button"; cp.id = "cf-copy";
+      cp.addEventListener("click", function () { copy(list.map(function (c, i) { return "[ ] " + (i + 1) + ". " + c.study + ": " + c.column + " = " + c.typed; }).join("\n"), cp); }); res.appendChild(cp);
+    }
+    row.appendChild(go); row.appendChild(st); p.appendChild(row); p.appendChild(res); return p;
+  }
+
   // ---- methods paragraph (shared/methods-text.js) ----
   function renderMethods(fx, an, verified, mt, notes) {
     if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
@@ -54,6 +90,33 @@
   }
   function copy(text, btn) { var done = function () { var t = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = t; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {}); }
 
+  // ---- what changed since an earlier version (shared/what-changed.js) ----
+  function whatChangedPanel(text, measure) {
+    var p = panel("What changed since an earlier version?"), W = window.AlmWhatChanged;
+    p.id = "wc"; p.appendChild(el("p", "hint", "Updated a review, corrected an extraction or answering a reviewer? Paste the earlier version of the same table. Studies are matched by name, and the move in the pooled result is shared out between the studies added, removed and corrected."));
+    if (!W) { p.appendChild(msg("err", "The comparison did not load.")); return p; }
+    var lb = el("label", "hint", "Earlier version, with its header row:"), ta = el("textarea"), row = el("div", "row"), go = el("button", null, "Compare with the data above"), res = el("div");
+    lb.htmlFor = ta.id = "wc-old"; ta.spellcheck = false; ta.style.minHeight = "6rem"; ta.value = earlier; go.type = "button"; go.id = "wc-go"; res.id = "wc-out"; res.setAttribute("role", "status");
+    ta.addEventListener("input", function () { earlier = ta.value; res.textContent = ""; });
+    go.addEventListener("click", function () {
+      res.textContent = ""; earlier = ta.value; var r;
+      if (!earlier.trim()) { res.appendChild(msg("warn", "Paste the earlier version first.")); return; }
+      try { r = W.compare(earlier, text, { measure: measure }); } catch (e) { res.appendChild(msg("err", e.message)); return; }
+      W.summary(r).forEach(function (s) { res.appendChild(el("p", null, s)); });
+      if (!r.changes.length) return;
+      var ratio = r.scale === "log", wrap = el("div", "tablewrap"), t = el("table"), h = el("tr"), th = el("thead"), b = el("tbody");
+      wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Share of each change in the move of the pooled result");
+      ["Change", ratio ? "Share of the move (factor)" : "Share of the move", "Share in lower limit", "Share in upper limit", "Result with only this change"].forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.whiteSpace = "normal"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+      W.ranked(r).forEach(function (c) { var tr = el("tr"); [W.label(c), W.showShare(r, c.share.mu), W.showShare(r, c.share.lo), W.showShare(r, c.share.hi), fmt(c.alone.shown.est) + " (" + fmt(c.alone.shown.lo) + " to " + fmt(c.alone.shown.hi) + ")"].forEach(function (x, i) { var d = el("td", null, x); if (!i) d.style.whiteSpace = "normal"; tr.appendChild(d); }); b.appendChild(tr); });
+      var tot = el("tr", "pooled"); ["All changes together", W.showShare(r, r.after.mu - r.before.mu), W.showShare(r, r.after.lo - r.before.lo), W.showShare(r, r.after.hi - r.before.hi), fmt(r.after.shown.est) + " (" + fmt(r.after.shown.lo) + " to " + fmt(r.after.shown.hi) + ")"].forEach(function (x) { tot.appendChild(el("td", null, x)); }); b.appendChild(tot);
+      t.appendChild(b); wrap.appendChild(t); res.appendChild(wrap);
+      if (r.scale === "fisher" || r.scale === "logit") res.appendChild(el("p", "hint", "Shares are on the analysis scale (" + (r.scale === "fisher" ? "Fisher's z" : "logit") + ")."));
+      var cp = el("button", null, "Copy this explanation"); cp.type = "button"; cp.id = "wc-copy";
+      cp.addEventListener("click", function () { copy(W.summary(r).join(" ") + "\n" + W.ranked(r).map(function (c) { return W.label(c) + ": " + W.showShare(r, c.share.mu); }).join("\n"), cp); }); res.appendChild(cp);
+    });
+    p.appendChild(lb); p.appendChild(ta); row.appendChild(go); p.appendChild(row); p.appendChild(res); return p;
+  }
+
   function setOptions(det, prev) {
     var sel = $("mbin"), box = $("opts"); sel.innerHTML = "";
     var list = det.type === "binary" ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : det.type === "continuous" ? [["SMD", "Standardised mean difference (Hedges' g)"], ["MD", "Mean difference (same units in every study)"]] : null;
@@ -63,7 +126,53 @@
     box.hidden = false;
   }
 
-  function run() {
+  // ---- are the typed numbers in the paper? (shared/source-check.js) ----
+  var papers = Object.create(null); // text pasted from each paper, by study name; kept in this tab only, never saved or sent
+  var SRC_ROLES = { binary: ["ev1", "n1", "ev0", "n0"], continuous: ["m1", "sd1", "n1", "m0", "sd0", "n0"], correlation: ["r", "n"], proportion: ["events", "total"], "effect-se": ["est", "se", "vi"], "effect-ci": ["est", "lo", "hi"] };
+  function sourcePanel(table, det) {
+    var p = panel("Check your numbers against the papers"), C = window.AlmSourceCheck, m = det.mapping; p.id = "sc";
+    var d = el("details"); d.appendChild(el("summary", null, "Paste a paper's abstract, results or table and see which of your numbers are in it")); p.appendChild(d);
+    if (!C) { d.appendChild(msg("err", "The check did not load.")); return p; }
+    d.appendChild(el("p", "hint", "For each number you typed, this shows the sentence it is in, or says that it is not there and names a number one typing slip away. It reads numbers, not characters (0\u00b778, 12,345, \"twelve\"). The text stays in this tab. It cannot tell whether a sentence is about the right outcome or group: read the sentence."));
+    var names = Object.create(null), studies = table.rows.map(function (r, i) {
+      var s = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1); names[s] = (names[s] || 0) + 1; if (names[s] > 1) s += " (row " + (i + 1) + ")";
+      var seen = {}; return { name: s, cells: SRC_ROLES[det.type].filter(function (k) { if (m[k] === undefined || r[m[k]] === undefined || seen[m[k]]) return false; seen[m[k]] = 1; return true; }).map(function (k) { return { role: k, column: table.headers[m[k]], typed: r[m[k]] }; }) };
+    });
+    var l1 = el("label", "hint", "Study"), sel = el("select"), l2 = el("label", "hint", "Text from its paper"), ta = el("textarea"), res = el("div"), tot = el("p", "hint");
+    l1.htmlFor = sel.id = "sc-study"; l2.htmlFor = ta.id = "sc-text"; ta.spellcheck = false; ta.style.minHeight = "7rem"; res.id = "sc-out"; res.setAttribute("role", "status"); tot.id = "sc-total";
+    function verdicts(s) { return papers[s.name] && papers[s.name].trim() ? C.check(s.cells, papers[s.name]) : null; }
+    function options() { var v = sel.value; sel.textContent = ""; studies.forEach(function (s) { var r = verdicts(s), bad = r && r.filter(function (x) { return !C.ok(x.verdict); }).length, o = el("option", null, s.name + (r ? (bad ? " \u2013 " + bad + " to look at" : " \u2013 all found") : "")); o.value = s.name; sel.appendChild(o); }); if (v) sel.value = v; }
+    function total() {
+      var done = 0, n = 0, bad = 0; studies.forEach(function (s) { var r = verdicts(s); if (r) { done++; n += r.length; bad += r.filter(function (x) { return !C.ok(x.verdict); }).length; } });
+      tot.textContent = done ? done + " of " + studies.length + " studies checked: " + (n - bad) + " of " + n + " numbers found where they belong" + (bad ? ", " + bad + " to look at." : ".") : ""; cp.hidden = !done;
+    }
+    function show() {
+      res.textContent = ""; var s = studies.filter(function (x) { return x.name === sel.value; })[0], r = s && verdicts(s); if (!r) return;
+      var wrap = el("div", "tablewrap"), t = el("table"), th = el("thead"), h = el("tr"), b = el("tbody"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Typed numbers and the sentences they are in");
+      ["Number", "Typed", "Verdict", "Sentence in the text"].forEach(function (x) { var c = el("th", null, x); c.scope = "col"; c.style.textAlign = "left"; h.appendChild(c); }); th.appendChild(h); t.appendChild(th);
+      r.forEach(function (x) {
+        var tr = el("tr"), v = (C.ok(x.verdict) ? "\u2713 " : "\u26a0 ") + C.TEXT[x.verdict] + (x.verdict === "near" ? ": " + x.other + " (" + x.slip + ")" : x.verdict === "percent" ? " (" + x.other + "%)" : x.verdict === "rounded" ? " (" + x.other + ")" : "");
+        [x.column, x.typed, v].forEach(function (y) { var c = el("td", null, y); c.style.textAlign = "left"; c.style.whiteSpace = "normal"; tr.appendChild(c); });
+        var q = el("td"), at = 0; q.style.textAlign = "left"; q.style.whiteSpace = "normal"; q.style.minWidth = "14rem";
+        x.marks.forEach(function (mk) { q.appendChild(document.createTextNode(x.sentence.slice(at, mk[0]))); q.appendChild(el("mark", null, x.sentence.slice(mk[0], mk[1]))); at = mk[1]; }); q.appendChild(document.createTextNode(x.sentence.slice(at)));
+        tr.appendChild(q); b.appendChild(tr);
+      });
+      t.appendChild(b); wrap.appendChild(t); res.appendChild(wrap);
+    }
+    var row = el("div", "row"), cp = el("button", null, "Copy the record for all studies"); cp.type = "button"; cp.id = "sc-copy";
+    cp.addEventListener("click", function () { var L = []; studies.forEach(function (s) { var r = verdicts(s); if (r) r.forEach(function (x) { L.push(s.name + " | " + x.column + " = " + x.typed + " | " + C.TEXT[x.verdict] + (x.other !== null ? " (" + x.other + ")" : "") + " | " + (x.sentence || "-")); }); }); copy(L.join("\n"), cp); });
+    options(); ta.value = papers[sel.value] || "";
+    sel.addEventListener("change", function () { ta.value = papers[sel.value] || ""; show(); });
+    var timer; ta.addEventListener("input", function () { papers[sel.value] = ta.value; clearTimeout(timer); timer = setTimeout(function () { options(); show(); total(); }, 150); });
+    [l1, sel, l2, ta, res, tot].forEach(function (x) { d.appendChild(x); }); row.appendChild(cp); d.appendChild(row); show(); total();
+    if (Object.keys(papers).some(function (k) { return papers[k] && papers[k].trim(); })) d.open = true;
+    return p;
+  }
+  $("clear").addEventListener("click", function () { papers = Object.create(null); });
+
+  function run() { planning = false; go(); }
+  function plan() { planning = true; go(); }
+  function go() {
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
@@ -82,6 +191,20 @@
     findings.forEach(function (f) { p2.appendChild(msg(f.severity === "error" ? "err" : f.severity === "warn" ? "warn" : "info", (f.severity === "error" ? "Problem: " : f.severity === "warn" ? "Check: " : "Note: ") + f.msg)); });
     out.appendChild(p2);
     if (!det.type) { state = null; return; }
+    if (SRC_ROLES[det.type]) out.appendChild(sourcePanel(table, det));
+    var planned = window.AlmPlanUI && ["binary", "continuous", "effect-se", "effect-ci", "correlation", "proportion", "dta", "network", "dose-response"].indexOf(det.type) >= 0;
+    if (planning && planned) {
+      if (["dta", "network", "dose-response"].indexOf(det.type) < 0) addDataChecks(table, det, A.toEffects(table, det, { measure: measure }), findings, p2);
+      state = { type: det.type };
+      var extra = el("div"); // checks that show estimates, so only once the plan has been run
+      var onRun = function (res) {
+        shown[text.trim()] = true; extra.textContent = ""; if (!SRC_ROLES[det.type]) return;
+        extra.appendChild(el("p", "hint", "The next two checks use the standard analysis (" + res.name + ", random effects, REML, Hartung-Knapp interval), whatever was chosen in the plan."));
+        extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
+      };
+      if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
+      out.appendChild(extra); return;
+    }
     var fx = null, an = null;
     if (["dta", "network", "dose-response"].indexOf(det.type) < 0) {
       fx = A.toEffects(table, det, { measure: measure });
@@ -103,6 +226,7 @@
     p3.appendChild(el("p", "hint", "Pages marked with your data (forest plot, heterogeneity, funnel, influence, meta-regression) open with your studies already loaded; the others open empty and need the data entered there."));
     out.appendChild(p3);
     if (!an) { state = { type: det.type }; return; }
+    shown[text.trim()] = true;
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
@@ -117,8 +241,10 @@
     tb.appendChild(body); tw.appendChild(tb); p4.appendChild(tw);
     if (fx.dropped.length) p4.appendChild(msg("warn", fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.map(function (d) { return d.label; }).join(", ") + "."));
     out.appendChild(p4);
+    out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
+    out.appendChild(whatChangedPanel(text, measure));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
@@ -156,7 +282,7 @@
       });
     });
   }
-  $("go").addEventListener("click", run);
+  $("go").addEventListener("click", run); $("go-plan").addEventListener("click", plan);
   if ($("bundle-file")) $("bundle-file").addEventListener("change", function () {
     var f = $("bundle-file").files[0]; if (!f || !window.AlmBundle) return;
     var out = $("out"), pn = panel("Bundle check: " + f.name); out.textContent = ""; out.appendChild(pn);
@@ -172,12 +298,12 @@
     };
     r.readAsArrayBuffer(f);
   });
-  $("mbin").addEventListener("change", run);
-  $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
-  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }
+  $("mbin").addEventListener("change", go);
+  $("clear").addEventListener("click", function () { earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
+  function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); plan(); }; r.readAsText(f); }
   $("file").addEventListener("change", function () { readFile($("file").files[0]); });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
-  $("data").addEventListener("paste", function () { setTimeout(run, 50); });
+  $("data").addEventListener("paste", function () { setTimeout(plan, 50); });
 })();
