@@ -29,6 +29,7 @@ test('label keeps "experimental" and states the re-run counts without claiming p
   assert.match(label, /1,731 configurations/);
   assert.match(label, /1,502/); assert.match(label, /higher in 140/); assert.match(label, /lower in none/); assert.match(label, /remaining 89/);
   assert.equal(1502 + 140 + 89, 1731);
+  assert.match(label, /in all 140 an independent R evaluation/);
   assert.match(label, /82,680 of 91,515/);
   assert.match(label, /not claimed beyond/);
   assert.doesNotMatch(label, /\b(matches|reproduces|identical to|full parity)\b/i);
