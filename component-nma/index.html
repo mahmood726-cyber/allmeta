@@ -26,7 +26,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(340px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -266,14 +266,18 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
       return C;
     }
     function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => checkedNumber(s + x * v[j]), 0)); }
+    // Inverse of a symmetric positive-definite matrix (X'WX). X'WX is in inverse-variance units, so the matrix is first
+    // scaled to unit diagonal, D^-1/2 M D^-1/2: the pivot floor below is then free of the unit of the outcome. Applied
+    // to the raw matrix, the fixed 1e-14 floor refused identifiable components as "singular" once SEs reached about
+    // 3e7 (every entry of X'WX below the floor), and a floor relative to the largest entry would refuse a network that
+    // mixes very precise and very imprecise contrasts.
     function invert(M) {
       const n = M.length;
-      const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      const d = M.map((r, i) => checkedNumber(Math.sqrt(Math.abs(r[i])), true));
+      const A = M.map((r, i) => [...r.map((x, j) => x / d[i] / d[j]), ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
       for (let i = 0; i < n; i++) {
         let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
-        }
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(piv)) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; }
         if (Math.abs(piv) < 1e-14) throw new Error("singular — check that components are identifiable from the contrasts");
         for (let j = 0; j < 2 * n; j++) A[i][j] = checkedNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
@@ -281,7 +285,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           for (let j = 0; j < 2 * n; j++) A[k][j] = checkedNumber(A[k][j] - f * A[i][j]);
         }
       }
-      return A.map(r => r.slice(n));
+      return A.map((r, i) => r.slice(n).map((x, j) => checkedNumber(x / d[i] / d[j])));
     }
 
     // --- distribution functions (z/p values, Q p-value, I² interval, non-default levels) ---
@@ -540,7 +544,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           if (b > 0) x[b - 1] -= 1;
           return x;
         });
-        // Same inverse-variance weights and solver as fit() (no rescaling: invert() has an absolute pivot floor).
+        // Same inverse-variance weights and solver as fit() (invert() scales the matrix to unit diagonal first).
         const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
         const dfs = m - (n - 1);
         let Qs = 0; // a spanning tree (df 0) fits exactly: Q.standard = 0 without a solve
@@ -852,6 +856,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
   </script>
   <script src="cnma-multiarm.js"></script>
   <script src="cnma-interactions.js" defer></script>
+  <script src="cnma-contributions.js" defer></script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>

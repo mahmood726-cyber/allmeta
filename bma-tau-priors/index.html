@@ -46,6 +46,8 @@
     .bar { display:inline-block; height:0.6rem; background:var(--accent); border-radius:3px; vertical-align:middle; }
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/stats-qt.js"></script>

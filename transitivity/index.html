@@ -23,8 +23,8 @@
     header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}
     .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
     .layout{display:grid;grid-template-columns:minmax(300px,27rem) 1fr;gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
-    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
-    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    @media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+    .panel{overflow-x:auto;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
     .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
     label{display:block;margin-bottom:.6rem;font-size:.85rem}
     .hint{color:var(--muted);font-size:.74rem}
@@ -187,7 +187,7 @@
     }
     function csvCell(v) {
       var t = String(v == null ? "" : v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     }
     function judgementCsv() {

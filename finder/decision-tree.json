@@ -39,7 +39,9 @@
             { "app": "IPD-Meta-Pro", "why": "One-stage IPD meta-analysis with multilevel random effects and effect-modifier interactions." }
         ] },
         { "label": "Time-to-event registry (reconstruct from published KM curves)", "recommend": [
-            { "app": "Pairwiseai", "why": "Reconstruct IPD from digitised KM curves (Guyot 2012); pools HRs or RMST differences." }
+            { "app": "km-reconstructor", "why": "Reconstruct individual-patient data from a digitised KM curve and its at-risk table (Guyot 2012, as R IPDfromKM); two arms give a hazard ratio with 95% CI." },
+            { "app": "registry-survival", "why": "Reconstruct survival data from the tables posted on ClinicalTrials.gov, with no curve to digitise." },
+            { "app": "rmst-ma", "why": "Pool RMST differences (with SE) across trials; pool log-HRs in forest-plot." }
         ] }
       ]
     },
@@ -81,7 +83,8 @@
       "question": "Different measurement scales across studies?",
       "options": [
         { "label": "Yes — need SMD (Cohen's d / Hedges' g)", "recommend": [
-            { "app": "effect-size-converter", "why": "Convert between SMD, Cohen's d, Hedges' g, log-OR, correlation r; also median→mean (Wan / Luo / Shi)." },
+            { "app": "effect-size-converter", "why": "Convert between SMD, Cohen's d, Hedges' g, log-OR, correlation r." },
+            { "app": "median-to-mean",         "why": "Mean and SD from a reported median with IQR or range (Wan / Luo / Shi)." },
             { "app": "forest-plot",            "why": "SMD pooling with small-sample bias correction." }
         ] },
         { "label": "No — same scale, MD is fine", "recommend": [
@@ -97,7 +100,9 @@
             { "app": "forest-plot", "why": "Pools log-HR with inverse-variance; back-transforms to HR. Always pool on the log scale." }
         ] },
         { "label": "Reconstructed IPD from KM curves", "recommend": [
-            { "app": "Pairwiseai", "why": "Guyot 2012 IPD reconstruction + Cox / RMST pooling." }
+            { "app": "km-reconstructor", "why": "Reconstruct each arm from its digitised KM curve and at-risk table (Guyot 2012, as R IPDfromKM); two arms give the Cox hazard ratio with 95% CI." },
+            { "app": "forest-plot", "why": "Then pool the log-HRs across trials with inverse variance." },
+            { "app": "rmst-ma", "why": "Or pool RMST differences when hazards are not proportional." }
         ] }
       ]
     },
