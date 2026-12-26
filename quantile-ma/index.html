@@ -163,7 +163,8 @@
     }
 
     function drawProfile(profile) {
-      var pts = profile.filter(function (p) { return p.est != null; });
+      // Quantiles may be typed in any order ("0.9, 0.1, 0.5"): the x scale and the line need them ascending.
+      var pts = profile.filter(function (p) { return p.est != null; }).sort(function (a, b) { return a.q - b.q; });
       if (pts.length < 2) { $("plot").innerHTML = ""; return; }
       var W = 520, H = 280, m = { l: 48, r: 14, t: 14, b: 36 };
       var ys = pts.map(function (p) { return p.est; }).concat(pts.map(function (p) { return p.ciLo; })).concat(pts.map(function (p) { return p.ciHi; }));
