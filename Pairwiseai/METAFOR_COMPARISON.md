@@ -167,20 +167,20 @@ The earlier version of this table gave numbers that do not match R on either the
 | Q-profile CI of tau2 | 0.11970 to 1.11149 | 0.11972 to 1.11148 | yes (metafor solves to about 1e-5) |
 | Mantel-Haenszel OR / RR | 0.622874 / 0.635267 | same | yes (1e-16) |
 | Peto OR | 0.622229 | 0.622229 | yes |
-| Peto Q, I2 | 167.7302, 92.8457 | 167.7288, 92.8456 | **no** (1.4e-3 in Q) |
+| Peto Q, I2 | 167.7302, 92.8457 | same (Q now uses unrounded O - E and V; the earlier 167.7288 came from the 3- and 4-decimal display values) | yes |
 | Egger (regtest, lm): t, p | -1.4013, 0.18871 | same | yes (1e-15); the earlier 0.0032 was not this |
-| Begg rank test: tau, p | 0.0256, 0.952 | -0.179, 0.393 | **no** |
-| Fail-safe N, Rosenthal / Orwin | 598 / 13 | 417 / 393 | **no** (page uses two-sided 1.96 for Rosenthal: (40.65/1.96)^2 - 13 = 417; metafor 1.645 gives 598; Orwin targets differ) |
-| Cook distance | max 0.2295, trial 4 | tau2 held fixed at the full-data value; matches that variant to 1e-3, not influence() (up to 0.04 apart) | **no**, definition |
-| Studentised residual, dffits | influence() | largest gap 0.19 in the residual | **no** (same cause) |
+| Begg rank test: tau, p | 0.0256, 0.952 | same (standardised effects, Kendall tau-b, exact p; the page earlier correlated raw ranks and used a normal approximation: -0.179, 0.393) | yes (1e-6) |
+| Fail-safe N, Rosenthal / Orwin | 598 / 13 | same (one-sided alpha as metafor; Orwin target half the weighted mean). Earlier 417 / 393: two-sided 1.96 and a fixed z target | yes |
+| Cook distance | max 0.2295, trial 4 | same: tau2 re-estimated in every leave-one-out fit (method = "REML" default; `method = "fixed"` keeps the earlier fixed-tau2 definition) | yes (1e-3, page rounds to 4 dp) |
+| Studentised residual, dffits, dfbetas | influence() | same (formulas of metafor's influence.rma.uni) | yes (1e-3) |
 | Leave-one-out estimate and tau2 | leave1out | same | yes (2e-7) |
 | Cumulative DL by year | rma() on each prefix | same | yes |
-| Meta-regression on year, REML | slope 0.026663, tau2 residual re-estimated | slope 0.026758 (tau2 of the no-moderator model held fixed; equals rma(mods, tau2 = that) to 1e-6) | **no** |
+| Meta-regression on year / ablat, REML and DL | rma(mods, method) | same: residual tau2 estimated for DL, REML, ML and PM (other estimators keep the no-moderator tau2 and say so); QE from the equal-weights fit | yes (REML tau2 to 1e-4: metafor stops 7e-6 short on ablat, the page has the higher restricted log-likelihood) |
 | OR, RR, MD effect sizes | escalc | same | yes (1e-9) |
-| RD with a zero cell | -0.09756 (add = 0.5) | -0.1 (no correction) | **no** |
+| RD with a zero cell | -0.09756 (add = 0.5) | same (0.5 added to all four cells of a study with a zero cell) | yes |
 | SMD (Hedges g) | -0.768862 | -0.768879 | within 2e-5; page uses the approximate small-sample factor |
 
-Run: `node --test hub/shared/tests/unit/pairwiseai-r-validation.test.mjs` (the differences are registered as `todo`; `PW_PRINT=1` prints every number).
+Run: `node --test hub/shared/tests/unit/pairwiseai-r-validation.test.mjs` (the remaining difference, the SMD small-sample factor, is registered as `todo`; `PW_PRINT=1` prints every number).
 
 ## Summary Scorecard
 
