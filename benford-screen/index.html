@@ -129,9 +129,17 @@
       } else {
         s = s.replace(/,/g, " ");
       }
+      // Digits inside a name (S12, NCT01234567, COVID-19) and strings such as 10-20, 2020-01-15,
+      // 15/01/2020 or 12.5.3 are not numbers: they are left out and named, never counted by their first digit.
+      var skipped = [];
+      function skip(m) { skipped.push(m); return " "; }
+      s = s.replace(/(?<![\p{L}\d_])[\p{L}_][\p{L}_\-]*\d[\p{L}\d_.\-]*/gu, skip)
+        .replace(/\d[\d.]*(?:[eE][+\-]?\d+)?[\-\u2010-\u2015]\d[\d.\-\u2010-\u2015]*/g, skip)   // also with an en dash, as in PDFs
+        .replace(/\d+\/\d+\/\d+/g, skip)
+        .replace(/\d+\.\d+\.[\d.]+/g, skip);
       var out = [];
       (s.match(/-?\d[\d.eE+\-]*/g) || []).forEach(function (m) { var x = parseFloat(m); if (isFinite(x)) out.push(x); });
-      return { values: out, error: null };
+      return { values: out, skipped: skipped, error: null };
     }
     function fmtP(p) { return p < 1e-4 ? p.toExponential(1) : p.toFixed(4); }
     function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + "</span></div>"; }
@@ -142,8 +150,11 @@
       var vals = parsed.values;
       var host = $("result");
       if (parsed.error) { host.innerHTML = '<div class="verdict flag">' + esc(parsed.error) + "</div>"; $("plot").innerHTML = ""; return; }
+      var sk = parsed.skipped;
+      var note = sk.length ? '<p class="hint" id="skipped">Not counted, because ' + (sk.length === 1 ? "it is not a plain number: " : "they are not plain numbers: ")
+        + sk.slice(0, 5).map(function (m) { return "“" + esc(m) + "”"; }).join(", ") + (sk.length > 5 ? " and " + (sk.length - 5) + " more" : "") + ".</p>" : "";
       var r = window.AlmBenford.analyze(vals);
-      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; $("plot").innerHTML = ""; return; }
+      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>" + note; $("plot").innerHTML = ""; return; }
       window.__lastBenford = r;
       var cls = r.anomalous ? "flag" : "ok";
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
@@ -151,7 +162,7 @@
         + stat("N", r.n) + stat("First-digit MAD", r.mad.toFixed(4))
         + stat("Nigrini class", r.madClass) + stat("χ²(8)", r.chi2.toFixed(1))
         + stat("p", fmtP(r.chi2p))
-        + "</div>";
+        + "</div>" + note;
       drawBars(r);
     }
 
