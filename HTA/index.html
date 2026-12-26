@@ -2005,13 +2005,6 @@
                                         <option value="true">Yes (detailed)</option>
                                     </select>
                                 </div>
-                                <div class="info-item">
-                                    <label>Semi-Markov</label>
-                                    <select id="microsim-semi-markov" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Semi-Markov">
-                                        <option value="true">Enabled</option>
-                                        <option value="false">Disabled</option>
-                                    </select>
-                                </div>
                             </div>
                         </div>
 
@@ -2043,7 +2036,12 @@
                                     <div class="summary-card-label">Cost 95% CI</div>
                                     <div class="summary-card-value" id="microsim-cost-ci" style="font-size: 14px;">-</div>
                                 </div>
+                                <div class="summary-card">
+                                    <div class="summary-card-label">QALY 95% CI</div>
+                                    <div class="summary-card-value" id="microsim-qaly-ci" style="font-size: 14px;">-</div>
+                                </div>
                             </div>
+                            <div id="microsim-arms"></div>
 
                             <h4 style="margin: 24px 0 16px;">State Time Distribution</h4>
                             <div class="chart-container" style="height: 300px;">
@@ -5214,7 +5212,6 @@
                 'microsim-patients': 'Number of simulated patients',
                 'microsim-seed': 'Random seed for microsimulation',
                 'microsim-record-history': 'Record patient history option',
-                'microsim-semi-markov': 'Enable semi-Markov time dependence',
 
                 // DES inputs
                 'des-patients': 'Number of patients for DES',
