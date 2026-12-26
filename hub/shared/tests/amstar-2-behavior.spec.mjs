@@ -4,7 +4,7 @@
  * Deterministic: critical domains {2,4,7,9,11,13,15}. "No" on a critical
  * domain = critical flaw; "No" on a non-critical domain = non-critical
  * weakness; "Partial Yes" = non-critical weakness (never a critical
- * flaw, even on a critical domain); "Yes"/"NA" = nothing. Rating:
+ * flaw, even on a critical domain); "Yes"/"NA"(items 11,12,15 only) = nothing. Rating:
  * >1 critical → Critically low; 1 critical → Low; >1 non-critical
  * (0 critical) → Moderate; else High. Constructed oracle.
  */
@@ -74,8 +74,10 @@ test.describe('amstar-2', () => {
     o = await r({ ...allY, '7': 'N', '13': 'N', '15': 'N' });
     expect(o).toMatchObject({ critical: 3, nonc: 0, rating: 'Critically low' });
 
-    // "NA" is neither a flaw nor a weakness.
-    o = await r({ ...allY, '4': 'NA', '7': 'NA' });
+    // "NA" (no meta-analysis conducted) is neither a flaw nor a weakness, but
+    // Shea 2017 offers it ONLY on items 11, 12 and 15; on any other item it is
+    // not a valid answer (see tests/playwright/amstar2-na-validity.spec.mjs).
+    o = await r({ ...allY, '11': 'NA', '15': 'NA' });
     expect(o).toMatchObject({ critical: 0, nonc: 0, rating: 'High' });
   });
   // Shea 2017 does not say whether "Partial Yes" is a weakness; this page
