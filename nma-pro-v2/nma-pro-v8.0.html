@@ -1314,8 +1314,9 @@ if(!e)return;
 const logThreshold=['OR','RR','HR'].includes(effectMeasure)?Math.log(decisionThreshold):decisionThreshold-1;
 const distanceToThreshold=Math.abs(e.estimate-logThreshold);
 const biasThreshold=distanceToThreshold/e.se;
-const invariantLower=e.estimate-getCritVal(0.95)*e.se;
-const invariantUpper=e.estimate+getCritVal(0.95)*e.se;
+// the page's own interval: with a small-sample correction it is wider than 1.96 se
+const invariantLower=e.ci_lower;
+const invariantUpper=e.ci_upper;
 let robustness='Robust';
 if(biasThreshold<1)robustness='Very Fragile';
 else if(biasThreshold<2)robustness='Fragile';
