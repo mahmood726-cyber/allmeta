@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Ported in part or in full from: estmeansd 1.0.1 (GPL (>= 3)); R itself (GPL-2-or-later).
+// Not covered by allmeta's MIT licence. Details: NOTICE.
 // median-to-mean/fivenum-estmeansd.js -- the estmeansd 1.0.1 methods that metafor::conv.fivenum calls for
 // method = "qe", "bc" and "mln", for one study at a time (B8). Follows the estmeansd 1.0.1 / metaBLUE 1.0.0 source
 // (deparsed on pc2): same starts, bounds, optimisers and selection rules, so the page stops where estmeansd stops.

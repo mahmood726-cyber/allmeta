@@ -1860,6 +1860,7 @@
     // target has NOT been reached". Reject (safe to stop) when p < 1−confidence.
     // This is a real statistical guarantee, replacing the eyeballed "long irrelevant
     // run" heuristic. Faithful port of buscarR::calculate_h0 (bias=1, exact urn).
+    // buscarR: MIT License, Copyright (c) 2023 Max Callaghan (see NOTICE).
     function _lgamma(x) {
       var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
       var y = x, tmp = x + 5.5, ser = 1.000000000190015, j;

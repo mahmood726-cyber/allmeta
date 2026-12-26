@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: mvmeta 1.0.3 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* multivariate-ma/estimators.js — alternative between-study covariance estimators (ML, method of moments,
  * variance components), study-specific estimates (BLUPs), random-effect deviations and residuals for the
  * bivariate intercept-only model of shared/multivariate-ma.js. Pure: no DOM, no state.

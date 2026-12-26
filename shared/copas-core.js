@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metasens 1.5-3 (GPL (>= 2)); meta 8.3-0 (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/copas-core.js — Copas & Shi selection model, ported from metasens.
  *
  * A faithful port of the whole of metasens::copas() (metasens 1.5-3), not only

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: EValue 4.1.4 (GPL-2 only).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/evalue.js — E-value (VanderWeele & Ding 2017).
  *
  * Sensitivity of an observational pooled estimate to unmeasured confounding: the minimum

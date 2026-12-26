@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /**
  * HTA Artifact Standard - Editorial Revisions Module
  * Addresses all Research Synthesis Methods editorial concerns

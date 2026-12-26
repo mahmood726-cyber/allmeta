@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: CompQuadForm (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* heterogeneity/tau2-ci-panel.js -- confidence intervals for tau^2 (and tau, I^2, H) by four methods.
  *
  * The page's frozen output gives the tau^2 / I^2 interval by the Q-profile method only. This panel adds the other

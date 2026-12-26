@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Ported in part or in full from: nmathresh 0.1.6 (GPL-3).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* threshold.js: threshold analysis for a network meta-analysis (Phillippo et al. 2018, 2019).
  * How far could one study's result move, through bias or chance, before the recommended treatment changes?
  * Global AlmNmaThresh (browser) / module.exports (Node).

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: puniform 0.2.8 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* p-curve/puni-star.js — p-uniform* (van Aert & van Assen 2023), maximum likelihood.
  *
  * puniform::puni_star(yi, vi, side, alpha, method = "ML"). Every study is kept, significant or not. With one-sided

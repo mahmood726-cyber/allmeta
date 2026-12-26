@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Ported in part or in full from: pimeta 1.1.4 (GPL-3).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # Pure-R port of the compiled sampler of pimeta 1.1.4 (src/rtau2-cd.cpp, src/pi-boot.cpp, src/cdtable.h).
 # The random numbers are R's own (set.seed, runif, rt, rnorm), drawn in the order of the C++ code.
 getA <- function(sn) { w <- sn^-2; diag(w, length(w)) - tcrossprod(w)/sum(w) }
