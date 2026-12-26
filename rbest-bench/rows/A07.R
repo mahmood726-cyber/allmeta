@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+qmix(mixnorm(c(1,0,1)), c(0,1))
+qmix(mixnorm(c(.5,0,1),c(.5,3,1)), c(0,1))
+qmix(mixgamma(c(.5,2,1),c(.5,5,1)), 1)

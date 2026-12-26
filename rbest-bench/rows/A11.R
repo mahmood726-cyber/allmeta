@@ -1,0 +1,8 @@
+library(RBesT)
+library(RBesT)
+g <- mixgamma(c(.5,2,4), c(.5,5,10))
+likelihood(g[[1]])
+try(postmix(g[[1]], n = 2, m = 1))
+ess(g[[2]], 'elir')
+p <- preddist(g, n = 2)
+attr(p[[1]], 'n')

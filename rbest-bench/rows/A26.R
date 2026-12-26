@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m <- mixnorm(c(1, 0, 1))
+try(ess(m))
+try(robustify(m, 0.1, mean = 0))

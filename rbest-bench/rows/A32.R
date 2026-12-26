@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m1 <- mixbeta(c(1, 5, 80)); m2 <- mixbeta(c(1, 80, 5))
+pmixdiff(m1, m2, -0.3)
+op <- options(RBesT.GQ_abs_tol = 1e-14, RBesT.GQ_rel_tol = 1e-10); pmixdiff(m1, m2, -0.3); options(op)
