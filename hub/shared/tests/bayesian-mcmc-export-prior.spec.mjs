@@ -7,7 +7,9 @@ test('report, JSON and CSV carry the chosen prior and the seed', async ({ page }
   await page.goto('/bayesian-mcmc/index.html');
   await page.selectOption('#tau-prior-type', 'uniform');
   await page.fill('#tau-prior', '0.35');
+  // The page also runs once on load, and its three rows stay up until the new run ends: wait for the button, not the rows.
   await page.click('#btn-run');
+  await expect(page.locator('#btn-run')).toBeEnabled({ timeout: 60_000 });
   await expect(page.locator('#body tr')).toHaveCount(3, { timeout: 60_000 });
   const get = async name => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name, exact: true }).click()]); return readFileSync(await d.path(), 'utf8'); };
   const json = await get('JSON');
