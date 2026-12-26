@@ -144,7 +144,9 @@
         var lab = m && m[5] != null ? m[5].trim() : "";
         if (/^"[\s\S]*"$/.test(lab)) lab = lab.slice(1, -1).replace(/""/g, '"').trim();
         // counts must be complete non-negative integers ("" must not read as 0, 2.5 is not a count)
-        if (!f.slice(0, 4).every(function (s) { return /^\d+$/.test(s); }) || f.length < 4) {
+        // A leading zero ("000", "005") is the tail of a thousands separator ("1,000" split into 1 and 000), never a count:
+        // "1, 1,000, 2, 1,000" was read as 1/1 vs 0/2 with the label "1,000" instead of being refused.
+        if (!f.slice(0, 4).every(function (s) { return /^(0|[1-9]\d*)$/.test(s); }) || f.length < 4) {
           errs.push("line " + (i + 1)); return;
         }
         var e1 = +f[0], n1 = +f[1], e0 = +f[2], n0 = +f[3];
