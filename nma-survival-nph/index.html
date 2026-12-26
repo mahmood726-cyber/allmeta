@@ -175,7 +175,7 @@
         var fitOpts = { model: $("model").value, cc: ccVal };
         if ($("reference").value.trim()) fitOpts.ref = $("reference").value.trim();
         if (tauMethod && tauMethod !== "DL") fitOpts.method = tauMethod;   // DL: the default call, output unchanged
-        if ($("cc-to") && $("cc-to").value === "all") fitOpts.ccTo = "all";
+        fitOpts.ccTo = $("cc-to").value === "all" ? "all" : "only0";   // always named: the downloaded JSON must say which rule was used
         try { res = window.AlmNmaSurvivalNPH.fit(rows, fitOpts); }
         catch (e) { note.hidden = false; note.textContent = "Error: " + e.message; $("out").textContent = ""; return; }
         window.__almNphLast = { rows: rows, opts: fitOpts, res: res };   // read by r-verify.js (R script / WebR check)

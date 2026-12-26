@@ -46,3 +46,12 @@ test('default is R\'s rule: no ccTo means only where a zero count; "all" is the 
  assert.deepEqual(d.pooled,o.pooled);assert.notDeepEqual(d.pooled,a.pooled);
  assert.match(P.correctionSummary(rr,{cc:0.5},S).text,/no arm had a zero count, so nothing was added/);
 });
+test('the page starts on R\'s rule, and the downloaded analysis always names the rule used',()=>{
+ const html=require('node:fs').readFileSync('nma-survival-nph/index.html','utf8');
+ assert.match(html,/<option value="only0" selected>/);assert.doesNotMatch(html,/<option value="all" selected>/);
+ const p=require('./page-harness.cjs').page();
+ for(const to of ['only0','all']){
+  p.nodes['cc-to'].value=to;p.nodes.run.click();
+  assert.equal(JSON.parse(P.snapshot('',p.ctx.window.__almNphLast)).analysis.opts.ccTo,to);
+ }
+});
