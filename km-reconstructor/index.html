@@ -519,6 +519,7 @@
       CMP.arms[k] = { ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
       renderCompare();
     }
+    window.__almKmArms = function () { return CMP.arms.map(function (a) { return a && a.ipd; }); };   // read by rmst-panel.js
     function clearArms() { CMP.arms = [null, null]; renderCompare(); }
     function p4(x) { return !Number.isFinite(x) ? "—" : (x < 1e-4 ? x.toExponential(2) : x.toFixed(4)); }
     function renderCompare() {
@@ -658,6 +659,8 @@
   </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-verify.js"></script>
+<script src="rmst-diff.js"></script>
+<script src="rmst-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
