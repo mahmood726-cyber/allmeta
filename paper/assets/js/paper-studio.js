@@ -81,19 +81,36 @@
     if (!f || f.labels.length < 2 || !RM.chooseOutcome) return "";
     return '<p class="section-help no-clean-pdf" id="resultSource"><label>' + f.labels.length +
       ' results were sent to this paper. Its numbers are from <select id="resultSourcePick">' +
-      f.labels.map(function (l) { return '<option value="' + escAttr(l) + '"' + (l === f.label ? " selected" : "") + '>' + (esc(l) || "(no name)") + '</option>'; }).join("") +
+      f.labels.map(function (l) { return '<option value="' + escAttr(l) + '"' + (l === f.label ? " selected" : "") + '>' + esc(l) + '</option>'; }).join("") +
       '</select>, which should be your primary outcome.</label></p>';
   }
   document.addEventListener("change", function (ev) {
     if (!ev.target || ev.target.id !== "resultSourcePick") return;
     window.RapidMeta.chooseOutcome(ev.target.value);
     PS.loadRapidMetaData();
+    seedAutoText();
     PS.render();
+    PS.embedFigures();
     PS.save();
   });
 
   /* ---------------- autofill from RapidMeta ---------------- */
   PS.loadRapidMetaData = function () {
+    var draft = autoResultText();
+    fillFromRapidMeta();
+    refreshAutoResultText(draft);
+  };
+  // The Results paragraph and the measure named in the Methods are drafted once and then kept as the
+  // writer's text. While they still read exactly as drafted they follow the result; once edited they stay.
+  function autoResultText() {
+    return { results: buildResultsNarrative(), measure: "Treatment effects were summarised using the " + (PS.state.analysis.effectMeasure || "the chosen effect measure") + ", and a " };
+  }
+  function refreshAutoResultText(old) {
+    var now = autoResultText(), t = PS.state.studentText, m = t.methodsAutoPara2 || "";
+    if (old.results && t.resultsPrimaryNarrative === old.results) t.resultsPrimaryNarrative = now.results;
+    if (m.indexOf(old.measure) === 0) t.methodsAutoPara2 = now.measure + m.slice(old.measure.length);
+  }
+  function fillFromRapidMeta() {
     try {
       var RM = window.RapidMeta;
       var proto = (RM && RM.state && RM.state.protocol) || {};
@@ -168,7 +185,7 @@
         }
       } catch (e2) {}
     } catch (e) { console.warn("PaperStudio: autofill failed", e); }
-  };
+  }
 
   // Round numeric-ish values to 2 dp; pass through non-numeric strings unchanged.
   function round2(v) {

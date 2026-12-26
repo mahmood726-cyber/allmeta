@@ -68,23 +68,21 @@
     return byLabel;
   }
 
-  // Several outcomes can be waiting on the pooled bus. The paper's result is the one named like the
-  // primary outcome, or the one the writer chose on the page, else the last in the list; `from` says
-  // which, so that the page can show it and offer the others.
+  // Several outcomes can be waiting on the pooled bus. The paper's result is the one the writer chose on
+  // the page, or the one named like the primary outcome, else the last in the list; `from` says which, so
+  // that the page can show it and offer the others. The sending pages leave the name optional, so a result
+  // without one is identified, and shown, by its numbers.
   var CHOICE_KEY = "alm-paper-outcome-v1";
   function outcomeKey(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function resultId(p) { return p.label || "(no name) " + p.pointEstimate.toFixed(2) + " (" + p.ciLo.toFixed(2) + " to " + p.ciHi.toFixed(2) + "), " + p.k + " studies"; }
   function pickPooled(list, primaryOutcome) {
     if (!list.length) return { pooled: null, from: null };
-    var chosen = lsGet(CHOICE_KEY), byKey = function (k) { return list.filter(function (p) { return outcomeKey(p.label) === k; }); };
-    var picked = typeof chosen === "string" ? byKey(outcomeKey(chosen)) : [];
-    var want = outcomeKey(primaryOutcome), named = picked.length ? picked : (want ? byKey(want) : []);
+    var chosen = lsGet(CHOICE_KEY), want = outcomeKey(primaryOutcome);
+    var named = list.filter(function (p) { return resultId(p) === chosen; });
+    if (!named.length && want) named = list.filter(function (p) { return outcomeKey(p.label) === want; });
     var pooled = named.length ? named[named.length - 1] : list[list.length - 1];
-    var seen = {}, labels = [];
-    list.forEach(function (p) {
-      var k = outcomeKey(p.label);
-      if (!seen[k]) { seen[k] = true; labels.push(p.label || ""); }
-    });
-    return { pooled: pooled, from: { label: pooled.label || "", labels: labels } };
+    var labels = list.map(resultId).filter(function (id, i, all) { return all.indexOf(id) === i; });
+    return { pooled: pooled, from: { label: resultId(pooled), labels: labels } };
   }
 
   // Optional heterogeneity fill from the per-study effects when the pooled
