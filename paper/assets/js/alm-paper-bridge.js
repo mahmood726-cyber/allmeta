@@ -68,6 +68,25 @@
     return byLabel;
   }
 
+  // Several outcomes can be waiting on the pooled bus. The paper's result is the one named like the
+  // primary outcome, or the one the writer chose on the page, else the last in the list; `from` says
+  // which, so that the page can show it and offer the others.
+  var CHOICE_KEY = "alm-paper-outcome-v1";
+  function outcomeKey(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function pickPooled(list, primaryOutcome) {
+    if (!list.length) return { pooled: null, from: null };
+    var chosen = lsGet(CHOICE_KEY), byKey = function (k) { return list.filter(function (p) { return outcomeKey(p.label) === k; }); };
+    var picked = typeof chosen === "string" ? byKey(outcomeKey(chosen)) : [];
+    var want = outcomeKey(primaryOutcome), named = picked.length ? picked : (want ? byKey(want) : []);
+    var pooled = named.length ? named[named.length - 1] : list[list.length - 1];
+    var seen = {}, labels = [];
+    list.forEach(function (p) {
+      var k = outcomeKey(p.label);
+      if (!seen[k]) { seen[k] = true; labels.push(p.label || ""); }
+    });
+    return { pooled: pooled, from: { label: pooled.label || "", labels: labels } };
+  }
+
   // Optional heterogeneity fill from the per-study effects when the pooled
   // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
   function heterogeneity(studies) {
@@ -107,7 +126,7 @@
     var included = includedRecords(recs);
     var studies = (global.MaStudies && global.MaStudies.read && global.MaStudies.read()) || [];
     var pooledList = (global.MaPooled && global.MaPooled.read && global.MaPooled.read()) || [];
-    var pooled = pooledList.length ? pooledList[pooledList.length - 1] : null;
+    var picked = pickPooled(pooledList, pico.out || pico.outcome || pico.primaryOutcome), pooled = picked.pooled;
 
     var studyIdx = buildStudyIndex(studies);
     // Consensus-included records become trials, each carrying its screening status and
@@ -184,7 +203,8 @@
       n: pooled.nTotal != null ? pooled.nTotal : null,
       measureType: pooled.measure || "",
       measure: pooled.measure || "", scale: pooled.scale || "",
-      k: pooled.k != null ? pooled.k : (included.length || studies.length)
+      k: pooled.k != null ? pooled.k : (included.length || studies.length),
+      from: picked.from
     } : null;
 
     return {
@@ -217,6 +237,10 @@
   };
   if (!RM.switchTab) RM.switchTab = function () {};
   if (RM.__paperStudioHooked === undefined) RM.__paperStudioHooked = false;
+  RM.chooseOutcome = function (label) {
+    try { localStorage.setItem(CHOICE_KEY, JSON.stringify(String(label))); } catch (e) { /* this visit only */ }
+    return RM.rebuildStateFromBuses();
+  };
   RM.rebuildStateFromBuses = function () { RM.state = buildState(); return RM.state; };
   global.RapidMeta = RM;
 
