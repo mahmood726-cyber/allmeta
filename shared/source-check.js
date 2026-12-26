@@ -38,9 +38,22 @@
   // digits with thousands separators, or plain digits; then a decimal part with any of the points in use
   TOKEN = new RegExp("\\b(" + WORD_RE + ")\\b|(\\d{1,3}(?:[,\u2009\u202f\u00a0'\u2019 ]\\d{3})+(?!\\d)|\\d+)?(?:([." + MID + "])(\\d+))?", "gi");
 
+  // A line break inside a sentence, as in text copied from a PDF, not the end of a table row: a bracket is still open, the
+  // next line opens one, the words on either side of the break cannot end or start a row, or a long line goes on in lower case.
+  var LINK = "of|to|and|or|in|from|by|than|vs\\.?|versus|with|for|among|between|was|were|is|the|out of|compared";
+  var LINK_END = new RegExp("(?:(?:^|[\\s(])(?:" + LINK + "|a|an|CI|HR|RR|OR|MD|SMD|ratio|difference)[,:]?|[=(\\[/])\\s*$"), LINK_START = new RegExp("^\\s*(?:[(\\[]\\s?[-\\u2010-\\u2015\\u2212.\\dA-Za-z]|(?:" + LINK + ")\\s)");
+  function wrapped(line, rest) {
+    if (/^\n[^\S\n]*\n/.test(rest)) return false;     // a blank line
+    var open = Math.max(line.lastIndexOf("("), line.lastIndexOf("[")), shut = Math.max(line.lastIndexOf(")"), line.lastIndexOf("]"));
+    return (open > shut && line.length - open < 120) || LINK_END.test(line) || LINK_START.test(rest) ||
+      (/^\s*[a-z]/.test(rest) && /[^\n\t]{50}$/.test(line));     // a long line that goes on in lower case is prose
+  }
   function sentences(text) {
     var out = [], re = /(?:[.?!]["')\]]*\s+(?=[A-Z(\[])|\n+)/g, at = 0, m;
-    while ((m = re.exec(text))) { out.push([at, m.index + m[0].length]); at = m.index + m[0].length; }
+    while ((m = re.exec(text))) {
+      if (m[0][0] === "\n" && wrapped(text.slice(Math.max(at, m.index - 200), m.index), text.slice(m.index, m.index + 40))) continue;
+      out.push([at, m.index + m[0].length]); at = m.index + m[0].length;
+    }
     if (at < text.length) out.push([at, text.length]); return out;
   }
   // numbers of a text: { v, dec, pct, neg, from, to, s (sentence index) }
@@ -51,6 +64,10 @@
       // a decimal comma, not a thousands separator or a list
       comma.lastIndex = m.index; var cm = !m[1] && !/[\d.,]/.test(text[m.index - 1] || " ") && comma.exec(text);
       if (cm && (cm[1] === "0" || (zeros && !points) || (cm[2].length !== 3 && !points))) { m = [cm[0], undefined, cm[1], ",", cm[2]]; m.index = comma.lastIndex - cm[0].length; TOKEN.lastIndex = comma.lastIndex; }
+      // 12,150,25,148 is a comma-separated row, not 12150 and 25148
+      if (m[2] && m[2].indexOf(",") > 0 && (/^,\d/.test(text.slice(m.index + m[2].length)) || /\d,$/.test(text.slice(Math.max(0, m.index - 2), m.index)))) {
+        var cell = m.index; m = [/^\d+/.exec(m[2])[0]]; m[2] = m[0]; m.index = cell; TOKEN.lastIndex = cell + m[0].length;
+      }
       var from = m.index, to = from + m[0].length, before = text[from - 1] || " ", after = text.slice(to, to + 14), v, dec = 0;
       if (m[1]) v = WORDS[m[1].toLowerCase()];
       else {

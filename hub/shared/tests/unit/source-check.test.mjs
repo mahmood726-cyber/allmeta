@@ -85,3 +85,16 @@ test('part of a power, a range of percentages, a number word, a P value, a time,
   assert.equal(one({est:'0.0025',se:'0.001'},'2.5\u00d710\u207b\u00b3 (0.001)','est').verdict,'together'); assert.equal(one({m1:'138',sd1:'12',n1:'40'},'138 mm Hg (SD 12 mm Hg), n=40','m1').verdict,'together');
   assert.deepEqual(v({ev1:'12',n1:'139'},'12 men of 139'),{ev1:'together',n1:'together'}); assert.deepEqual(v({ev1:'41',n1:'123'},'41/123 (33.3%) vs. 60/119 (50.4%)'),{ev1:'together',n1:'together'});
 });
+test('text copied from a PDF breaks lines inside a sentence; a table row still ends at its line',()=>{
+  const h={est:'0.71',lo:'0.55',hi:'0.92'},all={est:'together',lo:'together',hi:'together'};
+  for(const t of ['The hazard ratio for death was 0.71\n(95% CI 0.55 to 0.92).','HR 0.71 (95% CI\n0.55 to 0.92)','HR 0.71 (95% CI 0.55 to\r\n0.92)','HR 0.71 (95% CI 0.55\n\u2013 0.92)','The hazard ratio was\n0.71 (0.55-0.92)','In the whole group the hazard ratio was 0.71 with intervals\nrunning 0.55 to 0.92.'])assert.deepEqual(v(h,t),all,t);
+  assert.deepEqual(v({ev1:'12',n1:'150'},'Death occurred in 12\nof 150 patients'),{ev1:'together',n1:'together'});
+  assert.deepEqual(v({ev1:'12',n1:'150'},'Death occurred in 12 of\n150 patients'),{ev1:'together',n1:'together'});
+  // two rows, two paragraphs: not one sentence
+  for(const t of ['Smith 2011\t12\t148\nJones 2012\t25\t150','Smith\t12\t148\tlow\nJones\t25\t150\tlow','Deaths were 12\n\nof 150 patients','1 (Smith)\t12\t148\n2 (Jones)\t25\t150'])assert.equal(one({ev1:'12',n1:'150'},t,'ev1').verdict,'alone',t);
+});
+test('a comma-separated row is read as its cells',()=>{
+  for(const t of ['12,150,25,148','Smith,2011,12,150,25,148'])assert.deepEqual(v({ev1:'12',n1:'150',ev0:'25',n0:'148'},t),{ev1:'together',n1:'together',ev0:'together',n0:'together'},t);
+  assert.deepEqual(v({ev1:'56',n1:'1234567'},'56 of 1,234,567 people'),{ev1:'together',n1:'together'});
+  assert.deepEqual(v({ev1:'12',n1:'12345'},'12 of 12,345, 9 of 80'),{ev1:'together',n1:'together'});
+});
