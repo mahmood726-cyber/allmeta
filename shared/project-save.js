@@ -66,7 +66,7 @@
     var before = {}, written = [], k;
     try {
       for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); before[k] = localStorage.getItem(k); }
-      if (opts.clear) localStorage.clear();
+      if (opts.clear) Object.keys(before).forEach(function (k) { if (!SECRET.test(k)) localStorage.removeItem(k); });   // keep the signing key and API keys
       keys.forEach(function (k) { localStorage.setItem(k, obj.entries[k]); written.push(k); });
     } catch (e) {
       // Half a review is worse than none: put back what was here, and say so.

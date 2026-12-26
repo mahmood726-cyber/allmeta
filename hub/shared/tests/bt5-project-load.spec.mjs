@@ -52,3 +52,13 @@ test('nothing is said when the file covers everything', async ({ page }) => {
   await expect(status(page)).toContainText('Loaded 1 items');
   await expect(page.locator('.alm-proj-kept')).toBeHidden();
 });
+
+test('a full replace keeps the signing key and API keys of this browser', async ({ page }) => {
+  const left = await page.evaluate(() => {
+    localStorage.setItem('truthcert-hmac-key', 'K'); localStorage.setItem('screen-ai-key', 'A'); localStorage.setItem('old', 'x');
+    AlmProject.restore({ _schema: 'allmeta-project-v1', entries: { 'pico-v1': 'p' } }, { clear: true });
+    return { ...localStorage };
+  });
+  expect(left).toMatchObject({ 'truthcert-hmac-key': 'K', 'screen-ai-key': 'A', 'pico-v1': 'p' });
+  expect(left.old).toBeUndefined();
+});
