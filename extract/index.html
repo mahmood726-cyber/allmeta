@@ -272,15 +272,79 @@
 
     // ---- sample sizes ----
     var NEG = /(not|non|never)\s*$/i;
+    // "screened for adverse events / at each visit" is monitoring of the sample, not eligibility screening:
+    // after "screened", a "for/at/during/every..." phrase that does not name eligibility, inclusion, enrolment,
+    // entry or the study keeps main's reading of the count as N (Codex r8).
+    var NOT_MONITORING = "(?!\\s+(?:for|at|during|throughout|every|each|weekly|monthly|daily|regularly|annually|periodically)\\b" +
+      "(?!\\s+(?:eligibility|inclusion|enrol|participation|entry|recruitment|the\\s+(?:study|trial))))";
+    var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
+    // "screened and randomised" names the sample; so does "screened / assessed for eligibility and randomised (included...)"
+    // in one clause (Codex review of #945 @f5967e34). "...for eligibility and 300 participants were randomized" still skips.
+    var ELIG_PHRASE = "(?:\\s+for\\s+(?:eligibility|inclusion|enrol\\w*|participation|entry|recruitment|the\\s+(?:study|trial)))?";
+    var THEN_SAMPLE = "(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat)";
+    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")|(?:assessed|approached)\\s+for\\s+eligibility\\b(?!" + THEN_SAMPLE + "))", "i");
+    var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")", "i");
+    var ASSESSED_THEN_SAMPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?(?:assessed|approached|invited|considered)" + ELIG_PHRASE + THEN_SAMPLE, "i");
+    var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
+    // A trial COUNT, not just a trial word: "412 patients were randomised", "enrolled 300 participants", "randomized (n=".
+    // "including 812 women" is a subgroup and "recruited from 12 clinics" names no sample (Claude API review of #945).
+    // The number before the verb ("412 patients were randomised", "4744 were randomly assigned") is looked at on its
+    // own: an age, a year, a duration or a threshold ("aged 30 to 65 years were enrolled", "aged 65 or older were
+    // enrolled", "over 50 were recruited", "in 2019 were included", "12 months were included") is not a trial count,
+    // so it does not set aside the screened cohort of a screening study (Claude API review of #945 @841a2010).
+    var TRIAL_COUNT_PRE = /(\d[\d,]*)\s+((?:[A-Za-z-]+\s+){0,2})(?:(?:were|was)\s+(?:then\s+|subsequently\s+)?|underwent\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)/gi;
+    var NOT_A_COUNT_AFTER = /^(?:years?|yrs?|months?|weeks?|days?|hours?|or\s+(?:more|older|over|above|greater|higher|less|younger|under|below|lower))\b/i;
+    var NOT_A_COUNT_BEFORE = /(?:\b(?:aged?|ages|over|under|above|below|than|least|most|in|since|during|until|before|after|grade|stage|class|type|phase)\s+|\b[\d.]+\s*to\s+|\bbetween\s+[\d.]+\s+and\s+|\d\s*[-\u2013\u2014]\s*|[<>\u2264\u2265]\s*|[\d.,\/])$/i;
+    var TRIAL_COUNT = new RegExp(
+      "\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
+      "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=\\s*[\\d,]+(?![\\d,])(?!\\s*(?:per|each|in\\s+each)\\b)", "i");   // "(n=120 per group)" is per arm, not a total
+    // null when the text gives no trial count; otherwise the counts written before the verb ("4744 were randomly
+    // assigned"), which may be an empty list when the count is written after it ("enrolled 300 participants").
+    function trialCounts(text) {
+      var m, counts = [], found = false; TRIAL_COUNT_PRE.lastIndex = 0;
+      while ((m = TRIAL_COUNT_PRE.exec(text)) !== null) {
+        if (!NOT_A_COUNT_AFTER.test(m[2]) && !NOT_A_COUNT_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) { found = true; counts.push(num(m[1])); }
+        TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // look on from just after this number
+      }
+      return found || TRIAL_COUNT.test(text) ? counts : null;
+    }
     function extractSampleSizes(text) {
-      var cand = [], m, re;
+      var cand = [], screened = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
-      while ((m = re.exec(text)) !== null) { var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v); }
+      while ((m = re.exec(text)) !== null) {
+        // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
+        if (SCREEN_PRE_N.test(text.slice(Math.max(0, m.index - 45), m.index))) { screened.push(num(m[1])); continue; }
+        // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
+        if (SCREEN_POST_N.test(text.slice(re.lastIndex, re.lastIndex + 45))) { screened.push(num(m[1])); continue; }
+        var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
+      }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
       while ((m = re.exec(text)) !== null) {
         var pre = text.slice(Math.max(0, m.index - 18), m.index);
         if (NEG.test(pre)) continue;                         // skip "not randomized 1807" style traps
+        // People screened or assessed are not the sample: "we screened 6152 patients, 4744 randomised".
+        // "Assessed" etc. count only with eligibility wording: "240 patients were assessed at 12 months" is the sample.
+        var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
+        var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
+        // "screened and included/enrolled/randomised" (or "screened, randomised and ...") names the sample, not a screening count.
+        var screenedPost = SCREEN_POST_PEOPLE.test(post);
+        if ((/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") && ELIGIBILITY_NEXT.test(post)) || screenedPost ||
+            (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
+              (/^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post) && !ASSESSED_THEN_SAMPLE.test(post))))) { screened.push(num(m[1])); continue; }
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
+      }
+      // A screening or diagnostic study screens its sample: with no trial count in the text (randomised, assigned,
+      // allocated, enrolled, included, recruited), the screened counts are the sample, as on main (Fable review of #945).
+      // When a trial count sets the screened counts aside, it is the sample, also with no noun after it ("Of 6152
+      // patients screened, 4744 were randomly assigned to A (n=2373) or B (n=2371)": 4744, not the larger arm). It is
+      // taken only up to the largest screened count, since no more can be randomised than were screened; a text
+      // without a screened count is read as on main (Claude API review of #945 @841a2010).
+      var tc = trialCounts(text);
+      if (!tc) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      else if (screened.length) {
+        var cap = Math.max.apply(null, screened.map(function (s) { return s || 0; }));
+        tc.forEach(function (c) { if (c && c >= 4 && c <= cap) cand.push(c); });
       }
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
@@ -291,11 +355,39 @@
     }
 
     // ---- event counts (n/N) ----
-    function extractEvents(text) {
-      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g;
+    // Every n/N pair is read, as before. A pair that looks like a month/year date ("4/1950" can be 4 events
+    // in a 1950-patient arm) is kept, with a warning naming it. It is left out only when the text says it
+    // is a date: a zero-padded month ("03/2015"), "since/until/till/dated" before it, or the end of a
+    // range opened by such a date ("between 03/2015 and 12/2019"). A dose or pressure ("5/325 mg",
+    // "150/90 mmHg") is left out too. Each of these is named in a warning (optional array `warn`).
+    // The first two pairs become the two NMA arms.
+    function extractEvents(text, warn) {
+      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1, lastDateBetween = false;
+      warn = warn || [];
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
         if (e == null || n == null) continue;
+        var pair = m[1] + "/" + m[2];
+        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) {
+          var before = text.slice(Math.max(0, m.index - 16), m.index);
+          // The end of a range: only a connector between the two dates ("03/2015 to 12/2019"), and "and" only
+          // after "between" ("between 03/2015 and 12/2019"). "ended in 03/2015, and 4/1950 patients died" is
+          // not a range (Codex r8).
+          var gap = lastDateEnd >= 0 ? text.slice(lastDateEnd, m.index) : null;
+          var rangeEnd = gap != null && (/^\s*(?:to|through|until|[-\u2013])\s*$/i.test(gap) || (lastDateBetween && /^\s*and\s*$/i.test(gap)));
+          if (/^0\d$/.test(m[1]) || rangeEnd || /\b(?:since|until|till|dated)\s*$/i.test(before)) {
+            lastDateEnd = re.lastIndex;
+            lastDateBetween = /\bbetween\s*$/i.test(before);
+            warn.push(pair + " is written as a date, so it was left out of the event counts.");
+            continue;
+          }
+          warn.push(pair + " looks like a date; remove it if it is not an event count (check the arms in the NMA app).");
+        }
+        var unit = /^\s*(mg|mcg|µg|μg|g|ml|mL|mmHg|IU|units?)\b/.exec(text.slice(re.lastIndex, re.lastIndex + 8));
+        if (unit) {
+          if (e <= n && n > 0) warn.push(pair + " " + unit[1] + " is a dose or measurement, so it was left out of the event counts.");
+          continue;
+        }
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
       }
       return out.slice(0, 8);
@@ -373,11 +465,11 @@
     }
 
     function extractRecord(r) {
-      var text = recordText(r);
+      var text = recordText(r), evWarn = [];
       return {
         id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
         design: extractDesign(text), pico: extractPICO(text),
-        sampleSizes: extractSampleSizes(text), events: extractEvents(text),
+        sampleSizes: extractSampleSizes(text), events: extractEvents(text, evWarn), eventWarnings: evWarn,
         demographics: extractDemographics(text, r),
         effects: extractEffects(text), followup: extractFollowup(text), rob: extractRoB(text),
         // the chosen primary effect for meta-analysis (auto unless overridden)
@@ -494,7 +586,7 @@
           "<td>" + (ex.design ? '<span class="badge">' + escapeHtml(ex.design) + "</span>" : "—") + "</td>" +
           "<td>" + (n == null ? "—" : n) + "</td>" +
           "<td>" + (eff ? '<span class="badge ' + (ex.manual ? "warn" : "ok") + '">' + escapeHtml(effLabel(eff)) + "</span>" + (ex.effects.length > 1 ? ' <span class="hint">+' + (ex.effects.length - 1) + "</span>" : "") : '<span class="badge err">none found</span>') + "</td>" +
-          "<td>" + robBadges(ex.rob) + "</td></tr>";
+          "<td>" + robBadges(ex.rob) + (ex.eventWarnings && ex.eventWarnings.length ? ' <span class="badge warn" title="' + escapeHtml(ex.eventWarnings.join(" ")) + '">check events</span>' : "") + "</td></tr>";
         if (!open[r.id]) return main;
         return main + detailRow(r, ex);
       });
@@ -536,6 +628,12 @@
     function demogField(r, key, label, val) {
       return '<label><span class="lbl">' + label + '</span><input type="text" data-dm="' + key + '" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(val == null ? "" : val) + '"></label>';
     }
+    // Event-count doubts (a pair that looks like a date, a dose left out) are named, never dropped silently.
+    function evWarnHtml(ex) {
+      var w = Array.isArray(ex.eventWarnings) ? ex.eventWarnings : [];
+      return w.length ? '<p class="hint evwarn" style="margin:0 0 0.2rem;color:var(--warn)">Check the event counts: ' +
+        w.map(escapeHtml).join(" ") + "</p>" : "";
+    }
     function detailRow(r, ex) {
       var eff = pickPrimary(ex), man = ex.manual || (eff || {});
       var pico = ex.pico;
@@ -560,6 +658,7 @@
         '<label><span class="lbl">Outcome</span><input type="text" data-f="outcome" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(pico.outcome) + '"></label>' +
         "</div>" +
         '<p class="hint" style="margin:0.5rem 0 0.2rem">Effect for meta-analysis (edit to override the auto-pick). All detected: ' + effList + ". Event counts: " + escapeHtml(evts) + (ex.followup ? ". Follow-up: " + ex.followup.value + " " + ex.followup.unit : "") + ".</p>" +
+        evWarnHtml(ex) +
         '<div class="field-grid">' +
         '<label><span class="lbl">Measure</span><select data-m="measure" data-id="' + escapeHtml(r.id) + '">' + ["HR", "RR", "OR", "MD", "SMD"].map(function (mz) { return '<option value="' + mz + '"' + (man.measure === mz ? " selected" : "") + ">" + mz + "</option>"; }).join("") + "</select></label>" +
         '<label><span class="lbl">Point</span><input type="text" data-m="point" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.point == null ? "" : man.point) + '"></label>' +
@@ -690,7 +789,7 @@
     }
 
     // CSV/RIS/JSON parse (compact; reuses Screen's field conventions)
-    function splitCSVLine(line, delim) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === delim) { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    function splitCSVLine(line, delim) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === delim) { out.push(cur); cur = ""; } else if (ch === '"' && !cur.trim()) { q = true; cur = ""; } else cur += ch; } } out.push(cur); return out; }
     // Rows of a CSV whose quoted cells may hold line breaks; a quote opens a cell only at its start. Null if one never closes.
     function quotedRows(text, delim) {
       var rows = [], row = [], cur = "", q = false, i, ch;
@@ -810,7 +909,8 @@
             id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
             design: ex.design || "", pico: ex.pico || {}, sampleSizes: ex.sampleSizes || {}, events: ex.events || [],
             demographics: ex.demographics || {},
-            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false
+            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false,
+            eventWarnings: Array.isArray(ex.eventWarnings) ? ex.eventWarnings : []
           };
         })
       };
