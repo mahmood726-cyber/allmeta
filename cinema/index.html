@@ -73,12 +73,14 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-comparisons-v1.js"></script>
+  <script src="../shared/toast.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>CINeMA — Confidence in NMA</h1>
-    <p>Rate each pairwise comparison in a network meta-analysis across six CINeMA domains (Nikolakopoulou et al., PLOS Med 2020): within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence. The page shows a <strong>suggested</strong> summary from the paper's optional rule (start at High; drop 1 level per domain with some concerns or suspected reporting bias, 2 per domain with major concerns). The final rating is the reviewer's judgement: where concerns are related, the paper advises against downgrading more than once, so you can set the final rating, with a stated reason.</p>
+    <p>Rate each pairwise comparison in a network meta-analysis across six CINeMA domains (Nikolakopoulou et al., PLOS Med 2020): within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence. The page shows a <strong>suggested</strong> summary from the paper's optional rule (start at High; drop 1 level per domain with some concerns or suspected reporting bias, 2 per domain with major concerns). The final rating is the reviewer's judgement: where concerns are related, the paper advises against downgrading more than once, so you can set the final rating, with a stated reason. This page does not receive the network from the other pages automatically: add the comparisons here, or use <strong>Load from bus</strong> to list the comparisons of a network already saved to the shared list. The six domain ratings are not in that list; they load as Unclear (unresolved) and are yours to enter.</p>
   </header>
   <main>
     <section class="panel">
@@ -107,7 +109,9 @@
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
         <button type="button" id="btn-csv" class="secondary">Export CSV</button>
         <button type="button" id="btn-json" class="secondary">Export judgements (JSON)</button>
+        <button type="button" id="btn-bus-load" class="secondary" title="List the comparisons of the shared ma-comparisons-v1 network. Domain ratings are not in the shared list.">Load from bus</button>
       </div>
+      <p id="bus-status" class="note" role="status" aria-live="polite"></p>
     </section>
     <section class="panel">
       <h2>Confidence heatmap</h2>
@@ -402,6 +406,49 @@
       svg.innerHTML = __svgParts.join("");
 
     }
+
+    // Load the comparison list from the shared network (ma-comparisons-v1). The shared schema holds studies and arms
+    // only, no CINeMA judgements, so every treatment pair becomes a row with all six domains Unclear (unresolved):
+    // nothing is rated for the reviewer. Rows already on the page are kept (a reversed label is the same comparison);
+    // only the untouched demo rows are dropped.
+    function busStatus(msg, bad) {
+      const el = document.getElementById("bus-status");
+      el.textContent = msg; el.className = bad ? "note warn" : "note";
+      try { if (window.Toast && Toast.show) Toast.show(msg, bad ? "warn" : "info"); } catch (e) {}
+    }
+    function sameRow(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function loadFromBus() {
+      const env = window.MaComparisons && MaComparisons.read();
+      if (!env || !Array.isArray(env.studies) || !env.studies.length) { busStatus("Shared network bus is empty: nothing was loaded and the rows are unchanged. Save a network from the network meta-analysis page first, or add the comparisons here.", true); return; }
+      const names = new Set(), direct = new Map();
+      for (const st of env.studies) {
+        const ts = [...new Set((st.arms || []).map(a => String(a.treatment == null ? "" : a.treatment).trim()))];
+        for (const t of ts) names.add(t);
+        for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
+          const k = [ts[i], ts[j]].sort().join("\u0000"); direct.set(k, (direct.get(k) || 0) + 1);
+        }
+      }
+      const bad = [...names].find(t => !t || / vs /i.test(t));
+      if (bad !== undefined) { busStatus("Bus not loaded: the treatment name " + (bad ? "\"" + bad + "\"" : "(blank)") + " is empty or contains \" vs \", which would make the comparison label ambiguous. The rows are unchanged.", true); return; }
+      if (names.size < 2) { busStatus("Bus not loaded: the shared network has fewer than 2 distinct treatments, so there are no comparisons to rate. The rows are unchanged.", true); return; }
+      const t = [...names].sort();
+      const keep = ROWS.filter(r => !DEFAULT_ROWS.some(d => sameRow(d, r)));
+      const have = new Set(keep.map(r => String(r.comparison).trim().toLowerCase()));
+      let kept = 0, added = 0, nd = 0, ni = 0;
+      const out = keep.slice();
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+        const lab = t[i] + " vs " + t[j], rev = t[j] + " vs " + t[i];
+        const isDirect = direct.has([t[i], t[j]].sort().join("\u0000"));
+        if (isDirect) nd++; else ni++;
+        if (have.has(lab.toLowerCase()) || have.has(rev.toLowerCase())) { kept++; continue; }
+        out.push({ comparison: lab, within: "unclear", reporting: "unclear", indirect: "unclear", imprecision: "unclear", hetero: "unclear", incoherence: "unclear" });
+        added++;
+      }
+      ROWS = out; renderTable();
+      busStatus("Loaded " + (nd + ni) + " comparisons from " + env.studies.length + " studies and " + t.length + " treatments (" + nd + " with direct evidence, " + ni + " indirect only): " + added + " added, " + kept + " kept from your existing rows."
+        + " The domain ratings are not in the shared list: new rows are Unclear (unresolved) in all six domains and are yours to enter.", false);
+    }
+    document.getElementById("btn-bus-load").addEventListener("click", loadFromBus);
 
     renderTable();
   </script>
