@@ -359,6 +359,7 @@
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
     <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces <code>robumeta::robu(modelweights = "HIER", small = TRUE)</code> to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own <code>hierdat</code> example (<code>hub/shared/tests/unit/rve-hier-r-validation.R</code>).</p>
+    <p>Coefficients that rest on one cluster (CORR): when one cluster alone determines a coefficient, for example a predictor that is non-zero in a single study or a category that holds a single study, that cluster's residuals are zero in that direction and the CR2 standard error, its degrees of freedom and the p-value reflect the other clusters only. The page prints the same numbers as <code>robumeta</code> and <code>clubSandwich</code> and adds a warning that names the cluster and the coefficients.</p>
     <p>HIER numerical limitation: inference is refused if any CR2 adjustment eigenvalue is below the absolute 10⁻¹⁰ cutoff, or if Satterthwaite degrees of freedom cannot be computed. Small sampling variances can trigger this cutoff because the adjustment matrix scales with squared variances. This conservative refusal also covers partially truncated adjustments and singular adjustment blocks; it does not imply that the statistical model is unidentifiable. No fallback degrees of freedom, confidence intervals or p-values are reported.</p>
   </footer>
 
@@ -469,6 +470,12 @@
       var coefNames = E.coefficientNames(names, fit.p, centred);
       var lowDf = summary.map(function (s, j) { return s.df < 4 ? coefNames[j] + " (df " + fmt(s.df, 2) + ")" : null; }).filter(Boolean);
       if (lowDf.length) warnings.push("df < 4 for " + lowDf.join(", ") + ": inference may be unreliable (Tipton 2015).");
+      // A coefficient that one cluster alone determines (e.g. a predictor that is non-zero in one study only).
+      var levOne = (fit.leverage_one || []).map(function (l) {
+        return "Cluster " + JSON.stringify(String(l.cluster)) + " (" + l.k + " effect" + (l.k === 1 ? "" : "s") + ") alone determines " + l.coefficients.map(function (j) { return coefNames[j]; }).join(", ");
+      });
+      var levText = "The robust standard error cannot see that cluster's own variation, so the SE, df, interval and p-value shown for the named coefficient" + (levOne.length === 1 && fit.leverage_one[0].coefficients.length === 1 ? "" : "s") + " rest on the other clusters only and can be far too optimistic. robumeta and clubSandwich return the same numbers without a warning. Do not use them for inference; more than one cluster is needed to estimate such a coefficient.";
+      if (levOne.length) warnings.push(levOne.join("; ") + ". " + levText);
       var ill = kappa > E.KAPPA_THRESHOLD;
       if (ill) warnings.push("Ill-conditioned design: κ₂(XᵀWX) = " + E.kappaText(kappa) + " exceeds 9.0×10⁶, so results may be accurate to fewer than 9 significant digits." + (centred ? "" : " Centring the predictors usually fixes this."));
 
@@ -478,6 +485,7 @@
         ", condition number κ₂(XᵀWX) = <span id=\"kappa-value\" data-kappa=\"" + kappa + "\">" + kappaHtml(kappa) + "</span>" + (centred ? " (predictors centred)" : "") + ".</p>";
       if (centred) html += '<p class="note info" id="centre-note">Predictors centred at their means (' + names.map(function (n, i) { return esc(n) + " = " + fmt(means[i], 4); }).join(", ") + "). The intercept is the expected effect at these means.</p>";
       if (lowDf.length) html += '<p class="note" id="lowdf-warning"><strong>Warning: df &lt; 4</strong> for ' + esc(lowDf.join(", ")) + "; inference may be unreliable. Treat these confidence intervals and p-values with caution.</p>";
+      if (levOne.length) html += '<p class="note" id="leverage-warning"><strong>Warning: a coefficient rests on one cluster.</strong> ' + esc(levOne.join("; ")) + ". " + esc(levText) + "</p>";
       if (ill) html += '<div class="note" id="kappa-warning"><strong>Ill-conditioned design.</strong> κ₂(XᵀWX) = ' + kappaHtml(kappa) + " is above 9.0×10⁶, so rounding error may reach the ninth significant digit of the results (in R as well as here)." +
         (centred ? " The design is still ill-conditioned after centring; consider rescaling predictors (e.g. sample size in thousands)." : ' <button type="button" class="secondary" id="btn-centre">Centre predictors and refit</button>') + "</div>";
       if ($("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc($("names-warning").textContent) + "</p>";
