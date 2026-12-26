@@ -2457,6 +2457,7 @@ class AdvancedFeaturesUI {
             const rows = this.parseCSVTextArea('fabrication-data-input');
             const data = rows.map((row, idx) => ({
                 id: this.getRowValue(row, ['study', 'id'], `Study${idx + 1}`),
+                row: idx + 1,
                 n: this.parseNumber(this.getRowValue(row, ['n', 'sample_size'], ''), NaN),
                 mean: this.parseNumber(this.getRowValue(row, ['mean'], ''), NaN),
                 sd: this.parseNumber(this.getRowValue(row, ['sd', 'std_dev', 'standard_deviation'], ''), NaN),
@@ -2483,7 +2484,7 @@ class AdvancedFeaturesUI {
             // One result per row: two rows can carry the same study name (two outcomes of one trial).
             const names = data.map(study => study.id);
             data.forEach((study, idx) => {
-                if (data.filter(other => other.id === study.id).length > 1) names[idx] = `${study.id} (row ${idx + 1})`;
+                if (data.filter(other => other.id === study.id).length > 1) names[idx] = `${study.id} (row ${study.row})`;
             });
             data.forEach((study, idx) => { study.id = names[idx]; });
             const notTested = rows.map((row, idx) => ({ row, idx })).filter(({ row }) =>
@@ -2519,7 +2520,7 @@ class AdvancedFeaturesUI {
             if (grim) grim.results.forEach(result => { byStudy[result.study].grim = result.flag; });
             if (grimmer) grimmer.results.forEach(result => { byStudy[result.study].grimmer = result.flag; });
             if (sprite) sprite.results.forEach(result => { byStudy[result.study].sprite = result.flag; });
-            if (statcheck) statcheck.results.forEach(result => { byStudy[result.study].statcheck = result.flag; });
+            if (statcheck) statcheck.results.forEach(result => { byStudy[result.study].statcheck = result.checks?.length ? result.flag : '-'; }); // no t, F or d to check: not "OK"
 
             const tableBody = document.getElementById('fabrication-table-body');
             if (tableBody) {

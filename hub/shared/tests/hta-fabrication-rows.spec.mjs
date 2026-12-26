@@ -28,6 +28,11 @@ test('every row gets its own result, and rows that were not tested are named', a
 
   await expect(page.locator('#section-fabrication')).toContainText('whole-number answers from 1 to 7');
 
+  // StatCheck says "OK" only where there was a statistic to check, and "row n" counts every row that was entered
+  await page.evaluate(() => { document.getElementById('test-statcheck').checked = true; });
+  const stat = await run('study,n,mean,sd,t,df,p\nNoSD,20,3.47,,,,\nLee,20,3.50,1.10,2.5,24,0.0196\nLee,20,3.50,1.10,,,');
+  expect(stat.map(r => [r[0], r[4]])).toEqual([['Lee (row 2)', 'OK'], ['Lee (row 3)', '-']]);
+
   // nothing usable: the previous table must not stay
   const none = await run('study,n,mean,sd\nNoSD,20,3.47,');
   expect(JSON.stringify(none)).not.toContain('Smith');
