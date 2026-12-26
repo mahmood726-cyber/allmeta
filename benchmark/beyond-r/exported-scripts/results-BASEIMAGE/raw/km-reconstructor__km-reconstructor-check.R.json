@@ -1,0 +1,70 @@
+{
+ "app": "km-reconstructor",
+ "file": "km-reconstructor-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "6ba5e9168935de3a09128b77b6d67569213eed96aeee66850174431c4b8dbc61",
+ "seconds": 2.3,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "IPD rows differing (time 1e-9, status)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "IPD rows (page IPD vs R IPD)",
+   "page": 200,
+   "r": 200,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Reconstructed N",
+   "page": 200,
+   "r": 200,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Total events",
+   "page": 81,
+   "r": 81,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Median survival",
+   "page": 30,
+   "r": 30,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Median 95% CI, lower",
+   "page": 21,
+   "r": 21,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "Median 95% CI, upper",
+   "page": 36,
+   "r": 36,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "Reference: IPDfromKM 0.1.10 preprocess() + getIPD()\r\nIPD rows differing (time 1e-9, status) page=    0.000000  R=    0.000000  |diff|= 0.00e+00  ok\r\nIPD rows (page IPD vs R IPD)       page=  200.000000  R=  200.000000  |diff|= 0.00e+00  ok\r\nReconstructed N                    page=  200.000000  R=  200.000000  |diff|= 0.00e+00  ok\r\nTotal events                       page=   81.000000  R=   81.000000  |diff|= 0.00e+00  ok\r\nMedian survival                    page=   30.000000  R=   30.000000  |diff|= 0.00e+00  ok\r\nMedian 95% CI, lower               page=   21.000000  R=   21.000000  |diff|= 0.00e+00  ok\r\nMedian 95% CI, upper               page=   36.000000  R=   36.000000  |diff|= 0.00e+00  ok\r\nR version 4.6.0 (2026-04-24 ucrt) | survival 3.8.6 survfit() \r\nMATCH 7/7\r\n",
+ "stderr": "Warning messages:\r\n1: package 'IPDfromKM' was built under R version 4.6.2 \r\n2: package 'ggplot2' was built under R version 4.6.1 \r\n3: package 'dplyr' was built under R version 4.6.1 \r\n4: package 'gridExtra' was built under R version 4.6.2 \r\n5: package 'readbitmap' was built under R version 4.6.2 \r\n"
+}
