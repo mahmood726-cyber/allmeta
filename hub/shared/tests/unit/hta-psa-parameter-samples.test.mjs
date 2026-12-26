@@ -42,3 +42,20 @@ test('EVPPI from the kept draws agrees with the closed form', async () => {
   assert.ok(Math.abs(result.totalEVPI / closed(Math.hypot(800, 100)) - 1) < 0.05);
   assert.equal(result.parameters[0].parameter, 'u_new');
 });
+
+// The panel shows the bootstrap standard error. Reference: in R, 300 bootstrap samples of lm() on this linear-normal
+// model gave 4.4 at n = 10,000. The generator before repeated itself after 10,466 draws and gave 1.1 here.
+test('the bootstrap standard error is right at 10,000 iterations, and repeats', () => {
+  let a = 2024;
+  const uniform = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, a | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const normal = () => Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform());
+  const n = 10000, x = [], costs = [], qalys = [];
+  for (let i = 0; i < n; i++) { x.push(normal()); costs.push(-300 + 100 * normal()); qalys.push(0.03 * x[i]); }   // NMB = 300 + 900 x + noise
+  const psa = { scatter: { incremental_costs: costs, incremental_qalys: qalys } }, calculator = new EVPPICalculator();
+  const run = () => calculator.calculateAll(psa, 30000, { x }).parameters[0];
+  const first = run();
+  assert.ok(Math.abs(first.evppi / 228.8125 - 1) < 0.05, `${first.evppi}`);   // 900 phi(1/3) + 300 Phi(1/3) - 300
+  assert.ok(first.se > 3 && first.se < 6, `standard error ${first.se}`);
+  assert.equal(run().se, first.se);
+  assert.equal(new Set(Array.from({ length: 50000 }, () => calculator._seededRandom())).size > 49990, true, 'no short cycle');
+});

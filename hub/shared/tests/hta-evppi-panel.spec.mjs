@@ -36,3 +36,26 @@ test('EVPPI after a PSA lists every varied parameter; total EVPI equals the EVPI
   await page.click('#btn-calc-evppi');
   await expect(page.locator('.toast.error').last()).toContainText('Enter a WTP threshold');
 });
+
+test('the "Calculating" message is drawn before the regressions block the page', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('hta_tutorial_seen', 'true');
+    localStorage.setItem('hta-tutorial-completed', 'true');
+  });
+  await page.goto('/HTA/index.html');
+  await page.waitForFunction(() => window.app && window.advancedUI);
+  const seen = await page.evaluate(async () => {
+    app.loadDemoModel();
+    app.psaResults = await new PSAEngine({ iterations: 100, seed: 1 }).run(app.project, {}, {});
+    let frames = 0, atStart = null;
+    const engine = advancedUI.evppiCalculator, original = engine.calculateAll;
+    engine.calculateAll = function (...args) { atStart = { frames, message: document.getElementById('loading-overlay').classList.contains('active') }; return original.apply(this, args); };
+    const count = () => { frames++; requestAnimationFrame(count); };
+    requestAnimationFrame(count);
+    await advancedUI.calculateEVPPI();
+    return { ...atStart, after: document.getElementById('loading-overlay').classList.contains('active') };
+  });
+  expect(seen.message).toBe(true);
+  expect(seen.frames).toBeGreaterThan(0);
+  expect(seen.after).toBe(false);
+});

@@ -1109,17 +1109,21 @@ class AdvancedFeaturesUI {
         }
 
         this.app.showLoading('Calculating EVPPI...');
+        // The regressions block the page for some seconds after a large PSA: let the message appear first
+        const psaResults = this.app.psaResults;
+        await this.nextPaint();
 
         try {
+            if (this.app.psaResults !== psaResults) throw new Error('The PSA changed; calculate EVPPI again.');
             // Get parameter samples from PSA
-            const parameterSamples = this.app.psaResults.parameterSamples || {};
+            const parameterSamples = psaResults.parameterSamples || {};
             if (!Object.keys(parameterSamples).length) {
                 throw new Error('The PSA varied no parameter (none has a distribution), so there is no EVPPI to calculate.');
             }
 
             // Calculate EVPPI for all parameters
             const results = this.evppiCalculator.calculateAll(
-                this.app.psaResults,
+                psaResults,
                 wtp,
                 parameterSamples
             );
@@ -1132,6 +1136,14 @@ class AdvancedFeaturesUI {
             this.app.hideLoading();
             this.app.showToast(`Error: ${e.message}`, 'error');
         }
+    }
+
+    /** Resolves once the browser has drawn the current page (or after 200 ms in a background tab, which is not drawn) */
+    nextPaint() {
+        return new Promise(resolve => {
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+            setTimeout(resolve, 200);
+        });
     }
 
     displayEVPPIResults(results) {
