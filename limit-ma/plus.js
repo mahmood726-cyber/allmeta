@@ -94,7 +94,8 @@ function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable',alternativ
   r.G2=Number.isFinite(limit.G_squared)?ok({value:limit.G_squared}):refusal('undefined-G2');
  }else for(const key of ['limit','Qsmall','Qresid','shift','G2'])r[key]=refusal(limitReason);
  const f=g.AlmTrimFill.trimAndFill(y,v,{method:'DL',maCommon:true});
- r.trimfill=ok({mu:f.mu,se:f.se,ciLo:f.mu-Z*f.se,ciHi:f.mu+Z*f.se,tau2:f.tau2,k0:f.k0,side:f.side,imputed:f.imputed.map(x=>x.yi),imputedSE:f.imputed.map(x=>Math.sqrt(x.vi))});
+ // Every SE equal: no side can be chosen (meta::trimfill stops too), so nothing is imputed and the row is refused.
+ r.trimfill=f.sideUndetermined?refusal('equal-standard-errors-no-side'):ok({mu:f.mu,se:f.se,ciLo:f.mu-Z*f.se,ciHi:f.mu+Z*f.se,tau2:f.tau2,k0:f.k0,side:f.side,imputed:f.imputed.map(x=>x.yi),imputedSE:f.imputed.map(x=>Math.sqrt(x.vi))});
  r.PET=reg(y,s,1);r.PEESE=reg(y,s,2);r.conditional=conditional(r.PET,r.PEESE,alpha);
  if(k<10)r.Egger=refusal('k-below-10');
  else {

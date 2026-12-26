@@ -1,0 +1,13 @@
+{
+ "app": "multivariate-ma",
+ "file": "multivariate-ma-analysis.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "9f654e4a0b9daf1c4730c78bc4c28b7644bd86ac4ab4d7e73c56680214e5ff41",
+ "seconds": 2.3,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) \r\nmvmeta 1.0.3 \r\nmetafor 5.2.1 \r\njsonlite 2.0.0 \r\nwrote multivariate-ma-r-results.json\r\n",
+ "stderr": "Warning messages:\r\n1: package 'mvmeta' was built under R version 4.6.1 \r\n2: package 'metafor' was built under R version 4.6.1 \r\n3: package 'metadat' was built under R version 4.6.1 \r\n4: package 'numDeriv' was built under R version 4.6.1 \r\n5: package 'jsonlite' was built under R version 4.6.1 \r\n"
+}
