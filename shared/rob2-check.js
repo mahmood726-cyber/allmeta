@@ -44,10 +44,12 @@
     var unreached = spec.qs.filter(function (q) { return read.indexOf(q) < 0 && unanswered.indexOf(q) < 0 && answers && answers[q] != null && answers[q] !== ""; });
     return { judgement: j, path: path, unanswered: unanswered, unreached: unreached };
   }
-  function overall(vals) { // deterministic part: Low if all Low; High if any High; otherwise Some concerns
+  // Deterministic part: High if any domain is High, even when another is not judged yet; Low if all Low; otherwise Some concerns.
+  function overall(vals) {
+    if (vals.some(function (v) { return v === "high"; })) return "high";
     if (vals.some(function (v) { return v === "ni"; })) return "ni";
     if (vals.every(function (v) { return v === "low"; })) return "low";
-    if (vals.some(function (v) { return v === "high"; })) return "high"; return "some";
+    return "some";
   }
   function pathText(p) { return p.length ? p.map(function (x) { return x.q + "=" + x.a; }).join(", ") : "no questions answered"; }
   function check(a) {
