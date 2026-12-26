@@ -251,7 +251,7 @@
           <label style="font-size:0.85rem">Point<br><input id="ev-point" type="number" step="any" value="2.0" style="width:6rem"></label>
           <label style="font-size:0.85rem">CI low<br><input id="ev-lo" type="number" step="any" value="1.5" style="width:6rem"></label>
           <label style="font-size:0.85rem">CI high<br><input id="ev-hi" type="number" step="any" value="2.7" style="width:6rem"></label>
-          <label style="font-size:0.85rem"><input id="ev-rare" type="checkbox"> rare outcome</label>
+          <label style="font-size:0.85rem"><input id="ev-rare" type="checkbox"> rare outcome (changes OR and HR only)</label>
         </div>
         <p id="ev-out" style="margin-top:0.6rem;font-size:0.95rem" role="status" aria-live="polite"></p>
       </div>
@@ -564,6 +564,7 @@
 
     function render(rows, warn) {
       const warnSlot = document.getElementById("warn-slot");
+      window.__escLastNote = warn || "";   // the Derive button appends to this note (inputs it did not use)
       const escapeHTML = x => String(x).replace(/[&<>"']/g, ch =>
         ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
       warnSlot.innerHTML = warn ? '<div class="note"><strong>Note:</strong> ' + escapeHTML(warn) + '</div>' : "";
@@ -692,6 +693,21 @@
       const el = id => document.getElementById(id);
       const entered = id => el(id).value.trim() !== "";
       const type = el("in-type").value;
+      // Derive uses ONE source, in this order: a complete CI, then t, then F, then the Wald p-value. Every other
+      // source that was filled in is named in the result, so an entry is never dropped without a word.
+      const hasCI = entered("der-lo") || entered("der-hi");
+      const sources = [["a complete CI", hasCI], ["the t-statistic", entered("der-t")], ["the F-statistic", entered("der-f")], ["the Wald p-value", entered("der-p")]];
+      const usedIx = sources.findIndex(s => s[1]);
+      const unused = sources.filter((s, i) => s[1] && i > usedIx).map(s => s[0]);
+      const estBefore = el("in-est").value.trim();
+      const unusedNote = () => {
+        const parts = [];
+        if (unused.length) parts.push("Used " + sources[usedIx][0] + " only; not used: " + unused.join(", ") +
+          " (order of use: CI, then t, then F, then p). Clear the fields you do not want and derive again to use another source.");
+        if ((usedIx === 1 || usedIx === 2) && estBefore !== "" && Number(estBefore) !== Number(el("in-est").value))
+          parts.push("The point estimate entered before (" + estBefore + ") was replaced by the derived Hedges' g.");
+        return parts.join(" ");
+      };
       try {
         // Priority: complete 95% CI > independent two-sample t > F > Wald p.
         if (!entered("der-lo") && !entered("der-hi") &&
@@ -707,14 +723,15 @@
           el("in-est").value = String(stat.g);
           el("in-se").value = String(stat.se);
           if (runConvert())
-            setWarn("Derived Hedges' g and its large-sample SE from an independent two-sample pooled-variance test (df=" + stat.df + ").", "info");
+            setWarn(("Derived Hedges' g and its large-sample SE from an independent two-sample pooled-variance test (df=" + stat.df + "). " + unusedNote()).trim(), "info");
           return;
         }
         const se = deriveSE();
         if (!(Number.isFinite(se) && se > 0))
           throw new RangeError("The derived SE is invalid; check the effect estimate and its CI or Wald p-value.");
         el("in-se").value = String(se);
-        runConvert();
+        if (runConvert() && unusedNote())
+          setWarn(((window.__escLastNote ? window.__escLastNote + " " : "") + unusedNote()).trim(), "info");
       } catch (error) {
         render([], null); // Never retain apparently valid results after bad inputs.
         setWarn(error && error.message ? error.message : String(error), "err");
