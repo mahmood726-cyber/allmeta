@@ -4157,13 +4157,25 @@ function runRandomForestHeterogeneity() {
 
 
 
- rf.fit(APP.data, covariates, treatmentVar, outcomeVar);
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ rf.fit(rfData, covariates, treatmentVar, outcomeVar);
 
 
 
- var predictions = rf.predict(APP.data);
+ var predictions = rf.predict(rfData);
 
- var oobScore = rf.getOOBScore(APP.data, outcomeVar);
+ var oobScore = rf.getOOBScore(rfData, outcomeVar);
 
 
 

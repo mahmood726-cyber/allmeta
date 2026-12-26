@@ -7750,7 +7750,19 @@ function runRandomForestHeterogeneity() {
 
  // IPD-Fix3 (agy #569 finding 3): only patients with a recorded numeric outcome (an empty CSV cell is '', which the
  // forest's arithmetic read as a value: CATEs of 1e20, NaN importances, and a 0/1 outcome reported as non-binary)
- var rfRows = APP.data.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ var rfRows = rfData.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
 
  rf.fit(rfRows, covariates, treatmentVar, outcomeVar);
 
