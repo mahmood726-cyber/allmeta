@@ -757,14 +757,33 @@ class GRADEAutomationEngine {
 
         if (estimate === null || baselineRisk === null) return null;
 
-        // For RR/OR type: absolute difference per 1000
-        if (Math.abs(estimate) < 10) {
-            const riskDiff = (baselineRisk * estimate - baselineRisk) * 1000;
-            const verb = riskDiff < 0 ? 'fewer' : 'more';
-            return `${Math.abs(Math.round(riskDiff))} ${verb} per 1000`;
-        }
+        const p = baselineRisk;
+        if (!(p >= 0 && p <= 1) || !Number.isFinite(estimate)) return null;
 
-        return null;
+        // Risk in the treated group (Cochrane Handbook 15.4.4). A result without a named measure is read as a
+        // risk ratio; a measure with no absolute risk (MD, SMD, log scale) gives none.
+        const measure = String(results.measure || results.effectMeasure || '').trim().toLowerCase();
+        let risk;
+        if (/log/.test(measure)) return null;
+        if (measure === 'or' || /odds/.test(measure)) {
+            if (!(estimate > 0)) return null;
+            risk = estimate * p / (1 - p + estimate * p);
+        } else if (measure === 'hr' || /hazard/.test(measure)) {
+            if (!(estimate > 0)) return null;
+            risk = 1 - Math.pow(1 - p, estimate);
+        } else if (measure === 'rd' || /risk difference/.test(measure)) {
+            risk = p + estimate;
+        } else if (measure === '' || measure === 'rr' || measure === 'irr' || /ratio|relative risk/.test(measure)) {
+            if (!(estimate > 0)) return null;
+            risk = p * estimate;
+        } else {
+            return null;
+        }
+        if (!(risk >= 0 && risk <= 1)) return null;
+
+        const riskDiff = (risk - p) * 1000;
+        const verb = riskDiff < 0 ? 'fewer' : 'more';
+        return `${Math.abs(Math.round(riskDiff))} ${verb} per 1000`;
     }
 
     _inferNullLine(results) {
