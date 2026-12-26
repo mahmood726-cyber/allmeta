@@ -1,7 +1,7 @@
 # IPDfromKM 0.1.10 (R 4.6.0) on the same 100 replicates per scenario (run on pc2, 26 Dec 2026)
 
 `run-ipdfromkm.R` on cases.json, 1,100 cases, no failures. IPDfromKM and the page (km-guyot-v1.js, `compare-js-first100.mjs`) give the same numbers to the printed
-digits in every scenario, so each row is shown once. Source of the table: the pc2 run report (files in S:\claude-b5-check\p2197, `ipdfromkm-summary.csv`).
+digits in every scenario, so each row is shown once. Raw output: ipdfromkm-summary.csv (R 4.6.0, IPDfromKM 0.1.10, survival 3.8.6). The survMaxAE column there is the mean per-replicate largest curve error, not the overall largest. Source of the table: the pc2 run report (files in S:\claude-b5-check\p2197, `ipdfromkm-summary.csv`).
 Errors are reconstruction minus truth; the page's "match reported total" option was not part of this run.
 
 | Scenario | survival RMSE | log-HR bias | mean abs log-HR error | events signed | median abs error (months, where reached) |

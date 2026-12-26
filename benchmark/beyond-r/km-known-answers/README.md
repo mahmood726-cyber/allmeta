@@ -25,3 +25,10 @@ dropout only. Truth is the observed data of each simulated trial, not the popula
 ## IPDfromKM itself (added 26 Dec, pc2)
 Same numbers as the page on all 1,100 cases; same shortfall (-28 events) with the true total and only the starting N. See IPDFROMKM_COMPARISON.md.
 So these errors belong to the method, not the page.
+
+## What each curve-error column means (read before quoting)
+- **survRMSE / survMAE:** root-mean-square and mean absolute difference between rebuilt and true curve on a 0.5-month grid, averaged over replicates and arms.
+- **MaxAE mean:** each replicate's largest curve error, averaged over replicates (this is the `survMaxAE` column in ipdfromkm-summary.csv).
+- **MaxAE 95th:** the 95th percentile of those per-replicate largest errors (0.13 in the small trial, 0.14 in coarse reading in the 1,000-replicate run).
+- **MaxAE largest:** the single largest error over all 1,000 replicates; over all scenarios it is 0.215 (coarse reading). The B5 paper's "largest" figure is this one.
+`ipdfromkm-summary.csv` is the raw output of run-ipdfromkm.R on pc2 (R 4.6.0, IPDfromKM 0.1.10, survival 3.8.6, jsonlite 2.0.0), first 100 replicates per scenario, exactly as written; NA = median not reached.
