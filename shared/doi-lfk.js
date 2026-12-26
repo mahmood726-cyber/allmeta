@@ -35,7 +35,49 @@
   }
 
   // lfk(TE, seTE) → { lfk, interpretation, points:[{te,z}], TEj }.
+  // lfk(TE, seTE) keeps the metasens-matching value. When studies share an effect but not an SE,
+  // the value depends on the order in which those rows were entered (metasens::lfkindex does the
+  // same). tieRange reports the smallest and largest index over every order of the tied rows (complete: false
+  // when there are too many orders to try them all), so a page can say so.
   function lfk(TE, seTE) {
+    var res = _lfk(TE, seTE);
+    var tied = false, seen = {};
+    for (var q = 0; q < TE.length; q++) { var key = String(TE[q]); if (seen[key] !== undefined && seen[key] !== seTE[q]) tied = true; if (seen[key] === undefined) seen[key] = seTE[q]; }
+    if (tied) {
+      var groups = {}, keys = [];
+      TE.forEach(function (t, i) { var k2 = String(t); if (!groups[k2]) { groups[k2] = []; keys.push(k2); } groups[k2].push(i); });
+      // every order of the rows inside each group of tied effects, up to MAX_ORDERS in total
+      var orders = [[]], complete = true, MAX_ORDERS = 5040;
+      keys.sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (k2) {
+        var perms = permutations(groups[k2], seTE, Math.floor(MAX_ORDERS / orders.length));
+        if (!perms.complete) complete = false;
+        var next = [];
+        orders.forEach(function (o) { perms.list.forEach(function (p) { next.push(o.concat(p)); }); });
+        orders = next;
+      });
+      var lo = res.lfk, hi = res.lfk;
+      orders.forEach(function (ord) {
+        var v = _lfk(ord.map(function (i) { return TE[i]; }), ord.map(function (i) { return seTE[i]; })).lfk;
+        if (v < lo) lo = v; if (v > hi) hi = v;
+      });
+      if (hi - lo > 1e-9) res.tieRange = { min: lo, max: hi, complete: complete };
+    }
+    return res;
+  }
+
+  // Orders of items that differ in their SEs (swapping two rows with the same effect and SE changes nothing),
+  // at most cap of them.
+  function permutations(items, se, cap) {
+    items = items.slice().sort(function (a, b) { return se[a] - se[b]; });
+    var list = [], complete = true;
+    (function walk(head, rest) {
+      if (!rest.length) { if (list.length < Math.max(1, cap)) list.push(head); else complete = false; return; }
+      for (var i = 0; i < rest.length && complete; i++) if (i === 0 || se[rest[i]] !== se[rest[i - 1]]) walk(head.concat(rest[i]), rest.slice(0, i).concat(rest.slice(i + 1)));
+    })([], items);
+    return { list: list, complete: complete };
+  }
+
+  function _lfk(TE, seTE) {
     var K = TE.length;
     var ord = TE.map(function (_, i) { return i; }).sort(function (a, b) { return TE[a] - TE[b]; });
     var te = ord.map(function (i) { return TE[i]; }), se = ord.map(function (i) { return seTE[i]; });
