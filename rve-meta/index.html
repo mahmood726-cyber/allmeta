@@ -83,6 +83,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+<script src="cwb.js"></script>
+<script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -346,6 +348,12 @@
       </div>
     </section>
 
+    <section class="panel" id="cwb-panel" data-alm-noautosave aria-labelledby="cwb-h">
+      <h2 id="cwb-h">Cluster wild bootstrap test</h2>
+      <p class="help">An alternative to the CR2 tests above for few clusters, most useful for testing several coefficients together, where the standard small-sample test (HTZ) can lack power. It flips the sign of each cluster's residuals under the null model and refits. With up to 14 clusters every sign pattern is used, so the p-value is exact for the procedure and needs no seed; R's <code>wildmeta</code> draws patterns at random. Testing one coefficient also gives a 95% interval. The results above do not change. Method: <a href="https://doi.org/10.1002/jrsm.1554">Joshi, Pustejovsky and Beretvas 2022</a>.</p>
+      <div id="cwb-body"></div>
+    </section>
+
     <div id="alm-flow-mount" aria-live="polite"></div>
   </main>
   <footer>
@@ -386,6 +394,7 @@
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
       if (!keepTip) { $("rho-tip").hidden = true; $("rho-tip").innerHTML = ""; lastTip = null; }
       setExportsEnabled(false);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
     }
 
     function showError(msg) {
@@ -497,6 +506,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
       if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
     }
 
@@ -610,6 +620,7 @@
       $(id).addEventListener("input", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
       $(id).addEventListener("change", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
     });
+    if (window.AlmRveCwbUI) AlmRveCwbUI.mount(function () { return lastState; });
     window.__almRveRun = function () { whenEigenReady(run); };
     whenEigenReady(run);
   })();
