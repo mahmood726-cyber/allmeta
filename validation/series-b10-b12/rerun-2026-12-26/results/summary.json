@@ -1,0 +1,35 @@
+[
+ {
+  "id": "living-rob-pool",
+  "label": "snapshot page",
+  "file": "shared/living-rob-pool.js",
+  "sourceSha256": "9380143b948e504e1383c0332539daa203869e76804634e508a445f046e74cdf",
+  "candidate_sites": 133,
+  "caught_by_checks_before": 83,
+  "missed_before": 50,
+  "missed_after": 13,
+  "caught_after": 120
+ },
+ {
+  "id": "cross-design",
+  "label": "cross-design page",
+  "file": "shared/cross-design.js",
+  "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+  "candidate_sites": 182,
+  "caught_by_checks_before": 140,
+  "missed_before": 42,
+  "missed_after": 17,
+  "caught_after": 165
+ },
+ {
+  "id": "everything-model",
+  "label": "joint model page",
+  "file": "shared/everything-model.js",
+  "sourceSha256": "ee2a55e712732cdef6d8f5560122b109ce57d8c67339e6448da01c72ab28d31c",
+  "candidate_sites": 462,
+  "caught_by_checks_before": 205,
+  "missed_before": 257,
+  "missed_after": 219,
+  "caught_after": 243
+ }
+]

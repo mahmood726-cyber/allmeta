@@ -1,0 +1,161 @@
+{
+ "id": "cross-design",
+ "file": "shared/cross-design.js",
+ "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+ "candidate_sites": 182,
+ "missed_after_all_checks": [
+  {
+   "line": 123,
+   "col": 45,
+   "change": "> -> >=",
+   "source": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "weighted tau2: zero-weight study adds 0 to Q (> against >=, < against <=)"
+  },
+  {
+   "line": 138,
+   "col": 41,
+   "change": "const 0 -> 1",
+   "source": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);",
+   "battery_max_relative_difference": 1.8299326236186616e-16,
+   "only_convergence_flag_changes": false,
+   "why": "alpha 0 and alpha 1 take the DL formula; the weighted formula with all weights 1 is the same number"
+  },
+  {
+   "line": 270,
+   "col": 83,
+   "change": "> -> >=",
+   "source": "if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "tie in the leave-one-out rule (probability zero)"
+  },
+  {
+   "line": 317,
+   "col": 16,
+   "change": "> -> >=",
+   "source": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "vO = 0 gives Infinity either way"
+  },
+  {
+   "line": 203,
+   "col": 19,
+   "change": "> -> >=",
+   "source": "if (obs.length > 0) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "with no observational studies the block gives biasVar 0 and no pool either way"
+  },
+  {
+   "line": 319,
+   "col": 52,
+   "change": "const 1 -> 2",
+   "source": "if (!isFinite(wO)) { mu = muO; se = 0; share = 1; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "branch reached only for a zero-variance observational study with an SD-0 prior (variances must be > 0): unreachable for valid input"
+  },
+  {
+   "line": 56,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "source": "if (!(denom > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "denominator of DL tau2 is a sum of positive terms (k >= 2): unreachable for valid input"
+  },
+  {
+   "line": 123,
+   "col": 18,
+   "change": "< -> <=",
+   "source": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "weighted tau2: zero-weight study adds 0 to Q (> against >=, < against <=)"
+  },
+  {
+   "line": 319,
+   "col": 41,
+   "change": "const 0 -> 1",
+   "source": "if (!isFinite(wO)) { mu = muO; se = 0; share = 1; }",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "branch reached only for a zero-variance observational study with an SD-0 prior (variances must be > 0): unreachable for valid input"
+  },
+  {
+   "line": 56,
+   "col": 16,
+   "change": "> -> >=",
+   "source": "if (!(denom > 0)) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "denominator of DL tau2 is a sum of positive terms (k >= 2): unreachable for valid input"
+  },
+  {
+   "line": 53,
+   "col": 29,
+   "change": "+ -> -",
+   "source": "var suffix = new Array(k + 1); suffix[k] = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "array bookkeeping of the suffix sums (size, unused entry)"
+  },
+  {
+   "line": 54,
+   "col": 28,
+   "change": ">= -> >",
+   "source": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "array bookkeeping of the suffix sums (suffix[0] is never read)"
+  },
+  {
+   "line": 125,
+   "col": 14,
+   "change": "<= -> <",
+   "source": "if (denom <= 1e-12 * sw) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "guard against one study carrying all weight (1e-12 of sw): only the last digit of a threshold; ties"
+  },
+  {
+   "line": 138,
+   "col": 26,
+   "change": "const 1 -> 2",
+   "source": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);",
+   "battery_max_relative_difference": 1.2418414163982584e-16,
+   "only_convergence_flag_changes": false,
+   "why": "alpha 0 and alpha 1 take the DL formula; the weighted formula with all weights 1 is the same number"
+  },
+  {
+   "line": 125,
+   "col": 21,
+   "change": "const 12 -> 13",
+   "source": "if (denom <= 1e-12 * sw) return 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "guard against one study carrying all weight (1e-12 of sw): only the last digit of a threshold; ties"
+  },
+  {
+   "line": 54,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "source": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "array bookkeeping of the suffix sums (suffix[0] is never read)"
+  },
+  {
+   "line": 53,
+   "col": 32,
+   "change": "const 1 -> 2",
+   "source": "var suffix = new Array(k + 1); suffix[k] = 0;",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "array bookkeeping of the suffix sums (size, unused entry)"
+  }
+ ]
+}
