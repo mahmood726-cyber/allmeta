@@ -1571,6 +1571,16 @@ class AdvancedFeaturesUI {
         if (el) el.textContent = value;
     }
 
+    // DTA screen: under the AUC (the number mada::AUC prints) show it again, labelled, beside the exact
+    // area under the fitted SROC curve (engine field aucExact). Hidden when the engine gives no exact area.
+    showDTAExactAuc(madaAuc, exactAuc) {
+        const el = document.getElementById('dta-auc-exact');
+        if (!el) return;
+        const ok = Number.isFinite(madaAuc) && Number.isFinite(exactAuc);
+        el.textContent = ok ? `AUC (mada rule) ${this.formatNum(madaAuc, 3)}; exact area ${this.formatNum(exactAuc, 3)}` : '';
+        el.hidden = !ok;
+    }
+
     showPanel(id, visible = true) {
         const el = document.getElementById(id);
         if (el) el.style.display = visible ? 'block' : 'none';
@@ -2202,6 +2212,7 @@ class AdvancedFeaturesUI {
                 this.setText('dta-sensitivity', this.formatNum(top?.sensitivity, 3));
                 this.setText('dta-specificity', this.formatNum(top?.specificity, 3));
                 this.setText('dta-auc', this.formatNum(top?.auc, 3));
+                this.showDTAExactAuc(NaN, NaN);
                 const summaryPoints = (results.rankings || []).map(r => ({
                     sensitivity: r.sensitivity,
                     specificity: r.specificity
@@ -2214,6 +2225,7 @@ class AdvancedFeaturesUI {
                 this.setText('dta-sensitivity', this.formatNum(results.summaryPoint?.sensitivity, 3));
                 this.setText('dta-specificity', this.formatNum(results.summaryPoint?.specificity, 3));
                 this.setText('dta-auc', this.formatNum(results.srocCurve?.auc, 3));
+                this.showDTAExactAuc(results.srocCurve?.auc, results.srocCurve?.aucExact);
                 this.renderDTASROCChart(
                     data.map(study => ({
                         sensitivity: study.tp / Math.max(study.tp + study.fn, 1),
@@ -2225,6 +2237,7 @@ class AdvancedFeaturesUI {
                 this.setText('dta-sensitivity', this.formatNum(results.pooledEstimates?.sensitivity?.estimate, 3));
                 this.setText('dta-specificity', this.formatNum(results.pooledEstimates?.specificity?.estimate, 3));
                 this.setText('dta-auc', this.formatNum(results.sroc?.auc, 3));
+                this.showDTAExactAuc(results.sroc?.auc, results.sroc?.aucExact);
                 this.renderDTASROCChart(results.studyData || [], {
                     sensitivity: results.pooledEstimates?.sensitivity?.estimate,
                     specificity: results.pooledEstimates?.specificity?.estimate

@@ -706,6 +706,10 @@ class DTAMetaAnalysis {
                     parameters: fit.hsroc ? { ...fit.hsroc, slope: fit.srocSlope, intercept: fit.srocIntercept } : null,
                     auc: fit.auc ? fit.auc.rg[0] : NaN,          // Rutter-Gatsonis SROC, FPR 0.01 to 0.99 (mada::AUC)
                     partialAuc: fit.auc ? fit.auc.rg[1] : NaN,
+                    // mada's rule (trapezoid sum over 99 points divided by 99) is below the area under the
+                    // curve; the exact areas over FPR 0 to 1 and over the observed FPR range:
+                    aucExact: fit.auc && fit.auc.exact ? fit.auc.exact.rg[0] : NaN,
+                    partialAucExact: fit.auc && fit.auc.exact ? fit.auc.exact.rg[1] : NaN,
                     dor: fit.dor                                  // diagnostic odds ratio at the summary point
                 };
                 out.heterogeneity = {
@@ -821,7 +825,8 @@ class DTAMetaAnalysis {
                 out.summaryPoint = { sensitivity: fit.sens, specificity: fit.spec };
                 out.srocCurve = {
                     equation: 'logit(Se) = Lambda * exp(-beta / 2) + exp(-beta) * logit(1 - Sp)',
-                    auc: fit.auc.rg[0]
+                    auc: fit.auc.rg[0],                       // as mada::AUC prints it
+                    aucExact: fit.auc.exact ? fit.auc.exact.rg[0] : NaN   // exact area, FPR 0 to 1
                 };
                 return out;
             }

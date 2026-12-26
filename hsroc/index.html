@@ -227,6 +227,7 @@
         pool_sp:   p ? +(1 - invLogit(p.muFPR)).toFixed(6) : null,
         model:     parsed.studies.length >= 3 ? fm.model : null,
         auc:       (fm.fit && fm.fit.auc) ? fm.fit.auc.rg[0] : null,
+        auc_exact: (fm.fit && fm.fit.auc && fm.fit.auc.exact) ? fm.fit.auc.exact.rg[0] : null,
         rows:      rows,
       };
     };
@@ -601,6 +602,10 @@
       // The DL fallback (k = 3, or a failed ML fit) has no AUC: its symmetric curve belongs to a
       // model mada does not fit, so any number would have no R counterpart -> "not available".
       var aucVal = (fit && fit.auc && Number.isFinite(fit.auc.rg[0])) ? fit.auc.rg[0] : null;
+      // mada's AUC() divides the trapezoid sum over its 99 grid points by 99 and leaves out FPR below 0.01 and
+      // above 0.99, so it is below the area under the fitted curve. The value stays (it is what R prints); the
+      // exact area over FPR 0 to 1 is shown beside it.
+      var aucExact = (aucVal !== null && fit.auc.exact && Number.isFinite(fit.auc.exact.rg[0])) ? fit.auc.exact.rg[0] : null;
       var modelLine = fm.mlUsed
         ? 'Model shown: bivariate random-effects (Reitsma), maximum likelihood — <code>mada::reitsma(method = "ml")</code>.'
         : 'Model shown: univariate DerSimonian-Laird per margin (logit Se, logit FPR) with an empirical correlation — not the bivariate model. ' +
@@ -614,7 +619,8 @@
         '<tr><td>Diagnostic OR (<abbr data-gloss="DOR">DOR</abbr>)</td><td>' + fmt(dorVal, 2) + '</td><td>95% CI ' + fmt(ciDOR[0], 2) + ' to ' + fmt(ciDOR[1], 2) + '</td></tr>' +
         '<tr><td>Positive LR (LR+)</td><td>' + fmt(lrPos, 2) + '</td><td>95% CI ' + fmt(ciLRp[0], 2) + ' to ' + fmt(ciLRp[1], 2) + ' &nbsp;Se/(1-Sp)</td></tr>' +
         '<tr><td>Negative LR (LR-)</td><td>' + fmt(lrNeg, 2) + '</td><td>95% CI ' + fmt(ciLRn[0], 2) + ' to ' + fmt(ciLRn[1], 2) + ' &nbsp;(1-Se)/Sp</td></tr>' +
-        (aucVal !== null ? '<tr><td>SROC area under curve (AUC)</td><td>' + fmt(aucVal, 3) + '</td><td>Rutter-Gatsonis SROC, FPR 0.01–0.99 (= <code>mada::AUC</code>).</td></tr>'
+        (aucVal !== null ? '<tr><td>SROC area under curve (AUC)</td><td>' + fmt(aucVal, 3) + '</td><td>Rutter-Gatsonis SROC, FPR 0.01–0.99 (= <code>mada::AUC</code>).' +
+            (aucExact !== null ? ' <span id="auc-exact-note"><strong>AUC (mada rule) ' + fmt(aucVal, 3) + '; exact area ' + fmt(aucExact, 3) + '.</strong> The mada-rule figure is the number R prints: <code>mada::AUC</code> divides its trapezoid sum by the 99 grid points and leaves out FPR below 0.01 and above 0.99, which gives a slightly lower figure than the exact area under the same curve over FPR 0 to 1.</span>' : '') + '</td></tr>'
           : (!fm.mlUsed ? '<tr><td>SROC area under curve (AUC)</td><td>not available</td><td>Reported only for the bivariate ML fit (<code>mada::AUC</code>); the univariate DL fallback shown here has no mada counterpart.</td></tr>' : '')) +
         '</tbody></table>';
 
@@ -629,7 +635,8 @@
         '<div class="stat"><span class="k">Pooled Sp</span><span class="v">' + fmtPct(sumSp) + '</span></div>' +
         '<div class="stat" title="' + escXml(rhoTitle) + '"><span class="k">' + rhoLabel + '</span><span class="v">' + fmt(p.rho, 3) + '</span></div>' +
         '<div class="stat" title="Diagnostic odds ratio = (Se·Sp)/((1−Se)(1−Sp)). Single global summary of accuracy."><span class="k"><abbr data-gloss="DOR">DOR</abbr></span><span class="v">' + fmt(dorVal, 2) + '</span></div>' +
-        (aucVal !== null ? '<div class="stat" title="Area under the SROC curve over FPR 0.01–0.99 (mada::AUC rule). 1.0 = perfect, 0.5 = uninformative."><span class="k">SROC AUC</span><span class="v">' + fmt(aucVal, 3) + '</span></div>' : '') +
+        (aucVal !== null ? '<div class="stat" title="Area under the SROC curve over FPR 0.01–0.99 (mada::AUC rule' + (aucExact !== null ? '; exact area over FPR 0 to 1: ' + fmt(aucExact, 3) : '') + '). 1.0 = perfect, 0.5 = uninformative."><span class="k">SROC AUC</span><span class="v">' + fmt(aucVal, 3) + '</span></div>' : '') +
+        (aucExact !== null ? '<div class="stat" title="Exact area under the fitted SROC curve over FPR 0 to 1. The chip beside it, SROC AUC, is the mada::AUC rule (trapezoid sum over 99 points divided by 99), which is slightly lower."><span class="k">Exact SROC area</span><span class="v">' + fmt(aucExact, 3) + '</span></div>' : '') +
         '</div>';
 
       // SROC plot

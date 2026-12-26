@@ -333,7 +333,9 @@
       out.hsroc = random ? hsrocCoef(out) : null;
       if (random) { // Rutter–Gatsonis SROC (mada default): logit Se = Λ·exp(−β/2) + exp(−β)·logit FPR
         out.srocSlope = Math.exp(-out.hsroc.beta); out.srocIntercept = out.hsroc.Lambda * Math.exp(-out.hsroc.beta / 2);
-        out.auc = { rg: aucPair(out, "ruttergatsonis"), naive: aucPair(out, "naive") };
+        out.auc = { rg: aucPair(out, "ruttergatsonis"), naive: aucPair(out, "naive"),
+          // rg / naive keep mada's AUC() rule (see _aucGrid); exact = the area under the same fitted curve
+          exact: { rg: aucExactPair(out, "ruttergatsonis"), naive: aucExactPair(out, "naive") } };
       } else { out.srocSlope = null; out.srocIntercept = null; out.auc = null; }
     }
     return out;
@@ -373,6 +375,26 @@
     var lo = Math.max(0.01, Math.min.apply(null, f.rawFpr)), hi = Math.min(0.99, Math.max.apply(null, f.rawFpr));
     for (i = 0; i < 99; i++) part.push(lo + (hi - lo) * i / 98);
     return [_aucGrid(f, type, full), _aucGrid(f, type, part)];
+  }
+
+  // Exact areas under the fitted SROC line logit Se = a + b * logit FPR (no mada counterpart):
+  //   full    = integral of Se over FPR 0..1, by Simpson's rule in t = logit FPR (the integrand
+  //             expit(a + b t) * expit'(t) is smooth and below 1e-17 beyond |t| = 40);
+  //   partial = mean of Se over FPR lo..hi (integral divided by hi - lo; Se(lo) when hi = lo).
+  // mada's AUC.default instead returns (trapezoid sum over 99 grid points) / 99: for the full AUC that is
+  // the area over 0.01..0.99 only, divided by 0.99; for the partial AUC it is 98/99 of the mean.
+  function aucExactLine(a, b, lo, hi) {
+    var simpson = function (g, x0, x1, n) { var h = (x1 - x0) / n, s = g(x0) + g(x1); for (var i = 1; i < n; i++) s += g(x0 + i * h) * (i % 2 ? 4 : 2); return s * h / 3; };
+    var full = simpson(function (t) { var e = _expit(t); return _expit(a + b * t) * e * (1 - e); }, -40, 40, 8000);
+    var se = function (x) { return _expit(a + b * _logit(x)); };
+    var partial = hi > lo ? simpson(se, lo, hi, 2000) / (hi - lo) : (hi === lo ? se(lo) : NaN);
+    return [full, partial];
+  }
+  function aucExactPair(f, type) { // [area over FPR 0..1, mean sensitivity over the observed FPR range mada uses]
+    var lo = Math.max(0.01, Math.min.apply(null, f.rawFpr)), hi = Math.min(0.99, Math.max.apply(null, f.rawFpr)), a, b;
+    if (type === "naive") { b = f.Psi[0][1] / f.Psi[1][1]; a = f.muLogitSe - b * f.muLogitFPR; }
+    else { a = f.srocIntercept; b = f.srocSlope; }
+    return aucExactLine(a, b, lo, hi);
   }
 
   // SROC curve points [{fpr, tpr}] (Rutter–Gatsonis unless type = "naive"); empty without random effects.
@@ -491,7 +513,7 @@
 
   var api = { fit: fit, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
     thresholdSpearman: thresholdSpearman, fagan: fagan, deeksTest: deeksTest, DTAError: DTAError, _logit: _logit, _expit: _expit,
-    _internal: { vmmin: vmmin, eig2: eig2, invSqrt2: invSqrt2, pnormUpper: _pnormUpper, tsf2: _tsf2 } };
+    _internal: { vmmin: vmmin, eig2: eig2, invSqrt2: invSqrt2, pnormUpper: _pnormUpper, tsf2: _tsf2, aucExactLine: aucExactLine } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmDTABivariate = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -63,6 +63,9 @@
     .stat { background:var(--accent-soft); padding:0.5rem 0.75rem; border-radius:6px; }
     .stat .k { display:block; font-size:0.74rem; letter-spacing:0.02em; color:var(--muted); }
     .stat .v { display:block; font-size:0.95rem; font-weight:600; font-variant-numeric:tabular-nums; }
+    /* Line height and margin in whole pixels: the line adds a whole number of pixels to the page height, so the
+       extras panel below (pixel-frozen element screenshots) moves down without changing its rendering. */
+    .auc-note { margin:8px 0 0; font-size:13px; line-height:20px; color:var(--muted); }
     .preview-wrap { position:sticky; top:1rem; }
     .preview-wrap svg { width:100%; height:auto; background:#fff; display:block; border-radius:6px; }
     .warn-banner { margin-top:0.5rem; padding:0.5rem 0.75rem; background:var(--warn-soft);
@@ -333,6 +336,8 @@
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
+          // auc / pauc are the numbers mada::AUC prints (trapezoid sum over 99 points divided by 99); these are the exact areas
+          auc_exact: b.auc && b.auc.exact ? r6(b.auc.exact.rg[0]) : null, pauc_exact: b.auc && b.auc.exact ? r6(b.auc.exact.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
         meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
@@ -592,7 +597,16 @@
       return p.join("");
     }
 
-    function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
+    function statCard(k,v,title) { return "<div class=\"stat\""+(title?" title=\""+escapeXml(title)+"\"":"")+"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
+
+    // Visible line under the cards: mada's two numbers and the exact areas (fit.auc.exact), both labelled.
+    function aucExactNote(b) {
+      if (!b || !b.auc || !b.auc.exact || !isFinite(b.auc.exact.rg[0])) return "";
+      const x = b.auc.exact.rg;
+      return "<p class=\"auc-note\" id=\"auc-exact-note\">" + escapeXml("AUC (mada rule) " + fmt(b.auc.rg[0], 3) + "; exact area " + fmt(x[0], 3) + "." +
+        (isFinite(x[1]) ? " Partial AUC (mada rule) " + fmt(b.auc.rg[1], 3) + "; exact " + fmt(x[1], 3) + " (mean sensitivity over the observed false-positive range, cut to 0.01 to 0.99 as in mada)." : "") +
+        " The cards show the mada-rule figures, as R prints them: mada::AUC divides its trapezoid sum by the 99 grid points, which gives a slightly lower figure than the area under the fitted curve.") + "</p>";
+    }
 
     function coefTableHtml(mr) {
       const f = (v, d) => fmt(v, d);
@@ -631,7 +645,11 @@
         parts.push(statCard("LR+", fmt(b.lrPos, 2) + " [" + fmt(b.lrPosCI[0], 2) + ", " + fmt(b.lrPosCI[1], 2) + "]"));
         parts.push(statCard("LR−", fmt(b.lrNeg, 2) + " [" + fmt(b.lrNegCI[0], 2) + ", " + fmt(b.lrNegCI[1], 2) + "]"));
         parts.push(statCard("Diagnostic OR", fmt(b.dor, 1)));
-        if (b.auc) parts.push(statCard("AUC (partial AUC)", fmt(b.auc.rg[0], 3) + " (" + fmt(b.auc.rg[1], 3) + ")"));
+        // The card keeps the numbers mada::AUC prints. Its rule divides the trapezoid sum over 99 points by 99, so both
+        // are below the areas under the fitted curve; those are shown in the line under the cards (aucExactNote),
+        // in the tooltip and in the results JSON (auc_exact, pauc_exact).
+        if (b.auc) parts.push(statCard("AUC (partial AUC)", fmt(b.auc.rg[0], 3) + " (" + fmt(b.auc.rg[1], 3) + ")",
+          b.auc.exact ? "As R prints them (mada::AUC: trapezoid sum over 99 points divided by 99; FPR 0.01 to 0.99). Exact area under the fitted curve over FPR 0 to 1: " + fmt(b.auc.exact.rg[0], 3) + "" + (isFinite(b.auc.exact.rg[1]) ? "; exact mean sensitivity over the observed FPR range (cut to 0.01 to 0.99 as in mada): " + fmt(b.auc.exact.rg[1], 3) + "." : ". No exact partial figure: every observed false-positive rate is below 0.01 or above 0.99.") : ""));
         if (b.AIC != null) parts.push(statCard("AIC", fmt(b.AIC, 2)));
       } else if (a.mean) {
         parts.push(statCard("Mean Se", fmt(a.mean.se, 3)));
@@ -647,7 +665,7 @@
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
       if (a.metareg) tables += coefTableHtml(a.metareg);
-      statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + tables : "";
+      statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + aucExactNote(b) + tables : "";
       const fh = document.getElementById("fagan-host"), dh = document.getElementById("deeks-host");
       if (fh) fh.innerHTML = b ? faganSvg(b) : "";
       if (dh) dh.innerHTML = a.deeks ? deeksSvg(a.deeks)
