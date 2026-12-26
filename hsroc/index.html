@@ -125,8 +125,9 @@
         </label>
       </fieldset>
 
-      <!-- axis-controls mount: ROC [0,1]×[0,1] domain; override deferred -->
-      <div id="alm-axis-mount" style="margin-bottom:0.5rem;"></div>
+      <!-- ROC axes use the fixed unit square. -->
+      <div id="alm-axis-mount" aria-describedby="roc-axis-note" style="margin-bottom:0.5rem;"></div>
+      <p id="roc-axis-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 0.5rem">The ROC plot uses the fixed [0,1] domain on both axes. Axis controls are disabled.</p>
 
       <div id="stats-wrap"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
@@ -438,7 +439,7 @@
       function X(x) { return padL + x * plotW; }
       function Y(y) { return padT + (1-y) * plotH; }
 
-      parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + (H + 22) +
         '" role="img" aria-label="HSROC plot — observed study points, HSROC curve, and summary operating point" style="background:#fff">');
 
       if (title) parts.push('<text x="' + (W/2) + '" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="#15181d">' + escXml(title) + '</text>');
@@ -517,13 +518,15 @@
         parts.push('<circle cx="' + X(sumFPR) + '" cy="' + Y(sumSe) + '" r="7" fill="#b05a1c" stroke="#fff" stroke-width="2"><title>Summary: Se=' + fmtPct(sumSe) + ', Sp=' + fmtPct(1-sumFPR) + '</title></circle>');
       }
 
-      // Legend
-      parts.push('<circle cx="' + (padL+15) + '" cy="' + (padT+15) + '" r="5" fill="#2c5e8a" fill-opacity="0.8"/>');
-      parts.push('<text x="' + (padL+28) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">study</text>');
-      parts.push('<circle cx="' + (padL+85) + '" cy="' + (padT+15) + '" r="6" fill="#b05a1c" stroke="#fff" stroke-width="2"/>');
-      parts.push('<text x="' + (padL+98) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">summary</text>');
-      parts.push('<line x1="' + (padL+190) + '" y1="' + (padT+15) + '" x2="' + (padL+210) + '" y2="' + (padT+15) + '" stroke="#b05a1c" stroke-width="2"/>');
-      parts.push('<text x="' + (padL+216) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">HSROC</text>');
+      // Legend, below the plot: inside it, the two sample dots read as a study and a summary point near
+      // 97% sensitivity and 3% or 16% false positives.
+      var legY = H + 8;
+      parts.push('<circle cx="' + (padL+15) + '" cy="' + legY + '" r="5" fill="#2c5e8a" fill-opacity="0.8"/>');
+      parts.push('<text x="' + (padL+28) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">study</text>');
+      parts.push('<circle cx="' + (padL+85) + '" cy="' + legY + '" r="6" fill="#b05a1c" stroke="#fff" stroke-width="2"/>');
+      parts.push('<text x="' + (padL+98) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">summary</text>');
+      parts.push('<line x1="' + (padL+190) + '" y1="' + legY + '" x2="' + (padL+210) + '" y2="' + legY + '" stroke="#b05a1c" stroke-width="2"/>');
+      parts.push('<text x="' + (padL+216) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">HSROC</text>');
 
       parts.push('</svg>');
       return parts.join("");
@@ -697,14 +700,13 @@
         basename: "hsroc",
       });
 
-      // axis-controls: ROC [0,1]×[0,1] — wire in with override deferred
+      // axis-controls: the ROC plot is always the unit square, so every box is disabled
       window.alm.axisControls({
         target: "#alm-axis-mount",
         axes: [
-          { key: "x", label: "1 − Sp axis (FPR)", range: [0, 1], log: false },
-          { key: "y", label: "Se axis (Sensitivity)", range: [0, 1], log: false },
+          { key: "x", label: "1 − Sp axis (FPR)", range: [0, 1], log: false, off: ["min", "max", "log"] },
+          { key: "y", label: "Se axis (Sensitivity)", range: [0, 1], log: false, off: ["min", "max", "log"] },
         ],
-        onChange: function (state) { window.__almAxis = state; },
       });
 
       // results-export
