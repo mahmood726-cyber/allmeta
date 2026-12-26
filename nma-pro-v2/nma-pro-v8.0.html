@@ -4431,7 +4431,7 @@ const nBalanced=testedCovs.filter(c=>c.balanced).length;
 const transitivityScore=testedCovs.length>0?nBalanced/testedCovs.length:null;
 let overallAssessment='Cannot assess';
 if(transitivityScore!==null){
-if(transitivityScore>=0.75)overallAssessment='Good';
+if(nBalanced===testedCovs.length)overallAssessment='Good';// shown as "No imbalance detected": not with one imbalanced covariate of four
 else if(transitivityScore>=0.5)overallAssessment='Moderate';
 else overallAssessment='Concerning';
 }

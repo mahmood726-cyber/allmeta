@@ -28,3 +28,12 @@ test('no significant difference is not support for transitivity', async ({ page 
   await expect(box).toContainText('Automated Transitivity Dashboard');
   await expect(box).not.toContainText('supporting the transitivity assumption');
 });
+
+test('one imbalanced covariate of four is not "No imbalance detected"', async ({ page }) => {
+  const year = [2001, 2002, 2003, 2004, 2015, 2016, 2017, 2018], meanAge = [50, 60, 55, 65, 52, 61, 57, 63], propMale = [0.5, 0.6, 0.4, 0.7, 0.55, 0.62, 0.45, 0.65];
+  const box = await load(page, year.map((y, i) => ['s' + i, 'P', 12 + i, 100, i < 4 ? 'A' : 'B', 8 + i, 100, { year: y, meanAge: meanAge[i], propMale: propMale[i], rob: i % 2 ? 'high' : 'low' }]));
+  await page.evaluate(() => document.getElementById('runTransitivityDashBtn').click());
+  await expect(box.locator('tr', { hasText: 'year' })).toContainText('Imbalanced');
+  await expect(box).not.toContainText('No imbalance detected');
+  await expect(box).toContainText('Some covariate imbalance detected');
+});
