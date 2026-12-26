@@ -2776,6 +2776,20 @@ function calculateGroupEffect(treated, control, outcomeVar) {
 
 function displayPredictiveResults(results) {
 
+ // The covariates the table marks "Yes". sortedCovs is ordered by the size of the difference, so the first may be
+
+ // unclear while a smaller difference is clear.
+
+ var clearCovs = results.sortedCovs.filter(function(cov) {
+
+ var c = results.cateByCovariate[cov];
+
+ return Math.abs(c.interaction / c.interactionSE) > getConfZ();
+
+ });
+
+ var bestIsClear = clearCovs.includes(results.bestPredictor);
+
  var modal = document.createElement('div');
 
  modal.className = 'modal-overlay active';
@@ -2796,15 +2810,15 @@ function displayPredictiveResults(results) {
 
  <div class="modal-body">
 
- <div class="alert alert-success" style="margin-bottom: 1.5rem;">
+ <div class="alert ${bestIsClear ? 'alert-success' : 'alert-info'}" style="margin-bottom: 1.5rem;">
 
- <strong>Best Predictor of Benefit:</strong> ${results.bestPredictor}<br>
+ <strong>${bestIsClear ? 'Best Predictor of Benefit:' : 'Largest difference between groups:'}</strong> ${escapeHTML(results.bestPredictor)}<br>
 
- Patients with ${results.bestPredictor} > ${results.bestCate.median.toFixed(1)} show
+ Patients with ${escapeHTML(results.bestPredictor)} > ${results.bestCate.median.toFixed(1)} show
 
  ${Math.abs(results.bestCate.interaction * 100).toFixed(1)}%
 
- ${results.bestCate.interaction > 0 ? 'greater' : 'lesser'} treatment effect.
+ ${results.bestCate.interaction > 0 ? 'greater' : 'lesser'} treatment effect.${bestIsClear ? '' : ' This difference is not clear: it could be chance.'}
 
  </div>
 
@@ -2840,13 +2854,11 @@ function displayPredictiveResults(results) {
 
  var c = results.cateByCovariate[cov];
 
- var z = Math.abs(c.interaction / c.interactionSE);
-
- var sig = z > getConfZ();
+ var sig = clearCovs.includes(cov);
 
  return '<tr>' +
 
- '<td>' + cov + '</td>' +
+ '<td>' + escapeHTML(cov) + '</td>' +
 
  '<td>' + c.median.toFixed(1) + '</td>' +
 
@@ -2928,9 +2940,11 @@ function displayPredictiveResults(results) {
 
  <div class="alert alert-info" style="margin-top: 1.5rem;">
 
- <strong>Clinical Application:</strong> Use these predictors to identify patients most likely
+ <strong>What this supports:</strong> ${clearCovs.length
 
- to benefit from treatment. Consider ${results.bestPredictor} as a key factor in treatment decisions.
+ ? 'The effect differs by ' + clearCovs.map(escapeHTML).join(', ') + ' in these data. Covariates tried: ' + results.sortedCovs.length + ', so this needs confirming before it guides treatment.'
+
+ : 'No covariate clearly changes the treatment effect in these data, so none of them should guide who is treated.'}
 
  </div>
 
