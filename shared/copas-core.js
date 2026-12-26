@@ -3014,6 +3014,7 @@
     // with gr = null is that code.
     var rhoLim = left ? [0, rhoBound] : [-rhoBound, 0];
     var loglik2 = [], par2 = [], conv2 = [], junk3 = null, startsBetter = 0;
+    var loglik2First = [], junk3First = null;   // metasens's own single start, kept only to report its selection
     for (i = 0; i < ng; i++) {
       var gg = [g0s[i], g1s[i]], f3 = null;
       var fnb = (function (gq) {
@@ -3024,6 +3025,9 @@
                          [-Infinity, rhoLim[0], 0, -Infinity],
                          [Infinity, rhoLim[1], Infinity, Infinity]);
       } catch (e3) { tryFailures.rsb++; }
+      // metasens keeps the previous point's object when try() fails; same carry-forward here.
+      if (f3) junk3First = f3;
+      loglik2First.push(junk3First ? junk3First.value : NaN);
       // Second start: the stage-4 maximum with beta = 0 (the nested model). metasens makes a single
       // start from the random-effects estimate, and L-BFGS-B with numerical gradients can stop at a
       // local point there that depends on 1e-12 rounding of the input (it did on the 8-study HTA unit
@@ -3076,6 +3080,22 @@
     }
     var ciAdjust = ci(TEadj, seTEadj, levelMa);
 
+    // What metasens::copas() (one start for the four-parameter fit) selects on the same orthogonal line.
+    // Reported beside the displayed fit; it changes nothing above.
+    var pvalRsbFirstO = pick(loglik1.map(function (l1, ix) {
+      return pchisq1Upper(2 * (l1 - loglik2First[ix]));
+    }), ord2);
+    var selFirst = pvalRsbFirstO.some(function (v) { return isNan(v); }) ? undefined
+      : adjustSelection(pvalRsbFirstO, signRsb);
+    var singleStart = { available: selFirst !== undefined, sel_adj: selFirst === undefined ? null : selFirst,
+                        TE_adjust: NaN, seTE_adjust: NaN, pval_rsb_adj: NaN, N_unpubl_adj: NaN,
+                        pval_rsb: pvalRsbFirstO, differs: false };
+    if (selFirst !== undefined && selFirst !== null) {
+      singleStart.TE_adjust = TEslopeO[selFirst - 1]; singleStart.seTE_adjust = seTEslopeO[selFirst - 1];
+      singleStart.pval_rsb_adj = pvalRsbFirstO[selFirst - 1]; singleStart.N_unpubl_adj = NunpublO[selFirst - 1];
+    }
+    singleStart.differs = selFirst !== undefined && selFirst !== selAdj;
+
     return {
       _schema: "copas-core-v1",
       refused: null,
@@ -3085,6 +3105,7 @@
       warning: collapsed ? "orthogonal-line.empty" : null,
       optim_try_failures: tryFailures,
       rsb_second_start_better: startsBetter,
+      single_start: singleStart,
       convergence_slope: conv1, convergence_rsb: conv2,
       n_contour_lines: cl.length,
       k: k, dropped: dropped, TE: TE, seTE: seTE,
