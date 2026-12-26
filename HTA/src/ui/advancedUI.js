@@ -3278,32 +3278,50 @@ class AdvancedFeaturesUI {
 
         try {
             const rows = this.parseCSVTextArea('federated-data-input');
-            const siteSummaries = rows.map((row, idx) => ({
+            const read = rows.map((row, idx) => ({
                 siteId: this.getRowValue(row, ['site', 'siteid', 'hospital', 'center'], `Site${idx + 1}`),
                 n: this.parseNumber(this.getRowValue(row, ['n', 'sample_size'], ''), NaN),
                 mean: this.parseNumber(this.getRowValue(row, ['mean', 'effect'], ''), NaN),
                 variance: this.parseNumber(this.getRowValue(row, ['variance', 'var'], ''), NaN)
-            })).filter(item =>
-                Number.isFinite(item.n) &&
-                Number.isFinite(item.mean) &&
-                Number.isFinite(item.variance) &&
-                item.n > 0 &&
-                item.variance > 0
-            );
+            }));
+            const usable = item => Number.isFinite(item.n) && Number.isFinite(item.mean) &&
+                Number.isFinite(item.variance) && item.n > 0 && item.variance > 0;
+            const siteSummaries = read.filter(usable);
+            const omitted = read.filter(item => !usable(item)).map(item => item.siteId);
+            const repeated = [...new Set(siteSummaries.map(s => s.siteId).filter((id, i, all) => all.indexOf(id) !== i))];
+            const notes = [];
+            if (omitted.length) notes.push(`Left out, because n, mean or variance is missing or not positive: ${omitted.join(', ')}.`);
+            if (repeated.length) notes.push(`Entered more than once, each row counted as its own site: ${repeated.join(', ')}.`);
+            const showNotes = () => this.setText('fed-notes', notes.join(' '));
+            const clear = () => {
+                for (const id of ['fed-estimate', 'fed-privacy', 'fed-privacy-desc']) this.setText(id, '-');
+                this.setText('fed-ci', '95% CI: -');
+                this.destroyChart('federatedWeights');
+                showNotes();
+            };
 
             if (siteSummaries.length < 2) {
+                clear();
                 this.app.showToast('Provide at least two site summaries with site,n,mean,variance', 'warning');
                 return;
             }
 
             const method = document.getElementById('federated-method')?.value || 'distributed';
-            const epsilon = this.parseNumber(document.getElementById('federated-epsilon')?.value, 1.0);
             let result;
             if (method === 'differential-privacy') {
-                result = engine.differentiallyPrivateMA(siteSummaries, { epsilon: Math.max(0.1, epsilon) });
+                const epsilon = this.parseNumber(document.getElementById('federated-epsilon')?.value, NaN);
+                const sensitivity = this.parseNumber(document.getElementById('federated-sensitivity')?.value ?? '1', NaN);
+                if (!(epsilon > 0) || !(sensitivity > 0)) {
+                    clear();
+                    this.app.showToast('Epsilon and the largest change one person can make must be numbers above 0', 'error');
+                    return;
+                }
+                result = engine.differentiallyPrivateMA(siteSummaries, { epsilon, sensitivity });
+                notes.push(`Laplace noise with scale ${this.formatNum(sensitivity / epsilon)} was added to each site mean. The guarantee holds only if one person can change a site mean by at most ${sensitivity}, and covers the means, not n or the variances, which are used as entered. Every run draws new noise, and each result you release uses up privacy again.`);
             } else {
                 result = engine.distributedMA(siteSummaries);
             }
+            showNotes();
 
             this.setText('fed-estimate', this.formatNum(result.pooledEstimate?.effect));
             this.setText('fed-ci', `95% CI: ${this.formatNum(result.pooledEstimate?.ci95?.[0])} to ${this.formatNum(result.pooledEstimate?.ci95?.[1])}`);

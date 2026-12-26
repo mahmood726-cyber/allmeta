@@ -3659,6 +3659,7 @@ class FederatedMetaAnalysis {
         return {
             method: 'differentially-private-ma',
             epsilon,
+            sensitivity,
             pooledEstimate: {
                 effect: mu,
                 se: adjustedSE,
@@ -3675,9 +3676,20 @@ class FederatedMetaAnalysis {
         return this._rngState / 0x7fffffff || 1e-10;
     }
 
+    /**
+     * The noise must be unpredictable: it used to come from a generator started at 12345 on every page load, so
+     * anyone with the page could subtract it. Set `_rngState` only to reproduce a run in a test.
+     */
+    _noiseUniform() {
+        if (this._rngState) return this._seededRandom();
+        const source = typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function' ? crypto : null;
+        if (!source) return Math.random() || 1e-16;
+        const bits = source.getRandomValues(new Uint32Array(2));
+        return ((bits[0] >>> 5) * 67108864 + (bits[1] >>> 6) + 0.5) / 9007199254740992;
+    }
+
     _laplaceSample(scale) {
-        if (!this._rngState) this._rngState = 12345;
-        const u = this._seededRandom() - 0.5;
+        const u = this._noiseUniform() - 0.5;
         return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
     }
 
