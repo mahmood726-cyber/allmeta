@@ -2,9 +2,15 @@
 // answered "Open a project...", the g s / g e / g a shortcuts did nothing, and a project card ignored the keyboard.
 import { test, expect } from '@playwright/test';
 
+// The header button works once the page has opened its database, which can be after the load event.
+const newProject = (page) => expect(async () => {
+  if (!await page.locator('#project-name').isVisible()) await page.getByRole('button', { name: 'New Project' }).first().click({ timeout: 2_000 });
+  await expect(page.locator('#project-name')).toBeVisible({ timeout: 1_000 });
+}).toPass({ timeout: 60_000 });
+
 test('a project opens from the keyboard and becomes the current project', async ({ page }) => {
   await page.goto('/living-meta/living-meta-complete.html');
-  await page.getByRole('button', { name: 'New Project' }).first().click();
+  await newProject(page);
   await page.fill('#project-name', 'Keyboard review');
   await page.getByRole('button', { name: 'Create Project' }).click();
   const card = page.getByRole('button', { name: 'Open project Keyboard review' });
@@ -15,7 +21,7 @@ test('a project opens from the keyboard and becomes the current project', async 
 
 test('the opened project can be verified and reached by the shortcuts, also after a reload', async ({ page }) => {
   await page.goto('/living-meta/living-meta-complete.html');
-  await page.getByRole('button', { name: 'New Project' }).first().click();
+  await newProject(page);
   await page.fill('#project-name', 'Shortcut review');
   await page.getByRole('button', { name: 'Create Project' }).click();
   await page.getByRole('button', { name: 'Open project Shortcut review' }).click();
