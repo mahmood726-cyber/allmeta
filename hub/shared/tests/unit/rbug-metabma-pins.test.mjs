@@ -69,6 +69,15 @@ test('M4: Bayes factors stay finite on the log scale when they, or every margina
   assert.ok(a.logMarginal.H0FE < -745 && Number.isFinite(a.logBfEffect) && a.logBfEffect > 5);
   assert.ok(Object.values(a.postProb).every(Number.isFinite));
 });
+test('M4: posterior probabilities survive when all four log marginal likelihoods are below -745', () => {
+  // SE 0.01 and effects spread over -40 to 40: no model fits, exp() of every one is 0
+  const y = Array.from({ length: 150 }, (_, i) => -40 + 80 * i / 149), s = y.map(() => .01), a = RoBMA.analysis(y, s, {});
+  const l = ['H0FE', 'H1FE', 'H0RE', 'H1RE'].map((m) => a.logMarginal[m]);
+  assert.ok(l.every((v) => Number.isFinite(v) && v < -745), l.join(' '));
+  const z = lse(l);
+  ['H0FE', 'H1FE', 'H0RE', 'H1RE'].forEach((m, i) => near(a.postProb[m], Math.exp(l[i] - z), 1e-12, 'posterior ' + m));
+  near(a.logBfEffect, lse([l[1], l[3]]) - lse([l[0], l[2]]), 1e-9, 'log inclusion BF');
+});
 test('M5: the names of the models do not enter the average across tau priors', () => {
   const v = R.towels.s.map((x) => x * x), pr = [BMA.halfNormal(.5), BMA.halfCauchy(1)];
   const f = (n) => BMA.fit(R.towels.y, v, pr.map((p, i) => ({ name: n[i], prior: p })));

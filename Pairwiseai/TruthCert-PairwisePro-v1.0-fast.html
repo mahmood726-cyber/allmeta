@@ -2146,7 +2146,7 @@ Test B 2021,72,8,18,202</pre>
         <!-- Bayesian Info Notice -->
         <div id="bayesian-limitations" class="alert alert-info" style="margin-bottom:var(--space-3);font-size:var(--text-sm);">
           <strong>Bayesian Methods:</strong> Full MCMC with Gibbs sampling (4 chains, convergence diagnostics).
-          The one Bayes factor shown (ModelAvg card) is computed from the BIC weights of the averaged models; it is an approximation and has not been compared with brms or metaBMA.
+          No Bayes factor is shown on this page.
           <span id="mcmc-diagnostics-summary"></span>
         </div>
 
@@ -4393,7 +4393,7 @@ Test B 2021,72,8,18,202</pre>
 
           <h4 style="margin-top:var(--space-4);">Known Limitations</h4>
           <ul style="font-size:var(--text-sm);color:var(--text-secondary);">
-            <li><strong>Bayesian:</strong> Full MCMC with Gibbs/slice sampling (4 chains, R-hat/ESS diagnostics). The ModelAvg Bayes factor is computed from the BIC weights of the averaged models.</li>
+            <li><strong>Bayesian:</strong> Full MCMC with Gibbs/slice sampling (4 chains, R-hat/ESS diagnostics). No Bayes factor is shown on this page.</li>
             <li><strong>Multilevel:</strong> Method-of-moments approximation, not full REML.</li>
             <li><strong>Selection Models:</strong> Simplified implementation - use metafor::selmodel() for full version.</li>
           </ul>
@@ -6024,49 +6024,7 @@ window.goToReport = function() {
 
 // runSimplifiedMA - for comprehensive analysis
 function runSimplifiedMA() {
-  if (!AppState.results || !AppState.results.studies) return;
-
-  const studies = AppState.results.studies;
-  const yi = studies.map(s => s.yi);
-  const vi = studies.map(s => s.vi);
-
-  // Simple model averaging with 2 estimators
-  const dlTau2 = estimateTau2_DL(yi, vi).tau2;
-  const dlPooled = calculatePooledEstimate(yi, vi, dlTau2);
-
-  const fePooled = calculatePooledEstimate(yi, vi, 0);
-
-  // Weight by inverse variance of estimates
-  const dlWeight = 0.7;
-  const feWeight = 0.3;
-
-  const avgTheta = dlWeight * dlPooled.theta + feWeight * fePooled.theta;
-  const pEffect = 1 - pnorm(-Math.abs(avgTheta) / dlPooled.se);
-
-  const results = {
-    averaged: { theta: avgTheta, se: dlPooled.se },
-    models: [
-      { name: 'DL Random', theta: dlPooled.theta, weight: dlWeight },
-      { name: 'Fixed Effect', theta: fePooled.theta, weight: feWeight }
-    ],
-    pEffect,
-    interpretation: pEffect > 0.95 ? 'Strong evidence of effect' :
-                   pEffect > 0.8 ? 'Moderate evidence' : 'Weak evidence'
-  };
-
-  document.getElementById('modelavgResults').innerHTML = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Model-Averaged Effect:</strong> ${results.averaged.theta.toFixed(3)}</p>
-      <p>P(effect ≠ 0): <strong>${(results.pEffect * 100).toFixed(1)}%</strong></p>
-      <ul style="margin: var(--space-2) 0 0 var(--space-3);">
-        ${results.models.map(m => `<li>${m.name}: θ=${m.theta.toFixed(3)} (weight=${(m.weight*100).toFixed(0)}%)</li>`).join('')}
-      </ul>
-      <p style="color: ${results.pEffect > 0.9 ? 'var(--color-success-500)' : 'var(--color-warning-500)'}; font-weight: bold; margin-top: var(--space-2);">
-        ${results.interpretation}
-      </p>
-    </div>
-  `;
-  showToast('ModelAvg complete', 'success');
+  document.getElementById('modelavgResults').innerHTML = '<p class="text-secondary">Not available: the model weights here were fixed numbers, not calculated from the data.</p>';
 }
 
 console.log('[TruthCert] All missing UI functions loaded');
