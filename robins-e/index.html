@@ -96,6 +96,7 @@
   <footer>
     Domains: D1 Confounding, D2 Measurement of the exposure, D3 Selection into the study, D4 Post-exposure interventions, D5 Missing data, D6 Measurement of the outcome, D7 Selection of the reported result. Per-domain judgements in this simplified tool are Low / Some concerns / High (a "Very high" rating is not derived from the signalling questions; that remains the reviewer's call). Overall: the worst domain (High → High; Some concerns → Some concerns; else Low); NI in any domain → overall NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-e-behavior.spec.mjs</code>).
   </footer>
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
     const yy = v => v === Y || v === PY;
@@ -308,6 +309,14 @@
     document.getElementById("domains").addEventListener("change", evaluate);
     render();
     evaluate();
+    // Additive: local hand-off to rob-traffic-light + per-assessment JSON export/restore
+    // (hub/shared/appraisal-handoff.js). Reads the page's own verdicts; no judgement logic here.
+    if (window.AppraisalHandoff) window.AppraisalHandoff.mount({
+      tool: "robins-e", domains: DOMAINS, labels: NAMES,
+      getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
+      setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
+      compute: a => window.__almRobinsE(a), evaluate: evaluate
+    });
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

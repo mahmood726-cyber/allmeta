@@ -96,6 +96,7 @@
   <footer>
     Domains (Sterne 2016): Pre-intervention — D1 Confounding, D2 Selection of participants. At-intervention — D3 Classification of interventions. Post-intervention — D4 Deviations from intended interventions, D5 Missing data, D6 Measurement of outcomes, D7 Selection of reported result. Overall: the worst domain judgment (any critical → critical; any serious and no critical → serious; etc.). An NI for any domain leaves the overall as NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-i-behavior.spec.mjs</code>).
   </footer>
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
     const yy = v => v === Y || v === PY;
@@ -326,6 +327,14 @@
     document.getElementById("domains").addEventListener("change", evaluate);
     render();
     evaluate();
+    // Additive: local hand-off to rob-traffic-light + per-assessment JSON export/restore
+    // (hub/shared/appraisal-handoff.js). Reads the page's own verdicts; no judgement logic here.
+    if (window.AppraisalHandoff) window.AppraisalHandoff.mount({
+      tool: "robins-i", domains: DOMAINS, labels: NAMES,
+      getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
+      setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
+      compute: a => window.__almRobinsI(a), evaluate: evaluate
+    });
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
