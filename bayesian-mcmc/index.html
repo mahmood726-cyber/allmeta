@@ -291,6 +291,25 @@
       return n / (1 + 2 * sumRho);
     }
 
+    // Convergence gate (Rhat > 1.01: do not interpret; ESS < 400: unreliable CrI). One function so it can be tested.
+    // A chain that never moved has no spread: rhat() is then Infinity or NaN and ess() returns the chain length, so
+    // "a finite R-hat above 1.01" and "ESS below 400" both let it through. With two or more chains a non-finite
+    // R-hat, or a parameter with zero spread over all draws, is not converged.
+    function convergenceGate(d) {
+      const RHAT_MAX = 1.01, ESS_MIN = 400;
+      const single = d.chains < 2;
+      // "No spread" allows for rounding: the SD of 40,000 copies of 0.1 is about 1e-17, not 0.
+      const flat = (sd, mean) => !(sd > 1e-12 * Math.abs(mean || 0));
+      const stuck = flat(d.sdMu, d.meanMu) || flat(d.sdTau, d.meanTau);
+      const rhatMuBad = !single && !(d.rMu <= RHAT_MAX), rhatTauBad = !single && !(d.rTau <= RHAT_MAX);
+      const essMuBad = !(d.essMu >= ESS_MIN) || flat(d.sdMu, d.meanMu), essTauBad = !(d.essTau >= ESS_MIN) || flat(d.sdTau, d.meanTau);
+      let message = "";
+      if (stuck) message = "Not converged: a parameter has the same value in every draw (the sampler did not move). Do NOT interpret these results. Check the τ prior and the data.";
+      else if (single) message = "R-hat needs ≥2 chains to assess convergence — set Chains ≥ 2.";
+      else if (rhatMuBad || rhatTauBad || essMuBad || essTauBad) message = "Not converged: R-hat > 1.01 or ESS < 400 — do NOT interpret these credible intervals. Increase iterations and/or chains.";
+      return { converged: !message, message, rhatMuBad, rhatTauBad, essMuBad, essTauBad };
+    }
+
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
     // [B6] Settings are read exactly or refused. parseInt read a blank burn-in as NaN (no draw kept,
@@ -405,23 +424,17 @@
         const rTau = chainsN > 1 ? rhat(chains.map(c => c.tau)) : NaN;
         const essMu = ess(muAll);
         const essTau = ess(tauAll);
-        // Convergence gate (advanced-stats: Rhat>1.01 → do not interpret; ESS<400 → unreliable CrI).
-        const RHAT_MAX = 1.01, ESS_MIN = 400;
-        const rhatBad = (Number.isFinite(rMu) && rMu > RHAT_MAX) || (Number.isFinite(rTau) && rTau > RHAT_MAX);
-        const essBad = essMu < ESS_MIN || essTau < ESS_MIN;
-        const singleChain = chainsN < 2;
+        const gate = convergenceGate({ chains: chainsN, rMu, rTau, essMu, essTau, sdMu: sMu.sd, sdTau: sTau.sd, meanMu: sMu.mean, meanTau: sTau.mean });
         const cell = (txt, bad) => bad
           ? `<td style="color:#dc2626;font-weight:700" title="Outside the trustworthy range">${txt} &#9888;</td>`
           : `<td>${txt}</td>`;
-        let convWarn = "";
-        if (singleChain) convWarn = "R-hat needs ≥2 chains to assess convergence — set Chains ≥ 2.";
-        else if (rhatBad || essBad) convWarn = "Not converged: R-hat > 1.01 or ESS < 400 — do NOT interpret these credible intervals. Increase iterations and/or chains.";
+        const convWarn = gate.message;
         const predSamples = muAll.map((m, i) => m + predRng.norm(0, tauAll[i]));
         const sPred = summary(predSamples);
 
         const html = [
-          `<tr><td><code>μ</code></td><td>${fmt(sMu.mean)}</td><td>${fmt(sMu.sd)}</td><td>[${fmt(sMu.lo)}, ${fmt(sMu.hi)}]</td>` + cell(fmt(rMu, 3), Number.isFinite(rMu) && rMu > RHAT_MAX) + cell(Math.round(essMu), essMu < ESS_MIN) + `</tr>`,
-          `<tr><td><code>τ</code></td><td>${fmt(sTau.mean)}</td><td>${fmt(sTau.sd)}</td><td>[${fmt(sTau.lo)}, ${fmt(sTau.hi)}]</td>` + cell(fmt(rTau, 3), Number.isFinite(rTau) && rTau > RHAT_MAX) + cell(Math.round(essTau), essTau < ESS_MIN) + `</tr>`,
+          `<tr><td><code>μ</code></td><td>${fmt(sMu.mean)}</td><td>${fmt(sMu.sd)}</td><td>[${fmt(sMu.lo)}, ${fmt(sMu.hi)}]</td>` + cell(fmt(rMu, 3), gate.rhatMuBad) + cell(Math.round(essMu), gate.essMuBad) + `</tr>`,
+          `<tr><td><code>τ</code></td><td>${fmt(sTau.mean)}</td><td>${fmt(sTau.sd)}</td><td>[${fmt(sTau.lo)}, ${fmt(sTau.hi)}]</td>` + cell(fmt(rTau, 3), gate.rhatTauBad) + cell(Math.round(essTau), gate.essTauBad) + `</tr>`,
           `<tr><td><code>predictive</code></td><td>${fmt(sPred.mean)}</td><td>${fmt(sPred.sd)}</td><td>[${fmt(sPred.lo)}, ${fmt(sPred.hi)}]</td><td>—</td><td>—</td></tr>`,
         ].join("");
         document.getElementById("body").innerHTML = html;
@@ -435,7 +448,7 @@
           tau_mean: sTau.mean, tau_cri_lo: sTau.lo, tau_cri_hi: sTau.hi,
           pred_lo: sPred.lo, pred_hi: sPred.hi,
           rhat_mu: rMu, rhat_tau: rTau, ess_mu: Math.round(essMu), ess_tau: Math.round(essTau),
-          converged: !(singleChain || rhatBad || essBad) };
+          converged: gate.converged };
 
         drawDensity("mu-density", muAll, "μ posterior");
         drawDensity("tau-density", tauAll, "τ posterior");
