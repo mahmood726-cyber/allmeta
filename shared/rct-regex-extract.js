@@ -31,35 +31,51 @@
   function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".")); }
 
   // Measure families, most-specific first (SMD before MD, IRR before RR/rate ratio).
-  // `kw` matches the spelled-out name OR a bracketed/standalone abbreviation.
+  // `name` is the spelled-out name (any case). `abbr` is matched in capitals only: in lower
+  // case "or" is the conjunction and "hr" is hours, and a primary outcome such as "hazard ratio
+  // for death or hospitalization ... 0.74" used to come out as an ODDS ratio.
+  // A "relative risk reduction of 15%" is not a relative risk of 15.
   var MEASURES = [
-    { type: "SMD", ratio: false, kw: "standardi[sz]ed\\s+mean\\s+difference|\\bSMD\\b" },
-    { type: "MD",  ratio: false, kw: "mean\\s+difference|weighted\\s+mean\\s+difference|\\bMD\\b|\\bWMD\\b" },
-    { type: "IRR", ratio: true,  kw: "incidence\\s+rate\\s+ratio|\\bIRR\\b" },
-    { type: "HR",  ratio: true,  kw: "hazard\\s+ratio|\\baHR\\b|\\bHR\\b" },
-    { type: "OR",  ratio: true,  kw: "odds\\s+ratio|\\baOR\\b|\\bOR\\b" },
-    { type: "RR",  ratio: true,  kw: "risk\\s+ratio|relative\\s+risk|rate\\s+ratio|\\bRR\\b|\\baRR\\b" },
-    { type: "RD",  ratio: false, kw: "risk\\s+difference|absolute\\s+risk\\s+(?:reduction|difference)|\\bARR\\b|\\bRD\\b" }
+    { type: "SMD", ratio: false, name: "standardi[sz]ed\\s+mean\\s+difference", abbr: "SMD" },
+    { type: "MD",  ratio: false, name: "mean\\s+difference|weighted\\s+mean\\s+difference", abbr: "MD|WMD" },
+    { type: "IRR", ratio: true,  name: "incidence\\s+rate\\s+ratio", abbr: "IRR|aIRR" },
+    { type: "HR",  ratio: true,  name: "hazards?\\s+ratio", abbr: "HR|aHR" },
+    { type: "OR",  ratio: true,  name: "odds\\s+ratio", abbr: "OR|aOR" },
+    { type: "RR",  ratio: true,  name: "(?:risk\\s+ratio|relative\\s+risk|rate\\s+ratio)(?!\\s+(?:reduction|increase))", abbr: "RR|aRR" },
+    { type: "RD",  ratio: false, name: "risk\\s+difference|absolute\\s+risk\\s+(?:reduction|difference)", abbr: "ARR|RD" }
   ];
 
   // After the keyword: an optional connector + VALUE, then within a short window a
   // "95% CI" (or "confidence interval") and LOW (to|-|–) HIGH. The gap classes are
   // digit-free so a capture cannot leap over an intervening number (leap-over guard).
-  function buildRe(kw) {
+  // The connector is long enough for a composite outcome ("for cardiovascular death or
+  // hospitalization for heart failure was"); extract() drops a match whose connector
+  // names another measure.
+  function buildRe(kw, flags) {
     return new RegExp(
       "(?:" + kw + ")" +                    // measure keyword (grouped so alternation binds)
-      "[^\\d\\n.]{0,40}?" +                  // connector (was / , / ; / : / ( / =), no digit, no sentence end
-      N +                                    // (1) point estimate
+      "([^\\d\\n.]{0,40}?|[^\\d\\n.;]{41,100}?)" + // (1) connector (was / , / ; / : / ( / =), no digit, no sentence end
+      N +                                    // (2) point estimate
       "[^\\d\\n]{0,30}?" +                   // up to the CI label, no intervening number
-      "(9[05]|99)\\s*%?\\s*(?:CI|confidence\\s+interval)" + // (2) CI level
+      "(9[05]|99)\\s*%?\\s*(?:[Cc][Ii]|[Cc]onfidence\\s+[Ii]nterval|CONFIDENCE\\s+INTERVAL)" + // (3) CI level
       "[^\\d\\n]{0,12}?" +                   // "[CI]," / ", " / " " etc.
-      N +                                    // (3) lower
+      N +                                    // (4) lower
       "\\s*(?:to|[-\\u2013\\u2014]|,)\\s*" +
-      N,                                     // (4) upper
-      "gi"
+      N,                                     // (5) upper
+      flags
     );
   }
-  var COMPILED = MEASURES.map(function (m) { return { m: m, re: buildRe(m.kw) }; });
+  var COMPILED = [];
+  MEASURES.forEach(function (m) {
+    COMPILED.push({ m: m, named: true, re: buildRe(m.name, "gi") });
+    COMPILED.push({ m: m, named: false, re: buildRe("\\b(?:" + m.abbr + ")\\b", "g") });
+  });
+  // Does the connector name a DIFFERENT measure ("the hazard ratio was similar and the odds ratio was 0.80")?
+  MEASURES.forEach(function (m) {
+    var others = MEASURES.filter(function (x) { return x !== m; });
+    m.otherName = new RegExp(others.map(function (x) { return x.name; }).join("|"), "i");
+    m.otherAbbr = new RegExp("\\b(?:" + others.map(function (x) { return x.abbr; }).join("|") + ")\\b");
+  });
 
   // p-value near a match: "P<0.001", "P = 0.02", "p=0·03".
   var P_RE = /\bp\s*([<>=])\s*(\d+(?:[.·]\d+)?)/i;
@@ -81,7 +97,8 @@
       var re = c.re, m;
       re.lastIndex = 0;
       while ((m = re.exec(text)) !== null) {
-        var est = num(m[1]), level = parseInt(m[2], 10) / 100, lo = num(m[3]), hi = num(m[4]);
+        if (c.m.otherName.test(m[1]) || c.m.otherAbbr.test(m[1])) { re.lastIndex = m.index + 1; continue; } // the nearer measure owns the number
+        var est = num(m[2]), level = parseInt(m[3], 10) / 100, lo = num(m[4]), hi = num(m[5]);
         if (est == null || lo == null || hi == null) continue;
         // ---- anti-fabrication guards ----
         if (inYearRange(est)) continue;                       // a year is not an estimate
@@ -95,7 +112,6 @@
         var key = c.m.type + "|" + est + "|" + lo + "|" + hi;
         if (seen[key]) continue; seen[key] = 1;
         // confidence: a fully-spelled measure name + a well-formed CI scores higher
-        var named = /[a-z]{4}/i.test(m[0].slice(0, 12));
         out.push({
           effect_type: c.m.type,
           point_estimate: est,
@@ -103,7 +119,7 @@
           ci_level: level,
           p_value: pValueNear(text, start),
           standard_error: null,
-          confidence: named ? 0.9 : 0.75,
+          confidence: c.named ? 0.9 : 0.75,
           automation_tier: "browser-regex",
           source_text: snippet
         });
