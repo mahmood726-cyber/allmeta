@@ -6233,6 +6233,7 @@ const SampleSizeConclusive={
     const ref=results.reference;
     const tau2=results.tau2??0;
     const analyses=[];
+    const allStudies=FrequentistNMA.usableEffects(AppState.studies||[],em);
     treatments.forEach(t=>{
       if(t===ref)return;
       const e=results.effects.effects[t];
@@ -6241,19 +6242,25 @@ const SampleSizeConclusive={
       const est=Math.abs(e.estimate);
       const sig=e.pValue<alpha;
       if(sig){
-        analyses.push({treatment:t,estimate:isRatio?Math.exp(est):est,se,currentN:0,
+        analyses.push({treatment:t,estimate:isRatio?Math.exp(e.estimate):e.estimate,se,currentN:0,
           additionalNeeded:0,status:'Already significant',totalNeeded:0,ris:0});
         return;
       }
-      const avgVar=se*se;
-      const totalVar=avgVar+tau2;
+      // Information (1/variance) needed for 80% power, minus what the network already gives, divided by what one more study of
+      // average size gives. The squared SE of the POOLED estimate was used as the variance of one study, so "+N" was far too low.
+      const pair=allStudies.filter(s=>(s.treatment1===t&&s.treatment2===ref)||(s.treatment1===ref&&s.treatment2===t));
+      const like=pair.length?pair:allStudies;
+      const studyVar=like.reduce((a,s)=>a+s.vi,0)/like.length+tau2;
       const delta=est>0?est:0.1;
-      const ris=Math.ceil(((zAlpha+zBeta)**2*totalVar)/(delta*delta));
-      const currentStudies=AppState.studies?AppState.studies.filter(s=>s.treatment1===t||s.treatment2===t).length:0;
-      const additional=Math.max(0,ris-currentStudies);
+      let additional=Math.ceil(Math.max(0,((zAlpha+zBeta)/delta)**2-1/(se*se))*studyVar);
+      // With HKSJ and the other t-based corrections the page's test uses t with df.Q, not z. With few df a z rule needs too few studies,
+      // or none ("Sufficient evidence" for a non-significant result). Each additional study adds one df.
+      if(e.df>0){const power=m=>1-Stats.pnormU(delta*Math.sqrt(1/(se*se)+m/studyVar)-Stats.qt(1-alpha/2,e.df+m));while(additional<1e4&&power(additional)<0.8)additional++}
+      const currentStudies=pair.length;
+      const ris=currentStudies+additional;
       analyses.push({
         treatment:t,
-        estimate:isRatio?Math.exp(est):est,
+        estimate:isRatio?Math.exp(e.estimate):e.estimate,
         se,currentN:currentStudies,ris,
         additionalNeeded:additional,
         status:additional===0?'Sufficient evidence':'Needs more studies',
@@ -9091,7 +9098,7 @@ let html='<h4 class="font-semibold mb-2">Sample Size for Conclusiveness</h4>';
 html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr>'+
   '<th>Treatment</th><th title="Point estimate vs reference">Estimate</th>'+
   '<th title="Standard error">SE</th><th title="Current number of studies for this comparison">Current Studies</th>'+
-  '<th title="Required Information Size (total studies needed)">RIS</th>'+
+  '<th title="Direct studies now plus the additional studies of average size needed for 80% power at the current estimate">Total Studies</th>'+
   '<th title="Additional studies needed">Additional Needed</th><th>Status</th></tr></thead><tbody>';
 result.analyses.forEach(a=>{
   const statusCls=a.additionalNeeded===0?'text-success':'text-warning';
