@@ -2272,9 +2272,9 @@ class AdvancedFeaturesUI {
                 chartValues = (results.modelWeights || []).map(weight => weight.weight);
                 chartLabel = 'Posterior Model Weight';
                 details = `
-                    <p><strong>Model weight for an effect (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.H1, 3)}</p>
-                    <p><strong>Model weight for publication bias (approximate):</strong> ${this.formatNum(results.posteriorProbabilities?.publicationBias, 3)}</p>
-                    <p><strong>Weight ratio, effect vs none:</strong> ${this.formatNum(results.bayesFactor?.effect, 3)}</p>
+                    <p><strong>Model weight for an effect (approximate):</strong> ${results.display.weightEffect}</p>
+                    <p><strong>Model weight for publication bias (approximate):</strong> ${results.display.weightPublicationBias}</p>
+                    <p><strong>Weight ratio, effect vs none:</strong> ${results.display.ratioEffect}</p>
                 `;
             } else if (method === 'andrews-kasy') {
                 // every token must be a number: a mistyped cutoff is refused, not dropped
