@@ -12064,19 +12064,12 @@ ${(result.comparisons||[]).map(t=>{const est=isRatio?Math.exp(t.estimate):t.esti
 </tbody></table><p class="text-xs text-secondary mt-2">Ref: Caldwell et al., J Clin Epi 2016; Phillippo et al., Med Decis Making 2018</p>`;
 break}
 case 'living':{
-result=LivingNMA.initialize(AppState.results,0.05,0.8,AppState.studies.length*3);
-if(AppState.studies.length>0){
-const halfIdx=Math.floor(AppState.studies.length/2);
-const existingStudies=AppState.studies.slice(0,halfIdx);
-const newStudies=AppState.studies.slice(halfIdx);
-try{LivingNMA.addUpdate(newStudies,existingStudies,{reference:AppState.reference,effectMeasure:AppState.effectMeasure})}catch(e){void 0}
-}
-const status=LivingNMA.getStatus();
+// The panel split the studies in two halves by row order, called that "2 updates", and always printed an information fraction of 100%.
+result=LivingNMA.initialize(AppState.results,0.05,0.8);
 html=`<h4 class="font-semibold mb-2">Living NMA Status</h4>
-<div class="stat-grid"><div class="stat-card"><div class="stat-card__value">${(status.boundaries?.informationFraction*100||100).toFixed(0)}%</div><div class="stat-card__label">Info Fraction</div></div>
-<div class="stat-card"><div class="stat-card__value">${status.updates?.length||1}</div><div class="stat-card__label">Updates</div></div></div>
-<p class="text-sm mt-2">${Security.escapeHtml(status.monitoringHistory?.[0]?.interpretation||'Sequential monitoring initialized. Ready for new study updates.')}</p>
-<p class="text-xs text-secondary mt-2">Ref: Nikolakopoulou et al., JAMA 2018; O'Brien-Fleming spending</p>`;
+<div class="stat-grid"><div class="stat-card"><div class="stat-card__value">${new Set(AppState.studies.map((s,i)=>s.name?String(s.name):'row '+i)).size}</div><div class="stat-card__label">Studies in the current analysis</div></div>
+<div class="stat-card"><div class="stat-card__value">Not set</div><div class="stat-card__label">Info Fraction</div></div></div>
+<p class="text-sm mt-2">Sequential monitoring is not running. An information fraction and stopping boundaries need a required information size, planned in advance, and this page does not ask for one. To add new studies, enter them in the data table and run the analysis again.</p>`;
 break}
 case 'transitivity':{
 const availCovs=[];
