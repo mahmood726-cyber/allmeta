@@ -8648,8 +8648,16 @@ class ATMPOrphanMethods {
     }
 
     _analyzeCorrelation(surrogateValues, outcomeValues) {
-        // Pearson correlation
-        const n = Math.min(surrogateValues.length, outcomeValues.length);
+        // Pearson correlation. Strength is judged on |r|: a surrogate that falls as the outcome rises can be as strong
+        // as one that rises with it. Two pairs always give r = 1 or -1, so three are needed.
+        const refuse = why => ({ correlation: null, rSquared: null, direction: null, interpretation: `Not assessable: ${why}` });
+        if (!Array.isArray(surrogateValues) || !Array.isArray(outcomeValues) || surrogateValues.length !== outcomeValues.length) {
+            return refuse('the two endpoints need the same number of values');
+        }
+        const n = surrogateValues.length;
+        if (n < 3) return refuse('fewer than 3 pairs of values');
+        if (![...surrogateValues, ...outcomeValues].every(Number.isFinite)) return refuse('a value is missing or not a number');
+        if ([surrogateValues, outcomeValues].some(v => v.every(x => x === v[0]))) return refuse('one endpoint does not vary');
         let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
 
         for (let i = 0; i < n; i++) {
@@ -8666,7 +8674,8 @@ class ATMPOrphanMethods {
         return {
             correlation: r,
             rSquared: r ** 2,
-            interpretation: r > 0.8 ? 'Strong' : r > 0.5 ? 'Moderate' : 'Weak'
+            direction: r < 0 ? 'negative' : 'positive',
+            interpretation: Math.abs(r) >= 0.8 ? 'Strong' : Math.abs(r) > 0.5 ? 'Moderate' : 'Weak'
         };
     }
 
@@ -8680,6 +8689,14 @@ class ATMPOrphanMethods {
 
     _assessSurrogateValidity(validation) {
         const r2 = validation.correlationAnalysis.rSquared;
+
+        if (r2 === null) {
+            return {
+                validity: 'Not assessable',
+                confidence: 'None',
+                recommendation: validation.correlationAnalysis.interpretation
+            };
+        }
 
         if (r2 >= 0.64) {
             return {
