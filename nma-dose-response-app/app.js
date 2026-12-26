@@ -10940,7 +10940,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (dom.diagRobustSe) {
       const robust = computeRobustSe(treatmentPoints, treatmentFit);
       if (Number.isFinite(robust.seCr2)) {
-        dom.diagRobustSe.textContent = `CR2 ${formatNumber(robust.seCr2)}`;
+        dom.diagRobustSe.textContent = `${formatNumber(robust.seCr2)} (study means, scaled; not CR2)`;
       } else {
         dom.diagRobustSe.textContent = formatNumber(robust.se);
       }
