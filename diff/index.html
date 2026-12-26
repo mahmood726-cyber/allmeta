@@ -127,6 +127,14 @@
         catch (e) { return { ok: false, error: e.message }; }
       }
 
+      var EMPTY = '<p class="empty-state">Paste two JSON snapshots above and click Compare.</p>';
+      // A comparison describes the text it was made from; once that changes, withdraw it.
+      function withdraw() {
+        if (!summary.children.length) return;
+        summary.innerHTML = ''; setErr('');
+        out.innerHTML = '<p class="empty-state">A snapshot changed: click Compare for the current text.</p>';
+      }
+
       function setErr(msg) { err.textContent = msg || ''; }
 
       function renderSummary(d) {
@@ -151,8 +159,11 @@
       function runDiff() {
         setErr('');
         out.innerHTML = '<p class="empty-state">Comparing…</p>';
-        var pa = tryParse(taA.value || '{}');
-        var pb = tryParse(taB.value || '{}');
+        // An empty box is not an empty snapshot: comparing two of them read "no semantic changes".
+        var missing = [taA.value.trim() ? '' : 'A', taB.value.trim() ? '' : 'B'].filter(Boolean);
+        if (missing.length) { setErr('Nothing to compare: snapshot ' + missing.join(' and ') + (missing.length > 1 ? ' are' : ' is') + ' empty.'); out.innerHTML = EMPTY; summary.innerHTML = ''; return; }
+        var pa = tryParse(taA.value);
+        var pb = tryParse(taB.value);
         if (!pa.ok) { setErr('A is not valid JSON: ' + pa.error); out.innerHTML = '<p class="empty-state">Fix the JSON in A and retry.</p>'; summary.innerHTML = ''; return; }
         if (!pb.ok) { setErr('B is not valid JSON: ' + pb.error); out.innerHTML = '<p class="empty-state">Fix the JSON in B and retry.</p>'; summary.innerHTML = ''; return; }
         var d = window.AlmDiff.diffJson(pa.value, pb.value);
@@ -165,12 +176,15 @@
           var f = input.files && input.files[0];
           if (!f) return;
           var rd = new FileReader();
-          rd.onload = function () { ta.value = String(rd.result || ''); };
+          rd.onload = function () { ta.value = String(rd.result || ''); withdraw(); };
+          rd.onerror = function () { setErr('Could not read ' + f.name + '.'); };
           rd.readAsText(f);
         });
       }
       attachFile(fileA, taA);
       attachFile(fileB, taB);
+      taA.addEventListener('input', withdraw);
+      taB.addEventListener('input', withdraw);
 
       btnDiff.addEventListener('click', runDiff);
       btnSwap.addEventListener('click', function () {
