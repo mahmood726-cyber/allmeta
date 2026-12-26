@@ -1,0 +1,8 @@
+{
+"description": "base-R dense grid + optimize() local modes (bayes-full-multimodal-reference.R); value = unnormalised log posterior for tau, density for mu and pred",
+"data": {"y": [1, 1.2, 0.9], "se": [0.1, 0.1, 0.1], "tauPrior": {"type": "halfcauchy", "scale": 0.5}},
+"bimodal": {"muPrior": {"type": "normal", "mean": 0, "sd": 0.3}, "tau": {"modes": [0.19839825393209876], "value": [-4.570085012690738]}, "mu": {"modes": [0.55658537002555553, 0.94061857887958933], "value": [0.93375269277949813, 1.09677563939593004]}, "pred": {"modes": [0.97149304298045913], "value": [0.9837045938511727]},
+  "level50": {"hpd": [[0.47560568002038828, 0.70151166678592092], [0.70942001906913288, 1.00060265468217358]], "single": [0.48321298953668312, 1.00030938894224164]}},
+"control": {"muPrior": {"type": "normal", "mean": 0, "sd": 4}, "tau": {"modes": [0.10748395847471645], "value": [-1.7749675066823838]}, "mu": {"modes": [1.0328899539445131], "value": [3.6816262955996266]}, "pred": {"modes": [1.0330193702724546], "value": [2.4534414644293037]}}
+}
+

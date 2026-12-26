@@ -6,8 +6,9 @@
  *     location:  E[y_i] = x_iᵀβ
  *     scale:     log τ²_i = z_iᵀα   ⇒   τ²_i = exp(z_iᵀα)
  * so weights w_i = 1/(v_i + τ²_i). Given α, β is the GLS estimate; α is found by ML
- * (Nelder-Mead on the profile log-likelihood). Location SEs come from (XᵀWX)⁻¹; scale
- * SEs from the numeric Hessian of the profile log-likelihood at the optimum (as metafor).
+ * (Nelder-Mead on the profile log-likelihood, then Newton steps on its exact derivatives).
+ * Location SEs come from (XᵀWX)⁻¹; scale SEs from the exact Hessian of the profile
+ * log-likelihood at the optimum (metafor differentiates the same function numerically).
  *
  * fit(yi, vi, X, Z) — X/Z are k×p / k×q design matrices INCLUDING the intercept column.
  *   Returns { beta, betaSE, alpha, alphaSE, tau2: [...], logLik, k }.
@@ -100,6 +101,53 @@
     return H;
   }
 
+  // Exact gradient and Hessian of the ML profile negative log-likelihood in alpha.
+  // Full -logLik f(beta, alpha) = 1/2 sum[log s_i + e_i^2/s_i], s_i = v_i + t_i, t_i = exp(z_i'alpha):
+  //   f_a     = 1/2 sum t z (1/s - e^2/s^2)
+  //   f_aa    = 1/2 sum z z' [t (1/s - e^2/s^2) + t^2 (2 e^2/s^3 - 1/s^2)]
+  //   f_ba    = sum x z' t e / s^2,   f_bb = sum x x'/s
+  // and, with beta profiled out by GLS, the profile Hessian is f_aa - f_ab f_bb^-1 f_ba.
+  function _profileDerivs(y, X, Z, alpha) {
+    var k = y.length, p = X[0].length, q = Z[0].length, tau2 = _tau2(Z, alpha), g = _gls(y, X, tau2);
+    if (!g) return null;
+    var grad = new Array(q).fill(0), Haa = [], Hba = [], i, a, b, c;
+    for (a = 0; a < q; a++) Haa.push(new Array(q).fill(0));
+    for (a = 0; a < p; a++) Hba.push(new Array(q).fill(0));
+    for (i = 0; i < k; i++) {
+      var t = tau2[i], s = _viShared[i] + t, e = y[i] - X[i].reduce(function (acc, x, j) { return acc + x * g.beta[j]; }, 0);
+      var d1 = 0.5 * t * (1 / s - e * e / (s * s)), d2 = d1 + 0.5 * t * t * (2 * e * e / (s * s * s) - 1 / (s * s)), cross = t * e / (s * s);
+      for (a = 0; a < q; a++) {
+        grad[a] += Z[i][a] * d1;
+        for (b = 0; b < q; b++) Haa[a][b] += Z[i][a] * Z[i][b] * d2;
+        for (c = 0; c < p; c++) Hba[c][a] += X[i][c] * Z[i][a] * cross;
+      }
+    }
+    // g.vcov = f_bb^-1
+    var H = Haa.map(function (row, a2) { return row.map(function (v, b2) {
+      var adj = 0; for (var c1 = 0; c1 < p; c1++) for (var c2 = 0; c2 < p; c2++) adj += Hba[c1][a2] * g.vcov[c1][c2] * Hba[c2][b2];
+      return v - adj; }); });
+    return { grad: grad, hess: H };
+  }
+  // Newton polish of the Nelder-Mead optimum on the exact derivatives. A step may not raise
+  // the objective by more than rounding error (it is halved otherwise); stops when the step
+  // is below 1e-14 relative.
+  function _newton(obj, derivs, x) {
+    var fx = obj(x);
+    for (var it = 0; it < 100; it++) {
+      var d = derivs(x); if (!d) break;
+      var inv = _matInv(d.hess); if (!inv) break;
+      var step = _matVec(inv, d.grad), scale = 1, moved = false;
+      if (!step.every(Number.isFinite)) break;
+      for (var h = 0; h < 40; h++) {
+        var xn = x.map(function (v, j) { return v - scale * step[j]; }), fn = obj(xn);
+        if (fn <= fx + 1e-13 * (1 + Math.abs(fx))) { moved = xn.some(function (v, j) { return Math.abs(v - x[j]) > 1e-14 * (1 + Math.abs(x[j])); }); x = xn; fx = fn; break; }
+        scale /= 2;
+      }
+      if (!moved) break;
+    }
+    return { x: x, f: fx };
+  }
+
   function fit(yi, vi, X, Z, opts) {
     opts = opts || {};
     var k = yi.length, q = Z[0].length, i, j;
@@ -131,6 +179,8 @@
     var opt = _nelderMead(obj, a0, 0.4, 1500);
     opt = _nelderMead(obj, opt.x, 0.05, 1000);
     opt = _nelderMead(obj, opt.x, 0.005, 600);
+    var derivs = function (al) { return _profileDerivs(yi, X, Zs, al); };
+    opt = _newton(obj, derivs, opt.x);
     var as = opt.x; // α in standardised space
     // Jacobian A: α_orig = A·α_std.  For an intercept column j0 and standardised slope
     // columns j: η = α_s[j0] + Σ_j α_s[j]·(z_j−mean_j)/sd_j
@@ -142,7 +192,7 @@
       else { A[j][j] = 1 / sd[j]; if (interceptIdx >= 0) A[interceptIdx][j] += -mean[j] / sd[j]; }
     }
     var alpha = _matVec(A, as);
-    var Hs = _hessian(obj, as, 1e-4), HsInv = _matInv(Hs);
+    var dOpt = derivs(as), Hs = dOpt ? dOpt.hess : _hessian(obj, as, 1e-4), HsInv = _matInv(Hs);
     // vcov_orig = A · Hs⁻¹ · Aᵀ
     var alphaSE = alpha.map(function () { return NaN; }), vcovA = null;
     if (HsInv) {
@@ -160,7 +210,15 @@
     return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q };
   }
 
-  var api = { fit: fit };
+  // Likelihood-ratio test of all scale slopes: twice the gain in ML log-likelihood of `full` (a fit() result
+  // for the same y, v, X, Z) over a constant tau^2, as anova() of two metafor ML fits. Refer to chi-square(df).
+  // LRT is null when the larger model fitted worse, that is, when an optimiser missed its maximum.
+  function scaleTest(yi, vi, X, Z, full) {
+    var f = full || fit(yi, vi, X, Z), r = fit(yi, vi, X, Z.map(function () { return [1]; })), d = 2 * (f.logLik - r.logLik);
+    return { LRT: d >= -1e-7 ? Math.max(0, d) : null, df: f.q - 1, logLik0: r.logLik };
+  }
+
+  var api = { fit: fit, scaleTest: scaleTest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmLocationScale = api;
 })(typeof window !== "undefined" ? window : globalThis);

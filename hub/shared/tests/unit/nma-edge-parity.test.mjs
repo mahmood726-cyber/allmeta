@@ -24,14 +24,9 @@ test('NMA edge parity control: R NULL stays null and contrast-only inputs reach 
   assert.equal(appRows(binary).length, binary.rows.length);
 });
 
-// Explicitly enumerated discrepancies observed in pass 1. The assertions still run.
-// New failures outside these groups remain hard failures; no automatic TODO on failure.
-const knownDifferences = new Map([
-  ['or_double_zero', 'P04-P2: converter retains a double-zero study omitted by pairwise(allstudies=FALSE)'],
-  ['rr_double_zero', 'P04-P2: converter retains a double-zero study omitted by pairwise(allstudies=FALSE)'],
-  ['rr_single_zero', 'P04-P1: RR continuity-correction denominators differ from pairwise defaults'],
-  ['rr_multiarm_zero', 'P04-P1: RR continuity-correction denominators differ from pairwise defaults'],
-]);
+// Explicitly enumerated discrepancies. Empty since the converter follows pairwise() defaults
+// (P04-P1 RR denominators n + incr, P04-P2 double-zero studies left out); any failure is a hard failure.
+const knownDifferences = new Map();
 const affectedGroups = new Set(['effects', 'inference', 'heterogeneity', 'prediction', 'decomposition', 'ranking', 'contrasts']);
 for (const c of oracle.cases) for (const ref of c.fits) {
   const checks = comparisons(c, ref, runCase(c, ref.ci));

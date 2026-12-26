@@ -107,7 +107,7 @@
       <div tabindex="0" role="region" aria-label="Specification results" style="max-height:20rem;overflow:auto">
         <table>
           <caption>Specification estimates; TF = trim-and-fill; k includes imputed studies.</caption>
-          <thead><tr><th scope="col">τ²</th><th scope="col">CI</th><th scope="col">Outlier rule</th><th scope="col">TF</th><th scope="col">k</th><th scope="col">Effect (95% CI)</th><th scope="col">Sig?</th></tr></thead>
+          <thead><tr><th scope="col">τ²</th><th scope="col">CI</th><th scope="col">Outlier rule</th><th scope="col">TF</th><th scope="col">k</th><th scope="col">Effect (95% CI)</th><th scope="col">Sig?</th><th scope="col">95% PI (t, k−1 df)</th></tr></thead>
           <tbody id="specs"></tbody>
         </table>
       </div>
@@ -188,7 +188,8 @@
       specsEl.innerHTML = out.specs.map(function (s) {
         return "<tr><td>" + s.estimator + "</td><td>" + s.ci_method + "</td><td>" + s.outlier + "</td><td>"
           + (s.trimfill ? "yes" : "no") + "</td><td>" + s.k + "</td><td><code>" + f3(s.theta) + "</code> (" + f3(s.ciLo) + ", " + f3(s.ciHi) + ")</td>"
-          + "<td class='" + (s.significant ? "sig" : "nsig") + "'>" + (s.significant ? "yes" : "no") + "</td></tr>";
+          + "<td class='" + (s.significant ? "sig" : "nsig") + "'>" + (s.significant ? "yes" : "no") + "</td>"
+          + "<td>" + (s.piLo != null && isFinite(s.piLo) ? f3(s.piLo) + ", " + f3(s.piHi) : "— (k &lt; 2)") + "</td></tr>";
       }).join("");
     }
 

@@ -5,9 +5,12 @@ import { test, expect } from '@playwright/test';
 //    never the verdict of whatever was analysed before the load. applyProjectState used to repaint the saved
 //    results and leave AppState.truthcert alone, so run A, run B, load A showed B's verdict beside A's results,
 //    and saving again stored that pair.
-// 2. A Run that fails (fewer than 2 valid studies, or an error in the engine) leaves the verdict exactly as it
-//    was: it used to leave the "compute a verdict at the next repaint" flag armed, so the next repaint of any
-//    result computed a verdict nobody's Run produced.
+// 2. A Run that fails (fewer than 2 valid studies, or an error in the engine) leaves no verdict that no Run produced:
+//    it used to leave the "compute a verdict at the next repaint" flag armed, so the next repaint of any result
+//    computed a verdict nobody's Run produced. Where the failed Run keeps the earlier results on screen, the
+//    earlier verdict stays exactly as it was beside them; where it clears the results (a failed Run must not leave
+//    an earlier run's results on screen: #906 for the Pairwise AI bundle, #926 for TruthCert Pairwise Pro), the
+//    verdict goes with them. Either way a later repaint of a result computes no verdict.
 // 3. (bundle) A project saved before #566 does not print the Cross-Disciplinary numbers #566 removed
 //    ("Bias-adjusted consensus estimate", the fixed-MCID and NNT figures).
 const PAGES = [
@@ -81,27 +84,36 @@ for (const [name, path] of PAGES) {
   test(`${name}: a failed Run leaves the verdict as it was`, async ({ page }) => {
     test.setTimeout(90000);
     await open(page, path);
+    // after the failed Run, then the table filled again (no Run) and any repaint of a result: the verdict is the
+    // earlier one beside the earlier results, or there are neither results nor a verdict -- never a new verdict
+    const failedThenRepaint = async mark => {
+      const after = await page.evaluate(() => ({ results: AppState.results === window.__good, cleared: AppState.results == null,
+        mark: AppState.truthcert ? AppState.truthcert.__mark : null }));
+      expect(after.results || after.cleared, 'the failed Run leaves the earlier results or none').toBe(true);
+      expect(after.mark, 'the verdict stays with the earlier results, or goes with them').toBe(after.cleared ? null : mark);
+      await page.evaluate(() => loadDemoDataset('BCG'));
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { if (AppState.results == null) AppState.results = window.__good; renderResults(); });
+      const repainted = await page.evaluate(() => AppState.truthcert ? AppState.truthcert.__mark || 'a new verdict' : null);
+      expect(repainted, 'a repaint after the failed Run computes no verdict').toBe(after.cleared ? null : mark);
+    };
     await page.evaluate(() => loadDemoDataset('BCG'));
     await run(page);
-    await page.evaluate(() => { AppState.truthcert.__mark = 'before'; });
+    await page.evaluate(() => { AppState.truthcert.__mark = 'before'; window.__good = AppState.results; });
     // (a) fewer than 2 valid studies: runAnalysis alerts and returns
     await page.evaluate(() => { const rows = [...document.querySelectorAll('#studyTableBody tr')]; rows.slice(1).forEach(r => r.remove()); updateDataSummary(); });
     await page.waitForTimeout(400);
     await page.evaluate(() => runAnalysis());
     await page.waitForTimeout(400);
-    // the table is filled again (no Run), then any repaint of the (unchanged) result
-    await page.evaluate(() => loadDemoDataset('BCG'));
-    await page.waitForTimeout(400);
-    await page.evaluate(() => renderResults());
-    expect(await page.evaluate(() => AppState.truthcert && AppState.truthcert.__mark)).toBe('before');
+    await failedThenRepaint('before');
     // (b) the engine throws inside the Run
     await page.evaluate(() => loadDemoDataset('BCG'));
     await run(page);
-    await page.evaluate(() => { AppState.truthcert.__mark = 'before2'; window.__realConvert = window.convertToEffectSizes; window.convertToEffectSizes = () => { throw new Error('planted failure'); }; });
+    await page.evaluate(() => { AppState.truthcert.__mark = 'before2'; window.__good = AppState.results; window.__realConvert = window.convertToEffectSizes; window.convertToEffectSizes = () => { throw new Error('planted failure'); }; });
     await page.evaluate(() => runAnalysis());
     await page.waitForTimeout(400);
-    await page.evaluate(() => { window.convertToEffectSizes = window.__realConvert; renderResults(); });
-    expect(await page.evaluate(() => AppState.truthcert && AppState.truthcert.__mark)).toBe('before2');
+    await page.evaluate(() => { window.convertToEffectSizes = window.__realConvert; });
+    await failedThenRepaint('before2');
   });
 }
 

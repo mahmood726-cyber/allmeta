@@ -183,7 +183,7 @@
   // Called by the page after every run.
   function request(req) {
     if (!req) { stop(); pending = null; cache = null; clearTables(); el('exact-status').textContent = 'Applies when more than 15 studies are entered.'; el('exact-run').hidden = true; return; }
-    var k = req.rows.length, m = mode();
+    var k = req.rows.length, m = req.forceExact === true ? 'exact' : mode();
     req.key = key(req.rows, req.model);
     pending = req;
     el('exact-run').hidden = false;

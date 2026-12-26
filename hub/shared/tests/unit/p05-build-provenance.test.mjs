@@ -69,6 +69,7 @@ function harness({ loadBuild = true } = {}) {
   };
   const document = {
     title: 'Heterogeneity Explorer',
+    getElementById() { return null; }, // This adapter-only harness has no input controls to restore.
     head: { appendChild() {} }, body: { appendChild() {}, removeChild() {} },
     querySelector(selector) {
       if (selector === '#alm-export-mount') return mount;

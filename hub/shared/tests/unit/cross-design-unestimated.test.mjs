@@ -24,14 +24,14 @@ test('no RCTs: the design-bias row says it is the naive pool', () => {
 
 for (const a of ['50', '-1', '1.2']) test(`alpha ${a} is refused and leaves no result`, () => {
   const r = cd(MIX, a);
-  assert.match(r.out, /between 0 and 1/);
+  assert.match(r.out, /must lie from 0 to 1/);
   assert.doesNotMatch(r.out, /Power prior/);
   assert.equal(r.p.el('forest-host').innerHTML, '');
   assert.equal(r.last, null);
 });
 
 test('alpha 0, 0.5, 1 and the empty field (0.5) still compute, labelled with the alpha used', () => {
-  for (const [a, shown] of [['0', '0'], ['0.5', '0.5'], ['1', '1'], ['', '0.5'], ['0.025', '0.025']]) {
+  for (const [a, shown] of [['0', '0.00'], ['0.5', '0.50'], ['1', '1.00'], ['', '0.50'], ['0.025', '0.025']]) {
     const r = cd(MIX, a);
     assert.ok(r.out.includes('Power prior (α=' + shown + ')'), a + ': ' + r.out);
     assert.equal(r.last.fits.powerPrior.alpha, Number(shown));

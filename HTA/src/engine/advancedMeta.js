@@ -69,18 +69,11 @@ class AdvancedMetaAnalysis {
         const n = data.length;
         const k = Object.keys(studies).length;
 
-        // Initial estimates using method of moments
-        let tau2Between = this.estimateVarianceComponent(data, 'between');
-        let tau2Within = this.estimateVarianceComponent(data, 'within');
+        if (k < 2) throw new Error('Three-level meta-analysis needs at least two studies.');
 
-        // REML estimation using EM algorithm
-        if (opts.method === 'REML') {
-            const result = this.threeLevelREML(data, studies, tau2Between, tau2Within, opts);
-            tau2Between = result.tau2Between;
-            tau2Within = result.tau2Within;
-        }
+        const { tau2Between, tau2Within } = this.fitThreeLevel(studies, n > k, opts);
 
-        // Calculate pooled effect with three-level weights
+        // GLS estimate: effects in the same study share the between-study variance
         const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
         const sumW = weights.reduce((a, b) => a + b, 0);
 
@@ -88,14 +81,14 @@ class AdvancedMetaAnalysis {
         const mu = weights.reduce((sum, w, i) => sum + w * yi[i], 0) / sumW;
         const seMu = Math.sqrt(1 / sumW);
 
-        // Variance decomposition
+        // I2 at each level: its share of the total variance, with the Higgins-Thompson typical sampling variance
         const totalVar = tau2Between + tau2Within;
-        const I2Level2 = totalVar > 0 ? (tau2Within / totalVar) * 100 : 0;
-        const I2Level3 = totalVar > 0 ? (tau2Between / totalVar) * 100 : 0;
-
-        // Calculate typical sampling variance for I² calculation
-        const typicalV = this.harmonicMean(data.map(d => d[opts.viVar]));
-        const I2Total = (totalVar / (totalVar + typicalV)) * 100;
+        const fw = data.map(d => 1 / d[opts.viVar]);
+        const sumFw = fw.reduce((a, b) => a + b, 0);
+        const typicalV = (n - 1) * sumFw / (sumFw * sumFw - fw.reduce((a, w) => a + w * w, 0));
+        const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
+        const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
+        const I2Total = I2Level2 + I2Level3;
 
         // Profile likelihood CIs for variance components
         const tau2BetweenCI = this.profileLikelihoodCI(data, studies, 'between', tau2Between, tau2Within, opts);
@@ -105,7 +98,7 @@ class AdvancedMetaAnalysis {
         const QWithin = this.calculateQWithin(data, studies, mu, opts);
         const QBetween = this.calculateQBetween(data, studies, mu, opts);
 
-        const z = this.normalQuantile(1 - this.options.alpha / 2);
+        const z = this.normalQuantile(1 - (opts.alpha ?? this.options.alpha) / 2);
 
         return {
             mu: mu,
@@ -131,79 +124,63 @@ class AdvancedMetaAnalysis {
         };
     }
 
-    threeLevelREML(data, studies, tau2BetweenInit, tau2WithinInit, opts) {
-        let tau2Between = tau2BetweenInit;
-        let tau2Within = tau2WithinInit;
+    /**
+     * REML (or ML) variance components; R metafor rma.mv(yi, vi, random = ~ 1 | study/effect).
+     * Within a study V = diag(vi + tau2Within) + tau2Between * J, inverted in closed form.
+     * With one effect per study only the sum of the two components is identified: all of it goes to 'between'.
+     */
+    fitThreeLevel(studies, identified, opts) {
+        const all = Object.values(studies).flat();
+        const centre = all.reduce((s, d) => s + d[opts.yiVar], 0) / all.length;
+        const groups = Object.values(studies).map(g => g.map(d => ({ y: d[opts.yiVar] - centre, v: d[opts.viVar] })));
+        const ys = groups.flat().map(d => d.y);
+        const top = 2 * (Math.max(...ys) - Math.min(...ys)); // tau search range
 
-        for (let iter = 0; iter < this.options.maxIterations; iter++) {
-            const oldBetween = tau2Between;
-            const oldWithin = tau2Within;
-
-            // E-step: Calculate expected values
-            const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const yi = data.map(d => d[opts.yiVar]);
-            const mu = weights.reduce((sum, w, i) => sum + w * yi[i], 0) / sumW;
-
-            // M-step: Update variance components
-            let ssWithin = 0;
-            let dfWithin = 0;
-            let ssBetween = 0;
-            let dfBetween = 0;
-
-            for (const studyId in studies) {
-                const studyData = studies[studyId];
-                const nj = studyData.length;
-
-                // Within-study contribution
-                const studyMean = studyData.reduce((s, d) => s + d[opts.yiVar], 0) / nj;
-                for (const d of studyData) {
-                    const vi = d[opts.viVar];
-                    const wi = 1 / (vi + tau2Within);
-                    ssWithin += wi * Math.pow(d[opts.yiVar] - studyMean, 2);
+        const deviance = (tauB, tauW) => {
+            const tb = tauB * tauB, tw = tauW * tauW;
+            let logDet = 0, a = 0, b = 0, c = 0;
+            for (const g of groups) {
+                let W = 0, S = 0, Q = 0;
+                for (const { y, v } of g) {
+                    const w = 1 / (v + tw);
+                    W += w; S += w * y; Q += w * y * y; logDet -= Math.log(w);
                 }
-                dfWithin += nj - 1;
-
-                // Between-study contribution
-                const studyVar = studyData.reduce((s, d) => s + d[opts.viVar], 0) / nj + tau2Within / nj;
-                const wj = 1 / (studyVar + tau2Between);
-                ssBetween += wj * Math.pow(studyMean - mu, 2);
-                dfBetween += 1;
+                const D = 1 + tb * W;
+                logDet += Math.log(D);
+                a += W / D; b += S / D; c += Q - tb * S * S / D;
             }
-            dfBetween -= 1; // For estimating mu
-
-            // Update variance components
-            if (dfWithin > 0) {
-                tau2Within = Math.max(0, (ssWithin - dfWithin) / dfWithin * tau2Within);
+            return logDet + c - b * b / a + (opts.method === 'ML' ? 0 : Math.log(a));
+        };
+        // Grid, then golden section around the best grid point
+        const minimise = f => {
+            const N = 24;
+            let best = 0, fBest = f(0);
+            for (let i = 1; i <= N; i++) {
+                const v = f(top * i / N);
+                if (v < fBest) { best = i; fBest = v; }
             }
-            if (dfBetween > 0) {
-                tau2Between = Math.max(0, (ssBetween - dfBetween) / dfBetween * tau2Between);
+            let lo = top * Math.max(0, best - 1) / N, hi = top * Math.min(N, best + 1) / N;
+            const g = (Math.sqrt(5) - 1) / 2;
+            for (let i = 0; i < 45; i++) {
+                const x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo);
+                if (f(x1) <= f(x2)) hi = x2; else lo = x1;
             }
-
-            // Check convergence
-            if (Math.abs(tau2Between - oldBetween) < this.options.convergence &&
-                Math.abs(tau2Within - oldWithin) < this.options.convergence) {
-                break;
-            }
-        }
-
-        return { tau2Between, tau2Within };
+            const x = (lo + hi) / 2;
+            return f(x) < f(0) ? x : 0;
+        };
+        const between = tw => minimise(tb => deviance(tb, tw));
+        const tauW = identified ? minimise(tw => deviance(between(tw), tw)) : 0;
+        const tauB = between(tauW);
+        return { tau2Between: tauB * tauB, tau2Within: tauW * tauW };
     }
 
+    /** Row sums of the inverse covariance matrix; they add up to 1 / Var(mu). */
     calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts) {
-        const weights = [];
-
-        for (const d of data) {
-            const studyId = d[opts.studyVar];
-            const nj = studies[studyId].length;
-            const vi = d[opts.viVar];
-
-            // Three-level weight
-            const totalVar = vi + tau2Within + tau2Between;
-            weights.push(1 / totalVar);
+        const denom = {};
+        for (const id in studies) {
+            denom[id] = 1 + tau2Between * studies[id].reduce((s, d) => s + 1 / (d[opts.viVar] + tau2Within), 0);
         }
-
-        return weights;
+        return data.map(d => 1 / ((d[opts.viVar] + tau2Within) * denom[d[opts.studyVar]]));
     }
 
     // ============================================================
@@ -212,9 +189,7 @@ class AdvancedMetaAnalysis {
     // ============================================================
 
     /**
-     * Multivariate random effects meta-analysis
-     * Handles multiple correlated outcomes per study
-     * Uses generalized least squares
+     * Multivariate random effects meta-analysis: not available, always throws
      */
     multivariate(data, options = {}) {
         const opts = {
@@ -224,62 +199,11 @@ class AdvancedMetaAnalysis {
             ...options
         };
 
-        const p = opts.outcomes.length; // Number of outcomes
-        const k = data.length; // Number of studies
-
-        // Build design matrix and response vector
-        const { X, y, V } = this.buildMultivariateSystem(data, opts);
-        const n = y.length;
-
-        // Initial between-study covariance matrix (diagonal)
-        let Sigma = this.initializeSigma(data, opts);
-
-        // Estimate using REML
-        if (this.options.method === 'REML') {
-            Sigma = this.multivariateREML(X, y, V, Sigma, opts);
-        }
-
-        // Calculate pooled effects
-        const W = this.calculateMultivariateWeights(V, Sigma);
-        const XtWX = this.matrixMultiply(this.matrixMultiply(this.transpose(X), W), X);
-        const XtWy = this.matrixMultiply(this.matrixMultiply(this.transpose(X), W), [y])[0];
-
-        const XtWXinv = this.invertMatrix(XtWX);
-        const beta = XtWXinv.map((row, i) => row.reduce((s, v, j) => s + v * XtWy[j], 0));
-
-        // Standard errors
-        const se = XtWXinv.map((row, i) => Math.sqrt(row[i]));
-
-        // Correlation between estimates
-        const corMatrix = [];
-        for (let i = 0; i < p; i++) {
-            corMatrix[i] = [];
-            for (let j = 0; j < p; j++) {
-                corMatrix[i][j] = XtWXinv[i][j] / (se[i] * se[j]);
-            }
-        }
-
-        // Heterogeneity
-        const I2 = this.calculateMultivariateI2(V, Sigma);
-
-        const z = this.normalQuantile(1 - this.options.alpha / 2);
-
-        return {
-            effects: opts.outcomes.map((outcome, i) => ({
-                outcome: outcome,
-                estimate: beta[i],
-                se: se[i],
-                ci: [beta[i] - z * se[i], beta[i] + z * se[i]],
-                zValue: beta[i] / se[i],
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[i] / se[i]))
-            })),
-            betweenStudyCovariance: Sigma,
-            betweenStudyCorrelation: this.covToCorr(Sigma),
-            estimateCorrelation: corMatrix,
-            I2: I2,
-            nStudies: k,
-            nOutcomes: p
-        };
+        // The former solver ignored every correlation between outcomes and gave both outcomes one
+        // wrong pooled value (0.021 and 0.021; R rma.mv 0.270 and 0.362), so no result is returned.
+        throw new Error(opts.outcomes.length < 2
+            ? 'Multivariate meta-analysis needs at least two outcomes.'
+            : 'Multivariate meta-analysis is not available here. Analyse each outcome on its own with Pairwise MA.');
     }
 
     // ============================================================
@@ -311,7 +235,10 @@ class AdvancedMetaAnalysis {
 
         // GLS estimates
         const XtWX = this.matrixMultiply(this.matrixMultiply(this.transpose(X), W), X);
-        const XtWy = this.matrixMultiply(this.transpose(X), this.elementWiseMultiply(this.getDiagonal(W), y));
+        // X'Wy as a vector (it used to be built with the matrix product of X' and a vector, which is not X'Wy:
+        // the coefficients were wrong)
+        const wDiag = this.getDiagonal(W);
+        const XtWy = X[0].map((_, j) => X.reduce((s, row, i) => s + row[j] * wDiag[i] * y[i], 0));
 
         const XtWXinv = this.invertMatrix(XtWX);
         const beta = XtWXinv.map((row, i) => row.reduce((s, v, j) => s + v * XtWy[j], 0));
@@ -340,9 +267,10 @@ class AdvancedMetaAnalysis {
                 ejAdj = this.matrixVectorMultiply(Aj, ej);
             }
 
-            // Outer product
+            // Score of the cluster: X_j' W_j A_j e_j (the weights W_j were left out, so the standard errors
+            // were on the wrong scale)
             const XjTej = Xj[0].map((_, col) =>
-                Xj.reduce((s, row, i) => s + row[col] * ejAdj[i], 0)
+                Xj.reduce((s, row, i) => s + row[col] * wDiag[indices[i]] * ejAdj[i], 0)
             );
 
             for (let i = 0; i < p; i++) {
@@ -410,31 +338,21 @@ class AdvancedMetaAnalysis {
                 const scale = Math.sqrt(clusterIds.length / (clusterIds.length - 1));
                 adjustments[clusterId] = this.identityMatrix(nj).map(row => row.map(v => v * scale));
             } else if (opts.smallSampleCorrection === 'CR2') {
-                // Bias-reduced linearization
-                // A_j = (I - H_jj)^{-1/2}
-                const Hjj = [];
+                // Bias-reduced linearization (Bell & McCaffrey 2002; Pustejovsky & Tipton 2018) under the working
+                // model Var(e_j) = Phi_j = diag(v):  A_j = D (D (Phi_j - X_j B X_j') D)^(-1/2) D,  D = diag(sqrt(v)).
+                // (I - H_jj is not symmetric when the weights differ, so its plain inverse square root is not this.)
+                const vj = indices.map(i => 1 / W[i][i]);
+                const M = [];
                 for (let i = 0; i < nj; i++) {
-                    Hjj[i] = [];
+                    M[i] = [];
                     for (let k = 0; k < nj; k++) {
-                        const row1 = indices[i];
-                        const row2 = indices[k];
-                        let val = 0;
-                        for (let m = 0; m < p; m++) {
-                            val += XBread[row1][m] * X[row2][m] * W[row2][row2];
-                        }
-                        Hjj[i][k] = val;
+                        let xbx = 0;
+                        for (let m = 0; m < p; m++) xbx += XBread[indices[i]][m] * X[indices[k]][m];
+                        M[i][k] = Math.sqrt(vj[i]) * ((i === k ? vj[i] : 0) - xbx) * Math.sqrt(vj[k]);
                     }
                 }
-
-                const IminusH = this.identityMatrix(nj);
-                for (let i = 0; i < nj; i++) {
-                    for (let k = 0; k < nj; k++) {
-                        IminusH[i][k] -= Hjj[i][k];
-                    }
-                }
-
-                // Matrix square root inverse (using eigendecomposition)
-                adjustments[clusterId] = this.matrixSqrtInverse(IminusH);
+                const R = this.matrixSqrtInverse(M);
+                adjustments[clusterId] = R.map((row, i) => row.map((v, k) => Math.sqrt(vj[i]) * v * Math.sqrt(vj[k])));
             }
         }
 
@@ -772,8 +690,14 @@ class AdvancedMetaAnalysis {
             componentVar: 'components', // Array of component names per treatment
             model: 'additive', // 'additive', 'full', 'interaction2'
             reference: null, // Reference component combination
+            inactive: [], // component labels with no effect (placebo, no treatment), as netmeta discomb(inactive = )
             ...options
         };
+
+        // An inactive label is not a component: its arm is the empty combination
+        const inactive = new Set([].concat(opts.inactive || []).map(v => String(v)));
+        const active = list => (list || []).filter(c => !inactive.has(String(c)));
+        data = data.map(study => ({ ...study, treat1Components: active(study.treat1Components), treat2Components: active(study.treat2Components) }));
 
         // Parse all unique components
         const allComponents = new Set();
@@ -781,6 +705,7 @@ class AdvancedMetaAnalysis {
             for (const comp of study.treat1Components || []) allComponents.add(comp);
             for (const comp of study.treat2Components || []) allComponents.add(comp);
         }
+        if (allComponents.size === 0) throw new Error('Component NMA needs at least one active component.');
         const components = [...allComponents].sort();
         const nComp = components.length;
 
@@ -831,7 +756,10 @@ class AdvancedMetaAnalysis {
         const nParams = X[0].length;
 
         if (rank < nParams) {
-            // Model not fully estimable (rank < nParams)
+            // The comparisons do not separate every effect. The former ridge pseudo-inverse printed numbers
+            // for them all the same (they depended on the ridge constant), so nothing is returned.
+            throw new Error(`Component NMA: the comparisons cannot separate ${nParams} effects (they determine only ${rank}). ` +
+                (opts.model === 'interaction2' ? 'Use the additive model, or add comparisons.' : 'Mark the placebo/no-treatment arm as inactive, or add comparisons.'));
         }
 
         // Estimate using GLS with tau²
@@ -843,7 +771,7 @@ class AdvancedMetaAnalysis {
         const XtWX = this.matrixMultiply(this.matrixMultiply(this.transpose(X), Wmat), X);
         const XtWy = X[0].map((_, j) => X.reduce((s, row, i) => s + row[j] * W[i] * y[i], 0));
 
-        const XtWXinv = this.pseudoInverse(XtWX);
+        const XtWXinv = this.invertMatrix(XtWX);
         const beta = XtWXinv.map((row, i) => row.reduce((s, v, j) => s + v * XtWy[j], 0));
         const se = XtWXinv.map((row, i) => Math.sqrt(Math.max(0, row[i])));
 
@@ -881,31 +809,24 @@ class AdvancedMetaAnalysis {
 
         // Predict effect of any combination
         const predictCombination = (componentList) => {
-            const compSet = new Set(componentList);
-            let effect = 0;
-            let variance = 0;
-
-            // Main effects
-            for (let i = 0; i < nComp; i++) {
-                if (compSet.has(components[i])) {
-                    effect += beta[i];
-                    variance += XtWXinv[i][i];
-                }
-            }
-
-            // Interactions
+            const compSet = new Set(active(componentList));
+            // Indicator vector c of the combination; effect = c'beta, variance = c' Cov(beta) c.
+            // (The variance used to be the sum of the separate variances, leaving out every covariance.)
+            const cvec = components.map(comp => compSet.has(comp) ? 1 : 0);
             if (opts.model === 'interaction2') {
-                let idx = nComp;
                 for (let i = 0; i < nComp; i++) {
                     for (let j = i + 1; j < nComp; j++) {
-                        if (compSet.has(components[i]) && compSet.has(components[j])) {
-                            effect += beta[idx];
-                            variance += XtWXinv[idx][idx];
-                        }
-                        idx++;
+                        cvec.push(compSet.has(components[i]) && compSet.has(components[j]) ? 1 : 0);
                     }
                 }
             }
+            let effect = 0;
+            let variance = 0;
+            for (let i = 0; i < cvec.length; i++) {
+                effect += cvec[i] * beta[i];
+                for (let j = 0; j < cvec.length; j++) variance += cvec[i] * cvec[j] * XtWXinv[i][j];
+            }
+            variance = Math.max(0, variance);
 
             const z = this.normalQuantile(1 - this.options.alpha / 2);
             const sePred = Math.sqrt(variance);
@@ -1101,50 +1022,40 @@ class AdvancedMetaAnalysis {
     }
 
     estimateTauREML(yi, vi, muInit) {
-        let tau2 = 0.1;
-        const n = yi.length;
-
-        for (let iter = 0; iter < 100; iter++) {
-            const wi = vi.map(v => 1 / (v + tau2));
-            const sumW = wi.reduce((a, b) => a + b, 0);
-            const mu = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;
-
-            // REML score
-            const score = wi.reduce((s, w, i) =>
-                s + w * w * (Math.pow(yi[i] - mu, 2) - vi[i] - tau2), 0) / 2;
-
-            // Fisher information
-            const info = wi.reduce((s, w) => s + w * w, 0) / 2;
-
-            const tau2New = tau2 + score / info;
-
-            if (Math.abs(tau2New - tau2) < 1e-8) break;
-            tau2 = Math.max(0, tau2New);
-        }
-
-        return tau2;
+        // Root of the REML score, as metafor rma(method = "REML"):
+        //   sum w^2 ((y - mu)^2 - v - tau2) + sum(w^2) / sum(w) = 0,  w = 1 / (v + tau2).
+        // (The term sum(w^2)/sum(w) was missing, which is the ML score, and the iteration started at
+        // tau2 = 0.1 with an absolute stopping rule whatever the units of the data.)
+        return this._tau2Root(yi, vi, (wi, sumW, mu, tau2) =>
+            wi.reduce((s, w, i) => s + w * w * (Math.pow(yi[i] - mu, 2) - vi[i] - tau2), 0) + wi.reduce((s, w) => s + w * w, 0) / sumW);
     }
 
     estimateTauPM(yi, vi) {
-        // Paule-Mandel iterative estimator
-        let tau2 = 0;
-        const n = yi.length;
-        const target = n - 1;
+        // Paule-Mandel: root of Q(tau2) = k - 1, as metafor rma(method = "PM"), solved to double precision
+        // (the iteration used to stop as soon as |Q - (k - 1)| < 0.001).
+        return this._tau2Root(yi, vi, (wi, sumW, mu) =>
+            wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - mu, 2), 0) - (yi.length - 1));
+    }
 
-        for (let iter = 0; iter < 100; iter++) {
+    /** Largest-scale-free bracketed root of an estimating equation that is positive below the estimate; 0 if it is not positive at 0. */
+    _tau2Root(yi, vi, equation) {
+        const f = tau2 => {
             const wi = vi.map(v => 1 / (v + tau2));
             const sumW = wi.reduce((a, b) => a + b, 0);
             const mu = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;
-            const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - mu, 2), 0);
-
-            if (Math.abs(Q - target) < 0.001) break;
-
-            const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
-            const tau2New = tau2 + (Q - target) / c;
-            tau2 = Math.max(0, tau2New);
+            return equation(wi, sumW, mu, tau2);
+        };
+        if (yi.length < 2 || !(f(0) > 0)) return 0;
+        const mean = yi.reduce((a, b) => a + b, 0) / yi.length;
+        let hi = yi.reduce((s, y) => s + (y - mean) * (y - mean), 0) + Math.max(...vi);
+        for (let i = 0; i < 200 && f(hi) > 0; i++) hi *= 4;
+        let lo = 0;
+        for (let i = 0; i < 300; i++) {
+            const mid = (lo + hi) / 2;
+            if (mid <= lo || mid >= hi) break;
+            if (f(mid) > 0) lo = mid; else hi = mid;
         }
-
-        return tau2;
+        return (lo + hi) / 2;
     }
 
     calculateLogLikelihood(data, result) {
@@ -1240,6 +1151,10 @@ class AdvancedMetaAnalysis {
     invertMatrix(A) {
         const n = A.length;
         const augmented = A.map((row, i) => [...row, ...new Array(n).fill(0).map((_, j) => i === j ? 1 : 0)]);
+        // A pivot is "zero" relative to the size of the matrix, not below a fixed 1e-10: with variances
+        // in large units every entry of X'WX is small and a regular matrix was treated as singular.
+        const scale = A.reduce((m, row) => row.reduce((mm, v) => Math.max(mm, Math.abs(v)), m), 0);
+        const tiny = 1e-12 * scale;
 
         for (let i = 0; i < n; i++) {
             let maxRow = i;
@@ -1251,7 +1166,7 @@ class AdvancedMetaAnalysis {
             [augmented[i], augmented[maxRow]] = [augmented[maxRow], augmented[i]];
 
             const pivot = augmented[i][i];
-            if (Math.abs(pivot) < 1e-10) {
+            if (!(Math.abs(pivot) > tiny)) {
                 for (let j = 0; j < 2 * n; j++) augmented[i][j] = 0;
                 continue;
             }
@@ -1342,20 +1257,31 @@ class AdvancedMetaAnalysis {
         return a.map((v, i) => v * b[i]);
     }
 
+    /** Inverse square root of a symmetric positive semi-definite matrix (Jacobi eigen-decomposition; zero eigenvalues stay zero). */
     matrixSqrtInverse(A) {
-        // Approximate matrix square root inverse using iterative method
         const n = A.length;
-        let Y = this.identityMatrix(n);
-        let Z = [...A.map(row => [...row])];
-
-        for (let iter = 0; iter < 50; iter++) {
-            const Ynew = Y.map((row, i) => row.map((_, j) => 0.5 * (Y[i][j] + this.invertMatrix(Z)[i][j])));
-            const Znew = Z.map((row, i) => row.map((_, j) => 0.5 * (Z[i][j] + this.invertMatrix(Y)[i][j])));
-            Y = Ynew;
-            Z = Znew;
+        const S = A.map((row, i) => row.map((v, j) => (v + A[j][i]) / 2));
+        const V = this.identityMatrix(n);
+        for (let sweep = 0; sweep < 100; sweep++) {
+            let off = 0, diag = 0;
+            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (i === j) diag += S[i][i] * S[i][i]; else off += S[i][j] * S[i][j]; }
+            if (!(off > 1e-30 * diag)) break;
+            for (let pIdx = 0; pIdx < n - 1; pIdx++) {
+                for (let q = pIdx + 1; q < n; q++) {
+                    if (S[pIdx][q] === 0) continue;
+                    const theta = (S[q][q] - S[pIdx][pIdx]) / (2 * S[pIdx][q]);
+                    const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                    const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+                    for (let k = 0; k < n; k++) { const a = S[k][pIdx], b = S[k][q]; S[k][pIdx] = c * a - sn * b; S[k][q] = sn * a + c * b; }
+                    for (let k = 0; k < n; k++) { const a = S[pIdx][k], b = S[q][k]; S[pIdx][k] = c * a - sn * b; S[q][k] = sn * a + c * b; }
+                    for (let k = 0; k < n; k++) { const a = V[k][pIdx], b = V[k][q]; V[k][pIdx] = c * a - sn * b; V[k][q] = sn * a + c * b; }
+                }
+            }
         }
-
-        return this.invertMatrix(Y);
+        const lambda = S.map((row, i) => row[i]);
+        const top = Math.max(...lambda.map(Math.abs));
+        const inv = lambda.map(l => l > 1e-12 * top ? 1 / Math.sqrt(l) : 0);
+        return V.map((row, i) => row.map((_, j) => row.reduce((s, v, k) => s + v * inv[k] * V[j][k], 0)));
     }
 
     linspace(start, end, n) {
@@ -1365,7 +1291,19 @@ class AdvancedMetaAnalysis {
 
     // Statistical distributions
     normalQuantile(p) {
-        // Approximation for normal quantile
+        // Rational approximation (about 1e-9), then two Halley steps on the exact tail: equals R qnorm()
+        // to double precision.
+        let x = this._normalQuantileApprox(p);
+        if (!Number.isFinite(x) || typeof AlmTail === 'undefined') return x;
+        for (let i = 0; i < 2; i++) {
+            const e = p < 0.5 ? AlmTail.pnormUpper(-x) - p : (1 - p) - AlmTail.pnormUpper(x);
+            const u = e / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+            x -= u / (1 + x * u / 2);
+        }
+        return x;
+    }
+
+    _normalQuantileApprox(p) {
         const a = [
             -3.969683028665376e+01, 2.209460984245205e+02,
             -2.759285104469687e+02, 1.383577518672690e+02,
@@ -1407,40 +1345,30 @@ class AdvancedMetaAnalysis {
     }
 
     normalCDF(x) {
-        const a1 =  0.254829592;
-        const a2 = -0.284496736;
-        const a3 =  1.421413741;
-        const a4 = -1.453152027;
-        const a5 =  1.061405429;
-        const p  =  0.3275911;
-
-        const sign = x < 0 ? -1 : 1;
-        x = Math.abs(x) / Math.sqrt(2);
-
-        const t = 1.0 / (1.0 + p * x);
-        const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-
-        return 0.5 * (1.0 + sign * y);
+        // Exact (R pnorm); the former 5-term erf approximation was good to about 1e-7 only
+        return AlmTail.pnormUpper(-x);
     }
 
     tQuantile(p, df) {
-        // Approximation using normal for large df
-        if (df > 100) return this.normalQuantile(p);
-
-        // Newton-Raphson for t quantile
-        let x = this.normalQuantile(p);
-        for (let i = 0; i < 10; i++) {
-            const fx = this.tCDF(x, df) - p;
-            const fpx = this.tPDF(x, df);
-            x = x - fx / fpx;
+        // R qt(p, df): bracket and bisect the exact tail (the former Newton iteration from the normal
+        // quantile diverged for small df, and df > 100 returned the normal quantile)
+        if (!(p > 0 && p < 1) || !(df > 0)) return NaN;
+        if (p === 0.5) return 0;
+        const tail = p > 0.5 ? 1 - p : p;           // upper-tail probability of |quantile|
+        let lo = 0, hi = 1;
+        while (AlmTail.ptUpper(hi, df) > tail && hi < 1e300) hi *= 2;
+        for (let i = 0; i < 2000; i++) {
+            const mid = (lo + hi) / 2;
+            if (mid <= lo || mid >= hi) break;
+            if (AlmTail.ptUpper(mid, df) > tail) lo = mid; else hi = mid;
         }
-        return x;
+        const q = (lo + hi) / 2;
+        return p > 0.5 ? q : -q;
     }
 
     tCDF(x, df) {
-        // Beta regularized incomplete function approximation
-        const t = df / (df + x * x);
-        return 1 - 0.5 * this.betaIncomplete(df / 2, 0.5, t);
+        // R pt(x, df) (the former version returned the upper-half value for negative x as well)
+        return x >= 0 ? 1 - AlmTail.ptUpper(x, df) : AlmTail.ptUpper(-x, df);
     }
 
     tPDF(x, df) {
@@ -1646,127 +1574,6 @@ class AdvancedMetaAnalysis {
         return { Q, df, pValue: df > 0 ? AlmTail.pchisqUpper(Q, df) : 1 };
     }
 
-    buildMultivariateSystem(data, opts) {
-        const outcomes = opts.outcomes || [];
-        if (!Array.isArray(outcomes) || outcomes.length === 0) {
-            throw new Error('multivariate() requires opts.outcomes with at least one outcome');
-        }
-
-        const X = [];
-        const y = [];
-        const V = [];
-        const outcomeIndex = [];
-
-        for (const rowData of data || []) {
-            outcomes.forEach((outcome, idx) => {
-                const nested = rowData?.[outcome];
-                const yi = Number.isFinite(nested?.yi) ? nested.yi : rowData?.[`${outcome}_yi`];
-                const vi = Number.isFinite(nested?.vi) ? nested.vi : rowData?.[`${outcome}_vi`];
-                if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi <= 0) return;
-
-                const row = new Array(outcomes.length).fill(0);
-                row[idx] = 1;
-                X.push(row);
-                y.push(yi);
-                V.push(vi);
-                outcomeIndex.push(idx);
-            });
-        }
-
-        if (y.length === 0) {
-            throw new Error('No valid multivariate observations found. Provide <outcome>_yi and <outcome>_vi columns.');
-        }
-
-        // Cache mapping so downstream methods can apply outcome-specific tau^2.
-        this._multivariateOutcomeIndex = outcomeIndex;
-
-        return { X, y, V };
-    }
-
-    initializeSigma(data, opts) {
-        const p = opts.outcomes.length;
-        return this.identityMatrix(p).map(row => row.map(v => v * 0.1));
-    }
-
-    multivariateREML(X, y, V, SigmaInit, opts) {
-        const p = SigmaInit.length;
-        const Sigma = this.identityMatrix(p).map(() => new Array(p).fill(0));
-
-        // Approximate REML using outcome-specific DL estimates (diagonal Sigma).
-        for (let j = 0; j < p; j++) {
-            const idxs = [];
-            for (let i = 0; i < X.length; i++) {
-                if (X[i][j] === 1) idxs.push(i);
-            }
-
-            if (idxs.length < 2) {
-                Sigma[j][j] = 0;
-                continue;
-            }
-
-            const w = idxs.map(i => 1 / Math.max(V[i], 1e-12));
-            const sumW = w.reduce((a, b) => a + b, 0);
-            const mean = idxs.reduce((s, i, k) => s + w[k] * y[i], 0) / sumW;
-
-            let Q = 0;
-            let sumWSq = 0;
-            for (let k = 0; k < idxs.length; k++) {
-                const i = idxs[k];
-                Q += w[k] * Math.pow(y[i] - mean, 2);
-                sumWSq += w[k] * w[k];
-            }
-
-            const c = sumW - (sumWSq / sumW);
-            const tau2 = c > 1e-12 ? Math.max(0, (Q - (idxs.length - 1)) / c) : 0;
-            Sigma[j][j] = tau2;
-        }
-
-        return Sigma;
-    }
-
-    calculateMultivariateWeights(V, Sigma) {
-        const n = V.length;
-        const p = Sigma.length;
-        const outcomeIndex = Array.isArray(this._multivariateOutcomeIndex) ? this._multivariateOutcomeIndex : [];
-        const W = this.identityMatrix(n).map(() => new Array(n).fill(0));
-
-        for (let i = 0; i < n; i++) {
-            const oi = outcomeIndex[i] ?? (i % p);
-            const tau2 = Number.isFinite(Sigma?.[oi]?.[oi]) ? Sigma[oi][oi] : 0;
-            W[i][i] = 1 / Math.max(V[i] + tau2, 1e-12);
-        }
-
-        return W;
-    }
-
-    calculateMultivariateI2(V, Sigma) {
-        const p = Sigma.length;
-        const outcomeIndex = Array.isArray(this._multivariateOutcomeIndex) ? this._multivariateOutcomeIndex : [];
-        const byOutcome = [];
-        let weightedI2 = 0;
-        let totalN = 0;
-
-        for (let j = 0; j < p; j++) {
-            const tau2 = Math.max(0, Sigma?.[j]?.[j] ?? 0);
-            const vars = [];
-            for (let i = 0; i < V.length; i++) {
-                if ((outcomeIndex[i] ?? (i % p)) === j) vars.push(V[i]);
-            }
-
-            const meanV = vars.length > 0 ? vars.reduce((a, b) => a + b, 0) / vars.length : 0;
-            const i2 = (tau2 + meanV) > 0 ? (tau2 / (tau2 + meanV)) * 100 : 0;
-            byOutcome.push({ outcome: j + 1, I2: i2, tau2, meanSamplingVariance: meanV });
-
-            weightedI2 += i2 * vars.length;
-            totalN += vars.length;
-        }
-
-        return {
-            overall: totalN > 0 ? weightedI2 / totalN : 0,
-            byOutcome
-        };
-    }
-
     covToCorr(Sigma) {
         const n = Sigma.length;
         const corr = [];
@@ -1824,10 +1631,16 @@ class AdvancedMetaAnalysis {
         const Q = y.reduce((s, yi, i) => s + W[i] * Math.pow(yi - yhat[i], 2), 0);
         const df = n - p;
 
-        const sumW = W.reduce((a, b) => a + b, 0);
-        const c = sumW - W.reduce((s, w) => s + w * w, 0) / sumW;
+        if (df <= 0) return 0;
+        // Method-of-moments (DerSimonian-Laird) estimator for a regression model, as metafor rma(mods = X,
+        // method = "DL"): the expectation of Q is df + tau2 * (tr(W) - tr((X'WX)^-1 X'W^2 X)). The intercept-only
+        // constant sum(w) - sum(w^2)/sum(w) was used here, which is not that trace when X has other columns.
+        const XtW2X = X[0].map((_, a) => X[0].map((__, b) => X.reduce((s, row, i) => s + row[a] * row[b] * W[i] * W[i], 0)));
+        let trace = 0;
+        for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trace += XtWXinv[a][b] * XtW2X[b][a];
+        const c = W.reduce((a, b) => a + b, 0) - trace;
 
-        return Math.max(0, (Q - df) / c);
+        return c > 0 ? Math.max(0, (Q - df) / c) : 0;
     }
 
     estimateTau2DL(y, V, X) {
@@ -2094,7 +1907,7 @@ class LivingReviewEngine {
             // Lan-DeMets generalization of O'Brien-Fleming
             // alpha*(t) = 2 - 2*Phi(z_{alpha/2} / sqrt(t))
             const zAlpha = this.normalQuantile(1 - alpha / 2);
-            return Math.max(0, 2 - 2 * this.normalCDF(zAlpha / Math.sqrt(Math.max(t, 1e-10))));
+            return 2 * AlmTail.pnormUpper(zAlpha / Math.sqrt(Math.max(t, 1e-10)));   // was 2 - 2*Phi(.) with a 1e-7 Phi: 0 for small t
         } else if (boundary === 'Lan-DeMets-Pocock') {
             // Lan-DeMets generalization of Pocock
             // alpha*(t) = alpha * ln(1 + (e-1)*t)
@@ -2179,7 +1992,7 @@ class LivingReviewEngine {
         const zAlpha = this.normalQuantile(1 - this.options.alpha / 2);
 
         const power = AlmTail.pnormUpper(zAlpha - thetaHat / futureSE) +
-                      this.normalCDF(-zAlpha - thetaHat / futureSE);
+                      AlmTail.pnormUpper(zAlpha + thetaHat / futureSE);
 
         return power;
     }

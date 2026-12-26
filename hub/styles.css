@@ -867,3 +867,9 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
   .hero-panel { background: Canvas; }
 }
 
+
+/* Hub front door: Analyse my data, above the search box. */
+.front-door { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin: 1rem 0; padding: 1.25rem 1.5rem; border: 2px solid #2563eb; border-radius: 12px; background: #eff6ff; color: #0f172a; }
+.front-door h2 { margin: 0.1rem 0 0.4rem; }
+.front-door p { margin: 0; max-width: 46rem; }
+.front-door-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

@@ -1,0 +1,162 @@
+{
+ "id": "grade-sof",
+ "file": "shared/integrity-panel-v1.js",
+ "candidateSites": 19,
+ "mutants": [
+  {
+   "line": 63,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if ([\"HR\", \"OR\", \"RR\", \"SMD\"].indexOf(meas) < 0)",
+   "reached": true
+  },
+  {
+   "line": 54,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "+ (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+   "reached": true
+  },
+  {
+   "line": 63,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if ([\"HR\", \"OR\", \"RR\", \"SMD\"].indexOf(meas) < 0)",
+   "reached": true
+  },
+  {
+   "line": 76,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "detail: ev.ci <= 1",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 54,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "+ (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 85,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 54,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "+ (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 102,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "? (flags + \" integrity flag\" + (flags === 1 ? \"\" : \"s\") + \" — scrutinise before trusting the pooled result\")",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 48,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "var asym = eg.p < 0.10;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 64,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "return Object.assign(base, { status: \"na\", verdict: \"applies to ratio / SMD measures\" });",
+   "reached": true,
+   "kind": "text of a message (string literal)"
+  },
+  {
+   "line": 76,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "detail: ev.ci <= 1",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 85,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 26,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (studies.length < 4)",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 47,
+   "change": "const 3 -> 4",
+   "status": "survived",
+   "text": "if (!eg) return Object.assign(base, { status: \"na\", verdict: \"needs ≥3 studies with varying SE\" });",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 102,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "? (flags + \" integrity flag\" + (flags === 1 ? \"\" : \"s\") + \" — scrutinise before trusting the pooled result\")",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 48,
+   "change": "const 0.10 -> 0.11",
+   "status": "survived",
+   "text": "var asym = eg.p < 0.10;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 26,
+   "change": "const 4 -> 5",
+   "status": "survived",
+   "text": "if (studies.length < 4)",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 27,
+   "change": "const 4 -> 5",
+   "status": "survived",
+   "text": "return Object.assign(base, { status: \"na\", verdict: \"needs ≥4 studies for a multiverse grid\" });",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 54,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "+ (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  }
+ ],
+ "killed": 3,
+ "survived": 16,
+ "syntax": 0,
+ "survivedReached": 9,
+ "survivedUnreached": 7,
+ "coverageKnown": true
+}

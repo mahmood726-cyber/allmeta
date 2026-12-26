@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Sensitivity analysis for missing binary outcome data in meta-analysis: informative missingness odds ratios, best and worst case, and Gamble-Hollis uncertainty intervals. Checked against R metasens with documented differences. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Missing outcome data — sensitivity analysis for a meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    /* headings and row labels may wrap (numbers never do), so a table fits its panel at desktop width */
+    thead th,th[scope=row]{white-space:normal}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    /* on a narrow screen the chart keeps a readable size and scrolls sideways inside its own box */
+    #plot{overflow-x:auto}
+    #plot svg{min-width:32rem}
+    #plot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/missing-outcome.js"></script>
+  <script src="page-kit.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Missing outcome data <span style="font-size:.8rem;color:var(--muted);font-weight:400">· sensitivity analysis</span></h1>
+    <p>Some randomised participants have no outcome. This page shows how far the pooled result of a two-arm, binary-outcome meta-analysis moves under different assumptions about them: an informative missingness odds ratio (IMOR) that you choose, the fixed strategies (missing = no event, missing = event, risk of either arm, best case, worst case), and Gamble-Hollis uncertainty intervals. Results are checked against the R package metasens (function metamiss), with the validation scope and differences below.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="linde">Antidepressants v placebo, 14 trials (Linde 2015)</option>
+      <option value="manual">Two trials from the metasens manual</option>
+      <option value="edge">Zero cells and an arm with all events</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" aria-describedby="r-export-help" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+
+  <p id="r-export-help" class="footer-note">The R download is a metasens comparison using the entered data and assumptions. It does not reproduce the page's standard zero-cell correction; trial counts and pooled results can differ. Infinite-IMOR limits and other differences are described below. CSV and JSON contain the page results.</p>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Trials</h2>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:0 0 .3rem">One trial per line: <code>study, events_e, observed_e, missing_e, events_c, observed_c, missing_c</code>. "Observed" is the number of participants <strong>with</strong> an outcome; "missing" is the number without one. A header row is optional. Columns may be separated by commas, semicolons or tabs; put a label that contains a comma in double quotes.</label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Options</h2>
+        <div class="field"><label for="f-sm">Summary measure</label>
+          <select id="f-sm"><option value="OR">Odds ratio</option><option value="RR" selected>Risk ratio</option><option value="RD">Risk difference</option></select></div>
+        <div class="field"><label for="f-method">Assumption shown in detail</label>
+          <select id="f-method">
+            <option value="IMOR" selected>IMOR (values below)</option>
+            <option value="0">Missing = no event</option>
+            <option value="1">Missing = event</option>
+            <option value="pc">Risk of the control arm</option>
+            <option value="pe">Risk of the experimental arm</option>
+            <option value="p">Risk of their own arm</option>
+            <option value="b">Best case for experimental</option>
+            <option value="w">Worst case for experimental</option>
+            <option value="GH">Gamble-Hollis</option>
+          </select></div>
+        <div class="field"><label for="f-imor-e">IMOR, experimental arm</label><input type="text" inputmode="decimal" id="f-imor-e" value="2" aria-describedby="imor-help"></div>
+        <div class="field"><label for="f-imor-c">IMOR, control arm</label><input type="text" inputmode="decimal" id="f-imor-c" value="2" aria-describedby="imor-help"></div>
+        <p class="hint" id="imor-help" style="margin:.1rem 0 .5rem">IMOR = odds of the event in participants with a missing outcome divided by the odds in those observed, in the same arm. 1 means missing at random; 2 means the missing have twice the odds.</p>
+        <div class="field"><label for="f-small">An event is</label>
+          <select id="f-small"><option value="desirable">harmful (few events are good)</option><option value="undesirable">beneficial (many events are good)</option></select></div>
+        <div class="field"><label for="f-tau">Between-trial variance</label>
+          <select id="f-tau"><option value="REML" selected>REML</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option></select></div>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+        <div class="field"><label for="f-incr">Zero-cell correction</label>
+          <select id="f-incr" aria-describedby="incr-help"><option value="metasens" selected>as metasens: (events + 0.5) / (n + 0.5)</option><option value="standard">standard: (events + 0.5) / (n + 1)</option></select></div>
+        <p class="hint" id="incr-help" style="margin:.1rem 0 .5rem">Used only in trials with a zero cell. For odds-ratio IMOR and fixed-strategy analyses, the metasens rule leaves an arm in which everyone had the event at risk 1; the trial is listed as not estimable and left out, as in R (R gives no message). Available-case and Gamble-Hollis risk ratios retain trials with only events in both arms.</p>
+        <div class="field check"><input type="checkbox" id="f-hk"><label for="f-hk">Hartung-Knapp interval for the random-effects estimate</label></div>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Result</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter trials and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>All assumptions side by side</h2>
+        <div id="sens"><p class="hint">Shown after the analysis runs.</p></div>
+        <div id="plot" tabindex="0" role="region" aria-label="Chart"></div>
+      </div>
+      <div class="panel">
+        <h2>Grid of IMOR values</h2>
+        <p class="hint" style="margin-top:0">Pooled random-effects estimate when the IMOR is 1/4, 1/2, 1, 2 or 4 in each arm. Rows: experimental arm. Columns: control arm.</p>
+        <div id="grid"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Trial-level results</h2>
+        <div id="studies"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> For each arm the risk among all randomised participants is p* = p(1 − m) + m·p·IMOR / (p·IMOR + 1 − p), where p is the observed risk and m the proportion missing; its variance follows Higgins, White and Wood (Clinical Trials 2008;5:225-239), as coded in <code>metasens::metamiss</code>. The fixed strategies are special cases (IMOR 0, infinite, 1, or the value that gives the risk of the other arm). Gamble-Hollis (J Clin Epidemiol 2005;58:579-588) keeps the available-case estimate and widens its standard error to span the 95% limits of the best-case and worst-case analyses. Trial effects are pooled by inverse variance (common and random effects); the prediction interval uses t with k − 1 degrees of freedom. <strong>Checked against R:</strong> 255 saved runs of metasens 1.5-3 with meta 8.3-0 (5 data sets, 3 summary measures, every strategy, 4 variance estimators, Hartung-Knapp, 3 confidence levels): trial effects are tested at 1e-12, relaxed to 1e-6 for missing = event, best case and worst case because R approximates an infinite IMOR by 1e8 while the page uses the exact limit. Pooled random-effects results are tested at 5e-4 to allow for R's iterative stopping tolerance. Tolerances use scaled error: abs(page - R) / max(1, abs(R)). Three differences from metasens, each shown when it applies: R replaces an infinite IMOR by 1e8 (the page uses the exact limit); R silently drops a trial that cannot be estimated (the page lists it); and for "risk of the experimental arm" with everyone in that arm having the event R returns NaN where the limit exists (the page reports the limit). <strong>Not covered:</strong> uncertainty about the IMOR itself (White et al. 2008), continuous outcomes, and more than two arms. Everything runs on your device.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, M = window.AlmMissingOutcome;
+    var $ = function (id) { return document.getElementById(id); };
+    var EXAMPLES = {
+      linde: "study,events_e,observed_e,missing_e,events_c,observed_c,missing_c\nBlashki 1971,20,27,8,8,18,5\nBarge-Schaapveld 2002,16,23,9,12,26,5\nBoyer Teil 1 1996,55,71,40,27,66,42\nMynor-Wallis 1995,16,25,6,9,12,18\nLepola 2003,183,297,17,74,139,15\nHollyman 1988,37,62,28,23,64,24\nBrink 1984,15,18,9,12,19,6\nWilliams 2000,60,106,31,43,119,21\nHarrer 1991,35,53,7,10,41,19\nHuebner 1993,14,20,0,9,19,1\nSchmidt 1989,10,18,2,4,19,1\nWitte 1995,34,39,9,25,36,13\nKoenig 1993,32,49,6,29,50,7\nLaakmann 1998,43,96,2,16,46,3",
+      manual: "study,events_e,observed_e,missing_e,events_c,observed_c,missing_c\nBeasley,29,47,22,20,34,34\nSelman,17,18,11,7,11,18",
+      edge: "study,events_e,observed_e,missing_e,events_c,observed_c,missing_c\nE1,0,10,2,1,10,0\nE2,5,5,1,2,6,2\nE3,10,20,0,0,20,4\nE4,3,12,3,6,12,1"
+    };
+    var SPEC = { columns: [
+      { key: "study", names: ["label", "trial", "author", "studlab", "name"], type: "label" },
+      { key: "events_e", names: ["ee", "event.e", "events_exp", "events_experimental", "r_e", "eventse"], type: "number" },
+      { key: "observed_e", names: ["ne", "n.e", "n_e", "observed_exp", "observed_experimental"], type: "number" },
+      { key: "missing_e", names: ["me", "miss.e", "missing_exp", "missing_experimental", "m_e"], type: "number" },
+      { key: "events_c", names: ["ec", "event.c", "events_ctl", "events_control", "r_c"], type: "number" },
+      { key: "observed_c", names: ["nc", "n.c", "n_c", "observed_ctl", "observed_control"], type: "number" },
+      { key: "missing_c", names: ["mc", "miss.c", "missing_ctl", "missing_control", "m_c"], type: "number" }
+    ] };
+    var last = null;
+
+    function readInputs() {
+      var issues = [], t = K.parseTable($("f-data").value, SPEC);
+      issues = issues.concat(t.issues);
+      var studies = t.rows.map(function (r) {
+        var v = r.values;
+        return { label: v.study === "" ? "line " + r.line : v.study, ee: v.events_e, ne: v.observed_e, me: v.missing_e, ec: v.events_c, nc: v.observed_c, mc: v.missing_c, line: r.line };
+      });
+      var seen = {};
+      studies.forEach(function (s) { if (seen[s.label]) issues.push("line " + s.line + ': the label "' + s.label + '" is used twice (line ' + seen[s.label] + ")"); else seen[s.label] = s.line; });
+      if (!issues.length) issues = issues.concat(M.validate(studies));
+      var opts = { sm: $("f-sm").value, method: $("f-method").value, smallValues: $("f-small").value, tau2Method: $("f-tau").value,
+        level: +$("f-level").value, incr: $("f-incr").value, hk: $("f-hk").checked };
+      var ie = K.parseNumber($("f-imor-e").value, true), ic = K.parseNumber($("f-imor-c").value, true);
+      if (ie == null || ie < 0) issues.push("IMOR, experimental arm: enter a number of 0 or more."); else opts.imorE = ie;
+      if (ic == null || ic < 0) issues.push("IMOR, control arm: enter a number of 0 or more."); else opts.imorC = ic;
+      if (!issues.length && studies.length < 1) issues.push("No data rows.");
+      return { studies: studies, opts: opts, issues: issues, notes: t.notes };
+    }
+
+    function back(x, sm) { return sm === "RD" ? x : Math.exp(x); }
+    function est(o, sm) { return o ? K.fmt(back(o.te, sm), 4) + " (" + K.fmt(back(o.lower, sm), 4) + " to " + K.fmt(back(o.upper, sm), 4) + ")" : "not available"; }
+    function smName(sm) { return sm === "OR" ? "Odds ratio" : sm === "RR" ? "Risk ratio" : "Risk difference"; }
+    function imorText(x) { return x === Infinity ? "infinite" : K.fmt(x, 4); }
+
+    function clearOutputs(msg) {
+      ["sens", "grid", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">' + (msg || "Shown after the analysis runs.") + "</p>"; });
+      $("plot").innerHTML = "";
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+      last = null; window.__almMissingOutcome = null;
+    }
+
+    function plot(list, sm, level) {
+      var rows = list.filter(function (r) { return r.random || r.common; });
+      var W = 720, rowH = 26, top = 34, left = 300, right = 30, H = top + rows.length * rowH + 44;
+      var lo = Infinity, hi = -Infinity;
+      rows.forEach(function (r) { var o = r.random || r.common; lo = Math.min(lo, o.lower); hi = Math.max(hi, o.upper); });
+      var nul = 0; lo = Math.min(lo, nul); hi = Math.max(hi, nul);
+      var pad = (hi - lo) * 0.06 || 0.1; lo -= pad; hi += pad;
+      var X = function (v) { return left + (v - lo) / (hi - lo) * (W - left - right); };
+      var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="plot-title plot-desc" width="' + W + '" height="' + H + '">';
+      s += '<title id="plot-title">Pooled random-effects ' + smName(sm).toLowerCase() + " under each assumption</title>";
+      s += '<desc id="plot-desc">' + rows.map(function (r) { return r.methodLabel + ": " + est(r.random || r.common, sm); }).join(". ") + ".</desc>";
+      s += '<text x="8" y="18" font-size="12" font-weight="600">Assumption</text><text x="' + left + '" y="18" font-size="12" font-weight="600">' + smName(sm) + ", " + Math.round(level * 100) + "% interval</text>";
+      s += '<line x1="' + X(nul) + '" x2="' + X(nul) + '" y1="' + (top - 8) + '" y2="' + (H - 36) + '" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>';
+      rows.forEach(function (r, i) {
+        var o = r.random || r.common, y = top + i * rowH + 10;
+        s += '<text x="8" y="' + (y + 4) + '" font-size="12">' + K.esc(r.methodLabel) + "</text>";
+        s += '<line x1="' + X(o.lower) + '" x2="' + X(o.upper) + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="1.6"/>';
+        s += '<rect x="' + (X(o.te) - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" fill="currentColor"/>';
+      });
+      var ticks = 5, ya = H - 30;
+      s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
+      for (var i = 0; i <= ticks; i++) {
+        var v = lo + (hi - lo) * i / ticks;
+        s += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + ya + '" y2="' + (ya + 5) + '" stroke="currentColor"/>';
+        s += '<text x="' + X(v) + '" y="' + (ya + 18) + '" font-size="11" text-anchor="middle">' + K.fmt(back(v, sm), 3) + "</text>";
+      }
+      return s + "</svg>";
+    }
+
+    function runOnce() {
+      var inp = readInputs();
+      $("input-issues").innerHTML = "";
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
+        $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>';
+        clearOutputs("No result.");
+        return false;
+      }
+      var o = inp.opts, sm = o.sm, main, list, grid;
+      try {
+        main = M.analyse(inp.studies, o);
+        list = M.sensitivity(inp.studies, o);
+        grid = M.imorGrid(inp.studies, o, [-2, -1, 0, 1, 2].map(function (e) { return e * Math.LN2; }));
+      } catch (e) {
+        $("result").innerHTML = '<p class="msg err">No result: ' + K.esc(e.message) + "</p>"; clearOutputs("No result."); return false;
+      }
+      var pct = Math.round(o.level * 100) + "%", h = "";
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      if (main.k < 1) { $("result").innerHTML = h + '<p class="msg err">No trial can be estimated under this assumption.</p>'; clearOutputs("No result."); return false; }
+      var missE = 0, missC = 0, totE = 0, totC = 0;
+      inp.studies.forEach(function (s) { missE += s.me; missC += s.mc; totE += s.ne + s.me; totC += s.nc + s.mc; });
+      h += "<p><strong>" + K.esc(main.methodLabel) + "</strong>" + (o.method === "IMOR" ? " — IMOR " + imorText(o.imorE) + " (experimental), " + imorText(o.imorC) + " (control)" : "") + ". " + main.k + " trial" + (main.k === 1 ? "" : "s") + " pooled. Missing outcomes: " + missE + " of " + totE + " randomised (experimental), " + missC + " of " + totC + " (control).</p>";
+      if (main.notEstimable.length) h += '<p class="msg warn"><strong>Left out, not estimable:</strong> ' + K.esc(main.notEstimable.join(", ")) + ". " + K.esc(main.rows.filter(function (r) { return !r.estimable; })[0].reason) + ".</p>";
+      if (main.corrected.length && o.method !== "GH") h += '<p class="hint">Zero-cell correction applied in: ' + K.esc(main.corrected.join(", ")) + ".</p>";
+      var body = [["Common effect", est(main.common, sm), K.fmtP(main.common.p)]];
+      if (main.random) {
+        body.push(["Random effects" + (o.hk ? " (Hartung-Knapp)" : ""), est(main.random, sm), K.fmtP(main.random.p)]);
+        if (main.k >= 3) body.push(["Prediction interval", K.fmt(back(main.prediction.lower, sm), 4) + " to " + K.fmt(back(main.prediction.upper, sm), 4), ""]);
+      }
+      h += K.table(smName(sm) + ", " + pct + " confidence interval", ["Model", smName(sm) + " (" + pct + " CI)", "p-value"], body, { id: "tbl-main" });
+      if (main.random) h += '<p id="het">Between-trial variance τ² = ' + K.fmt(main.random.tau2, 4) + " (" + K.esc(o.tau2Method) + "); Q = " + K.fmt(main.Q, 4) + " on " + main.df + " df, p = " + K.fmtP(main.pQ) + "; I² = " + (main.I2 * 100).toFixed(1) + "%.</p>";
+      else h += '<p class="hint">One trial only: no random-effects model.</p>';
+      if (main.k < 3 && main.random) h += '<p class="hint">Fewer than 3 trials: no prediction interval.</p>';
+      $("result").innerHTML = h;
+
+      var sbody = list.map(function (r) {
+        return [r.methodLabel, r.k, est(r.common, sm), est(r.random, sm), r.random ? K.fmt(r.random.tau2, 4) : "not available", r.I2 == null ? "not available" : (r.I2 * 100).toFixed(1) + "%"];
+      });
+      $("sens").innerHTML = K.table("Pooled " + smName(sm).toLowerCase() + " under each assumption (" + pct + " CI)", ["Assumption about the missing", "Trials", "Common effect", "Random effects", "τ²", "I²"], sbody, { id: "tbl-sens" });
+      $("plot").innerHTML = plot(list, sm, o.level);
+
+      var vals = ["1/4", "1/2", "1", "2", "4"], gbody = vals.map(function (lab, i) {
+        return ["IMOR experimental " + lab].concat(vals.map(function (_, j) { var c = grid[i * 5 + j], g = c.random || c.common; return g ? K.fmt(back(g.te, sm), 4) : "not available"; }));
+      });
+      $("grid").innerHTML = K.table("Pooled " + smName(sm).toLowerCase() + " by IMOR in each arm", [""].concat(vals.map(function (v) { return "Control " + v; })), gbody, { id: "tbl-grid" });
+
+      var gh = o.method === "GH";
+      var head = gh ? ["Trial", "Effect (log scale)", "SE", "Uncertainty interval, lower", "upper"] : ["Trial", "Risk if all observed, experimental", "control", "IMOR experimental", "IMOR control", "Effect", "SE"];
+      if (sm !== "RD" && !gh) head[5] = "Effect (log scale)"; if (sm === "RD" && gh) head[1] = "Effect";
+      var tb = main.rows.map(function (r) {
+        if (!r.estimable) return gh ? [r.label, "not estimable", "", "", ""] : [r.label, K.fmt(r.pStarE, 4), K.fmt(r.pStarC, 4), imorText(r.imorE), imorText(r.imorC), "not estimable", ""];
+        return gh ? [r.label, K.fmt(r.te, 4), K.fmt(r.se, 4), K.fmt(r.lower, 4), K.fmt(r.upper, 4)] : [r.label, K.fmt(r.pStarE, 4), K.fmt(r.pStarC, 4), imorText(r.imorE), imorText(r.imorC), K.fmt(r.te, 4), K.fmt(r.se, 4)];
+      });
+      $("studies").innerHTML = K.table("Trial effects under: " + main.methodLabel, head, tb, { id: "tbl-studies" });
+
+      last = { studies: inp.studies, opts: o, main: main, list: list, grid: grid };
+      window.__almMissingOutcome = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+
+    function csv() {
+      var o = last.opts, rows = [["section", "assumption", "trial_or_model", "estimate", "se", "lower", "upper", "p_value", "tau2", "Q", "I2", "k", "scale"]];
+      var scale = o.sm === "RD" ? "risk difference" : "log " + (o.sm === "OR" ? "odds ratio" : "risk ratio");
+      last.list.forEach(function (r) {
+        var common = r.common || {};
+        rows.push(["pooled", r.methodLabel, "common effect", r.common ? common.te : "not estimable", common.se, common.lower, common.upper, common.p, "", r.Q, r.I2 == null ? "" : r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
+        if (r.random) rows.push(["pooled", r.methodLabel, "random effects", r.random.te, r.random.se, r.random.lower, r.random.upper, r.random.p, r.random.tau2, r.Q, r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
+        r.rows.forEach(function (s) { rows.push(["trial", r.methodLabel, s.label, s.estimable ? K.numOut(s.te) : "not estimable", s.estimable ? K.numOut(s.se) : "", s.estimable ? K.numOut(s.lower) : "", s.estimable ? K.numOut(s.upper) : "", "", "", "", "", "", scale]); });
+      });
+      return K.toCSV(rows);
+    }
+
+    function rScript() {
+      var o = last.opts, s = last.studies, col = function (k) { return K.rVec(s.map(function (x) { return x[k]; })); };
+      var lines = [
+        "# metasens comparison for missing binary outcome data entered on the allmeta page",
+        "# 'Missing outcome data' (missing-outcome-ma). Needs R packages meta and metasens.",
+        "library(meta)", "library(metasens)", "",
+        "dat <- data.frame(", "  study = " + K.rStrVec(s.map(function (x) { return x.label; })) + ",",
+        "  events_e = " + col("ee") + ",", "  observed_e = " + col("ne") + ",", "  missing_e = " + col("me") + ",",
+        "  events_c = " + col("ec") + ",", "  observed_c = " + col("nc") + ",", "  missing_c = " + col("mc") + ",", "  stringsAsFactors = FALSE)", "",
+        "# Available cases (participants with a missing outcome left out)",
+        "m <- metabin(events_e, observed_e, events_c, observed_c, data = dat, studlab = study, sm = " + K.rStr(o.sm) + ",",
+        "  method.tau = " + K.rStr(o.tau2Method) + ", method.random.ci = " + K.rStr(o.hk ? "HK" : "classic") + ", level = " + o.level + ", level.ma = " + o.level + ",",
+        "  level.predict = " + o.level + ", prediction = TRUE)", "",
+        "# The selected assumption, evaluated using metasens conventions"
+      ];
+      if (o.incr === "standard") lines.splice(2, 0, "warning(\"This metasens comparison does not reproduce the page's standard zero-cell correction; trial counts and pooled results can differ.\")", "");
+      if (o.method === "IMOR") lines.push("res <- metamiss(m, missing_e, missing_c, IMOR.e = " + K.rNum(o.imorE) + ", IMOR.c = " + K.rNum(o.imorC) + ")");
+      else lines.push("res <- metamiss(m, missing_e, missing_c, method.miss = " + K.rStr(o.method) + ", small.values = " + K.rStr(o.smallValues) + ")");
+      lines.push("print(summary(res))", "", "# Every fixed strategy",
+        "for (mm in c(\"0\", \"1\", \"pc\", \"pe\", \"p\", \"b\", \"w\", \"GH\")) {",
+        "  r <- metamiss(m, missing_e, missing_c, method.miss = mm, small.values = " + K.rStr(o.smallValues) + ")",
+        "  cat(sprintf(\"%-3s common %.6f [%.6f, %.6f]  random %.6f [%.6f, %.6f]  tau2 %.6f\\n\", mm,",
+        "    r$TE.common, r$lower.common, r$upper.common, r$TE.random, r$lower.random, r$upper.random, r$tau2))", "}", "",
+        "# Page result for the detailed assumption (" + (o.sm === "RD" ? "risk difference" : "log scale") + "):",
+        "#   common effect  " + last.main.common.te + "  SE " + last.main.common.se);
+      if (last.main.random) lines.push("#   random effects " + last.main.random.te + "  SE " + last.main.random.se + "  tau2 " + last.main.random.tau2);
+      if (o.incr === "standard") lines.push("# Note: the page was set to the standard zero-cell correction (events + 0.5)/(n + 1);", "# metamiss uses (events + 0.5)/(n + 0.5), so trials with a zero cell differ.");
+      lines.push("# Note: metamiss replaces an infinite IMOR by 1e8; the page uses the exact limit.",
+        "# Saved-reference tests allow 1e-6 scaled error for missing = event, best case and worst case.",
+        "# For risk of the experimental arm with all events, R can return NaN where the page reports a finite limit.");
+      return lines.join("\n") + "\n";
+    }
+
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-sm, #f-method, #f-imor-e, #f-imor-c, #f-small, #f-tau, #f-level, #f-incr, #f-hk");
+    $("btn-run").addEventListener("click", run);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EXAMPLES[v]; if (v === "linde") $("f-small").value = "undesirable"; this.value = ""; run(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("missing-outcome-results.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("missing-outcome-metasens.R", rScript(), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("missing-outcome-results.json", JSON.stringify({ page: "missing-outcome-ma", options: last.opts, studies: last.studies, detailed: last.main, assumptions: last.list, imorGrid: last.grid }, function (k, v) { return v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? "NaN" : v); }, 2), "application/json"); });
+    // Results follow the inputs: once the inputs change, the downloads would no longer describe what is on screen.
+    document.addEventListener("input", function (e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }, true);
+    document.addEventListener("change", function (e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }, true);
+    window.__almMissingOutcomeExports = { csv: csv, rScript: rScript };
+    if (!$("f-data").value.trim()) { $("f-data").value = EXAMPLES.linde; $("f-small").value = "undesirable"; run(); }
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

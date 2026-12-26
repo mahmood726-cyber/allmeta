@@ -3,8 +3,11 @@
 Runs the real page in headless Chrome served from this checkout on a private port.
 Skips (never passes) when no Chromium is available.
 """
+import csv
 import functools
 import http.server
+import io
+import json
 import socket
 import threading
 from pathlib import Path
@@ -127,6 +130,97 @@ def test_a01_csv_blank_cell_is_rejected_not_read_as_zero(page, blank):
     page.evaluate("row => window.__almLoadCSV([row])", row)
     assert _rows(page) == []
     assert "csv rejected" in _warn(page).lower()
+
+
+# ---- B24 (KNOWN_BUGS; draft PRs #442, #345): regression guards ------------------------------
+# Number('') and Number(null) are 0, so a blank, whitespace or absent mean used to become a mean
+# of zero and produce a confident g. Every such cell must refuse, and nothing may be exported.
+_CSV_OK = {"m1": "52.5", "sd1": "8.2", "n1": "30", "m2": "47.1", "sd2": "7.9", "n2": "30"}
+
+
+@pytest.mark.parametrize("field", ["m1", "m2"])
+@pytest.mark.parametrize("bad", ["", "   ", "abc", "NaN", "Infinity", "1e400", None, "null"])
+def test_b24_csv_invalid_or_missing_mean_is_refused_not_zero(page, field, bad):
+    _wait(page, "typeof window.__almLoadCSV === 'function'")
+    row = dict(_CSV_OK)
+    if bad is None:
+        del row[field]                      # column absent from the file
+    elif bad == "null":
+        row[field] = None                   # what the page's CSV parser returns for a blank or unreadable cell
+    else:
+        row[field] = bad
+    page.evaluate("row => window.__almLoadCSV([row])", row)
+    assert _rows(page) == []
+    assert "csv rejected" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+
+
+@pytest.mark.parametrize("field", ["m1", "m2"])
+@pytest.mark.parametrize("bad", ["", "   ", "abc"])
+def test_b24_parsed_csv_file_with_invalid_mean_is_refused(page, field, bad):
+    # The whole upload path: file text through the shared CSV parser, then the loader.
+    _wait(page, "typeof window.__almLoadCSV === 'function' && !!(window.alm && window.alm.csvUpload)")
+    row = dict(_CSV_OK, **{field: bad})
+    text = ",".join(row) + "\n" + ",".join(row.values()) + "\n"
+    parsed = page.evaluate("""text => {
+        const cols = ['m1','sd1','n1','m2','sd2','n2'].map(name => ({ name, required: true, type: 'float' }));
+        const p = window.alm.csvUpload.parse(text, cols);
+        window.__almLoadCSV(p.rows);
+        return p.rows;
+    }""", text)
+    assert len(parsed) == 1 and parsed[0][field] is None, parsed
+    assert _rows(page) == []
+    assert "csv rejected" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+
+
+def test_b24_control_csv_zero_mean_is_a_real_value(page):
+    # A typed 0 is a valid mean; only blank/absent/non-numeric cells are refused.
+    _wait(page, "typeof window.__almLoadCSV === 'function'")
+    row = dict(_CSV_OK, m2="0")
+    page.evaluate("row => window.__almLoadCSV([row])", row)
+    assert "SMD" in " ".join(_rows(page))
+    assert page.evaluate("window.__almResults()")["input_estimate"] > 0
+
+
+def _export_cells(txt):
+    # The CSV export is one "name,value" line per result field; arrays are JSON in the value cell.
+    cells = {r[0]: (r[1] if len(r) > 1 else "") for r in csv.reader(io.StringIO(txt.lstrip("\ufeff"))) if r}
+    assert "rows" in cells and "input_estimate" in cells, txt
+    return cells
+
+
+def test_b24_control_export_reader_sees_stale_rows():
+    stale = _export_cells('input_estimate,\nrows,"[{""scale"":""OR"",""point"":0.75}]"\n')
+    assert json.loads(stale["rows"]) and stale["input_estimate"] == ""
+
+
+@pytest.mark.parametrize("lo,hi", [("3", "1.5"), ("-1", "3"), ("2.5", "3")])
+def test_b24_rejected_derive_is_not_revived_by_export(page, lo, hi):
+    # #345: export used to re-run the conversion, reviving the table a rejected Derive had cleared.
+    _wait(page, "typeof window.__almResults === 'function'")
+    assert _rows(page)                                   # a valid conversion is on screen
+    _set(page, **{"in-type": "OR", "in-est": "2", "der-lo": lo, "der-hi": hi, "der-scale": "log"})
+    page.click("#btn-derive")
+    assert _rows(page) == []
+    assert "error" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+    with page.expect_download() as d:
+        page.click('#alm-export-mount [data-action="csv"]')
+    txt = open(d.value.path(), encoding="utf-8").read()
+    cells = _export_cells(txt)
+    assert json.loads(cells["rows"]) == [] and cells["input_estimate"] == "", txt
+
+
+def test_b24_control_successful_derive_exports_its_conversion(page):
+    _wait(page, "typeof window.__almResults === 'function'")
+    _set(page, **{"in-type": "OR", "in-est": "2", "der-lo": "1.5", "der-hi": "3", "der-scale": "log"})
+    page.click("#btn-derive")
+    res = page.evaluate("window.__almResults()")
+    assert res["input_estimate"] == 2 and res["rows"], res
 
 
 # ---- A07: an R verdict covers exactly what is shown, and only while it is shown ------------
@@ -362,3 +456,156 @@ def test_a08_focused_skip_link_is_above_the_hub_link(page):
     page.focus(".skip-link")
     z = page.evaluate("[getComputedStyle(document.querySelector('.skip-link')).zIndex, getComputedStyle(document.getElementById('hub-back')).zIndex].map(Number)")
     assert z[0] > z[1], z
+
+
+# ---- C12 (KNOWN_BUGS; draft PRs #342, #447, #445): share link and Clear all follow the screen -----
+def _shared(page):
+    return page.evaluate("(() => { const h = location.hash.replace(/^#/, ''); "
+                         "return h ? JSON.parse(decodeURIComponent(escape(atob(h)))) : null; })()")
+
+
+def _derive(page, **vals):
+    _set(page, **vals)
+    page.click("#btn-derive")
+
+
+def test_c12_ci_derive_updates_the_share_link(page):
+    _wait(page, "typeof window.__almCommitShare === 'function' || !!(window.alm && window.alm.urlState)")
+    _derive(page, **{"in-type": "OR", "in-est": "2", "der-lo": "1.5", "der-hi": "3", "der-scale": "log"})
+    se = page.input_value("#in-se")
+    assert _rows(page) and se not in ("", "0.12")
+    s = _shared(page)
+    assert s["in-est"] == "2" and s["in-se"] == se, s
+
+
+def test_c12_t_derive_updates_the_share_link(page):
+    _derive(page, **{"in-type": "SMD", "der-t": "2.3", "der-n1": "25", "der-n2": "30",
+                     "der-lo": "", "der-hi": "", "der-scale": "raw"})
+    assert _rows(page)
+    s = _shared(page)
+    assert s["in-type"] == "SMD" and s["in-smd-kind"] == "g", s
+    assert s["in-est"] == page.input_value("#in-est") and s["in-se"] == page.input_value("#in-se"), s
+
+
+def test_c12_type_change_updates_the_share_link(page):
+    page.select_option("#in-type", "RR")
+    assert _shared(page)["in-type"] == "RR"
+
+
+def test_c12_control_rejected_derive_leaves_no_new_estimate_in_the_link(page):
+    _derive(page, **{"in-type": "OR", "in-est": "2", "der-lo": "3", "der-hi": "1.5", "der-scale": "log"})
+    assert _rows(page) == []
+    assert _shared(page)["in-se"] == "0.12"            # the SE was never replaced
+
+
+def _clear_all(page):
+    page.evaluate("window.alm.resetUndo.clear()")
+
+
+def test_c12_clear_all_empties_results_e_value_and_share_link(page):
+    _wait(page, "!!(window.alm && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    assert page.evaluate("window.__almLastEValue()") is not None
+    _clear_all(page)
+    assert _rows(page) == []
+    assert page.input_value("#in-est") == "" and page.input_value("#ev-point") == ""
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None and res["e_value"] is None, res
+    assert "E-value (point) =" not in page.inner_text("#ev-out")
+    s = _shared(page)
+    assert s["in-est"] == "" and s["in-se"] == "", s
+
+
+def test_c12_cleared_share_link_reloads_empty(browser_ctx):
+    br, url = browser_ctx
+    ctx = br.new_context()
+    pg = ctx.new_page()
+    pg.goto(url)
+    _wait(pg, "!!(window.alm && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    pg.evaluate("window.alm.resetUndo.clear()")
+    link = pg.url
+    pg2 = ctx.new_page()
+    pg2.goto(link)
+    _wait(pg2, "!!(window.alm && window.alm.urlState)")
+    assert _rows(pg2) == []
+    assert pg2.input_value("#in-est") == "" and pg2.input_value("#in-se") == ""
+    assert pg2.evaluate("window.__almResults()")["input_estimate"] is None
+    ctx.close()
+
+
+def test_c12_control_undo_after_clear_restores_both_calculations(page):
+    _wait(page, "!!(window.alm && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    page.fill("#ev-point", "2.5")          # inside the default CI [1.5, 2.7]
+    page.check("#ev-rare")
+    _clear_all(page)
+    page.evaluate("window.alm.resetUndo.undo()")
+    assert _rows(page)
+    assert page.input_value("#in-est") == "0.75" and page.input_value("#ev-point") == "2.5"
+    assert page.is_checked("#ev-rare")
+    assert abs(page.evaluate("window.__almResults()")["e_value"]["e_point"] - (2.5 + (2.5 * 1.5) ** 0.5)) < 1e-9
+
+
+def test_c12_control_share_link_leaves_the_e_value_widget_at_its_defaults(browser_ctx):
+    import base64, json as _json
+    br, url = browser_ctx
+    ctx = br.new_context()
+    pg = ctx.new_page()
+    state = {"v": 1, "in-type": "RR", "in-smd-kind": "d", "in-est": "1.4", "in-se": "0.2"}
+    pg.goto(url + "#" + base64.b64encode(_json.dumps(state).encode()).decode())
+    _wait(pg, "typeof window.__almResults === 'function'")
+    res = pg.evaluate("window.__almResults()")
+    assert res["input_estimate"] == 1.4 and res["type"] == "RR"
+    assert res["e_value"]["point"] == 2 and res["e_value"]["ci_lower"] == 1.5   # page defaults
+    ctx.close()
+
+
+def test_c12_control_downloads_carry_the_displayed_e_value(page):
+    # #445: already fixed on main by LIM-P20 A05; guarded here.
+    _wait(page, "!!document.querySelector('#alm-export-mount [data-action=\"csv\"]')")
+    with page.expect_download() as d:
+        page.click('#alm-export-mount [data-action="csv"]')
+    txt = open(d.value.path(), encoding="utf-8").read()
+    assert "e_value.e_point,3.414213562373095" in txt and "e_value.e_ci,2.3660254037844384" in txt, txt
+
+
+# ---- Codex second opinion on b0b23a33: reopen the link, do not just read it --------------------
+def _reopen(page):
+    pg2 = page.context.new_page()
+    pg2.goto(page.url)
+    _wait(pg2, "!!(window.alm && window.alm.urlState && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    return pg2
+
+
+def test_c12_cleared_share_link_keeps_the_e_value_empty(page):
+    _wait(page, "!!(window.alm && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    _clear_all(page)
+    pg2 = _reopen(page)
+    assert pg2.input_value("#ev-point") == ""
+    assert pg2.evaluate("window.__almResults()")["e_value"] is None
+    assert _rows(pg2) == []
+
+
+def test_c12_share_link_follows_an_e_value_edit(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    page.fill("#ev-point", "2.5")
+    res = _reopen(page).evaluate("window.__almResults()")
+    assert res["e_value"]["point"] == 2.5
+
+
+def test_c12_rejected_derive_link_reopens_without_a_result(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    _derive(page, **{"in-type": "OR", "in-est": "2", "der-lo": "3", "der-hi": "1.5", "der-scale": "log"})
+    assert _rows(page) == []
+    pg2 = _reopen(page)
+    res = pg2.evaluate("window.__almResults()")
+    assert _rows(pg2) == [] and res["rows"] == [] and res["input_estimate"] is None, res
+    assert "refused" in _warn(pg2).lower()
+    pg2.fill("#in-se", "0.2")                          # and a correction still works
+    pg2.click("#btn-convert")
+    assert _rows(pg2)
+
+
+def test_c12_rejected_csv_link_reopens_without_a_result(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    page.evaluate("window.__almLoadCSV([{m1:'',sd1:'1',n1:'20',m2:'1',sd2:'1',n2:'20'}])")
+    assert _rows(page) == []
+    assert _rows(_reopen(page)) == []

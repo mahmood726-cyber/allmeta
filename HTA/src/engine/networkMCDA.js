@@ -71,6 +71,14 @@ function validateInputs(nmaResults, criteriaConfig, weights) {
             if (nmaResults.effects[c.name][tx] === undefined) {
                 throw new Error(`Missing effect for treatment "${tx}" on criterion "${c.name}"`);
             }
+            const ef = nmaResults.effects[c.name][tx];
+            if (typeof ef !== 'number' || !isFinite(ef)) {
+                throw new Error(`Effect for treatment "${tx}" on criterion "${c.name}" is not a finite number: ${ef}`);
+            }
+            const un = nmaResults.uncertainty && nmaResults.uncertainty[c.name] ? nmaResults.uncertainty[c.name][tx] : undefined;
+            if (un !== undefined && (typeof un !== 'number' || !isFinite(un) || un < 0)) {
+                throw new Error(`Uncertainty (standard error) for treatment "${tx}" on criterion "${c.name}" must be a finite number >= 0: ${un}`);
+            }
         }
     }
 
@@ -98,6 +106,10 @@ function validateInputs(nmaResults, criteriaConfig, weights) {
  * Normalize weights to sum to 1.
  */
 function normalizeWeights(weights) {
+    for (const [k, v] of Object.entries(weights)) {
+        if (typeof v !== 'number' || !isFinite(v)) throw new Error(`Weight for criterion "${k}" is not a finite number: ${v}`);
+        if (v < 0) throw new Error(`Weight for criterion "${k}" is negative (${v})`);
+    }
     const sum = Object.values(weights).reduce((a, b) => a + b, 0);
     if (sum <= 0) throw new Error('Weights must sum to a positive value');
     const out = {};
@@ -267,8 +279,16 @@ class NetworkMCDAEngine {
             });
 
             // Record ranks
-            for (let r = 0; r < nTx; r++) {
-                rankCounts[scores[r].idx][r]++;
+            // Treatments with equal scores (values are clamped to the scale, so exact ties do happen) share
+            // their ranks equally: the first listed used to take the best one.
+            for (let r = 0; r < nTx; ) {
+                let end = r + 1;
+                while (end < nTx && Math.abs(scores[end].score - scores[r].score) <= 1e-12) end++;
+                const share = 1 / (end - r);
+                for (let m = r; m < end; m++) {
+                    for (let q = r; q < end; q++) rankCounts[scores[m].idx][q] += share;
+                }
+                r = end;
             }
         }
 

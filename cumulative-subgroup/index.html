@@ -202,48 +202,250 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
-      const lines = String(text||"").match(/(?:[^"\r\n]|"(?:[^"]|"")*")+/g) || [];
-      for (let i=0;i<lines.length;i++) {
-        const raw = lines[i].trim();
-        if (!raw || raw.startsWith("#")) continue;
-        const parts = []; let field = "", quoted = false, fieldWasQuoted = false;
+      const studies=[], warnings=[], refused=[];
+      const src = String(text||""), lines = [], lineNo = [];
+      // Each record keeps the line it starts on (blank lines are not records but still count).
+      // Newlines are counted once, with a cursor (re-splitting the whole prefix per record was
+      // quadratic: 10,000 rows took seconds on every keystroke; review of PR #590).
+      let cursor = 0, physical = 1;
+      for (const m of src.matchAll(/(?:[^"\r\n]|"(?:[^"]|"")*")+/g)) {
+        for (; cursor < m.index; cursor++) if (src.charCodeAt(cursor) === 10) physical++;
+        lines.push(m[0]); lineNo.push(physical);
+      }
+      const rows = lines.map(function (line) {
+        const raw = line.trim();
+        if (!raw || raw.startsWith("#")) return null;
+        const parts = []; let field = "", quoted = false, fieldWasQuoted = false, labelQuoted = false;
         for (let j=0;j<raw.length;j++) {
           const ch=raw[j];
-          if(ch==='"') { if(quoted && raw[j+1]==='"') { field+='"'; j++; } else { if(!quoted) { if(!field.trim()) field=""; fieldWasQuoted=true; } quoted=!quoted; } }
+          if(ch==='"') { if(quoted && raw[j+1]==='"') { field+='"'; j++; } else { if(!quoted) { if(!field.trim()) { field=""; if(!parts.length) labelQuoted=true; } fieldWasQuoted=true; } quoted=!quoted; } }
           else if((ch===',' || ch==='\t') && !quoted) { parts.push(fieldWasQuoted ? field : field.trim()); field=""; fieldWasQuoted=false; }
           else if(quoted || !fieldWasQuoted || !/\s/.test(ch)) field+=ch;
         }
         parts.push(fieldWasQuoted ? field : field.trim());
-        if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 columns"); continue; }
-        // Last column can be group (non-numeric) or year (numeric) or SE.
-        // Strategy: rightmost numeric column is either SE or year; classify by pattern.
-        // Simplest: require at least (label, est, SE) — extra trailing columns are year then group.
-        // If 3 cols → label, est, SE. If 4 cols → label, est, SE, year OR group. If 5 cols → label, est, SE, year, group.
-        let est, se, year = null, group = null, label;
-        if (parts.length === 3) {
-          est = parseFloat(parts[1]); se = parseFloat(parts[2]); label = parts[0];
+        parts.labelQuoted = labelQuoted;   // a quoted label cannot be split by its own comma
+        return parts;
+      });
+      // Reading rule (Codex/agy review round 7 of #768; decided on Mahmood's behalf: stop guessing).
+      // Without a header every row is read by position exactly as main reads it: label, est, SE, then a
+      // 4th field that is the year when it is a number of 4+ characters and otherwise the group, and on a
+      // 5-field row the year then the group. Where a row is ambiguous (it may be an unquoted
+      // "Author, Year" label split by its comma) it keeps that reading and gets a visible warning naming
+      // its line and both repairs: quote the label, or add a header line. Nothing main read is refused:
+      // a row with more than five filled fields, or a row wider than its header, is read as main read it
+      // (by position, fields after the 5th ignored) and named on its line (12 Dec review). A text
+      // estimate skips its row as on main (with the repair named when the rest of the row is numbers).
+      // A label counts as quoted only when the whole field is quoted ('Smith "Jr"' is not).
+      const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
+      // An estimate or SE that is not a whole number in the field ("0.1*", "0.2%", "2020a") is read as main
+      // read it, the number the cell starts with (parseFloat), and its line is named with the cell quoted
+      // (12 Dec ruling on the review of #768 @3a07602e: main pooled these rows, so they are not skipped; an
+      // earlier round skipped "Smith, 2020a, 0.22, 0.11"). A cell that starts with no number is NaN, as on main.
+      const strictNum = v => isNum(v) ? Number(String(v).trim()) : NaN;
+      const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
+      // Missing-value tokens: never a header name, a split label, a year or a group.
+      const MISSING_RE = /^(na|n\/a|nr|n\/r|nan|null|none|missing|nd|n\/d|\.+|-+|\?+|\*+)$/i;
+      const SE_RE = /^(s\.?e\.?([ _.([-].*)?|se(i|te|yi)|(std|standard)\b.*|stderr.*|.*\b(error|err|se)\b.*)$/i;
+      let header = -1;
+      // Comment and blank records come first in any number; only the first record can be the header.
+      for (let i=0;i<rows.length;i++) {
+        const p = rows[i];
+        if (!p) continue;
+        // A header names columns: no field is a number, and est and SE are not empty or missing-value
+        // tokens ("A,NA,NA" is a study with missing values, skipped as on main; round 9). The SE
+        // column must also be named like one: "A,unknown,unknown" is a bad study, not three columns.
+        if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f)) &&
+            SE_RE.test(p[2])) header = i;
+        break;
+      }
+      // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
+      let common = Infinity;
+      {
+        const count = new Map(); let best = 0;
+        for (let i=0;i<rows.length;i++) { const p = rows[i]; if (p && i !== header && p.length >= 3 && isNum(p[1]) && isNum(p[2])) { const n = filled(p); count.set(n, (count.get(n) || 0) + 1); } }
+        for (const [n, c] of count) if (c > best || (c === best && n < common)) { best = c; common = n; }
+      }
+      // Most common written width (trailing commas count): tells a stray trailing comma in a
+      // 4-field input from a 5-field input with empty groups (dat.assink2016).
+      let rawCommon = Infinity;
+      {
+        const count = new Map(); let best = 0;
+        for (let i=0;i<rows.length;i++) { const p = rows[i]; if (p && i !== header && p.length >= 3 && isNum(p[1]) && isNum(p[2])) count.set(p.length, (count.get(p.length) || 0) + 1); }
+        for (const [n, c] of count) if (c > best || (c === best && n < rawCommon)) { best = c; rawCommon = n; }
+      }
+      // A header names the columns it uses: year and its synonyms -> year, group and its synonyms ->
+      // group. A named column the page cannot use is reported and left out, never read as the year.
+      const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
+      const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
+      const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
+      const GROUP_RE = /^((sub[ _-]?)?groups?|grp|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
+      const nameRole = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
+      // One column per role. When two header columns are named like the year (or the group), the one main
+      // read by position (4th the year, 5th the group) keeps the role, else the first so named; the other
+      // is reported and left out. "study,est,se,year,group,arm" grouped by arm, where main groups by the
+      // 5th column (Codex review of #832 @3819e6f3).
+      const roleCol = (r, pref) => { if (nameRole(pref) === r) return pref; for (let j = 3; j < headNames.length; j++) if (nameRole(j) === r) return j; return -1; };
+      const yearCol = roleCol("year", 3), groupCol = roleCol("group", 4);
+      const namedRole = j => { const r = nameRole(j); return r && j === (r === "year" ? yearCol : groupCol) ? r : null; };
+      // Main read the 5th column as the group by position: a 5th header column with another name ("Region") still is,
+      // unless another column is named as the group (Codex review of #768 @47f28424).
+      // A blank 5th header cell before a 6th column ("Study,logOR,SE,Year,,Notes") is the same column by position
+      // (agy review of #768 @1d03aa27).
+      const groupByPosition = header >= 0 && (!!headNames[4] || headWidth >= 6) && !namedRole(4) && !headNames.some((n, j) => j >= 3 && namedRole(j) === "group");
+      // The same for the 4th column (Codex review of #768 @03e6704d: "Study,logOR,SE,Region" lost its groups and
+      // "Year of publication" its order): with a 5th column it is the year, as main reads it; as the last column
+      // it is main's 4-field rule (a number of 4+ characters is the year, anything else the group).
+      const named = r => headNames.some((n, j) => j >= 3 && namedRole(j) === r);
+      // A blank 4th header cell before a named 5th column (spreadsheet paste "Study,logOR,SE,,Region") is the
+      // same column by position (Codex review of #768 @23ece2ac).
+      const fourthByPosition = header >= 0 && (!!headNames[3] || headWidth >= 5) && !namedRole(3)
+        ? (headWidth >= 5 ? (!named("year") ? "year" : null) : (!named("year") && !named("group") ? "pos4" : null)) : null;
+      const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null) || (j === 3 ? fourthByPosition : null);
+      if (groupByPosition) warnings.push((headNames[4] ? 'Header column "' + rows[header][4].trim() + '"' : 'The unnamed 5th header column') + ' is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
+      if (fourthByPosition) warnings.push((headNames[3] ? 'Header column "' + rows[header][3].trim() + '"' : 'The unnamed 4th header column') + ' is read by position as ' + (fourthByPosition === "year" ? 'the year' : 'the year when it holds a number of 4 or more characters, otherwise the group') + ' (4th column, as before); name it year (or order) or group (or stratum, category) to make this explicit');
+      if (header >= 0) for (let j = 3; j < headNames.length; j++)
+        if (!headNames[j] && j === 3 && headWidth >= 5 && !roleOf(j)) warnings.push('The unnamed 4th header column is not used: name it year (or order) or group (or stratum, category) to use it');
+        else if (!headNames[j] && j === 4 && headWidth >= 6 && !roleOf(j)) warnings.push('The unnamed 5th header column is not used: name it group (or stratum, category) to use it');
+        else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
+        else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
+      let wideRows = 0, seasonRows = 0, trailingRows = 0, yearTextRows = 0, commaRows = 0;
+      // A number written with a decimal comma ("-0,22"): every comma is a column separator here, so "Trial A, -0,22, 0,14"
+      // is read as est -0, SE 22 (and pooled). Not certain (the cells may be whole numbers), so the reading is kept and
+      // the line is named. Seen only where the row itself shows another separator: a cell of a tab- or semicolon-separated
+      // row, or a "digits,digits" run between comma-plus-whitespace separators (including non-breaking spaces).
+      // "A,1,2,2001" (plain CSV of whole numbers) is not named.
+      const decimalComma = raw => {
+        const t = String(raw).replace(/"(?:[^"]|"")*"/g, '""');
+        let m = /[\t;]/.test(t) ? /(?:^|[\t;])\s*([+-]?\d+,\d+(?:[eE][+-]?\d+)?)\s*(?=$|[\t;])/.exec(t) : null;
+        if (!m && /,\s/.test(t)) m = /(?:^|,\s+)([+-]?\d+,\d+(?:[eE][+-]?\d+)?)(?=\s*,\s|\s*$)/.exec(t);
+        return m ? m[1] : null;
+      };
+      // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
+      // that is not a digit, a letter or a decimal point. Main read the number the field starts with
+      // (parseFloat), so that reading is kept and the row is named (review of #768 @3a07602e: with no year
+      // the cumulative order fell back to row order, and on a 4-field row each season became a subgroup).
+      const leadYear = v => { const m = /^(\d{4})[^\d.a-z]/i.exec(String(v == null ? "" : v).trim()); return m ? Number(m[1]) : null; };
+      const yearLike = t => (isNum(t) && t.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(String(t).trim()) || leadYear(t) !== null;
+      const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
+      const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
+      for (let i=0;i<rows.length;i++) {
+        const parts = rows[i];
+        if (!parts) continue;
+        if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
+        if (i === header) continue;
+        const n = filled(parts), q = parts.labelQuoted;
+        const dc = decimalComma(lines[i]);
+        if (dc !== null && ++commaRows <= 6)
+          warnings.push("Line "+lineNo[i]+": \""+dc.slice(0,20)+"\" looks like a number written with a decimal comma. Every comma is a column separator here (as before), so the row is read as est "+parts[1]+", SE "+parts[2]+"; write decimals with a point, e.g. "+dc.replace(",", ".").slice(0,20));
+        // A row wider than its header, or of more than five fields, is read as main read it and named
+        // on its line below; never refused (main read it).
+        // A text estimate followed by two numbers ("Smith, J, 0.22, 0.11") may be a label split by its
+        // comma, but it may also be a bad value ("C, x, 0.1, 2003"): not certain, so the row is skipped as
+        // on main, and the warning names the repair (CI review of the round-7 build). Missing-value
+        // tokens (NA, NR, ".") get main's plain warning.
+        const splitHint = header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0;
+        const trailing = [];
+        const mainNum = (v, what) => { const x = strictNum(v); if (Number.isFinite(x)) return x; const y = parseFloat(v); if (Number.isFinite(y)) trailing.push(what + " \"" + String(v).slice(0,20) + "\" read as " + y); return y; };
+        let est = mainNum(parts[1], "estimate"), se = mainNum(parts[2], "SE"), year = null, group = null;
+        const label = parts[0];
+        // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
+        // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
+        // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994.
+        let seasonText = null;
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); seasonText = null; if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); if (m) return Number(m[1]);
+          // Any other cell that starts with a number ("2016/17", "3a", "1st", "2005abc"): main read that number
+          // (parseFloat), so it is kept and the line is named with the cell quoted (reviews of #768 @3a07602e and
+          // @cbf6798b). This is the year column; the 4-field rule (year or group) asks yearLike first.
+          let y = leadYear(t); if (y === null) { y = parseFloat(t); if (!Number.isFinite(y)) y = null; }
+          if (y !== null) seasonText = t; return y; };
+        const setYear = v => { year = yearOf(v); };
+        if (header >= 0) {
+          // A header names the columns: read each field by its column name, not its position.
+          let yearText = "", yearAt = -1;
+          for (let j = 3; j < parts.length; j++) {
+            const role = roleOf(j);
+            if (role === "year") { setYear(parts[j]); yearAt = j; if (year === null) yearText = String(parts[j] || "").trim(); }
+            else if (role === "group") group = parts[j] || null;
+            else if (role === "pos4") { const t = parts[j]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
+          }
+          // A row wider than a header of fewer than five columns is not described by it: main's positional
+          // reading (4th the year, 5th the group; on a 4-field row a 4th field that is not a number of 4+
+          // characters is the group). Under a wider header the fields after the 5th are ignored, as on main.
+          if (n > headWidth) {
+            if (headWidth < 5) {
+              year = null; group = null; seasonText = null;
+              if (parts.length === 4) { const t = parts[3]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
+              else { setYear(parts[3]); group = parts[4] || null; }
+              yearText = "";
+            }
+            if (++wideRows <= 6)
+              warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; "+(headWidth < 5 ? "the row is read by position (4th field the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header"+(n > 5 ? ", and fields after the 5th are ignored" : "") : "the fields past the header are ignored")+". If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the extra columns in the header row");
+          }
+          // Text in the year column that reads no year is not a lost value. On a 4-field row (the row left
+          // out its missing year) it is the group, as main read it before #768 and as the headerless 4-field
+          // rule reads it; beside a group it is named on the line; before an empty group field the row has
+          // neither, as on main, and is named. Missing-value tokens stay a missing year.
+          if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
+            if (!group && parts.length === 4 && yearAt === 3) group = yearText;
+            else if (++yearTextRows > 6) { /* counted in one summary line below */ }
+            else if (!group && yearAt + 1 < parts.length && roleOf(yearAt + 1) === "group") warnings.push("Line "+lineNo[i]+": year column \""+yearText.slice(0,20)+"\" is not a number, so the row has no year, and the field after it is empty, so it has no group (read as before). If it is the group, remove the trailing comma");
+            else warnings.push("Line "+lineNo[i]+": year column holds \""+yearText.slice(0,20)+"\", not a year; not used");
+          }
         } else if (parts.length === 4) {
-          est = parseFloat(parts[1]); se = parseFloat(parts[2]); label = parts[0];
           const trail = parts[3];
-          const trailNum = parseFloat(trail);
-          if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum;
+          if (yearLike(trail)) year = yearOf(trail);
           else group = trail;
-        } else {
-          label = parts[0];
-          est = parseFloat(parts[1]); se = parseFloat(parts[2]);
-          const yr = parseFloat(parts[3]);
-          year = Number.isFinite(yr) ? yr : null;
+        } else if (parts.length >= 5) {
+          setYear(parts[3]);
           group = parts[4] || null;
+          // Text in the year column with an empty 5th field: main reads no year and no group, so the row
+          // keeps that reading and is named in a warning (Codex review of #768 @236000f1: moving the text
+          // into the group gave "A,-0.2,0.1,Unknown," its own subgroup and changed Q between groups).
+          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3]))
+            warnings.push("Line "+lineNo[i]+": 4th field \""+parts[3].slice(0,20)+"\" is not a number, so the row has no year, and its 5th field is empty, so it has no group (read as before). If it is the group, remove the trailing comma or write the row as label, est, se, year, group");
+        }
+        // Ambiguous: keep the reading, warn on the line.
+        // With a header the same shifted row still fits when it has fewer fields than the header names
+        // ("Smith,2020,0.22,0.11" under label,est,se,year,group read est 2020, SE 0.22, year 0.11 with no
+        // warning; Codex #768), so the year-like-estimate check runs there too for a row shorter than the header (a full-width row is
+        // read by its column names); the repair then is quoting.
+        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && n < headWidth && wholeYear(est))   // a wider row is already named above
+          warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+parts[3]+"; the estimate looks like a year. If a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"");
+        // Without a header a row of more than five fields is read as main read it (label, est, SE, year,
+        // group; the rest ignored) and named, whatever its label or estimate.
+        if (header < 0 && n > 5 && ++wideRows <= 6)
+          warnings.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group); read as est "+parts[1]+", SE "+parts[2]+", year "+parts[3]+", group "+parts[4]+", and the fields after the 5th are ignored (as before). "+repair(parts));
+        if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
+          const fourth = parts.length >= 4 ? parts[3] : "";
+          // An estimate that is a whole calendar year on a row with a 4th field is flagged whatever that
+          // field holds ("Smith,2020,0.22,1": the intended SE was 1; round 8).
+          if (n > 5) { /* named above */ }
+          else if (parts.length >= 4 && wholeYear(est))
+            warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+(fourth !== "" ? ", 4th field "+fourth : "")+"; the estimate looks like a year. "+repair(parts));
+          else if (common !== Infinity && n > common && Number.isInteger(est))
+            warnings.push("Line "+lineNo[i]+": "+n+" fields where most rows have "+common+"; read as est "+parts[1]+", SE "+parts[2]+". "+repair(parts));
+          else if (parts.length === 5 && parts[4] === "" && isNum(fourth) && fourth.length < 4 && rawCommon === 4)
+            warnings.push("Line "+lineNo[i]+": the trailing comma makes "+fourth+" the year column (in a 4-field row a short number is the group). Remove the comma, or add a header line naming every column, e.g. label, est, se, year, group");
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
-          // Only a header row (est is a column name, not a number or empty) is skipped silently.
-          if (studies.length === 0 && i < 3 && parts[1] !== "" && !Number.isFinite(parseFloat(parts[1])) && parts[2] !== "") continue;
-          warnings.push("Line "+(i+1)+": non-numeric est or SE"); continue;
+          warnings.push("Line "+lineNo[i]+": non-numeric est or SE"+(splitHint ? "; row skipped. "+repair(parts) : "")); continue;
         }
-        if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
+        if (trailing.length && ++trailingRows <= 6)
+          warnings.push("Line "+lineNo[i]+": "+trailing.join(", ")+", the number the cell starts with (as before); remove the other characters to make this explicit");
+        if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
+        if (seasonText !== null && year !== null && ++seasonRows <= 6)
+          warnings.push("Line "+lineNo[i]+": year \""+seasonText.slice(0,20)+"\" is read as "+year+", the number it starts with (as before); write a single year to make this explicit");
+        // A group is a label, kept as written, with no warning: "None" is a real subgroup in the R-pinned
+        // corpus (dat.axfors2021 blinding, dat.michael2013 compensation, dat.molloy2014 controls) and main
+        // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
+      if (trailingRows > 6) warnings.push((trailingRows - 6) + " more rows have an estimate or SE with trailing characters and were read the same way (the number the cell starts with)");
+      if (seasonRows > 6) warnings.push((seasonRows - 6) + " more rows have a year that is not a single number and were read the same way (the number it starts with)");
+      if (yearTextRows > 6) warnings.push((yearTextRows - 6) + " more rows hold text that is not a year in the year column and were read the same way (no year)");
+      if (commaRows > 6) warnings.push((commaRows - 6) + " more rows hold what looks like a decimal comma and were read the same way (every comma a column separator)");
+      if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
+      if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
     }
 
@@ -421,6 +623,19 @@
       return Math.max(12, L - 8 - 6 * widest - 12);
     }
 
+    // User effect-axis limits narrower than the data: the marks are clipped to the plot area (they were drawn over the
+    // tick numbers, the labels and the key) and the page says what the limits hide. With automatic limits nothing lies
+    // outside and the SVG is exactly as before (no clip element).
+    let _axisHidden = null, _axisNoteShown = "";
+    function userAxisSet() { const r = (_axisState && Array.isArray(_axisState.x)) ? _axisState.x : []; return r[0] != null || r[1] != null; }
+    function noteHidden(items, lo, hi) {
+      let ci = 0, est = 0;
+      for (const s of items) { if (s.lo < lo || s.hi > hi) ci++; if (s.mu < lo || s.mu > hi) est++; }
+      _axisHidden = (ci || est) ? { ci: ci, est: est, n: items.length } : null;
+    }
+    function clipDef(x, y, w, h) { return "<clipPath id=\"alm-plot-clip\"><rect x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\"/></clipPath>"; }
+    const CLIP_OPEN = "<g clip-path=\"url(#alm-plot-clip)\">";
+
     function buildCumulativeSvg(state, data) {
       const W=720, Hc=520, L=180, R=30, T=state.title?60:40, B=70;
       const plotW=W-L-R, plotH=Hc-T-B;
@@ -453,6 +668,8 @@
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
+      const clip = userAxisSet();
+      if (clip) { noteHidden(series, yLo, yHi); p.push(clipDef(L, T, plotW, plotH) + CLIP_OPEN); }
       if (yLo < 0 && yHi > 0) p.push("<line x1=\""+L+"\" y1=\""+y(0)+"\" x2=\""+(L+plotW)+"\" y2=\""+y(0)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
 
       // CI band
@@ -468,6 +685,7 @@
       for (const s of series) {
         p.push("<circle cx=\""+x(s.step)+"\" cy=\""+y(s.mu)+"\" r=\"3\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.6\"/>");
       }
+      if (clip) p.push("</g>");
 
       // Axes. Step axis: a tick per step, numbered every stepLabelEvery steps.
       const axisY = T + plotH, every = stepLabelEvery(k, plotW);
@@ -526,8 +744,11 @@
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
+      const clip = userAxisSet();
+      if (clip) { noteHidden(groups.concat(data.overall ? [data.overall] : []), xLo, xHi); p.push(clipDef(L, 0, plotW, H)); }
+      const mark = m => clip ? CLIP_OPEN + m + "</g>" : m;
       // Null
-      p.push("<line x1=\""+x(0)+"\" y1=\""+(T-5)+"\" x2=\""+x(0)+"\" y2=\""+(T + G*rowH + 10)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
+      p.push(mark("<line x1=\""+x(0)+"\" y1=\""+(T-5)+"\" x2=\""+x(0)+"\" y2=\""+(T + G*rowH + 10)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>"));
 
       // Column header
       p.push("<text x=\""+(L-8)+"\" y=\""+(T-8)+"\" text-anchor=\"end\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Subgroup (k)</text>");
@@ -537,8 +758,8 @@
         const g = groups[i];
         const y = T + (i+0.5) * rowH;
         p.push("<text x=\""+(L-8)+"\" y=\""+(y+4)+"\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">"+escapeXml(g.name)+" (k="+g.k+")</text>");
-        p.push("<line x1=\""+x(g.lo)+"\" y1=\""+y+"\" x2=\""+x(g.hi)+"\" y2=\""+y+"\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<rect x=\""+(x(g.mu)-5)+"\" y=\""+(y-5)+"\" width=\"10\" height=\"10\" fill=\"#2c5e8a\"/>");
+        p.push(mark("<line x1=\""+x(g.lo)+"\" y1=\""+y+"\" x2=\""+x(g.hi)+"\" y2=\""+y+"\" stroke=\"#15181d\" stroke-width=\"1\"/>" +
+          "<rect x=\""+(x(g.mu)-5)+"\" y=\""+(y-5)+"\" width=\"10\" height=\"10\" fill=\"#2c5e8a\"/>"));
         p.push("<text x=\""+(L+plotW+10)+"\" y=\""+(y+4)+"\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">"+fmt(g.mu)+" ["+fmt(g.lo)+", "+fmt(g.hi)+"]</text>");
       }
 
@@ -547,7 +768,7 @@
       const o = data.overall;
       const dHalf = 6;
       const dPoints = [x(o.lo)+","+overallY, x(o.mu)+","+(overallY-dHalf), x(o.hi)+","+overallY, x(o.mu)+","+(overallY+dHalf)];
-      p.push("<polygon points=\""+dPoints.join(" ")+"\" fill=\"#b05a1c\"/>");
+      p.push(mark("<polygon points=\""+dPoints.join(" ")+"\" fill=\"#b05a1c\"/>"));
       p.push("<text x=\""+(L-8)+"\" y=\""+(overallY+4)+"\" text-anchor=\"end\" font-size=\"12\" font-weight=\"700\" fill=\"#15181d\">All (k="+o.k+")</text>");
       p.push("<text x=\""+(L+plotW+10)+"\" y=\""+(overallY+4)+"\" font-size=\"11\" font-weight=\"700\" fill=\"#15181d\">"+fmt(o.mu)+" ["+fmt(o.lo)+", "+fmt(o.hi)+"]</text>");
 
@@ -587,6 +808,8 @@
 
       let svg = "";
       const extras = [];
+      _axisHidden = null;
+      try {
       if (parsed.studies.length < 2) {
         svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Need ≥2 studies.</text></svg>";
         _lastResults = null;
@@ -640,24 +863,46 @@
           series: cum.series.map(s => ({ step: s.step, label: s.label, year: s.year, mu: s.mu, se: s.se, lo: s.lo, hi: s.hi, tau2: s.tau2 })),
         };
       }
+      } catch (error) {
+        // The engine refused this input (e.g. values too extreme for the Paule-Mandel solver). The cards, plot and
+        // exports of the PREVIOUS input used to stay on screen; show the refusal and nothing else.
+        parts.length = 1; _lastResults = null; _axisHidden = null;
+        extras.push("The analysis could not be computed for this input (" + (error && error.message ? error.message : "numerical failure") + "). Check for extreme or mistyped values; no result is shown or exported.");
+        svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">No result for this input.</text></svg>";
+      }
 
+      _lastResults = withInputNotes(_lastResults, parsed.warnings);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       if (_axisRefusal) extras.push(_axisRefusal);
       const all = parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
       else { warnEl.innerHTML = "<strong>Notes</strong><ul>"+all.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>"; warnEl.classList.add("is-visible"); }
       svgHost.innerHTML = svg;
+      // What user axis limits hide is said beside the axis controls (their own message line), never silently.
+      const axisNoteEl = document.querySelector("#alm-axis-mount [data-error]");
+      if (axisNoteEl) {
+        const h = _axisHidden, note = h && !_axisRefusal ? "Effect axis limits hide part of the plot: " + h.ci + " of " + h.n + " intervals extend beyond the axis" +
+          (h.est ? " and " + h.est + " of " + h.n + " estimates lie outside it" : "") + ". Results and exports are unchanged; widen or clear the limits to see everything." : "";
+        if (note) axisNoteEl.textContent = note;
+        else if (_axisNoteShown && axisNoteEl.textContent === _axisNoteShown) axisNoteEl.textContent = "";
+        _axisNoteShown = note;
+      }
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
 
-      // notify url-state
+      // notify url-state. A state too long for a link is not written: the link must then not keep an EARLIER state
+      // (it was reloaded over the studies the user had entered since), so it is cleared.
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ data: state.data, view: state.view, title: state.title });
+        const wrote = window.alm.urlState.write({ data: state.data, view: state.view, title: state.title });
+        if (wrote === false && !(window.alm.urlState.isSuspended && window.alm.urlState.isSuspended()) && window.location.hash.length > 1) window.alm.urlState.clear();
       }
     }
 
-    function rScript(studies, state) {
+    function rScript(studies, state, warnings) {
+      const notes = (warnings || []).length ? ["# Input notes: check these rows before using this analysis."]
+        .concat(warnings.map(w => "# " + String(w).replace(/[\r\n]+/g, " "))) : [];
       const lines = [
         "# Auto-generated from the browser Cumulative/Subgroup app",
+        ...notes,
         "library(metafor)",
         "",
         "yi <- c(" + studies.map(s => s.est).join(", ") + ")",
@@ -690,6 +935,13 @@
       return lines.join("\n");
     }
 
+    // The parser's row-naming notes ("Line 1: read as est 2020 ... looks like a year") travel with the exports:
+    // main's reading is kept, so an exported analysis must not drop the warning about it (Codex B20).
+    function withInputNotes(results, warnings) {
+      if (!results || !warnings || !warnings.length) return results;
+      return Object.assign({}, results, { input_warnings: warnings.slice() });
+    }
+
     function loadSaved() {
       try { const raw = localStorage.getItem(LS_KEY); if (!raw) return false;
         const p = JSON.parse(raw); if (p && typeof p === "object") { writeState(p); return true; }
@@ -706,7 +958,7 @@
     function currentSvg() {
       const state = readState();
       const parsed = parseStudies(state.data);
-      if (parsed.studies.length < 2) return null;
+      if (parsed.studies.length < 2 || !_lastResults) return null;   // no result on screen (too few studies, or the engine refused)
       let svg;
       if (state.view === "subgroup") {
         const groupsPresent = parsed.studies.some(s => s.group);
@@ -750,13 +1002,25 @@
       const state = readState();
       const parsed = parseStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies.", "warn");
-      downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
+      downloadBlob(new Blob([rScript(parsed.studies, state, parsed.warnings)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
     }
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
-        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
+        let p;
+        try { p = JSON.parse(r.result); }
+        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); return; }
+        // Only a state saved by "Download JSON" (matching schema, data string and supported view) is imported.
+        // The results JSON, or any other file, used to change at most the view, silently, and an unknown view
+        // left the selector blank.
+        if (!p || typeof p !== "object" || Array.isArray(p) || p._schema !== "cumulative-subgroup-v1" ||
+            typeof p.data !== "string" || (p.view !== "cumulative" && p.view !== "subgroup")) {
+          Toast.show("\"" + String(file.name || "This file").slice(0, 60) + "\" is not a saved state of this page (use the file from Download JSON); nothing was imported.", "warn");
+          return;
+        }
+        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
+        writeState({ data: p.data, view: p.view, title: p.title == null ? "" : String(p.title) });
+        render();
       };
       r.readAsText(file);
     }
@@ -788,6 +1052,8 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // "Clear all" restores {} (hub/shared/reset-undo.js): the page's empty state. It used to change nothing.
+      if (!Object.keys(snap).length) snap = { data: "", view: "cumulative", title: "" };
       if (snap.data  !== undefined) document.getElementById("f-data").value  = snap.data;
       if (snap.view  !== undefined) document.getElementById("f-view").value  = snap.view;
       if (snap.title !== undefined) document.getElementById("f-title").value = snap.title;
@@ -934,8 +1200,22 @@
         { name: 'group',    required: false, type: 'string', example: 'Low-risk' },
       ],
       onParse: function (result) {
+        // A file with no usable row (rejected, empty, or without the estimate and SE columns, e.g. semicolon- or
+        // tab-separated) is not loaded: it used to empty the data box, or fill it with rows of empty cells. The
+        // studies on the page stay, and the importer's list says so.
+        const usable = result.rows.some(function (r) {
+          const est = r.est !== undefined ? r.est : (r.yi !== undefined ? r.yi : r.estimate), se = r.se !== undefined ? r.se : r.SE;
+          return est != null && est !== "" && se != null && se !== "";
+        });
+        const warnings = result.warnings.slice();
+        if (!usable) {
+          warnings.push("Nothing was loaded and the studies already on the page were kept: no row has both an estimate and an SE under the columns this page reads (label, estimate, SE, year, group; commas between fields, \".\" as the decimal point).");
+          const list = document.querySelector("#alm-csv-mount [data-section=warnings]");
+          if (list) list.textContent = warnings.map(function (w) { return String.fromCharCode(8226) + " " + w; }).join("\n");
+        }
         // Validation observes the importer's own warning records (shown above the format table).
-        window.__almCumSubImportWarnings = result.warnings.slice();
+        window.__almCumSubImportWarnings = warnings;
+        if (!usable) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
       },
@@ -1000,6 +1280,14 @@
       basename: 'cumsub-results',
       getResults: function () { return window._almLastCumSub ? window._almLastCumSub() : {}; },
     });
+
+    // With no result on screen (fewer than 2 studies, a subgroup view without groups, a refused computation) the shared
+    // export buttons threw a TypeError (CSV, Markdown, reports) or downloaded a file holding "null" (JSON). Say so instead.
+    document.getElementById("alm-export-mount").addEventListener("click", function (e) {
+      if (!e.target.closest("button[data-action]") || _lastResults) return;
+      e.stopPropagation(); e.preventDefault();
+      Toast.show("No results to export: the page shows no analysis for the current input.", "warn");
+    }, true);
 
     window.alm.urlState({ version: 1 });
     const restored = window.alm.urlState.read();
@@ -1079,6 +1367,12 @@
         container: "#alm-hero-mount",
         textarea: "#f-data",
         adapter: "forest",
+        // the plot title names the data shown (it stayed "Example cumulative + subgroup MA" over the benchmark)
+        onAfterLoad: function (ds) {
+          const sel = document.querySelector("#alm-hero-mount select[data-alm-hero]"), t = document.getElementById("f-title");
+          const label = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : (ds && ds.label) || "";
+          if (t && label) { t.value = label; t.dispatchEvent(new Event("input", { bubbles: true })); }
+        },
       });
     }
   });
@@ -1107,9 +1401,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      // The module's default fields, minus the extended-analysis panel (#csx-panel): the saved draft stays what it was.
+      // The module's default fields, minus the opt-in panels (#csx-panel, #sgt-panel): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'cumulative-subgroup', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#csx-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#csx-panel *):not(#sgt-panel *)'; }) });
     }
   });
 })();
@@ -1383,6 +1677,129 @@
   }
   el("p14-json").addEventListener("click", () => download("json"));
   el("p14-csv").addEventListener("click", () => download("csv"));
+  });
+})();
+</script>
+<details id="cme-panel" class="panel" role="region" aria-label="Cumulative meta-analysis under any estimator"
+         style="margin:1.5rem clamp(1rem,3vw,3rem)">
+  <summary>Cumulative meta-analysis: any tau squared estimator, Wald or Hartung-Knapp, prediction intervals</summary>
+  <template id="cme-controls">
+  <p>Opt-in analysis of the studies in the main input, as the page parses them. The cumulative view and its numbers
+    above are unchanged (Paule-Mandel, Wald z); each step here refits studies 1 to k, as meta metacum() and metafor
+    cumul() do. Effects on the analysis scale; 95%. At k = 1 tau squared, I squared and the prediction interval are not
+    estimable (meta gives NA; metafor gives tau squared = 0) and the interval is Wald (both packages switch to z).
+    Prediction interval as meta's default (method.predict = "V"): estimate plus or minus t(k-1) times
+    sqrt(classic SE squared + tau squared), from k = 2.</p>
+  <label for="cme-method">Tau squared estimator</label>
+  <select id="cme-method">
+    <option value="REML">Restricted maximum likelihood (REML; meta and metafor default)</option>
+    <option value="DL">DerSimonian-Laird (DL)</option>
+    <option value="PM">Paule-Mandel (PM; the cumulative view above)</option>
+    <option value="ML">Maximum likelihood (ML)</option>
+    <option value="HE">Hedges (HE)</option>
+    <option value="SJ">Sidik-Jonkman (SJ)</option>
+    <option value="HS">Hunter-Schmidt (HS)</option>
+    <option value="EB">Empirical Bayes (EB)</option>
+    <option value="EE">Equal effects (EE, tau squared = 0; Wald only)</option>
+  </select>
+  <label for="cme-ci">Interval and test</label>
+  <select id="cme-ci">
+    <option value="classic">Wald (z): meta method.random.ci = "classic"; metafor test = "z"</option>
+    <option value="HK">Hartung-Knapp (t, k-1 df): meta method.random.ci = "HK"; metafor test = "knha"</option>
+  </select>
+  <label for="cme-order">Order of entry</label>
+  <select id="cme-order">
+    <option value="view">As the cumulative view: by year when every row has one, otherwise as entered</option>
+    <option value="row">As entered</option>
+    <option value="year">By year (ties keep their order; needs a year on every row)</option>
+  </select>
+  <div class="actions">
+    <button type="button" id="cme-run">Run cumulative meta-analysis</button>
+    <button type="button" id="cme-csv" disabled>Download CSV</button>
+  </div>
+  <p id="cme-message" role="status" aria-live="polite">No cumulative meta-analysis run.</p>
+  <div style="overflow-x:auto">
+    <table id="cme-steps" hidden>
+      <caption>Cumulative steps, as metacum() prints them (4 decimals; the CSV carries full precision)</caption>
+      <thead><tr><th scope="col">Adding</th><th scope="col">k</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th><th scope="col">p</th><th scope="col">Tau squared</th><th scope="col">I squared (Q-based, meta) %</th><th scope="col">I squared (tau squared-based, metafor) %</th><th scope="col">Q</th><th scope="col">Q p</th><th scope="col">PI lower</th><th scope="col">PI upper</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="cme-r-label" hidden>R code for this analysis (data as parsed by the page):</p>
+  <pre id="cme-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+  </template>
+</details>
+<script src="cumulative-estimators.js"></script>
+<script id="cme-ui">
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const panel = el("cme-panel");
+  // Mount on first open, as the other opt-in panels.
+  panel.addEventListener("toggle", function () {
+    if (!panel.open || panel.dataset.ready) return;
+    panel.dataset.ready = "1";
+    const template = el("cme-controls");
+    panel.appendChild(template.content.cloneNode(true));
+    template.remove();
+    const message = el("cme-message"), table = el("cme-steps"), rPre = el("cme-r");
+    let result = null, usedData = null;
+    function invalidate(why) {
+      result = null; usedData = null;
+      el("cme-csv").disabled = true;
+      table.tBodies[0].replaceChildren(); table.hidden = rPre.hidden = el("cme-r-label").hidden = true; rPre.textContent = "";
+      message.textContent = why;
+    }
+    const changed = "Inputs changed. Run the cumulative meta-analysis to update results.";
+    panel.addEventListener("input", () => invalidate(changed));
+    panel.addEventListener("change", () => invalidate(changed));
+    // The main input changes by typing, import, example, reset or undo; every change re-renders the stats.
+    el("f-data").addEventListener("input", () => { if (usedData !== null) invalidate(changed); });
+    new MutationObserver(() => { if (usedData !== null && el("f-data").value !== usedData) invalidate(changed); })
+      .observe(el("stats-wrap"), { childList: true, subtree: true });
+    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+    const showP = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+    el("cme-run").addEventListener("click", function () {
+      invalidate("Running.");
+      const data = el("f-data").value;
+      try {
+        const studies = window.__almReceiptStudies().map(s => ({ label: s.label, yi: s.est, vi: s.v, year: s.year }));
+        let order = el("cme-order").value;
+        if (order === "view") order = studies.length && studies.every(s => s.year != null) ? "year" : "row";
+        const opts = { method: el("cme-method").value, ci: el("cme-ci").value, order: order };
+        const r = window.AlmCumulativeEstimators.analyze(studies, opts);
+        for (const s of r.steps) {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th"); th.scope = "row";
+          th.textContent = s.label + (s.year !== null ? " (" + s.year + ")" : ""); tr.appendChild(th);
+          [String(s.k), show(s.est), show(s.se), show(s.ci_lo), show(s.ci_hi), showP(s.p), show(s.tau2), show(s.I2), show(s.I2_tau2),
+            show(s.Q), showP(s.Q_p), show(s.pi_lo), show(s.pi_hi)].forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+          table.tBodies[0].appendChild(tr);
+        }
+        table.hidden = false;
+        rPre.textContent = window.AlmCumulativeEstimators.rCode(studies, opts); rPre.hidden = el("cme-r-label").hidden = false;
+        result = r; usedData = data;
+        el("cme-csv").disabled = false;
+        const last = r.steps[r.steps.length - 1];
+        message.textContent = "Computed " + r.steps.length + " cumulative steps; " + opts.method + ", " +
+          (opts.ci === "HK" ? "Hartung-Knapp (t)" : "Wald (z)") + ", " + (order === "year" ? "ordered by year" : "in entered order") +
+          ". Final estimate " + show(last.est) + " [" + show(last.ci_lo) + ", " + show(last.ci_hi) + "].";
+        // Multiple detected maxima: R's default start can stop at a lower one.
+        const multi = r.steps.filter(s => s.lik_maxima > 1);
+        const maximaLabel = multi.every(s => s.lik_maxima === 2) ? "two" : "multiple";
+        if (multi.length) message.textContent += " Step " + multi.map(s => s.step).join(", ") + ": the " + opts.method + " likelihood has " + maximaLabel + " maxima. The panel reports the highest one; R started from its default can stop at a lower one, so the last lines of the R code refit " + (multi.length > 1 ? "those steps" : "that step") + " from the panel's tau squared.";
+      } catch (error) {
+        invalidate("Cumulative meta-analysis refused: " + error.message);
+      }
+    });
+    el("cme-csv").addEventListener("click", function () {
+      if (!result) return;
+      const url = URL.createObjectURL(new Blob([window.AlmCumulativeEstimators.csv(result)], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "cumsub-cumulative-estimators.csv";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
   });
 })();
 </script>
@@ -1752,7 +2169,7 @@
     const cols = ["schema", "view", "format", "method", "fixed_tau2", "order", "desc", "collapse", "scope"].concat(STAT_KEYS);
     const cell = v => {
       let t = v == null ? "" : Array.isArray(v) ? v.join(" ") : String(v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
       return '"' + t.replace(/"/g, '""') + '"';
     };
     const s = result.settings, base = [result.schema, s.view, s.format, s.method, s.tau2, s.order, s.desc, s.collapse];
@@ -1878,6 +2295,140 @@
     el("csx-json").addEventListener("click", () => download("json"));
     el("csx-csv").addEventListener("click", () => download("csv"));
     el("csx-r").addEventListener("click", () => download("R"));
+  });
+})();
+</script>
+<details id="sgt-panel" class="panel" role="region" aria-label="Tests of subgroup differences"
+         style="margin:1.5rem clamp(1rem,3vw,3rem)">
+  <summary>Tests of subgroup differences: any tau squared estimator, common or separate tau squared, Hartung-Knapp</summary>
+  <template id="sgt-controls">
+  <p>Opt-in analysis of the studies and groups in the main input, read as the subgroup view reads them
+    (a row without a group joins "(ungrouped)"). The subgroup view and its numbers above are unchanged; it equals
+    this panel with Paule-Mandel, separate tau squared and Wald (z). Effects on the analysis scale; 95%.</p>
+  <label for="sgt-method">Tau squared estimator</label>
+  <select id="sgt-method">
+    <option value="REML">Restricted maximum likelihood (REML; meta and metafor default)</option>
+    <option value="DL">DerSimonian-Laird (DL)</option>
+    <option value="PM">Paule-Mandel (PM)</option>
+    <option value="EB">Empirical Bayes (EB)</option>
+    <option value="ML">Maximum likelihood (ML)</option>
+    <option value="HE">Hedges (HE)</option>
+    <option value="HS">Hunter-Schmidt (HS)</option>
+    <option value="HSk">Hunter-Schmidt, small-sample corrected (HSk; metafor only)</option>
+    <option value="SJ">Sidik-Jonkman (SJ)</option>
+    <option value="EE">Equal effects (EE, tau squared = 0)</option>
+  </select>
+  <label for="sgt-tau">Tau squared across subgroups</label>
+  <select id="sgt-tau">
+    <option value="common">Common (pooled within subgroups): meta tau.common = TRUE; metafor rma(mods = ~ factor(group))</option>
+    <option value="separate">Separate per subgroup: meta tau.common = FALSE</option>
+  </select>
+  <label for="sgt-ci">Subgroup intervals and test</label>
+  <select id="sgt-ci">
+    <option value="classic">Wald (z): meta method.random.ci = "classic"; metafor test = "z"</option>
+    <option value="HK">Hartung-Knapp: meta method.random.ci = "HK"; metafor test = "knha"</option>
+  </select>
+  <div class="actions">
+    <button type="button" id="sgt-run">Test subgroup differences</button>
+    <button type="button" id="sgt-csv" disabled>Download CSV</button>
+    <button type="button" id="sgt-json" disabled>Download JSON</button>
+  </div>
+  <p id="sgt-message" role="status" aria-live="polite">No test of subgroup differences run.</p>
+  <div style="overflow-x:auto">
+    <table id="sgt-groups" hidden>
+      <caption>Subgroups (as meta TE.random.w, seTE.random.w; 4 decimals, exports carry full precision)</caption>
+      <thead><tr><th scope="col">Subgroup</th><th scope="col">k</th><th scope="col">Tau squared</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <table id="sgt-tests" hidden>
+      <caption>Tests</caption>
+      <thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">df</th><th scope="col">p</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="sgt-r-label" hidden>R code for this analysis (data as parsed by the page):</p>
+  <pre id="sgt-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+  </template>
+</details>
+<script src="subgroup-tests.js"></script>
+<script id="sgt-ui">
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const panel = el("sgt-panel");
+  // Mount on first open, as the other opt-in panels (autosave never sees these controls).
+  panel.addEventListener("toggle", function () {
+    if (!panel.open || panel.dataset.ready) return;
+    panel.dataset.ready = "1";
+    const template = el("sgt-controls");
+    panel.appendChild(template.content.cloneNode(true));
+    template.remove();
+    const message = el("sgt-message"), groups = el("sgt-groups"), tests = el("sgt-tests"), rPre = el("sgt-r");
+    let result = null, usedData = null;
+    function invalidate(why) {
+      result = null; usedData = null;
+      el("sgt-csv").disabled = el("sgt-json").disabled = true;
+      groups.tBodies[0].replaceChildren(); tests.tBodies[0].replaceChildren();
+      groups.hidden = tests.hidden = rPre.hidden = el("sgt-r-label").hidden = true; rPre.textContent = "";
+      message.textContent = why;
+    }
+    const changed = "Inputs changed. Run the test of subgroup differences to update results.";
+    panel.addEventListener("input", () => invalidate(changed));
+    panel.addEventListener("change", () => invalidate(changed));
+    // The main input changes by typing, import, example, reset or undo; every change re-renders the stats.
+    el("f-data").addEventListener("input", () => { if (usedData !== null) invalidate(changed); });
+    new MutationObserver(() => { if (usedData !== null && el("f-data").value !== usedData) invalidate(changed); })
+      .observe(el("stats-wrap"), { childList: true, subtree: true });
+    // NaN (0/0, e.g. Hartung-Knapp with identical effects within subgroups; R gives NA) shows as n/a.
+    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+    const showP = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+    function addRow(body, cells) {
+      const tr = document.createElement("tr");
+      cells.forEach((c, i) => { const td = document.createElement(i ? "td" : "th"); if (!i) td.scope = "row"; td.textContent = c; tr.appendChild(td); });
+      body.appendChild(tr);
+    }
+    el("sgt-run").addEventListener("click", function () {
+      invalidate("Running.");
+      const data = el("f-data").value;
+      try {
+        const parsed = window.__almReceiptStudies();
+        if (!parsed.some(s => s.group)) throw new RangeError("No group column detected in the main input; add a group to every study.");
+        const studies = parsed.map(s => ({ label: s.label, yi: s.est, vi: s.v, group: s.group || "(ungrouped)" }));
+        const opts = { method: el("sgt-method").value, tau: el("sgt-tau").value, ci: el("sgt-ci").value };
+        const r = window.AlmSubgroupTests.analyze(studies, opts);
+        for (const g of r.groups) addRow(groups.tBodies[0], [g.name, String(g.k), show(g.tau2), show(g.est), show(g.se), show(g.lo), show(g.hi)]);
+        addRow(tests.tBodies[0], ["Between subgroups, Q (meta " + (opts.method === "EE" && opts.ci !== "HK" ? "Q.b.common" : "Q.b.random") + (opts.ci === "HK" ? ", Hartung-Knapp subgroup SEs" : "") + "; chi-square)",
+          show(r.between.Q), String(r.between.df), showP(r.between.p)]);
+        if (r.moderator) {
+          const m = r.moderator;
+          if (m.test === "knha") addRow(tests.tBodies[0], ["Moderator test (metafor QM, test = \"knha\"; F)", show(m.F), m.df1 + ", " + m.df2, showP(m.p)]);
+          else addRow(tests.tBodies[0], ["Moderator test (metafor QM, test = \"z\"; chi-square)", show(m.QM), String(m.df), showP(m.p)]);
+          addRow(tests.tBodies[0], ["Residual heterogeneity (metafor QE)", show(r.residual.QE), String(r.residual.df), showP(r.residual.p)]);
+        }
+        groups.hidden = tests.hidden = false;
+        rPre.textContent = window.AlmSubgroupTests.rCode(studies, opts); rPre.hidden = el("sgt-r-label").hidden = false;
+        result = Object.assign({ schema: "cumsub-subgroup-tests-v1", studies: studies }, r);
+        usedData = data;
+        el("sgt-csv").disabled = el("sgt-json").disabled = false;
+        const ung = studies.filter(s => s.group === "(ungrouped)").length;
+        message.textContent = "Computed: " + r.groups.length + " subgroups, k = " + r.k + "; " + opts.method + ", " +
+          (opts.tau === "common" ? "common tau squared = " + show(r.tau2) : "separate tau squared") + ", " +
+          (opts.ci === "HK" ? "Hartung-Knapp" : "Wald (z)") + "." + (ung ? " " + ung + " row(s) without a group form the subgroup \"(ungrouped)\"." : "");
+      } catch (error) {
+        invalidate("Test of subgroup differences refused: " + error.message);
+      }
+    });
+    function download(kind) {
+      if (!result) return;
+      const text = kind === "json" ? JSON.stringify(result, null, 2) + "\n" : window.AlmSubgroupTests.csv(result);
+      const url = URL.createObjectURL(new Blob([text], { type: kind === "json" ? "application/json" : "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "cumsub-subgroup-tests." + kind;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    el("sgt-csv").addEventListener("click", () => download("csv"));
+    el("sgt-json").addEventListener("click", () => download("json"));
   });
 })();
 </script>

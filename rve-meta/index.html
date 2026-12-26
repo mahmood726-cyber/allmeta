@@ -60,6 +60,7 @@
     tbody th { font-weight: 600; white-space: normal; min-width: 8rem; }
     .note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 0.55rem 0.8rem;
             border-radius: 4px; font-size: 0.84rem; margin-top: 0.6rem; }
+    #cluster-label-note { white-space: pre-wrap; }
     .note.info { background: var(--accent-soft); border-left-color: var(--accent); }
     .err { background: var(--err-soft); border-left: 3px solid var(--err); padding: 0.55rem 0.8rem; border-radius: 4px; font-size: 0.88rem; margin: 0; }
     .inline-warn { color: var(--warn); font-size: 0.8rem; margin: 0.25rem 0 0; font-weight: 600; }
@@ -67,6 +68,11 @@
     #meta-row .summary-line { margin: 0; }
     .sens-bar { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
     #rho-sens { margin-top: 0.6rem; }
+    #rho-live { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+    #rho-live input[type=range] { flex: 1 1 14rem; min-width: 0; max-width: 24rem; }
+    #rho-tip { margin-top: 0.6rem; min-width: 0; }
+    #rho-tip svg { width: 100%; max-width: 38rem; height: auto; display: block; }
+    #rho-tip .table-wrap { max-width: 100%; overflow-x: auto; }
     #alm-export-mount { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.82rem; max-width: 110ch; }
@@ -77,6 +83,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+<script src="cwb.js"></script>
+<script src="cwb-ui.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -270,7 +278,16 @@
 39,-0.484980493783951,0.113556072115898,87.5,0,0
 39,-0.539799451828003,0.114187233150005,87.5,0,0
 39,-0.413202494382858,0.0851118266582489,87.5,0,0</textarea>
-          <span class="help" id="src-help">Columns: <code>cluster, yi, vi</code>, then any numeric predictors (the intercept is added automatically). <code>cluster</code> = study or other grouping of dependent effects; <code>yi</code> = effect size; <code>vi</code> = its sampling variance (vi = SE²). Comma, semicolon or tab separated (paste from Excel works). An optional header row is recognised (e.g. <code>study, yi, vi</code> or <code>study, yi, se</code>; an <code>se</code> column is squared to give vi). Quote labels that contain the separator, e.g. <code>"Smith, 2010"</code>. Missing values are not allowed.</span>
+          <span class="help" id="src-help">Columns: <code>cluster, yi, vi</code>, then any numeric predictors (the intercept is added automatically). <code>cluster</code> = study or other grouping of dependent effects; <code>yi</code> = effect size; <code>vi</code> = its sampling variance (vi = SE²). Comma, semicolon or tab separated (paste from Excel works). An optional header row is recognised (e.g. <code>study, yi, vi</code> or <code>study, yi, se</code>; an <code>se</code> column is squared to give vi). Quote labels that contain the separator, e.g. <code>"Smith, 2010"</code>. Cluster labels are read as R's <code>read.csv</code> reads them: spaces around a label and letter case count, so <code>A </code> and <code>A</code> are different clusters (the page warns when labels differ only that way). Missing values are not allowed.</span>
+        </div>
+
+        <div class="field">
+          <label for="f-model">Working model</label>
+          <select id="f-model" aria-describedby="model-help">
+            <option value="CORR" selected>Correlated effects (CORR)</option>
+            <option value="HIER">Hierarchical effects (HIER)</option>
+          </select>
+          <span class="help" id="model-help">CORR: effects in a cluster share participants (several outcomes or time points from one sample), with working correlation ρ. HIER: a cluster holds independent samples (several studies from one lab or paper), with a between-cluster variance τ² and a within-cluster variance ω²; ρ is not used. Same as robumeta's <code>modelweights</code>.</span>
         </div>
 
         <div class="field">
@@ -314,6 +331,14 @@
         <span class="help" id="rho-sens-help">Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's <code>sensitivity()</code> grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.</span>
       </div>
       <div id="rho-sens" role="region" aria-live="polite" aria-label="Working-correlation sensitivity" hidden></div>
+      <div id="rho-live" role="group" aria-label="Working correlation slider">
+        <label for="rho-slider">Move ρ and refit:</label>
+        <input type="range" id="rho-slider" min="0" max="1" step="0.01" value="0.8" disabled aria-describedby="rho-live-help">
+        <output id="rho-slider-out" for="rho-slider">0.80</output>
+        <button type="button" class="secondary" id="btn-rho-tip" disabled>Find tipping points (ρ = 0 to 1)</button>
+        <span class="help" id="rho-live-help">The slider refits the model at each ρ you drop it on (the table above updates). The tipping-point search scans ρ in steps of 0.01 and then bisects every place where a coefficient's p &lt; 0.05 status or sign changes.</span>
+      </div>
+      <div id="rho-tip" role="region" aria-live="polite" aria-label="Working-correlation tipping points" hidden></div>
       <div id="alm-export-mount" role="group" aria-label="Export results">
         <button type="button" class="secondary" data-action="report-md" title="Methods, results table, warnings and input data (Markdown)">Report (.md)</button>
         <button type="button" class="secondary" data-action="csv" title="One row per coefficient">Coefficients (.csv)</button>
@@ -323,11 +348,18 @@
       </div>
     </section>
 
+    <section class="panel" id="cwb-panel" data-alm-noautosave aria-labelledby="cwb-h">
+      <h2 id="cwb-h">Cluster wild bootstrap test</h2>
+      <p class="help">An alternative to the CR2 tests above for few clusters, most useful for testing several coefficients together, where the standard small-sample test (HTZ) can lack power. It flips the sign of each cluster's residuals under the null model and refits. With up to 14 clusters every sign pattern is used, so the p-value is exact for the procedure and needs no seed; R's <code>wildmeta</code> draws patterns at random. Testing one coefficient also gives a 95% interval. The results above do not change. Method: <a href="https://doi.org/10.1002/jrsm.1554">Joshi, Pustejovsky and Beretvas 2022</a>.</p>
+      <div id="cwb-body"></div>
+    </section>
+
     <div id="alm-flow-mount" aria-live="polite"></div>
   </main>
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
-    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model is not implemented; use <code>robumeta::robu(modelweights = "HIER")</code> in R.</p>
+    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces <code>robumeta::robu(modelweights = "HIER", small = TRUE)</code> to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own <code>hierdat</code> example (<code>hub/shared/tests/unit/rve-hier-r-validation.R</code>).</p>
+    <p>HIER and units: the result does not depend on the unit of the effect size. The CR2 adjustment drops only eigenvalues below 10⁻¹² of the largest in each cluster's block. robumeta 2.1 uses a fixed 10⁻¹⁰ there, so for effects with total variances around 10⁻⁵ or less (standard errors near 0.003 or below) its HIER standard errors are too small, down to exactly 0, while this page returns the same answer as for the data in larger units; at ordinary scales the two agree. Inference is refused if a block has no positive direction or the Satterthwaite degrees of freedom cannot be computed; no fallback degrees of freedom, confidence intervals or p-values are reported.</p>
   </footer>
 
   <script>
@@ -350,14 +382,19 @@
 
     function setExportsEnabled(on) {
       Array.prototype.forEach.call(document.querySelectorAll("#alm-export-mount button"), function (b) { b.disabled = !on; });
-      $("btn-rho-sens").disabled = !on;
+      $("btn-rho-sens").disabled = !on || $("f-model").value === "HIER";
+      var live = !on || $("f-model").value === "HIER";
+      $("rho-slider").disabled = live; $("btn-rho-tip").disabled = live;
     }
+    var keepTip = false, lastTip = null;
 
     function clearResults() {
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
+      if (!keepTip) { $("rho-tip").hidden = true; $("rho-tip").innerHTML = ""; lastTip = null; }
       setExportsEnabled(false);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
     }
 
     function showError(msg) {
@@ -392,11 +429,15 @@
       try { parsed = E.parseStudies($("src").value); }
       catch (e) { showError(e.message); return; }
 
+      var model = $("f-model").value === "HIER" ? "HIER" : "CORR";
       var rhoText = String($("f-rho").value).trim();
       var rho = Number(rhoText);
-      if (!rhoText || !isFinite(rho) || rho < 0 || rho > 1) { showError("Working correlation ρ must be a number between 0 and 1 (got '" + rhoText + "')."); return; }
+      if (model === "HIER") rho = null;
+      else if (!rhoText || !isFinite(rho) || rho < 0 || rho > 1) { showError("Working correlation ρ must be a number between 0 and 1 (got '" + rhoText + "')."); return; }
 
       var nPred = parsed.nPredictors, names, warnings = [];
+      (parsed.roleNotes || []).forEach(function (n) { warnings.push(n); });
+      (parsed.clusterLabelNotes || []).forEach(function (n) { warnings.push(n); });
       if (parsed.predictorNames) {
         names = parsed.predictorNames.slice();
         $("f-names").value = names.join(", ");
@@ -418,7 +459,7 @@
 
       var fit, summary;
       try {
-        fit = AlmRVE.fitCORR(fitRows, { rho: rho });
+        fit = model === "HIER" ? AlmRVE.fitHIER(fitRows) : AlmRVE.fitCORR(fitRows, { rho: rho });
         summary = AlmRVE.summary(fit);
       } catch (e) {
         showError(friendlyEngineError(e, e && e.m_clusters, nPred + 1));
@@ -431,13 +472,17 @@
       var ill = kappa > E.KAPPA_THRESHOLD;
       if (ill) warnings.push("Ill-conditioned design: κ₂(XᵀWX) = " + E.kappaText(kappa) + " exceeds 9.0×10⁶, so results may be accurate to fewer than 9 significant digits." + (centred ? "" : " Centring the predictors usually fixes this."));
 
-      var html = '<p class="summary-line">k = ' + fit.k_total + " effects, m = " + fit.m_clusters + " clusters, p = " + fit.p + " coefficients, τ²(CORR) = <code>" + fmt(fit.tau2, 4) + "</code>, ρ = " + fmt(fit.rho, 2) +
+      var html = '<p class="summary-line">k = ' + fit.k_total + " effects, m = " + fit.m_clusters + " clusters, p = " + fit.p + " coefficients, " + (model === "HIER"
+        ? "τ²(HIER, between clusters) = <code>" + fmt(fit.tau2, 4) + "</code>, ω²(within clusters) = <code>" + fmt(fit.omega2, 4) + "</code>"
+        : "τ²(CORR) = <code>" + fmt(fit.tau2, 4) + "</code>, ρ = " + fmt(fit.rho, 2)) +
         ", condition number κ₂(XᵀWX) = <span id=\"kappa-value\" data-kappa=\"" + kappa + "\">" + kappaHtml(kappa) + "</span>" + (centred ? " (predictors centred)" : "") + ".</p>";
       if (centred) html += '<p class="note info" id="centre-note">Predictors centred at their means (' + names.map(function (n, i) { return esc(n) + " = " + fmt(means[i], 4); }).join(", ") + "). The intercept is the expected effect at these means.</p>";
       if (lowDf.length) html += '<p class="note" id="lowdf-warning"><strong>Warning: df &lt; 4</strong> for ' + esc(lowDf.join(", ")) + "; inference may be unreliable. Treat these confidence intervals and p-values with caution.</p>";
       if (ill) html += '<div class="note" id="kappa-warning"><strong>Ill-conditioned design.</strong> κ₂(XᵀWX) = ' + kappaHtml(kappa) + " is above 9.0×10⁶, so rounding error may reach the ninth significant digit of the results (in R as well as here)." +
         (centred ? " The design is still ill-conditioned after centring; consider rescaling predictors (e.g. sample size in thousands)." : ' <button type="button" class="secondary" id="btn-centre">Centre predictors and refit</button>') + "</div>";
-      if (warnings.length && warnings[0] && $("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc(warnings[0]) + "</p>";
+      if ($("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc($("names-warning").textContent) + "</p>";
+      if (parsed.roleNotes && parsed.roleNotes.length) html += '<p class="note" id="role-note">' + parsed.roleNotes.map(esc).join("<br>") + "</p>";
+      if (parsed.clusterLabelNotes && parsed.clusterLabelNotes.length) html += '<p class="note" id="cluster-label-note"><strong>Similar cluster labels.</strong> ' + parsed.clusterLabelNotes.map(esc).join("<br>") + "</p>";
       $("meta-row").innerHTML = html;
       var b = $("btn-centre");
       if (b) b.addEventListener("click", function () { $("f-centre").checked = true; run(); });
@@ -455,12 +500,14 @@
       }
       $("coef-body").innerHTML = rowsHtml;
 
-      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred };
-      lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, centred: centred, means: means, fit: fit, summary: summary,
+      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model };
+      lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, model: model, centred: centred, means: means, fit: fit, summary: summary,
         kappa: kappa, warnings: warnings, parseInfo: parsed, buildInfo: window.AlmBuildInfo });
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
+      if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
     }
 
     function runSensitivity() {
@@ -488,6 +535,47 @@
       $("btn-rho-csv").addEventListener("click", function () { exportAction("rho-csv"); });
     }
     $("btn-rho-sens").addEventListener("click", runSensitivity);
+    // ---- live rho slider and tipping points ----
+    function tipRefit() { // slider moved: refit at this rho, keep the tipping panel (it does not depend on rho)
+      var v = Number($("rho-slider").value);
+      $("rho-slider-out").textContent = v.toFixed(2); $("f-rho").value = String(v);
+      var line = document.getElementById("rho-now-line");
+      if (line && lastTip) { var x = lastTip.x0 + v * lastTip.w; line.setAttribute("x1", x); line.setAttribute("x2", x); }
+      whenEigenReady(function () { keepTip = true; try { run(); } finally { keepTip = false; } });
+    }
+    $("rho-slider").addEventListener("input", tipRefit);
+    function tipSvg(series, ci, tips, name) {
+      var W = 520, H = 190, L = 46, R = 12, T = 14, B = 34, w = W - L - R, h = H - T - B, pts = series.filter(function (z) { return !z.error; });
+      var pmax = Math.max(0.1, Math.min(1, Math.max.apply(null, pts.map(function (z) { return z.p; })) * 1.05));
+      function x(r) { return L + r * w; } function y(p) { return T + (1 - Math.min(p, pmax) / pmax) * h; }
+      var d = pts.map(function (z, i) { return (i ? "L" : "M") + x(z.rho).toFixed(1) + " " + y(z.p).toFixed(1); }).join(" ");
+      var o = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="p-value of ' + esc(name) + ' against working correlation rho; dashed line is 0.05">';
+      o += '<rect x="' + L + '" y="' + T + '" width="' + w + '" height="' + h + '" fill="none" stroke="currentColor" opacity="0.3"/>';
+      o += '<line x1="' + L + '" x2="' + (L + w) + '" y1="' + y(0.05) + '" y2="' + y(0.05) + '" stroke="currentColor" stroke-dasharray="4 3"/><text x="' + (L + 4) + '" y="' + (y(0.05) - 3) + '" font-size="10" fill="currentColor">p = 0.05</text>';
+      o += '<path d="' + d + '" fill="none" stroke="#1d4ed8" stroke-width="2"/>';
+      tips.forEach(function (t) { o += '<circle cx="' + x(t.rho) + '" cy="' + y(t.kind === "p" ? 0.05 : Math.min(pmax, 0.5)) + '" r="4" fill="#b91c1c"/>'; });
+      o += '<line id="rho-now-line" x1="' + x(Number($("rho-slider").value)) + '" x2="' + x(Number($("rho-slider").value)) + '" y1="' + T + '" y2="' + (T + h) + '" stroke="#b45309" stroke-width="1.5"/>';
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (r) { o += '<text x="' + x(r) + '" y="' + (H - 18) + '" font-size="10" text-anchor="middle" fill="currentColor">' + r + "</text>"; });
+      [0, pmax].forEach(function (p) { o += '<text x="' + (L - 4) + '" y="' + (y(p) + 3) + '" font-size="10" text-anchor="end" fill="currentColor">' + p.toFixed(2) + "</text>"; });
+      o += '<text x="' + (L + w / 2) + '" y="' + (H - 4) + '" font-size="11" text-anchor="middle" fill="currentColor">working correlation ρ</text></svg>';
+      return o;
+    }
+    $("btn-rho-tip").addEventListener("click", function () {
+      if (!lastState || lastState.model !== "CORR") return;
+      var t = E.rhoTipping(lastState.fitRows), cn = lastState.coefNames, h = "";
+      lastTip = { x0: 46, w: 520 - 46 - 12 };
+      if (t.refused.length === t.steps + 1) { $("rho-tip").innerHTML = '<p class="note">The model could not be fitted at any ρ, so there is nothing to scan.</p>'; $("rho-tip").hidden = false; return; }
+      if (!t.tipping.length) h += '<p class="note info" id="rho-tip-flag">No coefficient changes sign or crosses p = 0.05 anywhere in ρ = 0 to 1 (checked at 0.01 steps' + (t.refused.length ? "; " + t.refused.length + " ρ value(s) refused and skipped" : "") + ").</p>";
+      else h += '<p class="note" id="rho-tip-flag"><strong>Conclusion depends on ρ.</strong> Tipping points:</p><ul id="rho-tip-list">' + t.tipping.map(function (z) {
+        return "<li>" + esc(cn[z.coef_index]) + ": " + (z.kind === "p" ? "p crosses 0.05 at ρ = <strong>" + z.rho.toFixed(4) + "</strong> (" + (z.significant_below ? "significant below, not significant above" : "not significant below, significant above") + ")" : "estimate changes sign at ρ = <strong>" + z.rho.toFixed(4) + "</strong>") + "</li>"; }).join("") + "</ul>";
+      if (t.unresolved.length) h += '<p class="note">' + t.unresolved.length + " change(s) lie next to a ρ at which the model is refused and could not be pinned down.</p>";
+      for (var j = 0; j < t.series.length; j++) h += "<p><strong>" + esc(cn[j]) + "</strong></p>" + tipSvg(t.series[j], null, t.tipping.filter(function (z) { return z.coef_index === j; }), cn[j]);
+      h += '<p class="help">' + (t.evaluations) + " refits in " + Math.round(t.ms) + ' ms. The tipping points come from this page\'s own engine; the R script below finds them with <code>uniroot</code> in robumeta + clubSandwich so you can check them (allmeta has not run that script).</p>';
+      h += '<p><button type="button" class="secondary" id="btn-rho-tip-r">Download R script for the tipping points</button></p>';
+      $("rho-tip").innerHTML = h; $("rho-tip").hidden = false;
+      $("btn-rho-tip-r").addEventListener("click", function () { download(E.toRhoTippingRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, centred: lastState.centred, version: (window.AlmBuildInfo || {}).version }), "rve-meta-rho-tipping.R", "text/plain"); });
+    });
+
 
     function download(text, name, type) {
       var a = document.createElement("a");
@@ -508,7 +596,7 @@
       else if (action === "input-csv") download(E.toInputCSV(res), "rve-meta-input.csv", "text/csv");
       else if (action === "report-md") download(E.toReportMarkdown(res), "rve-meta-report.md", "text/markdown");
       else if (action === "rho-csv") { if (lastSens) download(E.toRhoSensitivityCSV(lastSens, lastState.coefNames), "rve-meta-rho-sensitivity.csv", "text/csv"); }
-      else if (action === "r-script") download(E.toRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, centred: lastState.centred, version: bi.version || "" }), "rve-meta.R", "text/plain");
+      else if (action === "r-script") download(E.toRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, model: lastState.model, centred: lastState.centred, version: bi.version || "" }), "rve-meta.R", "text/plain");
     }
 
     Array.prototype.forEach.call(document.querySelectorAll("#alm-export-mount button"), function (b) {
@@ -519,15 +607,20 @@
     function loadExample(which) {
       if (which === "small") { $("src").value = SMALL_EXAMPLE; $("f-names").value = "intervention, dose_weeks"; }
       else { $("src").value = $("src").defaultValue; $("f-names").value = "males, college, binge"; }
-      $("f-rho").value = "0.8"; $("f-centre").checked = false;
+      $("f-rho").value = "0.8"; $("f-centre").checked = false; $("f-model").value = "CORR"; syncModel();
       whenEigenReady(run);
     }
     $("btn-example").addEventListener("click", function () { loadExample("corrdat"); });
     $("btn-example-small").addEventListener("click", function () { loadExample("small"); });
-    ["src", "f-rho", "f-names", "f-centre"].forEach(function (id) {
+    // HIER has no working correlation: ρ and the ρ sensitivity grid do not apply.
+    function syncModel() { var hier = $("f-model").value === "HIER"; $("f-rho").disabled = hier; $("btn-rho-sens").disabled = hier || !lastState || lastState.model !== "CORR"; }
+    $("f-model").addEventListener("change", syncModel);
+    syncModel();
+    ["src", "f-rho", "f-names", "f-centre", "f-model"].forEach(function (id) {
       $(id).addEventListener("input", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
       $(id).addEventListener("change", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
     });
+    if (window.AlmRveCwbUI) AlmRveCwbUI.mount(function () { return lastState; });
     window.__almRveRun = function () { whenEigenReady(run); };
     whenEigenReady(run);
   })();

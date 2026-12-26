@@ -68,6 +68,8 @@ function load() {
   };
   execute('hub/shared/csv-upload.js');
   execute('hub/shared/analysis-lifecycle.js');
+  // The page loads shared/ma-core.js in its head since new/pi-fixes (the RE prediction interval of the first run).
+  execute('shared/ma-core.js');
   vm.runInContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], context, { filename: 'limit-ma/index.html' });
   for (const file of ['shared/ma-core.js', 'shared/trimfill.js', 'shared/selmodel.js',
     'limit-ma/plus-opt.js', 'limit-ma/plus-selmodel.js', 'limit-ma/plus.js',

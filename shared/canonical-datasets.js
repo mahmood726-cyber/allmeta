@@ -60,6 +60,24 @@
       { label: "Comstock + Webster",yi:  0.4459, vi: 0.5325, year: 1969, latitude: 33, design: "obs" },
       { label: "Comstock 1976",     yi: -0.0173, vi: 0.0714, year: 1976, latitude: 33, design: "obs" },
     ],
+    // Full-precision regression rows from metadat::dat.bcg and metafor::escalc("RR").
+    // Native R provenance and all row values: hub/shared/tests/unit/p08-bcg-reference.{R,json}.
+    // Keep the rounded effect_se records above unchanged for existing pairwise adapters.
+    meta_regression: [
+      { label: "Aronson 1948", yi: -0.88931133392020545, vi: 0.32558476500396133, ablat: 44 },
+      { label: "Ferguson & Simes 1949", yi: -1.5853886572014306, vi: 0.19458112139814385, ablat: 55 },
+      { label: "Rosenthal et al 1960", yi: -1.3480731482996933, vi: 0.41536796536796539, ablat: 42 },
+      { label: "Hart & Sutherland 1977", yi: -1.4415511900213054, vi: 0.020010031902247573, ablat: 52 },
+      { label: "Frimodt-Moller et al 1973", yi: -0.21754732221129558, vi: 0.051210172169630863, ablat: 13 },
+      { label: "Stein & Aronson 1953", yi: -0.78611558581886398, vi: 0.0069056184559087574, ablat: 44 },
+      { label: "Vandiviere et al 1973", yi: -1.6208982235983918, vi: 0.22301724757231517, ablat: 19 },
+      { label: "TPT Madras 1980", yi: 0.011952333523840508, vi: 0.0039615792978177295, ablat: 13 },
+      { label: "Coetzee & Berjak 1968", yi: -0.4694176487381494, vi: 0.056434210463248966, ablat: 27 },
+      { label: "Rosenthal et al 1961", yi: -1.3713448034727844, vi: 0.07302479361302891, ablat: 42 },
+      { label: "Comstock et al 1974", yi: -0.33935882833839059, vi: 0.01241221397155972, ablat: 18 },
+      { label: "Comstock & Webster 1969", yi: 0.44591340057137874, vi: 0.53250584520015276, ablat: 33 },
+      { label: "Comstock et al 1976", yi: -0.017313948216879815, vi: 0.071404659683986293, ablat: 33 },
+    ],
   };
 
   // ----- NMA datasets (multi-arm + multi-comparison) ---------------------
@@ -137,6 +155,7 @@
     description: "5 looks at 20/40/60/80/100% information; cumulative log-OR + SE",
     citation: "Synthetic illustrative example (matches the trajectory used in Wetterslev et al. 2008 Fig. 2)",
     measure: "log-OR",
+    ris: 1000,          // required information size (patients): the 5 looks are at t = N / RIS = 0.2 ... 1.0
     looks_ysn: [
       { y_cum: -0.40, se_cum: 0.20, n_cum: 200 },
       { y_cum: -0.35, se_cum: 0.14, n_cum: 400 },
@@ -146,12 +165,12 @@
     ],
   };
 
-  // Subgroup-shrinkage example: hypothetical 4-subgroup x 5-trial data
-  // matching the PATH 2018 demonstration style.
+  // Subgroup-shrinkage example: hypothetical data, 13 rows from 5 trials across 4 subgroups
+  // (not every trial reports every subgroup), in the style of the PATH Statement (2020).
   var SUBGROUP_DEMO = {
     name: "Subgroup HTE (PATH-style)",
-    description: "5 trials × 4 subgroups (age × biomarker); the rare biomarker+ × old subgroup heavily shrunk",
-    citation: "Synthetic example illustrating Kent et al. 2018 PATH Statement (Ann Intern Med 172:35-45)",
+    description: "13 rows: 5 trials, 4 subgroups (age × biomarker), not every trial reports every subgroup; the rare old/bm+ subgroup (1 trial) is heavily shrunk",
+    citation: "Synthetic example illustrating Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45)",
     measure: "log-OR",
     rows: [
       { study: "S1", subgroup: "young/bm-",  yi: -0.30, vi: 0.020 },
@@ -170,11 +189,43 @@
     ],
   };
 
+  // PPV23 (23-valent pneumococcal polysaccharide vaccine) against invasive pneumococcal disease in older adults:
+  // 3 clinical trials (2 randomised; Honkanen 1999 allocated by odd or even year of birth, which the review calls
+  // pseudo-randomised), 5 cohort studies and 3 case-control studies. A real mixed-design evidence base for the
+  // cross-design page. yi = log relative effect (risk ratio or odds ratio as published per study), se = its standard
+  // error, vi = se^2 (8 significant figures). Values as in the R package jarbes (data set ppvipd, CRAN 2.5.0; Verde),
+  // which took them from Falkenhorst et al. 2017. Cohort and case-control studies are tagged "obs".
+  // Checked 17 Dec 2026 against the review (PMC5218810) and the primary reports: each trial pool and design pool
+  // equals the review's (trials VE 73%, 10 to 92; cohorts 58%, 38 to 72; case-control 59%, 35 to 74), and the eight
+  // observational rows equal the adjusted ratios in the primary abstracts to two decimals. The review's fourth trial
+  // (Alfageme 2006) is not in jarbes::ppvipd and adds nothing to the review's trial pool. Hechter 2012 reports an
+  // upper limit of 1.91; the se here (from the point estimate and the lower limit 0.06) implies 2.04.
+  var PPV23_IPD = {
+    name: "PPV23 vaccine and invasive pneumococcal disease (Falkenhorst 2017)",
+    description: "3 clinical trials (2 randomised, 1 allocated by year of birth), 5 cohort and 3 case-control studies; log relative effect of vaccination on invasive pneumococcal disease",
+    citation: "Falkenhorst et al. 2017 (PLoS ONE 12(1):e0169368, doi:10.1371/journal.pone.0169368); study-level values from R package jarbes 2.5.0, data set ppvipd (Verde and Curcio 2017, technical report)",
+    measure: "RR",
+    effect_se: [
+      { label: "Honkanen 1999 (trial by birth year)", yi: -0.9722612, se: 0.8367229, vi: 0.70010521, design: "rct" },
+      { label: "Maruyama 2010 (RCT)", yi: -1.9406631, se: 1.5124362, vi: 2.2874633, design: "rct" },
+      { label: "Ortqvist 1998 (RCT)", yi: -1.5178076, se: 1.0965467, vi: 1.2024147, design: "rct" },
+      { label: "Hechter 2012 (cohort)", yi: -1.0498, se: 0.8998, vi: 0.80964004, design: "obs" },
+      { label: "Jackson 2003 (cohort)", yi: -0.5852, se: 0.2615, vi: 0.06838225, design: "obs" },
+      { label: "Ochoa-Gondar 2014 (cohort)", yi: -0.9676, se: 0.7584, vi: 0.57517056, design: "obs" },
+      { label: "Tsai 2015 (cohort)", yi: -1.4271, se: 0.3342, vi: 0.11168964, design: "obs" },
+      { label: "Vila-Corcoles 2006 (cohort)", yi: -0.5108, se: 0.5161, vi: 0.26635921, design: "obs" },
+      { label: "Dominguez 2005 (case-control)", yi: -1.1882, se: 0.2687, vi: 0.07219969, design: "obs" },
+      { label: "Leventer-Roberts 2015 (case-control)", yi: -0.5463, se: 0.1712, vi: 0.02930944, design: "obs" },
+      { label: "Vila-Corcoles 2009 (case-control)", yi: -1.085, se: 0.3416, vi: 0.11669056, design: "obs" },
+    ],
+  };
+
   // ----- Index --------------------------------------------------------------
 
   var DATASETS = {
     eltrombopag:        STIJNEN_ELTROMBOPAG,
     bcg:                BCG_VACCINE,
+    ppv23_ipd:          PPV23_IPD,
     smoking:            HASSELBLAD_SMOKING,
     thrombolytics:      THROMBOLYTICS,
     sequential_demo:    SEQUENTIAL_DEMO,
@@ -227,7 +278,13 @@
   // "label, estimate, SE, moderator" -- meta-regression/index.html parseStudies() needs
   // four columns; BCG's moderator is absolute latitude (Berkey 1995; metafor dat.bcg ablat).
   function toMetaRegressionText(dataset) {
-    if (!dataset || !dataset.effect_se) return "";
+    if (!dataset) return "";
+    if (Array.isArray(dataset.meta_regression)) return !dataset.meta_regression.every(function (s) {
+      return s && Number.isFinite(s.yi) && s.vi > 0 && Number.isFinite(s.vi) && Number.isFinite(s.ablat);
+    }) ? "" : dataset.meta_regression.map(function (s) {
+      return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi) + ", " + s.ablat;
+    }).join("\n");
+    if (!dataset.effect_se) return "";
     return dataset.effect_se.map(function (s) {
       return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi).toFixed(4) + ", " + s.latitude;
     }).join("\n");

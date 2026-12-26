@@ -56,13 +56,16 @@
     return C;
   }
   function transpose(A) { var m = A.length, n = A[0].length, B = zeros(n, m); for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) B[j][i] = A[i][j]; return B; }
+  // Singularity is judged relative to each column's own magnitude (largest |A_ri|), never against an
+  // absolute 1e-13: variances of 1e-14 (SE 1e-7, a small outcome unit) or weights of 1e-14 (SE 1e7) are
+  // ordinary data, and an absolute floor refused them as a "disconnected network".
   function invert(A) {
-    var n = A.length, M = zeros(n, 2 * n), i, j, r;
-    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) M[i][j] = finite(A[i][j], "GLS covariance/design matrix"); M[i][n + i] = 1; }
+    var n = A.length, M = zeros(n, 2 * n), colScale = new Array(n).fill(0), i, j, r;
+    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) { M[i][j] = finite(A[i][j], "GLS covariance/design matrix"); colScale[j] = Math.max(colScale[j], Math.abs(M[i][j])); } M[i][n + i] = 1; }
     for (i = 0; i < n; i++) {
       var pivot = M[i][i], pr = i;
       for (r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(pivot)) { pivot = M[r][i]; pr = r; }
-      if (Math.abs(pivot) < 1e-13) return null;
+      if (!(Math.abs(pivot) > 1e-13 * colScale[i])) return null;
       if (pr !== i) { var tmp = M[i]; M[i] = M[pr]; M[pr] = tmp; }
       var inv = 1 / M[i][i];
       for (j = 0; j < 2 * n; j++) M[i][j] = finite(M[i][j] * inv, "GLS matrix inversion");
@@ -73,6 +76,11 @@
     return Inv;
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
+
+  // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
+  // so a four-arm study with such names was refused as holding a duplicated comparison. The maps keyed by a label
+  // have no prototype: a treatment called "__proto__" was otherwise not counted as an arm.
+  function pairId(a, b) { return JSON.stringify([a, b].sort()); }
 
   // ---- group rows into studies; build independent baseline contrasts ------
   // rows: [{study, t1, t2, est, se}] where est is (t2 - t1) on the analysis scale.
@@ -89,7 +97,7 @@
     var studies = [], errors = [];
     for (var s = 0; s < order.length; s++) {
       var id2 = order[s], rs = byStudy[id2];
-      var armSet = {};
+      var armSet = Object.create(null);
       for (var a = 0; a < rs.length; a++) { armSet[rs[a].t1] = true; armSet[rs[a].t2] = true; }
       var arms = Object.keys(armSet).sort();
       var m = arms.length;
@@ -111,9 +119,9 @@
 
       // m>=3: need the FULL pairwise clique to recover arm variances.
       var need = m * (m - 1) / 2;
-      var pairKey = {};
+      var pairKey = Object.create(null);
       for (var p2 = 0; p2 < rs.length; p2++) {
-        var k = [rs[p2].t1, rs[p2].t2].sort().join("|");
+        var k = pairId(rs[p2].t1, rs[p2].t2);
         pairKey[k] = rs[p2];
       }
       if (Object.keys(pairKey).length < need) {
@@ -125,12 +133,12 @@
       var s2 = zeros(m, m);
       var T = 0;
       for (var ii = 0; ii < m; ii++) for (var jj = ii + 1; jj < m; jj++) {
-        var pr = pairKey[[arms[ii], arms[jj]].sort().join("|")];
+        var pr = pairKey[pairId(arms[ii], arms[jj])];
         var v = finite(pr.se * pr.se, "study variance");
         s2[ii][jj] = v; s2[jj][ii] = v; T += v;
       }
       var S = T / (m - 1);                       // Σ arm variances
-      var varArm = {};
+      var varArm = Object.create(null);
       for (var x = 0; x < m; x++) {
         var rowsum = 0; for (var y = 0; y < m; y++) if (y !== x) rowsum += s2[x][y];
         varArm[arms[x]] = (rowsum - S) / (m - 2);
@@ -152,7 +160,7 @@
       var contrasts = [];
       for (var z = 1; z < m; z++) {
         var toArm = arms[z];
-        var prow = pairKey[[base, toArm].sort().join("|")];
+        var prow = pairKey[pairId(base, toArm)];
         var estVal = prow.est;                   // est = t2 - t1
         // want (toArm - base):
         if (prow.t1 === toArm && prow.t2 === base) estVal = -estVal;       // row is (base - toArm) ⇒ flip
@@ -175,7 +183,7 @@
   // nonref = treatments excluding ref (column order). Returns {X,y,V,rowStudy,N,blocks}.
   function assemble(studies, treatments, ref) {
     var nonref = treatments.filter(function (t) { return t !== ref; });
-    var idx = {}; nonref.forEach(function (t, k) { idx[t] = k; });
+    var idx = Object.create(null); nonref.forEach(function (t, k) { idx[t] = k; });
     var K = nonref.length;
     // total independent contrasts
     var N = 0; studies.forEach(function (st) { N += st.contrasts.length; });
@@ -349,7 +357,9 @@
   }
 
   // (Restricted) log-likelihood of the consistency model with covariance V + tau2*R (R as in
-  // reCovariance), the model netmeta fits for method.tau = "REML"/"ML" (metafor rma.mv, rho = 0.5).
+  // reCovariance): each study's basic contrasts with their full sampling covariance (from the arm
+  // variances), as metafor rma.mv(yi, V, random = ~ comparison | study, rho = 0.5) with the exact V.
+  // netmeta's own REML/ML step differs for multi-arm studies (see contrastLogLik).
   function profileLogLik(asm, tau2, restricted) {
     var Vr = reCovariance(asm, tau2);
     var proj = projectObservations(asm, Vr);
@@ -369,13 +379,69 @@
     return ll;
   }
 
+  // netmeta's REML/ML step for contrast data (TE, seTE only; netmeta 3.x): each study keeps only its
+  // contrasts against one arm (the reference treatment when the study has it, otherwise its last
+  // treatment in sorted order), and metafor rma.mv is fitted to those with V = diag(seTE^2) (the
+  // covariance a multi-arm study's contrasts share through that arm is left out), mods = treatment
+  // design, random = ~ factor(comparison) | studlab, rho = 0.5. So, as in netmeta, the estimate can
+  // depend on the reference treatment when a multi-arm study lacks it. Sorting uses English collation,
+  // as R's sort() in an English locale.
+  var collate = typeof Intl !== "undefined" ? new Intl.Collator("en").compare : function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
+  function contrastModel(rows, treatments, ref) {
+    var nonref = treatments.filter(function (t) { return t !== ref; }), ix = Object.create(null);
+    nonref.forEach(function (t, k) { ix[t] = k; });
+    var byStudy = Object.create(null), order = [];
+    rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
+    var X = [], y = [], v = [], study = [];
+    order.forEach(function (id) {
+      var rs = byStudy[id], arms = Object.create(null);
+      rs.forEach(function (r) { arms[r.t1] = true; arms[r.t2] = true; });
+      var sorted = Object.keys(arms).sort(collate), base = arms[ref] ? ref : sorted[sorted.length - 1];
+      rs.forEach(function (r) {
+        if (r.t1 !== base && r.t2 !== base) return;
+        var other = r.t1 === base ? r.t2 : r.t1, x = new Array(nonref.length).fill(0);
+        if (ix[other] !== undefined) x[ix[other]] += 1;
+        if (ix[base] !== undefined) x[ix[base]] -= 1;
+        X.push(x); y.push(r.t2 === other ? r.est : -r.est); v.push(r.se * r.se); study.push(id);   // other minus base
+      });
+    });
+    return { X: X, y: y, v: v, study: study, N: y.length, K: nonref.length };
+  }
+  function contrastLogLik(cm, tau2, restricted) {
+    var N = cm.N, M = zeros(N, N);
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      if (i === j) M[i][i] = finite(cm.v[i] + tau2, "random-effects covariance");
+      else if (cm.study[i] === cm.study[j]) M[i][j] = finite(tau2 / 2, "random-effects covariance");
+    }
+    var f = gls(cm.X, cm.y, M);
+    if (!f) return -Infinity;
+    var ldV = logDetSPD(M);
+    if (ldV === null) return -Infinity;
+    var r = new Array(N), rss = 0;
+    for (var a = 0; a < N; a++) { r[a] = cm.y[a]; for (var k = 0; k < cm.K; k++) r[a] -= cm.X[a][k] * f.d[k]; }
+    for (a = 0; a < N; a++) for (var b = 0; b < N; b++) rss += r[a] * f.Vinv[a][b] * r[b];
+    var ll = -0.5 * (ldV + rss);
+    if (restricted) {
+      var ldX = logDetSPD(f.XtViX);
+      if (ldX === null) return -Infinity;
+      ll -= 0.5 * ldX;
+    }
+    return ll;
+  }
+
   // REML/ML tau2: maximise the (restricted) likelihood over tau2 >= 0. A log-spaced scan brackets the
   // maximum, golden-section search refines it; tau2 = 0 is returned when the boundary is the maximum.
-  function likelihoodTau2(asm, restricted, dlTau2) {
+  function likelihoodTau2(asm, restricted, dlTau2, logLik) {
+    // No degrees of freedom left: the restricted likelihood is the same for every tau2 (the search would
+    // maximise rounding noise), so tau2 is 0, as DL gives.
+    if (asm.N <= asm.K) return 0;
     var maxV = 0;
-    for (var i = 0; i < asm.N; i++) maxV = Math.max(maxV, asm.V[i][i]);
-    var hi = Math.max(100 * dlTau2, 100 * maxV, 1), lo = 1e-10 * Math.max(maxV, 1e-8);
-    var f = function (u) { return profileLogLik(asm, Math.exp(u), restricted); };
+    for (var i = 0; i < asm.N; i++) maxV = Math.max(maxV, logLik ? asm.v[i] : asm.V[i][i]);
+    // Bracket relative to the largest within-study variance only (no absolute 1 or 1e-8 floor: with SEs
+    // of 1e-9 such a floor put the whole scan above the maximum and returned tau2 = 1e-18 for 6.5e-19).
+    var hi = Math.max(100 * dlTau2, 100 * maxV), lo = 1e-10 * maxV;
+    var ll = logLik || profileLogLik;
+    var f = function (u) { return ll(asm, Math.exp(u), restricted); };
     var G = 80, ulo = Math.log(lo), uhi, best, bestV, us;
     // Scan; if the maximum sits at the upper end, raise the ceiling (x1e4) and rescan, so it never caps tau2.
     for (var expand = 0; expand < 20; expand++) {
@@ -388,7 +454,7 @@
       hi *= 1e4;
     }
     if (best === G) throw numericalRange((restricted ? "REML" : "ML") + " tau2 has no finite maximum");
-    var f0 = profileLogLik(asm, 0, restricted);
+    var f0 = ll(asm, 0, restricted);
     if (best <= 0 && f0 >= bestV) return 0;
     var a = us[Math.max(0, best - 1)], b = us[Math.min(G, best + 1)];
     var gr = (Math.sqrt(5) - 1) / 2, c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
@@ -404,7 +470,11 @@
   /**
    * fit(rows, opts) — contrast-level NMA with multi-arm correction.
    *   rows: [{study, t1, t2, est, se}]   (est = t2 - t1, analysis scale)
-   *   opts: { ref, model: "fe"|"re", method: "DL"|"REML"|"ML" (tau2 estimator, default "DL" as netmeta), seDecimals }
+   *   opts: { ref, model: "fe"|"re", method: "DL"|"REML"|"ML" (tau2 estimator, default "DL" as netmeta), seDecimals,
+   *     likelihood: "exact" (default: each multi-arm study's full sampling covariance) | "netmeta" (REML/ML
+   *     as netmeta computes them from TE/seTE: every contrast, independent sampling errors; see contrastLogLik).
+   *     The two agree when no study has more than two arms. Either way the pooled estimates use the chosen
+   *     tau2 with the full multi-arm covariance, as netmeta does for a given tau. }
    *   (seDecimals: decimal places the SEs were reported
    *   to; per-row r.seDecimals overrides; default inferred per study, see auditStudies)
    * Returns { ok, nonref, refTreat, d, cov, tau2, Q, df, multiArmStudies, varianceDisclosures, error }.
@@ -428,7 +498,7 @@
     if (built.errors.length) {
       return { ok: false, error: built.errors.join("; ") };
     }
-    var treatSet = {};
+    var treatSet = Object.create(null);
     rows.forEach(function (r) { treatSet[r.t1] = true; treatSet[r.t2] = true; });
     var treatments = Object.keys(treatSet).sort();
     var ref = opts.ref && treatSet[opts.ref] ? opts.ref : treatments[0];
@@ -446,7 +516,11 @@
     var fitUse = feFit;
     if (model === "re" || model === "random") {
       Qinfo = generalisedDL(asm.X, obs.y, asm.V, feFit, asm.blocks, obs.extraQ);
-      tau2 = method === "DL" ? Qinfo.tau2 : likelihoodTau2(asm, method === "REML", Qinfo.tau2);
+      var likelihood = String(opts.likelihood || "exact").toLowerCase();
+      if (likelihood !== "exact" && likelihood !== "netmeta") return { ok: false, error: "unknown likelihood " + opts.likelihood + " (exact or netmeta)" };
+      tau2 = method === "DL" ? Qinfo.tau2
+        : likelihood === "netmeta" ? likelihoodTau2(contrastModel(rows, treatments, ref), method === "REML", Qinfo.tau2, contrastLogLik)
+        : likelihoodTau2(asm, method === "REML", Qinfo.tau2);
       if (tau2 > 0) {
         var Vr = reCovariance(asm, tau2);
         var reObs = projectObservations(asm, Vr);
@@ -475,6 +549,7 @@
       varianceDisclosures: audit.disclosures,
     };
     if (opts.method != null && (model === "re" || model === "random")) result.method = method;  // only when requested
+    if (opts.likelihood != null && method !== "DL" && (model === "re" || model === "random")) result.likelihood = String(opts.likelihood).toLowerCase();
     return result;
   }
 
@@ -512,18 +587,18 @@
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
   function auditStudies(rows, opts) {
     opts = opts || {};
-    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = {};
+    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null);
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     order.forEach(function (id) {
-      var rs = byStudy[id], armSet = {};
+      var rs = byStudy[id], armSet = Object.create(null);
       rs.forEach(function (r) { armSet[r.t1] = true; armSet[r.t2] = true; });
-      var arms = Object.keys(armSet).sort(), m = arms.length, seen = {}, dup = false;
-      rs.forEach(function (r) { var k = [r.t1, r.t2].sort().join("|"); if (seen[k]) dup = true; seen[k] = r; });
+      var arms = Object.keys(armSet).sort(), m = arms.length, seen = Object.create(null), dup = false;
+      rs.forEach(function (r) { var k = pairId(r.t1, r.t2); if (seen[k]) dup = true; seen[k] = r; });
       if (dup) { problems.push("study '" + id + "' has a duplicated comparison"); return; }
       if (rs.length !== m * (m - 1) / 2) { problems.push("study '" + id + "' has an incomplete set of comparisons (" + rs.length + " of " + (m * (m - 1) / 2) + " for " + m + " arms)"); return; }
       if (m < 3) return;
       // least-squares arm means (sum zero) from the observed differences d[x][y] = arm x - arm y
-      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = {};
+      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = Object.create(null);
       arms.forEach(function (a, i) { ix[a] = i; });
       rs.forEach(function (r) { var i = ix[r.t2], j = ix[r.t1]; d[i][j] = r.est; d[j][i] = -r.est; s2[i][j] = s2[j][i] = r.se * r.se; rowOf[i][j] = rowOf[j][i] = r; });
       var mu = arms.map(function (_, i) { var s = 0; for (var j = 0; j < m; j++) s += d[i][j]; return s / m; }), worst = 0;
@@ -706,16 +781,27 @@
    *   decomp: design-based Q (total, within designs, between designs); pscore: {common, random}
    *   (netrank P-scores).
    *   opts: { randomCi: "classic" (normal, default) | "t-dist" (t with df), smallValues: "desirable" |
-   *   "undesirable" (direction of benefit for P-scores; netmeta's default is "desirable") }.
+   *   "undesirable" (direction of benefit for P-scores; netmeta's default is "desirable"),
+   *   method: "DL" (default) | "REML" | "ML" (tau2 estimator, netmeta's method.tau), likelihood: "exact" (default)
+   *   | "netmeta" (REML/ML only; see fit), ref: reference treatment (netmeta's reference.group; default the first
+   *   treatment; it changes nothing but likelihood "netmeta" when a multi-arm study lacks it) }.
+   *   Q, I2 and the decomposition of Q do not depend on the tau2 estimator (as in netmeta).
    */
   function analyse(rows, opts) {
     return refuseRange(function () { return analyseFinite(rows, opts); });
   }
   function analyseFinite(rows, opts) {
     opts = opts || {};
-    var fe = fit(rows, { model: "fe", seDecimals: opts.seDecimals });
+    // An option this function does not know was silently read as the default: smallValues "Undesirable", "bad" or -1
+    // ranked the treatments with small values desirable, the wrong way round. Unknown values are refused, as
+    // netmeta's setsv() does.
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable")
+      return { ok: false, error: "unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable)" };
+    var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals });   // ref matters only to netmeta's REML/ML
     if (!fe.ok) return fe;
-    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
+    var method = String(opts.method || "DL").toUpperCase();
+    var likelihood = method === "DL" ? null : String(opts.likelihood || "exact").toLowerCase();
+    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals, method: method, likelihood: likelihood || undefined }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
     if (!re.ok) return re;
     var tDist = opts.randomCi === "t-dist" && df > 0, desirable = opts.smallValues !== "undesirable";
     var tq = tDist ? qtUpper(0.025, df) : Z975, tau2 = df > 0 ? re.tau2 : null;
@@ -764,7 +850,7 @@
     var designQ = generalisedDL(designAsm.X, designAsm.y, designAsm.V, designFit, designAsm.blocks).Q;
     return {
       ok: true, treatments: tr, k: built.studies.length, m: rows.length, n: n, df: df, Q: Q,
-      pvalQ: df > 0 ? pchisqUpper(Q, df) : null, tau2: tau2, tau: tau2 === null ? null : Math.sqrt(tau2),
+      pvalQ: df > 0 ? pchisqUpper(Q, df) : null, tau2: tau2, tau: tau2 === null ? null : Math.sqrt(tau2), method: method, likelihood: likelihood,
       I2: I.I2, lowerI2: I.lower, upperI2: I.upper, randomCi: tDist ? "t-dist" : "classic", smallValues: desirable ? "desirable" : "undesirable",
       common: common, random: random, predict: predict, decomp: decompDesign(built, designQ, df, n),
       pscore: { common: pscores(common), random: pscores(random) }, multiArmStudies: fe.multiArmStudies,

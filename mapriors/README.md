@@ -6,3 +6,10 @@ c521084be384f256c20817b2b7026a3daa9df07d39c16357dc9ce6f037df867b). The first com
 byte-for-byte; later commits on `f1000/p36-mapriors` are fixes found while validating against RBesT 1.12-0.
 
 `validate/PREREG.md` is the pre-registration written before any comparison result.
+
+CSV dispersion column: the exact names `sd`, `std`, `stdev`, `stddev`, `standard_deviation` (spaces, dots and hyphens
+read as underscores) are an SD and win over everything else. Otherwise a header that names a standard error (`se`,
+`sei`, `sem`, `stderr`, `std_err`, `Std. Error` ...) is read as an SE, converted to sd = se x sqrt(n), and the import
+says so. Otherwise one header with an sd/std/stdev word is an SD (whole words only: `USD` is not); several such headers
+are refused and named. Other columns (events, n, mean) keep the original matching, except that they never take a header
+that names a standard error.

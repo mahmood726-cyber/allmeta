@@ -5,5 +5,5 @@ test('L16: R controls disclose pooled-only WebR and stored-value/archive distinc
  assert.match(src,/stored unrounded values/);
  assert.match(src,/does not replay the archive gate/);
  assert.doesNotMatch(src,/compares every displayed number/);
- assert.match(src,/partial: non-significant FI\/FQ\/path NOT checked/);
+ assert.doesNotMatch(src,/non-significant FI\/FQ\/path NOT checked/); // non-significant results are now compared with frag.ma too
 });

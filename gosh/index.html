@@ -298,8 +298,21 @@
     var _lastResults = null;
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #model, #n-sample, #enum-mode");
+    (function () {
+      var lifecycleRun = run;
+      run = function () {
+        try { return lifecycleRun.apply(this, arguments); }
+        // Summary/validation captures temporarily run other inputs without applying them.
+        finally {
+          if (!_exactSuppressed) {
+            _applied = snapshot();
+            _applied.exact = !!(_lastResults && _lastResults.enumeration === 'exact-streamed');
+          }
+        }
+      };
+    })();
 
-    function run() {
+    function run(forceExact) {
       if (!_exactSuppressed && window.AlmGoshPlus) window.AlmGoshPlus.clear();
       document.getElementById('plot-note').textContent = '';
       document.getElementById('plot-error').textContent = '';
@@ -414,7 +427,7 @@
 
       draw(results);
       if (!_exactSuppressed && window.AlmGoshExact) window.AlmGoshExact.labelResult(_lastResults);
-      if (isSampled) exactRequest({ rows: rows, model: model, apply: applyExact, axes: function () { return _axisState; } });
+      if (isSampled) exactRequest({ rows: rows, model: model, forceExact: forceExact === true, apply: applyExact, axes: function () { return _axisState; } });
 
       // URL state
       if (window.alm && window.alm.urlState && !window.alm.urlState.isSuspended()) {
@@ -451,6 +464,9 @@
         q25_est: res.q25_est, q75_est: res.q75_est, exact: res,
       });
       window.AlmGoshExact.labelResult(_lastResults);
+      // Completion may be asynchronous or manually requested with Sample still selected.
+      // Replace the record so snapshots already in the Undo stack stay immutable.
+      if (_applied) _applied = Object.assign({}, _applied, { exact: true });
     }
 
     // Shared by the sampled scatter and exact density so distinct ticks retain distinct labels.
@@ -582,14 +598,42 @@
       return {
         src:   document.getElementById('src').value,
         model: document.getElementById('model').value,
+        draws: document.getElementById('n-sample').value,
+        mode:  document.getElementById('enum-mode').value,
       };
+    }
+
+    // Run saves the last analysis; CSV import and Clear save the inputs they overwrite.
+    // Preserve completed exact enumeration as well when those inputs are unchanged.
+    var _applied = null, _snapshotApplied = false;
+    function undoSnapshot() {
+      var current = snapshot();
+      if (_applied && (_snapshotApplied || Object.keys(current).every(function (key) { return _applied[key] === current[key]; }))) return _applied;
+      return current;
+    }
+    function rememberForUndo() {
+      if (!(window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot)) return;
+      var current = snapshot();
+      // Nothing changed since the last analysis: there is nothing to go back to.
+      if (_applied && Object.keys(current).every(function (key) { return _applied[key] === current[key]; })) return;
+      _snapshotApplied = true;
+      try { window.alm.resetUndo.snapshot(); } finally { _snapshotApplied = false; }
     }
 
     function restore(snap) {
       if (!snap) return;
-      if (snap.src   !== undefined) document.getElementById('src').value   = snap.src;
-      if (snap.model !== undefined) document.getElementById('model').value = snap.model;
-      run();
+      // "Clear all" passes an empty object: empty the study box and clear the results.
+      var source = document.getElementById('src');
+      if (Object.keys(snap).length === 0) source.value = '';
+      else {
+        if (snap.src   !== undefined) source.value = snap.src;
+        if (snap.model !== undefined) document.getElementById('model').value = snap.model;
+        if (snap.draws !== undefined) document.getElementById('n-sample').value = snap.draws;
+        if (snap.mode  !== undefined) document.getElementById('enum-mode').value = snap.mode;
+      }
+      // Programmatic assignments must invalidate dependent panels just as typing does.
+      if (source.dispatchEvent) source.dispatchEvent(new Event('input', { bubbles: true }));
+      run(snap.exact === true);
     }
 
     function clearInputResults(message) {
@@ -631,6 +675,9 @@
         if (!Number.isFinite(uncertainty)) reasons.push(name + ' must be a finite number');
         else if (uncertainty <= 0) reasons.push(name + ' must be greater than 0');
         // The CSV parser keeps every data record, including interior blank rows.
+        // The study box holds one study per line with comma-separated fields: a label with a comma would be a fourth field.
+        var rowLabel = String(r.study || r.label || r.Study || '');
+        if (rowLabel.indexOf(',') !== -1) reasons.push('study label "' + rowLabel + '" contains a comma, which the study box cannot hold (remove the comma from the label)');
         if (reasons.length) errors.push('row ' + (i + 2) + ': ' + reasons.join(', '));
         else validated.push({ te: te, se: variance ? Math.sqrt(uncertainty) : uncertainty, label: r.study || r.label || r.Study || '' });
       });
@@ -699,9 +746,7 @@
     // ---- module init ----
 
     document.getElementById('btn-run').addEventListener('click', function () {
-      if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
-        window.alm.resetUndo.snapshot();
-      }
+      rememberForUndo();
       run();
     });
 
@@ -730,9 +775,7 @@
       onParse: function (result) {
         // Validation observes the importer's own warning records (shown above the format table).
         window.__almGoshImportWarnings = result.warnings.slice();
-        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
-          window.alm.resetUndo.snapshot();
-        }
+        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
         window.__almGoshLoad(result.rows);
       },
     });
@@ -764,6 +807,13 @@
       },
     });
 
+    // Both axes are drawn on a linear scale only: do not offer a "log" box that changes nothing.
+    Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('#alm-axis-mount input[data-edge="log"]') : [], function (box) {
+      if (!box) return;   // a minimal test DOM may answer with an empty list-like
+      box.disabled = true;
+      box.title = 'Not available: the GOSH plot is drawn on a linear scale (effects are already on the analysis scale)';
+    });
+
     window.alm.resultsExport({
       target: '#alm-export-mount',
       basename: 'gosh-results',
@@ -782,7 +832,7 @@
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
-      snapshot: snapshot,
+      snapshot: undoSnapshot,
       restore: restore,
       capacity: 20,
     });
@@ -872,7 +922,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'gosh' });
+      // The module's default fields, minus any opt-in panel marked data-alm-noautosave: the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'gosh', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -899,6 +951,9 @@
 <!-- P34 optional workspace begin -->
 <section id="alm-parity-p34" aria-label="Optional GOSH axis labels"></section><script src="parity-p34.js"></script>
 <!-- P34 optional workspace end -->
+<!-- B1 estimators optional workspace begin -->
+<section id="alm-gosh-est" data-alm-noautosave aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script>
+<!-- B1 estimators optional workspace end -->
 <div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>
 </html>

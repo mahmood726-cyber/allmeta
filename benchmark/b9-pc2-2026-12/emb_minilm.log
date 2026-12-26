@@ -1,0 +1,21 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|##########| 103/103 [00:00<00:00, 2476.52it/s]
+all-MiniLM-L6-v2 cohen_aceinhibitors (2544, 384) 219
+all-MiniLM-L6-v2 cohen_adhd (851, 384) 115
+all-MiniLM-L6-v2 cohen_antihistamines (310, 384) 36
+all-MiniLM-L6-v2 cohen_atypicalantipsychotics (1120, 384) 191
+all-MiniLM-L6-v2 cohen_betablockers (2072, 384) 277
+all-MiniLM-L6-v2 cohen_calciumchannelblockers (1218, 384) 150
+all-MiniLM-L6-v2 cohen_estrogens (368, 384) 50
+all-MiniLM-L6-v2 cohen_nsaids (393, 384) 30
+all-MiniLM-L6-v2 cohen_opiods (1915, 384) 128
+all-MiniLM-L6-v2 cohen_oralhypoglycemics (503, 384) 32
+all-MiniLM-L6-v2 cohen_protonpumpinhibitors (1333, 384) 93
+all-MiniLM-L6-v2 cohen_skeletalmusclerelaxants (1643, 384) 153
+all-MiniLM-L6-v2 cohen_statins (3465, 384) 267
+all-MiniLM-L6-v2 cohen_triptans (671, 384) 82
+all-MiniLM-L6-v2 cohen_urinaryincontinence (327, 384) 37
+all-MiniLM-L6-v2 appenzeller_herzog_2020 (3453, 384) 248
+all-MiniLM-L6-v2 kwok_2020 (2481, 384) 360
+all-MiniLM-L6-v2 wolters_2018 (5019, 384) 253
+all-MiniLM-L6-v2 bos_2018 (5746, 384) 265

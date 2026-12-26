@@ -29,6 +29,11 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(340px, 30rem) 1fr; align-items: start; }
     @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+    /* a grid item is as wide as its widest content unless told otherwise: the nine-column studies table then pushed
+       the whole page sideways on a phone instead of scrolling inside .studies-wrap */
+    main > section { min-width: 0; }
+    .results-wrap { overflow-x: auto; }
+    #net td:first-child, #interprows td:nth-child(-n+2) { overflow-wrap: anywhere; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -38,6 +43,7 @@
     input, select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
+    @media (max-width: 520px) { .grid3 { grid-template-columns: 1fr; } }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border);
@@ -104,7 +110,7 @@
         <h2>Target population &amp; model</h2>
         <div class="grid3">
           <label><span class="lbl">Target EM x&#42;</span><input id="xstar" type="number" step="any" value="0.5"><span class="hint">common level to evaluate the network at</span></label>
-          <label><span class="lbl">Reference</span><input id="ref" type="text" value="A"><span class="hint">anchor treatment</span></label>
+          <label><span class="lbl">Reference</span><input id="ref" type="text" value="A"><span class="hint">anchor treatment: its contrasts are listed first, as reference&rarr;treatment</span></label>
           <label><span class="lbl">Model</span>
             <select id="model" aria-label="Model"><option value="fe">Fixed effect</option><option value="re">Random effects</option></select>
           </label>
@@ -119,8 +125,9 @@
           </label>
           <label><span class="lbl">&nbsp;</span><button type="button" id="run" class="primary" style="width:100%">Run NMI</button></label>
         </div>
-        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. Both are pinned in <code>tests/test_nmi.py</code>.</div>
+        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. A study whose two subgroups have the same EM level gives no slope: its two subgroup effects are pooled by inverse variance (fixed effect) and that pool is used at any x&#42;; when x&#42; is not that level, a warning names the study, since the pool then assumes no effect modification. Both reductions are pinned in <code>tests/test_nmi.py</code>.</div>
         <p id="err" class="err"></p>
+        <p id="nmi-warn" class="err" role="status"></p>
       </div>
     </section>
     <section class="col-right">
@@ -131,24 +138,26 @@
           <span><span class="swatch" style="background:var(--muted)"></span>Naive NMA (subgroup-pooled, unadjusted)</span>
         </div>
         <svg id="forest" viewBox="0 0 620 220" role="img" aria-label="Forest plot of population-adjusted versus naive network estimates"></svg>
-        <table>
+        <p id="stale" class="err" role="status" hidden>The table or the settings were changed after this result was calculated. Press Run NMI to update it.</p>
+        <div class="results-wrap"><table>
           <thead><tr><th>Contrast</th><th>NMI est [CI]</th><th>Naive est [CI]</th><th>&Delta;</th></tr></thead>
           <tbody id="net"></tbody>
-        </table>
+        </table></div>
+        <p id="het" style="font-size:0.85rem;margin:0.2rem 0 0.5rem"></p>
         <p id="interp"></p>
       </div>
       <div class="panel">
         <h2>Per-study interpolation to x&#42;</h2>
-        <table>
+        <div class="results-wrap"><table>
           <thead><tr><th>Study</th><th>Contrast</th><th>slope (EM effect)</th><th>eff @ x&#42;</th><th>se @ x&#42;</th></tr></thead>
           <tbody id="interprows"></tbody>
-        </table>
+        </table></div>
         <p style="font-size:0.8rem;color:var(--muted);margin:0.3rem 0 0">The <em>slope</em> is the within-study change in treatment effect per unit of the modifier. A large spread of study populations combined with non-zero slopes is exactly the situation a plain NMA gets wrong and NMI corrects.</p>
       </div>
     </section>
   </main>
   <footer>
-    NMI interpolates each study's effect-modifier &rarr; treatment-effect surface (OLS) to a common target x&#42;, reconstructs the interpolated SE, then runs an anchored NMA on the balanced contrasts. The final regression is delegated to the multi-arm-correct GLS engine <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> to 1e&minus;6). The single-EM two-subgroup reduction matches <code>metafor::rma(~x)</code> and the no-EM-variation reduction matches the Bucher indirect estimate, both to &lt;1e&minus;9 (live-computed anchors in <code>tests/test_nmi.py</code>). The reference min-norm covariance is a heuristic and does <em>not</em> reproduce the exact independent-subgroup SE &mdash; use it only for reference reproduction. Reference: Harari&nbsp;O, Soltanifar&nbsp;M, Cappelleri&nbsp;JC, et&nbsp;al. Network meta-interpolation: effect modification adjustment in network meta-analysis using subgroup analyses. <em>Res Synth Methods</em>. 2023;14(2):211&ndash;233. doi:10.1002/jrsm.1608. Computed client-side by the audited <code>shared/nmi.js</code>. Not a substitute for individual-patient-data methods when IPD is available.
+    NMI interpolates each study's effect-modifier &rarr; treatment-effect surface (OLS) to a common target x&#42;, reconstructs the interpolated SE, then runs an anchored NMA on the balanced contrasts. The final regression is delegated to the multi-arm-correct GLS engine <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> to 1e&minus;6). The single-EM two-subgroup reduction matches <code>metafor::rma(~x)</code> and the no-EM-variation reduction matches the Bucher indirect estimate, both to &lt;1e&minus;9 (live-computed anchors in <code>tests/test_nmi.py</code>). The reference min-norm covariance is a heuristic and does <em>not</em> reproduce the exact independent-subgroup SE &mdash; use it only for reference reproduction. Its standard errors also depend on the unit and origin in which the modifier is coded (levels 0 and 1 and levels 40 and 60 give different standard errors for the same subgroups); the reference codes modifiers as proportions from 0 to 1, and the page warns whenever min-norm is selected. The independent covariance does not depend on the coding. When its covariance is not positive definite the reference adds a fixed 10<sup>&minus;6</sup> to the diagonal, whatever the units: for effects measured in small units (SEs far below 0.001) the min-norm SE is then far too large, in R as well as here. Reference: Harari&nbsp;O, Soltanifar&nbsp;M, Cappelleri&nbsp;JC, et&nbsp;al. Network meta-interpolation: effect modification adjustment in network meta-analysis using subgroup analyses. <em>Res Synth Methods</em>. 2023;14(2):211&ndash;233. doi:10.1002/jrsm.1608. Computed client-side by the audited <code>shared/nmi.js</code>. Not a substitute for individual-patient-data methods when IPD is available.
   </footer>
   <script>
     // B trials enrolled biomarker-high populations (precise at x=1); C trials
@@ -162,8 +171,10 @@
     ];
     var rows;
 
+    // Study and treatment names are typed text: escape them wherever they go into innerHTML or an attribute.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function cell(v, cls, aria, step) {
-      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + v + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
+      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + esc(v) + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
     }
     function renderRows(data) {
       var tb = document.getElementById("rows");
@@ -187,13 +198,14 @@
         b.addEventListener("click", function () { readRows(); rows.splice(i, 1); renderRows(rows); });
       });
     }
+    function cellNum(el) { return el.value.trim() === "" ? NaN : +el.value; }   // a blank cell is missing, not 0
     function readRows() {
       var out = [];
       document.querySelectorAll("#rows tr").forEach(function (tr) {
         var v = tr.querySelectorAll("input");
         out.push({ s: v[0].value, t1: v[1].value.trim(), t2: v[2].value.trim(),
-          xa: +v[3].value, ea: +v[4].value, sa: +v[5].value,
-          xb: +v[6].value, eb: +v[7].value, sb: +v[8].value });
+          xa: cellNum(v[3]), ea: cellNum(v[4]), sa: cellNum(v[5]),
+          xb: cellNum(v[6]), eb: cellNum(v[7]), sb: cellNum(v[8]) });
       });
       rows = out; return out;
     }
@@ -202,48 +214,132 @@
       var w1 = 1 / (s1 * s1), w2 = 1 / (s2 * s2), W = w1 + w2;
       return { est: (w1 * e1 + w2 * e2) / W, se: Math.sqrt(1 / W) };
     }
-    function fmt(x, d) { return (x == null || !isFinite(x)) ? "—" : x.toFixed(d == null ? 3 : d); }
+    // Effects, SEs and interval limits are in the units of the data, so they share one number of decimals, set at
+    // each run from the smallest SE typed in: 3 for ordinary sizes (SE 0.1 to 1000, as before), more for small units
+    // (three decimals showed every number as 0.000), fewer for large ones. A value that rounds to zero is never
+    // written "-0.000".
+    var DEC = 3;
+    function decimalsFor(seMin) {
+      if (!(seMin > 0) || !isFinite(seMin)) return 3;
+      var e = Math.floor(Math.log10(seMin));
+      return e < -1 ? Math.min(2 - e, 20) : e >= 3 ? Math.max(0, 5 - e) : 3;
+    }
+    function fix(x, d) { var t = x.toFixed(d); return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; }
+    function fmt(x, d) { return (x == null || !isFinite(x)) ? "—" : fix(x, d == null ? DEC : d); }
+    // Quantities in other units (slope per unit of the modifier, tau2): 3 decimals, or 4 significant figures when
+    // that would show 0.000 or a very long number.
+    function fmtG(x) {
+      if (x == null || !isFinite(x)) return "—";
+      var a = Math.abs(x);
+      if (a === 0 || (a >= 0.01 && a < 1e5)) return fix(x, 3);
+      return a < 1e9 && a >= 1e5 ? String(Number(x.toPrecision(4))) : x.toExponential(3);
+    }
+    function signed(x) { var t = fmt(x); return (x > 0 && Number(t) !== 0 ? "+" : "") + t; }
 
     function run() {
       var err = document.getElementById("err"); err.textContent = "";
+      var warnEl = document.getElementById("nmi-warn"); warnEl.textContent = "";
+      // Clear first, so a refusal never leaves the previous network on screen.
+      ["interprows", "net", "forest", "interp", "atpill", "het"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
+      document.getElementById("stale").hidden = true;
       var data = readRows();
       if (data.length < 2) { err.textContent = "Add at least two studies forming a connected network."; return; }
       var xstar = parseFloat(document.getElementById("xstar").value);
-      var ref = document.getElementById("ref").value.trim() || "A";
+      var ref = document.getElementById("ref").value.trim();
       var model = document.getElementById("model").value;
       var cov = document.getElementById("cov").value;
       var alpha = parseFloat(document.getElementById("alpha").value);
       if (!isFinite(xstar)) { err.textContent = "Target EM x* must be a number."; return; }
 
       // Build NMI studies (single EM, two subgroup points) and naive studies.
-      var nmiStudies = [], naiveRows = [], bad = false;
-      data.forEach(function (r) {
-        if (!(r.sa > 0) || !(r.sb > 0) || !r.t1 || !r.t2) { bad = true; return; }
+      var nmiStudies = [], naiveRows = [], bad = false, same = [], extra = [];
+      data.forEach(function (r, i) {
+        if (!r.s.trim()) r.s = "Study in row " + (i + 1);          // a blank label is named by its row, not left empty
+        if (r.t1 && r.t1 === r.t2) same.push(i + 1);
+        if (!(r.sa > 0 && isFinite(r.sa)) || !(r.sb > 0 && isFinite(r.sb)) || !r.t1 || !r.t2 || ![r.xa, r.ea, r.xb, r.eb].every(isFinite)) { bad = true; return; }
         nmiStudies.push({ study: r.s, t1: r.t1, t2: r.t2,
           X: [[r.xa], [r.xb]], TE: [r.ea, r.eb], se: [r.sa, r.sb] });
         var p = poolIV(r.ea, r.sa, r.eb, r.sb);
         naiveRows.push({ study: r.s, t1: r.t1, t2: r.t2, est: p.est, se: p.se });
       });
-      if (bad) { err.textContent = "Each study needs valid treatments and positive SEs."; return; }
+      if (bad) { err.textContent = "Each study needs two treatments, both effect-modifier levels, both effects, and SEs above 0. Nothing was calculated."; return; }
+      DEC = decimalsFor(Math.min.apply(null, data.map(function (r) { return Math.min(r.sa, r.sb); })));
+      if (same.length) { err.textContent = "Row " + same.join(", ") + ": T1 and T2 are the same treatment, so the row is not a comparison. Nothing was calculated."; return; }
+      // The reference must be a treatment of the table. A name that is not there was silently replaced by the first
+      // treatment, and the page went on as if the choice had been used.
+      var trts = [], pageWarn = [];
+      data.forEach(function (r) { [r.t1, r.t2].forEach(function (t) { if (trts.indexOf(t) < 0) trts.push(t); }); });
+      trts.sort();
+      if (!ref) { ref = trts[0]; pageWarn.push("No reference was typed: " + ref + " is used."); }
+      else if (trts.indexOf(ref) < 0) {
+        err.textContent = "Reference \u201c" + ref + "\u201d is not one of the treatments in the table (" + trts.join(", ") + "). Names must match exactly, capitals included. Nothing was calculated.";
+        return;
+      }
+      // Names that differ only in capitals are different treatments to the model: almost always a typing slip.
+      var lower = {};
+      trts.forEach(function (t) { var k = t.toLowerCase(); (lower[k] = lower[k] || []).push(t); });
+      Object.keys(lower).forEach(function (k) { if (lower[k].length > 1) pageWarn.push("Treatments " + lower[k].join(" and ") + " differ only in capital letters and are analysed as different treatments."); });
+      // x* beyond a study's two reported levels: the line is extended past its data.
+      data.forEach(function (r) {
+        var lo = Math.min(r.xa, r.xb), hi = Math.max(r.xa, r.xb);
+        if (lo !== hi && (xstar < lo || xstar > hi)) extra.push(r.s);
+      });
+      if (extra.length) pageWarn.push("x* = " + xstar + " lies outside the modifier levels reported by " + (extra.length === data.length ? "every study" : "study " + extra.join(", ")) + ": the value at x* is an extrapolation of the two-point line, and its standard error grows quickly with the distance.");
 
-      var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha });
-      if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
-      var naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+      // The engines refuse with { ok:false, error }; a thrown exception is caught too, so none reaches the user.
+      var fit, naive;
+      try {
+        fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha, points: "subgroups" });
+        if (!fit.ok) {
+          err.textContent = "NMI/NMA failed: " + fit.error + (/multi-arm or duplicated/.test(fit.error) ? ". Rows with the same study label are read as arms of one multi-arm study: give each two-arm study its own label. Nothing was calculated." : /Nothing was calculated/.test(fit.error) ? "" : ". Nothing was calculated.");
+          return;
+        }
+        naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+        if (!naive.ok) { err.textContent = "NMI/NMA failed: " + naive.error + ". Nothing was calculated."; return; }
+      } catch (e) { err.textContent = "NMI/NMA failed: " + (e && e.message || e) + " Nothing was calculated."; return; }
 
-      document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
+      document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  reference " + fit.refTreat + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
       renderInterp(fit);
       renderNetwork(fit, naive, alpha);
+      renderHet(fit, naive, model);
+      warnEl.textContent = pageWarn.concat(fit.warnings || []).map(function (w) { return "⚠ " + w; }).join(" ");
     }
 
     function renderInterp(fit) {
       var tb = document.getElementById("interprows"); tb.innerHTML = "";
       fit.interpolated.forEach(function (it, i) {
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td>" + it.study + "</td><td class=mono>" + it.t1 + "→" + it.t2 + "</td>" +
-          "<td class=mono>" + (it.degenerate ? "— (no EM var.)" : fmt(it.slope)) + "</td>" +
+        tr.innerHTML = "<td>" + esc(it.study) + "</td><td class=mono>" + esc(it.t1) + "→" + esc(it.t2) + "</td>" +
+          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : it.basis === "estimable" ? "— (modifiers collinear; x* estimable)" : "— (no EM var.)") : fmtG(it.slope)) + "</td>" +
           "<td class=mono>" + fmt(it.est) + "</td><td class=mono>" + fmt(it.se) + "</td>";
         tb.appendChild(tr);
       });
+    }
+
+    // Heterogeneity of the two networks. The random-effects variance was used but never shown.
+    function renderHet(fit, naive, model) {
+      function q(f) { return f.Q != null && f.df != null ? "Q = " + fmt(f.Q, 3) + " on " + f.df + " df" : "Q not available"; }
+      var el = document.getElementById("het"), t;
+      if (model === "re") {
+        t = "<strong>Random effects</strong> (DerSimonian-Laird): NMI network <span id='het-nmi'>τ² = " + fmtG(fit.tau2) + "</span> (" + q(fit) + "); naive network <span id='het-naive'>τ² = " + fmtG(naive.tau2) + "</span> (" + q(naive) + ").";
+        if (fit.df != null && fit.df <= 0) t += " There are no spare degrees of freedom, so τ² cannot be estimated and is taken as 0: the result is the fixed-effect one.";
+        else if (!(fit.tau2 > 0)) t += " The NMI τ² estimate is 0, so its random-effects result equals the fixed-effect one.";
+      } else {
+        t = "<strong>Fixed effect</strong>: NMI network " + q(fit) + "; naive network " + q(naive) + ".";
+      }
+      el.innerHTML = t;
+    }
+
+    // The reference's contrasts first, each written reference→treatment; then the others. The engine lists pairs in
+    // name order, so a reference that is not first by name appeared on the right-hand side or not as an anchor at all.
+    function orderedContrasts(fit) {
+      var ref = fit.refTreat, first = [], rest = [];
+      fit.contrasts.forEach(function (c) {
+        if (c.to === ref) first.push({ from: c.to, to: c.from, est: -c.est, se: c.se, lo: -c.hi, hi: -c.lo });
+        else if (c.from === ref) first.push(c);
+        else rest.push(c);
+      });
+      return first.concat(rest);
     }
 
     function contrastMap(fit) {
@@ -263,15 +359,15 @@
       var z = AlmNMI._qnorm(1 - alpha / 2);
       var tb = document.getElementById("net"); tb.innerHTML = "";
       var plot = [];
-      fit.contrasts.forEach(function (c) {
+      orderedContrasts(fit).forEach(function (c) {
         var nv = naiveContrast(naive, c.from, c.to, z);
         var label = c.from + "→" + c.to;
         var d = c.est - nv.est;
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td class=mono>" + label + "</td>" +
+        tr.innerHTML = "<td class=mono>" + esc(label) + "</td>" +
           "<td class=mono>" + fmt(c.est) + " [" + fmt(c.lo) + ", " + fmt(c.hi) + "]</td>" +
           "<td class=mono>" + fmt(nv.est) + " [" + fmt(nv.lo) + ", " + fmt(nv.hi) + "]</td>" +
-          "<td class=mono>" + (d >= 0 ? "+" : "") + fmt(d) + "</td>";
+          "<td class=mono>" + signed(d) + "</td>";
         tb.appendChild(tr);
         plot.push({ label: label, nmi: c, naive: nv });
       });
@@ -281,23 +377,26 @@
       var interp = document.getElementById("interp");
       if (moved) {
         var shift = moved.nmi.est - moved.naive.est;
-        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + moved.label +
-          "</strong> by <strong>" + (shift >= 0 ? "+" : "") + fmt(shift) + "</strong> on the analysis scale versus the naive network estimate" +
+        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + esc(moved.label) +
+          "</strong> by <strong>" + signed(shift) + "</strong> on the analysis scale versus the naive network estimate" +
           (Math.abs(shift) > moved.naive.se ? " &mdash; larger than its own standard error, so effect-modifier imbalance was materially biasing the indirect comparison." : ".");
       }
     }
 
     function drawForest(plot) {
       var svg = document.getElementById("forest");
-      var W = 620, rowH = 30, top = 24, H = top + plot.length * rowH * 2 + 24;
+      // Each contrast: its name on a line of its own, then the NMI bar and the naive bar. (The name used to sit to the
+      // left of the bars in a 150-unit gutter, and any treatment name longer than a few letters ran over them.)
+      var W = 620, rowH = 22, labH = 20, blockH = labH + 2 * rowH + 8, top = 10, H = top + plot.length * blockH + 28;
       svg.setAttribute("viewBox", "0 0 " + W + " " + H);
       var all = [];
       plot.forEach(function (p) { all.push(p.nmi.lo, p.nmi.hi, p.naive.lo, p.naive.hi); });
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
       if (lo === hi) { lo -= 1; hi += 1; }
       var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-      var xL = 150, xR = W - 20;
+      var xL = 30, xR = W - 30;
       function X(v) { return xL + (v - lo) / (hi - lo) * (xR - xL); }
+      function clip(t) { return t.length > 78 ? t.slice(0, 77) + "…" : t; }
       var parts = [];
       // zero line
       if (lo < 0 && hi > 0) parts.push('<line x1="' + X(0) + '" y1="' + top + '" x2="' + X(0) + '" y2="' + (H - 24) + '" stroke="var(--border)" stroke-dasharray="3 3"/>');
@@ -306,15 +405,15 @@
       for (var t = 0; t <= ticks; t++) {
         var v = lo + (hi - lo) * t / ticks;
         parts.push('<line x1="' + X(v) + '" y1="' + (H - 24) + '" x2="' + X(v) + '" y2="' + (H - 20) + '" stroke="var(--muted)"/>');
-        parts.push('<text x="' + X(v) + '" y="' + (H - 8) + '" font-size="10" fill="var(--muted)" text-anchor="middle">' + v.toFixed(2) + '</text>');
+        parts.push('<text x="' + X(v) + '" y="' + (H - 8) + '" font-size="10" fill="var(--muted)" text-anchor="middle">' + fmt(v) + '</text>');
       }
       plot.forEach(function (p, i) {
-        var yBase = top + i * rowH * 2 + rowH * 0.5;
-        parts.push('<text x="8" y="' + (yBase + rowH * 0.5) + '" font-size="12" fill="var(--ink)" font-weight="600">' + p.label + '</text>');
+        var y0 = top + i * blockH;
+        parts.push('<text class="fl" x="8" y="' + (y0 + 14) + '" font-size="12" fill="var(--ink)" font-weight="600">' + esc(clip(p.label)) + '<title>' + esc(p.label) + '</title></text>');
         // NMI row (accent)
-        parts.push(bar(X(p.nmi.lo), X(p.nmi.hi), X(p.nmi.est), yBase, 'var(--accent)'));
+        parts.push(bar(X(p.nmi.lo), X(p.nmi.hi), X(p.nmi.est), y0 + labH + rowH * 0.5, 'var(--accent)'));
         // naive row (muted)
-        parts.push(bar(X(p.naive.lo), X(p.naive.hi), X(p.naive.est), yBase + rowH, 'var(--muted)'));
+        parts.push(bar(X(p.naive.lo), X(p.naive.hi), X(p.naive.est), y0 + labH + rowH * 1.5, 'var(--muted)'));
       });
       svg.innerHTML = parts.join("");
       function bar(x1, x2, xm, y, col) {
@@ -325,8 +424,14 @@
       }
     }
 
+    // A result on screen belongs to the inputs it was calculated from: say so as soon as they change.
+    function markStale() { if (document.getElementById("net").children.length) document.getElementById("stale").hidden = false; }
+    document.querySelector(".col-left").addEventListener("input", markStale);
+    document.querySelector(".col-left").addEventListener("change", markStale);
+    document.getElementById("rows").addEventListener("click", function (e) { if (e.target.classList.contains("rm")) markStale(); });
+
     document.getElementById("add").addEventListener("click", function () {
-      readRows(); rows.push({ s: "TRIAL-" + (rows.length + 1), t1: "A", t2: "B", xa: 0, ea: 0.4, sa: 0.3, xb: 1, eb: 1.2, sb: 0.28 }); renderRows(rows);
+      readRows(); rows.push({ s: "TRIAL-" + (rows.length + 1), t1: "A", t2: "B", xa: 0, ea: 0.4, sa: 0.3, xb: 1, eb: 1.2, sb: 0.28 }); renderRows(rows); markStale();
     });
     document.getElementById("demo").addEventListener("click", function () { rows = DEMO.map(function (r) { return Object.assign({}, r); }); renderRows(rows); run(); });
     document.getElementById("run").addEventListener("click", run);

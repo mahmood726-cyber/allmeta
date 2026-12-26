@@ -29,19 +29,26 @@
   }
   function _lowerIncGamma(a, x) {
     if (x <= 0) return 0;
+    // Near the mean, the series needs O(sqrt(a)) terms. Never use an
+    // unconverged partial sum as a CDF (and hence as a quantile target).
+    var maxIter = 100000;
     if (x < a + 1) {
       var sum = 1 / a, term = sum;
-      for (var n = 1; n < 300; n++) { term *= x / (a + n); sum += term; if (Math.abs(term) < Math.abs(sum) * 1e-14) break; }
-      return sum * Math.exp(-x + a * Math.log(x) - _lnGamma(a));
+      for (var n = 1; n <= maxIter; n++) {
+        term *= x / (a + n); sum += term;
+        if (Math.abs(term) < Math.abs(sum) * 1e-14) return sum * Math.exp(-x + a * Math.log(x) - _lnGamma(a));
+      }
+      throw new RangeError("Incomplete gamma series did not converge");
     }
     var b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
-    for (var i = 1; i < 300; i++) {
+    for (var i = 1; i <= maxIter; i++) {
       var an = -i * (i - a);
       b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
       c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
-      d = 1 / d; var del = d * c; h *= del; if (Math.abs(del - 1) < 1e-14) break;
+      d = 1 / d; var del = d * c; h *= del;
+      if (Math.abs(del - 1) < 1e-14) return 1 - Math.exp(-x + a * Math.log(x) - _lnGamma(a)) * h;
     }
-    return 1 - Math.exp(-x + a * Math.log(x) - _lnGamma(a)) * h;
+    throw new RangeError("Incomplete gamma continued fraction did not converge");
   }
   function chiSqCDF(x, df) { return x <= 0 ? 0 : _lowerIncGamma(df / 2, x / 2); }
   function chiSqQuantile(p, df) {

@@ -11,11 +11,11 @@
   <style>
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
             --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
-            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; --bad:#a4262c; }
     @media (prefers-color-scheme:dark) {
       :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
               --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
-              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; }
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; --bad:#ff9d9d; }
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -25,8 +25,16 @@
     header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
-           grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+           grid-template-columns: minmax(320px, 26rem) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    main > section { min-width: 0; }
+    .table-scroll { overflow-x: auto; }
+    #bias-detail { font-size: 0.85rem; margin-top: 0.6rem; }
+    #bias-detail p { margin: 0.25rem 0; }
+    #r-code { margin-top: 1rem; font-size: 0.85rem; }
+    #r-code summary { cursor: pointer; font-weight: 600; }
+    #r-script { max-height: 22rem; overflow: auto; background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; font: 0.78rem/1.4 "SF Mono", Consolas, monospace; white-space: pre; }
+    #btn-copy-r { background: transparent; color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.7rem; font-weight: 600; cursor: pointer; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -47,8 +55,10 @@
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     .forest svg { display:block; max-width:100%; height:auto; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    footer code, .panel code { overflow-wrap: anywhere; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-design.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -91,89 +101,188 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         <button type="button" id="btn-bus-load" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Load from bus</button>
         <button type="button" id="btn-bus-save" style="flex:1;background:transparent;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.85rem;font-weight:600;cursor:pointer">Save to bus</button>
       </div>
+      <fieldset style="border:1px solid var(--border);border-radius:6px;margin:0.7rem 0;padding:0.5rem 0.7rem">
+        <legend style="font-size:0.8rem;color:var(--muted)">Optional: informative prior on the bias of the observational studies</legend>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.4rem">The design-bias row estimates the bias from the observational studies themselves, so they add nothing to the estimate and the bias is unstable when they are few. If you have an outside value for the bias (meta-epidemiological, elicited, or a value to test), give its mean and SD here: a further row then uses the observational studies after subtracting it. Leave blank for none.</p>
+        <label>Mean bias m (same scale as yi)<input id="f-bias-mean" type="text" inputmode="decimal" value="" aria-label="Prior mean of the bias"></label>
+        <label>SD of the bias s (0 = known exactly)<input id="f-bias-sd" type="text" inputmode="decimal" value="" aria-label="Prior SD of the bias"></label>
+        <label>Between-study variance of the bias σ²_bias (blank = estimate it from the observational studies)<input id="f-bias-var" type="text" inputmode="decimal" value="" aria-label="Bias variance"></label>
+      </fieldset>
       <div class="note">
         <strong>When to use what:</strong> If RCT and observational estimates agree, all three methods give similar μ̂ — use the most efficient. If they disagree, the design-bias RE explicitly quantifies δ_obs (the size of the gap) and σ²_bias (how reliable the obs studies are amongst themselves); naive pooling buries both. Power prior is a middle ground when you trust obs studies partially.
       </div>
     </section>
     <section class="panel">
       <h2>Comparison</h2>
+      <div class="table-scroll">
       <table id="results">
-        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
-        <tbody><tr><td colspan="7" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
+        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
+        <tbody><tr><td colspan="8" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
       </table>
+      </div>
+      <div id="bias-detail" aria-live="polite"></div>
       <h2 style="margin-top:1rem">Forest preview</h2>
       <div class="forest" id="forest-host"></div>
+      <details id="r-code">
+        <summary>R code for this analysis (metafor)</summary>
+        <p style="margin:0.4rem 0">Paste into R with the <code>metafor</code> package installed. It refits the three rows above from the studies and α on screen and prints each number to compare with the table.</p>
+        <button type="button" id="btn-copy-r">Copy R code</button> <span id="r-copy-status" role="status"></span>
+        <pre id="r-script" tabindex="0" aria-label="R code for this analysis"></pre>
+      </details>
     
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
 
   <footer>
-    Methods: power prior (Ibrahim &amp; Chen 2000, <em>Stat Sci</em>); Welton design-bias RE (Welton, Cooper, Ades, Lu &amp; Sutton 2009, <em>Stat Med</em>; Schmitz, Adams &amp; Walsh 2013, <em>Res Synth Methods</em>). Engine: <code>shared/cross-design.js</code>. τ² estimated by DerSimonian-Laird; bias variance by method of moments on obs residuals after subtracting δ_obs.
+    Methods: power prior (Ibrahim &amp; Chen 2000, <em>Stat Sci</em>); Welton design-bias RE (Welton, Cooper, Ades, Lu &amp; Sutton 2009, <em>Stat Med</em>; Schmitz, Adams &amp; Walsh 2013, <em>Res Synth Methods</em>). Engine: <code>shared/cross-design.js</code>. τ² estimated by DerSimonian-Laird; in the power prior by the moment estimator with each observational study weighted by α (DerSimonian-Laird at α = 1, RCT-only at α = 0); bias variance σ²_bias by the DerSimonian-Laird moment estimator on the observational studies (within-study variance v + τ²); δ_obs is the observational pool at weights 1/(v + τ² + σ²_bias) minus the RCT pool. Checked against R (metafor) in <code>hub/shared/tests/unit/cross-design-r-validation.R</code>. The numbers this page shows are compared with R, through the page's own R code, in <code>hub/shared/tests/cross-design-e2e.spec.mjs</code>.
   </footer>
 
   <script>
   (function () {
     "use strict";
 
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    // Rows, with the lines that cannot be used in out.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var out = [];
-      var lines = text.split(/\r?\n/);
+      out.bad = [];
+      out.warns = [];
+      var lines = text.split(/\r?\n/), seen = 0;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
         var label = parts[0];
-        var yi = parseFloat(parts[1]);
-        var vi = parseFloat(parts[2]);
-        var design = parts[3].toLowerCase();
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        if (design !== "rct" && design !== "obs") continue;
+        var yi = strictNum(parts[1] || "");
+        var vi = strictNum(parts[2] || "");
+        var design = (parts[3] || "").toLowerCase();
+        if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
+          if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: label, yi, vi, design
+          if (wordsHeader([parts[1], parts[2]])) { out.warns.push(headerWarning(i + 1, line)); continue; }
+        }
+        if (parts.length !== 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0 || (design !== "rct" && design !== "obs")) { out.bad.push(i + 1); continue; }
         out.push({ label: label, yi: yi, vi: vi, design: design });
       }
       return out;
     }
 
-    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    var Z975 = 1.959963984540054;
+    // Numbers are shown to fixed decimals when the data are in ordinary units. For data in very small or very large
+    // units (effects around 1e-6 or 1e6) fixed decimals would print 0.0000 or lose the digits that matter, so those
+    // are shown in scientific notation. SCI is set by run() from the studies on screen.
+    var SCI = false;
+    function fmt(x, d) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      if (SCI && x !== 0) return x.toExponential(3);
+      return x.toFixed(d || 3);
+    }
+    // Variances (τ², σ²_bias) are in squared units: in ordinary units they are often far below 0.001 (risk differences
+    // with SE 0.005 give τ² near 1e-5), where four decimals showed a non-zero estimate as 0.0000. Below 0.001, or at
+    // 1e5 and above, they are shown to four significant figures.
+    function fmtVar(x) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      if (x !== 0 && (SCI || Math.abs(x) < 0.001 || Math.abs(x) >= 1e5)) return x.toExponential(3);
+      return x.toFixed(4);
+    }
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
-      else if (result.warning) methodLabel += "<br><small>" + result.warning + "</small>";
+      else if (result.warning) methodLabel += "<br><small>" + esc(result.warning) + "</small>";
+      // The bias is an estimate only in the design-bias row, with at least one RCT and one observational study.
+      var hasDelta = result.method === "DESIGN_BIAS_RE" && typeof result.deltaObs === "number" && isFinite(result.deltaObs) && result.k_obs > 0 && result.k_rct > 0;
       return "<tr><td><strong>" + methodLabel + "</strong></td>" +
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +
         "<td>" + fmt(result.ci_lo, 3) + ", " + fmt(result.ci_hi, 3) + "</td>" +
-        "<td>" + fmt(result.tau2, 4) + "</td>" +
-        "<td>" + (result.deltaObs != null && result.k_rct && result.k_obs ? fmt(result.deltaObs, 3) : "—") + "</td>" +
+        // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
+        "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : (result.k_rct + result.k_obs) < 2 ? "<small>— (needs ≥ 2 studies)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
+        "<td>" + fmtVar(result.tau2) + "</td>" +
+        "<td>" + (hasDelta ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";
     }
 
+    // What the design-bias row rests on: the bias with its standard error and interval, the bias variance, and a plain
+    // statement when a variance could not be estimated (one RCT, one observational study).
+    function biasDetailHtml(db) {
+      if (!db || db.k_rct === 0) return "";   // no RCT: the row itself says it reverted to the naive pool
+      var out = [];
+      if (db.k_obs === 0 || typeof db.deltaObs !== "number" || typeof db.deltaSE !== "number") {
+        out.push("<strong>Design-bias RE.</strong> No observational studies: δ_obs and σ²_bias are not estimated, and the row is the RCT pool.");
+      } else {
+        out.push("<strong>Design-bias RE.</strong> δ_obs = <span id=\"bd-delta\">" + fmt(db.deltaObs, 4) + "</span> (SE <span id=\"bd-delta-se\">" + fmt(db.deltaSE, 4) +
+          "</span>; 95% CI <span id=\"bd-delta-ci\">" + fmt(db.deltaObs - Z975 * db.deltaSE, 3) + ", " + fmt(db.deltaObs + Z975 * db.deltaSE, 3) +
+          "</span>): the observational pool minus the RCT pool. σ²_bias = <span id=\"bd-biasvar\">" + fmtVar(db.biasVar) +
+          "</span>: the bias variance between the observational studies. τ² = " + fmtVar(db.tau2) + ": from the RCTs alone.");
+        if (db.k_obs === 1) out.push("Only one observational study: σ²_bias cannot be estimated and is taken as 0, so the SE of δ_obs may be too small.");
+      }
+      var st = db.stability;
+      if (st && st.unstable) {
+        var rng = "";
+        if (st.loo && st.loo.deltaObs) rng = " Leaving one observational study out gives δ_obs from " + fmt(st.loo.deltaObs[0], 4) + " to " + fmt(st.loo.deltaObs[1], 4) + " and σ²_bias from " + fmtVar(st.loo.biasVar[0]) + " to " + fmtVar(st.loo.biasVar[1]) + ".";
+        out.push('<span id="bd-stability" class="stability-flag" style="color:var(--warn);font-weight:600">Unstable bias estimate (' + (st.level === "not-estimable" ? "not estimable" : "unstable") + '): ' + esc(st.reasons.join("; ")) + ".</span>" + rng +
+          " Treat δ_obs and σ²_bias as rough, and compare with the informative-prior row if you have an outside value for the bias.");
+      } else if (st && st.k_obs > 0) {
+        out.push('<span id="bd-stability">Bias estimate: ' + st.k_obs + " observational studies, and leaving any one out does not move δ_obs by more than its SE.</span>");
+      }
+      if (db.k_rct === 1) out.push("Only one RCT: τ² cannot be estimated from the RCTs and is taken as 0, so the SE and interval of this row may be too narrow.");
+      return out.map(function (t) { return "<p>" + t + "</p>"; }).join("");
+    }
+
     function drawForest(rows, fits) {
-      // Simple horizontal forest: studies with their CIs + 3 horizontal lines
-      // for the pooled estimates (one per method).
-      var W = 700, H = Math.max(220, 28 * rows.length + 80), pad = 100, padR = 30;
+      // Horizontal forest: one line per study, then one diamond per method with its numbers in a column at the right.
+      // The label column is as wide as the longest label needs (long labels are shortened with an ellipsis and keep
+      // their full text as a tooltip), and the height always holds the three pooled rows and the axis.
+      // Widths are measured in the browser's own font (a character-count estimate ran off the left edge where the
+      // system font is wider than the one it was tuned on).
+      var MAXCH = 34, W = 700, MAXPAD = 250;
+      var _mc = document.createElement("canvas").getContext("2d");
+      function textW(t, px, bold) { _mc.font = (bold ? "bold " : "") + px + "px system-ui, sans-serif"; return _mc.measureText(t).width; }
+      function shown(label) {
+        label = String(label || "");
+        var out = label.length > MAXCH ? label.slice(0, MAXCH - 1) + "…" : label;
+        while (out.length > 2 && textW(out, 12) > MAXPAD - 16) out = out.slice(0, out.length - 2) + "…";
+        return out;
+      }
+      var widest = Math.max(textW("Power prior", 12, true), textW("Design-bias", 12, true));
+      rows.forEach(function (r) { widest = Math.max(widest, textW(shown(r.label), 12)); });
+      var pad = Math.min(MAXPAD, Math.max(100, Math.ceil(widest * 1.04) + 16));
+      var padR = SCI ? 215 : 170;
+      Object.keys(fits).forEach(function (k) {
+        var f = fits[k];
+        if (f && Number.isFinite(f.mu)) padR = Math.max(padR, Math.ceil(textW(fmt(f.mu, 3) + " (" + fmt(f.ci_lo, 3) + ", " + fmt(f.ci_hi, 3) + ")", 11) * 1.04) + 14);
+      });
+      padR = Math.min(padR, 300);
+      var yFirst = 50, yPooled = yFirst + 28 * rows.length + 12, yAxis = yPooled + 22 * 3 + 6, H = yAxis + 34;
       var all = [];
-      rows.forEach(function (r) { all.push(r.yi - 1.96 * Math.sqrt(r.vi)); all.push(r.yi + 1.96 * Math.sqrt(r.vi)); });
+      rows.forEach(function (r) { all.push(r.yi - Z975 * Math.sqrt(r.vi)); all.push(r.yi + Z975 * Math.sqrt(r.vi)); });
       function estimable(f) { return Number.isFinite(f.mu) && Number.isFinite(f.ci_lo) && Number.isFinite(f.ci_hi); }
       Object.values(fits).forEach(function (f) { if (estimable(f)) { all.push(f.ci_lo); all.push(f.ci_hi); } });
       var xMin = Math.min.apply(null, all), xMax = Math.max.apply(null, all);
-      var dx = (xMax - xMin) * 0.06 || 0.1;
+      var dx = (xMax - xMin) * 0.06 || Math.abs(xMax) * 0.1 || 0.1;
       xMin -= dx; xMax += dx;
       function xpos(v) { return pad + (W - pad - padR) * (v - xMin) / (xMax - xMin); }
-      var svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="system-ui,sans-serif" font-size="12">'];
-      // x-axis
-      var y0 = 30;
-      var yLast = H - 50;
-      svg.push('<line x1="' + xpos(0) + '" x2="' + xpos(0) + '" y1="' + y0 + '" y2="' + yLast + '" stroke="#9aa0a8" stroke-dasharray="3 3"/>');
+      function tick(v) { if (v === 0) return "0"; var a = Math.abs(v); return (a >= 0.01 && a < 1e5) ? v.toFixed(2) : v.toExponential(2); }
+      var svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="system-ui,sans-serif" font-size="12" role="img" aria-label="Forest plot of the studies and the three pooled estimates">'];
+      // line of no effect, only when 0 is inside the plotted range (elsewhere it would cross the labels or the numbers)
+      if (xMin <= 0 && 0 <= xMax) svg.push('<line class="zero-line" x1="' + xpos(0) + '" x2="' + xpos(0) + '" y1="30" y2="' + yAxis + '" stroke="#9aa0a8" stroke-dasharray="3 3"/>');
       // study rows
       rows.forEach(function (r, i) {
-        var y = 50 + 28 * i;
-        var lo = r.yi - 1.96 * Math.sqrt(r.vi);
-        var hi = r.yi + 1.96 * Math.sqrt(r.vi);
+        var y = yFirst + 28 * i;
+        var lo = r.yi - Z975 * Math.sqrt(r.vi);
+        var hi = r.yi + Z975 * Math.sqrt(r.vi);
         var col = r.design === "rct" ? "#1f7a44" : "#a67b15";
-        svg.push('<text x="' + (pad - 10) + '" y="' + (y + 4) + '" text-anchor="end" fill="currentColor">' +
-                 (r.label || "").replace(/[<>&]/g, "") + '</text>');
+        svg.push('<text class="study-label" x="' + (pad - 10) + '" y="' + (y + 4) + '" text-anchor="end" fill="currentColor"><title>' + esc(r.label) + '</title>' + esc(shown(r.label)) + '</text>');
         svg.push('<line x1="' + xpos(lo) + '" x2="' + xpos(hi) + '" y1="' + y + '" y2="' + y + '" stroke="' + col + '" stroke-width="2"/>');
         svg.push('<circle cx="' + xpos(r.yi) + '" cy="' + y + '" r="4" fill="' + col + '"/>');
       });
@@ -184,48 +293,152 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         { label: "Design-bias",  fit: fits.designBias, col: "#7a3aa6" },
       ];
       methods.forEach(function (m, idx) {
-        var y = 50 + 28 * rows.length + 12 + 22 * idx;
-        svg.push('<text x="' + (pad - 10) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + m.col + '" font-weight="bold">' + m.label + '</text>');
+        var y = yPooled + 22 * idx;
+        svg.push('<text class="pooled-label" x="' + (pad - 10) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + m.col + '" font-weight="bold">' + m.label + '</text>');
         if (!estimable(m.fit)) {
           svg.push('<text x="' + pad + '" y="' + (y + 4) + '" fill="currentColor">Not estimable</text>');
           return;
         }
         var cx = xpos(m.fit.mu), cxL = xpos(m.fit.ci_lo), cxR = xpos(m.fit.ci_hi);
         svg.push('<polygon points="' + cxL + ',' + y + ' ' + cx + ',' + (y - 6) + ' ' + cxR + ',' + y + ' ' + cx + ',' + (y + 6) + '" fill="' + m.col + '"/>');
-        svg.push('<text x="' + (cxR + 6) + '" y="' + (y + 4) + '" fill="currentColor" font-size="11">' + m.fit.mu.toFixed(3) + ' (' + m.fit.ci_lo.toFixed(3) + ', ' + m.fit.ci_hi.toFixed(3) + ')</text>');
+        svg.push('<text class="pooled-value" x="' + (W - padR + 8) + '" y="' + (y + 4) + '" fill="currentColor" font-size="11">' + fmt(m.fit.mu, 3) + ' (' + fmt(m.fit.ci_lo, 3) + ', ' + fmt(m.fit.ci_hi, 3) + ')</text>');
       });
-      // x ticks
+      // x axis and ticks, below the pooled rows
+      svg.push('<line x1="' + pad + '" x2="' + (W - padR) + '" y1="' + yAxis + '" y2="' + yAxis + '" stroke="currentColor"/>');
       var ticks = [xMin, (xMin + xMax) / 2, xMax];
-      ticks.forEach(function (t) {
-        svg.push('<line x1="' + xpos(t) + '" x2="' + xpos(t) + '" y1="' + (yLast - 4) + '" y2="' + (yLast + 4) + '" stroke="currentColor"/>');
-        svg.push('<text x="' + xpos(t) + '" y="' + (yLast + 18) + '" text-anchor="middle" fill="currentColor" font-size="11">' + t.toFixed(2) + '</text>');
+      ticks.forEach(function (t, i) {
+        svg.push('<line x1="' + xpos(t) + '" x2="' + xpos(t) + '" y1="' + (yAxis - 4) + '" y2="' + (yAxis + 4) + '" stroke="currentColor"/>');
+        svg.push('<text class="tick" x="' + xpos(t) + '" y="' + (yAxis + 18) + '" text-anchor="' + (i === 0 ? "start" : i === 2 ? "end" : "middle") + '" fill="currentColor" font-size="11">' + tick(t) + '</text>');
       });
       svg.push('</svg>');
       document.getElementById("forest-host").innerHTML = svg.join("");
     }
 
+    // R code that refits the three rows from the studies and α on screen (metafor). The archived output of this code
+    // for a set of datasets is what hub/shared/tests/cross-design-e2e.spec.mjs compares the page with.
+    function rScript(rows, alpha, prior) {
+      function vec(a) { return "c(" + a.join(", ") + ")"; }
+      return [
+        "# Cross-design synthesis (allmeta): R check of the three rows on the page.",
+        "# Needs the metafor package. Studies and alpha are those on screen when this code was written.",
+        "library(metafor)",
+        "label <- " + vec(rows.map(function (r) { return JSON.stringify(String(r.label)); })),
+        "yi <- " + vec(rows.map(function (r) { return String(r.yi); })),
+        "vi <- " + vec(rows.map(function (r) { return String(r.vi); })),
+        "obs <- " + vec(rows.map(function (r) { return r.design === "obs" ? "1" : "0"; })) + "   # 1 = observational, 0 = RCT",
+        "alpha <- " + String(alpha),
+        "k <- length(yi); out <- c()",
+        "",
+        "# 1. Naive pool: DerSimonian-Laird random effects of all studies; 95% prediction interval with t(k - 1).",
+        "naive <- rma(yi, vi, method = \"DL\")",
+        "out[c(\"naive_mu\", \"naive_se\", \"naive_ci_lo\", \"naive_ci_hi\", \"naive_tau2\")] <- c(naive$beta[1], naive$se, naive$ci.lb, naive$ci.ub, naive$tau2)",
+        "if (k >= 2) { pr <- predict(rma(yi, vi, method = \"DL\", test = \"t\")); out[c(\"naive_pi_lo\", \"naive_pi_hi\")] <- c(pr$pi.lb, pr$pi.ub) }",
+        "",
+        "# 2. Power prior: each observational study enters the likelihood to the power alpha (weight alpha / (vi + tau2));",
+        "#    tau2 by the moment estimator with the same down-weighting (alpha = 0 leaves the observational studies out).",
+        "a <- ifelse(obs == 1, alpha, 1); keep <- a > 0",
+        "if (any(keep)) {",
+        "  y2 <- yi[keep]; v2 <- vi[keep]; a2 <- a[keep]",
+        "  pp_tau2 <- if (length(y2) < 2) 0 else rma(y2, v2, method = \"GENQ\", weights = a2 / v2)$tau2",
+        "  w <- a2 / (v2 + pp_tau2)",
+        "  out[c(\"power_mu\", \"power_se\", \"power_tau2\")] <- c(sum(w * y2) / sum(w), 1 / sqrt(sum(w)), pp_tau2)",
+        "  out[c(\"power_ci_lo\", \"power_ci_hi\")] <- out[\"power_mu\"] + c(-1, 1) * qnorm(0.975) * out[\"power_se\"]",
+        "} else cat(\"Power prior: not estimable (no RCTs and alpha = 0).\\n\")",
+        "",
+        "# 3. Design-bias RE: the RCTs alone give mu and tau2; delta_obs is the observational pool minus the RCT pool,",
+        "#    with the bias variance estimated between the observational studies.",
+        "if (any(obs == 0)) {",
+        "  rct <- rma(yi[obs == 0], vi[obs == 0], method = \"DL\")",
+        "  out[c(\"design_mu\", \"design_se\", \"design_ci_lo\", \"design_ci_hi\", \"design_tau2\")] <- c(rct$beta[1], rct$se, rct$ci.lb, rct$ci.ub, rct$tau2)",
+        "  if (any(obs == 1)) {",
+        "    bias_var <- rma(yi[obs == 1], vi[obs == 1] + rct$tau2, method = \"DL\")$tau2",
+        "    reg <- rma(yi, vi + rct$tau2 + bias_var * obs, mods = ~ obs, method = \"FE\")",
+        "    out[c(\"design_delta_obs\", \"design_delta_se\", \"design_delta_ci_lo\", \"design_delta_ci_hi\", \"design_bias_var\")] <-",
+        "      c(reg$beta[2], reg$se[2], reg$ci.lb[2], reg$ci.ub[2], bias_var)",
+        "  }",
+        "} else cat(\"Design-bias RE: no RCTs, so the page shows the naive pool in that row.\\n\")",
+        "for (n in names(out)) cat(sprintf(\"%s = %.12g\\n\", n, out[[n]]))",
+        ""
+      ].concat(prior ? [
+        "# 4. Design-bias RE with an informative prior on the bias: delta_obs ~ N(m, s^2), shared by every observational study.",
+        "#    GLS with covariance diag(vi + tau2 + bias_var * obs) + s^2 * obs obs'; observational effects shifted by m; flat prior on mu.",
+        "m <- " + String(prior.mean) + "; s <- " + String(prior.sd) + "; user_bias_var <- " + (prior.sigma2 == null ? "NA" : String(prior.sigma2)),
+        "if (any(obs == 0) && any(obs == 1)) {",
+        "  tau2 <- rma(yi[obs == 0], vi[obs == 0], method = \"DL\")$tau2",
+        "  bv <- if (!is.na(user_bias_var)) user_bias_var else if (sum(obs) >= 2) rma(yi[obs == 1], vi[obs == 1] + tau2, method = \"DL\")$tau2 else 0",
+        "  V <- diag(vi + tau2 + bv * obs) + s^2 * tcrossprod(obs)",
+        "  pf <- rma.mv(yi - m * obs, V, method = \"FE\")",
+        "  cat(sprintf(\"prior_mu = %.12g\\nprior_se = %.12g\\n\", pf$beta[1], pf$se))",
+        "}",
+        ""
+      ] : []).join("\n");
+    }
+
+    // The power-prior weight typed in the α box. Anything that is not one number from 0 to 1 is refused: it used to be
+    // replaced without a word (2 and -1 by 0.5, "0,5" by 0) while the row label repeated what had been typed.
+    function readAlpha() {
+      var el = document.getElementById("f-alpha"), raw = String(el.value == null ? "" : el.value).trim();
+      var unreadable = !!(el.validity && el.validity.badInput === true);   // a number box holding text: its value reads ""
+      if (raw === "" && !unreadable) return { alpha: 0.5, note: "The α box is empty, so α = 0.5 was used for the power prior." };
+      var a = strictNum(raw);
+      if (unreadable || !isFinite(a)) return { error: "the power-prior α is not a number. Type a value from 0 to 1 with a decimal point (0.5, not 0,5)." };
+      if (a < 0 || a > 1) return { error: "the power-prior α is " + raw + ", and it must lie from 0 to 1 (0 = ignore the observational studies, 1 = naive pool)." };
+      return { alpha: a };
+    }
+
+    // The optional bias prior. All three boxes blank = none. A mean without an SD (or the reverse), or any box that is
+    // not a number, is refused by name rather than ignored.
+    function readBiasPrior() {
+      function box(id) { var el = document.getElementById(id); return String(el && el.value != null ? el.value : "").trim(); }
+      var m = box("f-bias-mean"), sd = box("f-bias-sd"), vv = box("f-bias-var");
+      if (m === "" && sd === "" && vv === "") return { none: true };
+      if (m === "" || sd === "") return { error: "the bias prior needs both a mean and an SD (or leave all three boxes blank)." };
+      var mn = strictNum(m), sdn = strictNum(sd), vn = vv === "" ? null : strictNum(vv);
+      if (!isFinite(mn)) return { error: "the prior mean of the bias is not a number (use a decimal point)." };
+      if (!isFinite(sdn) || sdn < 0) return { error: "the prior SD of the bias must be a number of 0 or more." };
+      if (vn !== null && (!isFinite(vn) || vn < 0)) return { error: "the bias variance must be a number of 0 or more, or blank." };
+      var out = { mean: mn, sd: sdn };
+      if (vn !== null) out.sigma2 = vn;
+      return { prior: out };
+    }
+
+    function refuse(message) {
+      window.__almLastCrossDesign = function () { return null; };
+      document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">' + message + '</td></tr>';
+      document.getElementById("forest-host").innerHTML = "";
+      document.getElementById("bias-detail").innerHTML = "";
+      document.getElementById("r-script").textContent = "";
+    }
+
     function run() {
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length) {
+        refuse('Nothing was calculated. Line ' + rows.bad.join(", ") + ': expected label, yi, vi (above 0), and rct or obs. Use a point for decimals and no commas in labels.');
+        return;
+      }
       if (rows.length < 2) {
-        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Need ≥ 2 studies (mix RCT + obs ideally).</td></tr>';
-        document.getElementById("forest-host").innerHTML = "";
+        refuse('Need ≥ 2 studies (mix RCT + obs ideally).');
         return;
       }
-      var alpha = parseFloat(document.getElementById("f-alpha").value);
-      if (!isFinite(alpha)) alpha = 0.5;
-      // The engine would silently use 0.5 for such a value while the row was labelled with the value typed.
-      if (alpha < 0 || alpha > 1) {
-        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Nothing was calculated. The power-prior α must be between 0 and 1 (0.5 for half weight).</td></tr>';
-        document.getElementById("forest-host").innerHTML = "";
-        window.__almLastCrossDesign = function () { return null; };
-        return;
-      }
-      var fits = AlmCrossDesign.fitAll(rows, { alpha: alpha });
+      var a = readAlpha();
+      if (a.error) { refuse("Nothing was calculated: " + esc(a.error)); return; }
+      var alpha = a.alpha;
+      var bp = readBiasPrior();
+      if (bp.error) { refuse("Nothing was calculated: " + esc(bp.error)); return; }
+      var scale = 0;
+      rows.forEach(function (r) { scale = Math.max(scale, Math.abs(r.yi), Math.sqrt(r.vi)); });
+      SCI = !(scale >= 0.01 && scale < 1e5);
+      var fits = AlmCrossDesign.fitAll(rows, { alpha: alpha, biasPrior: bp.prior });
       document.querySelector("#results tbody").innerHTML =
         rowHtml(fits.naive, "Naive pool") +
-        rowHtml(fits.powerPrior, "Power prior (α=" + alpha + ")") +
-        rowHtml(fits.designBias, "Design-bias RE");
+        rowHtml(fits.powerPrior, "Power prior (α=" + (Number(alpha.toFixed(2)) === alpha ? alpha.toFixed(2) : String(alpha)) + ")") +
+        rowHtml(fits.designBias, "Design-bias RE") +
+        (fits.designBiasPrior ? rowHtml(fits.designBiasPrior, "Design-bias RE + bias prior (m = " + fmt(bp.prior.mean, 3) + ", s = " + fmt(bp.prior.sd, 3) + ")" + (fits.designBiasPrior.obs_share != null ? "<br><small>observational studies carry " + (100 * fits.designBiasPrior.obs_share).toFixed(0) + "% of the information</small>" : "")) : "");
+      document.getElementById("bias-detail").innerHTML = biasDetailHtml(fits.designBias);
       drawForest(rows, fits);
+      document.getElementById("r-script").textContent = rScript(rows, alpha, bp.prior);
+      // A skipped first line that did not name the columns, or an empty α box, is said, never silent.
+      document.querySelector("#results tbody").innerHTML += rows.warns.concat(a.note ? [a.note] : []).map(function (w) { return '<tr><td colspan="8" style="color:var(--warn)">' + esc(w) + "</td></tr>"; }).join("");
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
     }
 
@@ -237,7 +450,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     window.__almValidatorStudies = function () {
       try {
         var rows = parse(document.getElementById("src").value);
-        if (rows.length < 2) return [];
+        if (rows.bad.length || rows.length < 2) return [];
         return rows.map(function (r) { return { label: r.label, est: r.yi, se: Math.sqrt(r.vi), group: r.design }; });
       } catch (_) { return []; }
     };
@@ -256,6 +469,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     document.getElementById("btn-bus-save").addEventListener("click", function () {
       if (!window.MaStudies) { alert("Bus helper not loaded"); return; }
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length) { busNotify("Not saved: line " + rows.bad.join(", ") + " cannot be read.", "error"); return; }
       if (rows.length < 1) { busNotify("Nothing to save — paste label, yi, vi, design rows first.", "error"); return; }
       var studies = rows.map(function (r) {
         return { label: r.label, est: r.yi, se: Math.sqrt(r.vi), group: r.design };
@@ -269,12 +483,22 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       if (!studies.length) { busNotify("No shared studies on the bus.", "error"); return; }
       var lines = studies.map(function (s) {
         var design = (typeof s.group === "string" && s.group.toLowerCase().indexOf("obs") === 0) ? "obs" : "rct";
-        return [s.label || "Study", s.est, s.se * s.se, design].join(", ");
+        return [String(s.label || "Study").replace(/\s*[,\r\n]\s*/g, " ").replace(/^#+\s*/, "") || "Study", s.est, s.se * s.se, design].join(", ");
       });
       document.getElementById("src").value = lines.join("\n");
       run();
     });
     document.getElementById("f-alpha").addEventListener("input", run);
+    ["f-bias-mean", "f-bias-sd", "f-bias-var"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
+    // Studies typed, pasted or loaded (benchmark example, restored draft): the table always belongs to the studies on screen.
+    document.getElementById("src").addEventListener("input", run);
+    document.getElementById("btn-copy-r").addEventListener("click", function () {
+      var txt = document.getElementById("r-script").textContent, status = document.getElementById("r-copy-status");
+      function done(ok) { status.textContent = ok ? "Copied." : "Could not copy: select the code and copy it by hand."; }
+      if (!txt) { status.textContent = "Nothing to copy: run an analysis first."; return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
     run();
   })();
   </script>
@@ -295,6 +519,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         suggestions: ["forest-plot", "cross-network", "bma-tau-priors", "webr-validator"],
         // The studies on screen, never an earlier session's bus ([] when the page refuses).
         getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
+        // The validator refits one inverse-variance pool: ask for the model of the "Naive pool" row (DL, z).
+        getValidatorModel: function () { return { method: "DL", test: "z" }; },
       });
     }
   });

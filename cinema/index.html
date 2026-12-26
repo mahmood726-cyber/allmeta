@@ -47,7 +47,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    td input[type="text"] { width: 100%; padding: 0.3rem 0.45rem; border: 1px solid var(--border);
+    td input[type="text"] { width: 100%; min-width: 7rem; padding: 0.3rem 0.45rem; border: 1px solid var(--border);
                             background: var(--input-bg); color: var(--ink); border-radius: 5px; font: inherit; font-size: 0.85rem; }
     td select { padding: 0.25rem 0.4rem; border: 1px solid var(--border);
                 background: var(--input-bg); color: var(--ink); border-radius: 5px; font: inherit; font-size: 0.78rem; }
@@ -102,10 +102,11 @@
         <tbody id="body"></tbody>
       </table>
       </div>
-      <div style="display:flex; gap:0.5rem; margin-top:0.7rem">
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.7rem">
         <button type="button" id="btn-add" class="primary">+ Add comparison</button>
         <button type="button" id="btn-demo" class="secondary">Load demo</button>
         <button type="button" id="btn-csv" class="secondary">Export CSV</button>
+        <button type="button" id="btn-json" class="secondary">Export judgements (JSON)</button>
       </div>
     </section>
     <section class="panel">
@@ -213,26 +214,60 @@
       if (!reason) return { ...base, cls: "unclear", label: "Reason required", source: "reason-required" };
       return { ...base, reason, cls: o[0], label: o[1], source: "reviewer" };
     }
+    // Why each domain was judged as it was. A domain with concerns (some, major, suspected) is a downgrade, and a
+    // downgrade has to be explained: rationaleOf reads the text, missingRationale names the domains judged with
+    // concerns that have none. A domain with no concerns needs none (the reason is the absence of a problem).
+    function rationaleOf(row, d) { return String((row.rationale && row.rationale[d]) == null ? "" : row.rationale[d]).trim(); }
+    function missingRationale(row) {
+      return DOMAINS.filter(d => (domainDowngrade(d, row[d]) || 0) > 0 && !rationaleOf(row, d));
+    }
     function csvCell(v) {
       let t = String(v == null ? "" : v);
-      if (/^[=+@\t\r]/.test(t)) t = "'" + t;               // formula-injection guard
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;               // formula-injection guard
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     }
     function exportCsv() {
-      const head = ["Comparison", ...DOMAINS.map(d => DOMAIN_LABELS[d]), "Suggested (-1/-2 tally)", "Final rating", "Final set by", "Override reason"];
+      const head = ["Comparison", ...DOMAINS.map(d => DOMAIN_LABELS[d]), ...DOMAINS.map(d => DOMAIN_LABELS[d] + " rationale"), "Domains with concerns and no rationale",
+        "Suggested (-1/-2 tally)", "Final rating", "Final set by", "Override reason"];
       const lines = [head.map(csvCell).join(",")];
       for (const r of ROWS) {
         const f = finalRating(r);
         const lv = d => (levelOf(d, r[d]) || [null, "Invalid: " + r[d]])[1];
-        lines.push([r.comparison, ...DOMAINS.map(lv), f.suggested, f.label, f.source, f.reason].map(csvCell).join(","));
+        lines.push([r.comparison, ...DOMAINS.map(lv), ...DOMAINS.map(d => rationaleOf(r, d)), missingRationale(r).map(d => DOMAIN_LABELS[d]).join("; "),
+          f.suggested, f.label, f.source, f.reason].map(csvCell).join(","));
       }
       return lines.join("\r\n") + "\r\n";
     }
 
-    function finalStatusHtml(f) {
+    // The judgements as data: every domain with its level, what the level costs under the optional rule, and the
+    // reviewer's rationale; the suggested and the final rating with who set it and why; what is still unresolved or
+    // unexplained. No date and no random part: the same judgements give the same file.
+    function exportJson() {
+      return JSON.stringify({
+        tool: "allmeta cinema",
+        reference: "Nikolakopoulou et al., PLOS Med 2020;17:e1003082 (CINeMA)",
+        rule: "Suggested rating: start at High, drop 1 level per domain with some concerns (or suspected reporting bias) and 2 per domain with major concerns, floor Very low. Optional; the final rating is the reviewer's.",
+        comparisons: ROWS.map(r => {
+          const f = finalRating(r), s = suggestedRating(r);
+          return {
+            comparison: r.comparison,
+            domains: Object.fromEntries(DOMAINS.map(d => [d, { label: DOMAIN_LABELS[d], level: r[d], levelsDropped: domainDowngrade(d, r[d]), rationale: rationaleOf(r, d) }])),
+            suggested: { rating: s.label, complete: s.complete, unresolved: s.unresolved },
+            final: { rating: f.label, setBy: f.source, overrideReason: f.reason },
+            domainsWithConcernsAndNoRationale: missingRationale(r),
+          };
+        }),
+      }, null, 2) + "\n";
+    }
+
+    function justificationHtml(row) {
+      const m = missingRationale(row);
+      return m.length ? `<div class="note warn">Not justified: no rationale for ${esc(m.map(d => DOMAIN_LABELS[d]).join(", "))}.</div>` : "";
+    }
+    function finalStatusHtml(f, row) {
       return `<span class="chip ${f.cls}">${esc(f.label)}</span>${f.source === "reviewer" ? ` <span class="note">(reviewer; suggested ${esc(f.suggested)})</span>` : ""}
             ${f.source === "reviewer" ? `<div class="note reason">Reason: ${esc(f.reason)}</div>` : ""}
-            ${f.source === "reason-required" ? `<div class="note warn">Override not applied: enter a reason.</div>` : ""}`;
+            ${f.source === "reason-required" ? `<div class="note warn">Override not applied: enter a reason.</div>` : ""}${row ? justificationHtml(row) : ""}`;
     }
 
     function renderTable() {
@@ -249,10 +284,11 @@
               ${levelOf(d, r[d]) ? "" : `<option value="${esc(r[d])}" selected>Invalid: ${esc(r[d])}</option>`}
               ${levelsFor(d).map(l => `<option value="${l[0]}"${levelOf(d, r[d]) === l ? " selected" : ""}>${l[1]}</option>`).join("")}
             </select>
+            <input type="text" data-idx="${idx}" data-rationale="${d}" value="${esc(rationaleOf(r, d))}" placeholder="${(domainDowngrade(d, r[d]) || 0) > 0 ? "Why (required)" : "Why (optional)"}" aria-label="Rationale for ${DOMAIN_LABELS[d]}, comparison ${idx + 1}">
           </td>`).join("")}
           <td class="sugg"><span class="chip ${sg.cls}">${sg.label}</span>${sg.complete ? "" : `<div class="note">Unresolved: ${esc(sg.unresolved.join(", "))}</div>`}</td>
           <td class="final">
-            <div class="final-status">${finalStatusHtml(f)}</div>
+            <div class="final-status">${finalStatusHtml(f, r)}</div>
             <div><select data-idx="${idx}" data-key="override" aria-label="Reviewer's final rating for comparison ${idx + 1}">
               <option value=""${!r.override ? " selected" : ""}>Use suggested</option>
               ${RATINGS.map(o => `<option value="${o[0]}"${r.override === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}
@@ -274,13 +310,22 @@
     });
     document.getElementById("body").addEventListener("input", e => {
       const idx = e.target.dataset.idx;
+      const rk = e.target.dataset.rationale;
+      if (idx !== undefined && rk) {
+        // a rationale: keep the text, refresh this row's justification note only (no re-render, focus stays)
+        ROWS[idx].rationale = ROWS[idx].rationale || {};
+        ROWS[idx].rationale[rk] = e.target.value;
+        const st0 = e.target.closest("tr")?.querySelector(".final-status");
+        if (st0) st0.innerHTML = finalStatusHtml(finalRating(ROWS[idx]), ROWS[idx]);
+        return;
+      }
       const key = e.target.dataset.key;
       if (idx === undefined || (key !== "comparison" && key !== "overrideReason")) return;
       ROWS[idx][key] = e.target.value;
       // Don't rerender the table on every keystroke (keeps focus); update this row's final-rating
       // status and the heatmap live instead.
       const st = e.target.closest("tr")?.querySelector(".final-status");
-      if (st) st.innerHTML = finalStatusHtml(finalRating(ROWS[idx]));
+      if (st) st.innerHTML = finalStatusHtml(finalRating(ROWS[idx]), ROWS[idx]);
       drawHeat();
     });
     document.getElementById("body").addEventListener("click", e => {
@@ -303,6 +348,15 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url; a.download = "cinema-ratings.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    document.getElementById("btn-json").addEventListener("click", () => {
+      const blob = new Blob([exportJson()], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "cinema-judgements.json";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });

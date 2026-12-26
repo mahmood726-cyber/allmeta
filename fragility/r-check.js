@@ -58,7 +58,7 @@
       "## ---- the numbers the page displays ----",
       "page <- list(est = " + num(p.est) + ", lo = " + num(p.lo) + ", hi = " + num(p.hi) + ", sig = " + (p.sig ? "TRUE" : "FALSE") +
         ", FI = " + num(p.FI) + ", FQ = " + num(p.FQ) + ", dir = " + str(p.dir) + ")",
-      "page_path <- c(" + mods.map(function (q) { return str(q.study + ":" + q.arm + ":" + (q.dir > 0 ? "+1" : "-1")); }).join(", ") + ")",
+      "page_path <- as.character(c(" + mods.map(function (q) { return str(q.study + ":" + q.arm + ":" + (q.dir > 0 ? "+1" : "-1")); }).join(", ") + "))",
       "cat(\"\n---- R vs page ----\n\")",
       "chk(paste(\"pooled\", measure, \"(DL)\"), tx(as.numeric(fit$b)), page$est, 3)",
       "chk(\"95% CI lower\", tx(fit$ci.lb), page$lo, 3)",
@@ -70,20 +70,22 @@
       "  dat <- data.frame(e0 = e0, n0 = n0, e1 = e1, n1 = n1)",
       "  fm <- fragility::frag.ma(e0 = e0, n0 = n0, e1 = e1, n1 = n1, data = dat, measure = measure, method = \"DL\")",
       "  print(fm)",
-      "  if (page$sig) {",
+      "  ## significant and non-significant results alike (frag.ma mod.dir = \"both\"); no FI on either side counts as agreement",
+      "  {",
+      "    if (is.na(fm$FI) && is.na(page$FI)) { chk(\"fragility index (none on both)\", 0, 0, 0); chk(\"fragility quotient (none on both)\", 0, 0, 5) } else {",
       "    chk(\"fragility index\", fm$FI, page$FI, 0)",
-      "    chk(\"fragility quotient\", fm$FQ, page$FQ, 5)",
+      "    chk(\"fragility quotient\", fm$FQ, page$FQ, 5) }",
       "    same_dir <- identical(fm$dir, page$dir)",
       "    chk(\"direction (1 = same text)\", as.numeric(same_dir), 1, 0)",
       "    if (!same_dir) cat(\"   R dir:\", fm$dir, \"| page dir:\", page$dir, \"\n\")",
       "    r_path <- character(0)",
-      "    if (length(fm$sid.iter)) r_path <- paste0(fm$sid.iter, \":\", ifelse(fm$g0.mod.iter != 0, \"control\", \"treatment\"), \":\",",
+      "    if (length(fm$sid.iter) && !is.na(fm$FI)) r_path <- paste0(fm$sid.iter, \":\", ifelse(fm$g0.mod.iter != 0, \"control\", \"treatment\"), \":\",",
       "      ifelse(ifelse(fm$g0.mod.iter != 0, fm$g0.mod.iter, fm$g1.mod.iter) > 0, \"+1\", \"-1\"))",
       "    same_path <- identical(r_path, page_path)",
       "    chk(\"modification path (1 = identical)\", as.numeric(same_path), 1, 0)",
       "    if (!same_path) { cat(\"   R path:   \", r_path, \"\n\"); cat(\"   page path:\", page_path, \"\n\") }",
-      "  } else cat(\"Page reports no FI for a non-significant result; R frag.ma FI =\", fm$FI, \"(\", fm$dir, \") -- not compared.\n\")",
-      "  if (page$sig) verdict() else { cat(\"partial: non-significant FI/FQ/path NOT checked\\n\"); verdict() }",
+      "  }",
+      "  verdict()",
       "} else {",
       "  cat(\"PACKAGE NOT AVAILABLE: 'fragility' is not installed in this R (it is not in the allmeta WebR bundle).\n\")",
       "  cat(\"FI, FQ, direction and the modification path were NOT checked. Download the R script and run it in\n\")",
@@ -113,7 +115,7 @@
     if (!host) return false;
     var bs = "padding:.4rem .8rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit";
     host.innerHTML = '<h2 style="margin-top:1rem">Check in R</h2>' +
-      '<p class="hint">Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Non-significant FI is not compared.</p>' +
+      '<p class="hint">Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Desktop R compares FI for both significant and non-significant results.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
       '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that refits the current analysis with metafor + fragility::frag.ma and compares stored values at display-scale tolerances">Download R script</button>' +
       '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in your browser (WebR; first run downloads R, a few minutes)">WebR: pooled check only</button></div>' +

@@ -42,9 +42,14 @@ let code = null;
 for (let e = src.indexOf('{', i); e < src.length; e++) {
   if (src[e] !== '}') continue;
   const cand = src.slice(i, e + 1);
-  try { new Function(cand + ';return generateStataCode;'); code = cand; break; } catch (_) {}
+  try { new Function('pwIsRatio', cand + ';return generateStataCode;'); code = cand; break; } catch (_) {}
 }
-const fn = new Function(code + ';return generateStataCode;')();
+// generateStataCode in Truthcert1/app.min.js calls the page helper pwIsRatio(measure), defined
+// elsewhere in the same file: load that definition too, so the copy runs as it does on the page.
+let pwIsRatio;
+const h = src.indexOf('function pwIsRatio(');
+if (h >= 0) pwIsRatio = new Function(src.slice(h, src.indexOf('\n}', h) + 2) + ';return pwIsRatio;')();
+const fn = new Function('pwIsRatio', code + ';return generateStataCode;')(pwIsRatio);
 const data = { names: ['Alpha "2019"', 'Beta', 'Gamma et al.'], yi: [0.1, -0.2, 0.3], vi: [0.01, 0.04, 0.09] };
 console.log(JSON.stringify({ out: fn(data, {}) }));
 """

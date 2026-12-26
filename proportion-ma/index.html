@@ -27,7 +27,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(280px, 22rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -50,6 +50,7 @@
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
+      @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.6 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -73,7 +74,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
   <header>
     <h1>Proportion MA — single-arm pooling</h1>
-    <p>Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.</p>
+    <p>Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM / REML / ML across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -110,9 +111,11 @@
         <select id="tau-est" aria-label="Tau est">
           <option value="PM" selected>Paule-Mandel</option>
           <option value="DL">DerSimonian-Laird</option>
+          <option value="REML">REML (metafor::rma default)</option>
+          <option value="ML">Maximum likelihood</option>
           <option value="FE">Fixed-effect only</option>
         </select>
-        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default.</span>
+        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default. REML reproduces <code>metafor::rma(method = "REML")</code>, the default of <code>rma</code> and of <code>meta::metaprop(method = "Inverse")</code>. <code>metaprop</code>'s own default for logit proportions is a binomial-normal GLMM, which is fitted separately below.</span>
       </label>
 
       <!-- axis-controls mount -->
@@ -169,10 +172,51 @@
 
     // ---- engine (unchanged from pre-retrofit) ----
 
+    // RFC-4180-style records (same rules as plus-core.js csvRecords, which the
+    // GLMM path uses): a quoted field may hold commas, doubled quotes and
+    // newlines, so a quoted label can never become, or shift, a study row.
+    function csvRecords(text) {
+      var rows = [], row = [], field = '', quoted = false, closedQuote = false, anyQ = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (quoted) {
+          if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (c === '"') { quoted = false; closedQuote = true; }
+          else field += c;
+        } else {
+          if (closedQuote && c !== ',' && c !== '\n' && c !== '\r' && c !== ' ' && c !== '\t') {
+            throw new Error('Invalid CSV: unexpected character after closing quote');
+          }
+          if (c === '"' && field.trim() === '') { field = ''; quoted = true; anyQ = true; }
+          else if (c === ',') { row.push(field); field = ''; closedQuote = false; }
+          else if (c === '\n') { row.push(field); if (anyQ) row.quoted = true; rows.push(row); row = []; field = ''; closedQuote = false; anyQ = false; }
+          // Only CRLF is a line ending; any other CR stays in the token (main's reading), so '1\r0' is refused, not 10.
+          else if (c !== '\r' || text[i + 1] !== '\n') field += c;
+        }
+      }
+      if (quoted) throw new Error('Invalid CSV: unclosed quoted field');
+      // A quoted record ('""') is a record even when its decoded value is empty: it is not a blank line, and
+      // dropping it let a dataset with a study missing its counts be fitted on the rest (Codex #755).
+      if (field.length || row.length || anyQ) { row.push(field); if (anyQ) row.quoted = true; rows.push(row); }
+      return rows;
+    }
+
+    function csvText(rows) {
+      return rows.map(function (row) {
+        return row.map(function (value) {
+          var field = String(value == null ? '' : value);
+          return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field;
+        }).join(', ');
+      }).join('\n');
+    }
+
     function parseTable(text) {
-      return text.split(/\n/).map(function (l, i) {
-        if (!l.trim()) return null;
-        var parts = l.split(/,/).map(function (s) { return s.trim(); });
+      // CSV records, not physical lines: a quoted label may contain newlines or
+      // commas and must never become (or shift) a study row.
+      var notes = [];
+      var rows = csvRecords(text).map(function (record, i) {
+        var parts = record.map(function (s) { return s.trim(); });
+        if (parts.length === 1 && !parts[0] && !record.quoted) return null;   // a physical blank line, not a quoted "" record
         var x = Number(parts[0]);
         var n = Number(parts[1]);
         // Validate whole tokens; never truncate a count or silently drop a study.
@@ -180,8 +224,15 @@
             !Number.isSafeInteger(x) || !Number.isSafeInteger(n) || n <= 0 || x < 0 || x > n) {
           throw new Error('Row ' + (i + 1) + ': counts must be safe integers with 0 <= events <= total and total > 0.');
         }
+        // Extra fields: kept as main reads them (label = third field), but named, since
+        // "5, 12,500, Smith" is a thousands separator read as a column break.
+        if (parts.length > 3)
+          notes.push('Row ' + (i + 1) + ' has ' + parts.length + ' comma-separated fields; read as events = ' + x +
+            ', total = ' + n + ', label "' + (parts[2] || '') + '". If a count has a thousands separator, remove it; quote labels that contain commas.');
         return { x: x, n: n, label: parts[2] || ('Study ' + (i + 1)) };
       }).filter(Boolean);
+      rows.notes = notes;
+      return rows;
     }
 
     // --- inverse beta (Clopper-Pearson) via relation to F-distribution approximation ---
@@ -232,6 +283,13 @@
     function betaIncReg(x, a, b) {
       if (x <= 0) return 0;
       if (x >= 1) return 1;
+      // A few events in more than 1e12: 1 - x no longer holds the digits of x, so use the Poisson form of the binomial
+      // tail (relative error about (a/b)^2).
+      if (b > 1e12 && a <= 50 && a === Math.floor(a) && x * b < 700) {
+        var lambda = -(b + (a - 1) / 2) * Math.log1p(-x), term = Math.exp(-lambda), tail = 0;
+        for (var i = 0; i < a; i++) { tail += term; term *= lambda / (i + 1); }
+        return Math.min(1, Math.max(0, 1 - tail));
+      }
       var bt = Math.exp(betaLogPrefactor(x, a, b));
       var value = x < (a + 1) / (a + b + 2) ?
         bt * betacf(x, a, b) / a : 1 - bt * betacf(1 - x, b, a) / b;
@@ -265,20 +323,23 @@
       if (p <= 0) return 0;
       if (p >= 1) return 1;
       var lo = 0, hi = 1;
-      for (var i = 0; i < 100; i++) {
+      // Bisect to a relative width: a fixed 1e-14 left the upper limit of 0/9007199254740991 at 8.7 times its value.
+      for (var i = 0; i < 1100; i++) {
         var mid = (lo + hi) / 2;
+        if (mid === lo || mid === hi) break;
         var q = betaIncReg(mid, a, b);
         if (!Number.isFinite(q) || q < 0 || q > 1) throw new Error('Invalid beta CDF during inversion');
         if (q < p) lo = mid; else hi = mid;
-        if (hi - lo < 1e-14) break;
+        if (hi - lo < 1e-15 * hi) break;
       }
       return (lo + hi) / 2;
     }
 
     function clopperPearson(x, n, alpha) {
       alpha = alpha === undefined ? 0.05 : alpha;
-      if (x === 0) return [0, qbeta(1 - alpha / 2, x + 1, n - x)];
-      if (x === n) return [qbeta(alpha / 2, x, n - x + 1), 1];
+      // The one-sided limits of 0/n and n/n have closed forms, exact at any n.
+      if (x === 0) return [0, -Math.expm1(Math.log(alpha / 2) / n)];
+      if (x === n) return [Math.exp(Math.log(alpha / 2) / n), 1];
       return [qbeta(alpha / 2, x, n - x + 1), qbeta(1 - alpha / 2, x + 1, n - x)];
     }
 
@@ -325,14 +386,14 @@
       return 1 / (1 + Math.exp(-y));
     }
 
-    // --- inverse-variance pooling + DL or PM tau2 ---
+    // --- inverse-variance pooling + DL, PM, REML or ML tau2 ---
     function pool(rows, tauEst) {
       var w = rows.map(function (r) { return 1 / r.v; });
       var sw = w.reduce(function (a, b) { return a + b; }, 0);
       var mu_fe = rows.reduce(function (a, r, i) { return a + w[i] * r.y; }, 0) / sw;
       var Q = rows.reduce(function (a, r, i) { return a + w[i] * (r.y - mu_fe) * (r.y - mu_fe); }, 0);
       var df = rows.length - 1;
-      // τ² delegated to the audited single source shared/ma-core.js (DL/PM/FE);
+      // τ² delegated to the audited single source shared/ma-core.js (DL/PM/REML/ML/FE);
       // verified bit-identical to the former inline closed-form / PM iteration on
       // logit-transformed proportions (diff 0 / 4e-16; tests/test_proportion_ma_tau2_parity.py).
       var yi = rows.map(function (r) { return r.y; });
@@ -362,11 +423,23 @@
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #trans, #tau-est");
 
+    function refuseNumericRange() {
+      _lastResults = null;
+      _validationDetails = null;
+      document.getElementById('res-body').innerHTML = '<tr><td colspan="5">Unsupported numeric range. Check the event and total counts.</td></tr>';
+      document.getElementById('het').innerHTML = '';
+      document.getElementById('forest').innerHTML = '';
+      var kw = document.getElementById('k-warn');
+      if (kw) kw.style.display = 'none';
+    }
+
     function run(options) {
+      _lastResults = null;
       _validationDetails = null;
       var text = document.getElementById('src').value;
       var trans = document.getElementById('trans').value;
       var tauEst = document.getElementById('tau-est').value;
+      if (!(options && options.suppressURL)) _ranSnap = { src: text, trans: trans, tau: tauEst };
       var rows;
       var kw = document.getElementById('k-warn');
       try {
@@ -380,10 +453,13 @@
         return;
       }
 
-      // DL k<10 warning
+      // DL k<10 warning, plus any notes on rows read with extra fields
       if (kw) {
-        if (tauEst === 'DL' && rows.length < 10 && rows.length >= 2) {
-          kw.textContent = 'k = ' + rows.length + ' — DerSimonian-Laird τ² is biased low for k<10 (advanced-stats.md). Switch to Paule-Mandel for inference.';
+        var kwText = (rows.notes || []).slice();
+        if (tauEst === 'DL' && rows.length < 10 && rows.length >= 2)
+          kwText.push('k = ' + rows.length + ' — DerSimonian-Laird τ² is biased low for k<10 (advanced-stats.md). Switch to Paule-Mandel for inference.');
+        if (kwText.length) {
+          kw.textContent = kwText.join(' ');
           kw.style.display = 'block';
         } else {
           kw.style.display = 'none';
@@ -391,6 +467,8 @@
       }
       if (rows.length < 2) {
         document.getElementById('res-body').innerHTML = '<tr><td colspan="5">Need at least 2 studies.</td></tr>';
+        document.getElementById('forest').innerHTML = '';
+        document.getElementById('het').innerHTML = '';
         _lastResults = null; // do not leave a stale result exportable
         return;
       }
@@ -409,24 +487,43 @@
           var cx = ext ? r.x + 0.5 : r.x;
           var cn = ext ? r.n + 1 : r.n;
           var p = cx / cn;
+          // Kept as p(1-p)/n for metafor parity (proportion-rpar). If p rounds
+          // to 1 at huge counts, v = 0 and the finiteness gate below refuses.
           t = { y: p, v: p * (1 - p) / cn };
         }
         return Object.assign({}, r, t);
       });
 
-      // Pass the estimator through verbatim. pool() leaves tau2=0 for any value
-      // other than 'DL'/'PM', so 'FE' correctly yields the fixed-effect inverse-
+      // Pass the estimator through verbatim. ma-core leaves tau2=0 for 'FE', so 'FE' correctly yields the fixed-effect inverse-
       // variance pool. (Previously FE was remapped to 'DL', so the "Fixed-effect"
       // option silently returned the random-effects DL result whenever Q>df.)
-      var pooled = pool(transformed, tauEst);
+      if (!transformed.every(function (r) {
+        return Number.isFinite(r.y) && Number.isFinite(r.v) && r.v > 0;
+      })) return refuseNumericRange();
+
+      try {
+        var pooled = pool(transformed, tauEst);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return refuseNumericRange();
+      }
+      if (!['mu_re', 'seRE', 'tau2', 'Q', 'df', 'i2'].every(function (key) {
+        return Number.isFinite(pooled[key]);
+      }) || !pooled.weights.every(function (w) { return Number.isFinite(w) && w > 0; })) {
+        return refuseNumericRange();
+      }
 
       // Per-study CIs on proportion scale (Clopper-Pearson)
       var totalW = pooled.weights.reduce(function (a, b) { return a + b; }, 0);
+      if (!Number.isFinite(totalW) || totalW <= 0) return refuseNumericRange();
       var perStudy = rows.map(function (r, i) {
         var cp = clopperPearson(r.x, r.n);
         var w = pooled.weights[i];
         return Object.assign({}, r, { p: r.x / r.n, lo: cp[0], hi: cp[1], w: w, rel: 100 * w / totalW });
       });
+      if (!perStudy.every(function (r) {
+        return [r.p, r.lo, r.hi, r.w, r.rel].every(Number.isFinite);
+      })) return refuseNumericRange();
 
       // Back-transform pooled estimate + 95% prediction interval. The PI (t_{k-1},
       // Cochrane v6.5) is formed on the TRANSFORM scale via the shared core, then
@@ -436,6 +533,10 @@
       var piT = (window.AlmMaCore && rows.length >= 3)
         ? window.AlmMaCore.predictionInterval({ mu: pooled.mu_re, se: pooled.seRE, tau2: pooled.tau2, k: rows.length })
         : null;
+      // Validate on the analysis scale before back-transforms/clipping can
+      // hide infinite limits as apparently valid proportions of 0 or 1.
+      if (![lo, hi].every(Number.isFinite) ||
+          (piT && ![piT.lo, piT.hi].every(Number.isFinite))) return refuseNumericRange();
       var poolP, poolLo, poolHi, poolPiLo = null, poolPiHi = null;
       if (trans === 'ft') {
         var nH = harmonicMean(rows.map(function (r) { return r.n; }));
@@ -454,6 +555,8 @@
         poolHi = Math.min(1, hi);
         if (piT) { poolPiLo = Math.max(0, piT.lo); poolPiHi = Math.min(1, piT.hi); }
       }
+      if (![poolP, poolLo, poolHi].every(Number.isFinite) ||
+          (piT && ![poolPiLo, poolPiHi].every(Number.isFinite))) return refuseNumericRange();
 
       // Snapshot the producing build so later exports retain this analysis's identity.
       var buildInfo = window.AlmBuildInfo || {};
@@ -479,7 +582,23 @@
         poolPiHi: poolPiHi,
       };
 
-      render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled });
+      render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled, fixed: tauEst === 'FE' });
+
+      // One decimal of a percentage cannot show a proportion below 0.05% or above 99.95%: say so and give the
+      // pooled values with enough digits to resolve their distance from the boundary.
+      // The table keeps its format; exports hold full precision.
+      var hidden1 = function (v) { return (v > 0 && v < 0.0005) || (v < 1 && v > 0.9995); };
+      if (kw && (hidden1(poolP) || hidden1(poolLo) || hidden1(poolHi))) {
+        var precisePct = function (v) {
+          // Near 100%, retain three significant figures of the gap to 100%, not of 100 itself.
+          var digits = v > 0.9995 && v < 1 ? 2 - Math.floor(Math.log10(100 * (1 - v))) : null;
+          return (digits === null ? (100 * v).toPrecision(3) : (100 * v).toFixed(Math.min(20, digits))) + '%';
+        };
+        kw.textContent = (kw.style.display === 'none' ? '' : kw.textContent + ' ') +
+          'Some values are too small (or too close to 100%) for the one decimal shown in the table: pooled ' + precisePct(poolP) +
+          ' (95% CI ' + precisePct(poolLo) + ' to ' + precisePct(poolHi) + '). The JSON and CSV exports hold full precision.';
+        kw.style.display = 'block';
+      }
 
       // Read-only validation snapshot of the actual computation and render path.
       _validationDetails = {
@@ -514,16 +633,28 @@
       var piTxt = (pooled.poolPiLo != null)
         ? ' &middot; 95% prediction interval = <code>' + fmtPct(pooled.poolPiLo) + ' – ' + fmtPct(pooled.poolPiHi) + '</code>'
         : '';
-      het.innerHTML = '<span data-gloss="tau2">&tau;&sup2;</span> = <code>' + fmt(pooled.het.tau2, 4) + '</code> &middot; Q = <code>' + fmt(pooled.het.Q, 2) + '</code> (df=' + pooled.het.df + ') &middot; <span data-gloss="i2">I&sup2;</span> = <code>' + pooled.het.i2.toFixed(1) + '%</code>' + piTxt;
+      // Under the fixed-effect option tau2 is set to 0, so this interval only reflects the uncertainty of the pooled
+      // value; metafor (method = "EE") and meta (common-effect model) report no prediction interval. Numbers unchanged.
+      if (piTxt && pooled.fixed) piTxt += ' <span id="pi-fe-note">(fixed-effect model: &tau;&sup2; is set to 0, so this is not a between-study prediction interval; metafor and meta report no prediction interval for this model)</span>';
+      het.innerHTML = '<span data-gloss="tau2">&tau;&sup2;</span> = <code>' + fmt(pooled.het.tau2, 4) + '</code> &middot; Q = <code>' + fmt(pooled.het.Q, 2) + '</code> (df=' + pooled.het.df + ') &middot; <span data-gloss="i2">I&sup2;</span> = <code>' + pooled.het.i2.toFixed(1) + '%</code> <span id="i2-note" class="hint">(Q-based, 100&middot;(Q&minus;df)/Q, as meta::metaprop; <code>metafor::rma</code> reports a &tau;&sup2;-based I&sup2; by default, which equals this for DL and the common-effect model and is larger or smaller for PM, REML and ML)</span>' + piTxt;
 
       drawForest(rows, pooled);
     }
 
     function drawForest(rows, pooled) {
       var svg = document.getElementById('forest');
-      var W = 600, H = Math.max(200, 50 + (rows.length + 1) * 26 + 30);
-      var padL = 160, padR = 30, padT = 20, padB = 40;
-      var plotW = W - padL - padR;
+      // Label column: 160 px fits about 23 characters at 11 px. Longer labels widen the column (up to 48
+      // characters shown, the rest elided with the full label in a <title>). This character-count heuristic
+      // can still clip unusually wide labels at the left edge.
+      var LABEL_FIT = 23, LABEL_MAX = 48;
+      var longest = rows.reduce(function (m, r) { return Math.max(m, String(r.label).length); }, 0);
+      var padL = longest <= LABEL_FIT ? 160 : Math.ceil(20 + 6.4 * Math.min(longest, LABEL_MAX));
+      var shown = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + '…' : label; };
+      var padR = 30, padT = 20, plotW = 410, W = padL + plotW + padR;
+      // The axis sits below the pooled diamond (it used to run through it).
+      var py = padT + rows.length * 26 + 18;
+      var axisY = py + 16;
+      var H = Math.max(200, axisY + 42);
 
       // Apply axis range override if set
       var xMin = null, xMax = null;
@@ -549,49 +680,95 @@
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var svgParts = [''];
       var X = function (p) { return padL + (p - loP) / (hiP - loP) * plotW; };
-
-      // x-axis
-      svgParts.push('<line x1="' + padL + '" y1="' + (padT + H - padT - padB - 22) + '" x2="' + (padL + plotW) + '" y2="' + (padT + H - padT - padB - 22) + '" stroke="currentColor" opacity="0.5"/>');
-
       var escSvg = esc;
-      var plotH = H - padT - padB;
+      var xL = padL, xR = padL + plotW;
+      var inside = function (p) { return p >= loP && p <= hiP; };
+      // Nothing is drawn outside the plot area: an interval that leaves the axis range is cut there and marked
+      // with an arrowhead, and an estimate outside the range is written at that edge.
+      var arrow = function (x, y, dir) {
+        return '<polygon class="forest-arrow" points="' + x + ',' + y + ' ' + (x - dir * 6) + ',' + (y - 4) + ' ' + (x - dir * 6) + ',' + (y + 4) + '" fill="currentColor" opacity="0.55"/>';
+      };
+      var offscale = function (p, y) {
+        if (inside(p)) return '';
+        return p < loP
+          ? '<text class="forest-offscale" x="' + (xL + 9) + '" y="' + (y - 4) + '" text-anchor="start" font-size="9" fill="currentColor">◄ ' + fmtPct(p) + '</text>'
+          : '<text class="forest-offscale" x="' + (xR - 9) + '" y="' + (y - 4) + '" text-anchor="end" font-size="9" fill="currentColor">' + fmtPct(p) + ' ►</text>';
+      };
 
-      // ticks
-      for (var t = 0; t <= 1.0001; t += 0.2) {
-        var xp = X(t);
-        if (xp < padL || xp > padL + plotW) continue;
-        svgParts.push('<line x1="' + xp + '" y1="' + (padT + plotH - 18) + '" x2="' + xp + '" y2="' + (padT + plotH - 26) + '" stroke="currentColor" opacity="0.5"/>');
-        svgParts.push('<text x="' + xp + '" y="' + (padT + plotH - 5) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (t * 100).toFixed(0) + '%</text>');
+      // x-axis with ticks at round percentages that resolve the plotted range, and a title.
+      svgParts.push('<line class="forest-axis" x1="' + xL + '" y1="' + axisY + '" x2="' + xR + '" y2="' + axisY + '" stroke="currentColor" opacity="0.5"/>');
+      var span = hiP - loP, scale = Math.pow(10, Math.floor(Math.log10(span / 6)));
+      var steps = [1, 2, 5, 10].map(function (n) { return n * scale; });
+      var step = steps[steps.length - 1];
+      for (var si = 0; si < steps.length; si++) { if (span / steps[si] <= 6) { step = steps[si]; break; } }
+      var digits = Math.min(100, Math.max(0, -Math.floor(Math.log10(step * 100) + 1e-9)));
+      if (Number.isFinite(span) && span > 0) {
+        var firstTick = Math.ceil(loP / step - 1e-9);
+        for (var ti = 0; ti <= 6; ti++) {
+          var tv = (firstTick + ti) * step, xp = X(tv);
+          if (tv > hiP + step * 1e-9) break;
+          if (xp < xL - 0.01 || xp > xR + 0.01) continue;
+          svgParts.push('<line class="forest-tick" x1="' + xp + '" y1="' + axisY + '" x2="' + xp + '" y2="' + (axisY + 5) + '" stroke="currentColor" opacity="0.5"/>');
+          svgParts.push('<text class="forest-tick-label" x="' + xp + '" y="' + (axisY + 17) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (tv * 100).toFixed(digits) + '%</text>');
+        }
       }
+      svgParts.push('<text class="forest-axis-label" x="' + (xL + plotW / 2) + '" y="' + (axisY + 33) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8">Proportion (squares: studies with 95% CI; diamond: pooled)</text>');
 
       rows.forEach(function (r, i) {
         var y = padT + i * 26 + 10;
-        svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escSvg(r.label) + '</text>');
-        svgParts.push('<line x1="' + X(r.lo) + '" y1="' + y + '" x2="' + X(r.hi) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
+        var lab = shown(r.label);
+        svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' +
+          (lab === String(r.label) ? escSvg(r.label) : '<title>' + escSvg(r.label) + '</title>' + escSvg(lab)) + '</text>');
+        if (r.hi >= loP && r.lo <= hiP) {
+          svgParts.push('<line x1="' + X(Math.max(r.lo, loP)) + '" y1="' + y + '" x2="' + X(Math.min(r.hi, hiP)) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
+          if (r.lo < loP) svgParts.push(arrow(xL, y, -1));
+          if (r.hi > hiP) svgParts.push(arrow(xR, y, 1));
+        }
         var sz = 3 + Math.min(r.rel / 4, 7);
-        svgParts.push('<rect x="' + (X(r.p) - sz) + '" y="' + (y - sz) + '" width="' + (sz * 2) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        if (inside(r.p)) {
+          var squareL = Math.max(xL, X(r.p) - sz), squareR = Math.min(xR, X(r.p) + sz);
+          svgParts.push('<rect x="' + squareL + '" y="' + (y - sz) + '" width="' + (squareR - squareL) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        }
+        svgParts.push(offscale(r.p, y));
       });
 
-      // pooled diamond
-      var py = padT + rows.length * 26 + 18;
-      var px = X(pooled.poolP);
-      var pl = X(pooled.poolLo);
-      var ph = X(pooled.poolHi);
+      // pooled diamond (cut at the axis range like the study intervals)
+      var clampP = function (p) { return Math.min(hiP, Math.max(loP, p)); };
+      var px = X(clampP(pooled.poolP));
+      var pl = X(clampP(pooled.poolLo));
+      var ph = X(clampP(pooled.poolHi));
       svgParts.push('<text x="' + (padL - 10) + '" y="' + (py + 4) + '" text-anchor="end" font-size="11" fill="currentColor" font-weight="600">Pooled</text>');
-      svgParts.push('<polygon points="' + pl + ',' + py + ' ' + px + ',' + (py - 8) + ' ' + ph + ',' + py + ' ' + px + ',' + (py + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+      if (pooled.poolHi >= loP && pooled.poolLo <= hiP) {
+        svgParts.push('<polygon points="' + pl + ',' + py + ' ' + px + ',' + (py - 8) + ' ' + ph + ',' + py + ' ' + px + ',' + (py + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+        if (pooled.poolLo < loP) svgParts.push(arrow(xL, py, -1));
+        if (pooled.poolHi > hiP) svgParts.push(arrow(xR, py, 1));
+      }
+      svgParts.push(offscale(pooled.poolP, py));
       svg.innerHTML = svgParts.join('');
     }
 
-    document.getElementById('btn-run').addEventListener('click', function () {
-      window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot && window.alm.resetUndo.snapshot();
+    // Undo point for "Run analysis": the inputs of the previous run. Snapshotting the inputs at the click saved
+    // the text just typed, so the first Undo after a run restored what was already on screen and did nothing.
+    var _ranSnap = null, _undoOverride = null;
+    // Changing the transformation or the estimator runs the analysis too, so it is an Undo step like the button:
+    // without one, Undo after an option change skipped it and put back the run before the data was typed.
+    function runWithUndoPoint() {
+      var now = snapshot();
+      if (_ranSnap && JSON.stringify(_ranSnap) !== JSON.stringify(now) && window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
+        _undoOverride = _ranSnap;
+        window.alm.resetUndo.snapshot();
+        _undoOverride = null;
+      }
       run();
-    });
+    }
+    document.getElementById('btn-run').addEventListener('click', runWithUndoPoint);
 
-    document.getElementById('trans').addEventListener('change', run);
-    document.getElementById('tau-est').addEventListener('change', run);
+    document.getElementById('trans').addEventListener('change', runWithUndoPoint);
+    document.getElementById('tau-est').addEventListener('change', runWithUndoPoint);
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
+      if (_undoOverride) return _undoOverride;
       return {
         src:  document.getElementById('src').value,
         trans: document.getElementById('trans').value,
@@ -600,20 +777,31 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // Clear keeps its separate Undo snapshot, but removes the persisted draft immediately.
+      if (!Object.keys(snap).length) {
+        document.getElementById('src').value = '';
+        var pasteBox = document.querySelector && document.querySelector('#alm-csv-mount textarea');
+        if (pasteBox) pasteBox.value = '';
+        if (window.AlmAutosave) window.AlmAutosave.clear('proportion-ma');
+      }
       if (snap.src   !== undefined) document.getElementById('src').value = snap.src;
       if (snap.trans !== undefined) document.getElementById('trans').value = snap.trans;
       if (snap.tau   !== undefined) document.getElementById('tau-est').value = snap.tau;
+      // Invalid/empty runs return before their URL write. Persist the explicit empty state too,
+      // otherwise reload restores the previous analysis (or the built-in example).
+      window.alm.urlState.write(snapshot());
+      if (window.AlmAutosave) document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }
 
     // ---- load CSV rows into textarea ----
     window.__almLoad = function (rows) {
-      var lines = rows.map(function (r) {
+      var records = rows.map(function (r) {
         return [r.events !== undefined ? r.events : (r.x !== undefined ? r.x : ''),
                 r.total  !== undefined ? r.total  : (r.n !== undefined ? r.n : ''),
-                r.label || r.study || ''].join(', ');
+                r.label || r.study || ''];
       });
-      document.getElementById('src').value = lines.join('\n');
+      document.getElementById('src').value = csvText(records);
       run();
     };
 
@@ -633,6 +821,7 @@
     // transform so the bus payload is single-scale and coherent. Recomputed from
     // current inputs so it always matches what is on screen.
     window.__propMaBusStudies = function () {
+      window.__propMaBusStudies.reason = '';
       if (!window.MaStudies) return [];
       var rows;
       try {
@@ -645,12 +834,64 @@
       for (var i = 0; i < rows.length; i++) {
         var t = logitTransform(rows[i].x, rows[i].n); // { y: logit(p), v: var }
         var se = Math.sqrt(t.v);
-        if (Number.isFinite(t.y) && Number.isFinite(se) && se > 0) {
-          out.push({ label: rows[i].label || ('Study ' + (i + 1)), est: t.y, se: se });
+        var label = rows[i].label || ('Study ' + (i + 1));
+        // One unrepresentable row empties the export: dropping it would send a
+        // partial dataset to the bus and to Verify in R (run() refuses it too).
+        if (!(Number.isFinite(t.y) && Number.isFinite(se) && se > 0)) {
+          window.__propMaBusStudies.reason = 'Study ' + (i + 1) + ' (' + label + ') has no finite logit proportion, so nothing was sent.';
+          return [];
         }
+        out.push({ label: label, est: t.y, se: se });
       }
       return out;
     };
+
+    // The shared upload parser repairs malformed CSV (drops a "" record, joins '1\r0' and '"1"2', ignores extra cells)
+    // before parseTable can see it, so an upload is checked as records first and refused whole.
+    function parseUpload(text, columns) {
+      var problem = '', records = [];
+      try {
+        records = csvRecords(String(text).replace(/^\uFEFF/, ''));
+        var width = records.length ? records[0].length : 0;
+        // A header with no comma but with semicolons or tabs is a file in another delimiter (certain evidence):
+        // the comma parser found no events/total column and loaded every row blank.
+        if (width === 1 && /[;\t]/.test(records[0][0]))
+          problem = 'the header row is not comma-separated (it looks ' + (records[0][0].indexOf('\t') >= 0 ? 'tab' : 'semicolon') +
+            '-separated). Save the file as comma-separated CSV with the columns events,total,label';
+        records.slice(1).forEach(function (record, i) {
+          if (problem || (record.length === 1 && !record[0].trim() && !record.quoted)) return;
+          var bad = record.some(function (s) { return s.indexOf('\r') >= 0 && (!record.quoted || /^[\d\s+-]*$/.test(s)); });
+          if (bad) problem = 'row ' + (i + 1) + ' has a stray carriage return';
+          else if (record.every(function (s) { return !s.trim(); })) problem = 'row ' + (i + 1) + ' is empty';
+          else if (record.slice(width).some(function (s) { return s.trim(); })) problem = 'row ' + (i + 1) + ' has more values than the header';
+        });
+      } catch (error) { problem = error.message; }
+      // The shared parser reads the validated records, re-quoted, not the original text: it does not allow a space
+      // before an opening quote, so re-reading the text could split a quoted label into extra studies (Codex #755).
+      if (!problem) {
+        var parsed = window.alm.csvUpload.parse(records.map(function (record) {
+          return record.map(function (field) { return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field; }).join(',');
+        }).join('\n'), columns);
+        // A metadata comma can split a semicolon/tab header into several fields.
+        // Validate the mapped required columns before an upload can replace the analysis.
+        var missing = columns.filter(function (column) {
+          return column.required && parsed.rows.length && !Object.prototype.hasOwnProperty.call(parsed.rows[0], column.name);
+        });
+        if (!missing.length) return parsed;
+        problem = 'missing required columns: ' + missing.map(function (column) { return column.name; }).join(', ');
+        var header = records[0].join(',');
+        if (/[;\t]/.test(header)) problem += '; the header looks ' + (header.indexOf('\t') >= 0 ? 'tab' : 'semicolon') +
+          '-separated. Save the file as comma-separated CSV with the columns events,total,label';
+      }
+      return { headers: [], rows: [], warnings: ['CSV rejected: ' + problem + '.'], rejected: problem, text: text };
+    }
+    function loadUpload(result) {
+      // The CSV widget already displays the rejection reason. Refusing an import must not replace
+      // the current analysis or add an Undo point for a change that never happened.
+      if (result.rejected) return;
+      window.alm.resetUndo.snapshot();
+      window.__almLoad(result.rows);
+    }
 
     // ---- module init ----
 
@@ -662,10 +903,17 @@
         { name: 'label',  required: false, type: 'string', example: 'Study A' },
       ],
       onParse: function (result) {
-        window.alm.resetUndo.snapshot();
-        window.__almLoad(result.rows);
+        loadUpload(result);
       },
+      parse: parseUpload,
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected after a rejection
+    // could not be re-read. Forget the chosen file once it has been handed to the reader.
+    (function () {
+      var picker = null;
+      try { picker = document.getElementById('alm-csv-mount').querySelector('input[type=file]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (picker && typeof picker.addEventListener === 'function') picker.addEventListener('change', function () { setTimeout(function () { try { picker.value = ''; } catch (e) {} }, 0); });
+    })();
 
     window.alm.plotExport({
       target: '#alm-plot-mount',
@@ -675,7 +923,7 @@
         if (!_lastResults) return null;
         return {
           studies: [], // bind only the current results below — never the (possibly stale) shared bus
-          method: 'Proportion meta-analysis (FT/logit/raw, DL/PM random-effects)',
+          method: 'Proportion meta-analysis (FT/logit/raw, DL/PM/REML/ML random-effects)',
           label: 'propma-forest',
           results: _lastResults,
         };
@@ -692,6 +940,13 @@
         run();
       },
     });
+    // This axis is linear (declared log: false) and the plot never used the shared widget's "log" box: hide it
+    // (kept in the DOM so the positions of autosaved controls do not shift).
+    (function () {
+      var logBox = null;
+      try { logBox = document.getElementById('alm-axis-mount').querySelector('input[data-edge="log"]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (logBox && logBox.parentElement) { logBox.parentElement.hidden = true; logBox.parentElement.style.display = 'none'; }
+    })();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
@@ -716,6 +971,18 @@
       restore: restore,
       capacity: 20,
     });
+    // Page-local wording: this page keeps an Undo snapshot, so the shared dialog's
+    // "cannot be undone" is not true here. Kept out of hub/shared/reset-undo.js because
+    // other pages' frozen replay manifests pin that text.
+    // The wording is cosmetic: if the dialog cannot be found (the unit tests run this script
+    // against stand-in documents with no such element or no selector support), nothing else
+    // on the page may fail because of it.
+    (function () {
+      try {
+        var msg = document.querySelector('#alm-undo-mount dialog[data-role="confirm-clear"] p');
+        if (msg) msg.textContent = 'Clear all data? Use Undo to restore it before leaving this page.';
+      } catch (e) { /* shared wording stays */ }
+    })();
 
     window.alm.tooltips({
       src: '../hub/shared/glossary.json',
@@ -733,7 +1000,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'proportion-ma' });
+      // Panels marked data-alm-noautosave are not part of the page's saved draft.
+      AlmAutosave.install({ appKey: 'proportion-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -762,7 +1031,7 @@
     if (save) {
       save.addEventListener("click", function () {
         var s = current();
-        if (!s.length) { notify("Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
+        if (!s.length) { notify((window.__propMaBusStudies && window.__propMaBusStudies.reason) || "Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
         var ok = MaStudies.write(s);
         notify(ok
           ? ("Sent " + s.length + " per-study logit proportion" + (s.length === 1 ? "" : "s") + " to the shared bus.")
@@ -802,11 +1071,69 @@
   <p>The offline validation tier checks archived native R fits and their presentation. It does not rerun the optimiser. Live fitting requires the bundled R packages.</p>
   <section id="alm-validate-plus" aria-label="Validate the extras in R"></section>
 </section>
+<!-- The same GLMM fitted in the browser, without R (glmm-browser.js); the R panel above is unchanged. -->
+<section id="alm-glmm-browser" data-alm-noautosave aria-labelledby="gb-title" style="margin:1rem;padding:1rem;border:1px solid #888;overflow-x:auto">
+  <h2 id="gb-title">Binomial-normal GLMM in the browser (no R)</h2>
+  <p>The random-intercept logistic model of <code>meta::metaprop(method = "GLMM")</code> (<code>metafor::rma.glmm(measure = "PLO", method = "ML")</code>), fitted here in JavaScript. Studies with 0 or all events are kept. Maximum likelihood to convergence; standard error, Wald and likelihood-ratio heterogeneity tests, I² and the prediction interval (t, k−1 df) as metaprop reports them.</p>
+  <label for="gb-nagq">Quadrature</label>
+  <select id="gb-nagq">
+    <option value="7" selected>7-point adaptive Gauss-Hermite (nAGQ = 7, R's default)</option>
+    <option value="1">Laplace approximation (nAGQ = 1)</option>
+  </select>
+  <button type="button" id="gb-run">Fit GLMM in the browser</button>
+  <button type="button" id="gb-csv" disabled>Download CSV</button>
+  <p id="gb-status" role="status" aria-live="polite">Not fitted for the current input.</p>
+  <table>
+    <thead><tr><th scope="col">Quantity</th><th scope="col">Logit scale</th><th scope="col">Proportion</th></tr></thead>
+    <tbody id="gb-body"></tbody>
+  </table>
+  <details><summary>R code that reproduces this fit</summary><pre id="gb-rcode"></pre></details>
+</section>
+<!-- Single incidence rates and single means (single-arm.js; meta::metarate, meta::metamean). Own data box; nothing above changes. -->
+<section id="alm-single" data-alm-noautosave aria-labelledby="sa-title" style="margin:1rem;padding:1rem;border:1px solid #888;overflow-x:auto">
+  <h2 id="sa-title">Single rates and single means (meta::metarate, meta::metamean)</h2>
+  <p id="sa-note">For one-group outcomes that are not proportions: incidence rates (events and person-time) or means (n, mean, SD). Inverse variance pooling as <code>meta::metarate</code> and <code>meta::metamean</code> (meta 8.3): common and random effects, Q, I&sup2;, &tau;&sup2;, prediction interval, back-transformed to the natural scale. Separate from the proportions analysis above, with its own data. Checked against R on 70 data sets (see README).</p>
+  <p><label for="sa-type">Outcome</label>
+  <select id="sa-type"><option value="rate" selected>Incidence rates (events, person-time)</option><option value="mean">Means (n, mean, SD)</option></select></p>
+  <p><label for="sa-data" id="sa-data-label">Rates, one line per study: label, events, person-time</label><br>
+  <textarea id="sa-data" rows="7" spellcheck="false" aria-describedby="sa-note" style="width:100%;font-family:ui-monospace,monospace"></textarea></p>
+  <p><label for="sa-sm">Summary measure</label> <select id="sa-sm"></select>
+  <label for="sa-tau">&tau;&sup2; estimator</label>
+  <select id="sa-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select>
+  <label for="sa-ci">Random-effects interval</label>
+  <select id="sa-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select>
+  <label for="sa-studyci">Study intervals</label> <select id="sa-studyci"></select>
+  <label for="sa-scale">Show rates per</label>
+  <select id="sa-scale"><option value="1" selected>1 unit of person-time</option><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></p>
+  <button type="button" id="sa-run">Pool</button>
+  <button type="button" id="sa-example">Load example rates or means</button>
+  <button type="button" id="sa-csv" disabled>Download single-group results (CSV)</button>
+  <p id="sa-status" role="status" aria-live="polite">Not calculated.</p>
+  <ul id="sa-errors"></ul>
+  <div id="sa-out" hidden>
+    <table>
+      <caption>Pooled value on the natural scale</caption>
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Detail</th></tr></thead>
+      <tbody id="sa-body"></tbody>
+    </table>
+    <ul id="sa-notes"></ul>
+    <table>
+      <caption id="sa-studies-cap">Per study</caption>
+      <thead><tr><th scope="col">Study</th><th scope="col" id="sa-studies-in">Data</th><th scope="col">Estimate</th><th scope="col">95% CI</th><th scope="col">Common weight</th><th scope="col">Random weight</th><th scope="col">Note</th></tr></thead>
+      <tbody id="sa-studies-body"></tbody>
+    </table>
+    <details><summary>R code that reproduces this</summary><pre id="sa-rcall"></pre></details>
+  </div>
+</section>
 <script src="../shared/webr-runner.js"></script>
 <script src="plus-core.js"></script>
 <script src="plus-parity.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="glmm-browser.js"></script>
+<script src="glmm-browser-ui.js"></script>
+<script src="single-arm.js"></script>
 </body>
 </html>

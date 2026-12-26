@@ -100,10 +100,12 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <script src="radial-re.js"></script>
   <script src="influence-extra.js"></script>
   <script src="r-script.js"></script>
   <script src="influence-options.js"></script>
   <script src="influence-residuals.js"></script>
+  <script src="estimator-panel.js"></script>
   <style data-parity>
     #par-panel { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; }
     #par-panel > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
@@ -143,6 +145,7 @@
 0.28, 0.10, Brown</textarea></label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="input-error" class="input-error" role="alert" hidden></div>
+      <div id="input-warn" class="input-error" role="status" aria-live="polite" hidden></div>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
       <div id="alm-csv-mount"></div>
@@ -207,6 +210,23 @@
       <p class="hint">Precision (1/SE) vs standardised effect (effect/SE). The slope of the through-origin line is the fixed-effect estimate; points outside the ±2 band are outliers. Matches <code>metafor::radial</code>.</p>
       <svg id="radial-plot" viewBox="0 0 600 300" role="img" aria-label="Radial Galbraith plot of precision vs standardised effect" aria-describedby="radial-description"></svg>
       <div id="radial-summary" class="table-wrap"></div>
+      <section id="radre-panel" data-alm-noautosave aria-labelledby="radre-h">
+        <h2 id="radre-h" style="margin-top:0.6rem">Radial and Baujat plots for any model</h2>
+        <p class="hint" id="radre-note">Optional. The two plots above stay as they are (Baujat for REML, radial for the fixed-effect model with a &plusmn;2 band). This panel draws <code>metafor::radial()</code> and <code>baujat()</code> for the model you choose: x = 1/&radic;(v + &tau;&sup2;), z = y/&radic;(v + &tau;&sup2;), a line through the origin with the model estimate as slope, the band &plusmn;z for your level, the effect-size arc with metafor's tick values and the confidence-interval arc. The fixed-effect choice at 95% gives the same points as the radial plot above (band &plusmn;1.96 instead of &plusmn;2).</p>
+        <label for="radre-model">Model</label>
+        <select id="radre-model" aria-describedby="radre-note"><option value="FE">Fixed (equal) effect, FE</option><option value="REML" selected>Random effects, REML</option><option value="DL">Random effects, DerSimonian&ndash;Laird, DL</option><option value="PM">Random effects, Paule&ndash;Mandel, PM</option><option value="ML">Random effects, maximum likelihood, ML</option><option value="HE">Random effects, Hedges, HE</option><option value="SJ">Random effects, Sidik&ndash;Jonkman, SJ</option><option value="EB">Random effects, empirical Bayes, EB</option><option value="HS">Random effects, Hunter&ndash;Schmidt, HS</option></select>
+        <label for="radre-level">Level (%)</label>
+        <input type="text" id="radre-level" value="95" inputmode="decimal" autocomplete="off" size="5">
+        <button type="button" id="radre-run">Draw radial and Baujat plots for this model</button>
+        <button type="button" id="radre-csv" disabled>Download coordinates CSV</button>
+        <p id="radre-status" role="status" aria-live="polite">Not calculated.</p>
+        <div id="radre-warn" class="input-error" role="status" aria-live="polite" hidden></div>
+        <p id="radre-fit"></p>
+        <svg id="radre-radial" role="img" aria-label="Radial plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <div id="radre-ticks" class="table-wrap"></div>
+        <svg id="radre-baujat" role="img" aria-label="Baujat plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <details><summary>R code that reproduces this panel</summary><pre id="radre-r"></pre></details>
+      </section>
 
       <div id="alm-plot-mount"></div>
       <details id="par-panel">
@@ -265,6 +285,24 @@
           </div>
         </section>
       </details>
+      <section id="infest-panel" data-alm-noautosave aria-labelledby="infest-h">
+        <h2 id="infest-h" style="margin-top:0.6rem">Influence under any &tau;&sup2; estimator</h2>
+        <p class="hint" id="infest-note">Optional. Everything above is for the REML model. This panel gives <code>metafor::influence()</code> and <code>leave1out()</code> for the estimator you choose, refitting the model without each study in turn with that estimator (z test, 95% CI). The REML choice gives the same numbers as the table above. Studies marked * meet metafor's rule: |DFFITS| &gt; 3&radic;(1/(k&minus;1)), Cook's D above the median of &chi;&sup2;(1), hat &gt; 3/k, or |DFBETAS| &gt; 1.</p>
+        <label for="infest-method">&tau;&sup2; estimator</label>
+        <select id="infest-method" aria-describedby="infest-note"><option value="EE">Equal (fixed) effect, EE</option><option value="DL">DerSimonian&ndash;Laird, DL</option><option value="HE">Hedges, HE</option><option value="HS">Hunter&ndash;Schmidt, HS</option><option value="SJ">Sidik&ndash;Jonkman, SJ</option><option value="ML">Maximum likelihood, ML</option><option value="REML" selected>REML (as the table above)</option><option value="EB">Empirical Bayes, EB</option><option value="PM">Paule&ndash;Mandel, PM</option></select>
+        <button type="button" id="infest-run">Calculate influence for this estimator</button>
+        <button type="button" id="infest-csv" disabled>Download influence CSV</button>
+        <p id="infest-status" role="status" aria-live="polite">Not calculated.</p>
+        <div id="infest-warn" class="input-error" role="status" aria-live="polite" hidden></div>
+        <p id="infest-full"></p>
+        <div class="table-wrap">
+          <table id="infest-table" class="diag" aria-labelledby="infest-h">
+            <thead><tr><th scope="col">Study</th><th scope="col">rstudent</th><th scope="col">dffits</th><th scope="col">cook.d</th><th scope="col">cov.r</th><th scope="col">tau2.del</th><th scope="col">QE.del</th><th scope="col">hat</th><th scope="col">weight %</th><th scope="col">dfbetas</th><th scope="col">inf</th><th scope="col">Leave-one-out estimate</th><th scope="col">SE</th><th scope="col">95% CI</th><th scope="col">&tau;&sup2;</th><th scope="col">I&sup2; %</th></tr></thead>
+            <tbody id="infest-body"></tbody>
+          </table>
+        </div>
+        <details><summary>R code that reproduces this panel</summary><pre id="infest-r"></pre></details>
+      </section>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -278,11 +316,19 @@
       "use strict";
       const LS_KEY = "influence-v1";
 
+      // Every native-input writer must escape labels before the parser decodes them.
+      function encodeLabel(value) {
+        const label = String(value);
+        return /[,"]/.test(label) ? '"' + label.replace(/"/g, '""') + '"' : label;
+      }
+      window.__almInfluenceEncodeLabel = encodeLabel;
+
       // Strict parser: every non-blank line must be "effect, SE[, label]" with numeric effect and SE > 0.
       // Invalid lines are refused (reported with line numbers) instead of being silently dropped.
       const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       function parse(text) {
-        const rows = [], errors = [];
+        const rows = [], errors = [], warnings = [];
+        let misread = false;
         String(text).split(/\r?\n/).forEach((l, i) => {
           if (!l.trim()) return;
           const parts = l.split(/,/).map(s => s.trim());
@@ -293,9 +339,28 @@
           const te = Number(parts[0]), se = Number(parts[1]);
           if (!Number.isFinite(te) || !Number.isFinite(se)) { errors.push({ line, reason: 'value is not finite' }); return; }
           if (!(se > 0)) { errors.push({ line, reason: 'SE must be greater than 0' }); return; }
-          rows.push({ te, se, label: parts.slice(2).join(', ') || `Study ${line}` });
+          // CSV imports quote labels containing commas/quotes. Decode those labels losslessly;
+          // trailing separator cleanup applies only to unquoted native input.
+          const labelText = l.slice(l.indexOf(',', l.indexOf(',') + 1) + 1).trim();
+          const quotedLabel = parts.length > 2 && /^"((?:[^"]|"")*)"$/.exec(labelText);
+          const extra = parts.slice(2);
+          while (extra.length && extra[extra.length - 1] === '') extra.pop();
+          // A numeric third field is ambiguous even without a label: it may be a decimal comma,
+          // thousands separator or extra numeric column. Keep numeric labels, but flag the interpretation.
+          if (!quotedLabel && extra.length >= 1 && NUM.test(extra[0])) {
+            warnings.push(`line ${line} has ${2 + extra.length} comma-separated fields and was read as effect ${te}, SE ${se}, label "${extra.join(', ').slice(0, 40)}"`);
+            misread = true;
+          }
+          const label = quotedLabel ? quotedLabel[1].replace(/""/g, '"') : extra.join(', ');
+          rows.push({ te, se, label: label || `Study ${line}`, line });
         });
-        return { rows, errors };
+        if (misread) warnings.push(`if these numbers use a decimal comma or a thousands separator, or the line has another numeric column, rewrite it as "effect, SE, label" with "." as the decimal point (for example 0.25, 0.08, Smith)`);
+        // Repeated labels cannot be told apart in the table, the plots or the exclusion sentence.
+        const seen = new Map();
+        rows.forEach(r => { if (!seen.has(r.label)) seen.set(r.label, []); seen.get(r.label).push(r.line); });
+        for (const [label, lines] of seen) if (lines.length > 1) warnings.push(`label "${label.slice(0, 40)}" is used on lines ${lines.slice(0, -1).join(', ')} and ${lines[lines.length - 1]}; these studies cannot be told apart in the table and plots`);
+        rows.forEach(r => { delete r.line; });
+        return { rows, errors, warnings };
       }
       window.__almInfluenceParse = parse;
       // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
@@ -350,6 +415,21 @@
 
       function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
       function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+      // Plot labels: a name longer than max is shortened with an ellipsis (the full name stays in the element's <title>).
+      function shortLabel(s, max) { const a = Array.from(String(s)); return a.length > max ? a.slice(0, max - 1).join('') + '\u2026' : String(s); }
+      // A point label is written to the right of its point, or to the left when the point is in the right part of the plot,
+      // so it never runs out of the figure.
+      function pointLabel(x, y, label, mid, size, extra) {
+        const left = x > mid, shown = shortLabel(label, 28);
+        return `<text x="${left ? x - 7 : x + 7}" y="${y}" text-anchor="${left ? 'end' : 'start'}" font-size="${size}" fill="currentColor"${extra || ''}>${esc(shown)}</text>`;
+      }
+      // Axis values at 0, half and full range (data-tick marks them); drawn as paths so line counts stay as they were.
+      function tickText(v) { const a = Math.abs(v); return v === 0 ? '0' : (a >= 1000 || a < 0.001) ? v.toExponential(1) : String(Number(v.toPrecision(3))); }
+      function axisTicks(axis, values, pos, fixed) {
+        return values.map(v => axis === 'x'
+          ? `<path d="M${pos(v)} ${fixed}v4" stroke="currentColor" opacity="0.5"/><text data-tick="x" x="${pos(v)}" y="${fixed + 14}" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.75">${esc(tickText(v))}</text>`
+          : `<path d="M${fixed} ${pos(v)}h-4" stroke="currentColor" opacity="0.5"/><text data-tick="y" x="${fixed - 6}" y="${pos(v) + 3}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.75">${esc(tickText(v))}</text>`).join('');
+      }
 
       // Exposed for results-export + url-state
       let _lastDiag = null;
@@ -363,8 +443,8 @@
 
       // Preserve both edited inputs and the last rendered analysis across corpus validation.
       // Recomputing the input on restore would silently change an unsubmitted edit's results.
-      const SNAPSHOT_IDS = ['body', 'loo-plot', 'influence-plot', 'baujat-plot', 'radial-plot', 'radial-summary', 'model-summary', 'excl-sentence', 'excl-msg', 'input-error'];
-      const HIDDEN_IDS = ['input-error'];
+      const SNAPSHOT_IDS = ['body', 'loo-plot', 'influence-plot', 'baujat-plot', 'radial-plot', 'radial-summary', 'model-summary', 'excl-sentence', 'excl-msg', 'input-error', 'input-warn'];
+      const HIDDEN_IDS = ['input-error', 'input-warn'];
       const EXCL_BUTTONS = ['btn-excl-flagged', 'btn-excl-clear', 'btn-excl-apply'];
       window.__almInfluenceValidationSnapshot = function () {
         return structuredClone({input: document.getElementById('src').value,
@@ -407,6 +487,14 @@
         el.textContent = msg || "";
         el.hidden = !msg;
       }
+      // Rows that were read but may not be what the user meant (results are shown; nothing is dropped).
+      function showWarnings(list, id = "input-warn") {
+        const el = document.getElementById(id);
+        const shown = (list || []).slice(0, 6), more = (list || []).length - shown.length;
+        el.textContent = shown.length ? "Check the input: " + shown.join("; ") + (more > 0 ? `; and ${more} more` : "") + ". Results below use the reading shown." : "";
+        el.hidden = !shown.length;
+      }
+      window.__almInfluenceWarnings = showWarnings;
       // Invalid input must never leave a previous analysis on screen looking current.
       function clearResults() {
         _lastDiag = null; _lastFull = null; _lastStudies = []; _excluded = new Set(); _lastExclusion = null;
@@ -417,6 +505,7 @@
         document.querySelectorAll("#model-summary .excl-col").forEach(el => { el.hidden = true; });
         if (_par) _par.clear();
         if (_res) _res.clear();
+        showWarnings([]);
       }
 
       function run() {
@@ -437,6 +526,7 @@
         }
         try {
           runAnalysis(rows);
+          showWarnings(parsed.warnings);
         } catch (e) {
           // A failed fit or diagnostic must discard prior and partial results.
           clearResults();
@@ -450,6 +540,7 @@
         _lastStudies = rows;
         const full = pool(rows);
         Object.assign(full, X.summarize(full, rows.map(r => r.se * r.se)));
+        withPi(full);
         _lastFull = full;
         const k = rows.length;
 
@@ -540,7 +631,15 @@
       // table stay those of the full data (as in metafor, where a refit is a separate rma() call).
       function repool(keepRows) {
         const p = pool(keepRows);
-        return Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se)));
+        return withPi(Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se))));
+      }
+      // 95% prediction interval: mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5, shared/ma-core.js);
+      // null for k < 2.
+      function withPi(o) {
+        const pi = (Number.isFinite(o.mu) && Number.isFinite(o.seMu) && o.k >= 2)
+          ? window.AlmMaCore.predictionInterval({ mu: o.mu, se: o.seMu, tau2: o.tau2, k: o.k }, 0.95) : null;
+        o.piLo = pi ? pi.lo : null; o.piHi = pi ? pi.hi : null;
+        return o;
       }
       function setExcluded(indices) {
         if (!_lastDiag) return;
@@ -583,6 +682,9 @@
           ["Standard error", full.seMu, kept && kept.seMu, x => fmt(x, 4), true],
           ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt(x, 4), true],
           ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt(x, 4), true],
+          // t with k-1 df; "—" when not defined (k < 2)
+          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt(x, 4), true],
+          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt(x, 4), true],
           ["z", full.z, kept && kept.z, x => fmt(x, 3), true],
           ["p (two-sided)", full.p, kept && kept.p, fmtP, false],
           ["τ² (REML)", full.tau2, kept && kept.tau2, fmtS, true],
@@ -630,9 +732,10 @@
         const s = [""];
         s.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="currentColor" opacity="0.5"/><line x1="${padL}" y1="${padT + ph}" x2="${padL + pw}" y2="${padT + ph}" stroke="currentColor" opacity="0.5"/>`);
         s.push(`<title>Baujat plot: squared Pearson residual against influence on the pooled estimate, one point per study</title>`);
+        s.push(axisTicks('x', [0, xMax / 2, xMax], X, padT + ph) + axisTicks('y', [0, yMax / 2, yMax], Y, padL));
         bj.x.forEach((xi, i) => {
           s.push(`<g data-i="${i}"><title>${esc(rows[i].label || (i + 1))}</title><circle cx="${X(xi)}" cy="${Y(bj.y[i])}" r="4" fill="var(--accent)" fill-opacity="0.6" stroke="currentColor" stroke-width="0.6"/>`);
-          s.push(`<text x="${X(xi) + 5}" y="${Y(bj.y[i]) + 3}" font-size="9" fill="currentColor" opacity="0.75">${esc(rows[i].label || (i + 1))}</text></g>`);
+          s.push(pointLabel(X(xi), Y(bj.y[i]) + 3, rows[i].label || (i + 1), padL + pw / 2, 9, ' opacity="0.75"') + `</g>`);
         });
         s.push(`<text x="${padL + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="currentColor">Squared Pearson residual (REML)</text>`);
         s.push(`<text x="14" y="${padT + ph / 2}" transform="rotate(-90 14 ${padT + ph / 2})" text-anchor="middle" font-size="11" fill="currentColor">Influence on pooled estimate</text>`);
@@ -663,6 +766,7 @@
           s.push(`<g data-i="${i}"><title>${label}: fixed-effect residual ${residual}; ${status}</title><circle cx="${X(xi)}" cy="${Y(rad.z[i])}" r="4" fill="${out ? 'var(--warn)' : 'var(--accent)'}" fill-opacity="0.6" stroke="currentColor" stroke-width="0.6"/></g>`);
           summaryRows.push(`<tr><th scope="row">${label}</th><td>${residual}</td><td>${status}</td></tr>`);
         });
+        s.push(axisTicks('x', [0, xMax / 2, xMax], X, padT + ph) + axisTicks('y', [-2, 0, 2], Y, padL));
         s.push(`<text x="${padL + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="currentColor">Precision (1/SE)</text>`);
         s.push(`<text x="14" y="${padT + ph / 2}" transform="rotate(-90 14 ${padT + ph / 2})" text-anchor="middle" font-size="11" fill="currentColor">Standardised effect (effect/SE)</text>`);
         svg.innerHTML = s.join("");
@@ -674,11 +778,16 @@
 
       function drawLOO(diag, full) {
         const svg = document.getElementById("loo-plot");
-        const W = 600, H = Math.max(300, 40 + diag.length * 26 + 40);
-        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        let W = 600; const H = Math.max(300, 40 + diag.length * 26 + 40);
         const __svgParts = [""];
-        const padL = 130, padR = 30;
-        const plotW = W - padL - padR;
+        // Measure the displayed labels in this SVG's font: character counts cannot bound wide glyphs.
+        // At most 48 characters are shown; the complete label remains in a <title> below.
+        const LABEL_MAX = 48;
+        svg.innerHTML = diag.map(d => `<text x="0" text-anchor="end" font-size="11">Drop ${esc(shortLabel(d.label, LABEL_MAX))}</text>`).join("");
+        const padL = Math.max(130, ...Array.from(document.querySelectorAll('#loo-plot > text'), t => Math.ceil(24 - t.getBBox().x))), padR = 30;
+        const plotW = 440;
+        W = padL + plotW + padR;
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
         const mus = diag.map(d => d.loo_mu);
         const ses = diag.map(d => d.loo_seMu);
         const los = diag.map((d, i) => mus[i] - Z975 * ses[i]);
@@ -700,7 +809,8 @@
 
         diag.forEach((d, i) => {
           const y = 35 + i * 26;
-          __svgParts.push(`<g data-i="${i}"><text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">Drop ${esc(d.label)}</text>`);
+          const shown = shortLabel(d.label, LABEL_MAX);
+          __svgParts.push(`<g data-i="${i}"><text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${shown === String(d.label) ? '' : `<title>Drop ${esc(d.label)}</title>`}Drop ${esc(shown)}</text>`);
           const l = d.loo_mu - Z975 * d.loo_seMu, h = d.loo_mu + Z975 * d.loo_seMu;
           __svgParts.push(`<g clip-path="url(#loo-clip)"><line x1="${X(l)}" y1="${y}" x2="${X(h)}" y2="${y}" stroke="currentColor" stroke-width="1.3" opacity="0.55"/>`);
           __svgParts.push(`<rect x="${X(d.loo_mu) - 3.5}" y="${y - 3.5}" width="7" height="7" fill="var(--accent)"/></g></g>`);
@@ -731,8 +841,9 @@
           __svgParts.push(`<g data-i="${i}"><title>${esc(d.label)}${flag ? ' (influential)' : ''}</title>` + (flag
             ? `<path d="M${cx} ${cy - 6}L${cx + 6} ${cy}L${cx} ${cy + 6}L${cx - 6} ${cy}Z" fill="var(--flag)" opacity="0.85"/>`
             : `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--accent)" opacity="0.85"/>`));
-          __svgParts.push(`<text x="${cx + 7}" y="${cy + 4}" font-size="10" fill="currentColor">${esc(d.label)}${flag ? ' *' : ''}</text></g>`);
+          __svgParts.push(pointLabel(cx, cy + 4, shortLabel(d.label, 26) + (flag ? ' *' : ''), padL + plotW / 2, 10) + `</g>`);
         });
+        __svgParts.push(axisTicks('x', [0, xMax / 2, xMax], X, padT + plotH) + axisTicks('y', [0, yMax / 2, yMax], Y, padL));
         __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Hat value</text>`);
         __svgParts.push(`<text x="18" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 18 ${padT + plotH / 2})">Cook's D</text>`);
         svg.innerHTML = __svgParts.join("");
@@ -747,7 +858,12 @@
       window.__almRestore = function (snap) {
         const isEmpty = !snap || Object.keys(snap).length === 0;
         const ta = document.getElementById('src');
-        if (ta) ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+        if (ta) {
+          ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+          // Undo / Clear all / URL restore set #src programmatically (no event): tell its input listeners
+          // (estimator and parity panels) the data changed.
+          (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
+        }
         run();
       };
 
@@ -769,7 +885,7 @@
         if (!_lastExclusion || !_lastExclusion.kept) return;
         if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
         const ta = document.getElementById("src");
-        ta.value = _lastStudies.filter((_, i) => !_excluded.has(i)).map(r => `${r.te}, ${r.se}, ${r.label}`).join("\n");
+        ta.value = _lastStudies.filter((_, i) => !_excluded.has(i)).map(r => `${r.te}, ${r.se}, ${encodeLabel(r.label)}`).join("\n");
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         run();
       });
@@ -815,7 +931,7 @@
       };
       function csvCell(v) {
         let s = v === null || v === undefined ? "" : String(v);
-        if (/^[=+@\t\r]/.test(s)) s = "'" + s; // spreadsheet formula injection guard
+        if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; // spreadsheet formula injection guard
         return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       }
       window.__almInfluenceStudyCsv = function () {
@@ -840,7 +956,7 @@
       document.getElementById("btn-reset").addEventListener("click", function () {
         if (confirm("Reset all studies?")) {
           const ta = document.getElementById('src');
-          if (ta) ta.value = '';
+          if (ta) { ta.value = ''; (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true }))); }
           run();
         }
       });
@@ -851,7 +967,12 @@
         MaStudies.attachButtons({
           btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
           textarea: "#src", format: "est-se-label",
-          onAfterLoad: run,
+          onAfterLoad: function (studies) {
+            const ta = document.getElementById('src');
+            ta.value = studies.map(r => `${r.est}, ${r.se}, ${encodeLabel(r.label)}`).join('\n');
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            run();
+          },
         });
       }
       run();
@@ -873,15 +994,29 @@
     // textarea using the app's native "effect, SE, label" line format, then
     // trigger run().
     window.__almLoad = function (rows) {
+      // Native input has one study per line; decoded label newlines would become records.
+      if (rows.some(function (r) { return r.study != null && /[\r\n]/.test(r.study); })) {
+        // Clearing is intended: after a refused import the page must not show the previous analysis,
+        // which a reader would take for the imported file's result (the plant tests in
+        // hub/shared/tests/unit/p11-csv-labels.test.mjs pin k = 0). The refusal says how to repair the file.
+        window.__almRestore({}); // Clear input and stale results through the normal run lifecycle.
+        var error = document.getElementById('input-error');
+        error.textContent = 'CSV import refused: study labels cannot contain line breaks. Replace label line breaks with spaces and import again.';
+        error.hidden = false;
+        return;
+      }
       // Keep one native line per CSV data row: invalid input must reach the
       // all-or-nothing validator, which reports line numbers and clears results.
       var lines = rows.map(function (r) {
         if (r.study == null) return 'Missing required CSV study column';
-        return r.yi + ', ' + Math.sqrt(r.vi) + ', ' + r.study;
+        var label = window.__almInfluenceEncodeLabel(r.study);
+        return r.yi + ', ' + Math.sqrt(r.vi) + ', ' + label;
       });
       var ta = document.getElementById('src');
       if (!ta) return;
       ta.value = lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (estimator panel, parity panels) the data changed.
+      (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
       var btn = document.getElementById('btn-run');
       if (btn) btn.click();
     };
@@ -1057,7 +1192,7 @@
         // "effect, SE, label". Rewrite from the dataset itself (full-precision sqrt(vi)) and run.
         onAfterLoad: function (ds) {
           var ta = document.getElementById("src");
-          ta.value = ds.effect_se.map(function (s) { return s.yi + ", " + Math.sqrt(s.vi) + ", " + s.label; }).join(String.fromCharCode(10));
+          ta.value = ds.effect_se.map(function (s) { return s.yi + ", " + Math.sqrt(s.vi) + ", " + window.__almInfluenceEncodeLabel(s.label); }).join(String.fromCharCode(10));
           ta.dispatchEvent(new Event("input", { bubbles: true }));
           document.getElementById("btn-run").click();
         },
@@ -1091,7 +1226,7 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

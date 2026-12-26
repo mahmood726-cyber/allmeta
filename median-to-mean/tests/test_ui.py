@@ -54,7 +54,8 @@ def test_local_workflow():
                     page.click('#export-csv')
                 assert 'sha256' in Path(event.value.path()).read_text()
                 page.set_input_files('#csv-file', {'name':'summary.csv','mimeType':'text/csv','buffer':b'n,a,m,b\n50,1,4,9'})
-                page.wait_for_function("document.getElementById('scenario').value === 'C2'")
+                # wait_for_function polls with eval, which the page's CSP (no 'unsafe-eval') blocks; expect() does not.
+                pytest.importorskip('playwright.sync_api').expect(page.locator('#scenario')).to_have_value('C2')
                 assert page.locator('#results-body tr').count() == 2
                 assert not errors, errors
             finally:

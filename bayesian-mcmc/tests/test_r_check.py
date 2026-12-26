@@ -254,7 +254,7 @@ def test_chk_does_not_pass_different_undefined_values_or_large_values_beyond_dis
 # Rscript exits with an error before finish() and prints no verdict. Requirement: the counted base-R check still
 # reaches its verdict, and the skipped descriptive check is reported as skipped.
 TINY = [WAIT, {"fill": "#src", "value": "0, 1e-18, A\n1e-8, 1e-18, B\n3e-8, 1e-18, C"},
-        {"fill": "#iter", "value": "1000"}, {"fill": "#burn", "value": "100"}, {"click": "#btn-run"},
+        {"fill": "#iter", "value": "1000"}, {"fill": "#burn", "value": "500"}, {"click": "#btn-run"},
         {"waitFor": "window.__almRCheckInputs() && window.__almRCheckInputs().rows.length === 3"}]
 
 

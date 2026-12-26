@@ -3,7 +3,11 @@
  *
  * Integrated idea from the glp1-obesity-mbnma workbook's benefit-risk arm,
  * implemented as fixed-weight MCDA with independent normal measurements:
- *   1. Partial value functions map each criterion (benefit or harm) onto [0,1].
+ *   1. Partial value functions map each criterion (benefit or harm) onto [0,1] at the
+ *      entered means. With no endpoints entered, the scale runs from the lowest lower 95%
+ *      limit to the highest upper 95% limit (mean -/+ 1.96 SE) over the treatments, as in
+ *      JSMAA/ADDIS; it only sets the scale, so a rare simulated draw may fall outside [0,1].
+ *      Endpoints the user enters do bound the draws.
  *   2. Deterministic MCDA: total value = Σ weight_c · value_c(performance).
  *   3. SMAA: propagate each treatment×criterion uncertainty (mean,SE) by Monte
  *      Carlo → rank-acceptability (P(best), full rank distribution).
@@ -44,14 +48,24 @@
     return clamp01((x - worst) / (best - worst));
   }
 
-  // Resolve each criterion's (worst,best) endpoints: explicit if given, else
-  // from the treatments' means oriented by type ('benefit' higher better).
+  function _entered(c) { return isFinite(c.worst) && isFinite(c.best); }
+
+  // Resolve each criterion's (worst,best) endpoints: explicit if given, else the span of the
+  // treatments' 95% intervals (mean -/+ Z95*SE; just the mean where no SE is given), oriented by
+  // type ('benefit' higher better). A scale from the means alone is as narrow as the gap between
+  // the means, so one SE on a criterion with nearly equal means could outweigh every other criterion.
+  var Z95 = 1.959963984540054;   // qnorm(0.975)
   function _ranges(criteria, treatments) {
     return criteria.map(function (c) {
       var w = c.worst, b = c.best;
-      if (!(isFinite(w) && isFinite(b))) {
-        var vals = treatments.map(function (t) { return (t.perf[c.id] || {}).mean; }).filter(isFinite);
-        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      if (!_entered(c)) {
+        var lo = Infinity, hi = -Infinity;
+        treatments.forEach(function (t) {
+          var p = t.perf[c.id] || {};
+          if (!isFinite(p.mean)) return;
+          var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0;
+          lo = Math.min(lo, p.mean - h); hi = Math.max(hi, p.mean + h);
+        });
         if (lo === hi) { lo -= 0.5; hi += 0.5; }
         if (c.type === "harm") { w = hi; b = lo; } else { w = lo; b = hi; }
       }
@@ -64,12 +78,19 @@
     return criteria.map(function (c) { return Math.max(0, c.weight || 0) / s; });
   }
 
+  // One simulated draw. Cutting draws off at the ends of the default scale would turn
+  // every draw beyond them into a tie and bias the mean value, so only user-entered endpoints bound them.
+  function drawValue(x, range, entered) {
+    if (entered || range.best === range.worst) return partialValue(x, range.worst, range.best);
+    return (x - range.worst) / (range.best - range.worst);
+  }
+
   function totalValue(treatment, criteria, ranges, weights, samplePerf) {
     var v = 0;
     for (var i = 0; i < criteria.length; i++) {
       var p = (samplePerf || treatment.perf)[criteria[i].id] || {};
       var x = p.mean; if (!isFinite(x)) x = (treatment.perf[criteria[i].id] || {}).mean;
-      v += weights[i] * partialValue(x, ranges[i].worst, ranges[i].best);
+      v += weights[i] * drawValue(x, ranges[i], !samplePerf || _entered(criteria[i]));
     }
     return v;
   }
@@ -150,7 +171,7 @@
       // best this iteration
       var bi = 0; for (var j = 1; j < K; j++) if (vals[j] > vals[bi]) bi = j;
       // ranks (1 = best): 1 + number of strictly better alternatives, so tied alternatives
-      // (identical inputs, or values clamped at 0/1) share the rank instead of the first-listed winning.
+      // (identical inputs, or values at an endpoint the user entered) share the rank instead of the first-listed winning.
       for (var k2 = 0; k2 < K; k2++) {
         var better = 0;
         for (var j2 = 0; j2 < K; j2++) if (vals[j2] > vals[k2]) better++;
@@ -183,7 +204,73 @@
     };
   }
 
-  var api = { analyze: analyze, partialValue: partialValue, _mulberry32: mulberry32 };
+  // Weight sensitivity. (1) For each criterion j, its weight is moved from 0 to 1 and the other
+  // weights keep their ratios (w_i = (1 - w_j) * W_i / (1 - W_j)). Total value at the mean
+  // performance is linear in w_j, so the leader changes only where two lines cross; those
+  // crossings are found exactly and the leader is reported on every interval between them.
+  // (2) SMAA-2 with no weight information: weights drawn uniformly on the simplex (Dirichlet(1))
+  // together with the performance draws, giving P(best) when nothing is known about the weights.
+  function weightSensitivity(input) {
+    input = input || {};
+    var criteria = input.criteria || [], treatments = input.treatments || [];
+    var iters = input.iterations != null ? input.iterations : 10000;
+    var seed = input.seed != null ? input.seed : 12345;
+    var base = analyze({ criteria: criteria, treatments: treatments, iterations: 1, seed: seed });
+    if (!base.ok) return base;
+    var ranges = base.ranges, W = base.weightsNorm.map(function (x) { return x.weight; });
+    var C = criteria.length, K = treatments.length;
+    var V = treatments.map(function (t) { return criteria.map(function (c, i) {
+      return drawValue(t.perf[c.id].mean, ranges[i], _entered(c)); }); });
+    var name = function (k) { return treatments[k].name || treatments[k].id; };
+    var sweeps = criteria.map(function (c, j) {
+      if (C < 2 || W[j] >= 1) return { id: c.id, baseWeight: W[j], intervals: [], note: "needs another criterion with positive weight" };
+      var a = [], b = [];
+      for (var t = 0; t < K; t++) {
+        var rest = 0; for (var i = 0; i < C; i++) if (i !== j) rest += W[i] * V[t][i] / (1 - W[j]);
+        a.push(V[t][j]); b.push(rest);
+      }
+      var cuts = [0, 1];
+      for (var s1 = 0; s1 < K; s1++) for (var s2 = s1 + 1; s2 < K; s2++) {
+        var db = b[s1] - b[s2], da = a[s1] - a[s2], den = db - da;
+        if (den !== 0) { var x = db / den; if (x > 0 && x < 1) cuts.push(x); }
+      }
+      cuts.sort(function (p, q) { return p - q; });
+      var leaderAt = function (w) {
+        var best = 0, bv = -Infinity, tie = [];
+        for (var t = 0; t < K; t++) { var v = w * a[t] + (1 - w) * b[t]; if (v > bv + 1e-12) { bv = v; best = t; } }
+        return best;
+      };
+      var iv = [];
+      for (var q = 0; q + 1 < cuts.length; q++) {
+        if (cuts[q + 1] - cuts[q] < 1e-12) continue;
+        var L = leaderAt((cuts[q] + cuts[q + 1]) / 2);
+        if (iv.length && iv[iv.length - 1].leaderIndex === L) iv[iv.length - 1].to = cuts[q + 1];
+        else iv.push({ from: cuts[q], to: cuts[q + 1], leaderIndex: L, leader: name(L) });
+      }
+      return { id: c.id, baseWeight: W[j], baseLeader: name(leaderAt(W[j])), intervals: iv };
+    });
+    // random weights
+    var rng = mulberry32((seed ^ 0x9E3779B9) >>> 0), win = new Array(K).fill(0);
+    for (var it = 0; it < iters; it++) {
+      var g = [], gs = 0;
+      for (var i = 0; i < C; i++) { var e = -Math.log(1 - rng()); g.push(e); gs += e; }   // Exp(1) -> Dirichlet(1)
+      var bestK = 0, bestV = -Infinity;
+      for (var k = 0; k < K; k++) {
+        var v = 0;
+        for (var i2 = 0; i2 < C; i2++) {
+          var p = treatments[k].perf[criteria[i2].id], x = p.mean;
+          if (isFinite(p.se) && p.se > 0) x += p.se * normal(rng);
+          v += (g[i2] / gs) * drawValue(x, ranges[i2], _entered(criteria[i2]));
+        }
+        if (v > bestV) { bestV = v; bestK = k; }
+      }
+      win[bestK]++;
+    }
+    return { ok: true, iterations: iters, seed: seed, sweeps: sweeps,
+      randomWeights: treatments.map(function (t, k) { return { id: t.id, name: name(k), pBest: win[k] / iters }; }) };
+  }
+
+  var api = { analyze: analyze, weightSensitivity: weightSensitivity, partialValue: partialValue, _mulberry32: mulberry32 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBenefitRisk = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -264,7 +264,7 @@
           "; netmeta refuses above 0.001). Check the multi-arm input.");
       }
     }
-    var kept = [], blocks = [], offDiag = [], xMean = 0;
+    var kept = [], blocks = [], offDiag = [], xMean = 0, xMin = Infinity, xMax = -Infinity;
     for (i = 0; i < groups.length; i++) {
       g = groups[i];
       g.labels.sort(function (u, v) {
@@ -284,6 +284,7 @@
           block.push(kept.length);
           kept.push({ row: r, sign: r.trtA === baseline ? 1 : -1 });
           xMean += r.covariate;
+          xMin = Math.min(xMin, r.covariate); xMax = Math.max(xMax, r.covariate);
         }
       }
       if (block.length) {
@@ -315,7 +316,8 @@
         y.push(sign * r.yi); v.push(r.sei * r.sei);
       }
       checkRank(x, treatments, null, noiseNorms());
-      return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: xMean, droppedRows: dropped };
+      return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: xMean, droppedRows: dropped,
+        covariateObserved: { min: xMin, max: xMax } };
     }
     // Common slope (consistency): one interaction column, nonzero on contrasts with the reference (netmetareg
     // nonref:covar). UMIE: covariate NOT centred (the model is not invariant to its origin); independent = one
@@ -384,6 +386,7 @@
     }
     comparisons.sort();
     return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: centre, droppedRows: dropped,
+      covariateObserved: { min: xMin, max: xMax },
       slopeKeys: slopeKeys, noSlope: noSlope, comparisons: comparisons, compPairs: compPairs };
   }
 
@@ -572,6 +575,7 @@
       return {
         ok: true, treatments: treatments, reference: treatments[0], method: method,
         xMean: data.xMean, xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
+        covariateObserved: data.covariateObserved,
         beta_at_mean: betaSummary, gamma: gammaSummary, predictions: predictions, cov: f.cov,
         tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - 2 * p,
         n: data.y.length, p: 2 * p, studies: data.blocks.length, droppedRows: data.droppedRows,
@@ -615,6 +619,7 @@
     out = {
       ok: true, treatments: treatments, reference: treatments[0], method: method, model: model, assumption: assumption,
       xMean: data.xMean, xCentre: data.centre,
+      covariateObserved: data.covariateObserved,
       xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
       gamma: gammaSummary, predictions: preds, cov: f.cov,
       tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - (p + q),

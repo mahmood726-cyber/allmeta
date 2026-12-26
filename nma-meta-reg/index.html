@@ -248,6 +248,10 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       function X(x) { return padL + (W - padL - padR) * (x - xMin) / (xMax - xMin || 1); }
       function Y(y) { return padT + (H - padT - padB) * (1 - (y - yMin) / (yMax - yMin || 1)); }
       var colors = ["#2c5e8a", "#a67b15", "#7a3aa6", "#1f7a44", "#b04444"];
+      // Colours repeat every five series. After the preset dashes, lengthen the second dash for each
+      // further round instead of cycling; the curve and legend swatch use the same colour/dash pair.
+      var dashes = ["", "7 3", "2 3", "9 3 2 3", "1 4", "12 4"];
+      var single = xMin === xMax;
       // zero line
       svg.insertAdjacentHTML("beforeend",
         '<line x1="' + X(xMin) + '" x2="' + X(xMax) + '" y1="' + Y(0) + '" y2="' + Y(0) +
@@ -257,7 +261,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + (H - padB) + '" y2="' + (H - padB) + '" stroke="currentColor"/>' +
         '<line x1="' + padL + '" x2="' + padL + '" y1="' + padT + '" y2="' + (H - padB) + '" stroke="currentColor"/>');
       // x ticks
-      for (var t = 0; t < 5; t++) {
+      for (var t = 0; t < (single || xMax === xMin ? 1 : 5); t++) {
         var xv = xMin + (xMax - xMin) * t / 4;
         svg.insertAdjacentHTML("beforeend",
           '<line x1="' + X(xv) + '" x2="' + X(xv) + '" y1="' + (H - padB) + '" y2="' + (H - padB + 4) + '" stroke="currentColor"/>' +
@@ -275,22 +279,48 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       svg.insertAdjacentHTML("beforeend",
         '<text x="20" y="' + ((padT + H - padB) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 20 ' + ((padT + H - padB) / 2) + ')">' + (series.umie ? 'Effect (comparison)' : 'Effect (β̂ vs ' + esc(refTrt) + ')') + '</text>');
       // each non-reference treatment: a line + CI ribbon
+      var legend = [];
       for (var k = 1; k <= series.length; k++) {
         var col = colors[(k - 1) % colors.length], sk = series[k - 1];
+        var round = Math.floor((k - 1) / colors.length);
+        var dash = round < dashes.length ? dashes[round] : "2 2 " + (3 * (round - dashes.length + 1)) + " 2";
+        var dashAttr = dash ? '" stroke-dasharray="' + dash : '';
         var pts = predictions.map(function (p) { return { x: p.x, e: sk.get(p) }; });
-        var polyU = pts.map(function (p) { return X(p.x) + "," + Y(p.e.ci_hi); }).join(" ");
-        var polyL = pts.slice().reverse().map(function (p) { return X(p.x) + "," + Y(p.e.ci_lo); }).join(" ");
-        svg.insertAdjacentHTML("beforeend",
-          '<polygon points="' + polyU + " " + polyL + '" fill="' + col + '" opacity="0.18"/>');
-        var line = pts.map(function (p) { return X(p.x) + "," + Y(p.e.estimate); }).join(" ");
-        svg.insertAdjacentHTML("beforeend",
-          '<polyline points="' + line + '" fill="none" stroke="' + col + '" stroke-width="2"/>');
-        // legend
+        if (single) {
+          // One distinct prediction value has no line to draw. Spread markers within the plot width,
+          // retaining the usual spacing for small networks and room for the final marker's radius.
+          var startX = padL + 20;
+          var step = Math.min(14, (W - padR - 4 - startX) / Math.max(1, series.length - 1));
+          var cx = startX + (k - 1) * step;
+          svg.insertAdjacentHTML("beforeend",
+            '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y(pts[0].e.ci_lo) + '" y2="' + Y(pts[0].e.ci_hi) + '" stroke="' + col + dashAttr + '" stroke-width="2"/>' +
+            '<circle cx="' + cx + '" cy="' + Y(pts[0].e.estimate) + '" r="4" fill="' + col + '"/>');
+        } else {
+          var polyU = pts.map(function (p) { return X(p.x) + "," + Y(p.e.ci_hi); }).join(" ");
+          var polyL = pts.slice().reverse().map(function (p) { return X(p.x) + "," + Y(p.e.ci_lo); }).join(" ");
+          svg.insertAdjacentHTML("beforeend",
+            '<polygon points="' + polyU + " " + polyL + '" fill="' + col + '" opacity="0.18"/>');
+          var line = pts.map(function (p) { return X(p.x) + "," + Y(p.e.estimate); }).join(" ");
+          svg.insertAdjacentHTML("beforeend",
+            '<polyline points="' + line + '" fill="none" stroke="' + col + dashAttr + '" stroke-width="2"/>');
+        }
+        // legend: a line sample in the series' colour and dash, then its label
         var ly = padT + 14 + (k - 1) * 16;
         svg.insertAdjacentHTML("beforeend",
-          '<rect x="' + (W - padR - 90) + '" y="' + (ly - 8) + '" width="10" height="10" fill="' + col + '"/>' +
-          '<text x="' + (W - padR - 75) + '" y="' + ly + '" font-size="11" fill="currentColor">' + esc(sk.label) + '</text>');
+          '<line class="legend-swatch" x1="' + (W - padR - 96) + '" x2="' + (W - padR - 78) + '" y1="' + (ly - 4) + '" y2="' + (ly - 4) + '" stroke="' + col + dashAttr + '" stroke-width="2"/>' +
+          '<text class="legend-label" x="' + (W - padR - 75) + '" y="' + ly + '" font-size="11" fill="currentColor">' + esc(sk.label) + '</text>');
+        if (svg.lastElementChild) legend.push(svg.lastElementChild);
       }
+      // The legend starts at a fixed x, so a label longer than about 15 characters ran past the right edge of
+      // the picture and was cut off. Widen the picture to hold the longest label (measured, so any font works).
+      var right = W;
+      legend.forEach(function (node) {
+        var len = 0;
+        try { len = node.getComputedTextLength(); } catch (e) { len = 0; }
+        if (!(len > 0)) len = String(node.textContent || "").length * 6.5;   // not rendered (hidden tab): estimate
+        right = Math.max(right, W - padR - 75 + len + 6);
+      });
+      if (typeof svg.setAttribute === "function") svg.setAttribute("viewBox", "0 0 " + Math.ceil(right) + " " + H);
     }
 
     function run() {
@@ -387,10 +417,11 @@ S10, A, B, -0.32, 0.10, 70</textarea>
           '<div class="card"><span class="k">Studies not estimable (excluded)</span><span class="v">' + conv.excluded.length + '</span></div>' : '') +
         (umie && fit.noSlope.length ? '<div class="card" style="grid-column:1/-1">' + esc("No slope (fewer than 2 contrasts, as netmetareg max.ia = FALSE): " + fit.noSlope.join("; ")) + '</div>' : '');
       // Predictions beyond the covariate values of the analysed rows are extrapolations: say so.
-      var obsX = rows.filter(function (r) { return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0 && isFinite(r.covariate) && r.trtA !== r.trtB; })
-        .map(function (r) { return r.covariate; });
-      var xLo = Math.min.apply(null, obsX), xHi = Math.max.apply(null, obsX);
+      var xLo = fit.covariateObserved.min, xHi = fit.covariateObserved.max;
       var outside = fit.predictions.filter(function (q) { return q.x < xLo || q.x > xHi; }).map(function (q) { return q.x; });
+      // The export's xRange is the range of the PREDICTION values (engine field, kept as is); a reader took it for
+      // the covariate range of the data, which the screen reports separately. Both are now named in the export.
+      fit.xRangeMeaning = "xRange is the range of the prediction covariate values; covariateObserved is the covariate range of the analysed rows";
       if (outside.length) {
         document.getElementById("summary").innerHTML += '<div class="card" style="grid-column:1/-1">' +
           esc("Predictions at " + outside.join(", ") + " are outside the observed covariate range (" + xLo + " to " + xHi + "): extrapolations.") + '</div>';
@@ -500,6 +531,6 @@ S10, A, B, -0.32, 0.10, 70</textarea>
   });
 })();
 </script>
-<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"nma-meta-reg",getResults:function(){var f=window.__almLastNmaMetaReg;var r=f&&f();return r||{};}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
+<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"nma-meta-reg",getResults:function(){var f=window.__almLastNmaMetaReg;var r=f&&f();return r||null;}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
 </body>
 </html>

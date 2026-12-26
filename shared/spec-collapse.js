@@ -63,7 +63,9 @@
   function _qt(p, df) { return global.AlmMaCore._qt(p, df); }
 
   function _pool(yi, vi, est, knha) {
-    return global.AlmMaCore.pool(yi, vi, { method: est, knha: !!knha, knhaFloor: !!knha });
+    // pi: 95% prediction interval mu +/- t_{k-1} sqrt(tau2 + SE^2) with the spec's own SE (HKSJ, floored, for
+    // the HKSJ specs, as forest-plot and metafor test = "adhoc" do); Cochrane Handbook v6.5.
+    return global.AlmMaCore.pool(yi, vi, { method: est, knha: !!knha, knhaFloor: !!knha, pi: true });
   }
 
   // One specification -> {theta, var, k, ciLo, ciHi, significant, ...labels}.
@@ -74,6 +76,7 @@
       outlier: labels.outlier, trimfill: labels.trimfill,
       theta: r.mu, var: r.se * r.se, k: yi.length,
       ciLo: r.ciLo, ciHi: r.ciHi,
+      piLo: r.piLo != null ? r.piLo : null, piHi: r.piHi != null ? r.piHi : null,
       significant: (r.ciLo > 0 || r.ciHi < 0),
       tau2: r.tau2, Q: r.Q, I2: r.I2,
       included: labels.included, dropped: labels.dropped,
@@ -116,7 +119,10 @@
           var vi = sub.map(function (s) { return s.se * s.se; });
           specs.push(_spec(yi, vi, est, knha, { outlier: rule, trimfill: false, included: included, dropped: dropped }));
           // trim-and-fill: augment with imputed points, then pool under this spec.
-          var tf = global.AlmTrimFill.trimAndFill(yi, vi, { method: est });
+          // Equal SEs cannot identify the side: this grid's stated convention is "left" (the R check passes side = "left" too).
+          var tfOpts = { method: est };
+          if (global.AlmTrimFill._noSpread && global.AlmTrimFill._noSpread(vi)) tfOpts.side = "left";
+          var tf = global.AlmTrimFill.trimAndFill(yi, vi, tfOpts);
           var fy = yi.slice(), fv = vi.slice();
           (tf.imputed || []).forEach(function (p) { fy.push(p.yi); fv.push(p.vi); });
           specs.push(_spec(fy, fv, est, knha, { outlier: rule, trimfill: true, included: included, dropped: dropped, side: tf.side, imputed: tf.imputed }));
