@@ -70,10 +70,12 @@
     for (var i = 0; i < k; i++) if (!isFinite(yi[i]) || !(vi[i] > 0) || !isFinite(vi[i])) return { ok: false, error: "Every study needs a finite effect and a positive variance." };
     var nd = nodes(yi, vi, opts); if (!nd.length) return { ok: false, error: "The posterior could not be integrated for this input." };
     // nd holds the posterior of mu - c (c = nd.centre): moments are taken there and c is added to locations only
-    var c = nd.centre, m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; m2 += r.w * (r.sd * r.sd + r.m * r.m); });
+    var c = nd.centre, m1 = 0, m2 = 0; nd.forEach(function (r) { m1 += r.w * r.m; });
+    // second moment about the mean itself: a normal effect prior far from the data puts mu - c far from zero as well
+    nd.forEach(function (r) { var d = r.m - m1; m2 += r.w * (r.sd * r.sd + d * d); });
     var muFinite = !!(opts.mu && isFinite(opts.mu.sd)), sdFinite = muFinite || opts.family !== "halfCauchy" || k > 2;
     var t1 = 0; nd.forEach(function (r) { t1 += r.w * r.tau; });
-    return { ok: true, mean: c + m1, sd: sdFinite ? Math.sqrt(Math.max(0, m2 - m1 * m1)) : null, lo: c + quantile(nd, 0.025), hi: c + quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
+    return { ok: true, mean: c + m1, sd: sdFinite ? Math.sqrt(m2) : null, lo: c + quantile(nd, 0.025), hi: c + quantile(nd, 0.975), tauMean: t1, nodes: nd.length,
       note: sdFinite ? "" : "The posterior SD of mu does not exist here (flat prior on mu, half-Cauchy on tau, two studies); the interval is still exact." };
   }
   function excludes(f) { return f.lo > 0 || f.hi < 0; }
