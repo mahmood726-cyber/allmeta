@@ -79,3 +79,23 @@ test('undoing an example gives back the measure, direction and reference of the 
   // an edited cell: no longer the unchanged example
   expect(r.edited[4]).toBe(true);
 });
+
+test('a data set without a direction keeps the current direction setting', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined' && document.getElementById('studyTableBody'));
+  const r = await page.evaluate(async () => {
+    const studies = [['s1', 10, 20], ['s2', 12, 25]].map(([name, events1, events2]) => ({ name, treatment1: 'P', events1, n1: 100, treatment2: 'A', events2, n2: 100 }));
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', studies };
+    const out = {};
+    for (const direction of ['higher', 'lower']) {
+      document.querySelector(`input[name="direction"][value="${direction}"]`).checked = true;
+      BenchmarkDatasets.loadDataset('t');
+      const checked = document.querySelector('input[name="direction"]:checked').value, state = AppState.direction;
+      await runAnalysis();
+      out[direction] = [checked, state, AppState.studies.length, AppState.ranking[0].treatment];
+    }
+    return out;
+  });
+  // A has more events than P
+  expect(r).toEqual({ higher: ['higher', 'higher', 2, 'A'], lower: ['lower', 'lower', 2, 'P'] });
+});

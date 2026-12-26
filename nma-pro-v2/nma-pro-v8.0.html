@@ -6813,9 +6813,11 @@ if(!ds)return false;
 const before=UndoRedo.entryWithSettings();
 // The outcome decides which direction is better: with "Lower better" left on, abstinence ranked "No contact" first.
 AppState.effectMeasure=ds.effectMeasure;
-AppState.direction=ds.direction;
+// A data set without a direction keeps the current setting
+const direction=ds.direction||before.settings.direction;
+AppState.direction=direction;
 document.getElementById('effectMeasureSelect').value=ds.effectMeasure;
-document.querySelector(`input[name="direction"][value="${ds.direction}"]`).checked=true;
+document.querySelector(`input[name="direction"][value="${direction}"]`).checked=true;
 if(key==='thrombolytics')ds.load();
 else{
 UndoRedo.snapshot();
@@ -6827,7 +6829,7 @@ renderStudyTable();
 UndoRedo.history[UndoRedo.history.length-1]=before;
 this.loaded={description:ds.description,data:JSON.stringify(AppState.studies)};
 this.showNote();
-announce('Loaded '+ds.name+': '+AppState.studies.length+' studies, '+ds.direction+' is better');
+announce('Loaded '+ds.name+': '+AppState.studies.length+' studies, '+direction+' is better');
 return true;
 },
 // Shown for as long as the table holds an unchanged example
