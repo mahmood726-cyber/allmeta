@@ -132,14 +132,23 @@
     var u = unpack(opt.x);
 
     // SE(μ): numerical Hessian of negLL in NATURAL params (μ, τ², δ_2..) at the optimum.
-    var theta = [u.mu, u.tau2].concat(u.delta.slice(1));
+    // The finite-difference step (max(1e-4, |x| * 1e-3)) and the pivot test in _inv are absolute numbers,
+    // so the Hessian is taken on standardised effects (divided by the median SE) and the SE scaled back.
+    // On the entered scale the SE depended on the unit: 2% too small for SEs near 0.02, 43% too small for
+    // effects in units of 1e-6, NaN for units of 1e6. The likelihood differs from the entered-scale one by
+    // the constant k * log(sc), which no derivative sees.
+    var sv = vi.map(function (v) { return Math.sqrt(v); }).sort(function (a, b) { return a - b; });
+    var sc = sv.length ? sv[Math.floor(sv.length / 2)] : 1;
+    if (!(sc > 0) || !isFinite(sc)) sc = 1;
+    var yS = yi.map(function (y) { return y / sc; }), vS = vi.map(function (v) { return v / (sc * sc); });
+    var theta = [u.mu / sc, u.tau2 / (sc * sc)].concat(u.delta.slice(1));
     function nllNat(th) {
       var dl = [1]; for (var d = 0; d < nDelta; d++) dl.push(th[2 + d]);
-      return _negLL(yi, vi, steps, th[0], th[1], dl);
+      return _negLL(yS, vS, steps, th[0], th[1], dl);
     }
     var H = _hessian(nllNat, theta);
     var cov = _inv(H);
-    var se = (cov && cov[0][0] > 0) ? Math.sqrt(cov[0][0]) : NaN;
+    var se = (cov && cov[0][0] > 0) ? sc * Math.sqrt(cov[0][0]) : NaN;
 
     // LRT vs unadjusted (all δ = 1): 2(ll_sel - ll_unadj) ... metafor reports
     // LRT = 2*(logLik(sel) - logLik(unadj-under-same-μ,τ²-free)). Compute unadjusted ML ll.
