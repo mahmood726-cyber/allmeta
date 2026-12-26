@@ -43,3 +43,11 @@ test('webr-validator and meta-regression do not turn a "#" name into a comment l
     await expect(page.locator('#f-data')).toHaveValue(/^4 Trial, -0\.3, 0\.1/m);
   }
 });
+
+test('cross-design keeps a study whose name starts with a space or more than one "#"', async ({ page }) => {
+  const rows = [' # x', '## #', 'Smith, 2010'].map((label, i) => ({ label, est: 0.1 * (i + 1), se: 0.2 }));
+  await page.goto(`${ALM_BASE_URL}/cross-design/`);
+  await page.evaluate((studies) => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies })), rows);
+  await page.evaluate(() => { document.getElementById('btn-bus-load').click(); localStorage.removeItem('ma-studies-v1'); document.getElementById('btn-bus-save').click(); });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ma-studies-v1')).studies.map((s) => s.label))).toEqual(['x', 'Study', 'Smith 2010']);
+});
