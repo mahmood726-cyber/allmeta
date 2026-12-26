@@ -1,0 +1,1521 @@
+{
+ "OR": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.6061358035703156"
+    ],
+    [
+     "sei",
+     "0.39648073054937955"
+    ],
+    [
+     "vi",
+     "0.15719696969696972"
+    ],
+    [
+     "ci.lb",
+     "-1.383223756011229"
+    ],
+    [
+     "ci.ub",
+     "0.17095214887059784"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.5454545454545454"
+    ],
+    [
+     "bt.lb",
+     "0.2507688310613735"
+    ],
+    [
+     "bt.ub",
+     "1.1864339754576962"
+    ]
+   ]
+  ],
+  "msg": "Log odds ratio: metafor::escalc(\"OR\") defaults; Wald 95% CI on the ln(OR) scale, back-transformed in the second row."
+ },
+ "RR": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.5108256237659907"
+    ],
+    [
+     "sei",
+     "0.33665016461206926"
+    ],
+    [
+     "vi",
+     "0.11333333333333334"
+    ],
+    [
+     "ci.lb",
+     "-1.170647821795127"
+    ],
+    [
+     "ci.ub",
+     "0.1489965742631456"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.6"
+    ],
+    [
+     "bt.lb",
+     "0.31016594390871"
+    ],
+    [
+     "bt.ub",
+     "1.1606690130556612"
+    ]
+   ]
+  ],
+  "msg": "Log risk ratio: metafor::escalc(\"RR\") defaults; Wald 95% CI on the ln(RR) scale, back-transformed in the second row."
+ },
+ "RD": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.08000000000000002"
+    ],
+    [
+     "sei",
+     "0.051536394906900505"
+    ],
+    [
+     "vi",
+     "0.0026560000000000004"
+    ],
+    [
+     "ci.lb",
+     "-0.1810094779105585"
+    ],
+    [
+     "ci.ub",
+     "0.021009477910558447"
+    ]
+   ]
+  ],
+  "msg": "Risk difference: metafor::escalc(\"RD\") defaults; Wald 95% CI on the RD scale."
+ },
+ "PETO": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.5922619047619048"
+    ],
+    [
+     "sei",
+     "0.3847927704498568"
+    ],
+    [
+     "vi",
+     "0.1480654761904762"
+    ],
+    [
+     "ci.lb",
+     "-1.3464418763550126"
+    ],
+    [
+     "ci.ub",
+     "0.16191806683120302"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.5530748661692406"
+    ],
+    [
+     "bt.lb",
+     "0.2601643125175419"
+    ],
+    [
+     "bt.ub",
+     "1.1757639033120588"
+    ]
+   ]
+  ],
+  "msg": "Peto log odds ratio: metafor::escalc(\"PETO\") defaults; Wald 95% CI on the ln(OR) Peto scale, back-transformed in the second row."
+ },
+ "AS": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.10990600311113463"
+    ],
+    [
+     "sei",
+     "0.07071067811865475"
+    ],
+    [
+     "vi",
+     "0.005"
+    ],
+    [
+     "ci.lb",
+     "-0.2484963855461024"
+    ],
+    [
+     "ci.ub",
+     "0.028684379323833137"
+    ]
+   ]
+  ],
+  "msg": "Arcsine square-root risk difference: metafor::escalc(\"AS\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the AS scale."
+ },
+ "PHI": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.1091089451179962"
+    ],
+    [
+     "sei",
+     "0.06918730738655293"
+    ],
+    [
+     "vi",
+     "0.004786883503401361"
+    ],
+    [
+     "ci.lb",
+     "-0.244713575782942"
+    ],
+    [
+     "ci.ub",
+     "0.0264956855469496"
+    ]
+   ]
+  ],
+  "msg": "Phi coefficient: metafor::escalc(\"PHI\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the phi scale."
+ },
+ "ZPHI": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.10954503632360933"
+    ],
+    [
+     "sei",
+     "0.07002088940325837"
+    ],
+    [
+     "vi",
+     "0.004902924952823341"
+    ],
+    [
+     "ci.lb",
+     "-0.2467834577194581"
+    ],
+    [
+     "ci.ub",
+     "0.02769338507223941"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "-0.1091089451179962"
+    ],
+    [
+     "bt.lb",
+     "-0.2418926915005409"
+    ],
+    [
+     "bt.ub",
+     "0.027686307673383703"
+    ]
+   ]
+  ],
+  "msg": "Phi coefficient, r-to-z transformed: metafor::escalc(\"ZPHI\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the z (phi) scale, back-transformed in the second row."
+ },
+ "YUQ": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.29411764705882354"
+    ],
+    [
+     "sei",
+     "0.18109154474919759"
+    ],
+    [
+     "vi",
+     "0.03279414757965063"
+    ],
+    [
+     "ci.lb",
+     "-0.6490505526719743"
+    ],
+    [
+     "ci.ub",
+     "0.06081525855432729"
+    ]
+   ]
+  ],
+  "msg": "Yule's Q: metafor::escalc(\"YUQ\") defaults; Wald 95% CI on the Q scale."
+ },
+ "YUY": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.15038463814561587"
+    ],
+    [
+     "sei",
+     "0.0968785262425474"
+    ],
+    [
+     "vi",
+     "0.009385448846927947"
+    ],
+    [
+     "ci.lb",
+     "-0.34026306045632726"
+    ],
+    [
+     "ci.ub",
+     "0.039493784165095525"
+    ]
+   ]
+  ],
+  "msg": "Yule's Y: metafor::escalc(\"YUY\") defaults; Wald 95% CI on the Y scale."
+ },
+ "PBIT": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.33336555849317573"
+    ],
+    [
+     "sei",
+     "0.21634008154430304"
+    ],
+    [
+     "vi",
+     "0.046803030882595686"
+    ],
+    [
+     "ci.lb",
+     "-0.7573843267324681"
+    ],
+    [
+     "ci.ub",
+     "0.09065320974611668"
+    ]
+   ]
+  ],
+  "msg": "Probit risk difference: metafor::escalc(\"PBIT\") defaults; Wald 95% CI on the probit diff. scale."
+ },
+ "OR2DN": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.367355032466858"
+    ],
+    [
+     "sei",
+     "0.24029135184810885"
+    ],
+    [
+     "vi",
+     "0.05773993377299164"
+    ],
+    [
+     "ci.lb",
+     "-0.8383174278855936"
+    ],
+    [
+     "ci.ub",
+     "0.1036073629518775"
+    ]
+   ]
+  ],
+  "msg": "Log odds ratio to SMD, normal (ln(OR) / 1.65): metafor::escalc(\"OR2DN\") defaults; Wald 95% CI on the d (normal) scale."
+ },
+ "OR2DL": {
+  "inputs": {
+   "ai": 12,
+   "bi": 88,
+   "ci": 20,
+   "di": 80
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.3341801830580225"
+    ],
+    [
+     "sei",
+     "0.2185912832298146"
+    ],
+    [
+     "vi",
+     "0.04778214910405703"
+    ],
+    [
+     "ci.lb",
+     "-0.7626112255228534"
+    ],
+    [
+     "ci.ub",
+     "0.09425085940680844"
+    ]
+   ]
+  ],
+  "msg": "Log odds ratio to SMD, logistic (ln(OR) x sqrt(3) / pi): metafor::escalc(\"OR2DL\") defaults; Wald 95% CI on the d (logistic) scale."
+ },
+ "IRR": {
+  "inputs": {
+   "x1i": 15,
+   "t1i": 1000,
+   "x2i": 25,
+   "t2i": 1100
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.4155154439616662"
+    ],
+    [
+     "sei",
+     "0.3265986323710904"
+    ],
+    [
+     "vi",
+     "0.10666666666666666"
+    ],
+    [
+     "ci.lb",
+     "-1.0556370008090408"
+    ],
+    [
+     "ci.ub",
+     "0.22460611288570842"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.6599999999999997"
+    ],
+    [
+     "bt.lb",
+     "0.3479706990763301"
+    ],
+    [
+     "bt.ub",
+     "1.2518295395453611"
+    ]
+   ]
+  ],
+  "msg": "Log incidence rate ratio: metafor::escalc(\"IRR\") defaults; Wald 95% CI on the ln(IRR) scale, back-transformed in the second row."
+ },
+ "IRD": {
+  "inputs": {
+   "x1i": 15,
+   "t1i": 1000,
+   "x2i": 25,
+   "t2i": 1100
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.0077272727272727285"
+    ],
+    [
+     "sei",
+     "0.0059716963272418155"
+    ],
+    [
+     "vi",
+     "0.00003566115702479339"
+    ],
+    [
+     "ci.lb",
+     "-0.019431582455276805"
+    ],
+    [
+     "ci.ub",
+     "0.0039770370007313465"
+    ]
+   ]
+  ],
+  "msg": "Incidence rate difference: metafor::escalc(\"IRD\") defaults; Wald 95% CI on the IRD scale."
+ },
+ "IRSD": {
+  "inputs": {
+   "x1i": 15,
+   "t1i": 1000,
+   "x2i": 25,
+   "t2i": 1100
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.028281185149722915"
+    ],
+    [
+     "sei",
+     "0.021846572437632574"
+    ],
+    [
+     "vi",
+     "0.0004772727272727273"
+    ],
+    [
+     "ci.lb",
+     "-0.07109968031312817"
+    ],
+    [
+     "ci.ub",
+     "0.014537310013682345"
+    ]
+   ]
+  ],
+  "msg": "Square-root incidence rate difference: metafor::escalc(\"IRSD\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the sqrt-rate diff. scale."
+ },
+ "SMD": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.4999905918040115"
+    ],
+    [
+     "sei",
+     "0.3932295200076123"
+    ],
+    [
+     "vi",
+     "0.15462945540541714"
+    ],
+    [
+     "ci.lb",
+     "-0.27072510506888114"
+    ],
+    [
+     "ci.ub",
+     "1.2707062886769043"
+    ]
+   ]
+  ],
+  "msg": "Standardised mean difference (Hedges' g; exact J; LS variance): metafor::escalc(\"SMD\") defaults; Wald 95% CI on the g scale."
+ },
+ "MD": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "1.1000000000000005"
+    ],
+    [
+     "sei",
+     "0.8083934685535256"
+    ],
+    [
+     "vi",
+     "0.6535"
+    ],
+    [
+     "ci.lb",
+     "-0.4844220837023223"
+    ],
+    [
+     "ci.ub",
+     "2.6844220837023234"
+    ]
+   ]
+  ],
+  "msg": "Mean difference (unequal variances, vtype LS): metafor::escalc(\"MD\") defaults; Wald 95% CI on the MD scale."
+ },
+ "ROM": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.2327446106007357"
+    ],
+    [
+     "sei",
+     "0.17917887360417795"
+    ],
+    [
+     "vi",
+     "0.03210506874606198"
+    ],
+    [
+     "ci.lb",
+     "-0.1184395284539076"
+    ],
+    [
+     "ci.ub",
+     "0.583928749655379"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "1.2620591216447332"
+    ],
+    [
+     "bt.lb",
+     "0.8883055312415324"
+    ],
+    [
+     "bt.ub",
+     "1.793069130505719"
+    ]
+   ]
+  ],
+  "msg": "Log ratio of means (bias-corrected, Lajeunesse 2015): metafor::escalc(\"ROM\") defaults; Wald 95% CI on the ln(ROM) scale, back-transformed in the second row."
+ },
+ "SMDH": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.5056216966580347"
+    ],
+    [
+     "sei",
+     "0.4047197017982882"
+    ],
+    [
+     "vi",
+     "0.1637980370236953"
+    ],
+    [
+     "ci.lb",
+     "-0.28761434270040076"
+    ],
+    [
+     "ci.ub",
+     "1.2988577360164701"
+    ]
+   ]
+  ],
+  "msg": "SMD, heteroscedastic (Bonett 2008; Hedges' J exact): metafor::escalc(\"SMDH\") defaults; Wald 95% CI on the SMDH scale."
+ },
+ "SMD1": {
+  "inputs": {
+   "m1i": 5.2,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.4520941314076041"
+    ],
+    [
+     "sei",
+     "0.39599617437769924"
+    ],
+    [
+     "vi",
+     "0.1568129701217732"
+    ],
+    [
+     "ci.lb",
+     "-0.3240441083883293"
+    ],
+    [
+     "ci.ub",
+     "1.2282323712035375"
+    ]
+   ]
+  ],
+  "msg": "SMD standardised by the group 2 SD (Glass; Hedges' J exact): metafor::escalc(\"SMD1\") defaults; Wald 95% CI on the SMD1 scale."
+ },
+ "SMD1H": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.4520941314076041"
+    ],
+    [
+     "sei",
+     "0.37518839688663114"
+    ],
+    [
+     "vi",
+     "0.14076633315836024"
+    ],
+    [
+     "ci.lb",
+     "-0.2832616139075127"
+    ],
+    [
+     "ci.ub",
+     "1.187449876722721"
+    ]
+   ]
+  ],
+  "msg": "SMD standardised by the group 2 SD, heteroscedastic variance: metafor::escalc(\"SMD1H\") defaults; Wald 95% CI on the SMD1H scale."
+ },
+ "VR": {
+  "inputs": {
+   "sd1i": 1.9,
+   "n1i": 12,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.18131497702244948"
+    ],
+    [
+     "sei",
+     "0.2849014411490949"
+    ],
+    [
+     "vi",
+     "0.08116883116883117"
+    ],
+    [
+     "ci.lb",
+     "-0.7397115408182332"
+    ],
+    [
+     "ci.ub",
+     "0.37708158677333425"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.8341725721191203"
+    ],
+    [
+     "bt.lb",
+     "0.4772515632626381"
+    ],
+    [
+     "bt.ub",
+     "1.4580232599319878"
+    ]
+   ]
+  ],
+  "msg": "Log variability ratio (bias-corrected): metafor::escalc(\"VR\") defaults; Wald 95% CI on the ln(VR) scale, back-transformed in the second row."
+ },
+ "CVR": {
+  "inputs": {
+   "m1i": 5.2,
+   "sd1i": 1.9,
+   "n1i": 12,
+   "m2i": 4.1,
+   "sd2i": 2.3,
+   "n2i": 15
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.41405958762318495"
+    ],
+    [
+     "sei",
+     "0.3365618812564684"
+    ],
+    [
+     "vi",
+     "0.11327389991489314"
+    ],
+    [
+     "ci.lb",
+     "-1.0737087534549095"
+    ],
+    [
+     "ci.ub",
+     "0.24558957820853944"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.6609615649637832"
+    ],
+    [
+     "bt.lb",
+     "0.34173873949676115"
+    ],
+    [
+     "bt.ub",
+     "1.2783747929857214"
+    ]
+   ]
+  ],
+  "msg": "Log coefficient-of-variation ratio (bias-corrected): metafor::escalc(\"CVR\") defaults; Wald 95% CI on the ln(CVR) scale, back-transformed in the second row."
+ },
+ "COR": {
+  "inputs": {
+   "ri": 0.35,
+   "ni": 40
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.35"
+    ],
+    [
+     "sei",
+     "0.14051245496396397"
+    ],
+    [
+     "vi",
+     "0.019743750000000004"
+    ],
+    [
+     "ci.lb",
+     "0.07460064889132423"
+    ],
+    [
+     "ci.ub",
+     "0.6253993511086757"
+    ]
+   ]
+  ],
+  "msg": "Pearson correlation: metafor::escalc(\"COR\") defaults; Wald 95% CI on the r scale."
+ },
+ "ZCOR": {
+  "inputs": {
+   "ri": 0.35,
+   "ni": 40
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.36544375427139614"
+    ],
+    [
+     "sei",
+     "0.1643989873053573"
+    ],
+    [
+     "vi",
+     "0.02702702702702703"
+    ],
+    [
+     "ci.lb",
+     "0.0432276600580383"
+    ],
+    [
+     "ci.ub",
+     "0.687659848484754"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.35"
+    ],
+    [
+     "bt.lb",
+     "0.04320075465899491"
+    ],
+    [
+     "bt.ub",
+     "0.5964765422067546"
+    ]
+   ]
+  ],
+  "msg": "Fisher r-to-z: metafor::escalc(\"ZCOR\") defaults; Wald 95% CI on the z scale, back-transformed in the second row."
+ },
+ "PR": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.25"
+    ],
+    [
+     "sei",
+     "0.05590169943749474"
+    ],
+    [
+     "vi",
+     "0.003125"
+    ],
+    [
+     "ci.lb",
+     "0.1404346824279273"
+    ],
+    [
+     "ci.ub",
+     "0.35956531757207266"
+    ]
+   ]
+  ],
+  "msg": "Raw proportion: metafor::escalc(\"PR\") defaults; Wald 95% CI on the p scale."
+ },
+ "PLN": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-1.3862943611198906"
+    ],
+    [
+     "sei",
+     "0.22360679774997896"
+    ],
+    [
+     "vi",
+     "0.05"
+    ],
+    [
+     "ci.lb",
+     "-1.8245556314081814"
+    ],
+    [
+     "ci.ub",
+     "-0.9480330908315998"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.25"
+    ],
+    [
+     "bt.lb",
+     "0.1612893001069287"
+    ],
+    [
+     "bt.ub",
+     "0.3875024565086764"
+    ]
+   ]
+  ],
+  "msg": "Log proportion: metafor::escalc(\"PLN\") defaults; Wald 95% CI on the ln(p) scale, back-transformed in the second row."
+ },
+ "PLO": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-1.0986122886681098"
+    ],
+    [
+     "sei",
+     "0.29814239699997197"
+    ],
+    [
+     "vi",
+     "0.08888888888888889"
+    ],
+    [
+     "ci.lb",
+     "-1.6829606490524975"
+    ],
+    [
+     "ci.ub",
+     "-0.514263928283722"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.25"
+    ],
+    [
+     "bt.lb",
+     "0.15670382803956756"
+    ],
+    [
+     "bt.ub",
+     "0.374194494368916"
+    ]
+   ]
+  ],
+  "msg": "Logit proportion: metafor::escalc(\"PLO\") defaults; Wald 95% CI on the logit(p) scale, back-transformed in the second row."
+ },
+ "PRZ": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.6744897501960817"
+    ],
+    [
+     "sei",
+     "0.17591510590387385"
+    ],
+    [
+     "vi",
+     "0.030946124485171155"
+    ],
+    [
+     "ci.lb",
+     "-1.019277022104224"
+    ],
+    [
+     "ci.ub",
+     "-0.3297024782879395"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.25"
+    ],
+    [
+     "bt.lb",
+     "0.15403573474659127"
+    ],
+    [
+     "bt.ub",
+     "0.37081239047999703"
+    ]
+   ]
+  ],
+  "msg": "Probit proportion: metafor::escalc(\"PRZ\") defaults; Wald 95% CI on the probit(p) scale, back-transformed in the second row."
+ },
+ "PAS": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.5235987755982989"
+    ],
+    [
+     "sei",
+     "0.06454972243679027"
+    ],
+    [
+     "vi",
+     "0.004166666666666667"
+    ],
+    [
+     "ci.lb",
+     "0.39708364441013294"
+    ],
+    [
+     "ci.ub",
+     "0.650113906786465"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.25"
+    ],
+    [
+     "bt.lb",
+     "0.14956051730725384"
+    ],
+    [
+     "bt.ub",
+     "0.36636034497396186"
+    ]
+   ]
+  ],
+  "msg": "Arcsine square-root proportion: metafor::escalc(\"PAS\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the asin(sqrt(p)) scale, back-transformed in the second row."
+ },
+ "PFT": {
+  "inputs": {
+   "xi": 15,
+   "ni": 60
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.5282682883794303"
+    ],
+    [
+     "sei",
+     "0.0642824346533225"
+    ],
+    [
+     "vi",
+     "0.004132231404958678"
+    ],
+    [
+     "ci.lb",
+     "0.40227703162036865"
+    ],
+    [
+     "ci.ub",
+     "0.6542595451384919"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.24999999999999994"
+    ],
+    [
+     "bt.lb",
+     "0.1475963378768695"
+    ],
+    [
+     "bt.ub",
+     "0.36821802571393286"
+    ]
+   ]
+  ],
+  "msg": "Freeman-Tukey double arcsine proportion: metafor::escalc(\"PFT\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the FT(p) scale, back-transformed in the second row."
+ },
+ "MNLN": {
+  "inputs": {
+   "mi": 5.2,
+   "sdi": 1.9,
+   "ni": 25
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "1.6486586255873816"
+    ],
+    [
+     "sei",
+     "0.07307692307692307"
+    ],
+    [
+     "vi",
+     "0.005340236686390531"
+    ],
+    [
+     "ci.lb",
+     "1.5054304882556084"
+    ],
+    [
+     "ci.ub",
+     "1.7918867629191548"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "5.199999999999999"
+    ],
+    [
+     "bt.lb",
+     "4.506093032942862"
+    ],
+    [
+     "bt.ub",
+     "6.000763810759713"
+    ]
+   ]
+  ],
+  "msg": "Log mean: metafor::escalc(\"MNLN\") defaults; Wald 95% CI on the ln(mean) scale, back-transformed in the second row."
+ },
+ "CVLN": {
+  "inputs": {
+   "mi": 5.2,
+   "sdi": 1.9,
+   "ni": 25
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-0.9859714060816535"
+    ],
+    [
+     "sei",
+     "0.1617824774804857"
+    ],
+    [
+     "vi",
+     "0.02617357001972386"
+    ],
+    [
+     "ci.lb",
+     "-1.3030592352730679"
+    ],
+    [
+     "ci.ub",
+     "-0.6688835768902391"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.37307664193763546"
+    ],
+    [
+     "bt.lb",
+     "0.27169932816192827"
+    ],
+    [
+     "bt.ub",
+     "0.512280180083883"
+    ]
+   ]
+  ],
+  "msg": "Log coefficient of variation (bias-corrected): metafor::escalc(\"CVLN\") defaults; Wald 95% CI on the ln(CV) scale, back-transformed in the second row."
+ },
+ "SDLN": {
+  "inputs": {
+   "sdi": 1.9,
+   "ni": 25
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.6626872195057281"
+    ],
+    [
+     "sei",
+     "0.14433756729740643"
+    ],
+    [
+     "vi",
+     "0.020833333333333332"
+    ],
+    [
+     "ci.lb",
+     "0.37979078598668514"
+    ],
+    [
+     "ci.ub",
+     "0.945583653024771"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "1.9399985380757039"
+    ],
+    [
+     "bt.lb",
+     "1.461978691006895"
+    ],
+    [
+     "bt.ub",
+     "2.5743154471997145"
+    ]
+   ]
+  ],
+  "msg": "Log standard deviation (bias-corrected): metafor::escalc(\"SDLN\") defaults; Wald 95% CI on the ln(SD) scale, back-transformed in the second row."
+ },
+ "IR": {
+  "inputs": {
+   "xi": 15,
+   "ti": 1000
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.015"
+    ],
+    [
+     "sei",
+     "0.003872983346207417"
+    ],
+    [
+     "vi",
+     "0.000014999999999999999"
+    ],
+    [
+     "ci.lb",
+     "0.007409092128710039"
+    ],
+    [
+     "ci.ub",
+     "0.02259090787128996"
+    ]
+   ]
+  ],
+  "msg": "Incidence rate: metafor::escalc(\"IR\") defaults; Wald 95% CI on the rate scale."
+ },
+ "IRLN": {
+  "inputs": {
+   "xi": 15,
+   "ti": 1000
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "-4.199705077879927"
+    ],
+    [
+     "sei",
+     "0.2581988897471611"
+    ],
+    [
+     "vi",
+     "0.06666666666666667"
+    ],
+    [
+     "ci.lb",
+     "-4.705765602632591"
+    ],
+    [
+     "ci.ub",
+     "-3.693644553127263"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.014999999999999996"
+    ],
+    [
+     "bt.lb",
+     "0.009042988231367902"
+    ],
+    [
+     "bt.ub",
+     "0.024881155901489534"
+    ]
+   ]
+  ],
+  "msg": "Log incidence rate: metafor::escalc(\"IRLN\") defaults; Wald 95% CI on the ln(rate) scale, back-transformed in the second row."
+ },
+ "IRS": {
+  "inputs": {
+   "xi": 15,
+   "ti": 1000
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.1224744871391589"
+    ],
+    [
+     "sei",
+     "0.015811388300841896"
+    ],
+    [
+     "vi",
+     "0.00025"
+    ],
+    [
+     "ci.lb",
+     "0.09148473552393083"
+    ],
+    [
+     "ci.ub",
+     "0.15346423875438697"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.015"
+    ],
+    [
+     "bt.lb",
+     "0.00836945683388357"
+    ],
+    [
+     "bt.ub",
+     "0.02355127257646349"
+    ]
+   ]
+  ],
+  "msg": "Square-root incidence rate: metafor::escalc(\"IRS\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the sqrt(rate) scale, back-transformed in the second row."
+ },
+ "IRFT": {
+  "inputs": {
+   "xi": 15,
+   "ti": 1000
+  },
+  "rows": [
+   [
+    [
+     "yi",
+     "0.12448279677294703"
+    ],
+    [
+     "sei",
+     "0.015811388300841896"
+    ],
+    [
+     "vi",
+     "0.00025"
+    ],
+    [
+     "ci.lb",
+     "0.09349304515771896"
+    ],
+    [
+     "ci.ub",
+     "0.15547254838817512"
+    ]
+   ],
+   [
+    [
+     "bt.yi",
+     "0.014999999999999998"
+    ],
+    [
+     "bt.lb",
+     "0.008248099745825042"
+    ],
+    [
+     "bt.ub",
+     "0.023674298969254735"
+    ]
+   ]
+  ],
+  "msg": "Freeman-Tukey incidence rate: metafor::escalc(\"IRFT\") defaults; no zero-cell correction (escalc add = 0 for this measure); Wald 95% CI on the FT(rate) scale, back-transformed in the second row."
+ }
+}

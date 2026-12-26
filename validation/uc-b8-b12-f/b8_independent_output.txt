@@ -1,0 +1,36 @@
+R 4.6.0 | metafor 5.2.1 | EValue 4.1.4 | esc 0.5.1 
+E-value CI bound nearest null: CI includes 0 -> 1 by definition (page 1.000)
+                                      quantity                   R_source
+                                      Hedges g        metafor::escalc SMD
+                                       SE of g        metafor::escalc SMD
+                Hedges g (independent package) esc::esc_mean_sd es.type=g
+                 SE of g (independent package) esc::esc_mean_sd es.type=g
+                       recovered Cohen d = g/J            metafor exact J
+                      SE of recovered d = se/J            metafor exact J
+                      OR (logit approximation)          esc::convert_d2or
+                                   SE of ln OR          esc::convert_d2or
+                                   OR CI lower          esc::convert_d2or
+                                   OR CI upper          esc::convert_d2or
+                           E-value (point) SMD         EValue::evalues.MD
+                               approx RR (SMD)         EValue::evalues.MD
+                            E-value point RR=2         EValue::evalues.RR
+                     E-value CI limit RR (1.5)         EValue::evalues.RR
+ E-value lower, one-sided call (est 2, lo 1.5)         EValue::evalues.RR
+           page              R           absdiff
+ 0.134956897250 0.134956897250 2.60902410787e-15
+ 0.268959057398 0.268959057398 0.00000000000e+00
+ 0.134956897250 0.134957641825 7.44574210149e-07
+ 0.268959057398 0.268963422406 4.36500829704e-06
+ 0.136307218243 0.136307218243 2.66453525910e-15
+ 0.271650146692 0.271650146692 5.32907051820e-15
+ 1.277346314927 1.277346314927 0.00000000000e+00
+ 0.487837767313 0.487837767313 5.55111512313e-17
+ 0.490976153390 0.490976153390 1.11022302463e-16
+ 3.323203371469 3.323203371469 0.00000000000e+00
+ 1.515046852898 1.515046852898 0.00000000000e+00
+ 1.130670451282 1.130670451282 0.00000000000e+00
+ 3.414213562373 3.414213562373 0.00000000000e+00
+ 2.366025403784 2.366025403784 0.00000000000e+00
+ 2.366025403784 2.366025403784 0.00000000000e+00
+
+max |diff|: 4.37e-06 

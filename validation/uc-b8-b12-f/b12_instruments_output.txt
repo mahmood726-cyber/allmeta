@@ -1,0 +1,52 @@
+R 4.6.0 | irr 0.85 | robvis 0.3.1 
+dual-tagged rows: 11 (page 11) | agreement 0.8182 (page 81.8%) | Cohen's kappa irr::kappa2 0.7381 (page 0.738), difference 9.52e-05
+kappa full precision: 0.7380952381 ; by hand po=0.818182 pe=0.305785
+tag1 counts by stage (page: duplicates removed 2, screened 10, excluded at screening 4, maybe/undecided 2, sought 6, not retrieved 1, assessed 5, included 3):
+           
+            full_text title_abstract
+                    1              0
+  duplicate         0              2
+  exclude           0              4
+  include           4              0
+  maybe             1              0
+
+grade-sof: assumed risk x RR per 1000 (page: 61 (49 to 76); 84 (71 to 99); 211 (198 to 226))
+  outcome1: 61.2 (49.0 to 76.3)
+  outcome2:  83.8 ; outcome3:  210.7 (CI bounds for 2 and 3 need their RR limits, which the use case text does not list)
+                                 domain judgement Weights  pct
+ deviations from intended interventions         h       2 28.6
+ deviations from intended interventions         l       4 57.1
+ deviations from intended interventions         s       1 14.3
+                   missing outcome data         h       1 16.7
+                   missing outcome data         l       5 83.3
+                                outcome         l       6 85.7
+                                outcome         s       1 14.3
+                   Overall risk of bias         h       3 42.9
+                   Overall risk of bias         l       2 28.6
+                   Overall risk of bias         s       2 28.6
+                  randomization process         h       1 14.3
+                  randomization process         l       4 57.1
+                  randomization process         s       2 28.6
+       selection of the reported result         l       6 85.7
+       selection of the reported result         s       1 14.3
+
+plotted bar rows (ggplot_build):  16 
+page weighted summary (Low, Some, High, % of 7): D1 57,29,14; D2 57,14,29; D3 71,14(High),14(unclear shown no symbol); D4 86,14; D5 86,14; Overall 29,29,43
+ x    fill      ymin      ymax xmin xmax share_pct
+ 1 #BF0000 0.5714286 1.0000000 0.65 1.35      42.9
+ 1 #E2DF07 0.2857143 0.5714286 0.65 1.35      28.6
+ 1 #02C100 0.0000000 0.2857143 0.65 1.35      28.6
+ 2 #E2DF07 0.8571429 1.0000000 1.65 2.35      14.3
+ 2 #02C100 0.0000000 0.8571429 1.65 2.35      85.7
+ 3 #E2DF07 0.8571429 1.0000000 2.65 3.35      14.3
+ 3 #02C100 0.0000000 0.8571429 2.65 3.35      85.7
+ 4 #BF0000 0.8571429 1.0000000 3.65 4.35      14.3
+ 4 #02C100 0.1428571 0.8571429 3.65 4.35      71.4
+ 4  grey50 0.0000000 0.1428571 3.65 4.35      14.3
+ 5 #BF0000 0.7142857 1.0000000 4.65 5.35      28.6
+ 5 #E2DF07 0.5714286 0.7142857 4.65 5.35      14.3
+ 5 #02C100 0.0000000 0.5714286 4.65 5.35      57.1
+ 6 #BF0000 0.8571429 1.0000000 5.65 6.35      14.3
+ 6 #E2DF07 0.5714286 0.8571429 5.65 6.35      28.6
+ 6 #02C100 0.0000000 0.5714286 5.65 6.35      57.1
+domain order along x (bottom to top as drawn):  Overall risk of bias | Bias in selection of the reported result | Bias in measurement of the outcome | Bias due to missing outcome data | Bias due to deviations from intended interventions | Bias arising from the randomization process 

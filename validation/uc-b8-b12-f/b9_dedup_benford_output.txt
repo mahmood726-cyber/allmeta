@@ -1,0 +1,14 @@
+R 4.6.0 
+records in file: 2019 
+page pairs joined: 15 | labelled pairs in file: 11 
+labelled pairs found by the page: 11 of 11  (recall 1.000 )
+page pairs not labelled: 719/1889, 1519/1520, 1591/1592, 1961/1962 
+precision against labels alone: 0.733 ( 11 / 15 )
+independent R trigram-Jaccard >= 0.85 on titles only: pairs = 16 
+  in common with the page's 15: 15 ; R only: 295/296 ; page only:  
+  the 11 labelled pairs found by the independent R rule: 11 of 11
+PRISMA arithmetic: 2019-17 = 2002 (2002); 2002-1619 = 383 (383); 383-283 = 100 (100); 1245+1832+442 = 3519 (3519); +187 = 3706 (3706)
+benford_example : R N 400  MAD 0.0114  chisq 7.53  p 0.4809 
+   page: CONFORMITY First-digit MAD 0.0114 (Acceptable conformity), χ²(8)=7.5, p=0.4809 — the leading digits are consistent with Benford. No digit anomaly (this is a screen, not a clean bill of health). N 400  
+benford_anom : R N 405  MAD 0.0597  chisq 162.69  p 4.383e-31 
+   page: CONFORMITY First-digit MAD 0.0597 (Nonconformity), χ²(8)=162.7, p=4.4e-31 — the leading-digit distribution DEVIATES from Benford (largest at digit 1). Investigate: is this a fabrication signal, or sim 

@@ -1,0 +1,220 @@
+{
+ "arm1": {
+  "payload": {
+   "schema": "median-to-mean-reproducibility-v1",
+   "appVersion": "p24-workflow-1",
+   "build": {
+    "app": "allmeta",
+    "version": "v1.10.0",
+    "sha": "0000000000000000000000000000000000000000",
+    "shortSha": "0000000",
+    "builtAt": "1970-01-01T00:00:00Z",
+    "url": "https://mahmood726-cyber.github.io/allmeta/"
+   },
+   "referencePackage": {
+    "name": "metaBLUE",
+    "version": "1.0.0",
+    "verification": "reference manual only; package not executed for this export"
+   },
+   "inputs": {
+    "scenario": "C3",
+    "n": 60,
+    "a": 2.1,
+    "q1": 3,
+    "m": 5,
+    "q3": 8,
+    "b": 9.9
+   },
+   "enteredInputs": {
+    "scenario": "C3",
+    "n": "60",
+    "a": "2.1",
+    "q1": "3",
+    "m": "5",
+    "q3": "8",
+    "b": "9.9"
+   },
+   "diagnostics": {
+    "warning": ""
+   },
+   "fivenum": {
+    "reference": "metafor::conv.fivenum (Shi et al. 2023 skewness test; dist = \"lnorm\": Shi et al. 2020b)",
+    "skew": {
+     "tval": 0.2,
+     "crit": 0.3404468622483218,
+     "sig": false
+    },
+    "lnorm": {
+     "mean": 6.4041625955622905,
+     "sd": 5.131238401837061,
+     "logMean": 1.5950175428698201,
+     "logSD": 0.7354009108239019,
+     "skew": {
+      "tval": 0.04161987868419256,
+      "crit": 0.3404468622483218,
+      "sig": false
+     }
+    },
+    "lnormRefusal": null
+   },
+   "formulas": [
+    {
+     "source": "Wan 2014",
+     "formula": "C3 Wan mean + Wan SD"
+    },
+    {
+     "source": "Luo 2018 mean + Wan SD",
+     "formula": "C3 Luo mean + Wan SD"
+    },
+    {
+     "source": "Luo 2018 mean + Shi 2020 SD",
+     "formula": "C3 Luo mean + Wan SD (Shi-labelled alias)"
+    }
+   ],
+   "settings": {
+    "scenario": "C3",
+    "displayDecimals": 3,
+    "methods": [
+     "Wan 2014",
+     "Luo 2018 mean + Wan SD",
+     "Luo 2018 mean + Shi 2020 SD"
+    ]
+   },
+   "results": {
+    "_schema": "median-to-mean-results-v1",
+    "scenario": "C3",
+    "n": 60,
+    "estimates": [
+     {
+      "source": "Wan 2014",
+      "mean": 5.333333333333333,
+      "sd": 3.7979126743041087
+     },
+     {
+      "source": "Luo 2018 mean + Wan SD",
+      "mean": 5.35325,
+      "sd": 3.7979126743041087
+     },
+     {
+      "source": "Luo 2018 mean + Shi 2020 SD",
+      "mean": 5.35325,
+      "sd": 3.7979126743041087
+     }
+    ]
+   },
+   "warnings": ""
+  },
+  "checksumAlgorithm": "SHA-256",
+  "checksum": "d1debe7e8eed6ce70ed665961508e3267e090273d3489af4afafdb431bc44b11"
+ },
+ "arm1_text": "\u2190 allmeta\nMedian \u2192 Mean / SD\n\nEstimate the mean and standard deviation from a reported five-number summary, three-number summary, or IQR-only summary. Implements Wan (2014), Luo (2018), and Shi (2020).\n\nINPUT\nScenario\nC1: min, Q1, median, Q3, max (5-number)\nC2: min, median, max (3-number)\nC3: Q1, median, Q3 (IQR-only)\nValues\nn\nmin (a)\nQ1\nmedian (m)\nQ3\nmax (b)\n\nEnter the fields required by the scenario. Missing, non-finite or unordered required quantiles are refused; non-finite estimates are also refused. Tied quantiles are flagged but still estimated. A refused analysis cannot be downloaded as a results file.\n\nPaste or upload a CSV summary\nEstimate\nR check: not run in this session\nESTIMATED MEAN AND SD\nSOURCE\tFORMULA\tMEAN\tSD\nWan 2014\tC3 (Wan)\t5.333\t3.798\nLuo 2018 mean + Wan SD\tC3 (Luo mean)\t5.353\t3.798\nLuo 2018 mean + Shi 2020 SD\tC3 (modern default)\t5.353\t3.798\n\nSkewness test (Shi et al. 2023): T = 0.200 < critical value 0.340: no significant skewness detected. Log-normal model (Shi et al. 2020b; conv.fivenum dist = \"lnorm\"): mean 6.404, SD 5.131; skewness of the log values T = 0.042 < 0.340.\n\nBeyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as \"a vector of ordered summary statistics\", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.\n\nDownload analysis JSON Download analysis CSV\n\nDownloaded JSON with SHA-256 of the compact JSON payload.\n\nESTIMATE COMPARISON\n\u2b07SVGPNGJPGPDF\nWan 2014\nLuo 2018 mean + Wan SD\nLuo 2018 mean + Shi 2020 SD\nCHECK THESE NUMBERS IN R\n\nOne R script compares stored full-precision estimates using published Wan/Luo/Shi formulas in base R and metaBLUE when installed. It checks numerical agreement, not display strings, plot coordinates, warnings or estimator accuracy. Tolerance: |R - page| \u2264 min(5e-4, 1e-9 \u00d7 max(1, |page|)). Refusals and missing estimates are NOT CHECKED. A PARTIAL MATCH means the compared quantities agree but some checks were skipped; it is not a package pass. The script records the installed metaBLUE version.\n\nVerify in R\nDownload R script\n\nMethods+Results (.md)\n.txt\nJSON\nCSV\nData (.md)\nFormulas: Wan et al., BMC Med Res Methodol 2014 (for mean & SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Choose the estimator according to the analysis protocol and distributional assumptions; formula agreement does not rank estimator accuracy. R-parity: all three estimators match the published equations evaluated with R\u2019s exact qnorm (Wichura AS241) to 1e-6 across C1/C2/C3 (hub/shared/tests/median-to-mean-parity.spec.mjs).\nOptional Box-Cox method\nMore methods and many studies (metafor conv.fivenum)",
+ "arm2": {
+  "payload": {
+   "schema": "median-to-mean-reproducibility-v1",
+   "appVersion": "p24-workflow-1",
+   "build": {
+    "app": "allmeta",
+    "version": "v1.10.0",
+    "sha": "0000000000000000000000000000000000000000",
+    "shortSha": "0000000",
+    "builtAt": "1970-01-01T00:00:00Z",
+    "url": "https://mahmood726-cyber.github.io/allmeta/"
+   },
+   "referencePackage": {
+    "name": "metaBLUE",
+    "version": "1.0.0",
+    "verification": "reference manual only; package not executed for this export"
+   },
+   "inputs": {
+    "scenario": "C3",
+    "n": 18,
+    "a": 2.1,
+    "q1": 2.5,
+    "m": 4.8,
+    "q3": 7.2,
+    "b": 9.9
+   },
+   "enteredInputs": {
+    "scenario": "C3",
+    "n": "18",
+    "a": "2.1",
+    "q1": "2.5",
+    "m": "4.8",
+    "q3": "7.2",
+    "b": "9.9"
+   },
+   "diagnostics": {
+    "warning": ""
+   },
+   "fivenum": {
+    "reference": "metafor::conv.fivenum (Shi et al. 2023 skewness test; dist = \"lnorm\": Shi et al. 2020b)",
+    "skew": {
+     "tval": 0.021276595744680774,
+     "crit": 0.6060924715295986,
+     "sig": false
+    },
+    "lnorm": {
+     "mean": 5.919324066807652,
+     "sd": 4.804707679554524,
+     "logMean": 1.4795405731268862,
+     "logSD": 0.815892112696961,
+     "skew": {
+      "tval": 0.23337336265728742,
+      "crit": 0.6060924715295986,
+      "sig": false
+     }
+    },
+    "lnormRefusal": null
+   },
+   "formulas": [
+    {
+     "source": "Wan 2014",
+     "formula": "C3 Wan mean + Wan SD"
+    },
+    {
+     "source": "Luo 2018 mean + Wan SD",
+     "formula": "C3 Luo mean + Wan SD"
+    },
+    {
+     "source": "Luo 2018 mean + Shi 2020 SD",
+     "formula": "C3 Luo mean + Wan SD (Shi-labelled alias)"
+    }
+   ],
+   "settings": {
+    "scenario": "C3",
+    "displayDecimals": 3,
+    "methods": [
+     "Wan 2014",
+     "Luo 2018 mean + Wan SD",
+     "Luo 2018 mean + Shi 2020 SD"
+    ]
+   },
+   "results": {
+    "_schema": "median-to-mean-results-v1",
+    "scenario": "C3",
+    "n": 18,
+    "estimates": [
+     {
+      "source": "Wan 2014",
+      "mean": 4.833333333333333,
+      "sd": 3.78095149658113
+     },
+     {
+      "source": "Luo 2018 mean + Wan SD",
+      "mean": 4.836083333333333,
+      "sd": 3.78095149658113
+     },
+     {
+      "source": "Luo 2018 mean + Shi 2020 SD",
+      "mean": 4.836083333333333,
+      "sd": 3.78095149658113
+     }
+    ]
+   },
+   "warnings": ""
+  },
+  "checksumAlgorithm": "SHA-256",
+  "checksum": "c41fe1633c36b41427d243076c88b852d78003e245542b71cb94a3aaf92440bb"
+ },
+ "arm2_text": "\u2190 allmeta\nMedian \u2192 Mean / SD\n\nEstimate the mean and standard deviation from a reported five-number summary, three-number summary, or IQR-only summary. Implements Wan (2014), Luo (2018), and Shi (2020).\n\nINPUT\nScenario\nC1: min, Q1, median, Q3, max (5-number)\nC2: min, median, max (3-number)\nC3: Q1, median, Q3 (IQR-only)\nValues\nn\nmin (a)\nQ1\nmedian (m)\nQ3\nmax (b)\n\nEnter the fields required by the scenario. Missing, non-finite or unordered required quantiles are refused; non-finite estimates are also refused. Tied quantiles are flagged but still estimated. A refused analysis cannot be downloaded as a results file.\n\nPaste or upload a CSV summary\nEstimate\nR check: not run in this session\nESTIMATED MEAN AND SD\nSOURCE\tFORMULA\tMEAN\tSD\nWan 2014\tC3 (Wan)\t4.833\t3.781\nLuo 2018 mean + Wan SD\tC3 (Luo mean)\t4.836\t3.781\nLuo 2018 mean + Shi 2020 SD\tC3 (modern default)\t4.836\t3.781\n\nSkewness test (Shi et al. 2023): T = 0.021 < critical value 0.606: no significant skewness detected. Log-normal model (Shi et al. 2020b; conv.fivenum dist = \"lnorm\"): mean 5.919, SD 4.805; skewness of the log values T = 0.233 < 0.606.\n\nBeyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as \"a vector of ordered summary statistics\", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.\n\nDownload analysis JSON Download analysis CSV\n\nDownloaded JSON with SHA-256 of the compact JSON payload.\n\nESTIMATE COMPARISON\n\u2b07SVGPNGJPGPDF\nWan 2014\nLuo 2018 mean + Wan SD\nLuo 2018 mean + Shi 2020 SD\nCHECK THESE NUMBERS IN R\n\nOne R script compares stored full-precision estimates using published Wan/Luo/Shi formulas in base R and metaBLUE when installed. It checks numerical agreement, not display strings, plot coordinates, warnings or estimator accuracy. Tolerance: |R - page| \u2264 min(5e-4, 1e-9 \u00d7 max(1, |page|)). Refusals and missing estimates are NOT CHECKED. A PARTIAL MATCH means the compared quantities agree but some checks were skipped; it is not a package pass. The script records the installed metaBLUE version.\n\nVerify in R\nDownload R script\n\nMethods+Results (.md)\n.txt\nJSON\nCSV\nData (.md)\nFormulas: Wan et al., BMC Med Res Methodol 2014 (for mean & SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Choose the estimator according to the analysis protocol and distributional assumptions; formula agreement does not rank estimator accuracy. R-parity: all three estimators match the published equations evaluated with R\u2019s exact qnorm (Wichura AS241) to 1e-6 across C1/C2/C3 (hub/shared/tests/median-to-mean-parity.spec.mjs).\nOptional Box-Cox method\nMore methods and many studies (metafor conv.fivenum)"
+}

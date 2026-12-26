@@ -1,0 +1,33 @@
+R 4.6.0 | ccaR::cca from GitHub thdiakon/ccaR R/cca.R (source file, not CRAN)
+             case  c  r   N              cca_page              cca_ccaR absdiff
+            rand1  2 11  11 0.0000000000000000000 0.0000000000000000000       0
+            rand2  5 79 148 0.2183544303797468333 0.2183544303797468333       0
+            rand3  6 69 263 0.5623188405797101552 0.5623188405797101552       0
+           rand49 11 30 313 0.9433333333333333570 0.9433333333333333570       0
+           rand50 12 32  35 0.0085227272727272721 0.0085227272727272721       0
+       no-overlap  6  6   6 0.0000000000000000000 0.0000000000000000000       0
+ complete-overlap  4  9  36 1.0000000000000000000 1.0000000000000000000       0
+        cutoff-5%  2 20  21 0.0500000000000000028 0.0500000000000000028       0
+       cutoff-10%  2 20  22 0.1000000000000000056 0.1000000000000000056       0
+       cutoff-15%  2 20  23 0.1499999999999999944 0.1499999999999999944       0
+     page_example  4 10  20 0.3333333333333333148 0.3333333333333333148       0
+        space_sep  3  8  14 0.3750000000000000000 0.3750000000000000000       0
+ band_page    band_R all_fields_equal
+    Slight    Slight             TRUE
+ Very High Very High             TRUE
+ Very High Very High             TRUE
+ Very High Very High             TRUE
+    Slight    Slight             TRUE
+    Slight    Slight             TRUE
+ Very High Very High             TRUE
+  Moderate  Moderate             TRUE
+      High      High             TRUE
+ Very High Very High             TRUE
+ Very High Very High             TRUE
+ Very High Very High             TRUE
+
+cases compared: 57 
+max |CCA page - ccaR|: 0 
+cases where N, r, c, band, shared count, pairwise matrix and per-study counts ALL equal: 57 of 57 
+page example (4 reviews): 0.33333333333333331 vs ccaR 0.33333333333333331 
+space-separated ids: 0.375 vs ccaR 0.375 

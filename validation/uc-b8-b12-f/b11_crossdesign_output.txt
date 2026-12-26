@@ -1,0 +1,56 @@
+Loading required package: Matrix
+Loading required package: metadat
+Loading required package: numDeriv
+
+Loading the 'metafor' package (version 5.2-1). For an
+introduction to the package please type: help(metafor)
+
+naive_mu = -0.847178701602
+naive_se = 0.113538588404
+naive_ci_lo = -1.06971024573
+naive_ci_hi = -0.624647157475
+naive_tau2 = 0.00835407921746
+naive_pi_lo = -1.17194543861
+naive_pi_hi = -0.522411964595
+power_mu = -0.84156873103
+power_se = 0.147251346746
+power_tau2 = 0
+power_ci_lo = -1.13017606733
+power_ci_hi = -0.552961394733
+design_mu = -1.29743795515
+design_se = 0.608898450858
+design_ci_lo = -2.49085698907
+design_ci_hi = -0.104018921224
+design_tau2 = 0
+design_delta_obs = 0.432423364231
+design_delta_se = 0.624454568727
+design_delta_ci_lo = -0.791485100456
+design_delta_ci_hi = 1.65633182892
+design_bias_var = 0.0389260680154
+alpha sweep (R): alpha0 = -1.2974  alpha0.25 = -0.8668  alpha1 = -0.8472 
+           quantity page_printed           R     absdiff
+           naive_mu      -0.8472 -0.84717870 2.12984e-05
+           naive_se       0.1135  0.11353859 3.85884e-05
+        naive_ci_lo      -1.0700 -1.06971025 2.89754e-04
+        naive_ci_hi      -0.6250 -0.62464716 3.52843e-04
+        naive_pi_lo      -1.1720 -1.17194544 5.45614e-05
+        naive_pi_hi      -0.5220 -0.52241196 4.11965e-04
+         naive_tau2       0.0084  0.00835408 4.59208e-05
+           power_mu      -0.8416 -0.84156873 3.12690e-05
+           power_se       0.1473  0.14725135 4.86533e-05
+        power_ci_lo      -1.1300 -1.13017607 1.76067e-04
+        power_ci_hi      -0.5530 -0.55296139 3.86053e-05
+         power_tau2       0.0000  0.00000000 0.00000e+00
+          design_mu      -1.2974 -1.29743796 3.79551e-05
+          design_se       0.6089  0.60889845 1.54914e-06
+       design_ci_lo      -2.4910 -2.49085699 1.43011e-04
+       design_ci_hi      -0.1040 -0.10401892 1.89212e-05
+        design_tau2       0.0000  0.00000000 0.00000e+00
+   design_delta_obs       0.4324  0.43242336 2.33642e-05
+    design_delta_se       0.6245  0.62445457 4.54313e-05
+ design_delta_ci_lo      -0.7910 -0.79148510 4.85100e-04
+ design_delta_ci_hi       1.6560  1.65633183 3.31829e-04
+    design_bias_var       0.0389  0.03892607 2.60680e-05
+max |diff| (page printed to 3-4 dp vs R): 0.000485 
+alpha sweep page: 0 -> -1.2974, 0.25 -> -0.8668, 1 -> -0.8472
+leave-one-obs-out (R): delta_obs 0.3114 to 0.5547; sigma2_bias 0.0000 to 0.0550

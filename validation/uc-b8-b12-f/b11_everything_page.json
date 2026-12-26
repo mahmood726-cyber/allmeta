@@ -1,0 +1,14 @@
+{
+ "everything": "\u2190 allmeta\nEverything model (outcome \u00d7 time \u00d7 RoB)\n\nJoint hierarchical model that decomposes each effect estimate yi,t,o into outcome mean \u03bco, study random effect \u03b4i ~ N(0, \u03c4\u00b2), time-period \u03b3t, and an optional RoB-driven shift. Fitted by maximum likelihood: EM, polished by a profile-likelihood search over \u03c4\u00b2 \u2014 browser-tractable, no MCMC needed. Returns per-outcome \u03bc\u0302o, per-period \u03b3\u0302t, per-study \u03b4\u0302i (shrinkage), and the converged \u03c4\u00b2.\n\nLONG-FORMAT DATA\nOne row per (study, time, outcome): study, time, outcome, yi, vi, rob? \nRoB bias scale (0 = ignore RoB; >0 applies a shift per the default map) \nSeparate between-study variance \u03c4\u00b2o for each outcome (the default shares one \u03c4\u00b2 across outcomes). The study effect is then independent between outcomes and shared across a study's time periods, as in rma.mv(\u2026, random = ~ outcome | study, struct = \"DIAG\").\n\nFit everything model\nFIT SUMMARY\n\u03a4\u00b2_\u0394\n0.0000\nSTUDIES\n6\nTIME PERIODS\n5\nOUTCOMES\n2\nITERATIONS\n200 EM (max-iter) + profile-ML polish\nLOG-LIK (ML)\n15.20\nPER-OUTCOME POOLED EFFECT \u039c\u0302O\nOUTCOME\t\u039c\u0302\tSE\t95% CI\nprimary\t-0.2763\t0.0608\t-0.395, -0.157\nsecondary\t-0.1899\t0.0630\t-0.313, -0.066\nPER-TIME PERIOD EFFECT \u0393\u0302T\nTIME\t\u0393\u0302\tREFERENCE?\n2020\t0.0000\tref\n2021\t-0.1171\t\n2022\t0.0596\t\n2023\t-0.2672\t\n2024\t-0.1372\t\nPER-STUDY RANDOM EFFECT \u0394\u0302I (SHRINKAGE)\nSTUDY\t\u0394\u0302\nS1\t0.0000\nS2\t0.0000\nS3\t0.0000\nS4\t0.0000\nS5\t0.0000\nS6\t0.0000\nContinue with \u2192\nLiving RoB pool\nForest plot\nPersonalised TE\n\ud83d\udcd1 Cite as\nEngine: shared/everything-model.js \u2014 EM for the maximum-likelihood fit, polished by a profile-likelihood search over \u03c4\u00b2; SEs from the GLS covariance (X\u2032V\u207b\u00b9X)\u207b\u00b9. \u03bc\u0302o is the outcome mean in the reference period. Estimates, SEs, \u03c4\u00b2 and log-likelihood equal metafor::rma.mv(yi, vi, mods = ~ 0 + outcome + factor(time), random = ~ 1 | study, method = \"ML\") (lane audit7, R 4.6.0 / metafor 5.2.1); CIs use the normal quantile, as rma.mv does by default. Reference: Higgins, Whitehead 1996 (Stat Med 15:2733-2749) on hierarchical Bayesian MA; this is the unifying frame.",
+ "everything_html_numbers": [
+  "oncontextrestored",
+  "onkeypress",
+  "onprogress",
+  "onreset",
+  "onresize",
+  "resizeBy",
+  "resizeTo",
+  "webkitResolveLocalFileSystemURL",
+  "__almLastEverything"
+ ]
+}
