@@ -21,18 +21,27 @@
   "use strict";
 
   function norm(x) { return String(x == null ? "" : x).trim(); }
-  function toSet(arr) { var s = {}; (arr || []).forEach(function (x) { var k = norm(x); if (k) s[k] = true; }); return s; }
+  // Registry ids (NCT...) are case-insensitive: "nct06041217" and "NCT06041217" are the
+  // same trial. Normalise them with trim + upper-case before any matching or counting.
+  // PMIDs are digits, so this is a no-op for them.
+  function normId(x) { return norm(x).toUpperCase(); }
+  function toSet(arr, nf) { nf = nf || norm; var s = {}; (arr || []).forEach(function (x) { var k = nf(x); if (k) s[k] = true; }); return s; }
 
   function assess(input) {
     input = input || {};
-    var cohort = (input.cohort || []).map(norm).filter(Boolean);
+    var cohort = (input.cohort || []).map(normId).filter(Boolean);
     // de-dup cohort
     var seen = {}, uniq = [];
     cohort.forEach(function (n) { if (!seen[n]) { seen[n] = true; uniq.push(n); } });
     cohort = uniq;
     var hits = toSet(input.searchHits);
-    var linkage = input.linkage || {};
-    var ghostSet = toSet(input.ghosts);
+    // Linkage keys are registry ids too: fold them to the same case, merging duplicates.
+    var linkage = {};
+    Object.keys(input.linkage || {}).forEach(function (key) {
+      var k = normId(key);
+      if (k) linkage[k] = (linkage[k] || []).concat(input.linkage[key] || []);
+    });
+    var ghostSet = toSet(input.ghosts, normId);
     if (!cohort.length) return { ok: false, error: "registry cohort is empty" };
 
     var perTrial = cohort.map(function (nct) {

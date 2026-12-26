@@ -21,3 +21,29 @@ test("search completeness computes miss rate and categorises misses", async ({ p
   await expect(page.locator("#per-trial table")).toBeVisible();
   await expect(page.locator("#per-trial")).toContainText("ghost");
 });
+
+// Registry ids are case-insensitive: the page's ghost regex is /NCT\d{8}/gi, so a ghost typed in
+// lower case must still be matched to the cohort entry, and one trial typed in two cases is one trial.
+test("search completeness treats NCT ids case-insensitively", async ({ page }) => {
+  await page.goto("/search-completeness/index.html");
+  await page.waitForFunction(() => !!window.__almSearchCompleteness);
+  const fill = async (cohort, hits, ghosts) => {
+    await page.evaluate(([a, b, c]) => {
+      for (const [id, v] of [["f-cohort", a], ["f-hits", b], ["f-ghosts", c]]) {
+        const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }, [cohort, hits, ghosts]);
+    return page.evaluate(() => window.__almSearchCompleteness.run());
+  };
+  // lower-case ghost vs upper-case cohort entry -> ghost, not "no-link"
+  let r = await fill("NCT03611582, 33567185\nNCT06041217", "33567185", "nct06041217");
+  expect(r.n).toBe(2);
+  expect(r.breakdown.ghost).toBe(1);
+  expect(r.breakdown.noLink).toBe(0);
+  await expect(page.locator("#per-trial")).toContainText("ghost");
+  // same trial typed twice in different case -> counted once
+  r = await fill("NCT06041217\nnct06041217", "", "NCT06041217");
+  expect(r.n).toBe(1);
+  expect(r.missed).toBe(1);
+  expect(r.breakdown.ghost).toBe(1);
+});
