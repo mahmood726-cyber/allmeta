@@ -1238,11 +1238,30 @@ assessParticipationBias(studies,target){const ageDevs=studies.map(s=>Math.abs((s
 interpret(gIndex,pBias){if(gIndex>0.8&&pBias.risk==='Low')return'Good transportability';if(gIndex>0.5)return'Moderate transportability';return'Poor transportability'}};
 
 const CumulativeNMA={
-analyze(studies,options={}){const{effectMeasure='OR'}=options;const sorted=[...studies].sort((a,b)=>(a.year||2000)-(b.year||2000));const cumulative=[];let runningStudies=[];
-sorted.forEach(study=>{runningStudies.push(study);if(runningStudies.length<2)return;
-try{const processed=FrequentistNMA.usableEffects(runningStudies,effectMeasure);const y=processed.map(s=>s.yi),v=processed.map(s=>s.vi),w=v.map(vi=>1/vi);const pooled=Stats.sum(y.map((yi,i)=>w[i]*yi))/Stats.sum(w);const se=Math.sqrt(1/Stats.sum(w));
-cumulative.push({year:study.year||2000,nStudies:runningStudies.length,estimate:pooled,se,ci:[pooled-NMA_CONSTANTS.Z_95*se,pooled+NMA_CONSTANTS.Z_95*se],studyAdded:study.name})}catch(e){console.warn('Cumulative analysis error at study',study.name,':',e.message)}});
-const firstSig=cumulative.find(c=>c.ci[0]>0||c.ci[1]<0);return{cumulative,firstSignificant:firstSig||null,interpretation:`${cumulative.length} cumulative analyses${firstSig?`. First sig: ${firstSig.year}`:''}`}}};
+// Cumulative network meta-analysis of ONE comparison: studies are added in order of year (all rows of a multi-arm
+// study together) and the common-effect network estimate of `treatment` vs `reference` is recomputed at each step from
+// the studies so far that are connected to the reference (FrequentistNMA.analyze, estimator FE). A step appears once
+// the comparison is estimable. Default treatment: the non-reference treatment with the most rows (ties: by name).
+// Until 2026-12-24 every step was the inverse-variance mean of the raw contrasts of ALL comparisons (B vs A, C vs A,
+// C vs B, ... averaged as if they measured one thing), so the curve changed with the direction each row was typed in
+// and was not an estimate of any comparison.
+analyze(studies,options={}){const{effectMeasure='OR'}=options;const zc=options.zeroCellCorrection??((typeof AppState!=='undefined'&&AppState&&AppState.zeroCellCorrection)||'haldane');
+const usable=FrequentistNMA.usableEffects(studies,effectMeasure,zc);const names=new Set();usable.forEach(s=>{names.add(String(s.treatment1));names.add(String(s.treatment2))});
+const ref0=options.reference??((typeof AppState!=='undefined'&&AppState)?AppState.reference:null);const all=Array.from(names).sort();const reference=ref0!=null&&names.has(String(ref0))?String(ref0):(all[0]??null);
+if(reference===null)return{cumulative:[],firstSignificant:null,interpretation:'No usable rows'};
+const count={};usable.forEach(s=>{[s.treatment1,s.treatment2].forEach(t=>{t=String(t);if(t!==reference)count[t]=(count[t]||0)+1})});
+const treatment=options.treatment!=null&&names.has(String(options.treatment))&&String(options.treatment)!==reference?String(options.treatment):(Object.keys(count).sort((a,b)=>count[b]-count[a]||(a<b?-1:a>b?1:0))[0]??null);
+if(treatment===null)return{cumulative:[],firstSignificant:null,interpretation:'No comparison with the reference',reference};
+const yr=s=>{const y=Number(s.year);return Number.isFinite(y)&&s.year!==''&&s.year!==null?y:2000};
+const groups=[];const byName=new Map();studies.forEach((s,idx)=>{const key=s.name!=null&&String(s.name)!==''?'n:'+String(s.name):'r:'+idx;let g=byName.get(key);if(!g){g={name:s.name,year:yr(s),rows:[],idx};byName.set(key,g);groups.push(g)}g.rows.push(s)});
+groups.sort((a,b)=>a.year-b.year||a.idx-b.idx);
+const cumulative=[];let running=[];let nStudies=0;
+groups.forEach(g=>{running=running.concat(g.rows);nStudies++;
+try{const rows=FrequentistNMA.usableEffects(running,effectMeasure,zc);const comp=FrequentistNMA.components(rows).find(c=>c.includes(reference));if(!comp||!comp.includes(treatment))return;const inComp=new Set(comp);
+const sub=running.filter(s=>inComp.has(String(s.treatment1))&&inComp.has(String(s.treatment2)));
+const res=FrequentistNMA.analyze(sub,{reference,effectMeasure,estimator:'FE',smallStudyCorrection:'none',predictionIntervals:false,zeroCellCorrection:zc});const eff=res?.effects?.effects?.[treatment];const est=Number(eff?.estimate),se=Number(eff?.se);if(!Number.isFinite(est)||!(se>0))return;
+cumulative.push({year:g.year,nStudies,nStudiesUsed:new Set(sub.map(s=>s.name)).size,estimate:est,se,ci:[est-NMA_CONSTANTS.Z_95*se,est+NMA_CONSTANTS.Z_95*se],studyAdded:g.name})}catch(e){console.warn('Cumulative analysis error at study',g.name,':',e.message)}});
+const firstSig=cumulative.find(c=>c.ci[0]>0||c.ci[1]<0);return{cumulative,firstSignificant:firstSig||null,treatment,reference,comparison:`${treatment} vs ${reference}`,model:'common-effect network estimate',interpretation:`${cumulative.length} cumulative analyses of ${treatment} vs ${reference} (common-effect network estimate)${firstSig?`. First sig: ${firstSig.year}`:''}`}}};
 
 const TreatmentRanking={
 createSeededRNG(seed=123456789){let state=(Number(seed)>>>0)||1;const next=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296};return{random(){return next()},rnorm(mean=0,sd=1){let u=0,v=0;while(u<=Number.EPSILON)u=next();v=next();const z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);return mean+sd*z}}},
@@ -10056,7 +10075,7 @@ Toast.show('CNMA failed: '+e.message, "warn")
 
 async function runCSTREAM(){if(!AppState.results){Toast.show('Run analysis first', "warn");return}showLoading('Running C-STREAM...',30);await new Promise(r=>setTimeout(r,100));try{const targetAge=parseFloat(document.getElementById('targetAge').value)||65;const targetMale=parseFloat(document.getElementById('targetMale').value)||0.5;AppState.cstreamResults=CSTREAM.analyze(AppState.results,{meanAge:targetAge,propMale:targetMale});renderCSTREAMResults(AppState.cstreamResults);hideLoading();switchTab('transportability');announce('C-STREAM complete')}catch(e){hideLoading();Toast.show('C-STREAM failed: '+e.message, "warn")}}
 
-async function runCumulative(){if(AppState.studies.length<3){Toast.show('Need ≥3 studies', "warn");return}showLoading('Running cumulative analysis...',30);await new Promise(r=>setTimeout(r,100));try{AppState.cumulativeResults=CumulativeNMA.analyze(AppState.studies,{effectMeasure:AppState.effectMeasure});renderCumulativeResults(AppState.cumulativeResults);hideLoading();switchTab('cumulative');announce('Cumulative analysis complete')}catch(e){hideLoading();Toast.show('Cumulative analysis failed: '+e.message, "warn")}}
+async function runCumulative(){if(AppState.studies.length<3){Toast.show('Need ≥3 studies', "warn");return}showLoading('Running cumulative analysis...',30);await new Promise(r=>setTimeout(r,100));try{AppState.cumulativeResults=CumulativeNMA.analyze(AppState.studies,{effectMeasure:AppState.effectMeasure,reference:AppState.reference,zeroCellCorrection:AppState.zeroCellCorrection});renderCumulativeResults(AppState.cumulativeResults);hideLoading();switchTab('cumulative');announce('Cumulative analysis complete')}catch(e){hideLoading();Toast.show('Cumulative analysis failed: '+e.message, "warn")}}
 
 async function runDoseResponse(){
 showLoading('Running dose-response...',30);
