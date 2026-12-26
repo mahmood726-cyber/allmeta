@@ -24,6 +24,8 @@ CASES = {
     "tab_comma": "Trial A\t0,74\t0,11" + REST,
     "dot_ok": "Trial A, 0.74, 0.11" + REST,
     "label_comma_ok": "Smith, 2010, 0.74, 0.11" + REST,
+    "bare_tight": "0,74,0,11" + REST,
+    "space_before": "Trial A 0,74, 0,11" + REST,
     "tight_ok": "A,0.74,0.11" + REST,
 }
 
@@ -38,7 +40,8 @@ def obs():
 
 
 @pytest.mark.parametrize("case,line,yi", [("both_comma", 1, "-0.31, 0.04"), ("se_comma_second", 2, "-0.22, 0.04"),
-                                          ("tab_comma", 1, "-0.31, 0.04")])
+                                          ("tab_comma", 1, "-0.31, 0.04"), ("bare_tight", 1, "-0.31, 0.04"),
+                                          ("space_before", 1, "-0.31, 0.04")])
 def test_a_decimal_comma_row_is_named_and_left_out(obs, case, line, yi):
     o = obs[case]
     assert "Line %d:" % line in o["warnings"] and "decimal comma" in o["warnings"], o
@@ -50,3 +53,14 @@ def test_ordinary_rows_are_unchanged(obs, case):
     o = obs[case]
     assert o["warnings"] == "", o
     assert o["yi"] == "0.74, -0.31, 0.04", o
+
+
+# A tight row whose label ends in a number ("Smith 2010") or is a number is not a decimal comma: effect 2, SE 0.5.
+@pytest.mark.parametrize("row", ["Smith 2010,2,0.5", "Trial 1,2,0.5", "1,2,0.5"])
+def test_a_label_ending_in_a_number_is_kept(row):
+    if NODE is None:
+        pytest.skip("node not installed")
+    r = subprocess.run([NODE, str(HARNESS), json.dumps({"x": row + REST})], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout)["x"]
+    assert o["warnings"] == "" and o["yi"] == "2, -0.31, 0.04", o
