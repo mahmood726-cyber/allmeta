@@ -194,7 +194,9 @@
     function normDoi(d) { return clean(d, 200).toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""); }
 
     var STOP = new Set("a an the of and or to in for on with without via using study trial randomized randomised controlled".split(" "));
-    function normTitle(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(function (w) { return w && !STOP.has(w); }).join(" ").trim(); }
+    // Letters and digits of every script are kept: with a-z only, two unrelated Japanese or Russian titles that share
+    // "COVID-19" both became "covid 19" and one record was dropped. Accents on Latin letters are folded (é = e).
+    function normTitle(t) { return String(t || "").replace(/[\u2122\u2120\u00ae\u00a9]/g, " ").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, " ").split(/\s+/).filter(function (w) { return w && !STOP.has(w); }).join(" ").trim(); }
     function trigrams(s) { var g = new Set(); s = " " + s + " "; for (var i = 0; i < s.length - 2; i++) g.add(s.slice(i, i + 3)); return g; }
     function jaccard(a, b) { if (!a.size || !b.size) return 0; var inter = 0; a.forEach(function (x) { if (b.has(x)) inter++; }); return inter / (a.size + b.size - inter); }
 
