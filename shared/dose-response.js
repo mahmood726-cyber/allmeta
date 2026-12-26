@@ -94,21 +94,21 @@
   function fit(studies, opts) {
     opts = opts || {};
     var defType = opts.type || "cc", method = opts.method || "REML";
-    var per = [];
-    studies.forEach(function (rows) {
+    var per = [], dropped = []; // dropped: positions in `studies` of the studies that gave no slope
+    studies.forEach(function (rows, index) {
       var type = (rows[0] && rows[0].type) || defType;
       var levels = rows.map(function (r) {
         var v = (r.se == null || isNaN(r.se)) ? 0 : r.se * r.se;
         return { dose: +r.dose, cases: +r.cases, n: +r.n, y: +r.logrr || 0, v: v, ref: v === 0 };
       });
-      if (!levels.some(function (l) { return l.ref; })) return;
+      if (!levels.some(function (l) { return l.ref; })) { dropped.push(index); return; }
       var s = _studySlope(levels, type);
-      if (s && isFinite(s.beta) && s.varBeta > 0) per.push(s);
+      if (s && isFinite(s.beta) && s.varBeta > 0) per.push(s); else dropped.push(index);
     });
-    if (per.length < 2) return { slope: per.length ? per[0].beta : NaN, se: NaN, tau2: 0, perStudy: per, k: per.length };
+    if (per.length < 2) return { slope: per.length ? per[0].beta : NaN, se: NaN, tau2: 0, perStudy: per, k: per.length, dropped: dropped };
     var yi = per.map(function (p) { return p.beta; }), vi = per.map(function (p) { return p.varBeta; });
     var pooled = global.AlmMaCore.pool(yi, vi, { method: method });
-    return { slope: pooled.mu, se: pooled.se, tau2: pooled.tau2, ciLo: pooled.ciLo, ciHi: pooled.ciHi, perStudy: per, k: per.length };
+    return { slope: pooled.mu, se: pooled.se, tau2: pooled.tau2, ciLo: pooled.ciLo, ciHi: pooled.ciHi, perStudy: per, k: per.length, dropped: dropped };
   }
 
   // ---- Restricted cubic spline (non-linear) dose-response ----
