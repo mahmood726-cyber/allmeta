@@ -1150,6 +1150,8 @@
     if (reset) { var a = document.querySelector('.fig-x[data-figid="' + figId + '"][data-b="min"]'), b = document.querySelector('.fig-x[data-figid="' + figId + '"][data-b="max"]'); if (a) a.value = ""; if (b) b.value = ""; }
   };
 
+  // Drawn on a linear axis with the null line at 0. An added "SMD" was once saved as a ratio, so the name is read, not only the flag.
+  function isDifference(measure) { return /difference|^(MD|SMD|RD)$/i.test(String(measure || "").trim()); }
   /* ---------------- outcomes (write on more than the primary) ---------------- */
   // Build a results-like object for a stored outcome so the figure renderer + auto
   // sentence can treat primary and secondary outcomes uniformly.
@@ -1158,7 +1160,7 @@
       or: oc.est, lci: oc.lci, uci: oc.uci, i2: oc.i2, k: oc.k, n: oc.n,
       piLCI: (oc.piLo != null && oc.piLo !== "") ? oc.piLo : "--",
       piUCI: (oc.piHi != null && oc.piHi !== "") ? oc.piHi : "--",
-      confLevel: 95, isContinuous: !!oc.isContinuous, effectMeasure: oc.measure || "effect",
+      confLevel: 95, isContinuous: !!oc.isContinuous || isDifference(oc.measure), effectMeasure: oc.measure || "effect",
       plotData: oc.plotData || []
     };
   }
@@ -1198,7 +1200,7 @@
     var measure = val("ocf-measure") || "effect";
     var oc = {
       id: nextOcId(), label: label, measure: measure,
-      isContinuous: /mean difference/i.test(measure),
+      isContinuous: isDifference(measure),
       est: val("ocf-est"), lci: val("ocf-lci"), uci: val("ocf-uci"),
       i2: val("ocf-i2"), k: val("ocf-k"), n: "", piLo: val("ocf-pilo"), piHi: val("ocf-pihi"),
       plotData: []

@@ -66,3 +66,23 @@ test('the Methods draft names REML for the tau2 worked out here, and does not gu
   await expect(other.locator('#paperCanvas')).toContainText('estimated by restricted maximum likelihood (REML)');
   await other.context().close();
 });
+
+test('an added outcome measured as SMD is drawn on a linear axis with the null line at 0', async ({ page }) => {
+  await page.goto(BASE + '/paper/');
+  const axis = async m => {
+    await page.evaluate(m => {
+      window.__calls = {};
+      window.Plotly = { react: (el, traces, layout) => { window.__calls[el.id] = { type: layout.xaxis.type, nullX: layout.shapes[0].x0 }; } };
+      document.getElementById('ocf-label').value = 'Outcome ' + m;
+      document.getElementById('ocf-measure').value = m;
+      for (const [id, v] of [['est', m === 'RR' ? '0.70' : '-0.30'], ['lci', m === 'RR' ? '0.50' : '-0.50'], ['uci', m === 'RR' ? '0.90' : '-0.10'], ['k', '4']]) document.getElementById('ocf-' + id).value = v;
+      window.PaperStudio.addOutcome();
+    }, m);
+    const drawn = () => page.evaluate(() => { const o = window.PaperStudio.state.outcomes; return window.__calls['outcomeForestSlot_' + o[o.length - 1].id + '-box'] || null; });
+    await expect.poll(drawn).not.toBeNull();
+    return drawn();
+  };
+  expect(await axis('SMD')).toEqual({ type: 'linear', nullX: 0 }); // was log, 1
+  expect(await axis('mean difference')).toEqual({ type: 'linear', nullX: 0 });
+  expect(await axis('RR')).toEqual({ type: 'log', nullX: 1 });
+});
