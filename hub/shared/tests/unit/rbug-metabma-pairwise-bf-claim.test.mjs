@@ -54,21 +54,26 @@ function served() {
   return sb.__robma;
 }
 // BF10 = posterior odds / prior odds. Every model has the same prior weight, so the prior odds of "effect" are the number
-// of effect models, and BF10 is the mean of their Bayes factors exp((BIC_null - BIC_m) / 2). It used to be their sum.
+// of effect models to the number of no-effect models. With b_m = exp((BIC_null - BIC_m) / 2), BF10 is the mean b of the
+// effect models over the mean b of the two no-effect models (tau2 = 0: b = 1; heterogeneous). It used to be the ratio of the sums.
 const V8 = [.04, .03, .05, .04, .06, .03, .05, .04];
 const feBF = (y, v) => { // closed form for the fixed-effect model: exp(z^2 / 2) / sqrt(k)
   const w = v.map((x) => 1 / x), z = y.reduce((a, q, j) => a + q * w[j], 0) / Math.sqrt(w.reduce((a, b) => a + b, 0));
   return Math.exp(z * z / 2) / Math.sqrt(y.length);
 };
-test('bundle, dist and min: BF10 is the mean of the Bayes factors of the effect models (BIC)', () => {
+test('bundle, dist and min: BF10 is the mean Bayes factor of the effect models over that of the no-effect models (BIC)', () => {
   const robma = served();
+  const mean = (a) => a.reduce((q, x) => q + x, 0) / a.length;
   for (const y of [[.3, .1, -.1, .2, .35, .05, -.05, .25], [.5, .3, .4, .2, .6, .1, .3, .4], [.1, -.1, .05, -.05, .1, 0, -.1, .02]]) {
-    const r = robma(y, V8), nul = r.models.find((m) => !m.hasEffect), eff = r.models.filter((m) => m.hasEffect);
-    const b = eff.map((m) => Math.exp((nul.bic - m.bic) / 2)), fe = feBF(y, V8), want = b.reduce((a, x) => a + x, 0) / b.length;
+    const r = robma(y, V8), nul = r.models.find((m) => m.name === 'Null (no effect)'), eff = r.models.filter((m) => m.hasEffect), none = r.models.filter((m) => !m.hasEffect);
+    const bf = (m) => Math.exp((nul.bic - m.bic) / 2), b = eff.map(bf), fe = feBF(y, V8), want = mean(b) / mean(none.map(bf));
+    assert.equal(eff.length, 6); assert.equal(none.length, 2);
+    assert.equal(new Set(r.models.map((m) => (m.weight / bf(m)).toPrecision(9))).size, 1, 'equal prior weights');
     assert.ok(Math.abs(b[eff.findIndex((m) => /^FE/.test(m.name))] / fe - 1) < 1e-9, 'closed form of the FE model');
     assert.ok(Math.abs(r.bf10 / want - 1) < 1e-9, `${r.bf10}, expected ${want}`);
-    // A mean cannot exceed the largest of its terms, which is the closed form here (the studies are homogeneous).
-    assert.ok(Math.max(...b) <= fe * (1 + 1e-9) && r.bf10 <= fe, `${r.bf10} above ${fe}`);
+    // Closed-form limit: a mean cannot exceed its largest term, here the FE model, and the heterogeneous null has b >= 1 / sqrt(k).
+    const top = 2 * fe / (1 + 1 / Math.sqrt(8));
+    assert.ok(Math.max(...b) <= fe * (1 + 1e-9) && r.bf10 <= top, `${r.bf10} above ${top}`);
     assert.equal(robma(y, V8, { priorH0: 0.2 }).bf10, r.bf10, 'a Bayes factor does not depend on the prior of H0');
   }
 });
@@ -76,19 +81,22 @@ test('bundle, dist and min: BF10 is the mean of the Bayes factors of the effect 
 const COPIES = ['app.js', 'app.min.js', ...['bundle', 'dist', 'min'].map((v) => `TruthCert-PairwisePro-v1.0-${v}.html`)];
 for (const p of COPIES) test(`${p}: the fallback model averaging divides by the prior odds as well`, () => {
   const s = read('Pairwiseai/' + p);
-  // (1) robustBayesianMA with the fits replaced by given BICs. Model Bayes factors 1, 2, 3, 4, 5: mean 3.
+  // (1) robustBayesianMA with the fits replaced by given BICs. Bayes factors 1, 2, 3, 4, 5 (mean 3) against 1 and 2 (mean 1.5).
   const i = s.indexOf('function robustBayesianMA(e,'), j = s.indexOf('function fitREModel(', i);
   assert.ok(i > 0 && j > i);
   const fit = (b) => () => ({ theta: 0, se: 1, bic: -2 * Math.log(b) }), ctx = { updateRoBMAProgress() {}, nullLikelihood: () => 0,
+    nullHetModelRoBMA: () => ({ name: 'Null, heterogeneous', ...fit(2)(), hasBias: false, hasEffect: false }),
     fitREModel: fit(1), fitFEModel: fit(2), fitPETModel: fit(3), fitPEESEModel: fit(4), fitSelectionModelRoBMA: fit(5) };
   vm.runInNewContext(s.slice(i, j) + ';this.r = robustBayesianMA([0, 0], [1, 1])', ctx);
-  assert.ok(Math.abs(ctx.r.bf10 - 3) < 1e-9, `${ctx.r.bf10}, expected 3`);
-  // (2) the worker
-  const a = s.indexOf('function robustBayesianMAWorker('), z = s.indexOf('self.onmessage', a);
-  assert.ok(a > 0 && z > a);
+  assert.ok(Math.abs(ctx.r.bf10 - 2) < 1e-9, `${ctx.r.bf10}, expected 2`);
+  // (2) the worker: its source is one string literal inside the page
+  const a = s.indexOf('function robustBayesianMAWorker('), z = s.lastIndexOf('new Blob(["', a), src = s.slice(z).match(/^new Blob\(\[("(?:[^"\\]|\\.)*")\]/);
+  assert.ok(z > 0 && src);
   const w = { self: { postMessage() {} } }, y = [.3, .1, -.1, .2, .35, .05, -.05, .25];
-  vm.runInNewContext(s.slice(a, z).replace(/\\n/g, '\n') + ';this.f = robustBayesianMAWorker', w);
-  const r = w.f(y, V8), nul = r.models.find((m) => !m.hasEffect), b = r.models.filter((m) => m.hasEffect).map((m) => Math.exp((nul.bic - m.bic) / 2));
-  assert.ok(Math.abs(b[r.models.filter((m) => m.hasEffect).findIndex((m) => /^FE/.test(m.name))] / feBF(y, V8) - 1) < 1e-9);
-  assert.ok(Math.abs(r.bf10 / (b.reduce((q, x) => q + x, 0) / 5) - 1) < 1e-9, String(r.bf10));
+  vm.runInNewContext(JSON.parse(src[1]) + ';this.f = robustBayesianMAWorker', w);
+  const r = w.f(y, V8), nul = r.models.find((m) => m.name === 'Null'), bf = (m) => Math.exp((nul.bic - m.bic) / 2), mean = (q) => q.reduce((c, x) => c + x, 0) / q.length;
+  const eff = r.models.filter((m) => m.hasEffect), none = r.models.filter((m) => !m.hasEffect), want = mean(eff.map(bf)) / mean(none.map(bf));
+  assert.equal(eff.length, 5); assert.equal(none.length, 2);
+  assert.ok(Math.abs(bf(eff.find((m) => /^FE/.test(m.name))) / feBF(y, V8) - 1) < 1e-9);
+  assert.ok(Math.abs(r.bf10 / want - 1) < 1e-9, `${r.bf10}, expected ${want}`);
 });

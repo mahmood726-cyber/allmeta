@@ -512,7 +512,7 @@ TruthCert-PairwisePro uses Metropolis-Hastings MCMC for Bayesian estimation.
 
 ### 8.3 Bayes Factor
 
-The ModelAvg card shows one Bayes factor. It is computed from the BIC weights of the averaged models (an approximation): the posterior odds of an effect divided by the prior odds, which are the number of effect models to one because every model has the same prior weight; it has not been compared with `brms` or `metaBMA`.
+The ModelAvg card shows one Bayes factor. It is computed from the BIC weights of the averaged models (an approximation): the posterior odds of an effect divided by the prior odds, which are the number of effect models to the number of no-effect models because every model has the same prior weight; it has not been compared with `brms` or `metaBMA`.
 
 | BF10 | Interpretation |
 |------|----------------|

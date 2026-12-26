@@ -1372,7 +1372,7 @@ class HTAApp {
 
         const csvCell = (v) => {
             let s = String(v);
-            if (/^[=+@\t\r]/.test(s)) s = "'" + s;
+            if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s;
             if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
             return s;
         };
