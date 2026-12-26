@@ -39,3 +39,7 @@ test('labels that do not tell the arms apart give a message, not NaN', () => {
   const got = run(rows(true).map(r => ({ ...r, arm: r.arm === 'Control' ? 'Red' : 'Blue' })), 'gee');
   assert.match(String(got), /ambiguous/);
 });
+
+test('arms that are true and false, as Excel files give them, count as 1 and 0', () => {
+  for (const method of ['two-stage-REML', 'gee']) assert.deepEqual(run(rows(false).map(r => ({ ...r, arm: r.arm === 1 })), method), run(rows(false), method), method);
+});

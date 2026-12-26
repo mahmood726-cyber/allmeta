@@ -15606,7 +15606,7 @@ function runClusteredIPDAnalysis() {
     // The runners need the arms as 0 and 1: written as words they gave NaN or "Insufficient studies".
     let rows = APP.currentData;
     const blank = v => v === null || v === undefined || String(v).trim() === '';
-    if (rows.some(r => !blank(r[treatmentVar]) && Number(r[treatmentVar]) !== 0 && Number(r[treatmentVar]) !== 1)) {
+    if (rows.some(r => typeof r[treatmentVar] === 'boolean' || (!blank(r[treatmentVar]) && Number(r[treatmentVar]) !== 0 && Number(r[treatmentVar]) !== 1))) { // Excel gives true and false
         const arms = ipdResolveBinaryArmMapping(rows, treatmentVar);
         if (arms.error) {
             document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">' + escapeHTML(arms.error) + '</p>';
