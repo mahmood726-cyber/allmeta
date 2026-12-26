@@ -1019,8 +1019,14 @@
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #format");
 
+    // Format and data of the last run, answered or refused, so a panel can tell that the main table is up to date.
+    var _lastInput = null;
+    function inputText() { return document.getElementById('format').value + '\n' + document.getElementById('src').value; }
+    window._almPubbiasMainIsCurrent = function () { return _lastInput === inputText(); };
+
     function run() {
       _lastResults = null;
+      _lastInput = inputText();
       document.getElementById('tf-pi').textContent = '';
       try { runAnalysis(); }
       catch (error) {
