@@ -222,7 +222,7 @@
     <button type="button" id="btn-prisma" class="primary" title="Write counts to prisma-flow-v1">→ PRISMA Flow</button>
     <button type="button" id="btn-help" title="Keyboard shortcuts">?</button>
     <button type="button" id="btn-reset">Reset</button>
-    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.csv,.json,application/json,text/csv" aria-label="File import">
+    <input type="file" id="file-import" class="file-input-hidden" accept=".ris,.txt,.nbib,.bib,.csv,.tsv,.json,application/json,text/csv" aria-label="File import">
   </div>
 
   <div class="workflow-strip" aria-label="Review workflow">
@@ -449,6 +449,7 @@
   <script src="../shared/alm-auth-config.js"></script>
   <script src="../shared/alm-auth.js" defer></script>
   <script src="../shared/sr-collab-v1.js"></script>
+  <script src="../shared/citation-import.js"></script>
   <script src="workflow.js"></script>
   <script src="../shared/stop-screening.js"></script>
   <script src="../shared/rct-classifier-v1.js"></script>
@@ -721,12 +722,14 @@
       out.push(cur); return out;
     }
     function parseCSVRecords(text) {
-      var lines = W.csvRows(text);
+      var CI = window.AlmCitationImport, N = CI.CSV_NAMES;
+      // Excel in many countries saves "CSV" with semicolons, and some tools with tabs.
+      var lines = W.csvRows(text, CI.csvDelimiter(text));
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
-      var iT = idx(["title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
-        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication"]),
+      var iT = idx(N.title), iA = idx(N.abstract), iAu = idx(N.authors),
+        iY = idx(N.year), iJ = idx(N.journal),
         iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
@@ -822,6 +825,7 @@
       // by extension
       if (/\.ris$/i.test(name || "")) return parseRIS(t);
       if (/\.nbib$/i.test(name || "")) return parseNbib(t);
+      if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t).map(normalizeImported);
       // default CSV
       return parseCSVRecords(t);
     }
