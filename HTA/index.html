@@ -388,6 +388,12 @@
             background: var(--bg);
         }
 
+        .nav-item--unavailable, .nav-item--unavailable:hover {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: none;
+        }
+
         .nav-item.active {
             background: #eff6ff;
             color: var(--primary);
@@ -1476,35 +1482,35 @@
 
                 <div class="nav-section">
                     <h3>🌍 World Class Features (v1.0)</h3>
-                    <a href="#" class="nav-item" data-section="ai-interpretation">
+                    <p style="margin: 0 12px 6px; font-size: 12px; color: var(--text-muted);">Not available in this build: these sections have no page yet.</p>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🧠</span>
                         AI Interpretation
-                    </a>
-                    <a href="#" class="nav-item" data-section="model-library">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📚</span>
                         Model Library
-                        <span class="nav-badge">30+</span>
-                    </a>
-                    <a href="#" class="nav-item" data-section="data-sources">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🌐</span>
                         Real-World Data
-                    </a>
-                    <a href="#" class="nav-item" data-section="network-viz">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">🔗</span>
                         Interactive Network
-                    </a>
-                    <a href="#" class="nav-item" data-section="report-gen">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📄</span>
                         Generate Report
-                    </a>
-                    <a href="#" class="nav-item" data-section="collaboration">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">👥</span>
                         Collaboration
-                    </a>
-                    <a href="#" class="nav-item" data-section="pwa-install">
+                    </span>
+                    <span class="nav-item nav-item--unavailable" aria-disabled="true" title="Not available in this build: this section has no page yet">
                         <span class="nav-icon">📱</span>
                         Install App
-                    </a>
+                    </span>
                 </div>
             </aside>
 

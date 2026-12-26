@@ -379,6 +379,8 @@ class HTAApp {
     }
 
     navigateToSection(section) {
+        // A section without a page must not blank the screen
+        if (!document.getElementById(`section-${section}`)) return;
         // Update nav
         document.querySelectorAll('.nav-item').forEach(item => {
             item.classList.toggle('active', item.dataset.section === section);
