@@ -247,6 +247,7 @@
           study.references++;
           if (study.references > 1) inputError(where + ", SE", "each study must have exactly one reference row (SE blank or 0).");
         }
+        if (study.rows.some(function (r) { return r.dose === dose; })) inputError(where + ", dose", "this study already has a row at dose " + dose + "; give each dose level once per study.");
         study.rows.push({ dose: dose, cases: cases, n: n, logrr: logrr, se: se, type: type });
         if (!isFinite(study.mod) && isFinite(cov)) study.mod = cov;
       });
