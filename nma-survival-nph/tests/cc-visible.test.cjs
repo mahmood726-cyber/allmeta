@@ -10,7 +10,7 @@ test('summary says where the correction went and what the other choice would giv
  const all=P.correctionSummary(rows,{cc:0.5,ccTo:'all'},S);
  assert.equal(all.total,3);assert.equal(all.corrected,3);assert.equal(all.zero,1);
  assert.match(all.text,/added to every arm of all 3 study-intervals/);
- assert.match(all.text,/only where an interval has a zero count \(R meta default\)/);
+ assert.match(all.text,/only where an interval has a zero count/);
  assert.ok(all.maxDiff>0);
  const o=P.correctionSummary(rows,{cc:0.5,ccTo:'only0'},S);
  assert.equal(o.corrected,1);assert.match(o.text,/only in the 1 of 3 study-intervals with a zero count/);

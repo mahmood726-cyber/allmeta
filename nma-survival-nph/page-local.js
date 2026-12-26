@@ -38,7 +38,7 @@
     var corrected = cc === 0 ? 0 : (mode === "all" ? total : zero), text, maxDiff = 0;
     if (cc === 0) text = "No continuity correction (0) was used.";
     else if (mode === "all") text = "Continuity correction " + cc + " was added to every arm of all " + total + " study-intervals" +
-      (zero ? " (" + zero + " of them have a zero count)" : "; no arm had a zero count") + ". R's meta/netmeta default adds it only where an interval has a zero count (R meta default).";
+      (zero ? " (" + zero + " of them have a zero count)" : "; no arm had a zero count") + ". R's meta/netmeta default adds it only where an interval has a zero count.";
     else text = zero ? "Continuity correction " + cc + " was added only in the " + zero + " of " + total + " study-intervals with a zero count (R meta default); the other intervals are uncorrected."
       : "Continuity correction " + cc + " is set, but no arm had a zero count, so nothing was added (R meta default).";
     if (cc !== 0 && engine) {
