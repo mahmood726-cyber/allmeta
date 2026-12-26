@@ -44,6 +44,7 @@
       var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
       return ok ? w + out : m;
     });
+    s = s.replace(/(\d)\s*([\/⁄／])\s*(?=\d)/g, "$1$2");   // "1 / 2" is written "1/2" elsewhere
     if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return frac(a, b) ? String(Number(w) + Number(a) / Number(b)) : m; });
     s = s.replace(mode === "mixed" ? /(?:(\d)\s?)?([¼-¾⅐-⅞])/g : /(\d)?([¼-¾⅐-⅞])/g, function (m, d, f) { var p = f.normalize("NFKC").split("⁄"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
       .normalize("NFKC").replace(/[‐-―−]/g, "-").replace(/\+ ?\/ ?-/g, "±");
