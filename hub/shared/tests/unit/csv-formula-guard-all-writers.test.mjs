@@ -205,6 +205,7 @@ const NO_FREE_TEXT = {
   'IPD-Meta-Pro/dev/modules/02_02_advanced-features.js': 'uses escapeCSV of export_schema_module.js',
   'copas/copas-orbbound.js': 'numbers and fixed setting names',
   'copas/copas-worstcase-ui.js': 'numbers only',
+  'crossed-ma/influence-panel.js': 'saves the text built by influence.js, which carries the guard',
   'dose-response-ma/fracpol-panel.js': 'saves the text built by fracpol.js',
   'dta-sroc/cutoffs-panel.js': 'numbers and fixed row names',
   'dta-sroc/uni-panel.js': 'numbers and fixed method names',

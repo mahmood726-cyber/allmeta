@@ -139,6 +139,10 @@
     </section>
   </main>
 
+  <section id="almci" class="panel" style="margin:1.5rem"></section>
+  <script src="influence.js"></script>
+  <script src="influence-panel.js"></script>
+
   <p class="footer-note"><strong>Method.</strong> y<sub>i</sub> = x<sub>i</sub>′β + Σ<sub>j</sub> u<sub>j</sub>[g<sub>j</sub>(i)] + e<sub>i</sub>, with u<sub>j</sub> ~ N(0, σ²<sub>j</sub>) for the levels of grouping j and e<sub>i</sub> ~ N(0, v<sub>i</sub>) (sampling errors taken as independent). Estimated by REML or ML with Newton and Fisher-scoring steps on the exact gradient, until the gradient of every variance not on the zero boundary is below 1e-10. Intervals for the variances are profile-likelihood intervals. The share of variance (multilevel I²) uses the typical sampling variance of Higgins and Thompson, as on the metafor website (Konstantopoulos, Res Synth Methods 2011;2:61-76; Nakagawa and Santos, Evol Ecol 2012;26:1253-1274; Fernández-Castilla et al., Behav Res Methods 2020;52:2031-2052). The prediction interval adds the effective random-effect variances to the squared standard error. For known matrices, each component is weighted by its diagonal averaged over observed rows; the R export applies the same weighting. <strong>Checked against R:</strong> 35 saved fits of metafor 4.8-0 rma.mv on 6 data sets (nested, crossed, three terms, moderators, REML and ML, components on the boundary). For each, R also found the optimum independently from the matrix-form gradient: the page equals that optimum to 1e-10 and metafor's printed values to 1e-6, which is where metafor's optimiser stops. Profile intervals agree with metafor confint to 1e-4, R's root-finding tolerance. <strong>Not covered in this main analysis:</strong> correlated sampling errors (a V matrix), random slopes, cluster-robust standard errors. Known matrices are supported here; the panel below supports the listed covariance structures. The model is fitted with dense matrices, so it slows down above about 500 rows. Everything runs on your device.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
