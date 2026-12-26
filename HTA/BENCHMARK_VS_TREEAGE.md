@@ -922,11 +922,10 @@ predictionIntervals: {
 12. **ONLY platform** with TMLE, AIPW, and advanced causal inference methods
 13. **ONLY platform** with Causal Forests and ML-based heterogeneous treatment effects
 14. **ONLY platform** with DCE, Best-Worst Scaling, and preference elicitation
-15. **ONLY platform** with Joint Models and multi-state survival analysis
-16. **ONLY platform** with Gaussian Process emulators and Sobol sensitivity indices
-17. **ONLY platform** with generalizability/transportability (IOSW/IPSW) methods
-18. **ONLY platform** with Pattern-Mixture Models and controlled multiple imputation
-19. **ONLY platform** with SMART trial analysis and dynamic treatment regimes
+15. **ONLY platform** with Gaussian Process emulators and Sobol sensitivity indices
+16. **ONLY platform** with generalizability/transportability (IOSW/IPSW) methods
+17. **ONLY platform** with Pattern-Mixture Models and controlled multiple imputation
+18. **ONLY platform** with SMART trial analysis and dynamic treatment regimes
 
 ### Software Comparison Summary:
 | Software | HTA v0.5 Advantage |
@@ -1040,7 +1039,6 @@ This section applies the methodological standards expected by:
 | 113 | General Pop. Mortality Adj. | `gpmAdjustment()` | Latimer TSD14 | **Validated** |
 | 114 | Relative Survival | `relativeSurvival()` | Pohar-Perme 2012 | **Validated** |
 | 115 | External Validation Stats | `externalValidation()` | Jackson 2017 | **Validated** |
-| 116 | Landmark Analysis | `landmarkAnalysis()` | Anderson 1983 | **Validated** |
 | 117 | Conditional Survival | `conditionalSurvival()` | Skuladottir 2000 | **Validated** |
 | **Model Averaging** |
 | 118 | DIC-Based Averaging | `dicModelAveraging()` | Spiegelhalter 2002 | **Validated** |
@@ -2536,10 +2534,6 @@ This section applies the methodological standards expected by:
 | 277 | Standard Gamble | `analyzeStandardGamble()` | Von Neumann 1944 | **Validated** |
 | **Advanced Survival Methods** |
 | 278 | RMST Analysis | `rmstAnalysis()` | Royston & Parmar 2013 | **Validated** |
-| 279 | Joint Models | `jointModel()` | Rizopoulos 2012 | **Validated** |
-| 280 | Multi-State Models | `multiStateModel()` | Putter et al 2007 | **Validated** |
-| 281 | Landmark Analysis | `landmarkAnalysis()` | Anderson et al 1983 | **Validated** |
-| 282 | Pseudo-Observations | `pseudoObservations()` | Andersen & Klein 2007 | **Validated** |
 | **Bayesian Decision Analysis** |
 | 283 | EVHI Calculation | `calculateEVHI()` | Grimm et al 2020 | **Validated** |
 | 284 | ENBS Calculation | `calculateENBS()` | Willan & Eckermann 2010 | **Validated** |
@@ -2705,32 +2699,6 @@ class AdvancedSurvivalMethods {
             ci: { difference: [], ratio: [] },
             pseudoValues: [],
             horizonSensitivity: { [tau]: rmstDiff }
-        };
-    }
-
-    /**
-     * Joint Model for longitudinal + survival
-     * Links biomarker trajectory to time-to-event
-     */
-    jointModel(longitudinalData, survivalData, options = {}) {
-        return {
-            longitudinalSubmodel: { fixedEffects, randomEffects },
-            survivalSubmodel: { baseline, association },
-            dynamicPredictions: { survivalProb, expectedBiomarker },
-            association: { currentValue, slope, cumulative }
-        };
-    }
-
-    /**
-     * Multi-State Models
-     * For complex disease progression (illness-death, competing risks)
-     */
-    multiStateModel(transitionData, options = {}) {
-        return {
-            transitionMatrix: matrix,
-            stateOccupancies: { [state]: probabilityOverTime },
-            lengthOfStay: { [state]: expected },
-            cumulativeHazards: { [transition]: [] }
         };
     }
 }
@@ -2963,7 +2931,7 @@ class AdvancedUncertaintyQuantification {
 | **Precision Medicine Readiness** | ✓ FULLY COMPLIANT | Biomarker stratification, CDx, ICEMAN |
 | **Causal Inference Methods** | ✓ FULLY COMPLIANT | TMLE, AIPW, DiD, RDD, Synthetic Control |
 | **Preference Elicitation** | ✓ FULLY COMPLIANT | DCE, BWS, TTO, Standard Gamble |
-| **Advanced Survival** | ✓ FULLY COMPLIANT | RMST, Joint Models, Multi-State |
+| **Advanced Survival** | ✓ FULLY COMPLIANT | RMST |
 | **Bayesian Decision Analysis** | ✓ FULLY COMPLIANT | EVHI, ENBS, Real Options |
 | **Machine Learning Integration** | ✓ FULLY COMPLIANT | Causal Forests, Super Learner, DeepSurv |
 | **Advanced NMA** | ✓ FULLY COMPLIANT | Multinomial, Time-Varying, Rare Events |
@@ -3026,7 +2994,6 @@ const samples = await engine.psa(params, 100000);
 | TMLE | Van der Laan & Rose 2011 | `CausalInferenceMethods.tmle()` |
 | Causal Forests | Wager & Athey 2018 | `MachineLearningHTA.causalForest()` |
 | RMST | Royston & Parmar 2013 | `AdvancedSurvivalMethods.rmstAnalysis()` |
-| Joint Models | Rizopoulos 2012 | `AdvancedSurvivalMethods.jointModel()` |
 | DCE Analysis | McFadden 1973, Train 2009 | `PreferenceElicitation.analyzeDiscretChoice()` |
 | Synthetic Control | Abadie et al 2010 | `CausalInferenceMethods.syntheticControl()` |
 | GP Emulators | O'Hagan 2006 | `AdvancedUncertaintyQuantification.gaussianProcessEmulator()` |
