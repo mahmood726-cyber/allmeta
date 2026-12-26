@@ -27,3 +27,8 @@ test('intervals that cross a threshold, and rows without thresholds, are judged 
   assert.equal(imp(0.8, 0.5, 1.4).level, 2);
   assert.equal(imp(1, 0.5, 2, 'RR', ['', '']).level, 1);
 });
+test('a limit exactly at no effect does not exclude it, and thresholds on one side of no effect are not benefit and harm', () => {
+  assert.equal(imp(1, 1, 1.4).level, 1);
+  assert.doesNotMatch(imp(1, 1, 1.4).rule, /excludes no effect/);
+  assert.equal(imp(0.6, 0.55, 0.7, 'RR', [0.5, 0.8]).level, 1);
+});
