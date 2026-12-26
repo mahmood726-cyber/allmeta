@@ -240,6 +240,6 @@ Re-fitting the archive's 1,731 location-scale configurations (`data/corpus.json`
 The page's fit now starts from a grid (intercept shifted 0, +-3, -10, -30; slope +-1, +-3, +-10, +-30 standardised units) and keeps the best of three simplex runs.
 For the 140 cases above R, ten were re-run in webR with metafor 4.8.0: the independent R likelihood at the page's scale
 coefficients equals the page's value to 1e-9, the gradient there is zero (|g| < 3e-8), and metafor's default fit (and, in most cases, BFGS and
-Nelder-Mead) ends lower. Where the scale intercept is below -40 the likelihood is flat in alpha (tau-squared is 0 at every study), so
-alpha itself differs between programs while the log-likelihood and the location estimates agree: the strict 1e-6 comparison of alpha therefore fails.
+Nelder-Mead) ends lower. Where tau-squared is 0 at every study, or at all but one, the data do not determine alpha (a very negative scale intercept
+alone does not mean this: dat.demir2022/e1/alpha has intercept -53 and slope 57, with tau-squared up to 0.42), so alpha itself differs between programs while the log-likelihood and the location estimates agree: the strict 1e-6 comparison of alpha therefore fails.
 Test: `hub/shared/tests/unit/location-scale-multistart.test.mjs`.

@@ -39,3 +39,16 @@ test('archive figure in the label matches its source README', () => {
   assert.match(readme, /82,680\/91,515\s+experimental location-scale checks/);
   assert.match(readme, /1,742 archive\s+configurations/);
 });
+
+// A scale intercept below -40 does not by itself mean a flat likelihood: with an uncentred moderator the slope offsets it.
+// Reference case dat.demir2022/e1/alpha: intercept -53, slope 57, tau^2 up to 0.42, and a 10% change of the slope costs > 5 log-likelihood units.
+test('label does not call the likelihood flat because the scale intercept is very negative', async () => {
+  await import('../../../../shared/location-scale.js');
+  const L = globalThis.AlmLocationScale;
+  const c = JSON.parse(readFileSync(new URL('hub/shared/tests/unit/location-scale-multistart-reference.json', root), 'utf8')).cases.find((q) => q.id === 'dat.demir2022/e1/alpha');
+  const X = c.x.map((v) => [1, v]), f = L.fit(c.yi, c.vi, X, X);
+  assert.ok(f.alpha[0] < -40 && Math.max(...f.tau2) > 0.4, `alpha ${f.alpha}, max tau2 ${Math.max(...f.tau2)}`);
+  assert.ok(f.logLik - L.logLikAt(c.yi, c.vi, X, X, [f.alpha[0], 1.1 * f.alpha[1]]) > 5);
+  assert.doesNotMatch(label, /intercept is below/);
+  assert.match(label, /at 0 in every study, or in all but one/);
+});
