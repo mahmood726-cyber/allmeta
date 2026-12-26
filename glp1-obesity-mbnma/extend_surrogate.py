@@ -15,7 +15,12 @@ df = pd.read_csv(f'{ROOT}/class_surrogate_pairs.csv')
 # exclude non-credible MACE rows (HR implausible for a CVOT, or implausible weight)
 bad = (df.hr < 0.3) | (df.hr > 1.5) | (df.dweight_pct < -25) | (df.dweight_pct > 0)
 print(f'excluded {int(bad.sum())} non-credible rows: {list(df[bad].nct)} (HR/weight out of plausible CVOT range)')
-df = df[~bad].reset_index(drop=True)
+df = df[~bad]
+# the HR of these two trials is not MACE (survival_hrs.csv), so they cannot test a weight -> MACE surrogate
+NOT_MACE = {'NCT04847557': 'heart-failure composite', 'NCT03819153': 'kidney composite'}
+not_mace = df[df.nct.isin(NOT_MACE)]
+print('excluded, HR is not MACE: ' + ', '.join(f'{n} ({NOT_MACE[n]})' for n in not_mace.nct))
+df = df[~df.nct.isin(NOT_MACE)].reset_index(drop=True)
 print(f'class-wide surrogate pairs: k={len(df)} across {df.agent.nunique()} agents '
       f'({", ".join(sorted(df.agent.unique()))})\n')
 print(df[['nct', 'agent', 'dweight_pct', 'hr', 'se_logHR']].to_string(index=False))
@@ -50,7 +55,7 @@ print(f'  naive weighted R^2 = {r2_naive:.2f}   (unweighted Pearson r = {r_pear:
 print(f'  heterogeneity of the CV effects: Q={Qf:.1f}, df={dff}, I^2(logHR)={I2_hr:.0%}')
 if adj_degenerate:
     print(f'  estimation-error-adjusted R^2 : DEGENERATE / undefined -- after removing within-trial sampling')
-    print(f'    variance, the between-trial variance of the TRUE CV effect is ~0 (the HRs cluster 0.62-0.86).')
+    print(f'    variance, the between-trial variance of the TRUE CV effect is ~0 (the HRs cluster {df.hr.min():.2f}-{df.hr.max():.2f}).')
     print(f'    There is too little between-trial CV-effect signal (and k too small) to estimate a stable')
     print(f'    trial-level R^2; the method-of-moments value explodes/clips at 1.0 and is NOT interpretable.')
     print(f'    => the CVOTs simply do not vary enough in CV benefit to validate ANY surrogate against them.')
@@ -84,11 +89,10 @@ print(f'  weight loss needed for the predicted MACE benefit to exclude null: '
 
 print(f'\n=== verdict (extended) ===')
 albi = df[df.agent == 'albiglutide']
-print(f'  - Adding a 3rd agent SHARPENS the anti-surrogate signal: albiglutide loses only '
+print(f'  - The second agent points the same way: albiglutide loses only '
       f'{albi.dweight_pct.iloc[0]:.1f}% weight yet cuts MACE (HR {albi.hr.iloc[0]:.2f}) as much as high-dose')
 print(f'    semaglutide -- near-zero weight loss, full CV benefit.')
-print(f'  - The positive Pearson +{r_pear:.2f} is a LEVERAGE artifact: dropping tirzepatide collapses it to')
-print(f'    r=+0.07; within semaglutide r={r_sema_only:+.2f}; naive weighted R^2 is only {r2_naive:.2f}. The error-')
+print(f'  - Pearson r={r_pear:+.2f}; within semaglutide r={r_sema_only:+.2f}; naive weighted R^2 {r2_naive:.2f}. The error-')
 print(f'    adjusted R^2 is degenerate (I^2 of CV effects ~{I2_hr:.0%}: too little between-trial variation to')
 print(f'    validate any surrogate against these CVOTs).')
 print(f'  - CONCLUSION: weight loss is NOT a validated trial-level surrogate for CV benefit in incretins.')
@@ -109,11 +113,11 @@ json.dump({'k': int(len(df)), 'n_agents': int(df.agent.nunique()), 'agents': sor
            'r2_naive_weighted': round(float(r2_naive), 2),
            'r2_error_adjusted': (round(float(r2_adj), 2) if r2_adj is not None else 'degenerate/undefined'),
            'I2_logHR': round(float(I2_hr), 2), 'pearson_r': round(float(r_pear), 2),
-           'pearson_drop_tirzepatide': round(float(np.corrcoef(df[df.agent!='tirzepatide'].dweight_pct, df[df.agent!='tirzepatide'].logHR)[0,1]), 2),
+           'excluded_not_mace': {n: NOT_MACE[n] for n in not_mace.nct},
            'within_semaglutide_r': round(float(r_sema_only), 2),
            'ste_pct': round(float(ste), 1) if ste else None,
            'unrecoverable_agents': ['liraglutide', 'dulaglutide', 'exenatide', 'lixisenatide', 'efpeglenatide'],
            'boundary': 'verified 0 AACT weight outcomes + 0 abstract weight for the 5 older CVOTs -> policy-bounded to posted-weight agents',
-           'finding': 'weight loss NOT a validated trial-level CV surrogate; error-adjusted R2 low; albiglutide (minimal weight, strong CV benefit) sharpens the weight-independent signal; hard-outcome trials remain necessary'},
+           'finding': 'weight loss NOT a validated trial-level CV surrogate; error-adjusted R2 undefined (k=5, 2 agents); albiglutide (minimal weight, strong CV benefit) sharpens the weight-independent signal; hard-outcome trials remain necessary'},
           open(f'{ROOT}/extend_surrogate.json', 'w'), indent=1)
 print('\nwrote extend_surrogate.json')

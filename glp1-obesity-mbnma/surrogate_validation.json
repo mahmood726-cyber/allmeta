@@ -37,7 +37,7 @@
   {
    "nct": "NCT03819153",
    "agent": "semaglutide",
-   "label": "NCT03819153",
+   "label": "NCT03819153 (kidney composite, not MACE)",
    "dweight_pct": -4.467391304347826,
    "lhr": -0.2744368457017603,
    "hr": 0.76,
@@ -59,7 +59,7 @@
   {
    "nct": "NCT04847557",
    "agent": "tirzepatide",
-   "label": "SURPASS-CVOT",
+   "label": "NCT04847557 (HF composite, not MACE)",
    "dweight_pct": -11.61,
    "lhr": -0.4780358009429998,
    "hr": 0.62,
@@ -74,5 +74,5 @@
  "pearson_r_all": 0.79,
  "pearson_r_within_semaglutide": 0.22,
  "finding": "NOT a validated trial-level surrogate; raw +0.79 leveraged entirely by tirzepatide; within-semaglutide weight loss does not track CV benefit (SELECT -8.5%/HR0.80 vs SUSTAIN-6 -4.6%/HR0.74); weight-independent GLP-1 CV effect; weight loss cannot substitute for hard-outcome trials",
- "caveat": "k=6, semaglutide-dominated, agent-confounded, hypothesis-strength; full-class bivariate surrogacy is the real test"
+ "caveat": "two of the six HRs are not MACE (NCT04847557 heart failure, NCT03819153 kidney); extend_surrogate.py leaves them out; k=6, semaglutide-dominated, agent-confounded, hypothesis-strength; full-class bivariate surrogacy is the real test"
 }
