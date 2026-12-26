@@ -203,6 +203,7 @@ StudyE, 4, 600, 10, 600</textarea>
         <tbody id="per-body"></tbody>
       </table>
       </div>
+      <p class="note" id="rd-range-note" role="status" hidden></p>
       <h2 style="margin-top:0.5rem">Forest</h2>
       <svg id="forest" viewBox="0 0 600 280" role="img" aria-label="Forest plot of per-study and pooled effects"></svg>
       <h2 style="margin-top:0.5rem">L'Abbé plot</h2>
@@ -718,6 +719,20 @@ StudyE, 4, 600, 10, 600</textarea>
       return { measure: measure, full: base, rows: out };
     }
 
+    // A Wald interval for a risk difference (estimate +- 1.96 SE, as metafor and meta print it) can pass -1 or 1,
+    // which no risk difference can reach. The limits are shown as computed; this note says so when it happens.
+    // items: [{ label, lo, hi }]. Returns '' when every limit is within -1 to 1.
+    function rdRangeNote(items, measure) {
+      if (measure !== 'RD') return '';
+      var out = [];
+      (items || []).forEach(function (it) {
+        if (Number.isFinite(it.lo) && it.lo < -1) out.push(it.label + ' lower limit ' + it.lo.toFixed(3));
+        if (Number.isFinite(it.hi) && it.hi > 1) out.push(it.label + ' upper limit ' + it.hi.toFixed(3));
+      });
+      if (!out.length) return '';
+      return 'Outside the possible range: ' + out.slice(0, 6).join('; ') + (out.length > 6 ? '; and ' + (out.length - 6) + ' more' : '') +
+        '. A risk difference lies between -1 and 1. These are Wald limits (estimate plus or minus 1.96 standard errors, as metafor and meta print them) and are shown as computed, not truncated; read a limit beyond 1 as 1 and a limit below -1 as -1.';
+    }
     function perStudy(rows, measure) {
       return rows.map(function (r) {
         // 0.5 correction for display
@@ -793,6 +808,7 @@ StudyE, 4, 600, 10, 600</textarea>
       _lastResults = null;
       ['pooled-body', 'per-body', 'forest', 'labbe', 'het-body', 'assoc-body', 'conv-body'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
       ['k-note', 'estimability-note', 'zero-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      (function (n) { n.textContent = ''; n.hidden = true; })(document.getElementById('rd-range-note'));
       clearLoo('');
     }
     // Leave-one-out output belongs to the input it was run on; any re-analysis clears it.
@@ -977,6 +993,9 @@ StudyE, 4, 600, 10, 600</textarea>
         perParts.push('<tr><td>' + esc(s.label) + '</td><td>' + s.e1 + '/' + s.n1 + '</td><td>' + s.e2 + '/' + s.n2 + '</td><td>' + fmt(s.est) + '</td><td>[' + fmt(s.lo) + ', ' + fmt(s.hi) + ']</td></tr>');
       }
       perBody.innerHTML = perParts.join('');
+      var rdNote = document.getElementById('rd-range-note');
+      rdNote.textContent = rdRangeNote(studies.map(function (s) { return { label: s.label, lo: s.lo, hi: s.hi }; }).concat(pooled.map(function (q) { return { label: 'pooled ' + q.name, lo: q.lo, hi: q.hi }; })), measure);
+      rdNote.hidden = !rdNote.textContent;
 
       drawForest(studies, pooled, measure);
       drawLabbe(rows, measure);

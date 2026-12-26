@@ -334,6 +334,19 @@
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
   }
+  // Wald limits of a risk difference can pass -1 or 1 (as in metafor and meta). They are shown as computed; this
+  // names the ones that are outside the possible range. Returns "" when none is.
+  function rangeNote(fx, an) {
+    if (!fx || fx.measure !== "RD") return "";
+    var z = 1.959963984540054, out = [];
+    fx.studies.forEach(function (s) { var se = Math.sqrt(s.vi), lo = s.yi - z * se, hi = s.yi + z * se;
+      if (lo < -1) out.push(s.label + " lower limit " + f(lo)); if (hi > 1) out.push(s.label + " upper limit " + f(hi)); });
+    if (an) { if (an.lo < -1) out.push("pooled lower limit " + f(an.lo)); if (an.hi > 1) out.push("pooled upper limit " + f(an.hi));
+      if (an.pi && an.pi.lo < -1) out.push("prediction interval lower limit " + f(an.pi.lo)); if (an.pi && an.pi.hi > 1) out.push("prediction interval upper limit " + f(an.pi.hi)); }
+    if (!out.length) return "";
+    return "Outside the possible range: " + out.slice(0, 6).join("; ") + (out.length > 6 ? "; and " + (out.length - 6) + " more" : "") +
+      ". A risk difference lies between -1 and 1. These limits come from the normal approximation (as metafor and meta print them) and are shown as computed, not truncated; read a limit beyond 1 as 1 and a limit below -1 as -1.";
+  }
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
     var t = "We pooled " + an.k + " studies using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
@@ -373,7 +386,7 @@
   function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
+  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
