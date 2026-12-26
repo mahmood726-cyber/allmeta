@@ -1288,7 +1288,7 @@ assessImprecision(effect){const width=effect.ci_upper-effect.ci_lower;if(width>1
 assessHeterogeneity(het){if(het.I2>75)return{concern:'major',reason:`I²=${het.I2.toFixed(0)}%`};if(het.I2>50)return{concern:'some',reason:`I²=${het.I2.toFixed(0)}%`};return{concern:'none',reason:`I²=${het.I2.toFixed(0)}%`}}};
 
 const GRADE_NMA={
-assess(results,studies,options={}){const{reference}=options;const assessments=[];results.treatments.forEach(t=>{if(t===reference)return;const effect=results.effects.effects[t];const rob=this.assessROB(studies,t,reference);const inconsistency=this.assessInconsistency(results);const indirectness=this.assessIndirectness(results.consistency,t,reference);const imprecision=this.assessImprecision(effect);const pubBias={concern:'Unlikely',downgrade:0,reason:'Assessed'};const domains={rob,inconsistency,indirectness,imprecision,pubBias};let grade=4;Object.values(domains).forEach(d=>{if(d.downgrade===2)grade-=2;else if(d.downgrade===1)grade-=1});grade=Math.max(1,grade);const gradeLabels=['','Very Low','Low','Moderate','High'];assessments.push({comparison:`${t} vs ${reference}`,treatment:t,domains,grade,gradeLabel:gradeLabels[grade]})});return{assessments,summary:{high:assessments.filter(a=>a.grade===4).length,moderate:assessments.filter(a=>a.grade===3).length,low:assessments.filter(a=>a.grade===2).length,veryLow:assessments.filter(a=>a.grade===1).length}}},
+assess(results,studies,options={}){const{reference}=options;const assessments=[];results.treatments.forEach(t=>{if(t===reference)return;const effect=results.effects.effects[t];const rob=this.assessROB(studies,t,reference);const inconsistency=this.assessInconsistency(results);const indirectness=this.assessIndirectness(results.consistency,t,reference);const imprecision=this.assessImprecision(effect);const pubBias={concern:'Not assessed',downgrade:0,reason:'Not assessed here; see the Pub Bias tab'};/* was 'Unlikely' for every comparison, without any check */const domains={rob,inconsistency,indirectness,imprecision,pubBias};let grade=4;Object.values(domains).forEach(d=>{if(d.downgrade===2)grade-=2;else if(d.downgrade===1)grade-=1});grade=Math.max(1,grade);const gradeLabels=['','Very Low','Low','Moderate','High'];assessments.push({comparison:`${t} vs ${reference}`,treatment:t,domains,grade,gradeLabel:gradeLabels[grade]})});return{assessments,summary:{high:assessments.filter(a=>a.grade===4).length,moderate:assessments.filter(a=>a.grade===3).length,low:assessments.filter(a=>a.grade===2).length,veryLow:assessments.filter(a=>a.grade===1).length}}},
 assessROB(studies,t1,t2){const relevant=studies.filter(s=>(s.treatment1===t1||s.treatment2===t1)&&(s.treatment1===t2||s.treatment2===t2));const withROB=relevant.filter(s=>s.rob);if(withROB.length===0)return{concern:'Unclear',downgrade:0,reason:'No data'};const high=withROB.filter(s=>s.rob==='high').length/withROB.length;if(high>0.5)return{concern:'Serious',downgrade:2,reason:'Majority high'};if(high>0.2)return{concern:'Some',downgrade:1,reason:'Some high'};return{concern:'Low',downgrade:0,reason:'Low risk'}},
 assessInconsistency(results){if(results.heterogeneity.I2>75)return{concern:'Serious',downgrade:2,reason:`I²=${results.heterogeneity.I2.toFixed(0)}%`};if(results.heterogeneity.I2>50)return{concern:'Some',downgrade:1,reason:`I²=${results.heterogeneity.I2.toFixed(0)}%`};return{concern:'Low',downgrade:0,reason:`I²=${results.heterogeneity.I2.toFixed(0)}%`}},
 assessIndirectness(consistency,t,reference){const direct=consistency.find(c=>(c.t1===t&&c.t2===reference)||(c.t2===t&&c.t1===reference));if(!direct||direct.nStudies===0)return{concern:'Serious',downgrade:2,reason:'Only indirect'};if(direct.nStudies<3)return{concern:'Some',downgrade:1,reason:'Limited'};return{concern:'Low',downgrade:0,reason:'Adequate'}},
@@ -5944,15 +5944,17 @@ const key1=(r.treatment+' vs '+ref).toLowerCase();
 const key2=(ref+' vs '+r.treatment).toLowerCase();
 const certainty=certMap.get(key1)??certMap.get(key2)??'not assessed';
 const sig=e.pValue<0.05;
-const direction=e.estimate<0?(AppState.direction==='higher'?'decreases':'improves'):(AppState.direction==='higher'?'improves':'worsens');
-const magnitude=Math.abs(isRatio?est-1:est);
-const magnitudeWord=magnitude<0.1?'slightly':magnitude<0.3?'moderately':'substantially';
+const veryLow=certainty.includes('very');
+const verb=certainty.includes('high')?['','s']:certainty.includes('moderate')?['probably ','s']:['may ',''];
+const better=(e.estimate<0)===(AppState.direction!=='higher');
+// "Little to no difference" is a claim: it needs an interval that excludes any difference that matters (the page's MID).
+// A wide interval that includes no effect only says that the trials cannot tell.
+const mid=MIDAdjustedRanking.getMID(em);
 let conclusion;
-if(!sig)conclusion=r.treatment+' may result in little to no difference compared to '+ref;
-else if(certainty.includes('high'))conclusion=r.treatment+' '+magnitudeWord+' '+direction+' outcomes compared to '+ref;
-else if(certainty.includes('moderate'))conclusion=r.treatment+' probably '+magnitudeWord+' '+direction+' outcomes compared to '+ref;
-else if(certainty.includes('low'))conclusion=r.treatment+' may '+magnitudeWord+' '+direction+' outcomes compared to '+ref;
-else conclusion='The evidence is very uncertain about the effect of '+r.treatment+' compared to '+ref;
+if(veryLow||!/high|moderate|low/.test(certainty))conclusion='The evidence is very uncertain about the effect of '+r.treatment+' compared to '+ref;
+else if(sig)conclusion=r.treatment+' '+verb[0]+(better?'improve':'worsen')+verb[1]+' outcomes compared to '+ref;
+else if(e.ci_lower>-mid&&e.ci_upper<mid)conclusion=r.treatment+' '+verb[0]+'result'+verb[1]+' in little to no difference compared to '+ref;
+else conclusion='It is not clear whether '+r.treatment+' differs from '+ref+': the interval includes no effect and also differences that may matter';
 return{treatment:r.treatment,rank:r.rank,pScore:r.pScore,estimate:est,ci_lower:lo,ci_upper:hi,pValue:e.pValue,nDirect,totalN,certainty,conclusion,significant:sig};
 }).filter(Boolean);
 return{rows,reference:ref,effectMeasure:em,isRatio,confPct};
@@ -5961,7 +5963,7 @@ renderHTML(sof){
 if(!sof)return'';
 const esc=Security.escapeHtml;
 const certBadge=c=>{
-const cls=c.includes('high')?'evidence-badge--high':c.includes('moderate')?'evidence-badge--moderate':c.includes('low')?'evidence-badge--low':'evidence-badge--very-low';
+const cls=c.includes('high')?'evidence-badge--high':c.includes('moderate')?'evidence-badge--moderate':c.includes('low')&&!c.includes('very')?'evidence-badge--low':'evidence-badge--very-low';
 return'<span class="evidence-badge '+cls+'">'+esc(c.charAt(0).toUpperCase()+c.slice(1))+'</span>';
 };
 let html='<div class="overflow-x-auto"><table class="data-table" id="sofTable"><thead><tr>'+
@@ -5980,7 +5982,7 @@ html+='<div style="display:flex;gap:var(--space-2);margin-top:var(--space-3);">'
 '<button class="btn btn--ghost btn--sm" onclick="PlotDownloader.copyTableToClipboard(\'sofTable\')">Copy Table</button>'+
 '<button class="btn btn--ghost btn--sm" onclick="PlotDownloader.downloadTableCSV(\'sofTable\',\'GRADE_SoF\')">Download CSV</button>'+
 '<button class="btn btn--ghost btn--sm" onclick="PlotDownloader.downloadTableHTML(\'sofTable\',\'GRADE_SoF\')">Download HTML</button></div>';
-html+='<p class="text-xs text-secondary mt-2">GRADE Summary of Findings table. Certainty from CINeMA/GRADE assessments. Conclusions follow GRADE Working Group language (Sch\u00FCnemann et al. 2019).</p>';
+html+='<p class="text-xs text-secondary mt-2">GRADE Summary of Findings table. Certainty from CINeMA/GRADE assessments. Wording by certainty as GRADE proposes (Santesso et al. 2020). Little to no difference is only stated when the whole interval lies within the smallest difference that matters (MID '+(['OR','RR','HR'].includes(sof.effectMeasure)?'factor '+Math.exp(MIDAdjustedRanking.getMID(sof.effectMeasure)).toFixed(2):MIDAdjustedRanking.getMID(sof.effectMeasure))+').</p>';
 return html;
 }
 };
