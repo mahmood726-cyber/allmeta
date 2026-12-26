@@ -15994,20 +15994,25 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           const ses = state.rawData.map(d => d.se);
           // the covariate column when every study has a value (0 is a value), otherwise the dose
           const byCovariate = state.rawData.every(d => Number.isFinite(d.covariate));
-          const covariates = [state.rawData.map(d => byCovariate ? d.covariate : d.dose)];
+          const x = state.rawData.map(d => byCovariate ? d.covariate : d.dose);
           const name = byCovariate ? "covariate" : "dose";
+          const lo = Math.min(...x), hi = Math.max(...x);
 
-          const diag = new MetaRegressionDiagnostics(effects, ses, covariates);
-          const result = diag.run();
+          // Studentized residuals do not depend on the units of x or of the effect. Scaled to 0-1 and to the smallest SE,
+          // the solver's fixed 1e-10 pivot limit cannot mistake small units for a constant, or a constant dose of 1000 for a slope.
+          const unit = Math.min(...ses);
+          const diag = new MetaRegressionDiagnostics(effects.map(v => v / unit), ses.map(v => v / unit), [x.map(v => (v - lo) / (hi - lo))]);
+          const result = hi > lo ? diag.run() : {};
           if (!result.studentizedResiduals) {
             state.mrDiagResult = null;
             showRefusal(document.getElementById("mrDiagResult"), `Not run: the ${name} has the same value in every study, so there is no regression line to take residuals from.`);
             return;
           }
           state.mrDiagResult = result;
+          const alone = result.studentizedResiduals.filter(r => !Number.isFinite(r)).length;
 
           document.getElementById("mrDiagResult").textContent =
-            `${result.outliers.count} residual outliers detected (regression on ${name})`;
+            `${result.outliers.count} residual outliers detected (regression on ${name}${alone ? `; ${alone} not judged: the line passes through it whatever its effect` : ""})`;
           showNotification(result.outliers.interpretation, result.outliers.count > 0 ? "warn" : "success");
         } catch (e) {
           showNotification("Residual analysis failed: " + e.message, "error");
@@ -18584,6 +18589,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Studentized residuals
       return residuals.map((r, i) => {
+        if (1 - hatValues[i] < 1e-9) return NaN; // the line passes through this study: 0/0, NaN in R's rstandard
         const v = mse * (1 - hatValues[i]) / weights[i];
         return r / Math.sqrt(v);
       });

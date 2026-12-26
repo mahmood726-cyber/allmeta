@@ -40,3 +40,18 @@ test('every study at one dose: no line can be fitted, so no verdict', () => {
   assert.equal(r, undefined);
   assert.match(text, /^Not run: the dose has the same value in every study/);
 });
+
+test('a constant dose is refused in any unit, and small units are not mistaken for a constant', () => {
+  assert.match(residuals('study,treatment,dose,effect,se', i => [`S${i}`, 'A', 1000, Y[i], S[i] / 7]).text, /^Not run: the dose has the same value/);
+  assert.match(residuals('study,treatment,dose,effect,se,covariate', i => [`S${i}`, 'A', D[i], Y[i], S[i], 2019]).text, /^Not run: the covariate has the same value/);
+  const { r, text } = residuals('study,treatment,dose,effect,se,covariate', i => [`S${i}`, 'A', D[i], Y[i] * 1e5, S[i] * 1e5, X[i] / 100]);
+  assert.ok(Math.abs(r[8] - 3.13113058815) < 1e-8, `${r[8]}`);
+  assert.match(text, /^1 residual outliers/);
+});
+
+// R: rstandard gives NaN for a study whose hat value is 1
+test('the only study with another covariate value has no residual and is not an outlier', () => {
+  const { r, text } = residuals('study,treatment,dose,effect,se,covariate', i => [`S${i}`, 'A', D[i], Y[i], S[i], i === 7 ? 1 : 0]);
+  assert.ok(Number.isNaN(r[7]), `${r[7]}`);
+  assert.match(text, /; 1 not judged/);
+});
