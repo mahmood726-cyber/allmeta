@@ -63,3 +63,35 @@ test('index.html: on a zoomed chart the tooltip belongs to the point under the p
   expect(target.opacity).toBe('1');
   expect(target.text).toContain(`${target.treatment} | dose`);
 });
+
+test('index.html: after Pan the chart follows a drag, and does not move when no button is held', async ({ page }) => {
+  await open(page, 'index.html');
+  const canvas = page.locator('#doseChart');
+  await canvas.scrollIntoViewIfNeeded();
+  const r = await canvas.boundingBox();
+  const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+  const pan = () => page.evaluate(() => { const c = window._nmaState.charts.doseChart; return [c.panX, c.panY]; });
+
+  for (let i = 0; i < 3; i++) await press(page, 'zoom-in');
+  await press(page, 'pan');
+  // Moving onto the chart used to shift it by the whole pointer position, which left it blank.
+  await page.mouse.move(cx - 50, cy);
+  await page.mouse.move(cx, cy);
+  expect(await pan()).toEqual([0, 0]);
+
+  // A drag of 30 px moves the drawing 30 px on screen; the pan is stored before the zoom of 1.2^3 is applied.
+  await page.mouse.down();
+  await page.mouse.move(cx + 30, cy + 20);
+  await page.mouse.up();
+  const [x, y] = await pan();
+  expect(x).toBeCloseTo(30 / 1.2 ** 3, 6);
+  expect(y).toBeCloseTo(20 / 1.2 ** 3, 6);
+  expect((await chart(page)).ink).toBeGreaterThan(1000);
+
+  await page.mouse.move(cx - 100, cy);
+  expect(await pan()).toEqual([x, y]);
+
+  // Reset switches pan off, and the button shows it.
+  await press(page, 'reset');
+  await expect(page.locator('.canvas-wrap', { has: canvas }).locator('[data-action="pan"]')).not.toHaveClass(/active/);
+});

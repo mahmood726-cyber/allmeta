@@ -14507,6 +14507,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
               break;
             case 'reset':
               resetChart(chartId);
+              controls.querySelector('[data-action="pan"]')?.classList.remove('active');
               break;
             case 'pan':
               togglePan(chartId, button);
@@ -14515,22 +14516,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         });
       });
 
-      // Add pan event listeners to canvas
+      // Add pan event listeners to canvas. The chart moves only during a drag that began on it.
+      let dragging = false;
       canvas.addEventListener('mousedown', (e) => {
-        if (!state.charts[chartId]?.isPanning) return;
+        if (!state.charts[chartId]?.isPanning || e.button !== 0) return;
+        dragging = true;
         state.charts[chartId].lastMouseX = e.clientX;
         state.charts[chartId].lastMouseY = e.clientY;
         canvas.style.cursor = 'grabbing';
       });
 
       canvas.addEventListener('mousemove', (e) => {
-        if (!state.charts[chartId]?.isPanning) return;
+        if (!(e.buttons & 1)) dragging = false; // released outside the chart
+        if (!dragging || !state.charts[chartId]?.isPanning) return;
 
         const dx = e.clientX - state.charts[chartId].lastMouseX;
         const dy = e.clientY - state.charts[chartId].lastMouseY;
 
-        state.charts[chartId].panX += dx;
-        state.charts[chartId].panY += dy;
+        // The pan is applied inside the zoom (applyChartTransform), so divide to follow the pointer.
+        state.charts[chartId].panX += dx / state.charts[chartId].zoom;
+        state.charts[chartId].panY += dy / state.charts[chartId].zoom;
 
         state.charts[chartId].lastMouseX = e.clientX;
         state.charts[chartId].lastMouseY = e.clientY;
@@ -14539,6 +14544,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
 
       canvas.addEventListener('mouseup', () => {
+        dragging = false;
         if (state.charts[chartId]?.isPanning) {
           canvas.style.cursor = '';
         }
