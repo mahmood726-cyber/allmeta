@@ -5049,39 +5049,39 @@ return{ipdStudy,aggStudy};
 const ValueOfInformation={
 analyze(ranking,results,options={}){
 if(!ranking||!results)return{applicable:false,message:'Need ranking and results'};
-const{willingness=50000,nSim=5000}=options;
+const{willingness=50000,nSim=20000}=options;
 const treatments=results.treatments;
 const T=treatments.length;
 if(T<2)return{applicable:false,message:'Need at least 2 treatments'};
 const effects=results.effects;
-const tau2=results.tau2??0;
 const direction=AppState.direction??'lower';
 const seed=(ranking[0]?.seed)??42;
 const rng=TreatmentRanking.createSeededRNG(seed+777);
 const currentBest=ranking[0]?.treatment;
-let sumMaxSim=0;
-const treatMeans=treatments.map(t=>effects.effects[t]?.estimate??0);
-const maxMean=direction==='lower'?Math.min(...treatMeans):Math.max(...treatMeans);
+// The effects are drawn together from their covariance. EVPI is about the mean effects, so tau2 (the spread between
+// studies) is not added; independent draws with tau2 gave a value several times too large.
+const means=treatments.map(t=>effects.effects[t]?.estimate??0);
+const factor=effects.correctionFactor||1;
+const cov=(i,j)=>i===0||j===0?0:factor*(effects.vcov[i-1]?.[j-1]??0);
+const L=Matrix.cholesky(Array.from({length:T-1},(_,i)=>Array.from({length:T-1},(_,j)=>cov(i+1,j+1))));
+const pick=direction==='lower'?Math.min:Math.max;
+const current=pick(...means);
+let sumBest=0;const sumPartial=treatments.map(()=>0);
 for(let sim=0;sim<nSim;sim++){
-const simEffects=treatments.map((t,i)=>{
-if(i===0)return 0;
-const est=effects.effects[t]?.estimate??0;
-const se=effects.effects[t]?.se??0.5;
-return est+rng.rnorm(0,Math.sqrt(se*se+tau2));
-});
-const best=direction==='lower'?Math.min(...simEffects):Math.max(...simEffects);
-sumMaxSim+=best;
+const z=means.slice(1).map(()=>rng.rnorm(0,1));
+const draw=means.map((m,i)=>{let v=m;for(let k=0;k<i;k++)v+=L[i-1][k]*z[k];return v});
+sumBest+=pick(...draw);
+// EVPPI of treatment t: every mean moves to its expectation given the drawn effect of t (exact for a normal)
+for(let t=1;t<T;t++)if(cov(t,t)>0)sumPartial[t]+=pick(...means.map((m,j)=>m+cov(j,t)/cov(t,t)*(draw[t]-means[t])));
 }
-const eMaxSim=sumMaxSim/nSim;
-const evpi=Math.abs(eMaxSim-maxMean);
+const gain=total=>Math.max(0,(total/nSim-current)*(direction==='lower'?-1:1));
+const evpi=gain(sumBest);
 // Note: population EVPI requires a full decision model; this is per-patient EVPI on the effect scale
 const popEVPI=null; // Removed: dimensionally incorrect to multiply effect-scale EVPI by WTP
 const evppi=treatments.map((t,i)=>{
-if(i===0)return{treatment:t,evppi:0,se:0,pBest:0};
-const se=effects.effects[t]?.se??0.5;
+const se=effects.effects[t]?.se??0;
 const pBest=ranking.find(r=>r.treatment===t)?.probBest??0;
-const contribution=pBest*se*Math.sqrt(2/Math.PI);
-return{treatment:t,evppi:contribution,se,pBest};
+return{treatment:t,evppi:i===0?0:gain(sumPartial[i]),se,pBest};
 });
 const sortedEVPPI=evppi.slice().sort((a,b)=>b.evppi-a.evppi);
 const researchPriority=sortedEVPPI.filter(e=>e.evppi>0).slice(0,3);
@@ -12712,10 +12712,10 @@ const voiTone=result.probWrongDecision<0.2?'success':result.probWrongDecision<0.
 html=`<h4 class="font-semibold mb-2">Value of Information Analysis</h4>
 <div class="alert alert--${voiTone} mb-4"><div class="alert__text">${Security.escapeHtml(result.interpretation)}</div></div>
 <div class="stat-grid mb-4"><div class="stat-card"><div class="stat-card__value">${result.evpi.toFixed(4)}</div><div class="stat-card__label">EVPI (effect scale)</div></div><div class="stat-card stat-card--${voiTone}"><div class="stat-card__value">${(result.probWrongDecision*100).toFixed(1)}%</div><div class="stat-card__label">P(Wrong Decision)</div></div><div class="stat-card stat-card--success"><div class="stat-card__value">${Security.escapeHtml(result.currentBest??'—')}</div><div class="stat-card__label">Current Best</div></div></div>
-<h5 class="font-semibold mt-4 mb-2">Research Priority Score by Treatment</h5>
+<h5 class="font-semibold mt-4 mb-2">Value of learning one effect exactly (EVPPI)</h5>
 <div id="voiEvppiPlot" style="width:100%;height:350px;margin-bottom:var(--space-4);"></div>
-<p class="text-xs text-secondary mb-2">Research Priority Scores are approximate heuristics (P(best) × SE × sqrt(2/π)), not formal EVPPI. Use for relative prioritization only.</p>
-<table class="data-table" id="voiTable"><thead><tr><th>Treatment</th><th>Priority Score</th><th>SE</th><th>P(Best)</th></tr></thead><tbody>
+<p class="text-xs text-secondary mb-2">EVPPI: the expected gain, on the effect scale, from knowing the effect of one treatment against ${Security.escapeHtml(AppState.results.reference??'the reference')} exactly. Simulated from the joint normal distribution of the effects.</p>
+<table class="data-table" id="voiTable"><thead><tr><th>Treatment</th><th>EVPPI</th><th>SE</th><th>P(Best)</th></tr></thead><tbody>
 ${result.evppi.map(e=>'<tr><td>'+Security.escapeHtml(e.treatment)+'</td><td class="font-mono">'+e.evppi.toFixed(4)+'</td><td class="font-mono">'+e.se.toFixed(4)+'</td><td class="font-mono">'+(e.pBest*100).toFixed(1)+'%</td></tr>').join('')}
 </tbody></table>
 <p class="text-xs text-secondary mt-2">Ref: ${Security.escapeHtml(result.citation)}</p>`;
