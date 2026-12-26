@@ -1,0 +1,36 @@
+source("common.R")
+suppressMessages(library(metadat))
+cat("R", as.character(getRversion()), "metafor", as.character(packageVersion("metafor")), "lme4", as.character(packageVersion("lme4")), "\n")
+cat("\n=== ITEM 6a: MH / Peto / CMH (OR) ===\n")
+mh <- rma.mh(ai=ai,bi=bi,ci=ci,di=di, measure="OR", add=c(0.5,0), to=c("only0","none"), drop00=c(FALSE,FALSE), correct=FALSE)
+print(c(OR=exp(coef(mh)), lb=exp(mh$ci.lb), ub=exp(mh$ci.ub), QE=mh$QE, CMH=mh$CO, MH=mh$MH, TA=mh$TA, BD=mh$BD))
+cat("mh$MH (CMH chi-sq) =", format(mh$CO,digits=10), " mh$MH =", format(mh$MH, digits=10), "\n")
+cat("names:", names(mh)[names(mh) %in% c("CO","MH","TA","BD")], "\n")
+mh2 <- rma.mh(ai=ai,bi=bi,ci=ci,di=di, measure="OR"); cat("default-args rma.mh: CO/MH", mh2$CO, mh2$MH, " OR", exp(coef(mh2)), "\n")
+mhrr <- rma.mh(ai=ai,bi=bi,ci=ci,di=di, measure="RR"); cat("RR MH:", exp(coef(mhrr)), "\n")
+pt <- rma.peto(ai=ai,bi=bi,ci=ci,di=di, add=0, to="none", drop00=TRUE); cat("Peto OR", exp(coef(pt)), exp(pt$ci.lb), exp(pt$ci.ub), "\n")
+# independent CMH via base R
+arr <- array(rbind(ai, bi, ci, di), dim=c(2,2,13)); arr <- aperm(array(c(rbind(ai,ci), rbind(bi,di)), dim=c(2,13,2)), c(1,3,2))
+tab <- array(0, c(2,2,13)); for(i in 1:13) tab[,,i] <- matrix(c(ai[i],ci[i],bi[i],di[i]),2)
+ct <- mantelhaen.test(tab, correct=FALSE); cat("base mantelhaen.test (no cc): X2 =", ct$statistic, " p", ct$p.value, " common OR", ct$estimate, "\n")
+ct2 <- mantelhaen.test(tab, correct=TRUE); cat("with cc: X2 =", ct2$statistic, "\n")
+cat("page: CMH 136.16297674463524; MH OR 0.62287402457352015; Peto 0.6222295; Tarone 171.75667; BD 171.76537\n")
+
+cat("\n=== ITEM 6b: GLMM UM.FS, UM.RS ===\n")
+fs <- rma.glmm(measure="OR", ai=ai,bi=bi,ci=ci,di=di, model="UM.FS")
+cat("UM.FS: beta", format(fs$beta[1],digits=10), " se", fs$se, " ci", fs$ci.lb, fs$ci.ub, " tau2", fs$tau2, " OR", exp(fs$beta[1]), exp(fs$ci.lb), exp(fs$ci.ub), "\n")
+cat("   predict default:\n"); pf <- predict(fs, transf=exp); print(pf)
+s <- sqrt(fs$tau2 + fs$se^2); cat("   PI normal :", exp(fs$beta[1] + c(-1,1)*qnorm(.975)*s), "\n")
+cat("   PI t(k-1):", exp(fs$beta[1] + c(-1,1)*qt(.975,fs$k-1)*s), "\n")
+cat("   PI t(k-2):", exp(fs$beta[1] + c(-1,1)*qt(.975,fs$k-2)*s), "\n")
+fs2 <- rma.glmm(measure="OR", ai=ai,bi=bi,ci=ci,di=di, model="UM.FS", test="t"); cat("   test='t' predict:\n"); print(predict(fs2, transf=exp))
+cat("page: log OR -0.7450033539222285 tau2 0.29488605514637506 OR 0.4747327 [0.3365196, 0.6697119]; PI 0.137 to 1.646\n")
+# UM.RS default and tight
+res <- suppressWarnings(rma.glmm(measure="OR", ai=ai,bi=bi,ci=ci,di=di, model="UM.RS"))
+cat("UM.RS default: beta", res$beta[1], "se", res$se, "tau2", res$tau2, "sigma2", res$sigma2, "QE.Wld", res$QE.Wld, "QE.LRT", res$QE.LRT, "\n")
+best <- NULL
+for (tp in c(1e-12,1e-11,1e-10)) for (opt in c("bobyqa","Nelder_Mead")) {
+  t2 <- tryCatch(suppressWarnings(rma.glmm(measure="OR", ai=ai,bi=bi,ci=ci,di=di, model="UM.RS", control=list(glmerCtrl=list(optimizer=opt, tolPwrss=tp, optCtrl=list(rhoend=1e-10, maxfun=1e5))))), error=function(e) NULL)
+  if (!is.null(t2)) cat(sprintf("UM.RS tight %-11s tolPwrss=%g: beta %.8f se %.7f tau2 %.7f sigma2 %.6f ll %.6f QE.Wld %.5f QE.LRT %.5f\n", opt, tp, t2$beta[1], t2$se, t2$tau2, t2$sigma2, t2$fit.stats["ll","ML"], t2$QE.Wld, t2$QE.LRT))
+}
+cat("page: beta -0.761648959530666 se 0.182141353691301 tau2 0.319859756235443 sigma2 1.86160043831585 ll -126.296277284141 QE.LRT 174.131682233553 QE.Wld 160.621912945316\n")

@@ -1,0 +1,12 @@
+{
+ "engine": "shared/ma-core.js predictionInterval",
+ "df_used": 12,
+ "t": 2.1788128296672067,
+ "piLo_logit": -7.594702607632398,
+ "piHi_logit": -2.184566257660936,
+ "piLo_prop": 0.0005028565634437737,
+ "piHi_prop": 0.10114503114962828
+}
+qt(0.975, 10 ) via engine call with k = 11 -> 2.2281388519862464
+qt(0.975, 11 ) via engine call with k = 12 -> 2.200985160091612
+qt(0.975, 12 ) via engine call with k = 13 -> 2.1788128296672067

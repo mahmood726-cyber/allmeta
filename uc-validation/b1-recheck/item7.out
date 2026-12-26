@@ -1,0 +1,84 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R 4.6.0 metafor 5.2.1 bayesmeta 3.5 
+
+=== F: BCG log OR (escalc OR), FE and RE ===
+FE log OR -0.43613908 CI -0.5189778496 -0.3533003026  OR 0.6465278031 0.595128548 0.7023662393  Q 163.1649152 
+REML log OR -0.74517777 CI -1.109785786 -0.3805697575 tau2 0.3377720451 I2 92.07269155 
+PM log OR -0.74545803 CI -1.11154782 -0.3793682443 tau2 0.3411762122 I2 92.14557558 
+DL log OR -0.74739235 CI -1.124220609 -0.3705640902 tau2 0.3663434067 I2 92.64547774 
+REML knha CI -1.152019186 -0.338336358  PI t(k-1) 0.1255293923 1.79473935 
+
+=== F.md forest-plot: three trials HR, FE ===
+FE -0.2270447998 -0.3031400532 -0.1509495464  HR 0.7968850812 0.7384956604 0.8598910822 
+REML -0.2275211764 tau2 0.001250980264 I2 21.65800217  HK CI -0.4154625787 -0.03957977416  PI t(k-1) -0.4699927238 0.01495037096 
+
+=== B6: Normand bayesmeta, MD scale ===
+       yi          sei
+ [1,] -20  6.364591358
+ [2,]  -2  1.442444162
+ [3,] -55  3.962121118
+ [4,] -71 12.256517541
+ [5,]  -4  4.160251472
+ [6,]   1  1.080435760
+ [7,]  11  9.725694143
+ [8,] -10  2.512146350
+ [9,]   7  4.454470529
+Loading required package: forestplot
+Loading required package: grid
+Loading required package: checkmate
+Loading required package: abind
+Loading required package: mvtnorm
+
+Attaching package: 'bayesmeta'
+
+The following object is masked from 'package:stats':
+
+    convolve
+
+Warning message:
+package 'bayesmeta' was built under R version 4.6.2 
+half-normal scale 10 , mu prior N(0,1000^2)
+                   tau              mu        theta
+mode      20.091833124 -14.53453371521 -14.51782931
+median    20.886911393 -14.66431087068 -14.65954542
+mean      21.282424007 -14.72717817122 -14.72717817
+sd         4.178342803   7.50602690940  22.98181498
+95% lower 13.643922864 -29.70097407663 -60.51859027
+95% upper 29.647362752   0.09704053741  30.89935341
+mu 95% shortest CrI: -29.70097408 0.09704053741 
+half-normal scale 50 , mu prior N(0,1000^2)
+                   tau           mu        theta
+mode      25.647978114 -14.88925781 -14.87281831
+median    28.501478870 -15.07077209 -15.06635990
+mean      30.191527236 -15.16108788 -15.16108788
+sd         9.306259402  10.73958757  33.41589830
+95% lower 15.252876579 -36.82718705 -82.44761777
+95% upper 48.773350098   6.25126197  51.85835901
+mu 95% shortest CrI: -36.82718705 6.25126197 
+flat mu, scale 10:
+                   tau              mu        theta
+mode      20.091889273 -14.53520519243 -14.51849779
+median    20.886972754 -14.66508985121 -14.66032343
+mean      21.282488017 -14.72801807629 -14.72801808
+sd         4.178361531   7.50630467175  22.98196905
+95% lower 13.643954294 -29.70243577513 -60.51980247
+95% upper 29.647464492   0.09670357325  30.89876418
+tau marginal mean/ median: 21.28248802 20.88697275 
+equal-tailed mu CrI (scale10, flat): -29.79678339 0.004524119693 
+stored R (bayes-full-reference.json): tau mean 21.28249 mu median -14.66633 mean -14.72806 SD 7.49562 eq-tailed -29.76924 to -0.01608 predictive SD 22.94749
+predictive SD? use b0$post.interval / summary; pred:
+[1] -29.796783391247   0.004524119693
+Warning message:
+One or more SMD values are unusually large (i.e., abs(yi) > 2).
+Maybe SEs were used in place of SDs to compute them? 
+SMD scale, HN(1), flat mu:
+                   tau            mu         theta
+mode      0.8450156674 -0.5316144007 -0.5310750976
+median    0.9211086920 -0.5352107459 -0.5350639867
+mean      0.9630899529 -0.5369781707 -0.5369781707
+sd        0.2629258490  0.3442585375  1.0573790621
+95% lower 0.5221505044 -1.2277261473 -2.6599311632
+95% upper 1.4916844962  0.1489782869  1.5807398225
+eq-tailed mu: -1.229924199 0.1468055442 
+page (B6 text): tau mean 0.96309 (SD 0.262926), mu median -0.535279 mean -0.537008 SD 0.343795, CrI -1.2286 to 0.145612; predictive SD 1.05587
