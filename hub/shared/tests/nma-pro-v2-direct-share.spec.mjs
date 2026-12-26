@@ -25,3 +25,24 @@ test('direct evidence share equals netmeta prop.direct.random; evidence flow has
   for (const [c, v] of Object.entries(sums)) expect(Math.abs(v - 1), c).toBeLessThan(0.05);   // flows of 1% or less are not listed
 });
 function targets(flow) { return [...new Set(flow.flows.map(f => f.target))]; }
+
+test('contribution matrix and evidence flow panels show the netmeta::netcontrib percentages; a refusal is shown', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  await page.evaluate(() => { BenchmarkDatasets.loadDataset('smoking'); return runAnalysis(); });
+  const r = await page.evaluate(async () => {
+    const t = document.getElementById('contributionMatrixTable'), cells = [...t.rows].map(tr => [...tr.cells].map(td => td.textContent));
+    await runAdvancedMethod('evidenceflow');
+    const flow = document.getElementById('advancedResultsContainer').innerText;
+    renderContributionMatrix({ applicable: false, reason: 'network is disconnected' });
+    return { cells, flow, refused: document.getElementById('contributionMatrixContainer').innerText };
+  });
+  const cell = (row, col) => r.cells.find(x => x[0] === row)[r.cells[0].indexOf(col)];
+  // R 4.5.1, netmeta 3.4-0: netcontrib(net)$random, tau2 = 0. Were 26.5%, 35.8% and 31.3%.
+  expect(cell('Group counselling vs No contact', 'Group counselling vs No contact')).toBe('41.9%');
+  expect(cell('Individual counselling vs No contact', 'Individual counselling vs No contact')).toBe('53.1%');
+  expect(cell('No contact vs Self-help', 'Self-help vs No contact')).toBe('47.9%');
+  expect(cell('Individual counselling vs Self-help', 'Self-help vs No contact')).toBe('14.7%');
+  expect(r.flow).toContain('2 estimate(s) get less than half');
+  expect(r.refused).toContain('network is disconnected');
+});
