@@ -14068,6 +14068,12 @@ if(document.getElementById('bayesPPCRep'))document.getElementById('bayesPPCRep')
 if(document.getElementById('bayesBetaPriorSD'))document.getElementById('bayesBetaPriorSD').value=importedBayesBetaPriorSD;
 if(document.getElementById('bayesBackendProfile'))document.getElementById('bayesBackendProfile').value=importedBayesBackend;
 if(document.getElementById('bayesCustomSpec'))document.getElementById('bayesCustomSpec').value=importedBayesCustomSpec;
+// Run Analysis reads these controls. They kept the page's own settings, so the next run silently replaced the imported ones (also the direction).
+if(['frequentist','bayesian'].includes(data.options.analysisType))AppState.analysisType=data.options.analysisType;
+[['effectMeasureSelect',AppState.effectMeasure],['estimatorSelect',AppState.estimator],['analysisTypeSelect',AppState.analysisType],['smallStudyCorrectionSelect',AppState.smallStudyCorrection]].forEach(([id,v])=>{const sel=document.getElementById(id);if(sel&&[...sel.options].some(o=>o.value===v))sel.value=v});
+if(document.getElementById('predictionCheckbox'))document.getElementById('predictionCheckbox').checked=AppState.predictionIntervals;
+// an unknown direction leaves the control as it is: with no radio checked, Run Analysis stops with an error
+if(['lower','higher'].includes(AppState.direction))document.querySelectorAll('input[name="direction"]').forEach(el=>{el.checked=el.value===AppState.direction});else AppState.direction=document.querySelector('input[name="direction"]:checked')?.value||'lower';
 }
 if(data.reproducibility){
 if(data.reproducibility.analysisFingerprint)AppState.analysisFingerprint=String(data.reproducibility.analysisFingerprint);
