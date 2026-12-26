@@ -80,3 +80,15 @@ test('grade-sof: "Compute from effect" fills the same corresponding risk for "4,
   expect(comma, 'a decimal comma gives the same SoF cell as the dot').toBe(dot);
   expect(errors, 'no console errors').toEqual([]);
 });
+
+test('grade-sof: a decimal comma with a dot or space in the denominator ("0,5 per 1.000") is per 1,000, not per 1', async ({ page }) => {
+  await open(page);
+  const large = { effect: '20', ciLo: '10', ciHi: '40' };
+  const hand = '10 per 1,000 (5 to 20)';                    // 0.0005 * 20 = 0.01
+  for (const a of ['0.5 per 1,000', '0,5 per 1000', '0,5 per 1.000', '0,5 per 1 000', '0,5 per 1\u00a0000', '5 per 10.000', '50 per 100 000']) {
+    expect(await abs(page, a, large), JSON.stringify(a)).toBe(hand);
+  }
+  expect(await abs(page, '1.234,5 per 10.000')).toBeNull(); // read as 1.2345 before
+  expect(await abs(page, '4,5 per 100')).toBe('36 per 1,000 (27 to 50)');
+  expect(await abs(page, '10 per 100. 200 patients')).toBe(await abs(page, '10%'));
+});

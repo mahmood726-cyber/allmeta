@@ -288,9 +288,13 @@
     // three) or a decimal comma ("4,5%", "1,5 per 1000", "0,045": 1-2 digits after it, or any number after a leading 0).
     // Stripping every comma read "4,5%" as 45%, a ten-fold error in the SoF table. Any other shape ("1,234,5") cannot be
     // told apart, so it gives null (no corresponding risk) rather than a guess.
-    function normaliseRiskCommas(t) {
+    // Someone who types a decimal comma groups thousands with a dot or a space: in "0,5 per 1.000" and "0,8 per 1 000" the
+    // denominator is 1,000, not 1. (A dot group before a decimal comma, "1.234,5", gives null like the other mixed shapes.)
+    function normaliseRiskCommas(text) {
       let ambiguous = false;
-      const out = t.replace(/\d+(?:,\d+)+(?:\.\d+)?/g, function (g) {
+      const t = text.replace(/(per\s*)(\d{1,3}(?:[. \u00a0\u2009\u202f]\d{3})+)(?![\d.,])/i, function (all, per, n) { return per + n.replace(/\D/g, ""); });
+      const out = t.replace(/\d+(?:,\d+)+(?:\.\d+)?/g, function (g, at) {
+        if (t.charAt(at - 1) === ".") { ambiguous = true; return g; }
         const dot = g.indexOf(".");
         const parts = (dot < 0 ? g : g.slice(0, dot)).split(",");
         const frac = dot < 0 ? "" : g.slice(dot);
