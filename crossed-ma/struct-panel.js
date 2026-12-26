@@ -151,6 +151,7 @@
   function render(inp, f, cis, comp) {
     var pct = Math.round(f.level * 100) + "%", stat = f.test === "t" ? "t" : "z", h = "", v0 = function (v) { return v === 0 ? "0" : K.fmt(v, 4); };
     if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+    if (f.numericallySingular) h += '<p class="msg err" id="almst-singular" role="alert"><strong>Do not use the numbers below.</strong> The search stopped, without converging, where the marginal covariance matrix of the estimates is singular or nearly so. No maximum was found, and the log-likelihood, estimates, standard errors and intervals there can be rounding noise. Choose a simpler structure.</p>';
     if (!f.converged) h += '<p class="msg err" id="almst-notconv">The optimiser did not bring the gradient below 1e-10 (it is ' + f.gradMax.toExponential(1) + "). Treat the numbers with caution, or choose a simpler structure.</p>";
     var hm = f.higherMaximum, ll7 = function (v) { return K.fmt(v, 7); }, gapText = function (g) { return g >= 0.001 ? K.fmt(g, 4) : g.toExponential(2); };
     var spatialHm = !!inp.input.coords || /^SP/.test(f.struct), unHm = f.struct === "UN", rhoWord = spatialHm ? "range" : "correlation";
@@ -258,6 +259,7 @@
   function csv() {
     var f = last.fit, rows = [["section", "name", "estimate", "se", "statistic", "p_value", "lower", "upper", "note"]];
     rows.push(["fit", "indefiniteG", f.indefiniteG ? "true" : "false", "", "", "", "", "", f.indefiniteG ? "invalid covariance: not positive semidefinite; do not use for inference or model selection" : ""]);
+    if (f.numericallySingular) rows.push(["warning", "numerically singular covariance: do not use these numbers", "", "", "", "", "", "", ""]);
     f.beta.forEach(function (b, i) { rows.push(["mean effect", f.names[i], b, f.se[i], f.statistic[i], f.pval[i], f.lower[i], f.upper[i], ""]); });
     f.params.forEach(function (pm, i) { var c = last.cis ? last.cis[i] : null; rows.push([pm.kind === "rho" ? "correlation" : pm.kind === "range" ? "range" : "variance", pm.name, /not identified|not estimable/.test(pm.note) ? "" : pm.estimate, "", "", "", c ? c.lower : "", c ? c.upper : "", pm.note + (c && c.unreliable ? (pm.note ? "; " : "") + "a profile fit failed or did not converge: limit not reliable" : "")]); });
     f.levels.forEach(function (a, i) { f.levels.forEach(function (b, j) { if (j <= i) rows.push(["covariance of true effects", a + " : " + b, f.G[i][j], "", "", "", "", "", ""]); }); });
