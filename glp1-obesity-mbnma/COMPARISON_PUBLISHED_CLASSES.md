@@ -14,7 +14,7 @@ states its boundary.
 
 | Class (outcome type) | Published reference | Published finding | Engine finding | Verdict |
 |---|---|---|---|---|
-| **PCSK9i** (continuous, LDL-C) | Jiang 2025, *Front Cardiovasc Med* — [DOI](https://doi.org/10.3389/fcvm.2024.1415668) (68 trials) | LDL-C monotherapy: evolocumab > alirocumab > **inclisiran** (last) | Same order for the 3 shared agents; lead bococizumab is a withdrawn agent absent from the published net | **Concordant** (overlap order + class direction) |
+| **PCSK9i** (continuous, LDL-C) | Jiang 2025, *Front Cardiovasc Med* — [DOI](https://doi.org/10.3389/fcvm.2024.1415668) (68 trials) | LDL-C monotherapy: evolocumab > alirocumab > **inclisiran** (last) | Same order for the 3 shared agents (−59.5, −57.2, −48.2%), but no contrast excludes zero | **Concordant** (overlap order + class direction) |
 | **SGLT2i** (survival/HR, HF-hosp) | Tsapas 2020, *Ann Intern Med* — [DOI](https://doi.org/10.7326/M20-0864) (453 trials) | SGLT2i reduce HF hospitalisation **as a class**; no within-class winner | All agents reduce HF-hosp (canagliflozin nominal lead, **Low certainty**) | **Concordant** (class direction; both decline a winner) |
 
 **Headline: 2/2 cardiometabolic classes concordant with an independent published NMA.**
@@ -24,8 +24,7 @@ According to PubMed, the references above are real and DOI-resolved. Attribution
 - Tsapas et al. 2020, *Annals of Internal Medicine* — [https://doi.org/10.7326/M20-0864](https://doi.org/10.7326/M20-0864)
 
 ## Honest boundaries, stated per row
-The SGLT2 and PCSK9 references report at class level / pool combination arms; bococizumab (our nominal PCSK9
-lead) is a withdrawn agent outside the published network, and our SGLT2 canagliflozin lead is explicitly
+The SGLT2 and PCSK9 references report at class level / pool combination arms; bococizumab is a withdrawn agent outside the published network, and our SGLT2 canagliflozin lead is explicitly
 Low-certainty. None of these are papered over. The engine's SGLT2 behaviour — declining to crown a within-class
 winner — independently matches Tsapas's class-level conclusion, which is a stronger signal than reproducing a
 single point estimate.

@@ -7,10 +7,14 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='repla
 import numpy as np, pandas as pd
 
 HERE = r'C:/Projects/glp1-doseresp-nma/glp1-obesity-mbnma/class2_pcsk9'
-ldl = pd.read_csv(f'{HERE}/pcsk9_ldl.csv')
+# Per-trial active-minus-control difference WITH its standard error (pcsk9_rapidmeta_harvest.py). pcsk9_ldl.csv is
+# not used: it took the lowest value over all arms AND time points minus the MEAN of all control values, with no SE,
+# which overstates the lowering (SPIRE-LDL: -83.9 there, -60.0 as a difference of two posted arm means).
+T = json.load(open(f'{HERE}/pcsk9_trials.json'))['trials']
+ldl = pd.DataFrame([{'nct': t['nct'], 'agent': t['_agent'], 'ldl_pct': t['_md'], 'se': t['_se']} for t in T])
 pairs = pd.read_csv(f'{HERE}/pcsk9_pairs.csv')
+pairs['ldl_pct'] = pairs.nct.map(ldl.set_index('nct').ldl_pct)
 
-# crude per-trial SE for LDL% (large phase-3 trials; assign a modest SE scaled by 1/sqrt(k-ish)); use spread
 def pm_pool(y, v):
     y, v = np.asarray(y, float), np.asarray(v, float); tau2 = 0.0; k = len(y)
     for _ in range(500):
@@ -23,7 +27,7 @@ print('=== (1) PCSK9 LDL-C reduction NMA (same machinery, repointed) ===')
 agg = {}
 for a, g in ldl.groupby('agent'):
     y = g.ldl_pct.values
-    v = np.full(len(y), np.var(y, ddof=1) if len(y) > 1 else 16.0)   # between-trial spread as per-trial var proxy
+    v = g.se.values ** 2
     mu, se, t2 = pm_pool(y, v)
     agg[a] = {'ldl': float(mu), 'se': float(se), 'k': int(len(g))}
     print(f'  {a:12s} LDL {mu:6.1f}% (95% CI {mu-1.96*se:.1f},{mu+1.96*se:.1f})  k={len(g)}')
@@ -48,17 +52,14 @@ for _, r in sp.iterrows():
 if len(sp) >= 2:
     rr = np.corrcoef(sp.ldl_pct, np.log(sp.hr))[0, 1]
     print(f'  direction: corr(LDL%, logHR) = {rr:+.2f}  '
-          f'(more LDL lowering -> {"lower HR (expected, validated direction)" if rr>0 else "higher HR"})')
-print('  NOTE: only 2 of 4 PCSK9 CV trials posted structured LDL% in AACT (FOURIER/SPIRE-1 did not)')
-print('  -> registry-natively too thin to VALIDATE the surrogate here; both available pairs are CONSISTENT')
-print('     with the established CTT LDL->CV surrogate. HONEST CONTRAST with incretins: there the registry')
-print('     HAD enough CVOTs (k=6) and the weight->CV surrogate FAILED (I2_HR=0%); the SAME method gives')
-print('     class-appropriate verdicts -- it does not always return "not a surrogate".')
+          f'(more LDL lowering -> {"lower HR (expected direction)" if rr>0 else "higher HR"})')
+print('  NOTE: 3 of 4 PCSK9 CV trials have an LDL% difference here (FOURIER does not)')
+print('  -> too thin to test the surrogate here, for or against (k=3); the LDL surrogate rests on CTT, not on this.')
 
 json.dump({'class': 'PCSK9 inhibitors', 'ldl_nma': agg, 'ranking': rank,
            'lead_contrast': {'a': A, 'b': B, 'diff_pct': round(diff, 1), 'ci': [round(ci[0], 1), round(ci[1], 1)], 'certainty': cert},
            'surrogate_pairs': sp.to_dict('records'),
-           'surrogate_note': 'PCSK9 LDL->MACE registry-natively thin (k=2; FOURIER/SPIRE-1 LDL% not posted); both pairs consistent with the established validated LDL surrogate; contrast = incretin weight->CV had k=6 and FAILED -> method discriminates',
+           'surrogate_note': f'PCSK9 LDL->MACE is too thin to test here (k={len(sp)}; FOURIER LDL% not posted): every trial lowers LDL with HR<1, but the trials with more lowering do not have the lower HR (corr {rr:+.2f}). This neither supports nor contradicts the established LDL surrogate, and does not show that the method discriminates between classes',
            'generality': 'pipeline repointed by changing drug list + outcome term only; LDL NMA + GRADE produced coherently'},
           open(f'{HERE}/pcsk9_results.json', 'w'), indent=1)
 print('\n=== GENERALITY VERDICT ===')

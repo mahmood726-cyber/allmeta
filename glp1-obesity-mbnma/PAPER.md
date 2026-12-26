@@ -159,8 +159,7 @@ Five capabilities that the registry's structured fields enable but published eff
 were added and each honestly bounded: **component NMA** (validated to 1e-9 vs `netmeta::discomb`; receptor
 decomposition GLP-1 +13.1 / GIP +4.8 / glucagon +5.6 pp, triple agonism sub-additive); **trial-level
 surrogacy** (weight loss is *not* a validated CV surrogate — I²_HR=0% across the class — while the same
-method returns the expected validated direction for LDL→MACE on a PCSK9-inhibitor repoint, i.e. it
-discriminates); **joint benefit–risk** (weight–nausea frontier, orforglipron dominated); **registry-aware
+method has too few trials to test LDL→MACE on a PCSK9-inhibitor repoint, k=3); **joint benefit–risk** (weight–nausea frontier, orforglipron dominated); **registry-aware
 publication bias** (the 6 observed ghosts show an Egger asymmetry that is heterogeneity, not suppression —
 a trim-and-fill "correction" would be spurious); and **trial-sequential analysis** (semaglutide MACE crosses
 the O'Brien–Fleming boundary while 386 trials still enrol ~172k patients). These feed a transparent
