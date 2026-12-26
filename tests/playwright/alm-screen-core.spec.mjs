@@ -10,20 +10,25 @@ async function hook(page) {
 }
 
 test.describe("Screen · dedup", () => {
-  test("exact DOI duplicate flagged regardless of title", async ({ page }) => {
+  test("exact DOI duplicate listed regardless of title, set aside only when confirmed", async ({ page }) => {
     await hook(page);
     const out = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
         { id: "a", title: "Dapagliflozin in heart failure", doi: "10.1056/NEJMoa1911303" },
         { id: "b", title: "A completely different title text", doi: "10.1056/NEJMoa1911303" },
       ]});
+      const before = window.__almScreenpro.dedupCount(), listed = window.__almScreenpro.dupsToCheck();
+      window.__almScreenpro.confirmPairs(listed);
       return {
+        before, exact: listed.map((p) => p.exact),
         dupCount: window.__almScreenpro.dedupCount(),
         a: window.__almScreenpro.recordById("a").dup,
         b: window.__almScreenpro.recordById("b").dup,
         bof: window.__almScreenpro.recordById("b").dupOf,
       };
     });
+    expect(out.before).toBe(0);
+    expect(out.exact).toEqual([true]);
     expect(out.dupCount).toBe(1);
     expect(out.a).toBe(false);
     expect(out.b).toBe(true);
@@ -37,12 +42,12 @@ test.describe("Screen · dedup", () => {
         { id: "a", title: "X one two three", doi: "10.1000/ABC" },
         { id: "b", title: "Y four five six", doi: "10.1000/abc" },
       ]});
-      return window.__almScreenpro.dedupCount();
+      return window.__almScreenpro.dupsToCheck().length;
     });
     expect(dup).toBe(1);
   });
 
-  test("fuzzy near-duplicate title (no DOI) flagged at >=0.85 trigram Jaccard", async ({ page }) => {
+  test("fuzzy near-duplicate title (no DOI) listed at >=0.85 trigram Jaccard", async ({ page }) => {
     await hook(page);
     const out = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
@@ -50,21 +55,20 @@ test.describe("Screen · dedup", () => {
         { id: "b", title: "Dapagliflozin in patients with heart failure and reduced ejection fraction." },
         { id: "c", title: "Empagliflozin for kidney disease in type 2 diabetes" },
       ]});
-      return { n: window.__almScreenpro.dedupCount(), b: window.__almScreenpro.recordById("b").dup, c: window.__almScreenpro.recordById("c").dup };
+      return { n: window.__almScreenpro.dedupCount(), listed: window.__almScreenpro.dupsToCheck().map((p) => p.a + p.b) };
     });
-    expect(out.b).toBe(true);   // near-identical title
-    expect(out.c).toBe(false);  // unrelated title survives
-    expect(out.n).toBe(1);
+    expect(out.listed).toEqual(["ab"]);   // near-identical title; the unrelated one is not listed
+    expect(out.n).toBe(0);                // nothing is set aside before the reviewer confirms
   });
 
-  test("distinct titles below threshold are NOT merged (no false merge)", async ({ page }) => {
+  test("distinct titles below threshold are NOT listed", async ({ page }) => {
     await hook(page);
     const n = await page.evaluate(() => {
       window.__almScreenpro.setState({ records: [
         { id: "a", title: "Effect of statins on cardiovascular mortality in adults" },
         { id: "b", title: "Effect of aspirin on stroke prevention in elderly women" },
       ]});
-      return window.__almScreenpro.dedupCount();
+      return window.__almScreenpro.dupsToCheck().length;
     });
     expect(n).toBe(0);
   });
@@ -89,7 +93,7 @@ test.describe("Screen · dedup", () => {
         { id: "a", title: "Étude randomisée sur l'insuffisance cardiaque aiguë" },
         { id: "b", title: "Étude randomisée sur l'insuffisance cardiaque aiguë!" },
       ]});
-      return window.__almScreenpro.dedupCount();
+      return window.__almScreenpro.dupsToCheck().length;
     });
     // normTitle strips non [a-z0-9]; accented chars collapse to spaces in both,
     // so the two should still be near-identical after normalization.
