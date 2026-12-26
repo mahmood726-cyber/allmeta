@@ -348,6 +348,12 @@
       if (!searchLogWarnings.length) { db.value = kept[0]; reg.value = kept[1]; }
     }
 
+    // Blank means not entered yet; readState() gives 0 for it, so the check on included studies asks here.
+    function reportsBlank() {
+      const el = document.getElementById(fields.reports);
+      return el.value.trim() === "" && !el.validity.badInput;
+    }
+
     function validate(s) {
       const warnings = [];
       const idTotal = s.db + s.reg;
@@ -375,7 +381,8 @@
       if (s.reports && s.assessed && s.reports !== expectedReports) {
         warnings.push("Reports of included studies (" + s.reports + ") should equal assessed (" + s.assessed + ") minus excluded with reasons (" + s.excludedEligible + ") = " + expectedReports + ".");
       }
-      if (s.studies && s.reports && s.studies > s.reports) {
+      // Every included study has at least one report, so 0 reports is checked too; a blank field (null) is not.
+      if (s.studies && s.reports != null && s.studies > s.reports) {
         warnings.push("Studies included (" + s.studies + ") cannot exceed reports of included studies (" + s.reports + ").");
       }
       if (s.studies && s.assessed && s.studies > s.assessed) {
@@ -590,7 +597,7 @@
     }
     function render() {
       const state = readState();
-      const warnings = searchLogWarnings.concat(searchLogNotes, inputWarnings(), validate(state));
+      const warnings = searchLogWarnings.concat(searchLogNotes, inputWarnings(), validate(Object.assign({}, state, reportsBlank() ? {reports: null} : {})));
       renderWarnings(warnings);
       if (searchLogWarnings.length) {
         svgHost.innerHTML = '<p class="hint" role="alert">No diagram until the search log line(s) named above are corrected.</p>';

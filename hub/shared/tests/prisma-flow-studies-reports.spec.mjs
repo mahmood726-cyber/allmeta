@@ -1,0 +1,39 @@
+/**
+ * Every included study has at least one report. 100 included studies with 0 reports was drawn
+ * without a warning, because the check was skipped when reports was 0. A blank field is not 0.
+ */
+import { test, expect } from '@playwright/test';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const BASE = { db: 2019, removed: 17, screened: 2002, 'excluded-screen': 1619, sought: 383,
+  assessed: 383, 'excluded-eligible': 283, studies: 100 };
+
+const banner = async (page) => (await page.textContent('#warn-banner')).trim();
+test.beforeEach(async ({ page }) => {
+  await page.goto(ALM_BASE_URL + '/prisma-flow/');
+  for (const [k, v] of Object.entries(BASE)) await page.fill('#f-' + k, String(v));
+});
+
+test('100 studies with 0 reports is warned about', async ({ page }) => {
+  await expect(page.locator('#f-reports')).toHaveValue('0');
+  expect(await banner(page)).toContain('Studies included (100) cannot exceed reports of included studies (0).');
+  await page.fill('#f-reports', '100');
+  expect(await banner(page)).toBe('');
+});
+
+test('a blank reports field is not read as 0 by the check', async ({ page }) => {
+  await page.fill('#f-reports', '');
+  expect(await banner(page)).toBe('');
+});
+
+test('no studies and no reports raises no warning', async ({ page }) => {
+  await page.fill('#f-studies', '0');
+  expect(await banner(page)).toBe('');
+});
+
+test('fewer reports than studies still warns, more reports than studies does not', async ({ page }) => {
+  await page.fill('#f-reports', '99');
+  expect(await banner(page)).toContain('Studies included (100) cannot exceed reports of included studies (99).');
+  await page.fill('#f-studies', '90');
+  await page.fill('#f-reports', '100');
+  expect(await banner(page)).toBe('');
+});
