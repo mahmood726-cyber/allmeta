@@ -290,7 +290,17 @@ A, B, -0.32, 0.08</textarea>
     // P-score of netmeta::netrank(). The page used to estimate this from 5,000 random draws (Monte Carlo error about
     // 0.7 percentage points, so the printed first decimal was noise); it is now the exact value.
     function pUpper(z) { return window.AlmTail.pnormUpper(z); }
+    // The preferred direction as "negative" (lower is better) or "positive". Read as given by this panel, by the MCMC
+    // panel below (low / high) or by gemtc (-1 / 1); anything else is refused. It used to be read as "positive", so
+    // "low" or -1 returned the mirror-image ranking without a word.
+    function rankDirection(d) {
+      const t = typeof d === "number" || typeof d === "string" ? String(d).trim().toLowerCase() : null;
+      if (t === "negative" || t === "low" || t === "lower" || t === "-1") return "negative";
+      if (t === "positive" || t === "high" || t === "higher" || t === "1" || t === "+1") return "positive";
+      throw new Error('Ranking direction not recognised: choose "Lower is better" or "Higher is better".');
+    }
     function ranking(beta, cov, direction) {
+      direction = rankDirection(direction);
       const n = beta.length + 1, d = [0, ...beta];
       const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;
       const pBetter = Array.from({ length: n }, () => Array(n).fill(null));
@@ -323,7 +333,9 @@ A, B, -0.32, 0.08</textarea>
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
-      const direction = document.getElementById("direction").value;
+      let direction;
+      try { direction = rankDirection(document.getElementById("direction").value); }
+      catch (e) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(e.message)}</td></tr>`; return; }
       // V9-D-2 — DL k<10 banner.
       const kw = document.getElementById("k-warn");
       if (kw) {
@@ -481,7 +493,7 @@ A, B, -0.32, 0.08</textarea>
           : { est: fit.beta[i - 1],
               se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };
       });
-      const sc = ranking(fit.beta, fit.cov, direction || "negative");
+      const sc = ranking(fit.beta, fit.cov, direction === undefined || direction === null || direction === "" ? "negative" : direction);
       const sucraByTrt = {};
       fit.trts.forEach((t, i) => { sucraByTrt[t] = sc.sucra[i]; });
       return { trts: fit.trts, refTrt: fit.refTrt, estimates: est,
