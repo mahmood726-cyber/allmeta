@@ -62,13 +62,13 @@ function extractVarStmt(src, name) {
 const FUNCS = [
   "dec",
   "clean", "splitAuthors", "freshId", "normalizeImported",
-  "mlUnigrams", "mlTokenize", "mlText", "mlBuildVocab", "mlVector",
+  "mlUnigrams", "mlTokenize", "mlText", "mlModeFor", "mlBuildVocab", "mlVector",
   "mlSvmCounts", "mlSvmVocab", "mlSvmVocabBuild", "mlSvmVector", "mlLsaBasis", "mlLsaVector", "mlSvmSolve", "mlSvmFit", "mlScoreAll",
   "sigmoid", "mlSampleWeights", "mlFit", "mlPredict",
   "_lgamma", "_logChoose", "_phyper", "mlBuscarP",
   "mulberry32", "simulateActiveLearning",
 ];
-const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_NB_ALPHA", "ML_BALANCE_RATIO", "ML_NGRAM_MAX", "ML_DF_MAX_FRAC", "ML_SVM", "ML_SVM_LAST"];
+const VARS = ["_autoId", "ML_STOP", "ML_TF", "ML_MODEL_MODE", "ML_SVM_MAX_RECORDS", "ML_NB_ALPHA", "ML_BALANCE_RATIO", "ML_NGRAM_MAX", "ML_DF_MAX_FRAC", "ML_SVM", "ML_SVM_LAST"];
 
 let assembled = "'use strict';\n";
 for (const v of VARS) assembled += extractVarStmt(SRC, v) + "\n";
@@ -84,7 +84,7 @@ if (typeof simulateActiveLearning !== "function") throw new Error("extraction fa
 //   TF=raw       → plain term counts (pre-upgrade features)
 //   MODEL=lr|nb  → single ranker instead of the ensemble
 if (process.env.TF) sandbox.ML_TF = process.env.TF;
-if (process.env.MODEL) sandbox.ML_MODEL_MODE = process.env.MODEL;
+if (process.env.MODEL) { sandbox.ML_MODEL_MODE = process.env.MODEL; sandbox.ML_SVM_MAX_RECORDS = Infinity; } // a named mode is run at any size
 if (process.env.ALPHA) sandbox.ML_NB_ALPHA = Number(process.env.ALPHA);
 if (process.env.RATIO) sandbox.ML_BALANCE_RATIO = Number(process.env.RATIO);
 

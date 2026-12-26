@@ -333,7 +333,7 @@
 
       <section class="panel">
         <h2>Local ML ranking</h2>
-        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + linear SVM, combined with a second SVM on latent semantic features, with class-balanced weighting) to rank the rest by predicted relevance. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
+        <p class="hint" style="margin-top:0">Label a few records with <kbd>i</kbd>/<kbd>e</kbd>, then train an in-browser classifier (TF-IDF + linear SVM, combined with a second SVM on latent semantic features, with class-balanced weighting) to rank the rest by predicted relevance. Above 20,000 records it uses a lighter Naive Bayes ranker instead, because the SVM ranker can freeze the browser at that size. Retrain after each small batch for continuous active learning. 100% local, no key, reproducible.</p>
 
         <label class="toggle"><input id="f-auto-rank" type="checkbox"> Retrain after each 10 new decisions</label>
         <div id="ml-status" style="margin-top:0.5rem;font-size:0.82rem;color:var(--muted)">Not trained yet.</div>
@@ -1655,6 +1655,10 @@
     //   Evidence for the default: held-out SYNERGY comparison in the PR that made it the default (it improves on "nb", it does not beat ASReview ELAS u5).
     var ML_TF = "raw";
     var ML_MODEL_MODE = "svm";
+    // Above this many records the default falls back to "nb": on 40,000 records the SVM's latent semantic step took about
+    // 1.7 GB and froze the tab for about 107 s. A mode asked for by name (benchmarks) is never changed.
+    var ML_SVM_MAX_RECORDS = 20000;
+    function mlModeFor(n) { return ML_MODEL_MODE === "svm" && n > ML_SVM_MAX_RECORDS ? "nb" : ML_MODEL_MODE; }
     // C, ratio and features follow ASReview's published ELAS u5 configuration. titleWeight = times a title term counts.
     // lsa = weight, relative to that SVM (both scores z-scored over the records being ranked), of a second SVM on a
     // truncated SVD of the same features (latent semantic analysis), computed in the browser from the project's own records.
@@ -1838,7 +1842,8 @@
       return a.map(function (u, i) { return sigmoid(sa.m + sa.sd * ((u - sa.m) / sa.sd + ML_SVM.lsa * (l[i] - sl.m) / sl.sd) / (1 + ML_SVM.lsa)); });
     }
     function mlBuildVocab(recs, mode) {
-      if ((mode || ML_MODEL_MODE) === "svm") return mlSvmVocab(recs);
+      if ((mode || mlModeFor(recs.length)) === "svm") return mlSvmVocab(recs);
+      ML_SVM_LAST = null; // release the SVM features of an earlier, smaller set
       var df = {}, N = recs.length, i;
       for (i = 0; i < N; i++) {
         var seen = {}, toks = mlTokenize(mlText(recs[i])), j;
@@ -2084,13 +2089,15 @@
       ML.topPos = pairs.slice(0, 12).filter(function (p) { return p[1] > 0; });
       ML.topNeg = pairs.slice(-12).reverse().filter(function (p) { return p[1] < 0; });
       ML.cv = mlCrossVal(trainingRecords, mlLabelDefault, 5);
-      S.modelRun={version:ML_MODEL_MODE==="svm" ? "screen-svm-v3" : "screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:ML_MODEL_MODE==="svm" ? Object.assign({mode:"svm",ngram:2,tf:"sublinear"},ML_SVM) : {tf:ML_TF,mode:ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
+      var svmUsed=res.V.mode==="svm", capped=ML_MODEL_MODE==="svm" && !svmUsed;
+      S.modelRun={version:svmUsed ? "screen-svm-v3" : "screen-nb-v2",stage:S.stage,reviewer:S.mode==="dual" && S.blind ? S.active:"consensus",at:new Date().toISOString(),stale:false,config:svmUsed ? Object.assign({mode:"svm",ngram:2,tf:"sublinear"},ML_SVM) : {tf:ML_TF,mode:capped ? "nb" : ML_MODEL_MODE,ngram:ML_NGRAM_MAX,alpha:ML_NB_ALPHA,balance:ML_BALANCE_RATIO,maxDf:ML_DF_MAX_FRAC},labels:mlCollectLabelled(trainingRecords,mlLabelDefault).map(function(p){return {id:p[0].id,label:p[1]};})};
       W.audit(S,"ranking",null,S.stage,null,S.modelRun);
       return {
         ok: true, inc: res.pos, exc: res.neg, ranked: ranked, cv: ML.cv,
         msg: "Trained on " + res.pos + " includes / " + res.neg + " excludes (" +
           (S.mode === "dual" ? (S.blind ? S.active.toUpperCase()+" only" : "both reviewers") : "R1") + "); ranked " + ranked + " records" +
-          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "."
+          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "." +
+          (capped ? " This stage has more than " + ML_SVM_MAX_RECORDS.toLocaleString("en-GB") + " records, so the lighter Naive Bayes ranker was used instead of the SVM ranker, which can freeze the browser at this size." : "")
       };
     }
     function onTrain() {

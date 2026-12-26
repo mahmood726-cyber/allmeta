@@ -207,3 +207,27 @@ test("duplicate records are not assigned an ML score", async ({ page }) => {
   }, SEP);
   expect(dupScore).toBeNull();
 });
+
+// The SVM ranker took about 1.7 GB and froze the tab for about 107 s on 40,000 records, so it is the default only up to 20,000.
+test("above 20,000 records the default ranker is naive Bayes, and the page says so", async ({ page }) => {
+  await hook(page);
+  const run = (n) => page.evaluate(([recs, n]) => {
+    const all = recs.slice();
+    for (let i = all.length; i < n; i++) all.push({ id: "p" + i, title: "cellular pathway w" + i + "a x" + (i * 7) + "b y" + (i * 13) + "c", abstract: "murine receptor assay" });
+    window.__almScreenpro.setState({ records: all });
+    const res = window.__almScreenpro.mlTrain(), st = window.__almScreenpro.state();
+    return { ok: res.ok, msg: res.msg, ranked: res.ranked, version: st.modelRun.version, mode: st.modelRun.config.mode,
+      uInc: window.__almScreenpro.mlScoreOf("u_inc"), uExc: window.__almScreenpro.mlScoreOf("u_exc") };
+  }, [SEP, n]);
+  const small = await run(18);
+  expect(small.mode).toBe("svm");
+  expect(small.msg).not.toContain("Naive Bayes");
+  const big = await run(20500);
+  expect(big.ok).toBe(true);
+  expect(big.ranked).toBeGreaterThan(20000); // a few made-up records are flagged as duplicates
+  expect(big.version).toBe("screen-nb-v2");
+  expect(big.mode).toBe("nb");
+  expect(big.msg).toContain("more than 20,000 records");
+  expect(big.msg).toContain("Naive Bayes");
+  expect(big.uInc).toBeGreaterThan(big.uExc);
+});
