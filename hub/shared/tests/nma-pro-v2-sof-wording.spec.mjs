@@ -9,7 +9,7 @@ test('no "little to no difference" for a wide interval; very low certainty is "v
   await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
   const r = await page.evaluate(async rows => {
     const studies = rows.map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low' }));
-    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', studies };
+    BenchmarkDatasets.datasets.t = { name: 't', description: '', effectMeasure: 'OR', reference: 'P', direction: 'lower', studies };
     BenchmarkDatasets.loadDataset('t');
     document.getElementById('smallStudyCorrectionSelect').value = 'none';
     await runAnalysis();
