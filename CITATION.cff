@@ -47,6 +47,6 @@ license:
   - GPL-2.0-or-later
   - GPL-3.0-only
   - GPL-3.0-or-later
-  - GPL-3.0
+  - BSD-3-Clause
 version: "v1.10.0"
 date-released: 2026-11-24

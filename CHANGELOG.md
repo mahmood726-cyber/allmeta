@@ -13,14 +13,16 @@ the section is renamed to that version and dated, and a fresh
 
 ### Added
 - RVE: `shared/numerics/LICENSES-rve-eigen.md` reproduces the licences of the
-  webR BLAS/LAPACK binaries embedded in `shared/rve-eigen.js` (R's
-  `doc/COPYRIGHTS` LAPACK/BLAS entries, the LAPACK modified-BSD licence, the
-  LLVM Apache-2.0 with LLVM Exceptions text and webR's licence statement). The
-  generated bundle's header carries the LAPACK notice.
+  LAPACK and BLAS code compiled into `shared/rve-eigen.js`. The generated
+  bundle's header carries the same notices.
 - RVE: rendered-browser test `hub/shared/tests/rve-meta-wasm-render.spec.mjs`
   fits R-referenced fixtures with multi-row clusters through the page.
 
 ### Changed
+- RVE (rve-meta): `shared/rve-eigen.js` now contains LAPACK compiled from its
+  BSD-licensed source instead of webR's GPL-3 build, which could not be combined
+  with the GPL-2 code in `shared/rve.js`. Results agree with the earlier build to
+  5e-15, and the file is 0.3 MB instead of 2.6 MB.
 - RVE (rve-meta): the engine reproduces R robumeta 2.1 / clubSandwich 0.7.0 at
   1e-9 on the reference platform, R 4.6.0 on Windows x64 with LC_COLLATE=C.
   Clusters follow R's `as.factor()` order (bytewise C-locale order for text

@@ -93,8 +93,8 @@ unminified, so it is its own complete source. If you reuse or redistribute that 
 or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
 
 The compiled file is [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
-[rve-meta](rve-meta/). It inlines webR's builds of R's BLAS and LAPACK libraries and is
-**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+[rve-meta](rve-meta/). It contains LAPACK's eigenvalue routines, compiled from
+their source under modified-BSD licences; the wrapper around them is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
 

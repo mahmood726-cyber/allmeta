@@ -412,7 +412,7 @@
       return s;
     }
 
-    // CR2 uses R's LAPACK through WebAssembly, compiled asynchronously at page
+    // CR2 uses LAPACK through WebAssembly, compiled asynchronously at page
     // load. Fits wait for it; once it has settled they run immediately.
     function whenEigenReady(fn) {
       var eig = window.AlmRVEEigen;

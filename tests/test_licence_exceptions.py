@@ -40,10 +40,16 @@ def test_km_guyot_port_is_the_known_gpl_file():
     assert found.get("shared/km-guyot-v1.js") == "GPL-2.0-only"
 
 
-def test_rve_eigen_webr_binaries_are_a_known_gpl3_file():
-    # shared/rve-eigen.js inlines webR's libRblas/libRlapack builds (GPL-3.0 as webR distributes
-    # them; see shared/numerics/LICENSES-rve-eigen.md) and is loaded by rve-meta.
-    assert _non_mit_spdx_files().get("shared/rve-eigen.js") == "GPL-3.0"
+def test_rve_meta_loads_no_gpl3_code_next_to_the_gpl2_engine():
+    # shared/rve.js follows robumeta (GPL-2 only), so no other script of the page may be GPL-3.
+    # shared/rve-eigen.js embedded webR's GPL-3 LAPACK build until 26 December 2026.
+    found = _non_mit_spdx_files()
+    assert found["shared/rve.js"] == "GPL-2.0-only"
+    assert found["shared/rve-eigen.js"] == "BSD-3-Clause"
+    page = (ROOT / "rve-meta" / "index.html").read_text(encoding="utf-8")
+    for src in re.findall(r'<script[^>]*\ssrc="([^"]+)"', page):
+        rel = (ROOT / "rve-meta" / src).resolve().relative_to(ROOT).as_posix()
+        assert not found.get(rel, "MIT").startswith("GPL-3"), rel
 
 
 def test_readme_does_not_claim_every_other_file_is_mit():
@@ -99,7 +105,7 @@ def test_readme_licence_badge_discloses_exceptions():
 def test_licence_file_points_to_notice():
     text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "NOTICE" in text and "shared/km-guyot-v1.js" in text and "GPL-2.0-only" in text
-    assert "shared/rve-eigen.js" in text and "GPL-3.0" in text
+    assert "shared/rve-eigen.js" in text and "BSD" in text
 
 
 def test_citation_cff_lists_both_licences():
@@ -108,7 +114,7 @@ def test_citation_cff_lists_both_licences():
     assert m, "CITATION.cff license: must be a list naming every licence in the repository"
     listed = re.findall(r"-\s+(\S+)", m.group(1))
     assert listed == ["MIT", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
-                      "GPL-3.0"], listed
+                      "BSD-3-Clause"], listed
     declared = set(_non_mit_spdx_files().values()) - {UNRESOLVED}
     assert declared <= set(listed), declared - set(listed)
 
@@ -144,7 +150,7 @@ def _notice_blocks():
 
 def test_notice_pairs_each_non_mit_file_with_its_own_licence():
     blocks = _notice_blocks()
-    names = {"GPL-2.0-only": "version 2", "GPL-3.0": "version 3", "GPL-2.0-or-later": "version 2 or any later",
+    names = {"GPL-2.0-only": "version 2", "GPL-2.0-or-later": "version 2 or any later",
              "GPL-3.0-only": "version 3", "GPL-3.0-or-later": "version 3 or any later",
              UNRESOLVED: "no single licence"}
     for rel, spdx in _non_mit_spdx_files().items():
