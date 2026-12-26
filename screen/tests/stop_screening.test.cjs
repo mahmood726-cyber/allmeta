@@ -96,3 +96,21 @@ test("audit decisions on records no longer in the stage do not break the check (
   assert.ok(res.txt.length > 0);
   await page.close();
 });
+
+test("a record cleared and then decided again is counted once (screened must not exceed N)", { skip: SKIP }, async () => {
+  const page = await open(1200);
+  const res = await page.evaluate(() => {
+    const H = window.__almScreenpro, labels = [1, 0, 0, 0];
+    const records = labels.map((l, i) => ({ id: "r" + i, title: "t" + i, abstract: "", r1: { d: l ? "include" : "exclude" }, r2: { d: "" } }));
+    const ev = (i, d, seq) => ({ seq, at: "2026-01-01T00:00:00Z", action: "decision", recordId: "r" + i, stage: "ta", actor: "r1", before: {}, after: { r1: { d } } });
+    // r1 is decided, cleared ("Clear decision"), then decided again after r2: one label, at its new place in the order
+    const audit = [ev(0, "include", 1), ev(1, "include", 2), ev(1, "", 3), ev(2, "exclude", 4), ev(1, "exclude", 5), ev(3, "exclude", 6)];
+    H.setState(Object.assign(H.blankState(), { records, audit, sort: "ml" }));
+    try { const r = H.stopCheck(); return { threw: null, labels: r.labels, screened: r.test ? r.test.n : null, N: r.N, found: r.test ? r.test.r : null }; }
+    catch (e) { return { threw: e.message }; }
+  });
+  assert.equal(res.threw, null);
+  assert.equal(res.labels, 4); assert.equal(res.screened, 4); assert.equal(res.N, 4);
+  assert.equal(res.found, 1);
+  await page.close();
+});
