@@ -143,9 +143,9 @@
 
     document.getElementById("btn-export").addEventListener("click", () => {
       // Group into hierarchy
-      const byTheme = {};
+      const byTheme = Object.create(null);  // null prototype: a theme named "constructor"/"__proto__" is data
       for (const r of DATA) {
-        byTheme[r.theme] ||= {};
+        byTheme[r.theme] ||= Object.create(null);
         byTheme[r.theme][r.code] ||= [];
         byTheme[r.theme][r.code].push({ study: r.study, quote: r.quote });
       }
@@ -160,9 +160,9 @@
 
     function drawTree() {
       const svg = document.getElementById("tree");
-      const byTheme = {};
+      const byTheme = Object.create(null);
       for (const r of DATA) {
-        byTheme[r.theme] ||= {};
+        byTheme[r.theme] ||= Object.create(null);
         byTheme[r.theme][r.code] ||= 0;
         byTheme[r.theme][r.code]++;
       }

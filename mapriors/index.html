@@ -29,7 +29,7 @@ body.dark {
 *,*::before,*::after { box-sizing: border-box; margin:0; padding:0; }
 body { font-family: var(--font); background: var(--bg); color: var(--text); line-height:1.6; }
 .container { max-width:1200px; margin:0 auto; padding:20px; }
-header {
+header { flex-wrap:wrap; gap:8px;
   background: var(--bg-card); border-bottom:1px solid var(--border);
   padding:14px 24px; display:flex; align-items:center; justify-content:space-between;
   box-shadow: var(--shadow); position:sticky; top:0; z-index:100;
@@ -37,7 +37,8 @@ header {
 header h1 { font-size:1.3rem; color: var(--text-heading); }
 header h1 .brand { color: var(--accent); font-weight:800; }
 header h1 .sub { font-weight:400; font-size:0.82rem; color: var(--text-muted); margin-left:8px; }
-.hdr-btns { display:flex; gap:10px; }
+.hdr-btns { display:flex; gap:10px; flex-wrap:wrap; min-width:0; max-width:100%; }
+@media(max-width:700px) { header, #mainContent { overflow-x:clip; max-width:100vw; } }
 button {
   font-family: var(--font); font-size:0.82rem; padding:7px 14px;
   border:1px solid var(--border); border-radius: var(--radius);
@@ -169,6 +170,7 @@ table.dt input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-
 }
 .example-dropdown-content button:last-child { border-bottom:none; }
 .example-dropdown-content button:hover { background: var(--accent-light); color: var(--accent); }
+@media(max-width:700px) { .example-dropdown { position:static; } .example-dropdown-content { left:8px; right:8px; min-width:0; max-width:calc(100vw - 16px); } }
 /* Phase 3: Commensurate prior indicator */
 .comm-formula {
   font-family: var(--mono); font-size:0.88rem; background: var(--bg-input);
@@ -299,6 +301,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
 /* Time-to-event */
 .tte-info { background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius); padding:12px; margin-top:8px; font-size:0.82rem; }
 </style>
+<script src="../shared/build-info.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -309,9 +312,9 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
     <div class="example-dropdown">
       <button onclick="toggleExampleDropdown()" aria-haspopup="true" aria-expanded="false" id="exampleDropdownBtn" aria-label="Load example dataset">Load Example &#9662;</button>
       <div class="example-dropdown-content" id="exampleDropdown" role="menu" aria-labelledby="exampleDropdownBtn">
-        <button role="menuitem" onclick="loadExample('crohns');hideExampleDropdown()">Crohn's Disease Placebo Rates (Binary)</button>
-        <button role="menuitem" onclick="loadExample('uc');hideExampleDropdown()">Ulcerative Colitis CDAI Scores (Continuous)</button>
-        <button role="menuitem" onclick="loadExample('onco');hideExampleDropdown()">Oncology ORR Historical Controls (Binary)</button>
+        <button role="menuitem" onclick="loadExample('crohns');hideExampleDropdown()">Placebo Rates, made-up data (Binary)</button>
+        <button role="menuitem" onclick="loadExample('uc');hideExampleDropdown()">Symptom Scores, made-up data (Continuous)</button>
+        <button role="menuitem" onclick="loadExample('onco');hideExampleDropdown()">Control Response Rates, made-up data (Binary)</button>
       </div>
     </div>
     <button onclick="exportRCode()">Export R Code</button>
@@ -1162,6 +1165,8 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
+// The examples are made-up counts and scores for trying the page. They carried the names of real trials
+// (KEYNOTE-024, RATIONALE-301, ACT-1 ...) whose published results are different.
 function loadExample(which) {
   const dataset = which ?? 'crohns';
   if (dataset === 'crohns') {
@@ -1184,12 +1189,12 @@ function loadExample(which) {
     renderHeader();
     clearAll();
     const data = [
-      { trial: 'ACT-1 (2005)', mean: 5.2, sd: 2.1, n: 121 },
-      { trial: 'ACT-2 (2005)', mean: 4.8, sd: 2.3, n: 123 },
-      { trial: 'GEMINI 1 (2013)', mean: 5.5, sd: 1.9, n: 149 },
-      { trial: 'OCTAVE 1 (2018)', mean: 5.1, sd: 2.0, n: 112 },
-      { trial: 'UNIFI (2019)', mean: 4.9, sd: 2.2, n: 189 },
-      { trial: 'ELEVATE (2022)', mean: 5.3, sd: 1.8, n: 158 },
+      { trial: 'Made-up trial 1', mean: 5.2, sd: 2.1, n: 121 },
+      { trial: 'Made-up trial 2', mean: 4.8, sd: 2.3, n: 123 },
+      { trial: 'Made-up trial 3', mean: 5.5, sd: 1.9, n: 149 },
+      { trial: 'Made-up trial 4', mean: 5.1, sd: 2.0, n: 112 },
+      { trial: 'Made-up trial 5', mean: 4.9, sd: 2.2, n: 189 },
+      { trial: 'Made-up trial 6', mean: 5.3, sd: 1.8, n: 158 },
     ];
     for (const d of data) addRow(d);
   } else if (dataset === 'onco') {
@@ -1197,11 +1202,11 @@ function loadExample(which) {
     renderHeader();
     clearAll();
     const data = [
-      { trial: 'Keynote-024 ctrl (2016)', events: 31, n: 154 },
-      { trial: 'Checkmate-078 ctrl (2018)', events: 18, n: 131 },
-      { trial: 'Impower-110 ctrl (2020)', events: 28, n: 163 },
-      { trial: 'Rationale-301 ctrl (2022)', events: 24, n: 152 },
-      { trial: 'JUPITER-02 ctrl (2021)', events: 21, n: 140 },
+      { trial: 'Made-up trial 1', events: 31, n: 154 },
+      { trial: 'Made-up trial 2', events: 18, n: 131 },
+      { trial: 'Made-up trial 3', events: 28, n: 163 },
+      { trial: 'Made-up trial 4', events: 24, n: 152 },
+      { trial: 'Made-up trial 5', events: 21, n: 140 },
     ];
     for (const d of data) addRow(d);
   }
@@ -2586,7 +2591,9 @@ function exportReport() {
   csv += '# Historical studies\ntrial,yi,vi\n';
   for (let i=0; i<studies.length; i++) {
     // [B6] RFC 4180: quote the name and double embedded quotes (commas and newlines are then safe inside the quotes).
-    csv += `"${String(studies[i].trial).replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
+    // A name a spreadsheet would run as a formula gets a leading apostrophe.
+    const trial = String(studies[i].trial), guard = /^[=+@\t\r]/.test(trial) || (trial.charAt(0) === '-' && isNaN(Number(trial))) ? "'" : '';
+    csv += `"${guard}${trial.replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
   }
   const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -2679,11 +2686,13 @@ function renderCommensuratePrior() {
   html += '<p style="font-size:0.82rem;color:var(--text-muted);margin-top:8px">';
   html += 'At &tau;<sub>comm</sub>=' + comm.tauComm.toFixed(2) + ', the commensurate prior contributes ';
   html += (isFinite(comm.ess) ? comm.ess.toFixed(1) : '>10000') + ' effective patients. ';
-  if (comm.tauComm < 0.2) {
+  // Judged by the ESS shown beside it, not by tau itself: tau is in outcome units, so tau = 2 is loose for a score with
+  // SD 2 and extremely tight for one with SD 88. 100 / 16 / 4 patients are tau = SD/10, SD/4 and SD/2.
+  if (comm.ess > 100) {
     html += 'Very tight borrowing -- new trial estimate heavily influenced by historical data.';
-  } else if (comm.tauComm < 0.5) {
+  } else if (comm.ess > 16) {
     html += 'Moderate borrowing -- reasonable balance between historical and new data.';
-  } else if (comm.tauComm < 1.0) {
+  } else if (comm.ess > 4) {
     html += 'Loose borrowing -- historical data provides modest influence.';
   } else {
     html += 'Very loose borrowing -- prior is nearly vague.';
@@ -2895,12 +2904,26 @@ function animStep() {
 // Phase 3: R Code Export (RBesT equivalent)
 // ============================================================
 function exportRCode() {
+  if (!mapResult) { alert('Please derive the MAP prior first.'); return; }
+  const code = quickRScript();
+  if (!code) return;
+  const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'map_prior_quick_approximation.R';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// The script behind "Export R Code" and the R appendix of the report in quick mode.
+function quickRScript() {
   // Quick-mode export (the RBesT-model mode replaces this function further down and exports gMAP code).
   // The quick mode shows a frequentist normal approximation, so the script recomputes THAT, from the studies
   // and settings this result was derived from, and prints every displayed quantity beside the page's value.
   // (It used to fit RBesT gMAP, a different model from the one on screen, and then stopped with an error in
   // decision2S(pc = postmix(...)); the live user path showed both, 17 Nov 2026.)
-  if (!mapResult) { alert('Please derive the MAP prior first.'); return; }
   const r = mapResult;
   const isBin = r.type === 'binary';
   // The studies this result was derived from, not the editable table (an edit made after Derive is not analysed yet).
@@ -2980,16 +3003,7 @@ function exportRCode() {
   L.push('print(data.frame(page = page, R = R, abs_diff = d, match = ok), digits = 10)');
   L.push('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
   L.push('if (all(ok)) cat(sprintf("MATCH %d/%d\\n", sum(ok), length(ok))) else cat(sprintf("MISMATCH %d/%d match; differ: %s\\n", sum(ok), length(ok), paste(names(page)[!ok], collapse = ", ")))');
-  const code = L.join('\n') + '\n';
-  const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'map_prior_quick_approximation.R';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return L.join('\n') + '\n';
 }
 
 // ============================================================
@@ -3029,31 +3043,10 @@ function generateRegulatoryReport() {
     compRows += '<tr><td>Commensurate Prior (tau=' + comm.tauComm.toFixed(2) + ')</td><td>N(' + comm.mu.toFixed(3) + ', ' + comm.var.toFixed(4) + ')</td><td>' + (isFinite(comm.ess) ? comm.ess.toFixed(1) : '>10000') + '</td><td>' + comm.se.toFixed(4) + '</td></tr>';
   }
 
-  // Generate R code snippet for appendix
-  // [B6] E8: gMAP takes its MCMC seed from R's random number generator; without a seed two runs of this script differ.
-  let rCode = 'library(RBesT)\nset.seed(20261104)  # gMAP takes its MCMC seed from R; fixed so that two runs agree\n\n';
-  if (isBin) {
-    rCode += 'data_hist <- data.frame(\n';
-    rCode += '  trial = c(' + studies.map(s => '"' + s.trial.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(', ') + '),\n';
-    rCode += '  r     = c(' + studies.map(s => s.events).join(', ') + '),\n';
-    rCode += '  n     = c(' + studies.map(s => s.n).join(', ') + ')\n)\n\n';
-    rCode += 'map_mcmc <- gMAP(cbind(r, n-r) ~ 1 | trial, data=data_hist,\n';
-    rCode += '                 family=binomial, tau.dist="HalfNormal", tau.prior=1)\n';
-    rCode += 'map_prior <- automixfit(map_mcmc)\n';
-    rCode += 'robust_prior <- robustify(map_prior, weight=' + (1 - r.w).toFixed(2) + ', mean=0.5)\n';
-  } else {
-    rCode += 'data_hist <- data.frame(\n';
-    rCode += '  trial = c(' + studies.map(s => '"' + s.trial.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(', ') + '),\n';
-    rCode += '  y     = c(' + studies.map(s => s.mean).join(', ') + '),\n';
-    rCode += '  se    = c(' + studies.map(s => (s.sd / Math.sqrt(s.n)).toFixed(4)).join(', ') + ')\n)\n\n';
-    rCode += 'map_mcmc <- gMAP(y | se ~ 1 | trial, data=data_hist,\n';
-    rCode += '                 family=gaussian, tau.dist="HalfNormal", tau.prior=1)\n';
-    rCode += 'map_prior <- automixfit(map_mcmc)\n';
-    const grandSD = Math.sqrt(r.vi.reduce((s2, v) => s2 + v, 0) / r.k) * 10;
-    rCode += 'robust_prior <- robustify(map_prior, weight=' + (1 - r.w).toFixed(2) + ', mean=' + r.map_mu.toFixed(2) + ', sigma=' + grandSD.toFixed(2) + ')\n';
-  }
-  rCode += 'ess(robust_prior)\n';
-
+  // The appendix is the "Export R Code" script, which recomputes the numbers of THIS report (REML, normal approximation).
+  // It used to print an RBesT gMAP call: another model, whose continuous response was written y | se, in R a logical OR
+  // that turns every study mean into TRUE.
+  const rCode = quickRScript() || '';
   const rCodeEscaped = escapeHtml(rCode);
 
   // Build the report HTML -- IMPORTANT: no literal closing script tag
@@ -3143,7 +3136,7 @@ function generateRegulatoryReport() {
     '<tbody>' + compRows + '</tbody>',
     '</table>',
     '',
-    '<h2>Appendix: R Code for Reproduction (RBesT)</h2>',
+    '<h2>Appendix: R Code for Reproduction (metafor)</h2>',
     '<pre>' + rCodeEscaped + '</pre>',
     '',
     '<div class="footer">',
@@ -3481,12 +3474,12 @@ function renderESSDetail() {
 
   // Regulatory interpretation
   html += '<div style="margin-top:14px;padding:12px 16px;border-radius:var(--radius);background:var(--accent-light);border:1px solid var(--border)">';
-  html += '<p style="font-size:0.88rem;font-weight:700;color:var(--text-heading);margin-bottom:6px">Regulatory Interpretation</p>';
+  html += '<p style="font-size:0.88rem;font-weight:700;color:var(--text-heading);margin-bottom:6px">Interpretation</p>';
   html += '<p style="font-size:0.85rem;color:var(--text)">';
   if (r.ess_robust >= 30) {
-    html += 'The robust MAP prior contributes a substantial ESS of ' + r.ess_robust.toFixed(1) + ' patients. This is equivalent to enrolling ' + r.ess_robust.toFixed(0) + ' patients in the control arm, enabling significant sample size reduction. FDA typically accepts ESS values of this magnitude for well-justified historical borrowing.';
+    html += 'The robust MAP prior contributes a substantial ESS of ' + r.ess_robust.toFixed(1) + ' patients. This is equivalent to enrolling ' + r.ess_robust.toFixed(0) + ' patients in the control arm, if the historical controls are exchangeable with the new ones. How much borrowing is acceptable is to be agreed with the regulator for each trial.';
   } else if (r.ess_robust >= 10) {
-    html += 'The robust MAP prior contributes a moderate ESS of ' + r.ess_robust.toFixed(1) + ' patients. This provides meaningful but conservative borrowing. Regulatory agencies generally view this favorably as it demonstrates appropriate skepticism.';
+    html += 'The robust MAP prior contributes a moderate ESS of ' + r.ess_robust.toFixed(1) + ' patients. How much borrowing is acceptable is to be agreed with the regulator for each trial.';
   } else {
     html += 'The robust MAP prior contributes a modest ESS of ' + r.ess_robust.toFixed(1) + ' patients. Limited borrowing suggests either high heterogeneity in historical data or a low informative weight. Consider reviewing the data consistency or adjusting the robustification weight.';
   }
@@ -3995,52 +3988,6 @@ renderResultsAll = function() {
   announce('MAP prior derivation complete. ' + mapResult.k + ' studies analyzed. ESS is ' + mapResult.ess_robust.toFixed(1) + ' patients.');
 };
 
-// ============================================================
-// FEATURE: Example Datasets — Auto-load on first visit
-// ============================================================
-const DEMO_DATASETS = {
-  crohns: {
-    label: "Crohn's Disease Placebo Rates (Binary)",
-    type: 'binary',
-    description: 'Historical placebo arm response rates from Crohn\'s disease clinical trials. Based on Neuenschwander et al. (2010).',
-    data: [
-      { trial: 'Study A (2002)', events: 15, n: 80 },
-      { trial: 'Study B (2004)', events: 22, n: 120 },
-      { trial: 'Study C (2005)', events: 18, n: 95 },
-      { trial: 'Study D (2007)', events: 25, n: 150 },
-      { trial: 'Study E (2008)', events: 12, n: 70 },
-      { trial: 'Study F (2010)', events: 30, n: 175 },
-      { trial: 'Study G (2011)', events: 20, n: 110 },
-      { trial: 'Study H (2013)', events: 28, n: 160 },
-    ]
-  },
-  uc: {
-    label: 'Ulcerative Colitis CDAI Scores (Continuous)',
-    type: 'continuous',
-    description: 'Historical control arm CDAI score improvements from UC clinical trials.',
-    data: [
-      { trial: 'ACT-1 (2005)', mean: 5.2, sd: 2.1, n: 121 },
-      { trial: 'ACT-2 (2005)', mean: 4.8, sd: 2.3, n: 123 },
-      { trial: 'GEMINI 1 (2013)', mean: 5.5, sd: 1.9, n: 149 },
-      { trial: 'OCTAVE 1 (2018)', mean: 5.1, sd: 2.0, n: 112 },
-      { trial: 'UNIFI (2019)', mean: 4.9, sd: 2.2, n: 189 },
-      { trial: 'ELEVATE (2022)', mean: 5.3, sd: 1.8, n: 158 },
-    ]
-  },
-  onco: {
-    label: 'Oncology ORR Historical Controls (Binary)',
-    type: 'binary',
-    description: 'Historical control arm objective response rates from lung cancer immunotherapy trials.',
-    data: [
-      { trial: 'Keynote-024 ctrl (2016)', events: 31, n: 154 },
-      { trial: 'Checkmate-078 ctrl (2018)', events: 18, n: 131 },
-      { trial: 'Impower-110 ctrl (2020)', events: 28, n: 163 },
-      { trial: 'Rationale-301 ctrl (2022)', events: 24, n: 152 },
-      { trial: 'JUPITER-02 ctrl (2021)', events: 21, n: 140 },
-    ]
-  }
-};
-
 // ---- Auto-load demo and auto-derive on first page load ----
 // ============================================================
 // NEW FEATURES: JSON Import, Drag-Drop, PNG Export, Tutorial,
@@ -4099,7 +4046,17 @@ function handleDrop(e) {
 function exportPNG() {
   const svgEl = document.querySelector('#densityPlot svg') ?? document.querySelector('#forestPlot svg');
   if (!svgEl) { console.warn('Run analysis first.'); return; }
-  const svgData = new XMLSerializer().serializeToString(svgEl);
+  // Outside the page the CSS variables (var(--map-color)) and currentColor have no value, so the curves were not drawn
+  // and the picture was blank: write the colours in force on screen into a copy, with its size from the viewBox.
+  const copy = svgEl.cloneNode(true), shown = [svgEl, ...svgEl.querySelectorAll('*')];
+  [copy, ...copy.querySelectorAll('*')].forEach((el, i) => {
+    const cs = getComputedStyle(shown[i]);
+    for (const prop of ['fill', 'stroke', 'font-family', 'font-size']) el.style.setProperty(prop, cs.getPropertyValue(prop));
+  });
+  const box = svgEl.viewBox.baseVal;
+  copy.setAttribute('width', box.width); copy.setAttribute('height', box.height);
+  const background = getComputedStyle(document.body).backgroundColor;
+  const svgData = new XMLSerializer().serializeToString(copy);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const img = new Image();
@@ -4108,7 +4065,7 @@ function exportPNG() {
   img.onload = () => {
     canvas.width = img.width * 2; canvas.height = img.height * 2;
     ctx.scale(2, 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
@@ -4139,6 +4096,12 @@ async function generateTruthCert() {
   const mapData = (typeof mapResult !== 'undefined' ? mapResult : null);
   const bundle = {
     version: '1.0', tool: 'MAPriors',
+    // Build stamp of the allmeta code that produced the numbers (same fields as the other Bayesian pages).
+    // Not part of the sha256 below, so the result hash is unchanged.
+    build: (typeof window !== 'undefined' && window.AlmBuildInfo && typeof window.AlmBuildInfo === 'object')
+      ? { app: String(window.AlmBuildInfo.app || 'allmeta'), version: String(window.AlmBuildInfo.version || 'unknown'),
+          sha: String(window.AlmBuildInfo.sha || 'unknown'), builtAt: String(window.AlmBuildInfo.builtAt || '') }
+      : { app: 'allmeta', version: 'unknown', sha: 'unknown', builtAt: '' },
     generated: new Date().toISOString(),
     data: { studies: studies.map(s => ({ study: s.study, ...s })), k: studies.length, endpoint: getEndpointType() },
     results: mapData ? {
@@ -4242,7 +4205,7 @@ function autoLoadDemo() {
   setTimeout(function() {
     if (studies.length >= 2) {
       runMAP();
-      announce("Demo data loaded: Crohn's disease placebo rates with 8 studies. MAP prior derived automatically.");
+      announce("Made-up demo data loaded: placebo rates of 8 studies. MAP prior derived automatically.");
     }
   }, 100);
 }
