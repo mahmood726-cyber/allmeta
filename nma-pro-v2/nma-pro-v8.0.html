@@ -4512,14 +4512,13 @@ const seed=options.seed||42;
 const rng=TreatmentRanking.createSeededRNG(seed);
 const n=treatments.length;
 const rankCounts=treatments.map(()=>Array(n).fill(0));
+// Effects in a new study: covariance of the estimates plus tau2 on the diagonal and tau2/2 between two treatments
+// (they share the reference arm). Drawing each treatment on its own made the ranks look less certain than they are.
+const p=n-1,cf=effects.correctionFactor||1,mean=treatments.slice(1).map(t=>effects.effects[t]?.estimate||0);
+const L=Matrix.cholesky(Array.from({length:p},(_,i)=>Array.from({length:p},(_,j)=>cf*(effects.vcov[i]?.[j]??0)+(i===j?tau2:tau2/2))));
 for(let sim=0;sim<nSim;sim++){
-const simEffects=treatments.map((t,i)=>{
-if(i===0)return 0;
-const e=effects.effects[t]||{estimate:0,se:0};
-const se2=Math.max(0,(effects.vcov[i-1]?.[i-1]??0)*(effects.correctionFactor||1));
-const predSE=Math.sqrt(se2+tau2);
-return e.estimate+rng.rnorm(0,predSE);
-});
+const z=mean.map(()=>rng.rnorm(0,1));
+const simEffects=[0,...mean.map((m,i)=>{let v=m;for(let k=0;k<=i;k++)v+=L[i][k]*z[k];return v})];
 const indices=treatments.map((_,i)=>i);
 if(direction==='lower')indices.sort((a,b)=>simEffects[a]-simEffects[b]);
 else indices.sort((a,b)=>simEffects[b]-simEffects[a]);
@@ -4531,10 +4530,9 @@ const meanRank=probs.reduce((s,p,r)=>s+p*(r+1),0);
 const cumProbs=[];let cum=0;
 probs.forEach(p=>{cum+=p;cumProbs.push(cum)});
 const alpha=1-(AppState.confLevel??0.95);
-let piLower=1,piUpper=n;
-for(let r=0;r<n;r++){if(cumProbs[r]>=alpha/2){piLower=r+1;break}}
-for(let r=n-1;r>=0;r--){if(cumProbs[r]<=1-alpha/2){piUpper=r+2;break}}
-piUpper=Math.min(n,piUpper);
+// quantiles alpha/2 and 1 - alpha/2 of the rank: the first rank at which the cumulative probability reaches them
+const quantile=q=>{const i=cumProbs.findIndex(c=>c>=q-1e-12);return i<0?n:i+1};
+const piLower=quantile(alpha/2),piUpper=quantile(1-alpha/2);
 const origRank=ranking.find(r2=>r2.treatment===t);
 return{treatment:t,meanRank,piLower,piUpper,piWidth:piUpper-piLower,
 originalMeanRank:origRank?.meanRank??meanRank,
