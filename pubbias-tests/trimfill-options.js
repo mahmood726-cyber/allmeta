@@ -139,6 +139,8 @@
           if (Number.isNaN(adj)) adj = 0;
           while (tau2 + adj < 0) adj /= 2;
           tau2 += adj; change = Math.abs(old - tau2);
+          // EB scoring can jump between two values for ever. Its equation is that of Paule-Mandel, whose root is bracketed.
+          if (iter > MAXITER && method === 'EB' && threshold === undefined) return { tau2: tau2Of(y, v, X, 'PM').tau2, iter };
           if (iter > MAXITER) throw Error('Fisher scoring algorithm did not converge (' + method + ').');
         }
         if (method !== 'EB') { // rma.uni's ll0check
