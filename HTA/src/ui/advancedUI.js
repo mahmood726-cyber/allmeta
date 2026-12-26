@@ -2693,60 +2693,57 @@ class AdvancedFeaturesUI {
         }
     }
 
+    /**
+     * Draws the survival curves entered, S(t) = exp(-H(t)). Nothing is pooled: the fractional polynomial and
+     * Royston-Parmar routines behind this panel return placeholder coefficients (an intercept and zeros), so
+     * running them and reporting "completed" above the input curves claimed an analysis that had not been done.
+     */
     async runSurvivalMA() {
-        const engine = this.survivalMetaEngine || (typeof SurvivalMetaAnalysis !== 'undefined' ? new SurvivalMetaAnalysis() : null);
-        if (!engine) {
-            this.app.showToast('Survival meta-analysis engine not available', 'error');
-            return;
-        }
-
+        const note = document.getElementById('survival-ma-note');
+        const say = (text) => { if (note) note.textContent = text; };
+        this.destroyChart('survivalMA');
+        say('');
         try {
             const rows = this.parseCSVTextArea('survival-data-input');
-            const grouped = {};
+            const grouped = new Map();
+            let unread = 0;
             rows.forEach((row, idx) => {
                 const study = this.getRowValue(row, ['study', 'trial', 'id'], `Study${idx + 1}`);
                 const treatment = this.getRowValue(row, ['treatment', 'arm'], 'Treatment');
                 const time = this.parseNumber(this.getRowValue(row, ['time', 't'], ''), NaN);
                 const cumHazard = this.parseNumber(this.getRowValue(row, ['cumhazard', 'cum_hazard', 'h'], ''), NaN);
-                if (!Number.isFinite(time) || !Number.isFinite(cumHazard) || time < 0) return;
-                const key = `${study}__${treatment}`;
-                if (!grouped[key]) grouped[key] = { id: study, treatment, rows: [] };
-                grouped[key].rows.push({ time, cumHazard });
+                if (!Number.isFinite(time) || !Number.isFinite(cumHazard) || time < 0 || cumHazard < 0) {
+                    unread++;
+                    return;
+                }
+                const key = JSON.stringify([study, treatment]);
+                if (!grouped.has(key)) grouped.set(key, { study, treatment, rows: [] });
+                grouped.get(key).rows.push({ time, cumHazard });
             });
 
-            const data = Object.values(grouped).map(group => {
-                group.rows.sort((a, b) => a.time - b.time);
-                const times = group.rows.map(row => row.time);
-                const cumHazard = group.rows.map(row => row.cumHazard);
-                const events = cumHazard.map((hazard, idx) => (idx === 0 ? 0 : (hazard > cumHazard[idx - 1] ? 1 : 0)));
-                return { id: group.id, treatment: group.treatment, times, cumHazard, events };
-            }).filter(entry => entry.times.length >= 2);
-
-            if (data.length === 0) {
+            const groups = [...grouped.values()].filter(group => group.rows.length >= 2);
+            if (groups.length === 0) {
                 this.app.showToast('Provide survival data with columns: study,treatment,time,cumHazard', 'warning');
                 return;
             }
-
-            const approach = document.getElementById('survival-approach')?.value || 'fp';
-            const complexity = parseInt(document.getElementById('survival-complexity')?.value || '2', 10);
-            if (approach === 'royston-parmar') {
-                this.survivalMaResults = engine.roystonParmar(data, { nKnots: Math.max(1, complexity) });
-            } else {
-                this.survivalMaResults = engine.fractionalPolynomial(data, { maxDegree: Math.max(1, complexity) });
+            for (const group of groups) {
+                group.rows.sort((a, b) => a.time - b.time);
+                if (group.rows.some((row, i) => i > 0 && row.cumHazard < group.rows[i - 1].cumHazard)) {
+                    throw new Error(`the cumulative hazard of ${group.treatment} (${group.study}) falls over time; enter cumulative hazards, not survival`);
+                }
             }
 
-            const curves = data.map(entry => ({
-                label: `${entry.treatment} (${entry.id})`,
-                points: entry.times.map((time, idx) => ({
-                    time,
-                    survival: Math.exp(-Math.max(0, entry.cumHazard[idx]))
-                }))
-            }));
-            this.renderSurvivalMetaChart(curves);
-
-            this.app.showToast(`Survival MA (${approach}) completed`, 'success');
+            this.renderSurvivalMetaChart(groups.map(group => ({
+                label: `${group.treatment} (${group.study})`,
+                points: group.rows.map(row => ({ time: row.time, survival: Math.exp(-row.cumHazard) }))
+            })));
+            const single = grouped.size - groups.length;
+            say([`${groups.length} entered curve${groups.length === 1 ? '' : 's'} drawn. No pooled curve is estimated.`,
+                unread ? `${unread} row${unread === 1 ? '' : 's'} without a readable time and cumulative hazard (both 0 or more) left out.` : '',
+                single ? `${single} arm${single === 1 ? '' : 's'} with a single point left out.` : ''].filter(Boolean).join(' '));
+            this.app.showToast('Curves drawn; no pooled estimate', unread || single ? 'warning' : 'info');
         } catch (e) {
-            this.app.showToast(`Survival MA failed: ${e.message}`, 'error');
+            this.app.showToast(`Survival curves: ${e.message}`, 'error');
         }
     }
 
