@@ -25,3 +25,11 @@ test('parity table scrolls inside its own region (focusable) on a phone', async 
   const m = await region.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
   expect(m.sw).toBeGreaterThan(m.cw);
 });
+
+test('local-install stays inside 390px even with a wider system font (CI fonts differ)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/local-install/');
+  await page.addStyleTag({ content: 'body{font-family:"DejaVu Sans",Verdana,sans-serif !important} pre,code{font-family:"DejaVu Sans Mono",monospace !important}' });
+  const { sw, cw } = await noSideways(page);
+  expect(sw).toBeLessThanOrEqual(cw);
+});
