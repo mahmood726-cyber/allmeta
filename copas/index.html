@@ -207,6 +207,7 @@
     </section>
     <section class="panel">
       <div id="k-warn" class="note" style="display:none;background:var(--warn-soft,#fbeedd);border-left:3px solid var(--warn,#b05a1c);color:var(--warn,#b05a1c)" role="status" aria-live="polite"></div>
+      <div id="stale-note" class="note" role="status" aria-live="polite" style="display:none;background:var(--warn-soft,#fbeedd);border-left:3px solid var(--warn,#b05a1c);color:var(--warn,#b05a1c)"></div>
       <div id="fit-status" style="display:none;font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem" role="status" aria-live="polite"></div>
       <h2>Adjusted estimate</h2>
       <table>
@@ -606,13 +607,28 @@
       }, FIT_DEBOUNCE_MS);
     }
 
+    // The study list the displayed fit was made on. The page refits on "Fit" or an option change, not on
+    // every keystroke (a fit takes seconds), so an edited list leaves the previous list's results on
+    // screen: they are marked, in words and in the export, until the next fit.
+    var _fittedSrc = null;
+    function staleCheck() {
+      var note = document.getElementById('stale-note'), srcEl = document.getElementById('src');
+      var stale = _fittedSrc !== null && !!_lastResults && !!srcEl && srcEl.value !== _fittedSrc;
+      if (_lastResults) _lastResults.input_edited_since_fit = stale;
+      if (!note) return;
+      note.textContent = stale ? 'The study list was edited after this fit. Everything below (adjusted estimate, table, ' +
+        'plot, exports) still belongs to the earlier list. Press \u201cFit Copas selection model\u201d to update.' : '';
+      note.style.display = stale ? 'block' : 'none';
+    }
+
     function run() {
       if (window.AlmCopasOrbbound) window.AlmCopasOrbbound.invalidateIfChanged();
       if (window.AlmCopasWorstCaseUI) window.AlmCopasWorstCaseUI.invalidateIfChanged();
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       var refusedRows = _refusedOnLoad;
       _refusedOnLoad = 0;
-      var rows = parse(document.getElementById('src').value);
+      _fittedSrc = document.getElementById('src').value;
+      var rows = parse(_fittedSrc);
       var warnEl = document.getElementById('k-warn');
       if (warnEl) {
         if (refusedRows > 0) {
@@ -700,6 +716,7 @@
         showStatus('');
         _parFit = null;
         renderParity();
+        staleCheck();
         return;
       }
 
@@ -840,6 +857,7 @@
       drawSens(results);
       _parFit = { fit: fit, rows: rows, method: tauUsed };
       renderParity();
+      staleCheck();
 
       // The cost of what just happened, reported rather than left implicit.
       var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -1238,6 +1256,8 @@
       opts: function () { var o = readOpts(); return { method_tau: o.method_tau, level_ma: o.level_ma }; }
     });
 
+    document.getElementById('src').addEventListener('input', staleCheck);
+    document.getElementById('src').addEventListener('change', staleCheck);
     document.getElementById('btn-run').addEventListener('click', function () {
       if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
         window.alm.resetUndo.snapshot();
