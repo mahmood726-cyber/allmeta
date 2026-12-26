@@ -186,15 +186,21 @@
         var km = E && E.kmFromIPD ? E.kmFromIPD(arm.ipd) : null;
         var tau = last ? last.t : 0;
         var naive = (E && km) ? (1 - E.evalKM(km, tau)) : null;    // overestimate
-        return { label: arm.label || arm.arm_id, aj: ajCIF, naive: naive, tau: tau, svg: drawCIF(arm.cif, km, E) };
+        // The registry posts a count of competing events, not their times. When the reconstruction censors nobody before
+        // the last event, the engine can only place them after it, and the "corrected" CIF is then 1-KM itself: a bound.
+        var lastEvent = 0, comp = [];
+        (arm.ipd_cr || []).forEach(function (x) { if (x.cause === 1) lastEvent = Math.max(lastEvent, x.time); else if (x.cause === 2) comp.push(x.time); });
+        var late = comp.length > 0 && comp.every(function (t) { return t >= lastEvent; });
+        return { label: arm.label || arm.arm_id, late: late, nComp: comp.length, aj: ajCIF, naive: naive, tau: tau, svg: drawCIF(arm.cif, km, E) };
       });
       var unit = (trial.time_unit || "").replace(/s$/, "");
       host.innerHTML = '<div class="km">' + rows.map(function (x) { return "<div>" + x.svg + "</div>"; }).join("") + "</div>"
         + "<table><tr><th>Arm</th><th>Aalen-Johansen CIF</th><th>naive 1−KM</th><th>over-estimate</th></tr>"
         + rows.map(function (x) {
           var over = (x.aj != null && x.naive != null) ? (x.naive - x.aj) : null;
-          return "<tr><td>" + esc(x.label) + " (τ=" + x.tau.toFixed(0) + (unit ? " " + esc(unit) : "") + ")</td><td>" + (x.aj != null ? x.aj.toFixed(3) : "—") + "</td><td>" + (x.naive != null ? x.naive.toFixed(3) : "—") + "</td><td>" + (over != null ? "+" + over.toFixed(3) : "—") + "</td></tr>";
+          return "<tr><td>" + esc(x.label) + " (τ=" + x.tau.toFixed(0) + (unit ? " " + esc(unit) : "") + ")</td><td>" + (x.aj != null ? (x.late ? "at most " : "") + x.aj.toFixed(3) : "—") + "</td><td>" + (x.naive != null ? x.naive.toFixed(3) : "—") + "</td><td>" + (x.late ? "not estimable" : over != null ? "+" + Math.max(0, over).toFixed(3) : "—") + "</td></tr>";
         }).join("") + "</table>"
+        + rows.filter(function (x) { return x.late; }).map(function (x) { return '<p class="hint cif-late"><strong>' + esc(x.label) + ":</strong> the times of the " + x.nComp + " competing events are not posted, and this reconstruction places all of them after the last event of interest. No correction is made, so the figure is an upper bound: the true cumulative incidence is lower if any competing event came earlier.</p>"; }).join("")
         + '<p class="hint">With competing events, 1−KM treats competing events as censoring and <strong>overestimates</strong> the cumulative incidence of the event of interest; the Aalen-Johansen CIF is the competing-risks-correct estimator. Solid = CIF (event), dashed = naive 1−KM.</p>';
     }
     function drawCIF(cif, km, E) {
