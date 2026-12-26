@@ -372,6 +372,16 @@
 
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
+    // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
+    // SE and its interval are printed with 4 significant digits; everything else is unchanged.
+    function fmtEst(x, d, se) {
+      var a = Math.abs(se);
+      if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+      if (x === 0) return "0";
+      var m = Math.abs(x);
+      return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+    }
     function kappaHtml(k) {
       if (!isFinite(k)) return "∞";
       if (k < 1e4) return k.toFixed(k < 10 ? 2 : 0);
@@ -491,11 +501,11 @@
       for (var j = 0; j < summary.length; j++) {
         var s = summary[j];
         rowsHtml += '<tr><th scope="row">' + esc(coefNames[j]) + "</th>" +
-          "<td>" + fmt(s.estimate, 3) + "</td>" +
-          "<td>" + fmt(s.se, 3) + "</td>" +
+          "<td>" + fmtEst(s.estimate, 3, s.se) + "</td>" +
+          "<td>" + fmtEst(s.se, 3, s.se) + "</td>" +
           "<td>" + fmt(s.t, 2) + "</td>" +
           "<td>" + fmt(s.df, 2) + "</td>" +
-          "<td>" + fmt(s.ci_lo, 3) + ", " + fmt(s.ci_hi, 3) + "</td>" +
+          "<td>" + fmtEst(s.ci_lo, 3, s.se) + ", " + fmtEst(s.ci_hi, 3, s.se) + "</td>" +
           "<td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td></tr>";
       }
       $("coef-body").innerHTML = rowsHtml;
@@ -519,7 +529,7 @@
           var lab = i === 0 ? '<th scope="row" rowspan="' + sens.fits.length + '">' + esc(cn[j]) + "</th>" : "";
           if (f.error) { h += "<tr>" + lab + "<td>" + fmt(f.rho, 1) + '</td><td colspan="6">refused: ' + esc(friendlyEngineError({ message: f.error }, 0, 0)) + "</td></tr>"; return; }
           var s = f.summary[j];
-          h += "<tr" + (f.rho === lastState.rho ? ' class="current"' : "") + ">" + lab + "<td>" + fmt(f.rho, 1) + "</td><td>" + fmt(s.estimate, 4) + "</td><td>" + fmt(s.se, 4) + "</td><td>" + fmt(s.df, 2) + "</td><td>" + fmt(s.ci_lo, 3) + ", " + fmt(s.ci_hi, 3) + "</td><td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td><td>" + fmt(f.tau2, 4) + "</td></tr>";
+          h += "<tr" + (f.rho === lastState.rho ? ' class="current"' : "") + ">" + lab + "<td>" + fmt(f.rho, 1) + "</td><td>" + fmtEst(s.estimate, 4, s.se) + "</td><td>" + fmtEst(s.se, 4, s.se) + "</td><td>" + fmt(s.df, 2) + "</td><td>" + fmtEst(s.ci_lo, 3, s.se) + ", " + fmtEst(s.ci_hi, 3, s.se) + "</td><td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td><td>" + fmt(f.tau2, 4) + "</td></tr>";
         });
       }
       h += "</tbody></table>";
