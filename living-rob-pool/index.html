@@ -377,8 +377,8 @@
       var map = AlmLivingRoB.DEFAULT_BIAS_MAP, unk = [];
       rows.forEach(function (r) {
         r.rob_history.forEach(function (h) {
-          var k = String(h.rob).toLowerCase().trim();
-          if (!Object.prototype.hasOwnProperty.call(map, k) && unk.indexOf(h.rob) < 0) unk.push(h.rob);
+          // the engine's own matcher: "Some concerns" or "High risk" are counted with their bias, so must not be listed
+          if (!AlmLivingRoB.isKnownRob(h.rob, map) && unk.indexOf(h.rob) < 0) unk.push(h.rob);
         });
       });
       return unk.length ? "RoB rating" + (unk.length > 1 ? "s" : "") + " not in the bias map, counted as no bias: " + unk.join(", ") + ". Known ratings: " + Object.keys(map).join(", ") + "." : "";

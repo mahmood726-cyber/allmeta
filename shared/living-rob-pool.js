@@ -372,6 +372,7 @@
     sequentialOverlay: sequentialOverlay,
     biasFromRob: biasFromRob,
     isKnownRob: isKnownRob,
+    isKnownRob: isKnownRob,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     poolOverTime: poolOverTime,
     defaultSnapshots: defaultSnapshots,
