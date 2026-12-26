@@ -79,6 +79,7 @@
   <script src="../shared/copas-core.js"></script>
   <script src="../shared/copas-input.js"></script>
   <script src="copas-advanced.js"></script>
+  <script src="copas-fit-notes.js"></script>
   <script src="copas-orbbound.js"></script>
   <script src="copas-worstcase.js"></script>
   <script src="copas-worstcase-ui.js"></script>
@@ -219,6 +220,7 @@
         <thead><tr><th>Pub. prob. (largest-SE study)</th><th>Implied N unpublished</th><th>Copas-adjusted pooled</th><th><span data-gloss="ci">CI</span></th><th title="Likelihood-ratio test of residual selection bias, 1 df">p (residual bias)</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <div id="fit-notes" class="note" role="note" style="display:none"></div>
       <h2 style="margin-top:0.5rem">Sensitivity curve</h2>
       <svg id="plot" viewBox="0 0 600 280" role="img" aria-label="Copas-adjusted pooled effect vs assumed publication probability of the largest-SE study"></svg>
 
@@ -695,6 +697,8 @@
         }
         _rScriptSnap = null;
         rScriptButton();
+        var notesOff = document.getElementById('fit-notes');
+        if (notesOff) { notesOff.textContent = ''; notesOff.style.display = 'none'; }
         if (summaryEl) summaryEl.innerHTML = '<tr><td>No fit — ' + why + '.</td></tr>';
         if (bodyEl) bodyEl.innerHTML = '';
         _sensResults = [];
@@ -749,6 +753,8 @@
         // try() would have swallowed (their points carry the previous fit).
         warning: fit.warning || null,
         optim_try_failures: fit.optim_try_failures,
+        // Additive: which point (1-based, in the order of orthogonal_line) each SE was computed at.
+        se_source: fit.seTE_source, adjust_se_carried_from: fit.adjust_se_carried_from,
         sensitivity_grid: v2Grid(fit.seTE, feSE, fit.level_ma),
         // The metasens orthogonal line: what the table and plot show, and the
         // row TE.adjust is taken from (selected).
@@ -773,6 +779,11 @@
       };
       rScriptButton();
 
+      // copas/copas-fit-notes.js: what the optimiser did at each point (no number changes). Optional.
+      var fitNotes = window.AlmCopasFitNotes ? window.AlmCopasFitNotes.notes(fit) : { adjust: null, table: null, marks: [] };
+      var escText = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+      var notesEl = document.getElementById('fit-notes');
+      if (notesEl) { notesEl.textContent = fitNotes.table || ''; notesEl.style.display = fitNotes.table ? 'block' : 'none'; }
       if (summaryEl) {
         var sm = [''];
         var row = function (label, value) {
@@ -807,6 +818,7 @@
           row('p-value (adjusted effect)', fmtP(fit.pval_adjust));
           row('p-value, residual selection bias', fmtP(fit.pval_rsb_adj));
           row('Implied number of unpublished studies', fmtCount(fit.N_unpubl_adj));
+          if (fitNotes.adjust) row('Note: standard error', escText(fitNotes.adjust));
         } else {
           row('Copas-adjusted effect',
               'not reported — every point of the orthogonal line shows residual selection bias at p ≤ ' +
@@ -833,7 +845,7 @@
           '><td>' + r.publprob.toFixed(3) + (r.selected ? ' ◀' : '') +
           '</td><td>' + fmtCount(r.nUnpubl) +
           '</td><td>' + fmt(r.mean) +
-          '</td><td>[' + fmt(r.lo) + ', ' + fmt(r.hi) + ']' +
+          '</td><td>[' + fmt(r.lo) + ', ' + fmt(r.hi) + ']' + (fitNotes.marks[i] ? ' &#8224;' : '') +
           '</td><td>' + fmtP(r.pvalRsb) + '</td></tr>');
       }
       if (bodyEl) bodyEl.innerHTML = __bodyParts.join('');

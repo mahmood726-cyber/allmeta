@@ -2978,6 +2978,11 @@
     // the previous point's object. Reproduced, with the throw counted.
     var TEslope = [], seTEslope = [], rhoSlope = [], tauSlope = [], loglik1 = [];
     var seTEhessian = [], par1 = [], conv1 = [];
+    // Where each seTE.slope comes from (additive; no number depends on it): the point itself
+    // ("hessian"), the previous point of the line because this point's Hessian gave NaN or 0
+    // ("carried", with the index of the point the value was computed at), or metasens's last
+    // resort sqrt(1/H[1,1]) ("diagonal"). metasens does this silently.
+    var seKind = [], seFrom = [];
     var junk1 = null, junk2H = null;
     for (i = 0; i < ng; i++) {
       var g = [g0s[i], g1s[i]], f1 = null;
@@ -3003,8 +3008,10 @@
       }
       seTEhessian.push(se);
       // metasens's carry-forward chain (copas source lines 240-247).
-      if (i > 0 && (isNan(se) || se === 0)) se = seTEslope[i - 1];
-      if ((isNan(se) || se === 0) && junk2H) se = mSqrt(1 / junk2H[0][0]);
+      var kindI = "hessian", fromI = i;
+      if (i > 0 && (isNan(se) || se === 0)) { se = seTEslope[i - 1]; kindI = "carried"; fromI = seFrom[i - 1]; }
+      if ((isNan(se) || se === 0) && junk2H) { se = mSqrt(1 / junk2H[0][0]); kindI = "diagonal"; fromI = i; }
+      seKind.push(kindI); seFrom.push(fromI);
       seTEslope.push(se);
     }
 
@@ -3067,6 +3074,11 @@
     var pvalRsbO = pick(pvalRsb, ord2), NunpublO = pick(Nunpubl, ord2);
     var ciSlope = TEslopeO.map(function (v, ix) { return ci(v, seTEslopeO[ix], levelMa); });
 
+    // The same in the order of the returned line (1-based `from`, as sel_adj is).
+    var posInOrder = []; for (i = 0; i < ord2.length; i++) posInOrder[ord2[i]] = i;
+    var seSourceO = ord2.map(function (u) {
+      return { kind: seKind[u], from: posInOrder[seFrom[u]] + 1 };
+    });
     var selAdj = adjustSelection(pvalRsbO, signRsb);
     var TEadj = NaN, seTEadj = NaN, pvalRsbAdj = NaN, NunpublAdj = NaN, tauAdj = NaN;
     if (selAdj !== null) {
@@ -3113,6 +3125,9 @@
       TE_slope_unord: TEslope, seTE_slope_unord: seTEslope,
       rho_slope_unord: rhoSlope, tau_slope_unord: tauSlope,
       seTE_hessian: seTEhessian,
+      seTE_source: seSourceO,
+      adjust_se_carried_from: (selAdj !== null && seSourceO[selAdj - 1].kind === "carried")
+        ? seSourceO[selAdj - 1].from : null,
       loglik1: loglik1, loglik2: loglik2,
       par_without_beta: par1, par_with_beta: par2,
       pval_rsb: pvalRsbO, pval_rsb_unord: pvalRsb,
