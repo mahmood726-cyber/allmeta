@@ -4839,6 +4839,69 @@ function subgroupAnalysis(e, t, n, a = "REML") {
   }
 }
 
+// Residual between-study variance of the single-covariate mixed-effects meta-regression y = b0 + b1 x + u + e, by the
+// chosen estimator, with the coefficients at that variance. Same estimators as metafor rma(yi, vi, mods = ~ x, method = ...).
+// Estimators metafor does not offer for a model with a moderator (PL, GENQ, GENQM, DL2, CA, BMM, QG) use REML; `method` says so.
+function residualTau2MetaReg(y, v, x, method = "REML") {
+  const k = y.length, df = k - 2, xbar = sum(x) / k, xc = x.map(e => e - xbar);
+  const fit = tau2 => {
+    const w = v.map(e => 1 / (e + tau2)),
+      s0 = sum(w), s1 = sum(w.map((e, i) => e * xc[i])), s2 = sum(w.map((e, i) => e * xc[i] * xc[i])),
+      det = s0 * s2 - s1 * s1,
+      t0 = sum(w.map((e, i) => e * y[i])), t1 = sum(w.map((e, i) => e * xc[i] * y[i])),
+      b0 = (s2 * t0 - s1 * t1) / det, b1 = (s0 * t1 - s1 * t0) / det,
+      res = y.map((e, i) => e - b0 - b1 * xc[i]),
+      q0 = sum(w.map(e => e * e)), q1 = sum(w.map((e, i) => e * e * xc[i])), q2 = sum(w.map((e, i) => e * e * xc[i] * xc[i])),
+      trP = s0 - (s2 * q0 - 2 * s1 * q1 + s0 * q2) / det; // trace of W - W X (X'WX)^-1 X'W
+    return { w, s0, det, b0, b1, trP, rss: sum(w.map((e, i) => e * res[i] * res[i])), rss2: q0 && sum(w.map((e, i) => e * e * res[i] * res[i])) };
+  };
+  const f0 = fit(0);
+  if (!(df > 0) || !(f0.det > 0)) return null;
+  const vmax = Math.max(...v), grid = [0];
+  for (let j = -80; j <= 80; j++) grid.push(vmax * Math.pow(10, j / 8));
+  // every downward crossing of zero by g on [0, upper], to machine precision
+  const roots = g => {
+    const out = [], gs = grid.map(g);
+    for (let j = 0; j + 1 < grid.length; j++) {
+      if (!(gs[j] > 0 && gs[j + 1] <= 0)) continue;
+      let lo = grid[j], hi = grid[j + 1];
+      for (let i = 0; i < 300 && hi - lo > 1e-15 * hi; i++) {
+        const mid = (lo + hi) / 2;
+        g(mid) > 0 ? lo = mid : hi = mid
+      }
+      out.push((lo + hi) / 2)
+    }
+    return out
+  };
+  const likelihood = reml => {
+    const ll = t => { const f = fit(t); return -.5 * (sum(v.map(e => Math.log(e + t))) + (reml ? Math.log(f.det) : 0) + f.rss) };
+    let best = 0, top = ll(0);
+    for (const r of roots(t => { const f = fit(t); return f.rss2 - (reml ? f.trP : f.s0) })) { const l = ll(r); l > top && (top = l, best = r) }
+    return best
+  };
+  const generalisedQ = target => roots(t => fit(t).rss - target)[0] || 0;
+  // ordinary least squares, for HE: RSS and the trace of (I - H) V
+  const sxx = sum(xc.map(e => e * e)), ybar = sum(y) / k, slope = sum(xc.map((e, i) => e * y[i])) / sxx,
+    rssOls = sum(y.map((e, i) => Math.pow(e - ybar - slope * xc[i], 2))),
+    trMV = sum(v.map((e, i) => e * (1 - 1 / k - xc[i] * xc[i] / sxx))),
+    sj0 = sum(y.map(e => Math.pow(e - ybar, 2))) / k;
+  const by = {
+    REML: () => likelihood(!0),
+    ML: () => likelihood(!1),
+    DL: () => (f0.rss - df) / f0.trP,
+    HS: () => (f0.rss - k) / f0.s0,
+    HSk: () => (k / df * f0.rss - k) / f0.s0,
+    HE: () => (rssOls - trMV) / df,
+    SJ: () => sj0 * fit(sj0).rss / df,
+    PM: () => generalisedQ(df),
+    EB: () => generalisedQ(df),
+    PMM: () => generalisedQ(qchisq(.5, df))
+  };
+  const used = by[method] ? method : "REML", tau2 = Math.max(0, by[used]()), f = fit(tau2);
+  return { method: used, tau2, slope: f.b1, intercept: f.b0 - f.b1 * xbar, var_slope: f.s0 / f.det, s2: f.rss / df, Q_E: f0.rss,
+    I2: 100 * tau2 / (tau2 + df / f0.trP) } // metafor's I2 for a model with moderators
+}
+
 function metaRegression(e, t, n, a = "Covariate", s = "REML") {
   if (e.length < 5) return {
     available: !1,
@@ -4855,34 +4918,30 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     o = i.map(e => t[e]),
     l = i.map(e => n[e]),
     d = r.length,
-    c = estimateTau2(r, o, s).tau2,
-    u = o.map(e => 1 / (e + c)),
-    p = sum(u),
-    m = sum(l.map((e, t) => u[t] * e)) / p,
-    h = sum(r.map((e, t) => u[t] * e)) / p,
-    v = sum(l.map((e, t) => u[t] * Math.pow(e - m, 2))),
-    g = sum(l.map((e, t) => u[t] * (e - m) * (r[t] - h))) / v,
-    f = h - g * m,
-    _ = l.map(e => f + g * e),
-    y = sum(r.map((e, t) => e - _[t]).map((e, t) => u[t] * e * e)),
+    // Mixed-effects model: every number below belongs to the residual tau2 of THIS model. They used to come from the tau2 of
+    // the model without the covariate, with Q_E weighted by it too, so the residual tau2 was often 0 and R2 100%.
+    fit = residualTau2MetaReg(r, o, l, s);
+  if (!fit) return {
+    available: !1,
+    warning: "The covariate has the same value in every study",
+    covariate: a
+  };
+  const g = fit.slope,
+    f = fit.intercept,
     b = d - 2,
+    y = fit.Q_E,
     x = AlmTail.pchisqUpper(y, b),
-    w = p - sum(u.map(e => e * e)) / p,
-    M = Math.max(0, (y - b) / w),
+    M = fit.tau2,
     S = o.map(e => 1 / (e + M)),
-    E = (sum(S), sum(l.map((e, t) => S[t] * Math.pow(e - m, 2)))),
-    A = Math.sqrt(1 / E),
-    R = l.map(e => f + g * e),
-    I = sum(r.map((e, t) => S[t] * Math.pow(e - R[t], 2))),
-    T = Math.max(1, I / b),
-    C = A * Math.sqrt(T),
+    T = Math.max(1, fit.s2),
+    C = Math.sqrt(fit.var_slope * T),
     P = g / C,
     k = 2 * AlmTail.ptUpper(Math.abs(P), b),
     D = qt(.975, b),
     $ = g - D * C,
     N = g + D * C,
-    F = M > 0 ? (y - b) / y * 100 : 0,
-    L = estimateTau2(r, o, s).tau2,
+    F = fit.I2,
+    L = estimateTau2(r, o, fit.method).tau2,
     O = L > 0 ? 100 * (1 - M / L) : 0,
     B = Math.max(0, O),
     H = O < 0;
@@ -4898,6 +4957,7 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     ci_lower: $,
     ci_upper: N,
     tau2_residual: M,
+    tau2_method: fit.method,
     Q_E: y,
     df_E: b,
     p_residual: x,
@@ -8564,7 +8624,7 @@ const DEMO_DATASETS = {
     name: "BCG Vaccine for TB Prevention",
     source: "Colditz et al. (1994), JAMA",
     category: "benchmark",
-    teaching_point: "Classic benchmark dataset with high heterogeneity (I² > 90%)",
+    teaching_point: "Six of the 13 BCG trials; high heterogeneity (I² about 75%)",
     studies: [{
       name: "Aronson 1948",
       events_t: 4,
@@ -8597,10 +8657,10 @@ const DEMO_DATASETS = {
       n_c: 5808
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338
     }]
   },
   ASPIRIN_CVD: {
@@ -8770,10 +8830,10 @@ const DEMO_DATASETS = {
       subgroup: "Tropical"
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854,
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338,
       subgroup: "Tropical"
     }]
   },
@@ -12107,13 +12167,13 @@ function runBenchmarkVerification() {
       events_c: 65,
       n_c: 1665
     }, {
-      name: "Comstock 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
@@ -15888,9 +15948,9 @@ const SAMPLES = {
         name: "Stein 1953",
         year: 1953,
         events_t: 180,
-        n_t: 1716,
+        n_t: 1541,
         events_c: 372,
-        n_c: 1665
+        n_c: 1451
       }, {
         name: "Vandiviere 1973",
         year: 1973,
@@ -15916,9 +15976,9 @@ const SAMPLES = {
         name: "Rosenthal 1961",
         year: 1961,
         events_t: 17,
-        n_t: 1699,
+        n_t: 1716,
         events_c: 65,
-        n_c: 1600
+        n_c: 1665
       }, {
         name: "Comstock 1974",
         year: 1974,
@@ -15927,15 +15987,15 @@ const SAMPLES = {
         events_c: 141,
         n_c: 27338
       }, {
-        name: "Comstock 1976",
-        year: 1976,
+        name: "Comstock 1969",
+        year: 1969,
         events_t: 5,
         n_t: 2498,
         events_c: 3,
         n_c: 2341
       }, {
-        name: "Comstock 1969",
-        year: 1969,
+        name: "Comstock 1976",
+        year: 1976,
         events_t: 27,
         n_t: 16913,
         events_c: 29,
@@ -17022,9 +17082,9 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Stein & Aronson 1953",
       events_t: 180,
-      n_t: 1716,
+      n_t: 1541,
       events_c: 372,
-      n_c: 1665,
+      n_c: 1451,
       year: 1953
     }, {
       name: "Vandiviere 1973",
@@ -17050,24 +17110,24 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Rosenthal 1961",
       events_t: 17,
-      n_t: 1699,
+      n_t: 1716,
       events_c: 65,
-      n_c: 1600,
+      n_c: 1665,
       year: 1961
     }, {
-      name: "Comstock & Webster 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338,
-      year: 1969
+      year: 1974
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
       n_c: 2341,
-      year: 1974
+      year: 1969
     }, {
       name: "Comstock 1976",
       events_t: 27,

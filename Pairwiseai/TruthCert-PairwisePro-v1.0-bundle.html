@@ -10848,7 +10848,7 @@ const DEMO_DATASETS = {
     name: "BCG Vaccine for TB Prevention",
     source: "Colditz et al. (1994), JAMA",
     category: "benchmark",
-    teaching_point: "Classic benchmark dataset with high heterogeneity (I² > 90%)",
+    teaching_point: "Six of the 13 BCG trials; high heterogeneity (I² about 75%)",
     studies: [{
       name: "Aronson 1948",
       events_t: 4,
@@ -10881,10 +10881,10 @@ const DEMO_DATASETS = {
       n_c: 5808
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338
     }]
   },
   ASPIRIN_CVD: {
@@ -11054,10 +11054,10 @@ const DEMO_DATASETS = {
       subgroup: "Tropical"
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854,
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338,
       subgroup: "Tropical"
     }]
   },
@@ -14411,13 +14411,13 @@ function runBenchmarkVerification() {
       events_c: 65,
       n_c: 1665
     }, {
-      name: "Comstock 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
@@ -18268,9 +18268,9 @@ const SAMPLES = {
         name: "Stein 1953",
         year: 1953,
         events_t: 180,
-        n_t: 1716,
+        n_t: 1541,
         events_c: 372,
-        n_c: 1665
+        n_c: 1451
       }, {
         name: "Vandiviere 1973",
         year: 1973,
@@ -18296,9 +18296,9 @@ const SAMPLES = {
         name: "Rosenthal 1961",
         year: 1961,
         events_t: 17,
-        n_t: 1699,
+        n_t: 1716,
         events_c: 65,
-        n_c: 1600
+        n_c: 1665
       }, {
         name: "Comstock 1974",
         year: 1974,
@@ -18307,15 +18307,15 @@ const SAMPLES = {
         events_c: 141,
         n_c: 27338
       }, {
-        name: "Comstock 1976",
-        year: 1976,
+        name: "Comstock 1969",
+        year: 1969,
         events_t: 5,
         n_t: 2498,
         events_c: 3,
         n_c: 2341
       }, {
-        name: "Comstock 1969",
-        year: 1969,
+        name: "Comstock 1976",
+        year: 1976,
         events_t: 27,
         n_t: 16913,
         events_c: 29,
@@ -19432,9 +19432,9 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Stein & Aronson 1953",
       events_t: 180,
-      n_t: 1716,
+      n_t: 1541,
       events_c: 372,
-      n_c: 1665,
+      n_c: 1451,
       year: 1953
     }, {
       name: "Vandiviere 1973",
@@ -19460,24 +19460,24 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Rosenthal 1961",
       events_t: 17,
-      n_t: 1699,
+      n_t: 1716,
       events_c: 65,
-      n_c: 1600,
+      n_c: 1665,
       year: 1961
     }, {
-      name: "Comstock & Webster 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338,
-      year: 1969
+      year: 1974
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
       n_c: 2341,
-      year: 1974
+      year: 1969
     }, {
       name: "Comstock 1976",
       events_t: 27,
