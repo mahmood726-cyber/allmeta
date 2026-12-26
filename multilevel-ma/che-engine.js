@@ -386,7 +386,9 @@
     return L.join('\r\n') + '\r\n';
   }
 
-  var api = { fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
+  // p-values for display. One below the smallest positive double is stored as 0; it is not 0, so print a bound.
+  function formatP(p) { return !finite(p) ? String(p) : p === 0 ? '< 1e-300' : p < 1e-4 ? p.toExponential(2) : Number(p.toPrecision(4)).toString(); }
+  var api = { formatP: formatP, fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
   root.AlmCHE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
