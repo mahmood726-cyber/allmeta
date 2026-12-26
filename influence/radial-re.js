@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* influence/radial-re.js -- "Radial and Baujat plots for any model" panel.
  *
  * The page's existing Baujat plot (REML) and radial plot (fixed effect, +/-2 band) stay unchanged.

@@ -328,6 +328,7 @@
           out[k] = el.value || "";
         }
       }
+      out.searchLog = document.getElementById("f-search-log").value;
       return out;
     }
 
@@ -339,6 +340,12 @@
           el.value = state[k];
         }
       }
+      // The log belongs to the counts it came with: a state without one clears the old log, whose next edit would
+      // otherwise overwrite these counts. Its warnings are renewed, and the saved counts are kept as they were.
+      document.getElementById("f-search-log").value = typeof state.searchLog === "string" ? state.searchLog : "";
+      const db = document.getElementById(fields.db), reg = document.getElementById(fields.reg), kept = [db.value, reg.value];
+      recomputeFromSearchLog();
+      if (!searchLogWarnings.length) { db.value = kept[0]; reg.value = kept[1]; }
     }
 
     function validate(s) {
@@ -679,7 +686,14 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && typeof parsed === "object") {
-            writeState(parsed);
+            if (!Object.keys(fields).some((k) => k in parsed)) {
+              alert("This file holds no PRISMA flow counts; nothing was changed.");
+              return;
+            }
+            // A count the file does not hold is 0, not the count of the review that was open before.
+            const blank = {};
+            for (const [k, id] of Object.entries(fields)) blank[k] = document.getElementById(id).type === "number" ? "0" : "";
+            writeState(Object.assign(blank, parsed));
             render();
           }
         } catch (e) {

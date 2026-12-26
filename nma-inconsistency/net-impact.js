@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* nma-inconsistency: impact of single studies (netmeta::netimpact) and pairwise meta-analyses of every direct
  * comparison (netmeta::netpairwise). Additive panel, mounted below <main>: it never writes to the validated regions
  * of the page and leaves the text of <main> (pinned by the page's validation replay) as it is.

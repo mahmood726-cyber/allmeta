@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
+ * Not covered by allmeta's MIT licence. Details: NOTICE.
+ */
 /* Component NMA with multi-arm studies: study-labelled contrasts, as netmeta::discomb / netcomb.
  *
  * The main panel treats every contrast row as an independent two-arm study. netmeta's additive CNMA takes a
