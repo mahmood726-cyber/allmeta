@@ -113,7 +113,7 @@
       <h2>Review metadata</h2>
       <div id="meta" style="font-size:0.88rem;color:var(--muted)">Drop a file to see the review title, version, comparisons, and outcomes.</div>
 
-      <h2 style="margin-top:1.2rem">Studies in selected comparison</h2>
+      <h2 style="margin-top:1.2rem">Studies in selected outcome</h2>
       <div id="preview-host"></div>
     </section>
   </main>
@@ -174,12 +174,15 @@
         '(Cochrane Handbook 23.3.4) or keep one row per study before pooling.</div>';
     }
 
-    function renderPreview(comparison) {
+    // Rows of the picked outcome only: the bus takes one outcome per push, so the preview matches what a push sends.
+    function renderPreview(comparison, outcomeIdx) {
       if (!comparison) { previewEl.innerHTML = ""; return; }
       var shared = [];
-      comparison.outcomes.forEach(function (o) { shared = shared.concat(o.sharedArms || []); });
+      var show = Number.isInteger(outcomeIdx) && comparison.outcomes[outcomeIdx] ? [outcomeIdx] : comparison.outcomes.map(function (_, k) { return k; });
+      show.forEach(function (k) { shared = shared.concat(comparison.outcomes[k].sharedArms || []); });
       var rows = [];
-      for (var i = 0; i < comparison.outcomes.length; i++) {
+      for (var ii = 0; ii < show.length; ii++) {
+        var i = show[ii];
         var o = comparison.outcomes[i];
         for (var j = 0; j < o.studies.length; j++) {
           var s = o.studies[j];
@@ -206,15 +209,22 @@
         var n = (o.studies || []).length;
         var pushable = n > 0 && o.type !== "o_e_var" && o.type !== "iv";
         if (pushable && first < 0) first = i;
-        opts.push('<option value="' + i + '"' + (pushable ? '' : ' disabled') + '>' +
+        opts.push('<option value="' + i + '"' + (n > 0 ? '' : ' disabled') + '>' +
           escapeHtml(o.name || ("Outcome " + (i + 1))) + ' (' + escapeHtml(o.type) + ', ' +
           escapeHtml(o.effectMeasure) + ', ' + n + ' stud' + (n === 1 ? 'y' : 'ies') +
           (!pushable && n > 0 ? ' \u2014 not pushable' : '') + ')</option>');
       });
       outcomeSel.innerHTML = opts.length ? opts.join("") : '<option value="">(no outcomes found)</option>';
-      outcomeSel.disabled = first < 0;
+      outcomeSel.disabled = !opts.length;
       if (first >= 0) outcomeSel.value = String(first);
+      renderPreview(comparison, first >= 0 ? first : undefined);
     }
+    outcomeSel.addEventListener("change", function () {
+      pushStatus.style.display = "none";
+      var c = STATE.parsed && STATE.parsed.comparisons[STATE.selectedComparisonIdx];
+      var k = parseInt(outcomeSel.value, 10);
+      if (c && !isNaN(k)) renderPreview(c, k);
+    });
 
     function populateComparisons(parsed) {
       comparisonSel.innerHTML = parsed.comparisons.length
@@ -227,7 +237,6 @@
       if (parsed.comparisons.length) {
         STATE.selectedComparisonIdx = 0;
         comparisonSel.value = "0";
-        renderPreview(parsed.comparisons[0]);
         populateOutcomes(parsed.comparisons[0]);
       }
     }
@@ -237,7 +246,6 @@
       STATE.selectedComparisonIdx = isNaN(idx) ? null : idx;
       pushStatus.style.display = "none";
       if (STATE.parsed && STATE.selectedComparisonIdx != null) {
-        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
         populateOutcomes(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
       }
     });
@@ -303,7 +311,8 @@
         renderMeta(parsed);
         populateComparisons(parsed);
         setStatus("Parsed: " + parsed.comparisons.length + " comparisons, " +
-                  parsed.studyCount + " study rows.");
+                  parsed.studyCount + " study rows." +
+                  (parsed.notReadRows ? " " + parsed.notReadRows + " data row" + (parsed.notReadRows === 1 ? " was" : "s were") + " not read (missing or impossible count)." : ""));
       }).catch(function (err) {
         STATE.parsed = null;
         comparisonSel.disabled = true;

@@ -30,8 +30,8 @@ const bus = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("ma-co
 test("a RevMan 5 file: names, arms and continuous studies are all read, and each outcome can be pushed", async ({ page }) => {
   await load(page, Buffer.from(rm5()));
   await expect(page.locator("#status")).toContainText("5 study rows");
-  const opts = await page.locator("#comparison-pick option").allTextContents();
-  expect(opts).toEqual(["Examples from Fleiss (1993): Death", "Examples from Fleiss (1993): Symptoms"]);
+  const opts = await page.locator("#outcome-pick option").allTextContents();
+  expect(opts).toEqual(["Death (binary, OR, 2 studies)", "Symptoms (continuous, SMD, 3 studies)"]);
   await expect(page.locator("#preview-host")).toContainText("Aspirin: 246/2267 vs Placebo: 219/2257");
   await expect(page.locator("#preview-host tbody tr")).toHaveCount(2);
 
@@ -40,7 +40,7 @@ test("a RevMan 5 file: names, arms and continuous studies are all read, and each
   expect(env.effectMeasure).toBe("OR");
   expect(env.studies.map((s) => [s.year, s.arms[0].treatment, s.arms[0].events, s.arms[1].treatment, s.arms[1].n])).toEqual([[1980, "Aspirin", 246, "Placebo", 2257], [1976, "Aspirin", 44, "Placebo", 771]]);
 
-  await page.selectOption("#comparison-pick", { index: 1 });
+  await page.selectOption("#outcome-pick", { index: 1 });
   await expect(page.locator("#preview-host")).toContainText("Treatment: 4.9±1.71 (n=30) vs Control: 6.1±2.3 (n=50)");
   await page.click("#btn-push");
   env = await bus(page);
@@ -54,10 +54,10 @@ test("a RevMan 5 file: names, arms and continuous studies are all read, and each
 
 test("O-E and inverse-variance outcomes are listed and refused, not dropped without a word", async ({ page }) => {
   await load(page, Buffer.from(rm5(ipd + iv)));
-  const opts = await page.locator("#comparison-pick option").allTextContents();
+  const opts = await page.locator("#outcome-pick option").allTextContents();
   expect(opts.length).toBe(4);
   for (const [i, words] of [[2, "O–E"], [3, "inverse-variance"]]) {
-    await page.selectOption("#comparison-pick", { index: i });
+    await page.selectOption("#outcome-pick", { index: i });
     await page.click("#btn-push");
     await expect(page.locator("#push-status")).toContainText("Not pushed");
     await expect(page.locator("#push-status")).toContainText(words);
@@ -79,9 +79,9 @@ const bySex = `<DICH_OUTCOME EFFECT_MEASURE="OR" SUBGROUPS="YES" ID="CMP-001.06"
 
 test("SWAP_EVENTS outcomes are pushed as RevMan analyses them (non-events), and are named so", async ({ page }) => {
   await load(page, Buffer.from(rm5(swapped)));
-  const opt = page.locator("#comparison-pick option", { hasText: "Alive" });
+  const opt = page.locator("#outcome-pick option", { hasText: "Alive" });
   await expect(opt).toContainText("non-events");
-  await page.selectOption("#comparison-pick", await opt.getAttribute("value"));
+  await page.selectOption("#outcome-pick", await opt.getAttribute("value"));
   await page.click("#btn-push");
   const env = await bus(page);
   expect(env.studies.map((s) => [s.arms[0].events, s.arms[0].n, s.arms[1].events, s.arms[1].n])).toEqual([[2021, 2267, 2038, 2257], [714, 758, 707, 771]]);
@@ -89,7 +89,7 @@ test("SWAP_EVENTS outcomes are pushed as RevMan analyses them (non-events), and 
 
 test("a study in two subgroups of one outcome goes onto the bus as two studies", async ({ page }) => {
   await load(page, Buffer.from(rm5(bySex)));
-  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by sex" }).getAttribute("value"));
+  await page.selectOption("#outcome-pick", await page.locator("#outcome-pick option", { hasText: "by sex" }).getAttribute("value"));
   await page.click("#btn-push");
   const ids = (await bus(page)).studies.map((s) => s.id);
   expect(ids.length).toBe(3);
@@ -105,7 +105,7 @@ const byDose = `<DICH_OUTCOME EFFECT_MEASURE="OR" SUBGROUPS="YES" ID="CMP-001.07
 
 test("two subgroup rows of one study that share a control arm are flagged by name, not passed off as independent", async ({ page }) => {
   await load(page, Buffer.from(rm5(byDose + bySex)));
-  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by dose" }).getAttribute("value"));
+  await page.selectOption("#outcome-pick", await page.locator("#outcome-pick option", { hasText: "by dose" }).getAttribute("value"));
   await expect(page.locator("#preview-host")).toContainText("share one Placebo arm");
   await expect(page.locator("#preview-host")).toContainText("AMIS");
   await page.click("#btn-push");
@@ -116,7 +116,7 @@ test("two subgroup rows of one study that share a control arm are flagged by nam
   expect((await bus(page)).studies.length).toBe(3);
 
   // Men and women: different placebo groups, so no flag.
-  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by sex" }).getAttribute("value"));
+  await page.selectOption("#outcome-pick", await page.locator("#outcome-pick option", { hasText: "by sex" }).getAttribute("value"));
   await expect(page.locator("#preview-host")).not.toContainText("share one");
   await page.click("#btn-push");
   await expect(page.locator("#push-status")).toContainText("Saved");

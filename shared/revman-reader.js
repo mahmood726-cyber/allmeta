@@ -34,7 +34,7 @@
  *
  * Returns from parse(buffer):
  *   {
- *     title, version, studyCount,
+ *     title, version, studyCount, notReadRows (data rows with a missing or impossible count, left out),
  *     studies: { [id]: { id, name, year } },
  *     comparisons: [ {
  *       id, name,
@@ -171,14 +171,14 @@
     var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Group 2";
 
     var swap = /^(YES|TRUE)$/i.test(_attr(node, "SWAP_EVENTS") || "");
-    var studies = [];
+    var studies = [], skipped = 0;
     var dataNodes = node.getElementsByTagName("DICH_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i];
       var sid = _attr(d, "STUDY_ID");
       var e1 = _numAttr(d, "EVENTS_1"), n1 = _numAttr(d, "TOTAL_1");
       var e2 = _numAttr(d, "EVENTS_2"), n2 = _numAttr(d, "TOTAL_2");
-      if (e1 == null || n1 == null || e2 == null || n2 == null) continue;
+      if (e1 == null || n1 == null || e2 == null || n2 == null) { skipped++; continue; }
       // SWAP_EVENTS="YES": RevMan analyses the non-events (n - events) of both arms, as meta::metacr does.
       if (swap) { e1 = n1 - e1; e2 = n2 - e2; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
@@ -196,7 +196,7 @@
       type: "binary", swapEvents: swap,
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
-      studies: studies,
+      studies: studies, notReadRows: skipped,
     };
   }
 
@@ -207,15 +207,15 @@
     var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Group 1";
     var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Group 2";
 
-    var studies = [];
+    var studies = [], skipped = 0;
     var dataNodes = [].slice.call(node.getElementsByTagName("CONT_DATA")).concat([].slice.call(node.getElementsByTagName("CONTINUOUS_DATA")));
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i];
       var sid = _attr(d, "STUDY_ID");
       var n1 = _numAttr(d, "TOTAL_1") != null ? _numAttr(d, "TOTAL_1") : _numAttr(d, "N_1"),  m1 = _numAttr(d, "MEAN_1"), sd1 = _numAttr(d, "SD_1");
       var n2 = _numAttr(d, "TOTAL_2") != null ? _numAttr(d, "TOTAL_2") : _numAttr(d, "N_2"),  m2 = _numAttr(d, "MEAN_2"), sd2 = _numAttr(d, "SD_2");
-      if (m1 == null || sd1 == null || n1 == null || m2 == null || sd2 == null || n2 == null) continue;
-      if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) continue;
+      if (m1 == null || sd1 == null || n1 == null || m2 == null || sd2 == null || n2 == null) { skipped++; continue; }
+      if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) { skipped++; continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
         id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
@@ -231,7 +231,7 @@
       type: "continuous",
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
-      studies: studies,
+      studies: studies, notReadRows: skipped,
     };
   }
 
@@ -245,7 +245,7 @@
     var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Experimental";
     var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Control";
 
-    var studies = [];
+    var studies = [], skipped = 0;
     // RevMan 5: IPD_DATA with O_E and VAR (meta::read.rm5); O_E_AND_VARIANCE_DATA with O_MINUS_E / VARIANCE still read.
     var dataNodes = [].slice.call(node.getElementsByTagName("IPD_DATA")).concat([].slice.call(node.getElementsByTagName("O_E_AND_VARIANCE_DATA")));
     for (var i = 0; i < dataNodes.length; i++) {
@@ -253,7 +253,7 @@
       var sid = _attr(d, "STUDY_ID");
       var oe = _numAttr(d, "O_E") != null ? _numAttr(d, "O_E") : _numAttr(d, "O_MINUS_E");
       var va = _numAttr(d, "VAR") != null ? _numAttr(d, "VAR") : _numAttr(d, "VARIANCE");
-      if (oe == null || va == null || va <= 0) continue;
+      if (oe == null || va == null || va <= 0) { skipped++; continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       // Peto/O-E log estimate is oe/va; SE is 1/sqrt(va).
       var yi = oe / va, se = 1 / Math.sqrt(va);
@@ -272,7 +272,7 @@
       type: "o_e_var",
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
-      studies: studies,
+      studies: studies, notReadRows: skipped,
     };
   }
 
@@ -280,13 +280,13 @@
   // reads them) carry a study effect, not arm data.
   // The arm-level bus cannot hold them, but they are listed so that the importer can say so.
   function _readIVOutcome(node, studyIndex, group1, group2) {
-    var studies = [];
+    var studies = [], skipped = 0;
     var dataNodes = node.getElementsByTagName("IV_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i], sid = _attr(d, "STUDY_ID");
       var est = _numAttr(d, "EFFECT_SIZE"), se = _numAttr(d, "SE");
       if (est == null) est = _numAttr(d, "ESTIMATE");
-      if (est == null || se == null || !(se > 0)) continue;
+      if (est == null || se == null || !(se > 0)) { skipped++; continue; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({ id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
         precomputed: { est: est, se: se }, arms: [] });
@@ -296,7 +296,7 @@
       effectMeasure: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
       arm1Name: _label(node, "GROUP_LABEL_1") || group1 || "Group 1",
       arm2Name: _label(node, "GROUP_LABEL_2") || group2 || "Group 2",
-      studies: studies,
+      studies: studies, notReadRows: skipped,
     };
   }
 
@@ -344,7 +344,10 @@
       return n + c.outcomes.reduce(function (m, o) { return m + o.studies.length; }, 0);
     }, 0);
 
-    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount };
+    var notReadRows = comparisons.reduce(function (n, c) {
+      return n + c.outcomes.reduce(function (m, o) { return m + (o.notReadRows || 0); }, 0);
+    }, 0);
+    return { title: title, version: version, studies: studyIndex, comparisons: comparisons, studyCount: studyCount, notReadRows: notReadRows };
   }
 
   // ----- Public entry point ----------------------------------------------
