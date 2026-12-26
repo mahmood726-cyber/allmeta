@@ -6676,13 +6676,9 @@ S4,DrugC,35,1.02,0.16`;
         });
       }
 
-      // Check for trend
-      const trend = this.detectTrend(results.map(r => r.effect));
-
       return {
         cumulative: results,
         orderBy,
-        trend,
         finalEstimate: results[results.length - 1]
       };
     }
@@ -6755,33 +6751,6 @@ S4,DrugC,35,1.02,0.16`;
       // REML estimate
       const reml = new REMLEstimator(effects, variances);
       return reml.estimate();
-    }
-
-    detectTrend(values) {
-      // Simple linear trend test
-      const n = values.length;
-      const x = Array.from({ length: n }, (_, i) => i);
-      const meanX = x.reduce((a, b) => a + b, 0) / n;
-      const meanY = values.reduce((a, b) => a + b, 0) / n;
-
-      let num = 0, den = 0;
-      for (let i = 0; i < n; i++) {
-        num += (x[i] - meanX) * (values[i] - meanY);
-        den += Math.pow(x[i] - meanX, 2);
-      }
-      const slope = num / den;
-
-      // Test significance (simplified)
-      const residuals = values.map((y, i) => y - (meanY + slope * (x[i] - meanX)));
-      const rss = residuals.reduce((s, r) => s + r * r, 0);
-      const slopeVar = rss / ((n - 2) * den);
-      const tStat = slope / Math.sqrt(slopeVar);
-
-      return {
-        slope,
-        direction: slope > 0 ? 'increasing' : slope < 0 ? 'decreasing' : 'stable',
-        significant: Math.abs(tStat) > 2
-      };
     }
   }
 
@@ -14229,7 +14198,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
         let report = "# Cumulative Meta-Analysis\n\n";
         report += `Ordered by: precision (most precise first)\n\n`;
-        report += `Trend: ${result.trend.direction}${result.trend.significant ? " (significant)" : ""}\n\n`;
+        const first = result.cumulative[0].effect.toFixed(4), last = result.finalEstimate.effect.toFixed(4);
+        const moved = `Estimate moved from ${first} (1 study) to ${last} (${result.cumulative.length} studies)`;
+        report += `${moved}\n\n`;
 
         report += "## Accumulation\n\n";
         report += "| Studies | Added | Effect | 95% CI | I² |\n";
@@ -14245,7 +14216,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         a.download = "cumulative_ma.md";
         a.click();
         URL.revokeObjectURL(url);
-        if (dom.sensitivityResultMain) dom.sensitivityResultMain.textContent = `Trend: ${result.trend.direction}`;
+        if (dom.sensitivityResultMain) dom.sensitivityResultMain.textContent = moved;
       });
     }
 
