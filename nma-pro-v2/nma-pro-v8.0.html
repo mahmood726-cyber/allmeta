@@ -3315,62 +3315,66 @@ return{found:false,message:'Conclusion robust across censoring assumptions'}}
 };
 
 const ContributionMatrix={
-description:'Evidence contribution via GLS hat matrix (Papakonstantinou et al. 2018)',
+description:'Per cent contribution of each direct comparison to each network estimate: hat matrix flow split into evidence streams by the shortest-path algorithm (Papakonstantinou et al. 2018), as netmeta::netcontrib(method = "shortestpath")',
+// 1. Comparison weights: L = D'(Sigma^-1)D, D = the rows' signed incidence matrix with the reference column, is the
+//    weighted Laplacian of the network; -L[i][j] is the weight of direct comparison i-j over all trials, multi-arm
+//    trials included (= sum of 1/seTE.adj^2 in netmeta:::hatmatrix.aggr).
+// 2. Row of the comparison-level hat matrix for a vs b = the flow w_ij (u_i - u_j) with L u = e_a - e_b (1 unit in a, out b).
+// 3. Streams: take the shortest path a -> b in the flow graph, its smallest flow f; add f / length to every edge of the
+//    path, subtract f, drop the emptied edges, repeat (netmeta:::contribution.matrix.tpapak).
+// Until 2026-12-26 the columns were |rows of (X'Si X)^-1 X'Si| rescaled to 100%. That counts a stream of k comparisons k
+// times (built-in smoking data, individual counselling vs no contact: 35.8% from its own trials; netmeta 53.1%) and left out
+// the comparisons of a multi-arm trial that do not involve its first arm.
 calculate(processed,matrices,tau2,glsResult){
-if(!matrices||!matrices.X||!matrices.y) return{applicable:false,reason:'No design matrix available'};
-const{X,V,n,p,treatments}=matrices;
-if(n<2||p<1) return{applicable:false,reason:'Insufficient data'};
-// Get Sigma-inverse from GLS fit or construct from V+tau2*I
-let Si;
-if(glsResult&&glsResult.Si){
-Si=glsResult.Si;
-} else {
-const Sigma=Matrix.zeros(n,n);
-for(let i=0;i<n;i++)for(let j=0;j<n;j++){
-Sigma[i][j]=(V?.[i]?.[j]??0)+(i===j?(tau2||0):0);
-}
-for(let i=0;i<n;i++)Sigma[i][i]=Math.max(1e-10,Sigma[i][i]);
-try{Si=Matrix.inverse(Sigma);}catch(e){return{applicable:false,reason:'Sigma not invertible'};}
-}
-// Hat matrix: H = X (X' Si X)^{-1} X' Si
-const Xt=Matrix.transpose(X);
-const XtSi=Matrix.multiply(Xt,Si);
-const XtSiX=Matrix.multiply(XtSi,X);
-let XtSiXinv;
-try{XtSiXinv=Matrix.inverse(XtSiX);}catch(e){return{applicable:false,reason:'XtSiX not invertible'};}
-const A=Matrix.multiply(XtSiXinv,XtSi); // p x n: A[k][i] = contribution of study i to contrast k
-const H=Matrix.multiply(X,A); // n x n hat matrix (stored for diagnostics)
-// Map studies to comparisons (edges)
-const edgeMap=new Map();
-processed.forEach((s,idx)=>{
-const key=[s.treatment1,s.treatment2].sort().join(' vs ');
-if(!edgeMap.has(key)) edgeMap.set(key,[]);
-edgeMap.get(key).push(idx);
-});
-const ref=treatments[0]; // NMA buildMatrices places reference at index 0
-const contrastLabels=treatments.slice(1).map(t=>t+' vs '+ref);
-// Aggregate A matrix columns by edge -> contribution to each contrast
-// A is p x n, so A[k][i] gives study i's contribution to contrast k
-const edges=[...edgeMap.keys()];
-const contributions=[];
-for(const edge of edges){
-const studyIndices=edgeMap.get(edge);
-const row=new Array(p).fill(0);
-for(const si of studyIndices){
-for(let k=0;k<p;k++){
-row[k]+=Math.abs(A[k][si]);
-}
-}
-contributions.push({edge,values:row});
-}
-// Normalize columns to sum to 100%
-for(let j=0;j<p;j++){
-let colSum=0;
-for(const c of contributions) colSum+=c.values[j];
-if(colSum>0){
-for(const c of contributions) c.values[j]=(c.values[j]/colSum)*100;
-}
-}
+const no=reason=>({applicable:false,reason});
+if(!matrices||!matrices.X||!matrices.y) return no('No design matrix available');
+const{X,n,p,treatments}=matrices;
+if(n<2||p<1) return no('Insufficient data');
+const rows=matrices.studies||processed,m=p+1;
+const comps=FrequentistNMA.components(rows);
+if(comps.length>1) return no('Contributions are not defined: the network is disconnected ('+comps.map(c=>c.join(', ')).join(' | ')+').');
+// Same covariance (multi-arm trials, tau2) as the network estimates themselves; no independent-rows approximation.
+let Si=glsResult?.Si;
+if(!Si){try{Si=FrequentistNMA.fitGLS(matrices,tau2||0).Si}catch(e){return no('Contributions could not be computed: the network model could not be fitted.')}}
+const at=new Map(treatments.map((t,i)=>[String(t),i]));
+const ends=rows.map(s=>[at.get(String(s.treatment1)),at.get(String(s.treatment2))]);
+const ids=matrices.studyIds||rows.map((_,i)=>i);
+const L=Matrix.zeros(m,m),byStudy=new Map();
+for(let a=0;a<n;a++)for(let b=0;b<n;b++){const s=Si[a][b];if(s===0)continue;
+if(!Number.isFinite(s)) return no('Contributions could not be computed: the weights are not finite.');
+if(!byStudy.has(ids[a]))byStudy.set(ids[a],Matrix.zeros(m,m));const Ls=byStudy.get(ids[a]);
+for(const[i,x]of[[ends[a][0],1],[ends[a][1],-1]])for(const[j,z]of[[ends[b][0],1],[ends[b][1],-1]]){L[i][j]+=x*z*s;Ls[i][j]+=x*z*s}}
+// Direct comparisons: every pair compared within a trial, in order of first appearance; studies counted once each.
+const pairs=new Map(),add=(i,j,id)=>{const k=Math.min(i,j)*m+Math.max(i,j);if(!pairs.has(k)){const[a,b]=[String(treatments[i]),String(treatments[j])].sort();pairs.set(k,{i:at.get(a),j:at.get(b),label:a+' vs '+b,studies:new Set()})}pairs.get(k).studies.add(id)};
+rows.forEach((s,r)=>add(ends[r][0],ends[r][1],ids[r]));
+byStudy.forEach((Ls,id)=>{let top=0;for(let i=0;i<m;i++)top=Math.max(top,Ls[i][i]);for(let i=0;i<m;i++)for(let j=i+1;j<m;j++)if(Math.abs(Ls[i][j])>1e-9*top)add(i,j,id)});
+const edgeList=[...pairs.values()];let wMax=0;edgeList.forEach(e=>{e.w=-L[e.i][e.j];wMax=Math.max(wMax,e.w)});
+const neg=edgeList.find(e=>!(e.w>-1e-9*wMax));
+if(!(wMax>0)||neg) return no('Contributions could not be computed: '+(neg?'the weight of '+neg.label+' is negative.':'no comparison has a positive weight.'));
+let U;try{U=Matrix.inverse(L.slice(1).map(r=>r.slice(1)))}catch(e){return no('Contributions could not be computed: the network model is singular.')}
+// Where several shortest paths tie, the split can depend on which is taken first. netmeta's order is reproduced: the
+// alphabetically first treatment is the source, edges are listed alphabetically, vertices are numbered as the directed
+// edge list first names them, and igraph's breadth-first search visits neighbours by vertex number. The result therefore
+// does not depend on the reference.
+const order=treatments.map(String).sort(),rank=treatments.map(t=>order.indexOf(String(t)));
+const sortedEdges=edgeList.map((e,k)=>({...e,k})).sort((a,b)=>rank[a.i]-rank[b.i]||rank[a.j]-rank[b.j]);
+const streams=t=>{const pot=i=>i===0?0:U[i-1][t-1],sg=rank[t]<rank[0]?1:-1,src=sg>0?t:0,snk=sg>0?0:t;
+const num=new Map(),out=treatments.map(()=>[]),row=new Array(edgeList.length).fill(0);
+sortedEdges.forEach(e=>{const f=sg*e.w*(pot(e.i)-pot(e.j)),g=f>0?{from:e.i,to:e.j}:{from:e.j,to:e.i};
+for(const v of[g.from,g.to])if(!num.has(v))num.set(v,num.size);if(Math.abs(f)>1e-12)out[g.from].push({...g,k:e.k,flow:Math.abs(f)})});
+out.forEach(es=>es.sort((a,b)=>num.get(a.to)-num.get(b.to)));
+for(;;){const via=new Map([[src,null]]),q=[src];
+for(let h=0;h<q.length&&!via.has(snk);h++)for(const e of out[q[h]])if(e.flow>0&&!via.has(e.to)){via.set(e.to,e);q.push(e.to)}
+if(!via.has(snk))break;
+const path=[];for(let e=via.get(snk);e;e=via.get(e.from))path.push(e);
+const f=Math.min(...path.map(e=>e.flow));path.forEach(e=>{row[e.k]+=f/path.length;e.flow=e.flow-f>1e-12?e.flow-f:0})}
+return row};
+const cols=[];for(let t=1;t<m;t++)cols.push(streams(t));
+// The streams of one estimate carry its whole unit of evidence; anything else is a numerical failure, not a result.
+if(cols.some(c=>!(Math.abs(c.reduce((s,x)=>s+x,0)-1)<1e-6))) return no('Contributions could not be computed: the evidence streams do not add up to 100%.');
+const edges=edgeList.map(e=>e.label);
+const contrastLabels=treatments.slice(1).map(t=>t+' vs '+treatments[0]);
+const contributions=edges.map((edge,k)=>({edge,values:cols.map(c=>c[k]*100)}));
 // Interpret
 const warnings=[];
 for(const c of contributions){
@@ -3378,20 +3382,19 @@ const maxPct=Math.max(...c.values);
 if(maxPct>70) warnings.push(c.edge+' contributes >70% to a network estimate');
 }
 // Direct evidence summary
-const directEvidence=edges.map(e=>({comparison:e,nStudies:edgeMap.get(e).length}));
+const directEvidence=edgeList.map(e=>({comparison:e.label,nStudies:e.studies.size}));
 return{
 applicable:true,
 edges,
 contrastLabels,
 contributions,
 directEvidence,
-method:'GLS hat matrix (Papakonstantinou 2018)',
-// hatMatrix omitted to save memory (n×n array unused downstream)
+method:'Hat matrix split into evidence streams by shortest path (Papakonstantinou 2018), as netmeta netcontrib',
 interpretation:{warnings,summary:warnings.length===0?'Evidence is well-distributed across network':warnings.length+' concern(s) identified'}
 };
 },
 renderHTML(result){
-if(!result||!result.applicable) return '<div class="alert alert--info"><div class="alert__text">'+(result?.reason||'Contribution matrix not available')+'</div></div>';
+if(!result||!result.applicable) return '<div class="alert alert--info"><div class="alert__text">'+Security.escapeHtml(result?.reason||'Contribution matrix not available')+'</div></div>';
 const esc=Security.escapeHtml;
 let header='<th style="text-align:left;">Direct comparison</th>'+
 result.contrastLabels.map(l=>'<th style="text-align:right;min-width:90px;writing-mode:vertical-rl;text-orientation:mixed;">'+esc(l)+'</th>').join('');
@@ -3419,7 +3422,7 @@ html+='<div class="alert alert--warning mt-4"><div class="alert__icon">!</div><d
 result.interpretation.warnings.forEach(w=>{html+='<li>'+esc(w)+'</li>'});
 html+='</ul></div></div>';
 }
-html+='<p class="text-xs text-secondary mt-3"><em>Interpretation: Cells show % contribution of each direct comparison to network estimates via hat matrix. Ref: Papakonstantinou et al., Res Synth Methods 2018</em></p>';
+html+='<p class="text-xs text-secondary mt-3"><em>Interpretation: Cells show % contribution of each direct comparison to each network estimate; every column adds to 100%. A stream of evidence that passes through several comparisons is shared equally between them. Ref: Papakonstantinou et al., Res Synth Methods 2018</em></p>';
 return html;
 }
 };
@@ -4124,8 +4127,10 @@ citation:'Dias et al., Stat Med 2013; Lu & Ades, Stat Med 2004'};
 // ── Feature 5: Evidence Flow Visualization ──
 const EvidenceFlow={
 analyze(contributionMatrix,results){
-if(!contributionMatrix||!contributionMatrix.applicable||!contributionMatrix.matrix)return{applicable:false,message:'Contribution matrix not available. Run main analysis first.'};
-const{matrix,rowLabels,colLabels}=contributionMatrix;
+if(!contributionMatrix?.applicable||!Array.isArray(contributionMatrix.contributions))return{applicable:false,message:contributionMatrix?.reason||'Contribution matrix not available. Run main analysis first.'};
+// ContributionMatrix.calculate gives one row per direct comparison, in per cent of each network estimate
+const rowLabels=contributionMatrix.contributions.map(c=>c.edge),colLabels=contributionMatrix.contrastLabels;
+const matrix=contributionMatrix.contributions.map(c=>c.values.map(v=>v/100));
 if(!matrix||!rowLabels||!colLabels||matrix.length===0)return{applicable:false,message:'Empty contribution matrix'};
 const nRows=rowLabels.length;
 const nCols=colLabels.length;
@@ -4149,36 +4154,24 @@ flows.push({source:rowLabels[r],target:colLabels[c],contribution:val});
 }
 }
 }
-// Find least-supported estimates (those with <50% total direct evidence)
+// Least-supported estimates: less than half of the contributions come from trials of that very comparison
 const leastSupported=[];
 for(let c=0;c<nCols;c++){
-let totalDirect=0;
+const own=colLabels[c].split(' vs ').sort().join(' vs ');
+let ownContrib=0,maxContrib=0,maxSource='';
 for(let r=0;r<nRows;r++){
-if(rowLabels[r]===colLabels[c]){
-totalDirect+=matrix[r][c]||0;
+const val=matrix[r][c]||0;
+if(rowLabels[r].split(' vs ').sort().join(' vs ')===own)ownContrib+=val;
+if(val>maxContrib){maxContrib=val;maxSource=rowLabels[r];}
 }
-}
-// Actually sum all contributions for this estimate
-let totalContrib=0;
-for(let r=0;r<nRows;r++){
-totalContrib+=matrix[r][c]||0;
-}
-// Check if any single direct comparison dominates
-let maxContrib=0;
-let maxSource='';
-for(let r=0;r<nRows;r++){
-if((matrix[r][c]||0)>maxContrib){maxContrib=matrix[r][c]||0;maxSource=rowLabels[r];}
-}
-if(maxContrib<0.5){
-leastSupported.push({estimate:colLabels[c],topSource:maxSource,topContribution:maxContrib,totalContrib:totalContrib});
-}
+if(ownContrib<0.5)leastSupported.push({estimate:colLabels[c],topSource:maxSource,topContribution:maxContrib,directContribution:ownContrib});
 }
 // Sort info fraction descending
 const sortedFraction=Object.entries(infoFraction).sort((a,b)=>b[1]-a[1]);
 const mostInfluential=sortedFraction.length>0?{comparison:sortedFraction[0][0],fraction:sortedFraction[0][1]}:null;
 return{applicable:true,flows:flows,infoFraction:infoFraction,sortedFraction:sortedFraction,
 mostInfluential:mostInfluential,leastSupported:leastSupported,
-interpretation:leastSupported.length===0?'All network estimates are well-supported by direct evidence.':`${leastSupported.length} estimate(s) rely heavily on indirect evidence. Consider collecting direct evidence for these comparisons.`,
+interpretation:leastSupported.length===0?'For every estimate against the reference, at least half of the contributions come from trials of that comparison.':`${leastSupported.length} estimate(s) get less than half of their contributions from trials of that comparison.`,
 citation:'Papakonstantinou et al., Research Synthesis Methods 2018; Krahn et al., BMC Med Res Methodol 2013'};
 }};
 
@@ -6503,11 +6496,18 @@ const CompletePipeline={
 };
 
 const IndirectProportionPlot={
-analyze(results,contributionMatrix){
+// Share of the network estimate that is direct: variance of the network estimate over the variance of the pooled
+// direct trials at the same tau2 (netmeta's prop.direct; exact for two-arm trials).
+directShare(results,t,ref,vcov){
+const k=results.matrices.treatments.indexOf(t)-1;
+const w=results.processed.filter(p=>(p.treatment1===t&&p.treatment2===ref)||(p.treatment2===t&&p.treatment1===ref)).reduce((sum,p)=>sum+1/(p.vi+(results.tau2||0)),0);
+return Math.min(1,vcov[k][k]*w);
+},
+analyze(results){
 if(!results)return{applicable:false,message:'Run analysis first'};
 const treatments=results.treatments;
 const ref=results.reference;
-const pairwise=typeof buildPairwiseFromResults==='function'?buildPairwiseFromResults(results):[];
+const vcov=FrequentistNMA.fitGLS(results.matrices,results.tau2).vcov;
 const comparisons=[];
 treatments.forEach(t=>{
 if(t===ref)return;
@@ -6515,21 +6515,11 @@ const directStudies=AppState.studies.filter(s=>
 (s.treatment1===t&&s.treatment2===ref)||(s.treatment2===t&&s.treatment1===ref)
 );
 const nDirect=directStudies.length;
-const nTotal=AppState.studies.length;
-let directPct=null;
-if(contributionMatrix?.applicable&&contributionMatrix.matrix){
-const colIdx=contributionMatrix.colLabels?.findIndex(c=>c.includes(t)&&c.includes(ref));
-if(colIdx>=0){
-const rowIdx=contributionMatrix.rowLabels?.findIndex(r=>r.includes(t)&&r.includes(ref));
-directPct=rowIdx>=0?(contributionMatrix.matrix[rowIdx]?.[colIdx]??0):0;
-}
-}
-if(directPct===null)directPct=nDirect>0?Math.min(100,nDirect/Math.max(1,nTotal)*100*treatments.length):0;
-const indirectPct=100-directPct;
+const directPct=100*this.directShare(results,t,ref,vcov);
 comparisons.push({
 treatment:t,
 directPct:Math.round(directPct),
-indirectPct:Math.round(indirectPct),
+indirectPct:100-Math.round(directPct),
 nDirectStudies:nDirect,
 category:directPct>=80?'Mostly direct':directPct>=40?'Mixed':'Mostly indirect'
 });
@@ -7067,7 +7057,7 @@ init(){document.addEventListener('click',e=>{if(!e.target.closest('.download-dro
 
 function toggleTheme(){const html=document.documentElement,curr=html.getAttribute('data-theme'),next=curr==='light'?'dark':'light';html.setAttribute('data-theme',next);document.getElementById('themeIcon').textContent=next==='light'?'☀️':'🌙';localStorage.setItem('nma-pro-theme',next);if(AppState.results)setTimeout(()=>{refreshAllPlots()},100)}
 // Redraw saved results without refitting; include both cumulative and classic ranking plots.
-function refreshAllPlots(){if(!AppState.results)return;const r=AppState.results;renderNetworkGraph(AppState.studies,r.treatments);renderForestPlot(r);renderCaterpillarPlot(r);if(Array.isArray(AppState.ranking)&&AppState.ranking.length>0){renderRankingTable(AppState.ranking);renderRankogram(AppState.ranking);renderSUCRACurves(AppState.ranking);renderRankProbMatrix(AppState.ranking)}if(r.heterogeneity)renderFunnelPlot(r);if(r.consistency){renderConsistencyResults(r.consistency);renderConsistencyPlot(r.consistency)}if(AppState.contributionMatrix&&AppState.contributionMatrix.applicable)renderContributionMatrix(AppState.contributionMatrix);if(AppState.netHeatData&&AppState.netHeatData.applicable)renderNetHeatPlot(AppState.netHeatData);if(AppState.metaRegResult&&AppState.metaRegCovariate)renderBubblePlot(AppState.metaRegResult,AppState.metaRegCovariate);if(AppState.cnmaResults){refreshCNMAForestPlot();renderCNMASplitPlot(AppState.cnmaResults)};if(AppState.bayesianResults)renderBayesianResults(AppState.bayesianResults);if(AppState.leaveOneOutResults&&AppState.leaveOneOutResults.applicable){renderLeaveOneOutResults(AppState.leaveOneOutResults);drawInfluencePlot(AppState.leaveOneOutResults)}if(AppState.cumulativeResults)renderCumulativeResults(AppState.cumulativeResults);if(AppState.doseResponseResults&&AppState.doseResponseResults.applicable)refreshDoseResponsePlot();if(AppState.subgroupResults&&AppState.subgroupResults.applicable){renderSubgroupResults(AppState.subgroupResults);renderSubgroupForestPlot(AppState.subgroupResults)}if(AppState.pubBiasResults)renderPubBiasResults(AppState.pubBiasResults);if(AppState.cstreamResults)renderCSTREAMResults(AppState.cstreamResults);try{ComparisonHeatmap.render(AppState.results);}catch(e){}TreatmentFocusLab.render()}
+function refreshAllPlots(){if(!AppState.results)return;const r=AppState.results;renderNetworkGraph(AppState.studies,r.treatments);renderForestPlot(r);renderCaterpillarPlot(r);if(Array.isArray(AppState.ranking)&&AppState.ranking.length>0){renderRankingTable(AppState.ranking);renderRankogram(AppState.ranking);renderSUCRACurves(AppState.ranking);renderRankProbMatrix(AppState.ranking)}if(r.heterogeneity)renderFunnelPlot(r);if(r.consistency){renderConsistencyResults(r.consistency);renderConsistencyPlot(r.consistency)}if(AppState.contributionMatrix)renderContributionMatrix(AppState.contributionMatrix);if(AppState.netHeatData&&AppState.netHeatData.applicable)renderNetHeatPlot(AppState.netHeatData);if(AppState.metaRegResult&&AppState.metaRegCovariate)renderBubblePlot(AppState.metaRegResult,AppState.metaRegCovariate);if(AppState.cnmaResults){refreshCNMAForestPlot();renderCNMASplitPlot(AppState.cnmaResults)};if(AppState.bayesianResults)renderBayesianResults(AppState.bayesianResults);if(AppState.leaveOneOutResults&&AppState.leaveOneOutResults.applicable){renderLeaveOneOutResults(AppState.leaveOneOutResults);drawInfluencePlot(AppState.leaveOneOutResults)}if(AppState.cumulativeResults)renderCumulativeResults(AppState.cumulativeResults);if(AppState.doseResponseResults&&AppState.doseResponseResults.applicable)refreshDoseResponsePlot();if(AppState.subgroupResults&&AppState.subgroupResults.applicable){renderSubgroupResults(AppState.subgroupResults);renderSubgroupForestPlot(AppState.subgroupResults)}if(AppState.pubBiasResults)renderPubBiasResults(AppState.pubBiasResults);if(AppState.cstreamResults)renderCSTREAMResults(AppState.cstreamResults);try{ComparisonHeatmap.render(AppState.results);}catch(e){}TreatmentFocusLab.render()}
 function restoreLoadedAnalysisState(){if(!AppState.results||typeof AppState.results!=='object')return;try{renderDroppedRowsNotice(AppState.results)}catch(e){console.warn('dropped-rows notice:',e)}try{refreshAllPlots();if(AppState.results.heterogeneity)updateHeterogeneityPanel(AppState.results.heterogeneity,AppState.results.tau2CI,AppState.results.effects?.correctionMethod,AppState.results.modelSelection);if(AppState.results.leagueTable)renderLeagueTable(AppState.results.leagueTable,AppState.effectMeasure);if(AppState.cinemaResults)renderCINeMAResults(AppState.cinemaResults);if(AppState.gradeResults)renderGRADEResults(AppState.gradeResults);if(AppState.results.effects&&AppState.reference)renderEValues(AppState.results);if(AppState.results.effects)renderThresholdAnalysis(AppState.results)}catch(err){console.warn('Failed to restore loaded analysis state',err)}}
 function refreshDoseResponsePlot(){const dr=AppState.doseResponseResults;if(!dr||!dr.applicable||typeof Plotly==='undefined'||!dr.doseEffectCurve||dr.doseEffectCurve.length===0)return;const colors=getThemeColors();const isRatio=['OR','RR','HR'].includes(AppState.effectMeasure);const plotEl=document.getElementById('doseResponsePlot');if(!plotEl)return;const plotWidth=plotEl.offsetWidth||800;const maxDose=dr.doseData&&dr.doseData.length>0?Math.max(...dr.doseData.map(d=>d.dose)):1;Plotly.newPlot('doseResponsePlot',[{type:'scatter',mode:'lines',name:'Emax Curve',x:dr.doseEffectCurve.map(d=>d.dose),y:dr.doseEffectCurve.map(d=>isRatio?Math.exp(d.effect):d.effect),line:{color:colors.accent,width:3}},{type:'scatter',mode:'markers',name:'Studies',x:dr.doseData.map(d=>d.dose),y:dr.doseData.map(d=>isRatio?Math.exp(d.yi):d.yi),marker:{size:12,color:colors.node,line:{color:'white',width:1}},text:dr.doseData.map(d=>d.study),hovertemplate:'%{text}<br>Dose: %{x}<br>Effect: %{y:.3f}<extra></extra>'}],{paper_bgcolor:colors.background,plot_bgcolor:colors.background,width:plotWidth,height:340,xaxis:{title:{text:'Dose (mg)',font:{size:12}},gridcolor:colors.grid,tickfont:{color:colors.text}},yaxis:{title:{text:isRatio?'Odds Ratio':'Effect Size',font:{size:12}},gridcolor:colors.grid,tickfont:{color:colors.text}},shapes:[{type:'line',x0:0,x1:maxDose*1.2,y0:isRatio?1:0,y1:isRatio?1:0,line:{color:colors.danger,width:1,dash:'dash'}}],margin:{l:60,r:20,t:20,b:50},font:{color:colors.text},showlegend:true,legend:{x:1,y:1,xanchor:'right'}},{responsive:true})}
 function refreshCNMAForestPlot(){const res=AppState.cnmaResults;if(!res||!res.applicable||typeof Plotly==='undefined')return;const colors=getThemeColors();const isRatio=['OR','RR','HR'].includes(AppState.effectMeasure);const y=res.componentEffects.map(c=>c.component),x=res.componentEffects.map(c=>isRatio?Math.exp(c.estimate):c.estimate),xL=res.componentEffects.map(c=>isRatio?Math.exp(c.ci_lower):c.ci_lower),xU=res.componentEffects.map(c=>isRatio?Math.exp(c.ci_upper):c.ci_upper);Plotly.newPlot('cnmaForestPlot',[{type:'scatter',mode:'markers',x:x,y:y,error_x:{type:'data',symmetric:false,array:xU.map((u,i)=>u-x[i]),arrayminus:x.map((v,i)=>v-xL[i]),color:colors.secondary,thickness:2,width:8},marker:{size:14,color:colors.secondary,symbol:'diamond'}}],{paper_bgcolor:colors.background,plot_bgcolor:colors.background,xaxis:{type:isRatio?'log':'linear',gridcolor:colors.grid,tickfont:{color:colors.text}},yaxis:{gridcolor:colors.grid,tickfont:{color:colors.text}},shapes:[{type:'line',x0:isRatio?1:0,x1:isRatio?1:0,y0:-0.5,y1:y.length-0.5,line:{color:colors.danger,width:2,dash:'dash'}}],margin:{l:100,r:20,t:20,b:50},font:{color:colors.text}},{responsive:true})}
@@ -7078,7 +7068,7 @@ function hideLoading(){document.getElementById('loadingOverlay').setAttribute('a
 function announce(msg){document.getElementById('ariaLiveRegion').textContent=msg}
 function recordAudit(action,details={}){if(!Array.isArray(AppState.auditTrail))AppState.auditTrail=[];AppState.auditTrail.push({timestamp:new Date().toISOString(),action:String(action||'unknown'),details:details&&typeof details==='object'?details:{value:details}});if(AppState.auditTrail.length>250)AppState.auditTrail=AppState.auditTrail.slice(-250)}
 
-function clearAnalysisOutputs(){['results','ranking','cnmaResults','metaRegResults','subgroupResults','cinemaResults','bayesianResults','pubBiasResults','cstreamResults','gradeResults','cumulativeResults','cvI2Results','conformalResults','leaveOneOutResults','multiverseResults','bootstrapRankResults','mcidRankResults','gflPoolingResults','bayesOutlierResults','predictivePScoreResults','cnmaLooResults','cbmBmResults','ipdCoxResults','robustTResults','clusterRobustResults','smaaResults','fragilityResults','rankEntropyResults','rankClusterResults','influenceDiagResults','designInfluenceResults','qDecompResults','crossDesignResults','consensusResults','conflictResults','parityDivergenceResults','decisionBandResults','autoRobustnessResults','runReproArtifact','externalComparison','netHeatData','contributionMatrix','pothResult','midThreshold','midRankingResult'].forEach(key=>{AppState[key]=null});const placeholders=[['advancedResultsContainer','Run an advanced method after the main analysis to populate this panel.'],['bayesianContainer','Run Bayesian analysis after the main analysis to populate this panel.'],['cnmaResults','Run CNMA after the main analysis to populate this panel.'],['cstreamResults','Run C-STREAM after the main analysis to populate this panel.'],['cumulativeResults','Run cumulative analysis after the main analysis to populate this panel.'],['cvI2Results','Run analysis to compute cross-validated heterogeneity diagnostics.'],['conformalResults','Run analysis to compute conformal prediction intervals.'],['doseResults','Run dose-response analysis after the main analysis to populate this panel.'],['externalBenchmarkContainer','Import or compare an external benchmark after the main analysis.'],['goldenRegressionContainer','Run golden regression checks after the main analysis.'],['looResults','Run leave-one-out analysis after the main analysis to populate this panel.'],['metaRegResults','Run meta-regression after the main analysis to populate this panel.'],['multiverseContainer','Run analysis first, then click "Run Multiverse" to quantify ranking stability across assumptions.'],['parityCoverageMatrixContainer','Run validation or external comparison after the main analysis.'],['parityDivergenceContainer','Run analysis first to generate post-analysis synthesis.'],['publishGateContainer','Run publish-readiness gates after the main analysis.'],['pubBiasResults','Run publication bias analysis after the main analysis to populate this panel.'],['robustnessConsensusContainer','Run analysis first to generate post-analysis synthesis.'],['runArtifactContainer','Run analysis to generate a reproducibility artifact.'],['subgroupResults','Run subgroup analysis after the main analysis to populate this panel.']];placeholders.forEach(([id,msg])=>{const el=document.getElementById(id);if(el)el.innerHTML=`<p class="text-secondary text-center">${Security.escapeHtml(msg)}</p>`});
+function clearAnalysisOutputs(){['results','ranking','cnmaResults','metaRegResults','subgroupResults','cinemaResults','bayesianResults','pubBiasResults','cstreamResults','gradeResults','cumulativeResults','cvI2Results','conformalResults','leaveOneOutResults','multiverseResults','bootstrapRankResults','mcidRankResults','gflPoolingResults','bayesOutlierResults','predictivePScoreResults','cnmaLooResults','cbmBmResults','ipdCoxResults','robustTResults','clusterRobustResults','smaaResults','fragilityResults','rankEntropyResults','rankClusterResults','influenceDiagResults','designInfluenceResults','qDecompResults','crossDesignResults','consensusResults','conflictResults','parityDivergenceResults','decisionBandResults','autoRobustnessResults','runReproArtifact','externalComparison','netHeatData','contributionMatrix','pothResult','midThreshold','midRankingResult'].forEach(key=>{AppState[key]=null});const placeholders=[['advancedResultsContainer','Run an advanced method after the main analysis to populate this panel.'],['bayesianContainer','Run Bayesian analysis after the main analysis to populate this panel.'],['contributionMatrixContainer','Contribution matrix calculated after analysis'],['cnmaResults','Run CNMA after the main analysis to populate this panel.'],['cstreamResults','Run C-STREAM after the main analysis to populate this panel.'],['cumulativeResults','Run cumulative analysis after the main analysis to populate this panel.'],['cvI2Results','Run analysis to compute cross-validated heterogeneity diagnostics.'],['conformalResults','Run analysis to compute conformal prediction intervals.'],['doseResults','Run dose-response analysis after the main analysis to populate this panel.'],['externalBenchmarkContainer','Import or compare an external benchmark after the main analysis.'],['goldenRegressionContainer','Run golden regression checks after the main analysis.'],['looResults','Run leave-one-out analysis after the main analysis to populate this panel.'],['metaRegResults','Run meta-regression after the main analysis to populate this panel.'],['multiverseContainer','Run analysis first, then click "Run Multiverse" to quantify ranking stability across assumptions.'],['parityCoverageMatrixContainer','Run validation or external comparison after the main analysis.'],['parityDivergenceContainer','Run analysis first to generate post-analysis synthesis.'],['publishGateContainer','Run publish-readiness gates after the main analysis.'],['pubBiasResults','Run publication bias analysis after the main analysis to populate this panel.'],['robustnessConsensusContainer','Run analysis first to generate post-analysis synthesis.'],['runArtifactContainer','Run analysis to generate a reproducibility artifact.'],['subgroupResults','Run subgroup analysis after the main analysis to populate this panel.']];placeholders.forEach(([id,msg])=>{const el=document.getElementById(id);if(el)el.innerHTML=`<p class="text-secondary text-center">${Security.escapeHtml(msg)}</p>`});
 ['pothContainer','midRankingContainer','hasseContainer','contextualizedGradeContainer'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none'})}
 
 // 2026-05-25 UX fix: after main analysis, replace confusing "Run X after the
@@ -8660,7 +8650,7 @@ html+=`<tr ${rowCls}><td>${Security.escapeHtml(row.comparison)}</td><td class="t
 const existingTable=outerContainer.querySelector('#nodeSplitContainer');if(existingTable)existingTable.outerHTML=html+'</tbody></table></div>';else outerContainer.innerHTML+=html+'</tbody></table></div>'}
 
 function renderConsistencyPlot(consistency){if(typeof Plotly==='undefined'||!consistency||consistency.length===0)return;const plotContainer=document.getElementById('consistencyPlotContainer');if(plotContainer&&!plotContainer.querySelector('.download-dropdown')){const header=document.createElement('div');header.className='flex justify-between items-center mb-2';header.innerHTML=`<h4 style="font-size:14px;font-weight:600;color:var(--text-primary)">Direct Evidence Plot</h4>${PlotDownloader.createDropdown('consistencyPlot','NMA_Consistency')}`;plotContainer.insertBefore(header,plotContainer.firstChild)}const colors=getThemeColors();const isRatio=['OR','RR','HR'].includes(AppState.effectMeasure);const y=consistency.map(r=>r.comparison),x=consistency.map(r=>isRatio?Math.exp(r.directEstimate):r.directEstimate),xL=consistency.map(r=>isRatio?Math.exp(r.directCI[0]):r.directCI[0]),xH=consistency.map(r=>isRatio?Math.exp(r.directCI[1]):r.directCI[1]);Plotly.newPlot('consistencyPlot',[{type:'scatter',mode:'markers',x:x,y:y,error_x:{type:'data',symmetric:false,array:xH.map((h,i)=>h-x[i]),arrayminus:x.map((v,i)=>v-xL[i]),color:colors.node,thickness:2,width:6},marker:{size:12,color:colors.node}}],{paper_bgcolor:colors.background,plot_bgcolor:colors.background,xaxis:{title:'Direct Evidence',type:isRatio?'log':'linear',gridcolor:colors.grid,tickfont:{color:colors.text}},yaxis:{gridcolor:colors.grid,tickfont:{color:colors.text}},shapes:[{type:'line',x0:isRatio?1:0,x1:isRatio?1:0,y0:-0.5,y1:y.length-0.5,line:{color:colors.danger,width:2,dash:'dash'}}],margin:{l:150,r:20,t:20,b:50},font:{color:colors.text}},{responsive:true})}
-function renderContributionMatrix(result){const container=document.getElementById('contributionMatrixContainer');if(!container||!result||!result.applicable)return;container.innerHTML=ContributionMatrix.renderHTML(result)}
+function renderContributionMatrix(result){const container=document.getElementById('contributionMatrixContainer');if(!container||!result)return;container.innerHTML=ContributionMatrix.renderHTML(result)}
 
 function renderPOTH(pothResult){
 const c=document.getElementById('pothContainer');
@@ -9838,7 +9828,7 @@ showLoading('Computing contribution matrix...',72);await new Promise(r=>setTimeo
 AppState.contributionMatrix=ContributionMatrix.calculate(AppState.results.processed,AppState.results.matrices,AppState.results.tau2,_glsResult);}
 showLoading('Computing net heat plot...',75);await new Promise(r=>setTimeout(r,50));AppState.netHeatData=NetHeatPlot.analyze(AppState.results.processed,AppState.results.matrices,AppState.results.tau2);
 showLoading('Generating plots...',80);await new Promise(r=>setTimeout(r,50));
-renderForestPlot(AppState.results);try{renderCaterpillarPlot(AppState.results);}catch(e){console.warn('Caterpillar plot:',e);}renderLeagueTable(AppState.results.leagueTable,AppState.effectMeasure);try{ComparisonHeatmap.render(AppState.results);}catch(e){console.warn('Comparison heatmap:',e);}renderRankingTable(AppState.ranking);renderRankProbMatrix(AppState.ranking);updateHeterogeneityPanel(AppState.results.heterogeneity,AppState.results.tau2CI,AppState.results.effects.correctionMethod,AppState.results.modelSelection);renderConsistencyResults(AppState.results.consistency);if(AppState.contributionMatrix&&AppState.contributionMatrix.applicable)renderContributionMatrix(AppState.contributionMatrix);renderCINeMAResults(AppState.cinemaResults);renderGRADEResults(AppState.gradeResults);renderEValues(AppState.results);renderThresholdAnalysis(AppState.results);TreatmentFocusLab.render();
+renderForestPlot(AppState.results);try{renderCaterpillarPlot(AppState.results);}catch(e){console.warn('Caterpillar plot:',e);}renderLeagueTable(AppState.results.leagueTable,AppState.effectMeasure);try{ComparisonHeatmap.render(AppState.results);}catch(e){console.warn('Comparison heatmap:',e);}renderRankingTable(AppState.ranking);renderRankProbMatrix(AppState.ranking);updateHeterogeneityPanel(AppState.results.heterogeneity,AppState.results.tau2CI,AppState.results.effects.correctionMethod,AppState.results.modelSelection);renderConsistencyResults(AppState.results.consistency);if(AppState.contributionMatrix)renderContributionMatrix(AppState.contributionMatrix);renderCINeMAResults(AppState.cinemaResults);renderGRADEResults(AppState.gradeResults);renderEValues(AppState.results);renderThresholdAnalysis(AppState.results);TreatmentFocusLab.render();
 // Hidden-tab Plotly charts are drawn off the critical path (see _drawDeferredPlots).
 _drawDeferredPlots([()=>renderNetworkGraph(AppState.studies,AppState.results.treatments),()=>renderRankogram(AppState.ranking),()=>renderSUCRACurves(AppState.ranking),()=>renderFunnelPlot(AppState.results),()=>renderConsistencyPlot(AppState.results.consistency),()=>{if(AppState.netHeatData&&AppState.netHeatData.applicable)renderNetHeatPlot(AppState.netHeatData);}]);
 // POTH
@@ -12561,10 +12551,10 @@ html=`<h4 class="font-semibold mb-2">Evidence Flow Visualization</h4>
 <div class="grid grid-cols-2" style="gap:var(--space-4);">
 <div><h5 class="font-semibold mb-2">Information Fraction by Comparison</h5>
 <div id="evidenceFlowPlot" style="height:350px;"></div></div>
-<div><h5 class="font-semibold mb-2">Least-Supported Estimates</h5>
+<div><h5 class="font-semibold mb-2">Estimates With Under Half Direct Contribution</h5>
 ${result.leastSupported.length>0?`<table class="data-table"><thead><tr><th>Network Estimate</th><th>Top Source</th><th>Top Contribution</th></tr></thead><tbody>
 ${result.leastSupported.map(ls=>`<tr><td>${Security.escapeHtml(ls.estimate)}</td><td>${Security.escapeHtml(ls.topSource)}</td><td class="font-mono">${(ls.topContribution*100).toFixed(1)}%</td></tr>`).join('')}
-</tbody></table>`:'<p class="text-secondary">All estimates well-supported by direct evidence.</p>'}
+</tbody></table>`:'<p class="text-secondary">None.</p>'}
 ${result.mostInfluential?`<div class="alert alert--info mt-4"><div class="alert__text">Most influential comparison: <strong>${Security.escapeHtml(result.mostInfluential.comparison)}</strong> (avg contribution: ${(result.mostInfluential.fraction*100).toFixed(1)}%)</div></div>`:''}
 </div></div>
 <p class="text-xs text-secondary mt-2">Ref: ${Security.escapeHtml(result.citation)}</p>`;
@@ -12975,7 +12965,7 @@ html+='<p class="text-xs text-secondary mt-2">Ref: '+Security.escapeHtml(result.
 recordAudit('sub_network',{nComponents:result.nComponents});
 break}
 case 'indirectprop':{
-result=IndirectProportionPlot.analyze(AppState.results,AppState.contributionMatrix);
+result=IndirectProportionPlot.analyze(AppState.results);
 if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Direct/Indirect Evidence Split</h4><p class="text-secondary">'+(result?.message??'Run analysis first.')+'</p>';break}
 html='<h4 class="font-semibold mb-2">Direct vs Indirect Evidence Proportion (PRISMA-NMA)</h4>';
 html+='<div class="alert alert--info mb-3"><span class="alert__icon">i</span><div class="alert__text">'+Security.escapeHtml(result.interpretation)+'</div></div>';
