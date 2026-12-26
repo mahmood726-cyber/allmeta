@@ -609,9 +609,12 @@
         ",\n              reference.group = " + rStr(opts.ref) + ", small.values = " + rStr(opts.smallValues || "desirable") + (opts.randomCi === "t-dist" ? ', method.random.ci = "T"' : "") + ")"];
     if (random && opts.likelihood === "exact") L.push("# The page was set to the full multi-arm likelihood for tau^2; netmeta reproduces that only from pairwise() arm data.");
     L.push("forest(nm, reference.group = " + rStr(opts.ref) + (opts.forestSort === "effect" ? ", sortvar = TE" : opts.forestSort === "pscore" ? ", sortvar = -Pscore" : "") + ")");
-    L.push("set.seed(1)", "rk <- rankogram(nm, nsim = 100000)   # simulation; the page gives " + (opts.rankMode === "mvn" ? "draws from the multivariate normal distribution instead (see the note on the page)" : "the exact probabilities this converges to"),
+    var trts = {}; rows.forEach(function (r) { trts["$" + r.t1] = trts["$" + r.t2] = 1; });
+    if (Object.keys(trts).length === 2) L.push("print(netrank(nm))   # rankogram() stops when there are only two treatments; the P-score is then the probability of ranking first");
+    else L.push("set.seed(1)", "rk <- rankogram(nm, nsim = 100000)   # simulation; the page gives " + (opts.rankMode === "mvn" ? "draws from the multivariate normal distribution instead (see the note on the page)" : "the exact probabilities this converges to"),
       "print(rk); plot(rk)");
-    L.push("nc <- netcontrib(nm, method = " + rStr(opts.contribution || "shortestpath") + ")", "print(nc, digits = 4)");
+    if (rows.length === 1) L.push("# One study: its comparison takes 100% of its evidence from itself (netcontrib() stops in R with a single row).");
+    else L.push("nc <- netcontrib(nm, method = " + rStr(opts.contribution || "shortestpath") + ")", "print(nc, digits = 4)");
     L.push("ord <- " + vec(opts.order || [], rStr), "funnel(nm, order = ord, pooled = " + rStr(random ? "random" : "common") + ', method.bias = c("Egger", "Begg", "Thompson"))');
     return L.join("\n") + "\n";
   }
