@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Paper B1, rosiglitazone use case: interactive version</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#fff;--ink:#15181d;--muted:#5c6470;--accent:#2c5e8a;--soft:#e8f0f7;--warn:#b05a1c;--warnsoft:#fbeedd;--bad:#a3261b;--ok:#1d6b3a;--border:#d9d5cc;--input:#fbfaf6}
+@media (prefers-color-scheme:dark){:root{--bg:#141618;--panel:#1c1f23;--ink:#e7e4dc;--muted:#98a0ae;--accent:#6aa6d4;--soft:#223044;--warn:#e0a268;--warnsoft:#3a2d1c;--bad:#ff8a7a;--ok:#6fd08f;--border:#2f343a;--input:#23272c}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:70rem;margin:0 auto;padding:1.5rem clamp(1rem,3vw,2.5rem) 3rem}
+h1{font-size:1.5rem;margin:.2rem 0 .3rem;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:1.6rem 0 .5rem}
+.sans,button,input,table,label,.note{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.lede{color:var(--muted);font-size:.95rem;max-width:62rem}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.5rem;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem}
+.paper p{margin:.6rem 0;font-size:1.02rem}
+.paper .tag{font:600 .72rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.live{position:sticky;top:.5rem}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--border);font-size:.88rem}
+th{font-weight:600;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right}
+.res td{font-size:.95rem}
+.pill{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.78rem;font-weight:600}
+.cross{background:var(--warnsoft);color:var(--warn)}.excl{background:var(--soft);color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:.9rem 1.4rem;align-items:center;margin:.4rem 0 .8rem;font-size:.9rem}
+input[type=number]{width:5.5em;padding:.25rem .35rem;border:1px solid var(--border);background:var(--input);color:var(--ink);border-radius:5px;font:inherit}
+input.cnt{width:4.6em;text-align:right}
+input.bad{border-color:var(--bad);outline:1px solid var(--bad)}
+button{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:.35rem .8rem;border-radius:6px;font-size:.85rem;cursor:pointer}
+button.primary{background:var(--accent);color:#fff}
+.status{font:.85rem system-ui,sans-serif;padding:.4rem .7rem;border-radius:6px;margin:.5rem 0}
+.status.ok{background:var(--soft);color:var(--ok)}.status.chg{background:var(--warnsoft);color:var(--warn)}
+.note{background:var(--warnsoft);border-left:3px solid var(--warn);padding:.55rem .8rem;border-radius:4px;font-size:.84rem;margin:.8rem 0}
+.errs{color:var(--bad);font:.85rem system-ui,sans-serif}
+.scroll{max-height:24rem;overflow:auto;border:1px solid var(--border);border-radius:6px}
+.scroll th{position:sticky;top:0;background:var(--panel)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--input);border:1px solid var(--border);border-radius:6px;padding:.6rem;font-size:.78rem;max-height:18rem;overflow:auto}
+svg text{font:11px system-ui,sans-serif;fill:var(--ink)}
+footer{font:.8rem system-ui,sans-serif;color:var(--muted);margin-top:2rem}
+footer p{margin:.4rem 0}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="sans lede" style="margin:0">Interactive version of the rosiglitazone use case in Paper B1 (allmeta). Draft supplementary file.</p>
+<h1>Rosiglitazone and heart attacks: the same 42 trials, three methods</h1>
+<p class="sans lede">This is one HTML file. The text, the data and the calculations are all in it, and nothing is loaded from the internet, so it also works offline. Change a setting, leave out a trial or edit a count, and the three results on the right are recalculated beside the text. The calculations are the allmeta engines used by the Mantel–Haenszel/Peto page and the beta-binomial page; they are the same code that was compared with R for the paper.</p>
+
+<div class="cols">
+<section class="panel paper" aria-label="Text from the paper">
+<span class="tag">Text from Paper B1, Use cases (numbers in the text are the paper's; they do not change)</span>
+@@PAPER@@
+</section>
+
+<section class="panel live" aria-label="Live calculation">
+<span class="tag sans" style="font:600 .72rem system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Live calculation</span>
+<div class="controls">
+<label>Continuity correction for inverse variance <input type="number" id="add" min="0.001" max="5" step="0.001" value="0.5" aria-describedby="addhelp"></label>
+<button type="button" id="reset" class="primary">Reset to the paper's data and settings</button>
+</div>
+<p class="sans" id="addhelp" style="font-size:.8rem;color:var(--muted);margin:0 0 .5rem">The correction is added to all four cells of any trial with a zero cell, then each trial's log odds ratio is pooled by inverse variance with a fixed effect. Peto and the beta-binomial model use no correction.</p>
+<div id="status" class="status ok" role="status" aria-live="polite"></div>
+<table class="res" aria-label="Pooled odds ratios">
+<thead><tr><th>Method</th><th class="num">Odds ratio</th><th class="num">95% interval</th><th>Interval</th></tr></thead>
+<tbody id="resbody"></tbody>
+</table>
+<div id="plot" aria-hidden="true"></div>
+<div id="errs" class="errs" role="alert"></div>
+<div class="note">An odds ratio of 1 means no difference between the groups. The grey line in the plot is at 1. Beta-binomial: Wald interval, as in the paper, and it ignores the pairing of the two groups within each trial.</div>
+</section>
+</div>
+
+<h2>Trials</h2>
+<p class="sans lede">Tick a trial to include it. The counts can be edited: events and total participants, in the rosiglitazone group and in the control group. A row with an invalid entry is left out and marked.</p>
+<div class="controls"><button type="button" id="all">Include all</button><button type="button" id="none">Include none</button><button type="button" id="drop00">Leave out the trials with no events in either group</button><span class="sans" id="counts" style="font-size:.85rem;color:var(--muted)"></span></div>
+<div class="scroll"><table id="trials"><thead><tr><th>Use</th><th>Trial</th><th class="num">Events, drug</th><th class="num">Total, drug</th><th class="num">Events, control</th><th class="num">Total, control</th></tr></thead><tbody></tbody></table></div>
+
+<h2>The same analysis in R</h2>
+<p class="sans lede">This script is built from the current settings and trials. Running it in R reproduces the Peto and inverse-variance rows with metafor, and the beta-binomial row with aod or glmmTMB.</p>
+<pre id="rscript" aria-label="R script"></pre>
+<button type="button" id="copyr">Copy R script</button>
+
+<footer>
+<p><strong>What this file does and does not show.</strong> Because the code that makes each number is in the file, anyone can read it and rerun a calculation with different settings. That makes checking easier. It does not by itself show that the numbers are right: the code is ours, so the numbers rest on the comparison with R reported in the paper, and the R script above lets a reader repeat that comparison for any setting.</p>
+<p><strong>Data.</strong> Myocardial infarction counts of 42 trials, as in dat.nissen2007 of the R package metadat, from Nissen SE, Wolski K. N Engl J Med 2007;356:2457–2471. https://doi.org/10.1056/nejmoa072761</p>
+<p><strong>Licence and provenance.</strong> allmeta, Copyright (c) 2026 Mahmood Ahmad, MIT License. The inline code is taken, with the changes noted in the comments, from <code>mh-peto/index.html</code> (Peto, inverse variance, Mantel–Haenszel) and <code>shared/beta-binomial-ma.js</code> (beta-binomial model, after Kuss 2015) in the allmeta repository, https://github.com/mahmood726-cyber/allmeta. No GPL-licensed component is included. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated files, to deal in them without restriction, subject to the copyright notice and permission notice of the MIT License, which must be included in all copies. The software is provided "as is", without warranty of any kind.</p>
+</footer>
+</div>
+
+<!-- ===== beta-binomial engine: shared/beta-binomial-ma.js, MIT, Copyright (c) 2026 Mahmood Ahmad, unchanged ===== -->
+<script>
+@@BBMA@@
+</script>
+
+<!-- ===== pooling code, copied from mh-peto/index.html (MIT, Copyright (c) 2026 Mahmood Ahmad); the only change is that the continuity correction is a parameter (add) instead of the constant 0.5 ===== -->
+<script>
+"use strict";
+var Z975 = 1.959963984540054;
+function mhOR(rows) {
+  var num = 0, denom = 0, SR = 0, ST = 0, SS = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var a = r.e1, b = r.n1 - r.e1, c = r.e2, d = r.n2 - r.e2, n = r.n1 + r.n2;
+    if (n === 0) continue;
+    num += a * d / n;
+    denom += b * c / n;
+    SR += ((a + d) * a * d) / (n * n);
+    ST += ((b + c) * a * d + (a + d) * b * c) / (n * n);
+    SS += ((b + c) * b * c) / (n * n);
+  }
+  if (denom === 0 || num === 0) return null;
+  var or = num / denom;
+  var varLogOR = 0.5 * (SR / (num * num) + ST / (num * denom) + SS / (denom * denom));
+  var seLog = Math.sqrt(varLogOR);
+  return { est: or, logEst: Math.log(or), seLog: seLog, lo: Math.exp(Math.log(or) - Z975 * seLog), hi: Math.exp(Math.log(or) + Z975 * seLog) };
+}
+function peto(rows) {
+  var sumOE = 0, sumV = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var n = r.n1 + r.n2, m1 = r.e1 + r.e2, m2 = n - m1;
+    var E = r.n1 * m1 / n;
+    var V = (r.n1 * r.n2 * m1 * m2) / (n * n * (n - 1));
+    sumOE += (r.e1 - E);
+    sumV += V;
+  }
+  if (sumV === 0) return null;
+  var logOR = sumOE / sumV;
+  var seLog = 1 / Math.sqrt(sumV);
+  return { est: Math.exp(logOR), logEst: logOR, seLog: seLog, lo: Math.exp(logOR - Z975 * seLog), hi: Math.exp(logOR + Z975 * seLog) };
+}
+// escalc(measure = "OR", add = add, to = "only0"): add is added to every cell of a table with a zero cell.
+function escalcOR(rows, add) {
+  var yi = [], vi = [];
+  rows.forEach(function (r) {
+    var a = r.e1, b = r.n1 - r.e1, c = r.e2, d = r.n2 - r.e2;
+    if (a === 0 || b === 0 || c === 0 || d === 0) { a += add; b += add; c += add; d += add; }
+    yi.push(Math.log(a * d / (b * c))); vi.push(1 / a + 1 / b + 1 / c + 1 / d);
+  });
+  return { yi: yi, vi: vi };
+}
+// Inverse-variance fixed effect (metafor rma(method = "EE")), double-zero tables kept.
+function ivFixed(rows, add) {
+  var e = escalcOR(rows, add), sw = 0, swy = 0;
+  for (var i = 0; i < e.yi.length; i++) { sw += 1 / e.vi[i]; swy += e.yi[i] / e.vi[i]; }
+  var beta = swy / sw, se = 1 / Math.sqrt(sw);
+  return { est: Math.exp(beta), logEst: beta, seLog: se, lo: Math.exp(beta - Z975 * se), hi: Math.exp(beta + Z975 * se) };
+}
+</script>
+
+<script>
+"use strict";
+(function () {
+  var PAPER_ROWS = @@DATA@@;
+  var PAPER = { peto: [1.43, 1.03, 1.98], iv: [1.26, 0.93, 1.72], bb: [1.33, 0.78, 2.26] };
+  var PAPER_ADD = 0.5;
+  var rows = [];
+  var tbody = document.querySelector("#trials tbody");
+
+  function resetData() {
+    rows = PAPER_ROWS.map(function (r, i) { return { label: "Trial " + (i + 1), e1: String(r[0]), n1: String(r[1]), e2: String(r[2]), n2: String(r[3]), use: true }; });
+    document.getElementById("add").value = String(PAPER_ADD);
+    build();
+    recalc();
+  }
+  function isCount(s) { return /^\d+$/.test(String(s).trim()); }
+  function parsed() {
+    var good = [], bad = [];
+    rows.forEach(function (r, i) {
+      var tr = tbody.children[i];
+      var ok = isCount(r.e1) && isCount(r.n1) && isCount(r.e2) && isCount(r.n2);
+      var v = ok ? { label: r.label, e1: +r.e1, n1: +r.n1, e2: +r.e2, n2: +r.n2 } : null;
+      var msg = "";
+      if (!ok) msg = "needs whole numbers";
+      else if (v.n1 < 1 || v.n2 < 1) { ok = false; msg = "a group has no participants"; }
+      else if (v.e1 > v.n1 || v.e2 > v.n2) { ok = false; msg = "more events than participants"; }
+      if (tr) Array.prototype.forEach.call(tr.querySelectorAll("input.cnt"), function (inp) { inp.classList.toggle("bad", !ok); });
+      if (!ok) { bad.push(r.label + ": " + msg + ", so it is left out"); return; }
+      if (r.use) good.push(v);
+    });
+    return { good: good, bad: bad };
+  }
+  function f2(x) { return isFinite(x) ? x.toFixed(2) : "n/a"; }
+  function match(a, p) { return f2(a.est) === p[0].toFixed(2) && f2(a.lo) === p[1].toFixed(2) && f2(a.hi) === p[2].toFixed(2); }
+
+  function compute(g, add) {
+    var out = { peto: null, iv: null, bb: null, bbErr: "", petoErr: "", ivErr: "" };
+    if (g.length < 2) { var m = "needs at least 2 trials"; return { peto: null, iv: null, bb: null, petoErr: m, ivErr: m, bbErr: m }; }
+    out.peto = peto(g); if (!out.peto) out.petoErr = "no trial has a usable difference between the groups";
+    if (add > 0) out.iv = ivFixed(g, add); else out.ivErr = "the correction must be above 0";
+    if (out.iv && !isFinite(out.iv.est)) { out.iv = null; out.ivErr = "not estimable"; }
+    var f = AlmBetaBinomialMA.fit(g.map(function (r, i) { return { label: "T" + (i + 1), events_T: r.e1, n_T: r.n1, events_C: r.e2, n_C: r.n2 }; }), { profile: false });
+    if (f.ok) out.bb = { est: f.OR, lo: f.wald.OR_lo, hi: f.wald.OR_hi, rho: f.rho, boundary: f.boundary, k: f.k };
+    else out.bbErr = f.error;
+    return out;
+  }
+  window.__b1 = { compute: compute, paperRows: PAPER_ROWS };
+
+  function recalc() {
+    var p = parsed(), add = parseFloat(document.getElementById("add").value);
+    if (!(add > 0)) add = 0;
+    var r = compute(p.good, add);
+    var defs = [["Peto", r.peto, r.petoErr, PAPER.peto, "peto"], ["Inverse variance", r.iv, r.ivErr, PAPER.iv, "iv"], ["Beta-binomial", r.bb, r.bbErr, PAPER.bb, "bb"]];
+    var html = "";
+    defs.forEach(function (d) {
+      var x = d[1];
+      if (!x) { html += "<tr><td>" + d[0] + "</td><td class='num' colspan='3'>not shown: " + esc(d[2]) + "</td></tr>"; return; }
+      var crosses = x.lo <= 1 && x.hi >= 1;
+      html += "<tr><td>" + d[0] + "</td><td class='num'>" + f2(x.est) + "</td><td class='num'>" + f2(x.lo) + " to " + f2(x.hi) + "</td><td><span class='pill " + (crosses ? "cross" : "excl") + "'>" + (crosses ? "includes 1" : "excludes 1") + "</span></td></tr>";
+    });
+    document.getElementById("resbody").innerHTML = html;
+    var same = p.bad.length === 0 && rows.every(function (q) { return q.use; }) && Math.abs(add - PAPER_ADD) < 1e-12 &&
+      rows.every(function (q, i) { return +q.e1 === PAPER_ROWS[i][0] && +q.n1 === PAPER_ROWS[i][1] && +q.e2 === PAPER_ROWS[i][2] && +q.n2 === PAPER_ROWS[i][3]; });
+    var st = document.getElementById("status");
+    if (same) {
+      var all = r.peto && r.iv && r.bb && match(r.peto, PAPER.peto) && match(r.iv, PAPER.iv) && match(r.bb, PAPER.bb);
+      st.className = "status " + (all ? "ok" : "chg");
+      st.textContent = all ? "Paper's data and settings: the three results equal those in the text (1.43, 1.26, 1.33)." : "Paper's data and settings, but a result differs from the text. Please report this.";
+    } else {
+      st.className = "status chg";
+      st.textContent = "Changed from the paper: " + p.good.length + " of " + rows.length + " trials in use, correction " + (add || "invalid") + ". The text on the left still shows the paper's numbers.";
+    }
+    document.getElementById("errs").textContent = p.bad.join("; ");
+    document.getElementById("counts").textContent = p.good.length + " of " + rows.length + " trials in use; " + p.good.filter(function (q) { return q.e1 + q.e2 === 0; }).length + " of those have no events in either group";
+    drawPlot(defs);
+    document.getElementById("rscript").textContent = rScript(p.good, add);
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  function drawPlot(defs) {
+    var items = defs.filter(function (d) { return d[1]; });
+    if (!items.length) { document.getElementById("plot").innerHTML = ""; return; }
+    var lo = 1, hi = 1;
+    items.forEach(function (d) { lo = Math.min(lo, d[1].lo); hi = Math.max(hi, d[1].hi); });
+    lo = Math.max(lo / 1.15, 1e-3); hi = Math.min(hi * 1.15, 1e3);
+    var W = 560, H = 40 * items.length + 46, L = 110, R = 16, T = 8;
+    function X(v) { return L + (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * (W - L - R); }
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Odds ratios with intervals on a log scale; the line at 1 is no effect">';
+    var ticks = [0.1, 0.2, 0.25, 0.33, 0.5, 0.7, 1, 1.5, 2, 3, 4, 5, 10, 20].filter(function (t) { return t >= lo && t <= hi; });
+    ticks.forEach(function (t) { s += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + T + '" y2="' + (H - 26) + '" stroke="#999" stroke-opacity="' + (t === 1 ? 1 : 0.25) + '" stroke-width="' + (t === 1 ? 1.5 : 1) + '"/><text x="' + X(t) + '" y="' + (H - 12) + '" text-anchor="middle">' + t + "</text>"; });
+    items.forEach(function (d, i) {
+      var y = T + 20 + i * 40, x = d[1];
+      s += '<text x="4" y="' + (y + 4) + '">' + d[0] + '</text><line x1="' + X(x.lo) + '" x2="' + X(x.hi) + '" y1="' + y + '" y2="' + y + '" stroke="var(--accent)" stroke-width="2.5"/><rect x="' + (X(x.est) - 5) + '" y="' + (y - 5) + '" width="10" height="10" fill="var(--accent)"/>';
+    });
+    s += "</svg>";
+    document.getElementById("plot").innerHTML = s;
+  }
+
+  function rNum(x) { return String(x); }
+  function rScript(g, add) {
+    var L = [];
+    L.push("# Generated by the interactive file for the rosiglitazone use case of Paper B1.");
+    L.push("# Trials in use: " + g.length + "; continuity correction for inverse variance: " + add + ".");
+    L.push("library(metafor)");
+    L.push("dat <- data.frame(");
+    L.push("  ai = c(" + g.map(function (r) { return r.e1; }).join(", ") + "), n1i = c(" + g.map(function (r) { return r.n1; }).join(", ") + "),");
+    L.push("  ci = c(" + g.map(function (r) { return r.e2; }).join(", ") + "), n2i = c(" + g.map(function (r) { return r.n2; }).join(", ") + "))");
+    L.push("# Peto");
+    L.push("p <- rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat, to = 'none', add = 0, drop00 = TRUE)");
+    L.push("round(exp(c(p$beta, p$ci.lb, p$ci.ub)), 2)");
+    L.push("# Inverse variance, fixed effect, correction added to trials with a zero cell");
+    L.push("d <- escalc(measure = 'OR', ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = dat, add = " + add + ", to = 'only0')");
+    L.push("v <- rma(yi, vi, data = d, method = 'EE')");
+    L.push("round(exp(c(v$beta, v$ci.lb, v$ci.ub)), 2)");
+    L.push("# Beta-binomial (aod and glmmTMB), as the allmeta beta-binomial page writes it");
+    var res = AlmBetaBinomialMA.rScript(g.map(function (r, i) { return { label: "T" + (i + 1), events_T: r.e1, n_T: r.n1, events_C: r.e2, n_C: r.n2 }; }));
+    return L.join("\n") + "\n" + res;
+  }
+
+  function build() {
+    tbody.innerHTML = "";
+    rows.forEach(function (r, i) {
+      var tr = document.createElement("tr");
+      var td0 = document.createElement("td"), cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = r.use; cb.setAttribute("aria-label", "Include " + r.label);
+      cb.addEventListener("change", function () { r.use = cb.checked; recalc(); });
+      td0.appendChild(cb); tr.appendChild(td0);
+      var td1 = document.createElement("td"); td1.textContent = r.label; tr.appendChild(td1);
+      ["e1", "n1", "e2", "n2"].forEach(function (k, j) {
+        var td = document.createElement("td"); td.className = "num";
+        var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.className = "cnt"; inp.value = r[k];
+        inp.setAttribute("aria-label", r.label + ", " + ["events, drug", "total, drug", "events, control", "total, control"][j]);
+        inp.addEventListener("input", function () { r[k] = inp.value; recalc(); });
+        td.appendChild(inp); tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+  function setAll(v) { rows.forEach(function (r) { r.use = v; }); Array.prototype.forEach.call(tbody.querySelectorAll("input[type=checkbox]"), function (c) { c.checked = v; }); recalc(); }
+  document.getElementById("all").addEventListener("click", function () { setAll(true); });
+  document.getElementById("none").addEventListener("click", function () { setAll(false); });
+  document.getElementById("drop00").addEventListener("click", function () {
+    rows.forEach(function (r, i) { if (isCount(r.e1) && isCount(r.e2) && +r.e1 + +r.e2 === 0) r.use = false; });
+    Array.prototype.forEach.call(tbody.children, function (tr, i) { tr.querySelector("input[type=checkbox]").checked = rows[i].use; });
+    recalc();
+  });
+  document.getElementById("reset").addEventListener("click", resetData);
+  document.getElementById("add").addEventListener("input", recalc);
+  document.getElementById("copyr").addEventListener("click", function () {
+    var t = document.getElementById("rscript").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
+  });
+  resetData();
+})();
+</script>
+</body>
+</html>
