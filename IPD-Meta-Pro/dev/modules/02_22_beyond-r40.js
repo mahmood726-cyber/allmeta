@@ -5360,88 +5360,27 @@ const BeyondR40 = {
 
     // Reference: Jolani et al. (2015) Statistics in Medicine
 
-    multipleImputationIPD: function(ipdData, variables, studyVar, nImputations = 5) {
-
+    multipleImputationIPD: function(ipdData, variables, studyVar) {
         if (!ipdData || !variables || !studyVar) {
-
             return { error: "Need IPD data, variable list, and study variable" };
-
         }
-
-
-
-        // Identify missing patterns
-
-        const missingPatterns = this._analyzeMissingPatterns(ipdData, variables);
-
-
-
-        // Simple single imputation by study (demonstration)
-
-        // In practice, would use MICE or similar
-
-        const imputedDatasets = [];
-
-
-
-        for (let m = 0; m < nImputations; m++) {
-
-            const imputed = ipdData.map(row => {
-
-                const newRow = {...row};
-
-                variables.forEach(v => {
-
-                    if (newRow[v] === null || newRow[v] === undefined || isNaN(newRow[v])) {
-
-                        // Impute with study mean + noise
-
-                        const studyData = ipdData.filter(r => r[studyVar] === row[studyVar] &&
-
-                                                              r[v] !== null && r[v] !== undefined);
-
-                        if (studyData.length > 0) {
-
-                            const mean = studyData.reduce((s, r) => s + parseFloat(r[v]), 0) / studyData.length;
-
-                            const sd = Math.sqrt(studyData.reduce((s, r) => s + Math.pow(parseFloat(r[v]) - mean, 2), 0) / studyData.length);
-
-                            newRow[v] = mean + sd * jStat.normal.sample(0, 1);
-
-                        }
-
-                    }
-
-                });
-
-                return newRow;
-
-            });
-
-            imputedDatasets.push(imputed);
-
-        }
-
-
-
+        const missing = v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+        const trials = [...new Set(ipdData.map(r => r[studyVar]))];
+        const table = variables.map(v => {
+            const n = ipdData.filter(r => missing(r[v])).length;
+            return {
+                variable: v,
+                missing: n,
+                percent: Number((100 * n / ipdData.length).toFixed(1)),
+                trialsWithNoValueAtAll: trials.filter(t => ipdData.every(r => r[studyVar] !== t || missing(r[v])))
+            };
+        }).filter(x => x.missing > 0);
         return {
-
-            originalData: {
-
-                n: ipdData.length,
-
-                missingPatterns: missingPatterns
-
-            },
-
-            imputedDatasets: imputedDatasets.length,
-
-            method: "Multiple imputation by study (simplified)",
-
-            rubinsRules: "Apply Rubin's rules to combine estimates across imputations",
-
-            recommendation: "For production use, consider R mice package with 2l.pan or 2l.norm methods",
-
+            nPatients: ipdData.length,
+            missingValues: table,
+            interpretation: !table.length
+                ? "No missing values: there is nothing to impute."
+                : "This button counts missing values. It does not impute or estimate anything. Covariates can be filled in with Data > Multiple Imputation (MICE); a pooled analysis over imputed datasets needs R (mice, with 2l methods when a trial did not record a covariate).",
             reference: "Jolani S, Debray TPA, Koffijberg H, et al. (2015). Imputation of systematically missing predictors in an individual participant data meta-analysis: a generalized approach using MICE. Statistics in Medicine, 34(11), 1841-1863."
 
         };
@@ -9483,13 +9422,7 @@ function runBeyondR40(method) {
         const core = inferCoreVars();
         if (!core || !APP.data || !APP.data.length || !core.studyVar) return null;
         const keys = Object.keys(APP.data[0] || {}).filter(k => k !== core.studyVar);
-        const numeric = keys.filter((k) => {
-            const vals = APP.data.slice(0, 500).map(r => Number(r[k])).filter(v => Number.isFinite(v));
-            return vals.length >= Math.max(10, Math.floor(APP.data.length * 0.1));
-        });
-        const vars = numeric.slice(0, 6);
-        if (!vars.length && core.outcomeVar) vars.push(core.outcomeVar);
-        return vars.length ? { variables: vars, studyVar: core.studyVar } : null;
+        return keys.length ? { variables: keys, studyVar: core.studyVar } : null;
     };
 
     try {

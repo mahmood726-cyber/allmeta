@@ -1587,294 +1587,168 @@ const MICEImputation = {
 
 
 
+    // Columns that are never imputed here: a made-up outcome or arm would enter the main result as if it had been observed.
+    fixedColumns: function() {
+        const cfg = ipdFormAnalysisConfig();
+        const ids = Object.keys(APP.data[0] || {}).filter(name => /^(patient|subject|participant|record|row)?[_ ]?id$/i.test(name));
+        return [...new Set([cfg.studyVar, cfg.treatmentVar, cfg.timeVar, cfg.eventVar, ...ids].filter(Boolean))];
+    },
+
+    isMissing: v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v)),
+
     // Run MICE imputation
-
     runMICE: function(options = {}) {
-
         const nImp = options.nImputations || this.nImputations;
-
         const maxIter = options.maxIterations || this.maxIterations;
-
         const stats = this.getMissingStats();
-
-        const varsToImpute = options.variables || APP.variables.map(v => getVarName(v)).filter(Boolean).filter(name => {
-
-            return stats[name] && stats[name].missing > 0;
-
-        });
-
-
-
-        if (varsToImpute.length === 0) {
-
-            showNotification('No missing data found', 'info');
-
+        const fixed = this.fixedColumns();
+        const wanted = (options.variables || Object.keys(stats)).filter(name => stats[name] && stats[name].missing > 0 && !fixed.includes(name));
+        const vars = wanted.filter(name => stats[name].total - stats[name].missing >= 10);
+        this.imputedDatasets = [];
+        this.lastRun = { variables: vars, tooFew: wanted.filter(name => !vars.includes(name)), summary: [] };
+        if (vars.length === 0) {
+            showNotification(wanted.length ? 'Fewer than 10 values were observed, so nothing was imputed' : 'No missing covariate values found', 'info');
             return [];
-
         }
         if (typeof SeededRNG !== 'undefined') SeededRNG.patchMathRandom(57);
         try {
-
-
-
-        UndoManager.saveState('MICE Imputation');
-
-
-
-        this.imputedDatasets = [];
-
-
-
-        for (let m = 0; m < nImp; m++) {
-
-            // Create copy of data
-
-            let impData = JSON.parse(JSON.stringify(APP.data));
-
-
-
-            // Initialize missing values with mean/mode
-
-            impData = this.initializeMissing(impData, varsToImpute);
-
-
-
-            // Iterate
-
-            for (let iter = 0; iter < maxIter; iter++) {
-
-                varsToImpute.forEach(varName => {
-
-                    impData = this.imputeVariable(impData, varName, varsToImpute);
-
+            UndoManager.saveState('MICE Imputation');
+            const missingRows = {};
+            vars.forEach(name => { missingRows[name] = APP.data.map((row, i) => this.isMissing(row[name]) ? i : -1).filter(i => i >= 0); });
+            const outcome = this.outcomeColumns();
+            for (let m = 0; m < nImp; m++) {
+                const data = JSON.parse(JSON.stringify(APP.data));
+                // Start from random observed values
+                vars.forEach(name => {
+                    const seen = APP.data.map(row => row[name]).filter(v => !this.isMissing(v));
+                    missingRows[name].forEach(i => { data[i][name] = seen[Math.floor(Math.random() * seen.length)]; });
                 });
-
+                for (let iter = 0; iter < (vars.length > 1 ? maxIter : 1); iter++) {
+                    vars.forEach(name => this.imputeVariable(data, name, missingRows[name], outcome));
+                }
+                this.imputedDatasets.push(data);
             }
-
-
-
-            this.imputedDatasets.push(impData);
-
-        }
-
-
-
-        showNotification('MICE completed: ' + nImp + ' datasets created', 'success');
-
-        return this.imputedDatasets;
+            vars.forEach(name => {
+                const seen = APP.data.map(row => row[name]).filter(v => !this.isMissing(v));
+                const drawn = this.imputedDatasets.flatMap(d => missingRows[name].map(i => d[i][name]));
+                this.lastRun.summary.push({ name, nMissing: missingRows[name].length, observed: this.describe(seen), imputed: this.describe(drawn) });
+            });
+            showNotification(nImp + ' imputed datasets created', 'success');
+            return this.imputedDatasets;
         } finally {
             if (typeof SeededRNG !== 'undefined') SeededRNG.restoreMathRandom();
         }
-
     },
 
-
-
-    // Initialize missing values
-
-    initializeMissing: function(data, vars) {
-
-        vars.forEach(varName => {
-
-            const observed = data
-
-                .map(row => row[varName])
-
-                .filter(v => v !== null && v !== undefined && v !== '' && !isNaN(v));
-
-
-
-            const isNumeric = observed.every(v => typeof v === 'number');
-
-            const fillValue = isNumeric
-
-                ? observed.reduce((a, b) => a + b, 0) / observed.length
-
-                : this.mode(observed);
-
-
-
-            data.forEach(row => {
-
-                if (row[varName] === null || row[varName] === undefined ||
-
-                    row[varName] === '' || (typeof row[varName] === 'number' && isNaN(row[varName]))) {
-
-                    row[varName] = fillValue;
-
-                }
-
-            });
-
-        });
-
-        return data;
-
-    },
-
-
-
-    // Impute single variable using predictive mean matching
-
-    imputeVariable: function(data, targetVar, predictorVars) {
-
-        const predictors = predictorVars.filter(v => v !== targetVar);
-
-        const missingIndices = [];
-
-        const observedIndices = [];
-
-
-
-        // Find original missing (from APP.data)
-
-        APP.data.forEach((row, i) => {
-
-            if (row[targetVar] === null || row[targetVar] === undefined ||
-
-                row[targetVar] === '' || (typeof row[targetVar] === 'number' && isNaN(row[targetVar]))) {
-
-                missingIndices.push(i);
-
-            } else {
-
-                observedIndices.push(i);
-
-            }
-
-        });
-
-
-
-        if (missingIndices.length === 0 || observedIndices.length < 3) return data;
-
-
-
-        // Simple linear regression for numeric, mode matching for categorical
-
-        const targetValues = observedIndices.map(i => data[i][targetVar]);
-
-        const isNumeric = targetValues.every(v => typeof v === 'number');
-
-
-
-        if (isNumeric) {
-
-            // Predictive Mean Matching
-
-            const X = observedIndices.map(i => predictors.map(p => parseFloat(data[i][p]) || 0));
-
-            const y = targetValues;
-
-
-
-            // Fit simple model (mean of predictors weighted)
-
-            const meanY = y.reduce((a, b) => a + b, 0) / y.length;
-
-            const sdY = Math.sqrt(y.reduce((s, v) => s + (v - meanY) ** 2, 0) / (y.length - 1)) || 1;
-
-
-
-            // Impute missing values
-
-            missingIndices.forEach(mi => {
-
-                // Find k nearest donors
-
-                const k = Math.min(5, observedIndices.length);
-
-                const xMiss = predictors.map(p => parseFloat(data[mi][p]) || 0);
-
-
-
-                // Calculate distances to all observed
-
-                const distances = observedIndices.map((oi, idx) => {
-
-                    const xObs = predictors.map(p => parseFloat(data[oi][p]) || 0);
-
-                    const dist = Math.sqrt(xMiss.reduce((s, v, j) => s + (v - xObs[j]) ** 2, 0));
-
-                    return { idx: oi, dist: dist, value: y[idx] };
-
-                });
-
-
-
-                // Sort by distance and pick random from k nearest
-
-                distances.sort((a, b) => a.dist - b.dist);
-
-                const donors = distances.slice(0, k);
-
-                const donor = donors[Math.floor(Math.random() * donors.length)];
-
-
-
-                // Add some noise
-
-                data[mi][targetVar] = donor.value + (Math.random() - 0.5) * sdY * 0.1;
-
-            });
-
-        } else {
-
-            // Categorical: sample from observed distribution
-
-            const freq = {};
-
-            targetValues.forEach(v => freq[v] = (freq[v] || 0) + 1);
-
-            const total = targetValues.length;
-
-
-
-            missingIndices.forEach(mi => {
-
-                const rand = Math.random();
-
-                let cumProb = 0;
-
-                for (const [val, count] of Object.entries(freq)) {
-
-                    cumProb += count / total;
-
-                    if (rand <= cumProb) {
-
-                        data[mi][targetVar] = val;
-
-                        break;
-
-                    }
-
-                }
-
-            });
-
+    describe: function(values) {
+        if (values.every(v => Number.isFinite(Number(v)))) {
+            const x = values.map(Number), m = x.reduce((a, b) => a + b, 0) / x.length;
+            return 'mean ' + Number(m.toPrecision(4)) + ', SD ' + Number(Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, x.length - 1)).toPrecision(4));
         }
+        const n = {};
+        values.forEach(v => { n[v] = (n[v] || 0) + 1; });
+        return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v, c]) => v + ' ' + (100 * c / values.length).toFixed(0) + '%').join(', ');
+    },
 
+    // The outcome belongs in the imputation model (otherwise associations with it are diluted).
+    // Survival: event and Nelson-Aalen cumulative hazard (White and Royston 2009).
+    outcomeColumns: function() {
+        const cfg = ipdFormAnalysisConfig();
+        const num = (row, name) => name && !this.isMissing(row[name]) ? Number(row[name]) : NaN;
+        const columns = [];
+        const event = APP.data.map(row => num(row, cfg.eventVar));
+        if (event.some(Number.isFinite)) columns.push(event);
+        if (cfg.outcomeType === 'survival' && cfg.timeVar) {
+            const time = APP.data.map(row => num(row, cfg.timeVar)), hazard = time.map(() => NaN);
+            const order = time.map((t, i) => i).filter(i => Number.isFinite(time[i])).sort((a, b) => time[a] - time[b]);
+            for (let i = 0, H = 0; i < order.length;) {
+                let j = i, d = 0;
+                while (j < order.length && time[order[j]] === time[order[i]]) d += event[order[j++]] > 0 ? 1 : 0;
+                H += d / (order.length - i);
+                for (let k = i; k < j; k++) hazard[order[k]] = H;
+                i = j;
+            }
+            columns.push(hazard);
+        }
+        return columns;
+    },
 
-
+    // Predictive mean matching (type 1, 5 donors): Bayesian linear regression on trial, arm, outcome and every other
+    // covariate that is complete or being imputed. A text column is matched on the predictions for its levels.
+    imputeVariable: function(data, target, missing, outcome) {
+        const cfg = ipdFormAnalysisConfig(), n = data.length;
+        const isMiss = new Set(missing);
+        const obs = data.map((row, i) => i).filter(i => !isMiss.has(i));
+        const isNum = values => values.every(v => typeof v === 'number' || (v !== '' && Number.isFinite(Number(v))));
+        const dummies = (values, from) => {
+            const levels = [...new Set(values.map(String))].sort();
+            return levels.length > 30 ? [] : levels.slice(from).map(l => values.map(v => String(v) === l ? 1 : 0));
+        };
+        const fixed = this.fixedColumns();
+        const columns = [Array(n).fill(1)];
+        // Every trial has its own column; the small ridge below lets a trial with no observed value borrow from the others.
+        if (cfg.studyVar) columns.push(...dummies(data.map(row => row[cfg.studyVar]), 0));
+        if (cfg.treatmentVar) columns.push(...dummies(data.map(row => row[cfg.treatmentVar]), 1));
+        columns.push(...outcome);
+        Object.keys(data[0]).forEach(name => {
+            if (name === target || fixed.includes(name)) return;
+            const values = data.map(row => row[name]);
+            if (values.some(this.isMissing)) return; // too few values to impute it
+            columns.push(...(isNum(values) ? [values.map(Number)] : dummies(values, 1)));
+        });
+        // Standardise (a blank outcome counts as average); drop constant columns
+        const X = [];
+        columns.forEach((c, k) => {
+            if (k === 0) { X.push(c); return; }
+            const seen = c.filter(Number.isFinite), m = seen.reduce((a, b) => a + b, 0) / seen.length;
+            const s = Math.sqrt(seen.reduce((a, b) => a + (b - m) ** 2, 0) / seen.length);
+            if (s > 1e-12) X.push(c.map(v => Number.isFinite(v) ? (v - m) / s : 0));
+        });
+        const p = X.length;
+        const A = X.map(a => X.map(b => obs.reduce((s, i) => s + a[i] * b[i], 0)));
+        for (let j = 0; j < p; j++) A[j][j] += 1e-3 * obs.length;
+        const L = A.map(() => Array(p).fill(0));
+        for (let j = 0; j < p; j++) for (let k = j; k < p; k++) {
+            let s = A[k][j];
+            for (let q = 0; q < j; q++) s -= L[k][q] * L[j][q];
+            if (k === j) L[j][j] = Math.sqrt(Math.max(s, 1e-12)); else L[k][j] = s / L[j][j];
+        }
+        const forward = b => { const z = []; for (let j = 0; j < p; j++) { let s = b[j]; for (let q = 0; q < j; q++) s -= L[j][q] * z[q]; z.push(s / L[j][j]); } return z; };
+        const backward = b => { const z = Array(p).fill(0); for (let j = p - 1; j >= 0; j--) { let s = b[j]; for (let q = j + 1; q < p; q++) s -= L[q][j] * z[q]; z[j] = s / L[j][j]; } return z; };
+        const normal = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-15)) * Math.cos(2 * Math.PI * Math.random());
+        const predict = (beta, i) => X.reduce((s, c, j) => s + beta[j] * c[i], 0);
+        const observed = data.map(row => row[target]);
+        const targets = isNum(obs.map(i => observed[i])) ? [observed.map(Number)] : dummies(obs.map(i => observed[i]), 1).map(c => { const full = Array(n).fill(0); obs.forEach((i, k) => { full[i] = c[k]; }); return full; });
+        if (!targets.length) { missing.forEach(i => { data[i][target] = observed[obs[Math.floor(Math.random() * obs.length)]]; }); return data; }
+        const fits = targets.map(y => {
+            const hat = backward(forward(X.map(c => obs.reduce((s, i) => s + c[i] * y[i], 0))));
+            const rss = obs.reduce((s, i) => s + (y[i] - predict(hat, i)) ** 2, 0);
+            const df = Math.max(1, obs.length - p);
+            let chi = 0;
+            for (let k = 0; k < df; k++) chi += normal() ** 2;
+            const sigma = Math.sqrt(rss / chi), shift = backward(Array.from({ length: p }, normal));
+            const drawn = hat.map((b, j) => b + sigma * shift[j]);
+            return { donor: obs.map(i => predict(hat, i)), missing: missing.map(i => predict(drawn, i)) };
+        });
+        const kDonors = Math.min(5, obs.length);
+        const order = fits.length === 1 ? obs.map((_, k) => k).sort((a, b) => fits[0].donor[a] - fits[0].donor[b]) : null;
+        missing.forEach((i, m) => {
+            let near;
+            if (order) {
+                // One prediction per patient: the nearest donors are neighbours in the sorted list
+                const d = fits[0].donor, v = fits[0].missing[m];
+                let lo = 0, hi = order.length;
+                while (lo < hi) { const mid = (lo + hi) >> 1; if (d[order[mid]] < v) lo = mid + 1; else hi = mid; }
+                let a = lo - 1, b = lo;
+                near = [];
+                while (near.length < kDonors) near.push(b >= order.length || (a >= 0 && v - d[order[a]] <= d[order[b]] - v) ? order[a--] : order[b++]);
+            } else {
+                near = obs.map((_, k) => k).map(k => [k, fits.reduce((s, f) => s + (f.donor[k] - f.missing[m]) ** 2, 0)]).sort((a, b) => a[1] - b[1]).slice(0, kDonors).map(x => x[0]);
+            }
+            data[i][target] = observed[obs[near[Math.floor(Math.random() * near.length)]]];
+        });
         return data;
-
     },
-
-
-
-    // Helper: get mode
-
-    mode: function(arr) {
-
-        const freq = {};
-
-        arr.forEach(v => freq[v] = (freq[v] || 0) + 1);
-
-        return Object.keys(freq).reduce((a, b) => freq[a] > freq[b] ? a : b);
-
-    },
-
-
 
     // Pool results using Rubin's rules
 
@@ -1939,8 +1813,7 @@ const MICEImputation = {
         APP.data = JSON.parse(JSON.stringify(this.imputedDatasets[datasetIndex]));
 
         updateDataPreview();
-
-        showNotification('Applied imputed dataset ' + (datasetIndex + 1), 'success');
+        showNotification('Dataset ' + (datasetIndex + 1) + ' is now the data. Imputed values are treated as if observed, so p-values of analyses that use them are too small. Undo brings the original back.', 'warning');
 
     }
 
@@ -1990,7 +1863,7 @@ function showMICEImputationModal() {
 
             <div class="alert alert-info" style="margin-bottom:1rem;">
 
-                <strong>MICE</strong> (Multiple Imputation by Chained Equations) creates multiple complete datasets by imputing missing values using predictive mean matching. Results are pooled using Rubin's rules.
+                <div><strong>MICE</strong> (Multiple Imputation by Chained Equations) fills blank covariate values by predictive mean matching, using trial, arm, outcome and the other covariates. Blank outcomes, arms and trial names are left as they are. <strong>This page does not pool results over the imputed datasets.</strong> The main result does not use covariates, so it does not change.</div>
 
             </div>
 
@@ -2014,10 +1887,8 @@ function showMICEImputationModal() {
 
                             <tr>
 
-                                <td>${v}</td>
-
+                                <td>${escapeHTML(v)}${MICEImputation.fixedColumns().includes(v) ? ' (not imputed)' : ''}</td>
                                 <td>${s.missing}</td>
-
                                 <td>${s.total}</td>
 
                                 <td><span class="badge ${parseFloat(s.percent) > 20 ? 'badge-danger' : parseFloat(s.percent) > 5 ? 'badge-warning' : 'badge-success'}">${s.percent}%</span></td>
@@ -2154,9 +2025,9 @@ function runMICEFromModal() {
 
             <div style="margin-top:0.5rem;color:var(--text-muted);font-size:0.8rem;">
 
-                ${nImp} imputed datasets created. Click to apply one, or run analysis to pool results.
-
+                ${datasets.length ? datasets.length + ' imputed datasets created. Applying one is for exploring only: one filled-in dataset understates the uncertainty.' : 'Nothing was imputed. Only covariates with at least 10 observed values can be filled in.'}
             </div>
+            ${datasets.length ? `<table class="results-table" style="margin-top:0.5rem;"><thead><tr><th>Covariate</th><th>Missing</th><th>Observed values</th><th>Imputed values</th></tr></thead><tbody>${MICEImputation.lastRun.summary.map(s => `<tr><td>${escapeHTML(s.name)}</td><td>${s.nMissing}</td><td>${escapeHTML(s.observed)}</td><td>${escapeHTML(s.imputed)}</td></tr>`).join('')}</tbody></table>` : ''}
 
         `;
 
