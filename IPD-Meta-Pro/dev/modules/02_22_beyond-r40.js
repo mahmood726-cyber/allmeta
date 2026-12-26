@@ -9413,6 +9413,19 @@ function runBeyondR40(method) {
         return { studyVar, treatmentVar, timeVar, eventVar, outcomeVar };
     };
 
+    // These methods compare two arms patient by patient. They read every code above 0 as treated, so with arms 0, 1 and 2
+    // two different treatments were silently joined. They now refuse what the main analysis refuses.
+    if (['ecologicalBiasDecomp', 'deftApproach', 'centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA', 'piecewisePoissonIPDMA',
+        'rmstIPDMetaFromData', 'transportabilityIOWIPDMA', 'transportabilitySensitivityIPDMA', 'transportabilityOverlapStressIPDMA',
+        'kmReconstructionUncertaintyIPDMA', 'federatedPseudoObservationSurvivalIPDMA'].includes(method)) {
+        const core = inferCoreVars();
+        const arms = core && core.treatmentVar ? ipdResolveBinaryArmMapping(APP.data, core.treatmentVar) : {};
+        if (arms.error) {
+            outputDiv.innerHTML = '<div class="alert alert-warning">' + escapeHTML(arms.error) + '</div>';
+            return;
+        }
+    }
+
     const buildBeyondRNetwork = function() {
         try {
             const nma = (typeof runNetworkMetaAnalysis === 'function') ? runNetworkMetaAnalysis() : null;

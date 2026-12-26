@@ -7750,7 +7750,19 @@ function runRandomForestHeterogeneity() {
 
  // IPD-Fix3 (agy #569 finding 3): only patients with a recorded numeric outcome (an empty CSV cell is '', which the
  // forest's arithmetic read as a value: CATEs of 1e20, NaN importances, and a 0/1 outcome reported as non-binary)
- var rfRows = APP.data.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ var rfRows = rfData.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
 
  rf.fit(rfRows, covariates, treatmentVar, outcomeVar);
 
@@ -37429,7 +37441,8 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  const treatmentHints = new Set([
 
- '1', 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
+ // '1' alone says nothing: with 2 as the other arm it is as often the control. 0 and 1 together are handled below.
+ 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
 
  'yes', 'drug', 'therapy'
 
@@ -37501,7 +37514,7 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  return {
 
- error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis.'
+ error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis (for example 0 = control, 1 = treatment).'
 
  };
 
@@ -89541,6 +89554,19 @@ function runBeyondR40(method) {
         );
         return { studyVar, treatmentVar, timeVar, eventVar, outcomeVar };
     };
+
+    // These methods compare two arms patient by patient. They read every code above 0 as treated, so with arms 0, 1 and 2
+    // two different treatments were silently joined. They now refuse what the main analysis refuses.
+    if (['ecologicalBiasDecomp', 'deftApproach', 'centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA', 'piecewisePoissonIPDMA',
+        'rmstIPDMetaFromData', 'transportabilityIOWIPDMA', 'transportabilitySensitivityIPDMA', 'transportabilityOverlapStressIPDMA',
+        'kmReconstructionUncertaintyIPDMA', 'federatedPseudoObservationSurvivalIPDMA'].includes(method)) {
+        const core = inferCoreVars();
+        const arms = core && core.treatmentVar ? ipdResolveBinaryArmMapping(APP.data, core.treatmentVar) : {};
+        if (arms.error) {
+            outputDiv.innerHTML = '<div class="alert alert-warning">' + escapeHTML(arms.error) + '</div>';
+            return;
+        }
+    }
 
     const buildBeyondRNetwork = function() {
         try {
