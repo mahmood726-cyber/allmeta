@@ -142,6 +142,9 @@
         var m = /^([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)(?:[,\t]([\s\S]*))?$/.exec(t);
         var f = m ? m.slice(1, 5).map(function (s) { return s.trim(); }) : [];
         var lab = m && m[5] != null ? m[5].trim() : "";
+        // An unquoted label that starts with two more numbers is the rest of counts split at their thousands separators:
+        // "1,200, 5,500, 1,100, 4,800" was read as 1/200 vs 5/500 with the label "1,100, 4,800".
+        if (/^\d+\s*[,\t]\s*\d+\s*(?:[,\t]|$)/.test(lab)) { errs.push("line " + (i + 1)); return; }
         if (/^"[\s\S]*"$/.test(lab)) lab = lab.slice(1, -1).replace(/""/g, '"').trim();
         // counts must be complete non-negative integers ("" must not read as 0, 2.5 is not a count)
         // A leading zero ("000", "005") is the tail of a thousands separator ("1,000" split into 1 and 000), never a count:
