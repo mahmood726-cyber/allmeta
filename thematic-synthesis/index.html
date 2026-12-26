@@ -157,6 +157,8 @@
     });
 
     document.getElementById("btn-demo").addEventListener("click", () => {
+      if (DATA.length && JSON.stringify(DATA) !== JSON.stringify(DEMO) &&
+          !confirm("Replace your " + DATA.length + " saved " + (DATA.length === 1 ? "entry" : "entries") + " with the example? This cannot be undone.")) return;
       DATA = JSON.parse(JSON.stringify(DEMO));
       render();
     });

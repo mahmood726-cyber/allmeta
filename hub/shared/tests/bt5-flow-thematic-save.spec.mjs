@@ -45,3 +45,21 @@ test('a damaged save does not stop the page, and a failed save says so', async (
   expect((await rows(page)).length).toBe(2);
   await expect(page.locator('#save-note')).toContainText('Not saved');
 });
+
+test('the example does not replace saved entries without asking', async ({ page }) => {
+  const asked = [];
+  let accept = false;
+  page.on('dialog', d => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+  await page.goto(URL_);
+  await page.click('#btn-demo');           // nothing to lose: no question
+  await page.click('#btn-clear');
+  expect(asked).toEqual([]);
+  await add(page, 'Mine 2020', 'q', 'c', 't');
+  await page.click('#btn-demo');
+  expect(asked.length).toBe(1);
+  await page.reload();
+  expect(await rows(page)).toEqual([['Mine 2020', 'c', 't']]);
+  accept = true;
+  await page.click('#btn-demo');
+  expect((await rows(page)).length).toBeGreaterThan(1);
+});
