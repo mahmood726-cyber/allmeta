@@ -327,6 +327,7 @@
     return A.map(function (r) { return r.slice(n); });
   }
 
+  var QUAD_CHECK_NODES = 120, QUAD_CHECK_LIMIT = 0.05, QUAD_CHECK_RULE = null;
   function fit(data, margin, family, options) {
     var maxTimeMs = options && options.maxTimeMs !== undefined ? options.maxTimeMs : 30000;
     if (!(Number.isFinite(maxTimeMs) && maxTimeMs > 0)) throw new Error('maxTimeMs must be positive and finite.');
@@ -389,7 +390,15 @@
       (se || []).some(function (x) { return x != null && x < 1e-6; });
     if (atLimit) se = null;                                                      // Hessian SEs are meaningless at a limit of the parameter space
     var names = margin === 'beta' ? ['mean sensitivity', 'mean specificity', 'gamma sensitivity', 'gamma specificity', 'Kendall tau'] : ['median sensitivity', 'median specificity', 'sigma logit sensitivity', 'sigma logit specificity', 'Kendall tau'];
-    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]) };
+    // Quadrature check. The 15-point rule is R's (CopulaREMADA) and is kept for every reported number. With
+    // large studies the binomial terms are narrower than the spacing of 15 nodes, and the log-likelihood can be
+    // off by several units. The same likelihood is evaluated once at the reported estimates with 120 points per
+    // dimension (which equals adaptive quadrature of the binomial-normal model to 1e-3), and the difference is
+    // reported; it is flagged when larger than 0.05 (0.1 on the AIC scale).
+    var fineLL = -negLogLik(margin, family, par, data, QUAD_CHECK_RULE || (QUAD_CHECK_RULE = legendre01(QUAD_CHECK_NODES)));
+    var quadDiff = -best.f - fineLL;
+    var quadratureCheck = { nodes: QUAD_CHECK_NODES, logLik: fineLL, difference: quadDiff, threshold: QUAD_CHECK_LIMIT, flagged: !(Math.abs(quadDiff) <= QUAD_CHECK_LIMIT) };
+    return { margin: margin, family: family, k: n, par: par, names: names, negLogLik: best.f, logLik: -best.f, AIC: 2 * best.f + 10, BIC: 2 * best.f + 5 * Math.log(n), bicN: n, se: se, atLimit: atLimit, signMismatch: signMismatch, hessian: H, copulaParameter: FAMILIES[family].par(par[4]), quadratureCheck: quadratureCheck };
   }
 
   var api = { fit: fit, negLogLik: negLogLik, FAMILIES: FAMILIES, legendre01: legendre01, qbeta: qbeta, pbeta: pbeta, qnorm: qnorm, pnorm: pnorm, tau2parFrk: tau2parFrk, startValues: startValues, kendallTauB: kendallTauB };
