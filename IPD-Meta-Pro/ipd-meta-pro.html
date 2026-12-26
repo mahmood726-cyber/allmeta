@@ -79328,77 +79328,58 @@ function displayValidationResults(results) {
     // Reference: Higgins, Thompson & Spiegelhalter (2009) JRSS-A
 
     approxBayesianPI: function(studies, alpha = 0.05) {
-
+        // Higgins, Thompson and Spiegelhalter 2009: posterior of tau by numerical integration (uniform priors on mu and tau),
+        // predictive distribution of the true effect in a new study = mixture over tau of N(mean(tau), 1 / W(tau) + tau^2).
+        // It used to add the squared width of the tau2 interval (a tau^4 quantity) and the mean sampling variance to tau2.
         const k = studies.length;
-
         if (k < 3) return { error: "Need at least 3 studies" };
-
-
-
-        // Calculate tau2 using REML
-
-        let tau2 = this._estimateTau2REML(studies);
-
-
-
-        const weights = studies.map(s => 1 / (s.vi + tau2));
-
-        const sumW = weights.reduce((a, b) => a + b, 0);
-
-        const estimate = studies.reduce((s, st, i) => s + weights[i] * st.yi, 0) / sumW;
-
-        const se = Math.sqrt(1 / sumW);
-
-
-
-        // Q-profile for tau2 uncertainty
-
-        const tau2CI = this._qProfileTau2CI(studies, tau2, alpha);
-
-
-
-        // Approximate Bayesian PI incorporating tau2 uncertainty
-
-        // Use posterior predictive variance
-
-        const avgVI = studies.reduce((s, st) => s + st.vi, 0) / k;
-
-        const tau2Uncertainty = Math.pow((tau2CI.upper - tau2CI.lower) / (2 * getConfZ()), 2);
-
-        const predVar = tau2 + se * se + tau2Uncertainty + avgVI;
-
-
-
-        const tCrit = jStat.studentt.inv(1 - alpha / 2, k - 2);
-
-
-
-        return {
-
-            estimate: estimate,
-
-            se: se,
-
-            tau2: tau2,
-
-            tau2CI: tau2CI,
-
-            predictionInterval: {
-
-                lower: estimate - tCrit * Math.sqrt(predVar),
-
-                upper: estimate + tCrit * Math.sqrt(predVar),
-
-                method: "Approximate Bayesian",
-
-                accountsForTau2Uncertainty: true
-
-            },
-
-            reference: "Higgins JPT, Thompson SG, Spiegelhalter DJ (2009). A re-evaluation of random-effects meta-analysis. Journal of the Royal Statistical Society: Series A, 172(1), 137-159."
-
+        // without this check a missing or text value makes the search for the quantiles endless, and the page hangs
+        if (!studies.every(s => Number.isFinite(s.yi) && Number.isFinite(s.vi) && s.vi > 0)) return { error: "Not computed: a study has no usable effect or variance." };
+        const at = t => {
+            let W = 0, M = 0, L = 0;
+            studies.forEach(s => { const w = 1 / (s.vi + t * t); W += w; M += w * s.yi; L += Math.log(w); });
+            const m = M / W;
+            return { m, v: 1 / W, log: 0.5 * (L - Math.log(W) - studies.reduce((q, s) => q + (s.yi - m) * (s.yi - m) / (s.vi + t * t), 0)) };
         };
-
+        // tau = scale * u^2 / (1 - u)^2 covers (0, Inf); the midpoint rule needs no upper limit for tau
+        const ys = studies.map(s => s.yi), scale = Math.sqrt(studies.reduce((s, x) => s + x.vi, 0) / k) + (Math.max(...ys) - Math.min(...ys)) / 4;
+        const N = 4000, pts = [];
+        for (let i = 0; i < N; i++) {
+            const u = (i + 0.5) / N, t = scale * u * u / ((1 - u) * (1 - u)), a = at(t);
+            pts.push({ t, m: a.m, v: a.v, log: a.log + Math.log(2 * scale * u / Math.pow(1 - u, 3)) });
+        }
+        const top = Math.max(...pts.map(p => p.log));
+        let tot = 0;
+        pts.forEach(p => { p.w = Math.exp(p.log - top); tot += p.w; });
+        pts.forEach(p => { p.w /= tot; });
+        const keep = pts.filter(p => p.w > 1e-14);
+        const mean = keep.reduce((s, p) => s + p.w * p.m, 0);
+        const sd = Math.sqrt(keep.reduce((s, p) => s + p.w * (p.v + (p.m - mean) * (p.m - mean)), 0));
+        const quantile = (q, pred) => {
+            const F = x => keep.reduce((s, p) => s + p.w * AlmTail.pnormUpper((p.m - x) / Math.sqrt(p.v + (pred ? p.t * p.t : 0))), 0);
+            let lo = mean - sd, hi = mean + sd;
+            while (F(lo) > q) lo -= 2 * (hi - lo);
+            while (F(hi) < q) hi += 2 * (hi - lo);
+            for (let i = 0; i < 80; i++) { const c = (lo + hi) / 2; if (F(c) < q) lo = c; else hi = c; }
+            return (lo + hi) / 2;
+        };
+        let cum = 0, median = 0;
+        for (const p of keep) { cum += p.w; if (cum >= 0.5) { median = p.t; break; } }
+        return {
+            estimate: mean,
+            se: k < 5 ? null : sd, // the posterior variance is infinite with fewer than 5 studies
+            credibleInterval: { lower: quantile(alpha / 2), upper: quantile(1 - alpha / 2) },
+            tauPosteriorMedian: median,
+            predictionInterval: {
+                lower: quantile(alpha / 2, true),
+                upper: quantile(1 - alpha / 2, true),
+                method: "Bayesian, numerical integration over tau",
+                target: "true effect in a new study",
+                accountsForTau2Uncertainty: true
+            },
+            prior: "uniform on the mean and on tau" + (k < 5 ? "; with fewer than 5 studies the interval depends strongly on this choice" : ""),
+            reference: "Higgins JPT, Thompson SG, Spiegelhalter DJ (2009). A re-evaluation of random-effects meta-analysis. Journal of the Royal Statistical Society: Series A, 172(1), 137-159."
+        };
     },
 
 
