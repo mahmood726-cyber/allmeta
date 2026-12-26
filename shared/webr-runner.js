@@ -29,7 +29,7 @@
   var _scriptURL = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : null;
   var _bootPromise = null, _webR = null, _manifest = null;
   var _packagesInstalled = new Set();
-  var _queue = Promise.resolve();
+  var _queue = Promise.resolve(), _copyAsked = null;
   function _resolveBaseUrl() {
     if (!_scriptURL) return [];
     return [new URL('../r-shiny/shinylive/webr/', _scriptURL).href];
@@ -70,10 +70,15 @@
     })().catch(function (e) { _bootPromise = null; throw e; });
     return _bootPromise;
   }
-  async function _ensurePackages(packages, onStatus) {
-    var base = _resolveBaseUrl()[0];
-    if (!base) throw new Error('Local webR bundle unavailable');
-    await _keepCopy();
+  // The worker answers from the kept copy without asking the site, so a damaged or out-of-date copy would be refused at
+  // every visit. True if there was a copy to drop.
+  async function _dropCopy() {
+    try {
+      var names = (await caches.keys()).filter(function (n) { return n.startsWith('alm-runtime-'); });
+      return (await Promise.all(names.map(function (n) { return caches.delete(n); }))).includes(true);
+    } catch (e) { return false; }
+  }
+  async function _verifiedArchives(packages, base, onStatus) {
     if (!_manifest) _manifest = await (await _get(base + 'repo/manifest.json')).json();
     var records = new Map(_manifest.packages.map(function (p) { return [p.package, p]; }));
     var required = new Map();
@@ -98,6 +103,19 @@
       var hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
       if (hash !== p.sha256 || bytes.length !== p.bytes) throw new Error('SHA-256/size mismatch; package refused: ' + p.file);
       archives.push({ record: p, bytes: bytes });
+    }
+    return archives;
+  }
+  async function _ensurePackages(packages, onStatus) {
+    var base = _resolveBaseUrl()[0], archives;
+    if (!base) throw new Error('Local webR bundle unavailable');
+    await (_copyAsked = _copyAsked || _keepCopy());   // once per page: after a forced reload no worker takes over, and each run would wait
+    try { archives = await _verifiedArchives(packages, base, onStatus); }
+    catch (e) {
+      if (!/^SHA-256\/size mismatch/.test(e.message) || !(await _dropCopy())) throw e;
+      _manifest = null;
+      onStatus('The copy of R kept in this browser is damaged or out of date. Loading it again...');
+      archives = await _verifiedArchives(packages, base, onStatus);   // the same check: refused if it still differs
     }
     var webR = await _ensureWebR(onStatus);
     await webR.evalRVoid('dir.create("/tmp/alm-library", showWarnings=FALSE); .libPaths(c("/tmp/alm-library", .libPaths()))');
