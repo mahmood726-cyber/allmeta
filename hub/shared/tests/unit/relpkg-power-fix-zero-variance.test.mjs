@@ -90,3 +90,24 @@ test('moderator and subgroup power with odds ratios whose rounded variance is 0:
   // lambda = (k / g) / v * sum (es - mean)^2 = 2 / 2.000125e-4 * 2 * 0.0100023^2 = 2.0008
   assert.ok(Math.abs(o.a.lam - 2.0008) < 0.001, String(o.a.lam));
 });
+
+// second check, 26 December 2026: two gaps left in the repair above
+test('a huge finite noncentrality returns at once too (d = 1e6 against -1e6: it froze the page), and the values below it are unchanged', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const file = join(here, '..', '..', '..', '..', 'powerma', 'metapower.js');
+  const code = `const M = require(${JSON.stringify(file)}); const out = [];
+    for (const e of [1e6, 1e12]) { const r = M.modPower({ nGroups: 2, effectSizes: [e, -e], studySize: 40, k: 10, i2: 0.5, esType: 'd' }); out.push(r.exact.fixed, r.exact.random); }
+    console.log(JSON.stringify(out));`;
+  const run = spawnSync(process.execPath, ['-e', code], { timeout: 8000, encoding: 'utf8' });
+  assert.notEqual(run.error && run.error.code, 'ETIMEDOUT', 'modPower did not return within 8 s');
+  assert.deepEqual(JSON.parse(run.stdout), [1, 1, 1, 1]);
+  // R: pchisq(3.841459, 1, ncp = 10, lower.tail = FALSE) = 0.8853791 (= Phi(sqrt(10) - 1.959964) + a negligible tail)
+  assert.ok(Math.abs(M._pchisqNcUpper(3.841458820694124, 1, 10) - M._pnorm(Math.sqrt(10) - 1.959963984540054) - M._pnorm(-Math.sqrt(10) - 1.959963984540054)) < 1e-12);
+});
+
+test('the note for moderator and subgroup power with d names the rounding metapower uses there (5 decimals, not 3)', () => {
+  for (const f of ['modPower', 'subgroupPower']) {
+    const r = M[f]({ nGroups: 2, effectSizes: [0.001, 0.002], studySize: 4e6, k: 10, i2: 0, esType: 'd' }), note = r.notes.find((t) => /rounds to 0/.test(t));
+    assert.equal(r.r.variance, 0); assert.match(note, /to 5 decimals/); assert.doesNotMatch(note, /3 decimals/);
+  }
+});
