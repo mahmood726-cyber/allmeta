@@ -47,3 +47,14 @@ test('exports carry the trim-and-fill row, the intervals and the conditional est
   expect(q.trimfill_not_computed).toContain('Q₀ estimator is undefined');
   expect(q.trimfill_mu).toBeUndefined();
 });
+
+// R: p <- summary(lm(yi ~ sei, weights = 1/sei^2))$coef[1, 4] is 0.0816579858 with intercept +0.1297 against a negative
+// pooled effect, so the one-sided p in the direction of the effect is 1 - p/2 = 0.9591710071. The export said 0.5.
+test('the exported one-sided p is the real one when the PET intercept points away from the pooled effect', async ({ page }) => {
+  await page.goto('/pet-peese/index.html');
+  await page.locator('#src').fill('-0.82,0.35\n-0.41,0.18\n-0.55,0.26\n-0.12,0.07\n0.05,0.09\n-0.95,0.44\n-0.2,0.12\n-0.31,0.15\n-1.4,0.6');
+  await page.locator('#btn-run').click();
+  const j = JSON.parse(await exported(page, 'JSON'));
+  expect(j.pet_onesided_p).toBeCloseTo(0.9591710071, 8);
+  expect(j.conditional_estimator).toBe('PET');
+});

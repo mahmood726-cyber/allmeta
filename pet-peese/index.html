@@ -600,7 +600,8 @@
       _lastRest = {
         pet_ci: [pet.b0 - tq * pet.seB0, pet.b0 + tq * pet.seB0],
         peese_ci: [peese.b0 - tq * peese.seB0, peese.b0 + tq * peese.seB0],
-        pet_onesided_p: petIntP, alpha, conditional: !pet.identified ? null : (petIntP < alpha ? "PEESE" : "PET"),
+        // petIntP holds 0.5 as a stand-in when the intercept points away from the pooled effect; export the real p.
+        pet_onesided_p: direction * petZ > 0 ? petIntP : 1 - pt2(petZ, pet.n - 2) / 2, alpha, conditional: !pet.identified ? null : (petIntP < alpha ? "PEESE" : "PET"),
         tfEst, tf
       };
 
