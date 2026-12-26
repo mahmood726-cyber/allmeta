@@ -109,3 +109,11 @@ test('a refused input shows no caution', () => {
   assert.ok(r.err.length > 0);
   assert.strictEqual(r.shown, false);
 });
+
+test('K1 hint: with only the starting N the caution points to "Match the reported total events"; with a table it does not', () => {
+  const one = runWith({ risk: '0, 200', te: 135 });
+  assert.match(one.text, /Match the reported total events/);
+  assert.strictEqual(one.events, 113);                           // numbers unchanged: it is a hint only
+  const tab = runWith({ risk: EVEN, te: 135 });
+  assert.doesNotMatch(tab.text, /Match the reported total events/);
+});

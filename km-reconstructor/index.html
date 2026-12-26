@@ -524,7 +524,8 @@
       // K1: tot.events only limits the censoring in the last at-risk interval
       if (Number.isFinite(o.te) && events !== o.te) out.push("The reported total is " + o.te + " events; the reconstruction has " + events +
         ". IPDfromKM uses the reported total only to limit censoring in the last at-risk interval and does not make the totals agree " +
-        "(the original Guyot 2012 algorithm adjusts the last interval until they do).");
+        "(the original Guyot 2012 algorithm adjusts the last interval until they do)." +
+        (risk.length === 1 ? " With only the starting N, tick \"Match the reported total events\" to make the reconstruction equal the reported total (the result then differs from plain IPDfromKM)." : ""));
       let prep = null;
       try {
         const pts = o.raw.map(p => ({ time: p.t, surv: p.s }));
