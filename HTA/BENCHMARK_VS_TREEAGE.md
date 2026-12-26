@@ -223,8 +223,8 @@ The following table documents **50 validated features/functions** implemented in
 | Robust MAP | **Full** | No | RBesT | No | No |
 | Commensurate Prior | **Full** | No | Partial | No | No |
 | **Survival Meta-Analysis (v0.5 NEW)** |
-| Fractional Polynomials | **Full** | Limited | survHE/mfp | fp | No |
-| Royston-Parmar (RCS) | **Full** | No | flexsurv | stpm2 | No |
+| Fractional Polynomials | No (placeholder routine) | Limited | survHE/mfp | fp | No |
+| Royston-Parmar (RCS) | No (placeholder routine) | No | flexsurv | stpm2 | No |
 | Pooled Hazard Ratios | **Full** | No | survHE | No | No |
 | **Threshold Analysis (v0.5 NEW)** |
 | NMA Decision Threshold | **Full** | No | nmathresh | No | No |
@@ -505,6 +505,7 @@ class HistoricalBorrowing {
 **Matches RBesT**: Full historical borrowing in browser.
 
 ### Survival Meta-Analysis
+Placeholder: these routines do not estimate the polynomial or spline coefficients, and no panel uses them.
 ```javascript
 class SurvivalMetaAnalysis {
     // Fractional Polynomial Meta-Analysis (Jansen 2011)
@@ -684,7 +685,7 @@ src/engine/
 5. **ML-Assisted Screening** - TF-IDF classification, PICO extraction
 6. **Mendelian Randomization** - IVW, MR-Egger, Weighted Median, simplified outlier-removed IVW (not MR-PRESSO)
 7. **Historical Borrowing** - Power Prior, MAP, Robust MAP, Commensurate
-8. **Survival Meta-Analysis** - Fractional Polynomials, Royston-Parmar
+8. **Survival Curves** - Draws entered study curves; Fractional Polynomial and Royston-Parmar pooling are not implemented
 9. **Threshold Analysis** - NMA threshold, VOI threshold
 10. **Federated Meta-Analysis** - Distributed MA, Differential Privacy
 
