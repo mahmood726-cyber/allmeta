@@ -6726,16 +6726,18 @@ return{text,sections:{statistical:text}};
 const BenchmarkDatasets={
 datasets:{
 thrombolytics:{
-name:'Thrombolytics (Boland et al. 2003)',
-description:'10 studies, 6 treatments for acute myocardial infarction. Binary outcome (30-day mortality).',
+name:'Thrombolytics (illustrative)',
+description:'10 studies, 6 treatments for acute myocardial infarction. Binary outcome (30-day mortality). Real trial names, but not the published counts.',
 effectMeasure:'OR',
+direction:'lower',
 reference:'tPA',
 load:()=>{loadDemo();}
 },
 smoking:{
-name:'Smoking Cessation (Hasselblad 1998)',
-description:'24 studies, 4 treatments. Binary outcome (abstinence at 6-12 months).',
+name:'Smoking cessation (illustrative)',
+description:'24 made-up studies, 4 treatments. Binary outcome (abstinence at 6-12 months). Not the Hasselblad 1998 data.',
 effectMeasure:'OR',
+direction:'higher',
 reference:'No contact',
 studies:[
 {name:'Study 1',treatment1:'No contact',events1:9,n1:140,treatment2:'Self-help',events2:23,n2:140,year:1989,rob:'some'},
@@ -6765,9 +6767,10 @@ studies:[
 ]
 },
 depression:{
-name:'Antidepressants (based on Cipriani et al. 2018)',
-description:'15 studies, 5 treatments for major depression. Binary outcome (response at 8 weeks).',
+name:'Antidepressants (illustrative)',
+description:'15 made-up studies, 5 treatments for major depression. Binary outcome (response at 8 weeks). Not the Cipriani 2018 data.',
 effectMeasure:'OR',
+direction:'higher',
 reference:'Placebo',
 studies:[
 {name:'Trial A1',treatment1:'Fluoxetine',events1:120,n1:200,treatment2:'Placebo',events2:85,n2:200,year:2001,rob:'low'},
@@ -6788,9 +6791,10 @@ studies:[
 ]
 },
 painkillers:{
-name:'NSAIDs for Pain (based on Cochrane reviews)',
-description:'12 studies, 4 treatments for acute pain. Continuous outcome (pain score, SMD).',
+name:'NSAIDs for pain (illustrative)',
+description:'12 made-up studies, 4 treatments for acute pain. Continuous outcome (pain score, SMD).',
 effectMeasure:'SMD',
+direction:'lower',
 reference:'Placebo',
 studies:[
 {name:'Pain-1',treatment1:'Ibuprofen',mean1:3.2,sd1:1.8,n1:60,treatment2:'Placebo',mean2:5.1,sd2:2.0,n2:60,year:2005,rob:'low'},
@@ -6811,14 +6815,33 @@ studies:[
 loadDataset(key){
 const ds=this.datasets[key];
 if(!ds)return false;
-if(key==='thrombolytics'){ds.load();return true;}
-AppState.studies=ds.studies.map(s=>({...s}));
+const before=UndoRedo.entryWithSettings();
+// The outcome decides which direction is better: with "Lower better" left on, abstinence ranked "No contact" first.
 AppState.effectMeasure=ds.effectMeasure;
-AppState.reference=ds.reference;
+// A data set without a direction keeps the current setting
+const direction=ds.direction||before.settings.direction;
+AppState.direction=direction;
 document.getElementById('effectMeasureSelect').value=ds.effectMeasure;
+document.querySelector(`input[name="direction"][value="${direction}"]`).checked=true;
+if(key==='thrombolytics')ds.load();
+else{
+UndoRedo.snapshot();
+AppState.reference=ds.reference;
+AppState.studies=ds.studies.map(s=>({...s}));
 renderStudyTable();
-announce('Loaded '+ds.name+': '+ds.studies.length+' studies');
+}
+// Undo gives back the user's measure, direction and reference too: with "Higher better" left on, their own trials ranked backwards.
+UndoRedo.history[UndoRedo.history.length-1]=before;
+this.loaded={description:ds.description,data:JSON.stringify(AppState.studies)};
+this.showNote();
+announce('Loaded '+ds.name+': '+AppState.studies.length+' studies, '+direction+' is better');
 return true;
+},
+// Shown for as long as the table holds an unchanged example
+showNote(){
+const note=document.getElementById('exampleDataNote');if(!note)return;
+note.hidden=!this.loaded||JSON.stringify(AppState.studies)!==this.loaded.data;
+note.textContent=note.hidden?'':'Example data for trying the page, not for clinical use. '+this.loaded.description;
 },
 getList(){
 return Object.entries(this.datasets).map(([key,ds])=>({key,name:ds.name,description:ds.description,effectMeasure:ds.effectMeasure,nStudies:ds.studies?.length??10}));
@@ -6834,17 +6857,26 @@ this.history.push(JSON.stringify(AppState.studies));
 if(this.history.length>this.maxSteps)this.history.shift();
 this.future=[];
 },
+// An entry is the studies as JSON, or, where a step also changed the settings, {studies, settings}
+entryWithSettings(){return{studies:JSON.stringify(AppState.studies),settings:{effectMeasure:document.getElementById('effectMeasureSelect').value,direction:document.querySelector('input[name="direction"]:checked').value,reference:AppState.reference}}},
+step(from,to){
+const entry=from.pop();
+if(typeof entry==='string'){to.push(JSON.stringify(AppState.studies));AppState.studies=JSON.parse(entry);return}
+to.push(this.entryWithSettings());
+AppState.studies=JSON.parse(entry.studies);
+Object.assign(AppState,entry.settings);
+document.getElementById('effectMeasureSelect').value=entry.settings.effectMeasure;
+document.querySelector(`input[name="direction"][value="${entry.settings.direction}"]`).checked=true;
+},
 undo(){
 if(this.history.length===0)return;
-this.future.push(JSON.stringify(AppState.studies));
-AppState.studies=JSON.parse(this.history.pop());
+this.step(this.history,this.future);
 renderStudyTable();
 announce('Undo: '+AppState.studies.length+' studies');
 },
 redo(){
 if(this.future.length===0)return;
-this.history.push(JSON.stringify(AppState.studies));
-AppState.studies=JSON.parse(this.future.pop());
+this.step(this.future,this.history);
 renderStudyTable();
 announce('Redo: '+AppState.studies.length+' studies');
 }
@@ -8231,7 +8263,7 @@ function _drawDeferredPlots(thunks){
   if(queue.length)schedule();
 }
 function initializePanels(){const panels=document.getElementById('tabPanels');panels.innerHTML=`
-<div id="panel-data" class="tab-panel tab-panel--active"><div class="card" style="margin-bottom:var(--space-4)"><div class="card__header"><span class="card__title">Study Data</span><div class="flex gap-2"><div class="download-dropdown" style="display:inline-block;"><button class="btn btn--sm btn--ghost" id="loadDatasetBtn" onclick="PlotDownloader.toggleMenu(this)">Load Dataset</button><div class="download-dropdown__menu"><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('thrombolytics')">Thrombolytics (10 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('smoking')">Smoking Cessation (24 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('depression')">Antidepressants (15 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('painkillers')">NSAIDs Pain (12 studies, SMD)</button></div></div><button class="btn btn--sm btn--ghost" id="busLoadBtn" title="Load multi-arm studies from the shared ma-comparisons-v1 bus (other allmeta NMA apps push here)">Load from bus</button><button class="btn btn--sm btn--ghost" id="busSaveBtn" title="Save current studies to the shared ma-comparisons-v1 bus">Save to bus</button><button class="btn btn--sm btn--ghost" id="clearAllBtn">Clear</button><button class="btn btn--sm btn--secondary" id="addStudyBtn">+ Add Study</button>${PlotDownloader.createTableDropdown('studyTable','NMA_StudyData')}</div></div><div class="card__body" style="overflow-x:auto"><table class="data-table" id="studyTable"><thead><tr><th title="Name of the study (e.g., Smith 2020)">Study</th><th title="First treatment being compared">Arm 1</th><th title="Number of patients with the outcome in Arm 1 (e.g., deaths, cured)">E1</th><th title="Total number of patients in Arm 1">N1</th><th title="Average value in Arm 1 (for continuous outcomes like blood pressure)">M1</th><th title="How spread out the values are in Arm 1">SD1</th><th title="Drug dose in Arm 1 (mg) - needed for dose-response analysis">D1</th><th title="Treatment class for Arm 1 (e.g., SSRI) - used for class effect models">C1</th><th title="Second treatment being compared">Arm 2</th><th title="Number of patients with the outcome in Arm 2">E2</th><th title="Total number of patients in Arm 2">N2</th><th title="Average value in Arm 2 (for continuous outcomes)">M2</th><th title="How spread out the values are in Arm 2">SD2</th><th title="Drug dose in Arm 2 (mg) - needed for dose-response analysis">D2</th><th title="Treatment class for Arm 2 (e.g., SSRI) - used for class effect models">C2</th><th title="Year the study was published">Year</th><th title="Risk of Bias: low (good quality), high (potential problems), or unclear">ROB</th><th></th></tr></thead><tbody id="studyTableBody"></tbody></table></div></div><div class="card"><div class="card__header"><span class="card__title">Analysis Options</span></div><div class="card__body"><div class="flex gap-6 flex-wrap items-center"><div><label class="text-xs text-secondary" title="The baseline treatment - all other treatments will be compared against this one">Reference</label><select class="select mt-1" id="referenceSelect" style="min-width:120px" aria-label="Reference"></select></div><div><label class="text-xs text-secondary" title="Is a lower value better (e.g., fewer deaths) or higher better (e.g., more cures)?">Direction</label><div class="flex gap-3 mt-1"><label class="checkbox-label"><input type="radio" name="direction" value="lower" checked> Lower better</label><label class="checkbox-label"><input type="radio" name="direction" value="higher"> Higher better</label></div></div><div><label class="text-xs text-secondary" title="Correction for small studies - HKSJ is recommended, makes confidence intervals wider when there are few studies">Small-Study Correction</label><select class="select mt-1" id="smallStudyCorrectionSelect" aria-label="Small-Study Correction"><option value="none">None</option><option value="hksj" selected>HKSJ</option><option value="kr" title="Ad hoc: variance x max(1, 1 + (Q - df)/(df + 2)) and t on a reduced network df. Not Kenward-Roger.">t on network df (ad hoc)</option><option value="sj">Sidik-Jonkman</option><option value="mkh">Modified KH</option></select></div><div><label class="text-xs text-secondary" title="How to handle zero-event cells in binary outcomes. Align this with R settings for parity checks. The increment is added only in a study with a zero cell; for RR it is added to the events and once to n (meta::metabin default, RR.Cochrane = FALSE), not the RevMan n + 2 x increment">Zero-Cell Correction</label><select class="select mt-1" id="zeroCellCorrectionSelect" aria-label="Zero-Cell Correction"><option value="haldane" selected>Haldane (0.5)</option><option value="tacc">TACC</option><option value="reciprocal">Reciprocal</option><option value="sweeting">Sweeting</option><option value="none">Near-zero</option><option value="exclude">Exclude double-zero</option></select></div><div><label class="text-xs text-secondary" title="Number of simulations used for ranking uncertainty and rank probabilities">Rank Simulations</label><input type="number" class="input mt-1" id="rankingSimInput" value="2000" min="200" max="50000" step="100" style="width:120px" aria-label="Rank Simulations"></div><div><label class="text-xs text-secondary" title="Optional fixed seed for ranking reproducibility. Leave blank for deterministic auto-seed from analysis fingerprint">Rank Seed</label><input type="number" class="input mt-1" id="rankingSeedInput" placeholder="Auto" min="1" step="1" style="width:120px"></div><div><label class="checkbox-label" title="Shows the expected range if you did a new study - wider than confidence intervals because it accounts for between-study variation"><input type="checkbox" id="predictionCheckbox" checked> Prediction intervals</label></div><div class="feature-pills"><span class="feature-pill" title="Run a Bayesian analysis - gives probability distributions instead of point estimates">Bayesian</span><span class="feature-pill" title="Cross-validated I² - checks if heterogeneity estimate is reliable">CV-I²</span><span class="feature-pill" title="Check if results would apply to a different patient population">C-STREAM</span><span class="feature-pill" title="Rate the quality of evidence using the GRADE framework">GRADE</span></div></div></div></div></div>
+<div id="panel-data" class="tab-panel tab-panel--active"><div class="card" style="margin-bottom:var(--space-4)"><div class="card__header"><span class="card__title">Study Data</span><div class="flex gap-2"><div class="download-dropdown" style="display:inline-block;"><button class="btn btn--sm btn--ghost" id="loadDatasetBtn" onclick="PlotDownloader.toggleMenu(this)">Load Dataset</button><div class="download-dropdown__menu"><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('thrombolytics')">Thrombolytics (10 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('smoking')">Smoking Cessation (24 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('depression')">Antidepressants (15 studies, OR)</button><button class="download-dropdown__item" onclick="BenchmarkDatasets.loadDataset('painkillers')">NSAIDs Pain (12 studies, SMD)</button></div></div><button class="btn btn--sm btn--ghost" id="busLoadBtn" title="Load multi-arm studies from the shared ma-comparisons-v1 bus (other allmeta NMA apps push here)">Load from bus</button><button class="btn btn--sm btn--ghost" id="busSaveBtn" title="Save current studies to the shared ma-comparisons-v1 bus">Save to bus</button><button class="btn btn--sm btn--ghost" id="clearAllBtn">Clear</button><button class="btn btn--sm btn--secondary" id="addStudyBtn">+ Add Study</button>${PlotDownloader.createTableDropdown('studyTable','NMA_StudyData')}</div></div><div class="card__body" style="overflow-x:auto"><p id="exampleDataNote" class="text-sm text-secondary mb-2" hidden></p><table class="data-table" id="studyTable"><thead><tr><th title="Name of the study (e.g., Smith 2020)">Study</th><th title="First treatment being compared">Arm 1</th><th title="Number of patients with the outcome in Arm 1 (e.g., deaths, cured)">E1</th><th title="Total number of patients in Arm 1">N1</th><th title="Average value in Arm 1 (for continuous outcomes like blood pressure)">M1</th><th title="How spread out the values are in Arm 1">SD1</th><th title="Drug dose in Arm 1 (mg) - needed for dose-response analysis">D1</th><th title="Treatment class for Arm 1 (e.g., SSRI) - used for class effect models">C1</th><th title="Second treatment being compared">Arm 2</th><th title="Number of patients with the outcome in Arm 2">E2</th><th title="Total number of patients in Arm 2">N2</th><th title="Average value in Arm 2 (for continuous outcomes)">M2</th><th title="How spread out the values are in Arm 2">SD2</th><th title="Drug dose in Arm 2 (mg) - needed for dose-response analysis">D2</th><th title="Treatment class for Arm 2 (e.g., SSRI) - used for class effect models">C2</th><th title="Year the study was published">Year</th><th title="Risk of Bias: low (good quality), high (potential problems), or unclear">ROB</th><th></th></tr></thead><tbody id="studyTableBody"></tbody></table></div></div><div class="card"><div class="card__header"><span class="card__title">Analysis Options</span></div><div class="card__body"><div class="flex gap-6 flex-wrap items-center"><div><label class="text-xs text-secondary" title="The baseline treatment - all other treatments will be compared against this one">Reference</label><select class="select mt-1" id="referenceSelect" style="min-width:120px" aria-label="Reference"></select></div><div><label class="text-xs text-secondary" title="Is a lower value better (e.g., fewer deaths) or higher better (e.g., more cures)?">Direction</label><div class="flex gap-3 mt-1"><label class="checkbox-label"><input type="radio" name="direction" value="lower" checked> Lower better</label><label class="checkbox-label"><input type="radio" name="direction" value="higher"> Higher better</label></div></div><div><label class="text-xs text-secondary" title="Correction for small studies - HKSJ is recommended, makes confidence intervals wider when there are few studies">Small-Study Correction</label><select class="select mt-1" id="smallStudyCorrectionSelect" aria-label="Small-Study Correction"><option value="none">None</option><option value="hksj" selected>HKSJ</option><option value="kr" title="Ad hoc: variance x max(1, 1 + (Q - df)/(df + 2)) and t on a reduced network df. Not Kenward-Roger.">t on network df (ad hoc)</option><option value="sj">Sidik-Jonkman</option><option value="mkh">Modified KH</option></select></div><div><label class="text-xs text-secondary" title="How to handle zero-event cells in binary outcomes. Align this with R settings for parity checks. The increment is added only in a study with a zero cell; for RR it is added to the events and once to n (meta::metabin default, RR.Cochrane = FALSE), not the RevMan n + 2 x increment">Zero-Cell Correction</label><select class="select mt-1" id="zeroCellCorrectionSelect" aria-label="Zero-Cell Correction"><option value="haldane" selected>Haldane (0.5)</option><option value="tacc">TACC</option><option value="reciprocal">Reciprocal</option><option value="sweeting">Sweeting</option><option value="none">Near-zero</option><option value="exclude">Exclude double-zero</option></select></div><div><label class="text-xs text-secondary" title="Number of simulations used for ranking uncertainty and rank probabilities">Rank Simulations</label><input type="number" class="input mt-1" id="rankingSimInput" value="2000" min="200" max="50000" step="100" style="width:120px" aria-label="Rank Simulations"></div><div><label class="text-xs text-secondary" title="Optional fixed seed for ranking reproducibility. Leave blank for deterministic auto-seed from analysis fingerprint">Rank Seed</label><input type="number" class="input mt-1" id="rankingSeedInput" placeholder="Auto" min="1" step="1" style="width:120px"></div><div><label class="checkbox-label" title="Shows the expected range if you did a new study - wider than confidence intervals because it accounts for between-study variation"><input type="checkbox" id="predictionCheckbox" checked> Prediction intervals</label></div><div class="feature-pills"><span class="feature-pill" title="Run a Bayesian analysis - gives probability distributions instead of point estimates">Bayesian</span><span class="feature-pill" title="Cross-validated I² - checks if heterogeneity estimate is reliable">CV-I²</span><span class="feature-pill" title="Check if results would apply to a different patient population">C-STREAM</span><span class="feature-pill" title="Rate the quality of evidence using the GRADE framework">GRADE</span></div></div></div></div></div>
 <div id="panel-guardian" class="tab-panel"><div class="grid grid-cols-2"><div class="card"><div class="card__header"><span class="card__title">Network Guardian</span><button class="btn btn--sm btn--ghost" id="recheckBtn">Re-check</button></div><div class="card__body"><div class="health-gauge"><svg class="health-gauge__svg" viewBox="0 0 180 180"><circle class="health-gauge__bg" cx="90" cy="90" r="78"></circle><circle class="health-gauge__progress health-gauge__progress--good" id="healthProgress" cx="90" cy="90" r="78" stroke-dasharray="490" stroke-dashoffset="490"></circle></svg><div class="health-gauge__value"><span class="health-gauge__number" id="healthScore">--</span><span class="health-gauge__label">Health</span></div></div><div class="stat-grid mt-6"><div class="stat-card"><div class="stat-card__value" id="integrityScore">--</div><div class="stat-card__label" title="Is your data complete and valid? Higher = fewer missing values and data errors">Integrity</div></div><div class="stat-card"><div class="stat-card__value" id="evidenceScore">--</div><div class="stat-card__label" title="How much evidence do you have? Based on number of studies and total patients">Evidence</div></div><div class="stat-card"><div class="stat-card__value" id="riskScore">--</div><div class="stat-card__label" title="Overall risk of problems with your analysis - considers bias, small studies, etc.">Risk</div></div></div></div></div><div class="card"><div class="card__header"><span class="card__title">Validation Checks</span></div><div class="card__body"><ul class="validation-list" id="validationList"></ul><div class="alert alert--info mt-4" id="recommendationAlert"><span class="alert__icon"></span><div class="alert__text" id="recommendationText">Run analysis to see recommendations</div></div></div></div></div><div class="card"><div class="card__header"><span class="card__title">Network Geometry</span></div><div class="card__body"><div class="stat-grid"><div class="stat-card"><div class="stat-card__value" id="agglomCoef">--</div><div class="stat-card__label" title="How clustered is your network? High values mean treatments tend to be compared within tight groups">Agglomeration</div></div><div class="stat-card"><div class="stat-card__value" id="meanPath">--</div><div class="stat-card__label" title="Average number of steps to get from one treatment to another. Lower = more connected network">Mean Path</div></div><div class="stat-card"><div class="stat-card__value" id="diversityIdx">--</div><div class="stat-card__label" title="Is evidence spread evenly? Low diversity means most evidence comes from a few comparisons">Diversity</div></div><div class="stat-card"><div class="stat-card__value" id="directProp">--</div><div class="stat-card__label" title="What percentage of treatment pairs have been directly compared in at least one study?">Direct Prop</div></div><div class="stat-card"><div class="stat-card__value" id="netDensity">--</div><div class="stat-card__label" title="How complete is the network? 1.0 = every treatment compared to every other treatment">Density</div></div><div class="stat-card"><div class="stat-card__value" id="effTreat">--</div><div class="stat-card__label" title="Effective number of treatments - accounts for how well-connected each treatment is">Eff. Treatments</div></div></div></div></div></div>
 <div id="panel-network" class="tab-panel"><div class="card"><div class="card__header"><span class="card__title" title="Each circle is a treatment. Lines connect treatments that were compared directly. Thicker lines = more studies. Bigger circles = more patients.">Network Graph</span>${PlotDownloader.createDropdown('networkPlot','NMA_Network')}</div><div class="card__body"><div class="plot-container" style="height:500px" id="networkPlot"><div class="plot-container__empty"><span class="plot-container__empty-icon"></span><span>Run analysis to visualize network</span></div></div></div></div></div>
 <div id="panel-results" class="tab-panel"><div id="droppedRowsNotice" role="status" aria-live="polite"></div><div class="grid grid-cols-2"><div class="card"><div class="card__header"><span class="card__title" title="Shows effect size for each treatment vs reference. Diamond = point estimate, thick line = 95% CI, thin purple line = 95% PI. If line crosses 1 (or 0), effect is not statistically significant.">Forest Plot</span>${ContextualHelpTips.createIcon('forest')}<button class="btn btn--ghost btn--sm" id="saveSnapshotBtn" title="Save current analysis as snapshot for comparison">Save Snapshot</button><button class="btn btn--ghost btn--sm" id="compareSnapshotsBtn" title="Compare saved analysis snapshots" style="display:none;">Compare</button>${PlotDownloader.createDropdown('forestPlot','NMA_Forest')}</div><div class="card__body"><div class="plot-container" style="height:350px" id="forestPlot"></div><div id="forestTableContainer"></div></div></div><div class="card"><div class="card__header"><span class="card__title" title="Matrix comparing ALL treatments. Read across rows. Green shading = row treatment is better than column. Red shading = row treatment is worse. Bold = statistically significant.">League Table</span>${ContextualHelpTips.createIcon('league')}${PlotDownloader.createTableDropdown('leagueTableContainer','NMA_LeagueTable')}</div><div class="card__body overflow-x-auto" id="leagueTableContainer"></div></div></div><div class="card" style="margin-top:var(--space-4);"><div class="card__header"><div class="card__title">Robustness Dashboard</div><button class="btn btn--primary btn--sm" id="runRobustnessBtn">Run All Checks</button></div><div class="card__body" id="robustnessDashContainer"><p class="text-secondary text-center">Click "Run All Checks" to assess robustness across multiple dimensions.</p></div></div><div class="card" style="margin-top:var(--space-4);"><div class="card__header"><div class="card__title">Manuscript Results Text</div><button class="btn btn--ghost btn--sm" id="genManuscriptBtn">Generate</button><button class="btn btn--ghost btn--sm" id="genMethodsBtn">Generate Methods</button></div><div class="card__body" id="manuscriptTextContainer" style="display:none;"><div id="manuscriptTextOutput" style="background:var(--surface-raised);padding:16px;border-radius:8px;font-size:13px;line-height:1.7;white-space:pre-wrap;font-family:'IBM Plex Mono',monospace;"></div><button class="btn btn--primary btn--sm mt-2" id="copyManuscriptBtn">Copy to Clipboard</button><p class="text-xs text-secondary mt-1">Auto-generated following PRISMA-NMA guidelines. Review and edit before submission.</p></div></div></div>
@@ -8361,6 +8393,7 @@ library(netmeta)
 <div id="panel-export" class="tab-panel"><div class="card"><div class="card__header"><span class="card__title">Export & Import</span></div><div class="card__body"><div class="grid grid-cols-3 gap-4"><button class="btn btn--primary" id="fullReportBtn" title="Download a standalone HTML report with all results, rankings, heterogeneity, consistency, GRADE and CINeMA assessments">Full HTML Report</button><button class="btn btn--ghost" id="exportJsonBtn">Export JSON</button><button class="btn btn--ghost" id="exportCsvBtn">Export CSV</button><button class="btn btn--ghost" id="exportRCodeBtn">Export R Code</button><button class="btn btn--ghost" id="exportPythonBtn">Export Python</button><button class="btn btn--ghost" id="generateReportBtn">Generate Report</button><button class="btn btn--ghost" id="importJsonBtn">Import JSON</button><button class="btn btn--ghost" id="importCsvBtn">Import CSV</button><button class="btn btn--ghost" id="pasteDataBtn" title="Paste tab-separated data from Excel or Google Sheets (with headers)">Paste from Excel</button></div><h4 class="text-sm font-semibold mt-6 mb-3">HTA Submission Templates</h4><div class="flex gap-2 flex-wrap"><button class="btn btn--secondary" onclick="HTATemplates.generateNICE()">NICE Template</button><button class="btn btn--secondary" onclick="HTATemplates.generateCADTH()">CADTH Template</button><button class="btn btn--secondary" onclick="HTATemplates.exportFingerprint()">Export Fingerprint</button></div></div></div><div class="card" style="margin-top:var(--space-4);"><div class="card__header"><div class="card__title">PRISMA-NMA Flow Diagram</div><div style="display:flex;gap:var(--space-2);"><button class="btn btn--ghost btn--sm" id="genPrismaBtn">Generate</button><button class="btn btn--ghost btn--sm" id="downloadPrismaBtn" style="display:none;">Download SVG</button></div></div><div class="card__body" id="prismaFlowContainer" style="text-align:center;"></div></div></div>`}
 
 function renderStudyTable(){
+BenchmarkDatasets.showNote();
 const tbody=document.getElementById('studyTableBody');
 tbody.innerHTML='';
 // 2026-05-24 UX fix: show an inline empty-state row when the study table is
@@ -8428,7 +8461,7 @@ updateReferenceSelect()
 });
 updateReferenceSelect()
 }
-function updateReferenceSelect(){const sel=document.getElementById('referenceSelect');if(!sel)return;const treatments=new Set();AppState.studies.forEach(s=>{if(s.treatment1)treatments.add(s.treatment1);if(s.treatment2)treatments.add(s.treatment2)});const desired=AppState.reference||sel.value||'';sel.innerHTML='<option value="">Auto-select</option>'+Array.from(treatments).sort().map(t=>`<option value="${Security.escapeHtml(t)}">${Security.escapeHtml(t)}</option>`).join('');const nextValue=desired&&treatments.has(desired)?desired:'';sel.value=nextValue;AppState.reference=nextValue||null}
+function updateReferenceSelect(){BenchmarkDatasets.showNote();const sel=document.getElementById('referenceSelect');if(!sel)return;const treatments=new Set();AppState.studies.forEach(s=>{if(s.treatment1)treatments.add(s.treatment1);if(s.treatment2)treatments.add(s.treatment2)});const desired=AppState.reference||sel.value||'';sel.innerHTML='<option value="">Auto-select</option>'+Array.from(treatments).sort().map(t=>`<option value="${Security.escapeHtml(t)}">${Security.escapeHtml(t)}</option>`).join('');const nextValue=desired&&treatments.has(desired)?desired:'';sel.value=nextValue;AppState.reference=nextValue||null}
 function addStudy(){UndoRedo.snapshot();const n=AppState.studies.length+1;AppState.studies.push({name:`Study ${n}`,treatment1:'A',events1:10,n1:100,treatment2:'B',events2:15,n2:100,year:2024,rob:'',meanAge:60,propMale:0.5,mean1:50,sd1:10,mean2:52,sd2:10,dose1:'',dose2:''});renderStudyTable()}
 function removeStudy(idx){UndoRedo.snapshot();AppState.studies.splice(idx,1);renderStudyTable()}
 function clearAll(){if(confirm('Clear all studies?')){UndoRedo.snapshot();AppState.studies=[];renderStudyTable()}}
@@ -13842,7 +13875,7 @@ const rmst=document.getElementById('survRMSTTable');if(rmst)rmst.innerHTML='';
 for(let i=0;i<3;i++)addSurvRow();
 })();
 document.getElementById('addStudyBtn').addEventListener('click',addStudy);
-document.getElementById('loadDemoBtn')?.addEventListener('click',loadDemo);
+document.getElementById('loadDemoBtn')?.addEventListener('click',()=>BenchmarkDatasets.loadDataset('thrombolytics'));
 // First-visit UX: the page used to open with zero studies, so every plot
 // area sat empty until the user found Load Dataset + Run Analysis. Auto-load
 // the demo network and run it so plots show immediately. Opt out with ?empty=1.
@@ -13850,7 +13883,7 @@ window.addEventListener('load',()=>setTimeout(async()=>{
   try{
     if(/[?&]empty=1/.test(location.search))return;
     if(AppState.studies&&AppState.studies.length>0)return;
-    loadDemo();
+    BenchmarkDatasets.loadDataset('thrombolytics');
     await runAnalysis();
   }catch(e){console.error('Auto-demo failed:',e)}
 },400));
