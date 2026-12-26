@@ -28,6 +28,10 @@ test('percentages, semicolons, decimal commas and a byte-order mark are read, an
   await expect(summary(page)).toContainText('Total Patients: 250');
   await expect(summary(page)).toContainText('Total Events: 65');      // 250 x 0.1 + 200 x 0.2
   await expect(summary(page)).not.toContainText('assumed');
+
+  await load(page, 'time,survival,atRisk\n0,1,100\n6,0.8,80\n12,0.65,65\n18,0.5,50\n');   // a figure's risk table
+  await expect(summary(page)).toContainText('Total Events: 50');
+  await expect(summary(page)).toContainText('published risk table');
 });
 
 test('unreadable rows, rising survival and impossible values are reported, and a failed import keeps no old curve', async ({ page }) => {

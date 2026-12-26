@@ -30,3 +30,34 @@ test('without a full, falling column of numbers at risk the import is what it wa
   const partial = plain.map((p, i) => (i === 0 ? { ...p, atRisk: 11 } : p));
   assert.equal(JSON.stringify(engine.importKaplanMeier(partial).events), JSON.stringify(km.events));
 });
+
+// A figure's risk table gives n at set times, after the drops since the previous row. Read as n just before each drop,
+// 100 patients falling to 50 without any censoring came out as 40 events and 20 patients censored at time 0.
+test('a risk table at set times: exact without censoring, close to the patient data with it', () => {
+  const engine = new SurvivalAnalysisEngine();
+  const rows = list => list.map(([time, survival, atRisk]) => ({ time, survival, atRisk }));
+  const km = engine.importKaplanMeier(rows([[0, 1, 100], [6, 0.8, 80], [12, 0.65, 65], [18, 0.5, 50]]));
+  assert.equal(JSON.stringify(km.events.map(e => [e.time, e.events, e.censored])), JSON.stringify([[6, 20, 0], [12, 15, 0], [18, 15, 50]]));
+  assert.equal(km.totalPatients, 100);
+  assert.equal(km.raw.fromRiskTable, true);
+
+  let state = 1;
+  const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  for (let trial = 0; trial < 20; trial++) {
+    // exponential events (mean 20) and uniform censoring (0 to 60), tabulated every 6 months to month 30
+    const patients = Array.from({ length: 300 }, () => {
+      const event = -20 * Math.log(random()), censor = 60 * random();
+      return { time: Math.min(event, censor), died: event <= censor };
+    }).sort((a, b) => a.time - b.time);
+    let survival = 1, next = 0;
+    const table = [];
+    for (let t = 0; t <= 30; t += 6) {
+      while (next < 300 && patients[next].time <= t) { if (patients[next].died) survival *= 1 - 1 / (300 - next); next++; }
+      table.push([t, survival, 300 - next]);
+    }
+    const truth = patients.filter(p => p.died && p.time <= 30).length;
+    const got = engine.importKaplanMeier(rows(table));
+    assert.ok(Math.abs(got.totalEvents - truth) <= 3, `trial ${trial}: ${got.totalEvents} events, truth ${truth}`);
+    assert.equal(got.events.reduce((sum, e) => sum + e.events + e.censored, 0), 300);
+  }
+});
