@@ -29,7 +29,7 @@
   var _SAME = [
     ['se', 'sei', 'sete', 'stderr', 'standarderror'],
     ['v', 'vi', 'var', 'variance'],
-    ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
+    ['y', 'yi', 'te', 'es', 'est', 'estimate', 'effect', 'd', 'g', 'smd', 'md'],   // "es" = effect size; d, g, smd, md = named effect measures
     ['n', 'ni', 'size', 'samplesize'],
     ['sd', 'sdi'],
     ['p', 'pval', 'pvalue'],
@@ -60,6 +60,15 @@
     if (!a || !b) return false;
     if (a === b) return true;
     return (a.length >= 3 && a + 's' === b) || (b.length >= 3 && b + 's' === a);
+  }
+  // "yr" abbreviates "year" and "tot" "total": two or more characters, the same first one, all of
+  // them in the longer name in the same order.
+  function _abbreviates(h, target) {
+    h = _norm(h); target = _norm(target);
+    if (h.length < 2 || h.length >= target.length || h[0] !== target[0]) return false;
+    var j = 0;
+    for (var i = 0; i < target.length && j < h.length; i++) if (target[i] === h[j]) j++;
+    return j === h.length;
   }
   // The quantities a page analyses as effects, their SEs or variances, and the headers that are
   // plausibly offered in their place. Only these are refused as a near miss: a variance or SE
@@ -246,6 +255,21 @@
           // unclaimed "vi" or "ni"): an extra column of its own, never mapped and never a refusal.
           headerMap[h] = { name: h };
           warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": it names a different quantity; kept as an extra column');
+          continue;
+        }
+        // A near miss must leave most of the name intact. "SE" and "yi" have two letters, so
+        // every one- or two-letter header ("a", "id") and many short words ("age", "dose") are
+        // within two edits of them; mapping those analysed an unrelated column as the standard
+        // error behind a one-line warning. A number column is fuzzy-matched only when fewer than
+        // half the characters of the shorter name differ ("efect" for "effect", "yeer" for
+        // "year"), or when the header is an abbreviation of the column name ("yr" for "year",
+        // "tot" for "total"); otherwise the header stays an extra column and the page reports
+        // the required column as missing.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name) && !_sameName(h, bestCol.name) &&
+            !_abbreviates(h, bestCol.name) &&
+            2 * bestDist >= Math.min(_norm(h).length, _norm(bestCol.name).length)) {
+          headerMap[h] = { name: h };
+          warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": the names are too different to be sure; kept as an extra column. Rename the header to "' + bestCol.name + '" if that column holds ' + bestCol.name + '.');
           continue;
         }
         headerMap[h] = bestCol; claimed[bestCol.name] = true;
