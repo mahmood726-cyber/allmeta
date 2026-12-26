@@ -53,3 +53,28 @@ test.describe('rob-traffic-light', () => {
     expect((await page.textContent('#warn-banner')).trim()).toBe('');
   });
 });
+
+// RoB 2 / robvis: an overall judgement cannot be lower risk than the worst domain (Low overall needs every
+// domain Low). A user-entered Overall that is less severe is kept as typed but flagged in the parse notes.
+test.describe('rob-traffic-light overall vs worst domain', () => {
+  test('warns when Overall is less severe than the worst domain, and does not change the rating', async ({ page }) => {
+    await page.goto(APP_URL);
+    await setInput(page, 'D1, D2, D3, Overall', 'Trial A, low, some, low, low\nTrial B, low, high, low, some\nTrial C, low, some, low, some\nTrial D, low, low, low, low');
+    const notes = await page.textContent('#warn-banner');
+    expect(notes).toMatch(/Line 1: Overall \(Low\) is lower risk than the worst domain \(Some concerns\)/);
+    expect(notes).toMatch(/Line 2: Overall \(Some concerns\) is lower risk than the worst domain \(High\)/);
+    expect(notes).not.toMatch(/Line 3/);
+    expect(notes).not.toMatch(/Line 4/);
+    // the entered judgement is not changed: Trial A's Overall cell still shows the Low glyph
+    expect((await glyphs(page))[3]).toBe('+');
+  });
+
+  test('the built-in example raises no overall-consistency warning', async ({ page }) => {
+    await page.goto(APP_URL);
+    await page.click('#btn-example');
+    const data = await page.inputValue('#f-data');
+    expect(data).toContain('Smith 2018');
+    expect(data).not.toContain('Smith 2018, low, low, low, some, low, low'); // Overall Low beside a Some-concerns domain
+    expect(await page.textContent('#warn-banner')).not.toMatch(/lower risk than the worst domain/);
+  });
+});
