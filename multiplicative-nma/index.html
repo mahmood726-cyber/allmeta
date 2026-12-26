@@ -96,7 +96,7 @@
     </section>
   </main>
   <footer>
-    Multiplicative NMA: relative effects = common-effect contrast-based NMA (ordinary WLS on the treatment-incidence design); φ = Q/(n−p); every SE = SE<sub>fixed</sub>·√φ; 95% CI uses t<sub>n−p</sub>. Additive random-effects comparison uses Paule-Mandel τ²; the AIC verdict compares the two (prefer multiplicative when ΔAIC ≥ 2). Engine: <code>shared/multiplicative-nma.js</code>, cross-verified vs an independent WLS oracle and the committed <code>tests/parity-multiplicative-nma.R</code> against R <code>netmeta</code>. References: Stanley TD, Doucouliagos H. <em>Stat Med</em> 2015;34(13):2116-2127. doi:10.1002/sim.6481 (multiplicative model); additive-vs-multiplicative network selection per arXiv:2601.11735; contrast-based NMA: Dias et&nbsp;al. 2018 (NICE DSU TSD 2). Computed client-side.
+    Multiplicative NMA: relative effects = common-effect contrast-based NMA (ordinary WLS on the treatment-incidence design); φ = Q/(n−p); every SE = SE<sub>fixed</sub>·√φ; 95% CI uses t<sub>n−p</sub>. The additive τ² shown is Paule-Mandel; the AIC verdict compares the two models each at its maximum likelihood (ML τ² for the additive one; prefer multiplicative when ΔAIC ≥ 2). Simulated coverage of this choice against <code>netmeta</code>: <code>validation/multiplicative-nma-choice/</code>. Engine: <code>shared/multiplicative-nma.js</code>, cross-verified vs an independent WLS oracle and the committed <code>tests/parity-multiplicative-nma.R</code> against R <code>netmeta</code>. References: Stanley TD, Doucouliagos H. <em>Stat Med</em> 2015;34(13):2116-2127. doi:10.1002/sim.6481 (multiplicative model); additive-vs-multiplicative network selection per arXiv:2601.11735; contrast-based NMA: Dias et&nbsp;al. 2018 (NICE DSU TSD 2). Computed client-side.
   </footer>
   <script>
     var EXAMPLE = [
@@ -275,6 +275,7 @@
       if (res.prefer === "multiplicative") msg = "<strong>Multiplicative preferred</strong> (ΔAIC = " + d.toFixed(2) + " ≥ 2 in its favour).";
       else if (res.prefer === "additive") msg = "<strong>Additive random-effects preferred</strong> (ΔAIC = " + (-d).toFixed(2) + " ≥ 2 in its favour; τ² = " + res.additive.tau2.toFixed(4) + ").";
       else msg = "<strong>Comparable</strong> (|ΔAIC| = " + Math.abs(d).toFixed(2) + " < 2): report both. τ² = " + res.additive.tau2.toFixed(4) + ".";
+      if (res.prefer === "multiplicative" && res.multiplicative.phiML < 1 && (res.additive.tau2ML ?? res.additive.tau2) === 0) msg += " This lead comes only from φ below 1: the trials agree more closely than their standard errors predict, and the additive model cannot follow because τ² cannot be negative. It is not evidence of multiplicative heterogeneity.";
       verdict.innerHTML = msg +
         " &nbsp;AIC<sub>mult</sub> = " + res.multiplicative.aic.toFixed(2) +
         ", AIC<sub>add</sub> = " + res.additive.aic.toFixed(2) +
