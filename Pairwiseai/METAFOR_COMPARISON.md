@@ -4,7 +4,7 @@
 > The evidence is now `hub/shared/tests/unit/pairwiseai-r-validation.{R,json,test.mjs}`: R 4.6.0 with metafor 5.2.1 on BCG (13 trials) and on arm-level inputs, compared with the engine in
 > `TruthCert-PairwisePro-v1.0-bundle.html`. The stored run covers the estimators, pooled estimate and Knapp-Hartung interval, Q/I2/H2 and the Q-profile CI of tau2,
 > Mantel-Haenszel, Peto, Egger, Begg, fail-safe N, leave-one-out, Cook distance, cumulative analysis, meta-regression, and the OR/RR/RD/SMD/MD effect sizes.
-> Everything else in the tables (the plots, `rma.mv`, `rma.glmm`, `selmodel`, `profile`, ROM/IRR/PLO/PR/ZCOR, the engine names that do not exist in the bundle) has no stored run and is unverified.
+> Everything else in the tables (the plots, `rma.mv`, `rma.glmm`, `selmodel`, `profile`, ROM/IRR/PR/ZCOR, the engine names that do not exist in the bundle) has no stored run and is unverified (PLO is covered by the second run described at the end of this file).
 > Where the run found a difference it is listed under "Validation Results" below; the old numbers in that table are replaced because they did not match R.
 > Open #906 changes some of these functions in the bundle; run the test on that branch with `PW_FILE`.
 
@@ -177,8 +177,8 @@ The earlier version of this table gave numbers that do not match R on either the
 | Cumulative DL by year | rma() on each prefix | same | yes |
 | Meta-regression on year, REML | slope 0.026663, tau2 residual re-estimated | slope 0.026758 (tau2 of the no-moderator model held fixed; equals rma(mods, tau2 = that) to 1e-6) | **no** |
 | OR, RR, MD effect sizes | escalc | same | yes (1e-9) |
-| RD with a zero cell | -0.09756 (add = 0.5) | -0.1 (no correction) | **no** |
-| SMD (Hedges g) | -0.768862 | -0.768879 | within 2e-5; page uses the approximate small-sample factor |
+| RD with a zero cell | -0.09756 (add = 0.5) | -0.1 (no correction) | **no** on 23 Dec; fixed since (see the end of this file) |
+| SMD (Hedges g) | -0.768862 | -0.768879 | within 2e-5; page used the approximate small-sample factor on 23 Dec; now exact |
 
 Run: `node --test hub/shared/tests/unit/pairwiseai-r-validation.test.mjs` (the differences are registered as `todo`; `PW_PRINT=1` prints every number).
 
@@ -252,3 +252,9 @@ cooks.distance(inf)
 The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
 > Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+
+---
+
+## Stored run (24 Dec 2026)
+
+The "Match" rows above for the tau2 estimators, Knapp-Hartung, effect sizes (OR, RR, RD, SMD, MD, PLO), Mantel-Haenszel and Peto now have a committed R run: `hub/shared/tests/unit/pairwiseai-r-validation-rref.{R,json,test.mjs}` (metafor 4.8-0, 40 + 30 + 12 generated data sets; the test loads the served bundle and `app.js`). Found and fixed by it: RR and RD did not add 1/2 to all cells when any cell was zero (metafor does), the Mantel-Haenszel RD standard error used a Wald-type sum that was far too small (metafor uses the Greenland-Robins variance), and Hedges g used the approximate correction instead of the exact gamma form. metafor's own Paule-Mandel root stops about 1e-4 short of Q = k - 1; the page solves the equation, and the test says so. Rows outside this list (rma.mv, rma.glmm, influence, selection models) are not covered by this run. The `dist`, `min` and `app.min.js` builds were not regenerated.
