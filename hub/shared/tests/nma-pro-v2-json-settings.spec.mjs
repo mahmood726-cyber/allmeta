@@ -42,3 +42,13 @@ test('Import JSON restores measure, estimator, correction and direction for the 
   await page.evaluate(() => runAnalysis());
   expect(await read()).toEqual(before); // was OR, REML, hksj, lower: other numbers and the ranking turned round
 });
+
+test('a file with an unknown direction can still be analysed', async ({ page }) => {
+  await page.goto('/nma-pro-v2/nma-pro-v8.0.html?empty=1');
+  await page.waitForFunction(() => typeof BenchmarkDatasets !== 'undefined' && typeof Plotly !== 'undefined');
+  const studies = ROWS.map(([name, treatment1, events1, n1, treatment2, events2, n2]) => ({ name, treatment1, events1, n1, treatment2, events2, n2, year: 2000, rob: 'low' }));
+  await page.setInputFiles('#fileInput', { name: 'nma.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ studies, options: { effectMeasure: 'RR', direction: 'Higher' } })) });
+  await expect.poll(() => page.evaluate(() => AppState.studies.length)).toBe(ROWS.length);
+  const run = await page.evaluate(async () => { await runAnalysis(); return [AppState.effectMeasure, AppState.direction, Boolean(AppState.results)]; });
+  expect(run).toEqual(['RR', 'lower', true]);
+});
