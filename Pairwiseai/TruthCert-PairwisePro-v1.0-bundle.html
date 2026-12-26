@@ -11951,8 +11951,20 @@ function isRatioBasedMeasure(e) {
   return !["RD", "MD", "SMD", "SMDH", "SMCC", "SMCR", "SMCRH", "PLO", "PAS", "PFT", "PR", "GEN"].includes(t)
 }
 
+// "Higher is better": the risks are the same (treated risk = baseline risk x ratio, or + the risk difference);
+// only the reading changes, because more events are then the benefit.
+function nntRowsHigherBetter(rows) {
+  const swap = { NNT: "NNH", NNH: "NNT" };
+  return rows.map(r => ({
+    ...r,
+    type: swap[r.type] || r.type,
+    ...(r.ci_interpretation ? { ci_interpretation: r.ci_interpretation.replace(/NN[TH](?=\)|:)/g, m => swap[m]) } : {})
+  }))
+}
+
 function computeNntRangeFromPooled(e, t, n = "lower") {
   if (!e || !isFinite(e.theta)) return [];
+  if ("higher" === n) return nntRowsHigherBetter(computeNntRangeFromPooled(e, t, "lower"));
   const a = String(t || "").toUpperCase();
   if (["OR", "RR", "HR"].includes(a)) {
     const t = Math.exp(e.theta),
