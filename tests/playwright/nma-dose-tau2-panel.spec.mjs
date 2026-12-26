@@ -272,6 +272,10 @@ const REFUSED_MORE = [
   // 2026-12-11 review: wrong or unchecked against R, or the same fit as a refused control
   ['runPETPEESE', 'petpeeseResult'], ['runPETPEESESelection', 'selectionResult'], ['runPermutation', 'permutationResultBias'],
   ['run3PSM', 'threepsmResult'], ['runSatterthwaite', 'finiteSampleResult'], ['runKenwardRoger', 'finiteSampleResult'], ['runBootstrapI2', 'i2ciResult'],
+  // the same answer for every dataset, or no handler at all
+  ['runCINeMA', 'exportStatus'], ['calcSampleSize', 'powerResult'], ['runVIF', 'mrDiagResult'], ['featureImportance', 'exportStatus'],
+  ['runMultivariate', 'exportStatus'], ['exportSensitivity', 'exportStatus'], ['runSelectionSensitivity', 'exportStatus'],
+  ['runLOOCV', 'exportStatus'], ['computeRMSE', 'exportStatus'], ['exportTransitivity', 'exportStatus'], ['runMultivariateOutcomes', 'exportStatus'],
 ];
 
 // every notification the page shows, in order, as "type: message"
@@ -334,7 +338,7 @@ test('the disabled controls are exactly the refused ones (no refused control lef
   const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus'], ...POLICY, ...POLICY_E2E].map(([id]) => id)
     .filter((id, i, a) => a.indexOf(id) === i).sort();
   expect(marked).toEqual(expected);
-  expect(marked.length).toBe(182);   // 176 refused on main (#1019) + the 6 further controls #918 switches off (run3PSM was already in the 176)
+  expect(marked.length).toBe(193);   // 182 before the 11 above: 176 refused on main (#1019) + the 6 further controls #918 switches off (run3PSM was already in the 176)
   expect(dialogs).toEqual([]);
 });
 
