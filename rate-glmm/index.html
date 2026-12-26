@@ -239,6 +239,7 @@
         ["Common effect (τ² = 0)", ex(fit.common.estimate) + " (" + ex(fit.common.lower) + " to " + ex(fit.common.upper) + ")", K.fmt(fit.common.estimate, 5), K.fmt(fit.common.se, 4), isRatio ? K.fmtP(fit.common.p) : ""]];
       if (fit.k >= 2) body.splice(1, 0, ["Prediction interval", ex(fit.prediction.lower) + " to " + ex(fit.prediction.upper), "", "", ""]);
       h += K.table(name + ", " + pct + " confidence interval", ["Model", name + " (" + pct + " CI)", "Log scale", "SE", isRatio ? "p-value" : ""], body, { id: "tbl-main" });
+      if (fit.k >= 2 && fit.tau2 >= 1e-12) h += '<p class="hint" id="median-note">The random-effects ' + (isRatio ? "rate ratio" : "rate") + " is the mean of the log " + (isRatio ? "rate ratios" : "rates") + " turned back with exp, as R prints it. Because the studies differ (τ² above 0), it is the median " + (isRatio ? "rate ratio" : "rate") + " across studies, not the mean, which is higher.</p>";
       if (fit.k >= 2) {
         var v0 = function (v) { return v < 1e-12 ? "0" : K.fmt(v, 4); };
         h += '<p id="het">Between-study variance τ² = ' + v0(fit.tau2) + " (τ = " + v0(fit.tau) + ")" + (fit.sigma2 != null ? "; variance of the study baseline rates σ² = " + v0(fit.sigma2) : "") + "; I² = " + fit.I2.toFixed(1) + "%; H² = " + K.fmt(fit.H2, 4) + ".</p>";
