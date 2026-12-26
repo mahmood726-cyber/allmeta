@@ -88,6 +88,7 @@
           <label><span class="lbl">Known but results unavailable</span><input id="n-miss" type="number" min="0" step="1" value="5"></label>
         </div>
         <div id="denom-out"></div>
+        <p class="hint" id="denom-note" role="status" aria-live="polite" style="margin:0.2rem 0"></p>
         <span class="hint">Across registries, only ~63.6% of registered trials publish usable results (TrialScout 2026); a synthesis of N studies often draws on a denominator of ~1.6N. Count abstracts/registrations/theses you found but could not include.</span>
       </section>
       <section class="panel">
@@ -134,8 +135,25 @@
     function pct(x) { return (100 * x).toFixed(1) + "%"; }
     function cls(x, lo, hi) { return x < lo ? "lo" : (x < hi ? "mid" : "hi"); }
 
+    // A count must be a whole number of 0 or more. A negative or fractional entry is still counted (as 0, or
+    // truncated), but the page now says so instead of computing silently with it.
+    function wholeCount(id, label, notes) {
+      var raw = document.getElementById(id).value.trim();
+      if (raw === "") return 0;
+      var v = Number(raw);
+      if (!isFinite(v)) { notes.push(label + ': "' + raw + '" is not a number; it is counted as 0.'); return 0; }
+      if (v < 0 || v !== Math.floor(v)) {
+        var used = Math.max(0, Math.floor(v));
+        notes.push(label + ': "' + raw + '" is not a whole number of 0 or more; it is counted as ' + used + '.');
+        return used;
+      }
+      return v;
+    }
     function renderDenom() {
-      var ident = num("n-ident"), incl = num("n-incl"), miss = num("n-miss");
+      var notes = [];
+      var ident = wholeCount("n-ident", "Studies identified / registered", notes), incl = wholeCount("n-incl", "Included with usable results", notes), miss = wholeCount("n-miss", "Known but results unavailable", notes);
+      if (ident > 0 && incl + miss > ident) notes.push("Included (" + incl + ") + results unavailable (" + miss + ") = " + (incl + miss) + " is more than the " + ident + " studies identified, so the denominator uses " + (incl + miss) + ". Check the counts.");
+      document.getElementById("denom-note").textContent = notes.join(" ");
       var denom = Math.max(ident, incl + miss);
       var linkage = denom > 0 ? incl / denom : 0;
       var missingFrac = denom > 0 ? 1 - linkage : 0;
