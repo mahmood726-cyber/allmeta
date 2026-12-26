@@ -297,6 +297,10 @@
           const parsed = JSON.parse(reader.result);
           // Whitelist allowed item keys to prevent prototype pollution via __proto__/constructor.
           const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
+          // Loading restores the saved checklist: items the file leaves blank are blank,
+          // not left over from whatever was on screen before.
+          for (const k in STATE) delete STATE[k];
           for (const k of Object.keys(parsed)) {
             if (allowedKeys.has(k)) {
               const v = parsed[k] || {};

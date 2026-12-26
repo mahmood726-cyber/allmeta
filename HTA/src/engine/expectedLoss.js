@@ -25,6 +25,26 @@ class ExpectedLossEngine {
         this.EPSILON = 1e-15;
     }
 
+    /**
+     * Every iteration needs a finite cost and QALY for every strategy. (A missing one used to be read
+     * as 0, and a NaN made the strategy silently never optimal.)
+     */
+    _validateIterations(psaIterations, strategies) {
+        if (!psaIterations || psaIterations.length === 0) throw new Error('No PSA iterations provided');
+        if (!strategies || strategies.length === 0) throw new Error('No strategies provided');
+        for (let i = 0; i < psaIterations.length; i++) {
+            const it = psaIterations[i] || {};
+            for (const s of strategies) {
+                for (const key of ['costs', 'qalys']) {
+                    const v = it[key] ? it[key][s] : undefined;
+                    if (typeof v !== 'number' || !isFinite(v)) {
+                        throw new Error(`PSA iteration ${i + 1}: ${key} for strategy "${s}" is missing or not a finite number (${v})`);
+                    }
+                }
+            }
+        }
+    }
+
     // ─── Core Expected Loss ────────────────────────────────────────────
 
     /**
@@ -51,6 +71,7 @@ class ExpectedLossEngine {
             throw new Error('No WTP range provided');
         }
 
+        this._validateIterations(psaIterations, strategies);
         const nIter = psaIterations.length;
         const nStrat = strategies.length;
         const curves = [];
@@ -64,8 +85,8 @@ class ExpectedLossEngine {
                 const row = [];
                 for (let k = 0; k < nStrat; k++) {
                     const s = strategies[k];
-                    const cost = psaIterations[i].costs[s] ?? 0;
-                    const qaly = psaIterations[i].qalys[s] ?? 0;
+                    const cost = psaIterations[i].costs[s];
+                    const qaly = psaIterations[i].qalys[s];
                     const nmb = wtp * qaly - cost;
                     row.push(nmb);
                     meanNMB[k] += nmb;
@@ -144,8 +165,8 @@ class ExpectedLossEngine {
 
         // Strategy summaries
         const strategySummaries = strategies.map(s => {
-            const costs = psaIterations.map(it => it.costs[s] ?? 0);
-            const qalys = psaIterations.map(it => it.qalys[s] ?? 0);
+            const costs = psaIterations.map(it => it.costs[s]);
+            const qalys = psaIterations.map(it => it.qalys[s]);
             const meanCost = costs.reduce((a, b) => a + b, 0) / nIter;
             const meanQaly = qalys.reduce((a, b) => a + b, 0) / nIter;
 
@@ -198,6 +219,7 @@ class ExpectedLossEngine {
             throw new Error('Budget must be positive');
         }
 
+        this._validateIterations(psaIterations, strategies);
         const nIter = psaIterations.length;
         const nStrat = strategies.length;
         const curves = [];
@@ -211,8 +233,8 @@ class ExpectedLossEngine {
                 const row = [];
                 for (let k = 0; k < nStrat; k++) {
                     const s = strategies[k];
-                    const cost = psaIterations[i].costs[s] ?? 0;
-                    const qaly = psaIterations[i].qalys[s] ?? 0;
+                    const cost = psaIterations[i].costs[s];
+                    const qaly = psaIterations[i].qalys[s];
                     const nmb = wtp * qaly - cost;
                     row.push(nmb);
                     meanNMB[k] += nmb;

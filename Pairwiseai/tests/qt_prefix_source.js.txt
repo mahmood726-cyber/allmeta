@@ -1,0 +1,55 @@
+﻿    function betainc(a, b, x) {
+      if (x === 0) return 0;
+      if (x === 1) return 1;
+      
+      // Use symmetry for numerical stability
+      if (x > (a + 1) / (a + b + 2)) {
+        return 1 - betainc(b, a, 1 - x);
+      }
+      
+      // Lentz's continued fraction algorithm
+      const lbeta = lgamma(a) + lgamma(b) - lgamma(a + b);
+      const front = Math.exp(Math.log(x) * a + Math.log(1 - x) * b - lbeta) / a;
+      
+      const eps = 1e-14;
+      const maxIter = 200;
+      
+      let f = 1, c = 1, d = 0;
+      
+      for (let m = 0; m <= maxIter; m++) {
+        const m2 = 2 * m;
+        
+        // Even step
+        let num = m === 0 ? 1 : (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
+        d = 1 + num * d;
+        if (Math.abs(d) < 1e-30) d = 1e-30;
+        d = 1 / d;
+        c = 1 + num / c;
+        if (Math.abs(c) < 1e-30) c = 1e-30;
+        f *= d * c;
+        
+        // Odd step
+        num = -((a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
+        d = 1 + num * d;
+        if (Math.abs(d) < 1e-30) d = 1e-30;
+        d = 1 / d;
+        c = 1 + num / c;
+        if (Math.abs(c) < 1e-30) c = 1e-30;
+        
+        const delta = d * c;
+        f *= delta;
+        
+        if (Math.abs(delta - 1) < eps) break;
+      }
+      
+      return front * f;
+    }
+
+    function pt(t, df) {
+      if (df <= 0) return NaN;
+      
+      const x = df / (df + t * t);
+      const prob = 0.5 * betainc(df / 2, 0.5, x);
+      
+      return t >= 0 ? 1 - prob : prob;
+    }

@@ -6,201 +6,124 @@ import vm from 'node:vm';
 const root = new URL('../../../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const html = read('limit-ma/index.html');
-const primary = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-  .map(match => match[1]).find(code => code.includes('var _lastResults = null;'));
-const initial = '0.1,0.1,A\n0.2,0.15,B\n0.3,0.2,C';
-const shifted = '1.1,0.1,A\n1.2,0.15,B\n1.3,0.2,C';
-const panels = ['plus-body', 'plus-details', 'plus-forest', 'plus-funnel', 'plus-interpretation'];
+const pageScript = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const plain = value => JSON.parse(JSON.stringify(value));
 
-// Small DOM/event boundary for node:test: execute the unmodified primary script,
-// lifecycle wrapper, sensitivity engines and UI. No estimator or runner is mocked.
-class Element {
-  constructor(tag = 'div', id = '') {
-    Object.assign(this, { tag, id, value: '', checked: false, disabled: false,
-      dataset: {}, attributes: {}, children: [], listeners: new Map(), content: '' });
+// Run the actual page engine, build identity and shared download handler.
+// Only DOM and unrelated shared UI modules are stubbed; no estimator is copied.
+function harness({ buildInfo = true } = {}) {
+  const nodes = {}, blobs = new Map(), downloads = [];
+  function node() {
+    return {
+      value: '', innerHTML: '', textContent: '',
+      addEventListener(event, fn) { this[event] = fn; },
+      appendChild() {}, removeChild() {},
+    };
   }
-  set textContent(value) { this.content = String(value); this.children = []; }
-  get textContent() { return this.content + this.children.map(child => child.textContent).join(''); }
-  set innerHTML(value) { this.content = String(value); this.children = []; }
-  get innerHTML() { return this.content; }
-  append(...children) { this.children.push(...children); }
-  replaceChildren(...children) { this.content = ''; this.children = children; }
-  setAttribute(key, value) { this.attributes[key] = String(value); }
-  addEventListener(type, listener) {
-    if (!this.listeners.has(type)) this.listeners.set(type, []);
-    this.listeners.get(type).push(listener);
-  }
-  dispatch(type) { for (const listener of this.listeners.get(type) || []) listener({ target: this }); }
-  click() { this.dispatch('click'); }
-  matches(selector) { return selector === '#' + this.id; }
-}
-
-function harness() {
-  const elements = new Map([...html.matchAll(/\bid="([^"]+)"/g)]
-    .map(match => [match[1], new Element('div', match[1])]));
-  const el = id => {
-    assert.ok(elements.has(id), 'Known page element: ' + id);
-    return elements.get(id);
+  for (const match of html.matchAll(/\bid="([^"]+)"/g)) nodes[match[1]] = node();
+  nodes.src.value = html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)[1];
+  const buttons = Object.fromEntries(
+    ['report-md', 'report-txt', 'json', 'csv', 'md'].map(action => [action, node()]));
+  nodes['alm-export-mount'].querySelector = selector => {
+    const action = selector.match(/^\[data-action="([^"]+)"\]$/)?.[1];
+    assert.ok(buttons[action], `Unexpected export selector: ${selector}`);
+    return buttons[action];
   };
-  const documentEvents = new Element();
   const document = {
-    getElementById: el,
-    createElement: tag => new Element(tag),
-    createElementNS: (namespaceURI, tag) => Object.assign(new Element(tag), { namespaceURI }),
-    createTextNode: text => ({ textContent: text }),
-    querySelectorAll: selector => selector === '#src' ? [el('src')] : [],
-    addEventListener: (type, listener) => documentEvents.addEventListener(type, listener),
+    head: node(), body: node(),
+    getElementById: id => nodes[id] || null,
+    querySelector: selector => nodes[selector.slice(1)] || null,
+    querySelectorAll: () => [],
+    createElement(tag) {
+      const element = node();
+      if (tag === 'a') element.click = () => downloads.push({
+        name: element.download, blob: blobs.get(element.href),
+      });
+      return element;
+    },
   };
-  el('alm-plus').querySelectorAll = selector => {
-    assert.equal(selector, 'input[type=checkbox]');
-    return ['limit', 'fill', 'reg', 'contour'].map(name => el('plus-' + name + '-toggle'));
-  };
-  for (const name of ['limit', 'fill', 'reg']) el('plus-' + name + '-toggle').checked = true;
-  el('src').value = initial;
-  el('plus-alpha').value = '0.10';
   const noop = () => {};
-  const alm = {
-    csvUpload: noop, plotExport: noop, axisControls: noop, resultsExport: noop,
-    resetUndo: noop, tooltips: noop, urlState: Object.assign(noop, { read: () => ({}) }),
-  };
-  const context = vm.createContext({ document, alm, structuredClone });
-  context.window = context;
-  vm.runInContext(read('hub/shared/analysis-lifecycle.js'), context);
-  assert.ok(primary, 'Primary page script is present');
-  vm.runInContext(primary, context, { filename: 'limit-ma/index.html' });
-  for (const path of ['shared/ma-core.js', 'shared/trimfill.js', 'shared/selmodel.js',
-    'limit-ma/plus-opt.js', 'limit-ma/plus-selmodel.js', 'limit-ma/plus.js', 'limit-ma/plus-ui.js']) {
-    vm.runInContext(read(path), context, { filename: path });
+  const window = { alm: {
+    analysisLifecycle: run => run, csvUpload: noop, plotExport: noop,
+    axisControls: noop, resetUndo: noop, tooltips: noop,
+    urlState: Object.assign(noop, { read: () => null }),
+  } };
+  const context = vm.createContext({
+    window, document, structuredClone, console, Blob,
+    URL: {
+      createObjectURL(blob) {
+        const url = `blob:limit-ma-test-${blobs.size}`;
+        blobs.set(url, blob);
+        return url;
+      },
+      revokeObjectURL(url) { blobs.delete(url); },
+    },
+    setTimeout(fn) { fn(); },
+  });
+  if (buildInfo) {
+    assert.match(html, /<script src="\.\.\/shared\/build-info\.js"><\/script>/);
+    vm.runInContext(read('shared/build-info.js'), context);
   }
+  vm.runInContext(read('hub/shared/results-export.js'), context);
+  vm.runInContext(pageScript, context);
   return {
-    el, app: context,
-    edit(text, type) {
-      el('src').value = text;
-      for (const listener of documentEvents.listeners.get(type) || []) listener({ target: el('src') });
-      el('src').dispatch(type);
+    window, nodes,
+    run(text) { nodes.src.value = text; nodes['btn-run'].click(); },
+    async download() {
+      const before = downloads.length;
+      await buttons.json.click();
+      assert.equal(downloads.length, before + 1);
+      const { name, blob } = downloads.at(-1);
+      assert.equal(name, 'limit-ma-results.json');
+      assert.equal(blob.type, 'application/json');
+      return JSON.parse(await blob.text());
     },
   };
 }
 
-function completed(h) {
-  assert.match(h.el('plus-status').textContent, /Sensitivity calculations complete/);
-  const state = h.app.AlmLimitPlusUI.snapshot();
-  assert.ok(state);
-  assert.equal(state.results.RE.status, 'ok');
-  assert.equal(state.results.RE.values.mu, h.app._almLastLimit().re_est);
-  for (const id of panels) assert.ok(h.el(id).children.length > 0, id + ' rendered');
-  return state;
-}
-
-function cleared(h) {
-  assert.equal(h.app.AlmLimitPlusUI.snapshot(), null, 'Stale sensitivity snapshot must be discarded');
-  assert.doesNotMatch(h.el('plus-status').textContent, /complete/i);
-  assert.match(h.el('plus-status').textContent, /current input/);
-  for (const id of panels) assert.equal(h.el(id).children.length, 0, id + ' cleared');
-  // A layer toggle must not resurrect the old plotted data.
-  h.el('plus-contour-toggle').checked = true;
-  h.el('plus-contour-toggle').dispatch('change');
-  for (const id of panels) assert.equal(h.el(id).children.length, 0, id + ' stays cleared');
-}
-
-test('P12-R1 plant: successful primary rerun clears completed sensitivity results', t => {
+test('P12-R3 planted defect: downloaded JSON includes the loaded producedBy build identity', async () => {
   const h = harness();
-  h.el('plus-run').click();
-  const old = completed(h);
-  // Programmatic replacement deliberately emits no input event: the run itself
-  // must invalidate, including when inputs arrive from another page control.
-  h.el('src').value = shifted;
-  h.el('btn-run').click();
-  const current = h.app._almLastLimit().re_est;
-  assert.notEqual(current, old.results.RE.values.mu);
-  t.diagnostic(JSON.stringify({ primaryRE: current, previousSensitivityRE: old.results.RE.values.mu,
-    sensitivityStatus: h.el('plus-status').textContent }));
-  cleared(h);
+  assert.ok(h.window._almLastLimit(), 'The page must have a fitted result');
+  const expected = plain(h.window.AlmBuildInfo);
+  assert.ok(expected.version && expected.sha && expected.builtAt);
+  const exported = await h.download();
+  assert.deepEqual(exported.producedBy, expected);
 });
 
-test('P12-R1 plant: CSV load invalidates sensitivity through the primary runner', () => {
+test('P12-R3 control: download preserves the displayed fit, null diagnostics and validation quantities', async () => {
   const h = harness();
-  h.el('plus-run').click();
-  const old = completed(h);
-  h.app.__almLimitLoad([{ yi: 1.1, sei: .1 }, { yi: 1.2, sei: .15 }, { yi: 1.3, sei: .2 }]);
-  assert.notEqual(h.app._almLastLimit().re_est, old.results.RE.values.mu);
-  cleared(h);
+  for (const text of [h.nodes.src.value, '0, 0.1\n0, 0.2\n0, 0.3']) {
+    h.run(text);
+    const fitted = h.window._almLastLimit();
+    assert.ok(fitted);
+    const before = plain(fitted);
+    const snapshot = plain(h.window.__almLimitValidationSnapshot());
+    Object.freeze(fitted.te_limit);
+    Object.freeze(fitted);
+    Object.freeze(h.window.AlmBuildInfo);
+    // Pending edits must not silently replace the displayed analysis on export.
+    h.nodes.src.value = '0.1, 0.2\n0.2, 0.3';
+    const { producedBy, ...quantities } = await h.download();
+    assert.deepEqual(quantities, before);
+    assert.strictEqual(h.window._almLastLimit(), fitted);
+    assert.deepEqual(plain(fitted), before);
+    assert.equal(Object.hasOwn(fitted, 'producedBy'), false);
+    const after = plain(h.window.__almLimitValidationSnapshot());
+    assert.deepEqual(after.result, snapshot.result);
+    assert.deepEqual(after.dom, snapshot.dom);
+    if (text.startsWith('0,')) assert.equal(quantities.G_squared, null);
+  }
 });
 
-for (const type of ['input', 'change']) {
-  test('P12-R1 plant: source ' + type + ' clears sensitivity before a primary rerun', () => {
-    const h = harness();
-    h.el('plus-run').click();
-    completed(h);
-    const primaryBefore = h.app._almLastLimit();
-    h.edit(shifted, type);
-    assert.equal(h.app._almLastLimit(), primaryBefore, 'No primary computation was requested');
-    cleared(h);
-  });
-}
-
-test('P12-R1 control: explicit sensitivity rerun refreshes the primary and comparison results', () => {
-  const h = harness();
-  h.el('plus-run').click();
-  const old = completed(h);
-  h.el('src').value = shifted;
-  h.el('plus-run').click();
-  const fresh = completed(h);
-  assert.notEqual(fresh.results.RE.values.mu, old.results.RE.values.mu);
-  assert.deepEqual(Array.from(fresh.c.te), [1.1, 1.2, 1.3]);
+test('P12-R3 control: unavailable build info preserves the existing numerical JSON payload', async () => {
+  const h = harness({ buildInfo: false });
+  assert.deepEqual(await h.download(), plain(h.window._almLastLimit()));
 });
 
-test('P12-R1 control: alpha changes still rerun completed sensitivity comparisons', () => {
+test('P12-R3 control: a refused analysis still downloads null instead of stale results', async () => {
   const h = harness();
-  h.el('plus-run').click();
-  const old = completed(h);
-  h.el('plus-alpha').value = '0.05';
-  h.el('plus-alpha').dispatch('change');
-  const fresh = completed(h);
-  assert.notEqual(fresh, old);
-  assert.equal(fresh.results.RE.values.mu, old.results.RE.values.mu);
-});
-
-test('P12-R1 control: primary validation snapshot/restore preserves sensitivity results and status', () => {
-  const h = harness();
-  h.el('plus-run').click();
-  const state = completed(h), status = h.el('plus-status').textContent;
-  const snap = h.app.__almLimitValidationSnapshot();
-  h.app.__almLimitValidationRun(shifted, true);
-  assert.notEqual(h.app._almLastLimit().re_est, state.results.RE.values.mu);
-  assert.equal(h.app.AlmLimitPlusUI.snapshot(), state, 'Temporary validation run preserves the user panel');
-  h.app.__almLimitValidationRestore(snap);
-  assert.deepEqual(h.app.__almLimitValidationSnapshot(), snap);
-  assert.equal(completed(h), state);
-  assert.equal(h.el('plus-status').textContent, status);
-});
-
-test('P12-R1 control: sensitivity validation restores its saved comparison snapshot', () => {
-  const h = harness();
-  h.el('plus-run').click();
-  const state = completed(h), status = h.el('plus-status').textContent;
-  const snap = h.app.__almLimitValidationSnapshot();
-  // Follow the snapshot/render/restore sequence used by validate/plus-adapter.js.
-  h.app.__almLimitValidationRun(shifted, true);
-  const rows = h.app.__almLimitParse(shifted);
-  const c = { te: rows.map(row => row.te), se: rows.map(row => row.se) };
-  const limit = h.app._almLastLimit();
-  h.app.AlmLimitPlusUI.render(h.app.AlmLimitPlus.compute(c, limit, .1), c, limit);
-  assert.notEqual(h.app.AlmLimitPlusUI.snapshot().results.RE.values.mu, state.results.RE.values.mu);
-  h.app.__almLimitValidationRestore(snap);
-  h.app.AlmLimitPlusUI.restore(state);
-  h.el('plus-status').textContent = status;
-  assert.deepEqual(completed(h), state);
-  assert.deepEqual(h.app.__almLimitValidationSnapshot(), snap);
-});
-
-test('P12-R1 control: a refused primary rerun clears completed sensitivity results', () => {
-  const h = harness();
-  h.el('plus-run').click();
-  completed(h);
-  h.el('src').value = 'bad,0.1\n0.2,0.15\n0.3,0.2';
-  h.el('btn-run').click();
-  assert.equal(h.app._almLastLimit(), null);
-  assert.match(h.el('limit-error').textContent, /complete number/);
-  cleared(h);
+  assert.ok(h.window._almLastLimit());
+  h.run('0.1, 0.2\n0.2, 0.3');
+  assert.equal(h.window._almLastLimit(), null);
+  assert.equal(await h.download(), null);
 });

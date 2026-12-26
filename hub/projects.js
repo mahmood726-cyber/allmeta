@@ -1,5 +1,18 @@
 window.HTML_APPS_PROJECTS = [
   {
+    name: "Analyse my data",
+    featured: true,
+    folder: "allmeta/analyse-my-data",
+    path: "./analyse-my-data/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Start here if you do not know which page to open. Paste or drop a spreadsheet of study results: the page recognises the kind of data (events and totals, mean/SD/n, effect and standard error, effect with confidence limits, correlations, proportions, diagnostic 2x2, network arms, dose-response), checks it for impossible values, duplicates and outliers, recommends the analysis page and says why, runs the pairwise analyses itself (random effects, REML, Hartung-Knapp, prediction interval), explains the result in plain English, writes the methods paragraph and the metafor script, and can check the numbers against R in the browser.",
+    note: "Pairwise types (binary, continuous, effect size, correlation, proportion) are pooled in the page and checked against R metafor in the browser (all five matched 5 of 5 quantities on the built-in examples). Diagnostic accuracy, network and dose-response data are recognised, checked and routed to the page that fits; they are not pooled here. Examples other than the BCG trials are artificial.",
+    tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
+  },
+  {
     name: "RoB (automated)",
     featured: true,
     course: "https://mahmood726-cyber.github.io/synthesis-courses/risk-of-bias-mastery-course.html",
@@ -9,8 +22,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Honestly benchmarked: 62.6 vs RobotReviewer 56.7 Macro-F1 on the RoBBR gold subset [measured].",
-    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Beats RobotReviewer on the RoBBR head-to-head (3 of 4 domains); below frontier LLMs. Reproduce: node benchmark/run_rob_benchmark.mjs.",
+    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Decision support that needs human review. Same-record benchmark on 1,045 held-out RoBBR records: Macro-F1 56.9 vs RobotReviewer 55.4, not separated [measured].",
+    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Level with RobotReviewer run on the same records (tie on the primary held-out set); below published frontier-LLM scores. Protocol and tables: validation/rob/RESULTS.md.",
     tags: ["risk-of-bias", "rob2", "robins-i", "automated", "signalling-questions", "robotreviewer", "traffic-light", "pipeline"]
   },
   {
@@ -49,8 +62,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Network MA",
-    summary: "Combine RCT NMA + IPD trial-level + observational evidence under a unified bias model. Per-contrast design-bias δ_design + bias variance σ²_design estimated by method of moments against the RCT anchor.",
-    note: "References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. 2017 'GetReal in NMA' (Res Synth Methods 8:23-39).",
+    summary: "Combine RCT NMA + IPD trial-level + observational evidence under a unified bias model. Per-contrast design-bias δ_design + bias variance σ²_design estimated by method of moments against the RCT anchor. Under this fixed-offset model the bias-adjusted non-RCT rows carry no information about the pooled effect when σ² = 0 (the synthesis then equals the RCT anchor, with the anchor's SE).",
+    note: "References: Welton, Cooper, Ades, Lu, Sutton 2009 (Stat Med); Efthimiou et al. 'GetReal in network meta-analysis' (Res Synth Methods 2016;7:236-263); Efthimiou et al. 2017 (Stat Med 36:1210-1226).",
     tags: ["cross-network", "ipd", "observational", "bias-corrected", "synthesis", "welton"]
   },
   {
@@ -62,8 +75,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Living Evidence",
-    summary: "Joint Bayesian hierarchical model decomposing each effect into outcome mean μ_o + study RE δ_i + time period γ_t + optional RoB shift. Variational EM, browser-tractable. The unifying frame for multi-outcome × multi-snapshot living-evidence syntheses.",
-    note: "Variational EM converges in 50-200 iterations. Closed-form analytic posterior at fixed variance components.",
+    summary: "Joint hierarchical (mixed-effects) model decomposing each effect into outcome mean μ_o + study RE δ_i + time period γ_t + optional RoB shift, fitted by maximum likelihood (EM, polished by a profile-likelihood search over τ²), browser-tractable. The unifying frame for multi-outcome × multi-snapshot living-evidence syntheses.",
+    note: "Estimates, SEs (GLS covariance), τ² and log-likelihood equal metafor::rma.mv(yi, vi, mods = ~ 0 + outcome + factor(time), random = ~ 1 | study, method = 'ML') (lane audit7); CIs use the normal quantile, as rma.mv does by default.",
     tags: ["bayesian", "hierarchical", "multi-outcome", "time-varying", "rob", "variational-em"]
   },
   {
@@ -89,7 +102,7 @@ window.HTML_APPS_PROJECTS = [
     mode: "file",
     category: "Pairwise MA",
     summary: "Empirical Bayes shrinkage of subgroup-specific effect estimates toward the overall pooled effect. Personalised prediction: returns the EB posterior for a patient's subgroup label, or falls back to overall when the subgroup wasn't observed.",
-    note: "References: Kent et al. 2018 PATH Statement (Ann Intern Med 172:35-45); Morris 1983 posterior variance; James-Stein / EB classics.",
+    note: "Paule-Mandel τ² (shared/ma-core.js) within and across subgroups, then BLUP shrinkage: shrunk estimates, SEs and 95% intervals equal metafor::blup of rma(method = 'PM') on the subgroup pools (lane audit7). The interval treats the between-subgroup variance as known, so with few subgroups it is optimistic. References: Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45); Brand & Kragh Andersen 1992 (Stat Med 11:1879-1894).",
     tags: ["personalised", "subgroup", "shrinkage", "empirical-bayes", "path", "hte"]
   },
   {
@@ -106,6 +119,90 @@ window.HTML_APPS_PROJECTS = [
     tags: ["glmm", "rare-events", "binomial", "stijnen", "zero-cells", "logistic-re"]
   },
   {
+    name: "Missing outcome data",
+    folder: "allmeta/missing-outcome-ma",
+    path: "./missing-outcome-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Sensitivity analysis for missing binary outcome data in two-arm trials: informative missingness odds ratios (IMOR), missing = event / no event, risk of the own, control or experimental arm, best and worst case, and Gamble-Hollis uncertainty intervals, side by side with a 5 x 5 IMOR grid.",
+    note: "Reference: Higgins, White, Wood 2008 (Clin Trials 5:225-239); Gamble & Hollis 2005. Matches metasens::metamiss on 255 saved runs (trial effects to 5e-15).",
+    tags: ["missing-data", "imor", "metamiss", "metasens", "sensitivity-analysis", "gamble-hollis"]
+  },
+  {
+    name: "Exact rare events (gmeta)",
+    folder: "allmeta/exact-rare-events",
+    path: "./exact-rare-events/",
+    added: "2026-12-21",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Exact meta-analysis of 2x2 tables with rare events, including studies without events and no continuity correction: study-level Fisher exact confidence distributions combined into a common odds ratio with interval and p-value, and the mixed-beta adjusted version.",
+    note: "Reference: Liu, Liu, Xie 2014 (JASA 109:1450-1465); R gmeta 2.3-1 method exact1. Matches the real gmeta R code on 6 data sets at two levels (combined median, interval, p-value to 6e-8; weights and adjusted version to 4e-5 on two flat-likelihood sets, 1e-13 elsewhere).",
+    tags: ["rare-events", "exact", "gmeta", "odds-ratio", "zero-cells", "confidence-distribution", "fisher"]
+  },
+  {
+    name: "Prediction intervals (pimeta)",
+    folder: "allmeta/prediction-interval-ma",
+    path: "./prediction-interval-ma/",
+    added: "2026-12-20",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Prediction intervals for random-effects meta-analysis, all side by side: Higgins-Thompson-Spiegelhalter, the Partlett-Riley variants after REML (Hartung-Knapp, Sidik-Jonkman, Kenward-Roger, approximate variance), the Nagashima parametric bootstrap from the confidence distribution of the heterogeneity variance, and profile-likelihood and Bartlett-corrected confidence intervals.",
+    note: "Reference: Nagashima, Noma, Furukawa 2019 (Stat Methods Med Res 28:1689-1702); Partlett and Riley 2017 (Stat Med 36:301-317). Matches R pimeta 1.1.4 on 40 data sets (closed-form methods to 1.5e-13); the bootstrap reproduces R's random number stream, so the same seed gives the same interval (limits to 3e-15).",
+    tags: ["prediction-interval", "pimeta", "bootstrap", "random-effects", "kenward-roger", "profile-likelihood", "heterogeneity"]
+  },
+  {
+    name: "Prediction model performance",
+    folder: "allmeta/prediction-model-ma",
+    path: "./prediction-model-ma/",
+    added: "2026-12-17",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis of the validation studies of a prediction model: c-statistic (discrimination) and total observed:expected ratio (calibration). Each estimate and its standard error are restored from what a study reports (SE, confidence interval, counts, proportions, SD of the linear predictor), then pooled with a random effect, Hartung-Knapp interval and approximate prediction interval.",
+    note: "Reference: Debray et al. 2017 (BMJ 356:i6460) and 2019 (Stat Methods Med Res 28:2768-86). Matches metamisc 0.4.0 ccalc / oecalc / valmeta on 33 data sets (study values to 7e-15, 1,452 pooled analyses to 3e-11).",
+    tags: ["prediction-model", "c-statistic", "calibration", "valmeta", "metamisc", "prognosis", "validation"]
+  },
+  {
+    name: "Incidence rates (Poisson-normal GLMM)",
+    folder: "allmeta/rate-glmm",
+    path: "./rate-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Random-effects meta-analysis of events over person-time with the exact Poisson likelihood: pooled incidence rate (one group) or incidence rate ratio (two groups; fixed study effects, random study effects, or conditional on study totals). No continuity correction; adaptive Gauss-Hermite quadrature.",
+    note: "Reference: Stijnen, Hamza, Ozdemir 2010 (Stat Med 29:3046-3067). Matches metafor::rma.glmm (IRLN, IRR) and meta::metarate / metainc with method GLMM on 66 saved fits; agrees with an independent R implementation to 6e-9.",
+    tags: ["glmm", "poisson", "incidence-rate", "rate-ratio", "person-time", "metarate", "metainc"]
+  },
+  {
+    name: "Crossed and multilevel random effects",
+    folder: "allmeta/crossed-ma",
+    path: "./crossed-ma/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Meta-analysis with several variance components: three-level and four-level nested models, crossed (cross-classified) groupings such as study by species, and mixtures, with optional moderators. REML or ML, profile-likelihood intervals for each variance, multilevel I-squared and prediction interval.",
+    note: "Reference: Konstantopoulos 2011 (Res Synth Methods 2:61-76). Matches metafor::rma.mv with a list of random-intercept terms on 35 saved fits; equals the exact optimum found independently in R to 1e-10.",
+    tags: ["multilevel", "crossed", "three-level", "rma.mv", "variance-components", "dependent-effects"]
+  },
+  {
+    name: "Beta-binomial MA",
+    folder: "allmeta/beta-binomial-ma",
+    path: "./beta-binomial-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Odds-ratio meta-analysis of rare events with the common-ρ beta-binomial model (Kuss 2015), fitted by maximum likelihood in the browser from 2×2 counts. Double-zero studies are kept and no continuity correction is used; Wald and profile-likelihood confidence intervals, ρ = 0 handled as an explicit boundary, and refusals with a reason (no events, separation, invalid counts, k < 2).",
+    note: "Compared against aod 1.3.3, glmmTMB 1.1.15.2 and an independent base-R likelihood maximiser (R 4.6.0) under the pre-registered protocol in beta-binomial-ma/VALIDATION_PROTOCOL.md. References: Kuss 2015 (Stat Med 34:1097-1116); Felsch et al. 2022 (BMC Med Res Methodol 22:319).",
+    tags: ["beta-binomial", "rare-events", "binomial", "zero-cells", "double-zero", "overdispersion", "profile-likelihood"]
+  },
+  {
     name: "Living RoB pool",
     featured: true,
     folder: "allmeta/living-rob-pool",
@@ -115,7 +212,7 @@ window.HTML_APPS_PROJECTS = [
     mode: "file",
     category: "Living Evidence",
     summary: "Living-evidence pooling with time-varying RoB. Each snapshot uses each study's RoB AS RATED ON or before that date, so the pool's drift reflects BOTH new studies AND updated judgements on existing ones — the two reasons a living systematic review's bottom line moves.",
-    note: "Default RoB → bias mapping: low=0, some=0.25, high=0.5. Pairs naturally with the EvidenceOS living-evidence cron + GH Actions update.",
+    note: "Default RoB → bias mapping: low=0, some=0.25, high=0.5 — this app's own sensitivity heuristic, not a published or validated mapping; override per project. Pairs naturally with the EvidenceOS living-evidence cron + GH Actions update.",
     tags: ["living-evidence", "time-varying-rob", "snapshots", "drift", "rob2", "sensitivity"]
   },
   {
@@ -140,8 +237,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Network MA",
-    summary: "Multi-arm × multi-outcome network meta-analysis with joint random-effects pooling. Σ_per_study = Σ_RE^outcomes ⊗ G_arm (G_arm has 1 on diag, 0.5 off — the multi-arm shared-control correction). β̂ via GLS with block-diagonal Σ.",
-    note: "Reference: Achana et al. 2014 §3.2 Res Synth Methods 5:35-49. Handles missing outcomes per study; borrows strength across correlated outcomes.",
+    summary: "Multi-arm × multi-outcome network meta-analysis with joint random-effects pooling. Σ_per_study = Σ_RE^outcomes ⊗ G_arm (G_arm has 1 on diag, 0.5 off — the multi-arm shared-control correction for the between-study part). β̂ via GLS with block-diagonal Σ. Only contrast SEs are entered, so the within-study covariance of a multi-arm trial's contrasts is not modelled and their SEs are optimistic (disclosed in-app with a netmeta comparison).",
+    note: "After Achana et al., BMC Med Res Methodol 2014;14:92, as a frequentist GLS approximation. Handles missing outcomes per study; borrows strength across correlated outcomes.",
     tags: ["nma", "multi-outcome", "multi-arm", "achana", "kronecker", "borrowing"]
   },
   {
@@ -153,8 +250,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Pairwise MA",
-    summary: "Bivariate (K=2) random-effects meta-analysis with REML estimation of the 2×2 between-study covariance Σ_RE = (τ₁, τ₂, ρ_between). Borrows strength across correlated outcomes — studies that report only one outcome still contribute to the joint pooled estimate via ρ_between. Side-by-side comparison with separate univariate REML shows the CI tightening.",
-    note: "Reference: Riley 2007 (Biostatistics); Jackson, Riley & White 2011 (Stat Med); Achana 2014 §3.1 (Res Synth Methods). Roadmap: K ≥ 3 and network multi-outcome.",
+    summary: "Bivariate (K=2) random-effects meta-analysis with REML estimation of the 2×2 between-study covariance Σ_RE = (τ₁, τ₂, ρ_between). Borrows strength across correlated outcomes — studies that report only one outcome still contribute to the joint pooled estimate via ρ_between. Side-by-side comparison with separate univariate REML shows the CI tightening. When both τ are 0, ρ_between is not identified and is reported as such (not as a number).",
+    note: "Reference: Riley 2007 (Biostatistics); Jackson, Riley & White 2011 (Stat Med); Achana 2014 (BMC Med Res Methodol 14:92). The page fits K = 2; for multi-outcome networks see Multi-outcome NMA.",
     tags: ["multivariate", "bivariate", "multi-outcome", "borrowing-of-strength", "reml", "achana"]
   },
   {
@@ -292,8 +389,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "R / WASM",
-    summary: "One-stop recipe for installing R + the allmeta CRAN stack locally, including Stan / JAGS back-ends for real MCMC (gemtc, multinma, rstan, cmdstanr, brms, bayesmeta). Reproduces every browser app in native R.",
-    note: "For the 10% of tasks that need local compute.",
+    summary: "One-stop recipe for installing R + the R packages allmeta uses (CRAN, plus cmdstanr), including JAGS (gemtc) and Stan (rstan, cmdstanr, brms, multinma) back-ends for real MCMC. For re-running allmeta analyses in native R.",
+    note: "For tasks that need local compute (MCMC, very large networks, custom priors).",
     tags: ["r", "install", "stan", "jags", "local", "reproducibility"]
   },
   {
@@ -386,7 +483,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Exposures: 7 domains with signaling questions and algorithmic judgments, plus traffic-light chart.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-E domains (Low / Some concerns / High / Very high), plus traffic-light chart. Does not implement the official ROBINS-E signalling questions or algorithm.",
     note: "Higgins, Morgan, Rooney et al. Environ Int 2024;186:108602. For exposure epidemiology.",
     tags: ["robins-e", "exposure", "environmental", "risk-of-bias"]
   },
@@ -560,7 +657,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Contrast-based NMA under a consistency model via weighted least squares, with Monte-Carlo posterior sampling for SUCRA treatment rankings. Network diagram, forest of contrasts, SUCRA bars.",
+    summary: "Contrast-based NMA under a consistency model via weighted least squares, with SUCRA treatment rankings computed exactly from the normal approximation (equal to the netmeta P-score). Network diagram, forest of contrasts, SUCRA bars.",
     note: "Fast approximation suitable for exploration. Use MCMC software for publication.",
     tags: ["nma", "sucra", "consistency", "ranking"]
   },
@@ -598,7 +695,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Trial Design",
-    summary: "Minimum clinically important difference via distribution-based (0.5·SD, 1·SEM, SDC) and anchor-based (Juniper) methods, plus a non-inferiority margin derived from active-comparator effect and preservation fraction.",
+    summary: "Minimum clinically important difference via distribution-based (0.5·SD, 1·SEM, SDC = 1.96·√2·SEM per de Vet 2006) and anchor-based (Juniper) methods, plus a non-inferiority margin M2 = (1 − preserved fraction) × M1 from the active-comparator effect M1.",
     note: "Triangulate multiple methods; MCID depends on context.",
     tags: ["mcid", "non-inferiority", "ni-margin", "responder"]
   },
@@ -735,6 +832,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["multiverse", "spec-curve", "many-analyst", "robustness", "weighted-likelihood", "false-robustness"]
   },
   {
+    name: "Vibration of effects",
+    folder: "allmeta/vibration-of-effects",
+    path: "./vibration-of-effects/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Sensitivity",
+    summary: "How far does the pooled result move under every combination of inclusion criteria and analytic choices (effect measure, continuity correction, fixed vs random effects, τ² estimator, CI method)? Pools each specification with shared/ma-core.js and reports the vibration-of-effects metrics of Patel, Burford & Ioannidis 2015 and Palpacuer et al. 2019: 1st/50th/99th percentiles, ROR, RP, the Janus effect, per-factor spread and a VoE plot. The specifications are not independent and are never pooled.",
+    note: "Percentiles follow the authors' R code (chiragjp/voe, summary_vibration); compared against metafor 5.2.1 under the pre-registered protocol in vibration-of-effects/VALIDATION_PROTOCOL.md. Differs from Spec-collapse, which is a weighted-likelihood multiverse interval.",
+    tags: ["vibration-of-effects", "multiverse", "robustness", "janus-effect", "sensitivity", "specification"]
+  },
+  {
     name: "Reverse-Bayes (Analysis of Credibility)",
     folder: "allmeta/reverse-bayes",
     path: "./reverse-bayes/index.html",
@@ -778,9 +887,21 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Trial Sequential Analysis",
-    summary: "Exact group-sequential efficacy (and beta-spending futility) boundaries for a K-look trial via the recursive-density method (Armitage-McPherson-Rowe) with 32-point Gauss-Legendre quadrature — O'Brien-Fleming, Pocock, Lan-DeMets ρ and Hwang-Shih-DeCani γ spending, plus conditional power. The exact boundary, unlike the closed-form approximation in the TSA / sequential-MA monitoring tools.",
-    note: "Verified against gsDesign::gsDesign to ~1e-5 across all four spending families. Ported from AdaptSim.",
-    tags: ["group-sequential", "gsdesign", "alpha-spending", "obrien-fleming", "pocock", "boundaries", "conditional-power"]
+    summary: "Group-sequential efficacy and beta-spending futility boundaries for a K-look trial (one-sided, two-sided, binding or non-binding futility) with O'Brien-Fleming, Pocock, power ρ and Hwang-Shih-DeCani γ spending, computed with gsDesign's own numerical method (Jennison-Turnbull recursive integration); plus Monte Carlo operating characteristics with optional conditional-power sample-size re-estimation, following rpact. Trial-design boundaries, unlike the closed-form approximation in the TSA / sequential-MA monitoring tools.",
+    note: "Validated against gsDesign 3.11.0 (373 designs, all checks within 1e-9) and rpact 4.4.0 (adaptive simulation replayed trial by trial); see the gsdesign-reproducible archive. Ported from AdaptSim.",
+    tags: ["group-sequential", "gsdesign", "rpact", "alpha-spending", "obrien-fleming", "pocock", "boundaries", "futility", "sample-size-re-estimation", "adaptive-design"]
+  },
+  {
+    name: "MAP priors & dynamic borrowing",
+    folder: "allmeta/mapriors",
+    path: "./mapriors/index.html",
+    added: "2026-11-12",
+    collection: "existing",
+    mode: "file",
+    category: "Trial Design",
+    summary: "Meta-analytic-predictive (MAP) prior for a new trial's control arm from historical control studies (binomial or normal outcome), following the RBesT gMAP model with a half-normal prior on τ: deterministic quadrature posterior, mixture approximation (a port of RBesT automixfit), robustification with a vague component, and effective sample size (ELIR, Morita, moment). Supplementary design tools (power and commensurate priors, prior-data conflict, simulated operating characteristics) use normal approximations.",
+    note: "Imported from MAPriors (map-priors.html) for paper 36 and compared against RBesT 1.12-0 under the pre-registration in mapriors/validate/PREREG.md. The page exports the matching RBesT code; refit there for a submitted design.",
+    tags: ["map-prior", "rbest", "historical-controls", "dynamic-borrowing", "robust-mixture", "effective-sample-size", "bayesian", "trial-design"]
   },
   {
     name: "ROBINS-I",
@@ -791,8 +912,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Interventions: 7 domains with signaling questions and algorithmic Low/Moderate/Serious/Critical judgments, plus traffic-light chart.",
-    note: "Sterne 2016 decision rules. For non-randomized intervention studies.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-I domains, with suggested Low/Moderate/Serious/Critical judgments and a traffic-light chart. Does not implement the full official ROBINS-I signalling questions or algorithm.",
+    note: "Domains from Sterne et al. BMJ 2016;355:i4919; the rules are the page's own. For non-randomized intervention studies.",
     tags: ["robins-i", "non-randomized", "risk-of-bias", "appraisal"]
   },
   {
@@ -842,7 +963,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; derives High / Moderate / Low / Very low. Heatmap view.",
+    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Heatmap view.",
     note: "Nikolakopoulou 2020.",
     tags: ["cinema", "nma", "confidence", "certainty"]
   },
@@ -855,9 +976,21 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Diagnostic Test Accuracy",
-    summary: "Bivariate random-effects DTA meta-analysis on logit(Se) and logit(1-Sp), with summary operating point and an HSROC curve derived from the mean linear predictor. Approximates Reitsma via IGLS.",
-    note: "For rigorous estimates use R's mada; this is a browser-native sketch.",
+    summary: "Bivariate random-effects DTA meta-analysis on logit(Se) and logit(1-Sp), with summary operating point and an HSROC curve derived from the mean linear predictor. For k ≥ 4, a maximum-likelihood Reitsma fit (IGLS start + BFGS) matching mada::reitsma(method = 'ml'), with SROC AUC = mada::AUC and exact Clopper-Pearson per-study CIs; for k = 3 (or a failed ML fit) the page shows, and says it shows, a univariate DerSimonian-Laird fit per margin, which is not mada's model.",
+    note: "For k = 3, use R's mada (mada::reitsma fits k = 3; this page does not).",
     tags: ["hsroc", "sroc", "bivariate", "dta", "reitsma"]
+  },
+  {
+    name: "DTA bivariate binomial model",
+    folder: "allmeta/dta-glmm",
+    path: "./dta-glmm/",
+    added: "2026-12-16",
+    collection: "new",
+    mode: "file",
+    category: "Diagnostic Test Accuracy",
+    summary: "Diagnostic test accuracy with the exact binomial likelihood inside each study (bivariate generalised linear mixed model): summary sensitivity and specificity, diagnostic odds ratio, likelihood ratios, confidence and prediction regions and summary ROC curve. No continuity correction; zero cells and one-group studies are kept.",
+    note: "Reference: Chu & Cole 2006 (J Clin Epidemiol 59:1331-1332). Matches lme4::glmer on 7 data sets and an independent R implementation; also offers adaptive quadrature, which glmer cannot use for this model.",
+    tags: ["dta", "glmm", "bivariate", "binomial", "sensitivity", "specificity", "sroc", "glmer"]
   },
   {
     name: "GOSH Plot",
@@ -1055,9 +1188,9 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Dose-response meta-analysis in a single distributable HTML artifact with validation and CLI support alongside it.",
-    note: "Canonical browser entry for the dose-response workspace.",
-    tags: ["dose-response", "meta-analysis", "validated"]
+    summary: "Reads and previews dose-response data. It does not fit curves: use Dose-Response MA.",
+    note: "Fitting was switched off because the model was wrong.",
+    tags: ["dose-response", "data check"]
   },
   {
     name: "TruthCert Pairwise Pro",
@@ -1251,7 +1384,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Network meta-analysis for dose-response data, with 40+ novel methods and RSM editorial revisions.",
+    summary: "Network meta-analysis for dose-response data, with 40+ novel methods.",
     note: "Full-featured single-file app; test files live at the app root rather than in a tests/ folder.",
     tags: ["nma", "dose-response", "novel-methods"]
   },
@@ -1280,7 +1413,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 29 base items (27 PRISMA 2009 + 2 NMA inline at items 18 and 19) plus 5 supplementary NMA items (S1-S5). Fillable, autosaves, exports a Markdown supplement.",
+    summary: "PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 32 items: the 27 PRISMA 2009 items (1-27) plus 5 NMA items (S1-S5), with the published numbering. Fillable, autosaves, exports a Markdown supplement.",
     note: "Single file, offline, localStorage-backed; covers network geometry, transitivity, inconsistency, ranking metrics, and confidence assessment. Note: the PRISMA-NMA 2015 (Hutton) checklist predates CINeMA — for confidence/certainty rating of NMA estimates, use CINeMA (Confidence in Network Meta-Analysis) or GRADE-NMA, which it does not itself prescribe.",
     tags: ["prisma", "nma", "reporting", "hutton-2015", "cinema"]
   },
@@ -1295,7 +1428,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Standalone forest plot from pasted (label, estimate, SE) studies. Fixed-effect and Paule-Mandel random-effects pooling with I\u00b2 and \u03c4\u00b2.",
+    summary: "Standalone forest plot from pasted (label, estimate, SE) studies. Fixed-effect and Paule-Mandel random-effects pooling (modified Hartung-Knapp CI, variance floor 1 = metafor test='adhoc') with I\u00b2 and \u03c4\u00b2.",
     note: "Single-file HTML, offline, no dependencies. SVG / PNG / JSON export.",
     tags: ["forest-plot", "meta-analysis", "pooling"]
   },
@@ -1310,7 +1443,7 @@ window.HTML_APPS_PROJECTS = [
     mode: "file",
     category: "Evidence Synthesis",
     summary: "Funnel plot with 95% and 99% pseudo-CI limits plus Egger's regression test for small-study effects (p-value via incomplete-beta t-distribution).",
-    note: "Validated against scipy / statsmodels OLS. Low-k warning below 10 studies.",
+    note: "Egger p checked against R lm(yi/sei ~ 1/sei) in a unit test (lane audit4). Low-k warning below 10 studies.",
     tags: ["funnel-plot", "publication-bias", "egger"]
   },
   {
@@ -1632,8 +1765,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Render the synthesis on the bus as a premium, journal-grade article and print it to PDF — a browser port of the Synthēsis paper standard (synthesis-paper-spec/metapaper): Palatino typesetting, a washed structured abstract with a brand left-border, a red key-finding pull-quote, a house-rules forest figure (precision-sized study squares, one red pooled diamond), a booktabs study table, running heads, a page-of-page footer, and a CC-BY / how-to-cite block. Truth-first: every figure and number is read from ma-studies / ma-pooled; nothing is invented, and an empty bus renders a clearly-labelled demo.",
-    note: "Reads the cross-tool buses (pooled estimate verbatim from ma-pooled; never re-pooled). Fully offline; figures are inline SVG, no CDN.",
+    summary: "Render the synthesis on the bus as a premium, journal-grade article and print it to PDF — a browser port of the Synthēsis paper standard (synthesis-paper-spec/metapaper): Palatino typesetting, a washed structured abstract with a brand left-border, a red key-finding pull-quote, a house-rules forest figure (precision-sized study squares, one red pooled diamond), a booktabs study table, running heads, a page-of-page footer, and a CC-BY / how-to-cite block. Studies are read from ma-studies and the pooled estimate verbatim from ma-pooled; if no producer estimate is on the bus, the page pools here (REML, Hartung-Knapp CI with variance floor) and says so. An empty bus renders a demonstration with illustrative numbers, not trial results.",
+    note: "Reads the cross-tool buses (a producer's pooled estimate is shown verbatim, never re-pooled; leave-one-out and cumulative panels are recomputed here and labelled). Fully offline; figures are inline SVG, no CDN.",
     tags: ["pdf", "manuscript", "journal", "typesetting", "forest", "reporting", "synthesis", "ma-pooled-v1", "ma-studies-v1", "offline"]
   },
   {
@@ -1646,6 +1779,18 @@ window.HTML_APPS_PROJECTS = [
     category: "Pooling",
     summary: "Multivariate / multiple-outcome meta-analysis (mvmeta): jointly pool two correlated outcomes using each study's within-study covariance, with an unstructured between-study covariance estimated by REML (μ by GLS; G by Cholesky-parameterised Nelder-Mead). Reports both pooled means with CIs, between-study SDs, the between-study correlation, and a joint-outcome plot with a 95% confidence ellipse. Pure-JS, matches metafor::rma.mv on Berkey 1998 to ~1e-7.",
     tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "pooling"]
+  },
+  {
+    name: "Multivariate outcomes MA",
+    folder: "allmeta/multivariate-outcomes",
+    path: "./multivariate-outcomes/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Random-effects multivariate meta-analysis of three or more correlated outcomes (two also works), REML or ML, with an unstructured between-study covariance (Cholesky-parameterised, so boundary estimates are reached and reported), studies reporting any subset of outcomes, per-outcome t-based prediction intervals, the Jackson et al. 2017 borrowing-of-strength statistic, and two options for unknown within-study correlations (Riley overall-correlation model, sensitivity range), and profile-likelihood CIs for the between-study SDs and correlations (up to three outcomes).",
+    note: "Compared against metafor 5.2.1, mvmeta 1.0.3 and metamisc 0.4.0 (R 4.6.0) under the pre-registered protocol in multivariate-outcomes/VALIDATION_PROTOCOL.md. References: Jackson, Riley & White 2011 (Stat Med 30:2481-2498); Jackson et al. 2017 (Stat Methods Med Res 26:2853-2868).",
+    tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "borrowing-of-strength", "missing-outcomes", "pooling"]
   },
   {
     name: "Parity Ledger",

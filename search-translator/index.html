@@ -104,12 +104,13 @@ AND
     </section>
   </main>
   <footer>
-    PubMed field tags handled: <code>[MeSH Terms]</code>, <code>[Mesh]</code>, <code>[tiab]</code>, <code>[ti]</code>, <code>[tw]</code>, <code>[pt]</code>, <code>[all]</code>. Built-in MeSH→Emtree dictionary is minimal and focused on cardiology / pharmacology examples. This tool is a syntactic translator, not a concept mapper — you still need to review and tune the output. <strong>Behaviourally verified:</strong> every field-tag rewrite, the MeSH→Emtree dictionary mapping, the unmapped-MeSH warning, boolean preservation and multi-line round-trip are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/search-translator-behavior.spec.mjs</code>).
+    PubMed field tags handled: <code>[MeSH Terms]</code>, <code>[Mesh]</code>, <code>[mh]</code>, <code>[majr]</code> / <code>[MeSH Major Topic]</code>, <code>[tiab]</code>, <code>[ti]</code>, <code>[tw]</code>, <code>[pt]</code>, <code>[all]</code>, <code>[la]</code>, <code>[dp]</code>, <code>[au]</code>, on quoted phrases, unquoted words and grouped terms. Any other tag is marked <<NOT TRANSLATED>> and warned about, never passed through. Built-in MeSH→Emtree dictionary is minimal and focused on cardiology / pharmacology examples. This tool is a syntactic translator, not a concept mapper — you still need to review and tune the output. <strong>Behaviourally verified:</strong> every field-tag rewrite, the MeSH→Emtree dictionary mapping, the unmapped-MeSH warning, boolean preservation and multi-line round-trip are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/search-translator-behavior.spec.mjs</code>).
   </footer>
   <script>
     // --- small built-in MeSH → Emtree mapping (editable) ---
     const MESH_TO_EMTREE = {
       "heart failure": "heart failure",
+      "humans": "human",
       "sodium-glucose transporter 2 inhibitors": "sodium glucose cotransporter 2 inhibitor",
       "randomized controlled trial": "randomized controlled trial (topic)",
       "diabetes mellitus, type 2": "non insulin dependent diabetes mellitus",
@@ -126,74 +127,106 @@ AND
 
     const warnings = [];
 
-    function translateLine(line) {
-      // Normalize whitespace
-      let s = line.replace(/\s+/g, " ").trim();
-      if (!s) return { embase: "", central: "" };
+    function warn(m) { if (!warnings.includes(m)) warnings.push(m); }
 
-      const origS = s;
-      // Find each quoted term with its field tag and replace.
-      // Pattern: "quoted phrase"[TAG] OR bare word[TAG]
-      let embase = s;
-      let central = s;
-
-      // MeSH/Mesh with subheading variants. Capture the qualifier so [Mesh:NoExp]
-      // (do NOT explode) maps to a non-exploded form — Embase /de and CENTRAL [mh ^…] —
-      // instead of /exp (explode), which would invert the user's intent and broaden it.
-      const meshRe = /"([^"]+)"\s*\[(?:MeSH Terms|Mesh|MeSH|mesh|MESH)([^\]]*)\]/g;
-      embase = embase.replace(meshRe, (_, term, qual) => {
-        const key = term.toLowerCase().trim();
-        const noExp = /noexp/i.test(qual);
-        if (MESH_TO_EMTREE[key]) return `'${MESH_TO_EMTREE[key]}'/${noExp ? 'de' : 'exp'}`;
-        warnings.push(`Unmapped MeSH: "${term}" — emitted as free-text in Embase.`);
-        return `'${term}':ti,ab`;
-      });
-      central = central.replace(meshRe, (_, term, qual) => /noexp/i.test(qual) ? `[mh ^"${term}"]` : `[mh "${term}"]`);
-
-      // Title/Abstract tags
-      const tiabRe = /"([^"]+)"\s*\[(tiab|Title\/Abstract)\]/g;
-      embase = embase.replace(tiabRe, (_, term) => `'${term}':ti,ab`);
-      central = central.replace(tiabRe, (_, term) => `("${term}"):ti,ab`);
-
-      const tiRe = /"([^"]+)"\s*\[(ti|Title)\]/g;
-      embase = embase.replace(tiRe, (_, term) => `'${term}':ti`);
-      central = central.replace(tiRe, (_, term) => `("${term}"):ti`);
-
-      // Text word [tw]
-      const twRe = /"([^"]+)"\s*\[(tw|Text Word)\]/g;
-      embase = embase.replace(twRe, (_, term) => `'${term}':ti,ab,kw`);
-      central = central.replace(twRe, (_, term) => `("${term}"):ti,ab,kw`);
-
-      // [all] — free-text everywhere
-      const allRe = /"([^"]+)"\s*\[(all|All Fields)\]/g;
-      embase = embase.replace(allRe, (_, term) => `'${term}'`);
-      central = central.replace(allRe, (_, term) => `"${term}"`);
-
-      // Publication type [pt]
-      const ptRe = /"([^"]+)"\s*\[pt\]/g;
-      embase = embase.replace(ptRe, (_, term) => {
-        const key = term.toLowerCase().trim();
+    // One tagged term -> target syntax. Returns null when the tag has no translation.
+    //   target "embase" | "central". phrase has no quotes. Warnings go to the shared list.
+    function oneTerm(phrase, tagRaw, target, bare) {
+      const term = phrase.trim();
+      const tag = tagRaw.trim().toLowerCase();
+      const noExp = /:noexp$/.test(tag);
+      const t = tag.replace(/:noexp$/, "");
+      const q = (x) => `"${x}"`;
+      if (/^(mesh terms|mesh|mh)$/.test(t) || t === "mesh major topic" || t === "majr") {
+        const major = t === "mesh major topic" || t === "majr";
+        const key = term.toLowerCase();
+        if (target === "embase") {
+          if (MESH_TO_EMTREE[key]) return `'${MESH_TO_EMTREE[key]}'/${major ? "mj" : noExp ? "de" : "exp"}`;
+          warn(`Unmapped MeSH: "${term}" — emitted as free-text in Embase.`);
+          return `'${term}':ti,ab`;
+        }
+        if (major) warn(`MeSH major topic "${term}": CENTRAL has no major-topic restriction; searched as [mh] (broader).`);
+        return noExp ? `[mh ^${q(term)}]` : `[mh ${q(term)}]`;
+      }
+      if (t === "tiab" || t === "title/abstract") return target === "embase" ? `'${term}':ti,ab` : `(${q(term)}):ti,ab`;
+      if (t === "ti" || t === "title") return target === "embase" ? `'${term}':ti` : `(${q(term)}):ti`;
+      if (t === "tw" || t === "text word") return target === "embase" ? `'${term}':ti,ab,kw` : `(${q(term)}):ti,ab,kw`;
+      if (t === "all" || t === "all fields") return target === "embase" ? `'${term}'` : q(term);
+      if (t === "pt" || t === "publication type") {
+        if (target === "central") return `(${q(term)}):pt`;
+        const key = term.toLowerCase();
         if (key.includes("randomized controlled trial")) return "'randomized controlled trial'/de";
         if (key.includes("meta-analysis")) return "'meta analysis'/de";
         if (key.includes("systematic review")) return "'systematic review'/de";
         return `'${term}':ti,ab`;
-      });
-      central = central.replace(ptRe, (_, term) => `("${term}"):pt`);
-
-      // Silent-passthrough guard: any PubMed field tag still present in the Embase
-      // output was NOT translated (an unsupported tag like [Majr]/[la]/[ad], or an
-      // unquoted tagged term the rules above only match when quoted). It is invalid
-      // Embase syntax, so warn instead of emitting it silently. (Embase never uses
-      // [...] tags natively, so a residual bracket is unambiguously a leak.)
-      const residualTags = embase.match(/\[[A-Za-z][^\]\n]{0,40}\]/g);
-      if (residualTags) {
-        const uniq = Array.from(new Set(residualTags)).slice(0, 8);
-        warnings.push(`Untranslated field tag(s) left as-is: ${uniq.join(", ")}. These are invalid outside PubMed — convert or remove them (auto-translation is incomplete; always review before running).`);
       }
+      if (t === "la" || t === "language") return target === "embase" ? `'${term}':la` : `${term}:la`;
+      if (t === "dp" || t === "date - publication" || t === "pdat") {
+        const m = term.match(/^(\d{4})(?:[:\-](\d{4}))?$/);
+        if (m) return target === "embase" ? (m[2] ? `${m[1]}-${m[2]}:py` : `${m[1]}:py`) : (m[2] ? `${m[1]}-${m[2]}:py` : `${m[1]}:py`);
+        return null;
+      }
+      if (t === "au" || t === "author") return target === "embase" ? `'${term}':au` : `${q(term)}:au`;
+      return null;
+    }
 
-      // Bare quoted phrases with no tag: leave as-is on the embase side but wrap for central
-      // Already handled.
+    // Split the inside of a group at depth 0 on AND / OR / NOT, keeping the operators.
+    function splitGroup(inner) {
+      const parts = []; let depth = 0, inQ = false, cur = "";
+      const re = /\s+(AND|OR|NOT)\s+/y;
+      for (let i = 0; i < inner.length; i++) {
+        const ch = inner[i];
+        if (ch === '"') inQ = !inQ;
+        if (!inQ) { if (ch === "(") depth++; else if (ch === ")") depth--; }
+        if (!inQ && depth === 0 && /\s/.test(ch)) {
+          re.lastIndex = i;
+          const m = re.exec(inner);
+          if (m) { parts.push({ term: cur }); parts.push({ op: m[1] }); cur = ""; i += m[0].length - 1; continue; }
+        }
+        cur += ch;
+      }
+      parts.push({ term: cur });
+      return parts;
+    }
 
+    function tagTerm(raw, tag, target) {
+      const trimmed = raw.trim();
+      if (trimmed.startsWith("(") && trimmed.endsWith(")")) {
+        const inner = trimmed.slice(1, -1);
+        const out = splitGroup(inner).map((p) => p.op ? p.op : tagTerm(p.term, tag, target));
+        if (out.some((x) => x === null)) return null;
+        return "(" + out.join(" ") + ")";
+      }
+      const quoted = trimmed.match(/^"([^"]+)"$/);
+      const phrase = quoted ? quoted[1] : trimmed;
+      return oneTerm(phrase, tag, target);
+    }
+
+    // A PubMed tagged term: "quoted phrase", (grouped terms) or an unquoted run of words, then [tag].
+    const TAGGED = /(?<![^\s(])("[^"]+"|\((?:[^()]|\([^()]*\))*\)|(?:(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+\s+)*(?!(?:AND|OR|NOT)\b)[^\s()"\[\]]+)\s*\[([^\]]+)\]/g;
+
+    // Cochrane Library: "Phrase searching cannot be used in conjunction with wildcard operators. Use proximity
+    // operator NEXT instead." So "cardiac fail*" becomes (cardiac NEXT fail*) and "random*" becomes (random*).
+    function centralWildcards(s) {
+      return s.replace(/<<NOT TRANSLATED:.*?>>|\[mh [^\]]*\]|\("([^"]*\*[^"]*)"\)|"([^"]*\*[^"]*)"/g, (all, a, b) => {
+        const t = a != null ? a : b;
+        return t == null ? all : `(${t.trim().split(/\s+/).join(" NEXT ")})`;
+      });
+    }
+
+    function translateLine(line) {
+      const s = line.replace(/\s+/g, " ").trim();
+      if (!s) return { embase: "", central: "" };
+      const conv = (target) => s.replace(TAGGED, (all, term, tag) => {
+        if (!/^["(]/.test(term) && /\s/.test(term.trim()))
+          warn(`Unquoted phrase "${term.trim()}"[${tag}] was read as one phrase; quote it in PubMed to be sure of the same meaning.`);
+        const r = tagTerm(term, tag, target);
+        if (r !== null) return r;
+        // No translation: never emit the PubMed tag as if it were Embase / CENTRAL syntax.
+        warn(`No ${target === "embase" ? "Embase" : "CENTRAL"} equivalent for [${tag}] on ${term.trim()} — marked <<NOT TRANSLATED>>; replace it by hand.`);
+        return `<<NOT TRANSLATED: ${term.trim()} (PubMed tag: ${tag})>>`;
+      });
+      const embase = conv("embase"), central = centralWildcards(conv("central"));
       return { embase, central };
     }
 

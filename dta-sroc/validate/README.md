@@ -19,3 +19,22 @@ Live tolerances default to 1e-6 absolute for probabilities, correlation, AUC and
 | Tolerances and mada 0.5.12 label | Static protocol | Paper comparison definitions and R reference script |
 
 Network: the adapter makes no requests. Tier 2 depends only on local corpus files. Tier 1 must use the framework's pinned, same-origin webR repository. The framework must provide `AlmValidate.mount` and a pinned same-origin `AlmWebR.runR` implementation before tier 1 is usable. The adapter does not choose or request a CDN fallback.
+
+## Exact-reference checks
+
+`reitsma-exact.R` generates `reitsma-exact.json` from six mada datasets, each fitted with REML and ML. The separate Node suite `hub/shared/tests/unit/p03-dta-reitsma-exact.test.mjs` checks both JS engines against the R numerical optimum and mada using the following maximum absolute-error bounds (not the adapter tolerances above).
+
+| Comparison / quantity | Absolute tolerance |
+|---|---|
+| Both engines vs R optimum: means | 2e-6 |
+| Both engines vs R optimum: SEs | 6e-6 |
+| Both engines vs R optimum: covariance | 5e-5 |
+| Both engines vs R optimum: sensitivity/specificity | 2e-7 |
+| Both engines vs mada: means | 2e-6 |
+| Both engines vs mada: covariance | 5e-5 |
+| Shared engine vs mada: means | 2e-9 |
+| Shared engine vs mada: covariance | 4e-8 |
+
+These are fixture-specific bounds: neither engine is guaranteed to be closer to the optimum than mada. On smoking/ML, both JS engines have maximum covariance error 3.69788e-8 against the R reference, compared with mada's 6.67125e-9; JS differs from mada by 3.03075e-8, so agreement to 1e-10 is not supported. These values come from fitting the stored smoking rows and comparing the three covariance entries with the stored R outputs.
+
+This suite covers intercept-only fits with default continuity correction. It does not establish accuracy for boundary fits or meta-regression.

@@ -6,8 +6,9 @@
  * Constructed oracle.
  */
 import { test, expect } from '@playwright/test';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 
-const APP_URL = 'http://localhost:8088/cerqual/';
+const APP_URL = ALM_BASE_URL + '/cerqual/';
 
 test.describe('cerqual', () => {
   test('loads, no console errors, hook present', async ({ page }) => {
@@ -60,4 +61,29 @@ test.describe('cerqual', () => {
       .toEqual({ worst: 'mod', conf: 'Moderate' });
     expect(await c({})).toEqual({ worst: 'none', conf: 'High' });
   });
+  // Lewin et al. 2018, Implement Sci 13(Suppl 1) papers 3-6: each component
+  // is judged as "No or very minor concerns", "Minor concerns", "Moderate
+  // concerns" or "Serious concerns".
+  test('component levels use the GRADE-CERQual names; series cited correctly',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      const opts = await page.locator('select[data-k="method"]').first()
+        .locator('option').allTextContents();
+      expect(opts.map(t => t.trim())).toEqual([
+        'No or very minor concerns', 'Minor concerns',
+        'Moderate concerns', 'Serious concerns']);
+      const header = await page.textContent('header');
+      expect(header).toMatch(/Implement Sci 2018;13\(Suppl 1\)/);
+      expect(header).not.toMatch(/PLOS Med 2018/);
+    });
+  // Lewin 2018 paper 2, Table 4, example B1: minor concerns in all four components -> Moderate.
+  // The automatic rating gives High there, so the page must not claim it reproduces the guidance.
+  test('footer presents the automatic rating as a starting point, not the CERQual judgement',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      const f = await page.textContent('footer');
+      expect(f).not.toMatch(/reproduces the qualitative reasoning/i);
+      expect(f).toMatch(/starting point/i);
+      expect(f).toMatch(/several components can lower/i);
+    });
 });

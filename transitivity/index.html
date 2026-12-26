@@ -23,8 +23,8 @@
     header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}
     .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
     .layout{display:grid;grid-template-columns:minmax(300px,27rem) 1fr;gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
-    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
-    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    @media (max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+    .panel{overflow-x:auto;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
     .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
     label{display:block;margin-bottom:.6rem;font-size:.85rem}
     .hint{color:var(--muted);font-size:.74rem}
@@ -82,6 +82,15 @@
         <h2>Representativeness map</h2>
         <div id="rep-out" role="status" aria-live="polite"></div>
       </section>
+      <section class="panel" id="judge-panel">
+        <h2>Your judgement, with the reason</h2>
+        <p class="hint" style="margin:0 0 .4rem">The screen above flags; it does not decide. For each modifier record whether you judge it a concern for the network, and why. A flagged modifier, and any you judge a concern, needs a reason; the exports carry the screen numbers, your judgement and your reason together.</p>
+        <div id="judge-out" role="group" aria-label="Reviewer judgements"><p class="hint">Run the screening to list the modifiers.</p></div>
+        <div style="display:flex;gap:.5rem;margin-top:.5rem">
+          <button type="button" id="btn-judge-json">Export judgements (JSON)</button>
+          <button type="button" id="btn-judge-csv">Export judgements (CSV)</button>
+        </div>
+      </section>
       <section class="panel">
         <h2>How to read this</h2>
         <div class="assum"><strong>This screens; it does not decide.</strong> Transitivity uses the relative spread (coefficient of variation) of each modifier's node means — a flag means "inspect this", not "transitivity is violated"; CV is scale-relative, so judge clinical importance (a small CV can still be a clinically large gap, e.g. HbA1c). Unmeasured modifiers may still differ. Representativeness uses the standardised difference vs the target; a flag means the evidence may not transport without adjustment (see the <a href="../transportability/">Transportability</a> app).</div>
@@ -131,6 +140,69 @@
       return { modifiers: modifiers, trial: trial, target: target };
     }
 
+    // Reviewer judgements, kept across re-runs (the screen re-runs on every keystroke in the inputs). Key: kind + name.
+    var JUDGE = Object.create(null);
+    var JUDGEMENTS = [["", "Not judged"], ["ok", "No concern"], ["concern", "Concern"]];
+    function jkey(kind, name) { return kind + ":" + name; }
+    function judgeOf(kind, name) { return JUDGE[jkey(kind, name)] || { judgement: "", rationale: "" }; }
+    // rows the judgement table lists: every modifier of both screens, with its screen result
+    function judgeRows() {
+      var rows = [];
+      var t = window.__lastTransit, r = window.__lastRep;
+      if (t) t.modifiers.forEach(function (m) { rows.push({ kind: "transitivity", name: m.name, status: m.status, metric: m.status === "na" ? null : { cv: m.cv, range: m.range, nodeMeans: m.nodeMeans } }); });
+      if (r) r.modifiers.forEach(function (m) { rows.push({ kind: "representativeness", name: m.name, status: m.status, metric: m.status === "na" ? null : { diff: m.diff, stdDiff: m.stdDiff, relDiff: m.relDiff, direction: m.direction } }); });
+      return rows.map(function (x) {
+        var j = judgeOf(x.kind, x.name), why = String(j.rationale || "").trim();
+        x.judgement = j.judgement; x.rationale = why;
+        // a reason is required where the screen flagged, or the reviewer calls it a concern
+        x.needsReason = x.status === "flag" || j.judgement === "concern";
+        x.complete = !!j.judgement && (!x.needsReason || !!why);
+        return x;
+      });
+    }
+    function judgeSummary(rows) {
+      var done = rows.filter(function (x) { return x.complete; }).length;
+      return done + " of " + rows.length + " judged and justified";
+    }
+    function renderJudge() {
+      var host = $("judge-out"), rows = judgeRows();
+      if (!rows.length) { host.innerHTML = '<p class="hint">Run the screening to list the modifiers.</p>'; return; }
+      host.innerHTML = '<table><tr><th>Screen</th><th>Modifier</th><th>Result</th><th>Your judgement</th><th>Reason</th></tr>' + rows.map(function (x, i) {
+        return "<tr><td>" + x.kind + "</td><td>" + esc(x.name) + '</td><td><span class="badge ' + sev(x.status) + '">' + x.status + "</span></td>"
+          + '<td><select data-j="' + i + '" aria-label="Judgement for ' + esc(x.name) + " (" + x.kind + ')">'
+          + JUDGEMENTS.map(function (o) { return '<option value="' + o[0] + '"' + (x.judgement === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></td>"
+          + '<td><input type="text" data-r="' + i + '" value="' + esc(x.rationale) + '" placeholder="' + (x.needsReason ? "Reason (required)" : "Reason (optional)") + '" aria-label="Reason for ' + esc(x.name) + " (" + x.kind + ')" style="width:100%"></td></tr>';
+      }).join("") + '</table><p class="hint" id="judge-summary" style="margin:.4rem 0 0">' + judgeSummary(rows) + "</p>";
+    }
+    function judgementExport() {
+      var rows = judgeRows();
+      return {
+        tool: "allmeta transitivity",
+        note: "The screen flags; the judgement and its reason are the reviewer's.",
+        rule: "Transitivity: flag when the coefficient of variation of a modifier's node means exceeds 0.15. Representativeness: flag by the standardised (or relative) difference from the target.",
+        complete: rows.length > 0 && rows.every(function (x) { return x.complete; }),
+        summary: judgeSummary(rows),
+        modifiers: rows.map(function (x) { return { screen: x.kind, modifier: x.name, screenResult: x.status, screenNumbers: x.metric, judgement: x.judgement || "not judged", reason: x.rationale, reasonRequired: x.needsReason, justified: x.complete }; })
+      };
+    }
+    function csvCell(v) {
+      var t = String(v == null ? "" : v);
+      if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t;
+      return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }
+    function judgementCsv() {
+      var e = judgementExport();
+      var lines = [["Screen", "Modifier", "Screen result", "Screen numbers", "Judgement", "Reason", "Reason required", "Justified"].map(csvCell).join(",")];
+      e.modifiers.forEach(function (m) {
+        lines.push([m.screen, m.modifier, m.screenResult, m.screenNumbers ? JSON.stringify(m.screenNumbers) : "", m.judgement, m.reason, m.reasonRequired ? "yes" : "no", m.justified ? "yes" : "no"].map(csvCell).join(","));
+      });
+      return lines.join("\r\n") + "\r\n";
+    }
+    function download(name, type, body) {
+      var url = URL.createObjectURL(new Blob([body], { type: type }));
+      var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
     function sev(status) { return status === "flag" ? "flag" : status === "na" ? "na" : "ok"; }
 
     function run() {
@@ -162,33 +234,54 @@
         rHost.innerHTML = '<div class="verdict ' + (rep.flags ? "flag" : "ok") + '">' + esc(rep.verdict) + "</div>"
           + "<table><tr><th>Modifier</th><th>Trial</th><th>Target</th><th>Δ (dir, std)</th><th></th></tr>" + rrows + "</table>";
         window.__lastRep = rep;
-      } else { rHost.innerHTML = '<p class="hint">Add modifier rows to map representativeness.</p>'; }
+      } else { rHost.innerHTML = '<p class="hint">Add modifier rows to map representativeness.</p>'; window.__lastRep = null; }
+      renderJudge();
     }
 
     function loadExample() {
-      // GLP-1 obesity network — BMI balanced; HbA1c flags the obesity-vs-T2D
-      // population mixing at the oral-semaglutide node (glp1-obesity-mbnma WS-C).
-      $("f-transit").value = "trial, node, Baseline BMI, HbA1c (%), Mean age\n"
-        + "STEP-1, semaglutide-wk, 37.9, 5.7, 46\n"
-        + "STEP-3, semaglutide-wk, 38.0, 5.8, 46\n"
-        + "SURMOUNT-1, tirzepatide, 38.0, 5.7, 45\n"
-        + "SURMOUNT-2, tirzepatide, 38.0, 5.9, 46\n"
-        + "PIONEER-obese, semaglutide-oral, 33.0, 7.8, 57\n"
-        + "PIONEER-T2D, semaglutide-oral, 32.0, 8.1, 58";
+      // Illustrative values only (hypothetical trials A1..C2), shaped like a GLP-1 network that
+      // mixes obesity-only and type 2 diabetes populations: BMI balanced; HbA1c flags the node
+      // whose trials enrolled people with T2D. Not baseline data of any named trial.
+      $("f-transit").value = "# illustrative example - hypothetical trials, not real baseline data\n"
+        + "trial, node, Baseline BMI, HbA1c (%), Mean age\n"
+        + "Trial A1, semaglutide-wk, 37.9, 5.7, 46\n"
+        + "Trial A2, semaglutide-wk, 38.0, 5.8, 46\n"
+        + "Trial B1, tirzepatide, 38.0, 5.7, 45\n"
+        + "Trial B2, tirzepatide, 38.0, 5.9, 46\n"
+        + "Trial C1 (T2D), semaglutide-oral, 33.0, 7.8, 57\n"
+        + "Trial C2 (T2D), semaglutide-oral, 32.0, 8.1, 58";
       $("f-rep").value = "# modifier, trial mean, target mean, target SD\n"
         + "Mean age (yr), 49, 49.5, 12\n"
         + "Mean BMI (kg/m2), 36.5, 36.0, 5\n"
         + "% with diabetes, 20, 26, 12\n"
         + "% female, 70, 52, 8";
       run();
-      toast("Example loaded — GLP-1 obesity network (HbA1c flags T2D/obesity mixing).");
+      toast("Illustrative example loaded (hypothetical trials) — HbA1c flags T2D/obesity mixing.");
     }
 
+    $("judge-out").addEventListener("change", function (e) {
+      var i = e.target.getAttribute("data-j"); if (i == null) return;
+      var x = judgeRows()[Number(i)]; if (!x) return;
+      var j = judgeOf(x.kind, x.name); JUDGE[jkey(x.kind, x.name)] = { judgement: e.target.value, rationale: j.rationale };
+      renderJudge();
+    });
+    $("judge-out").addEventListener("input", function (e) {
+      var i = e.target.getAttribute("data-r"); if (i == null) return;
+      var x = judgeRows()[Number(i)]; if (!x) return;
+      var j = judgeOf(x.kind, x.name); JUDGE[jkey(x.kind, x.name)] = { judgement: j.judgement, rationale: e.target.value };
+      var sm = $("judge-summary"); if (sm) sm.textContent = judgeSummary(judgeRows());     // no re-render: focus stays in the field
+    });
+    $("btn-judge-json").addEventListener("click", function () { download("transitivity-judgements.json", "application/json;charset=utf-8", JSON.stringify(judgementExport(), null, 2) + "\n"); });
+    $("btn-judge-csv").addEventListener("click", function () { download("transitivity-judgements.csv", "text/csv;charset=utf-8", judgementCsv()); });
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", loadExample);
     ["f-transit", "f-rep"].forEach(function (id) { $(id).addEventListener("input", run); });
 
-    window.__almTransitivity = { run: function () { run(); return { transit: window.__lastTransit || null, rep: window.__lastRep || null }; } };
+    window.__almTransitivity = {
+      run: function () { run(); return { transit: window.__lastTransit || null, rep: window.__lastRep || null }; },
+      judge: function (kind, name, judgement, rationale) { JUDGE[jkey(kind, name)] = { judgement: judgement, rationale: rationale }; renderJudge(); },
+      judgements: judgementExport, judgementsCsv: judgementCsv
+    };
   })();
   </script>
   <script src="../hub/shared/a11y-landmarks.js"></script>

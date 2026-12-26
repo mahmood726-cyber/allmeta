@@ -113,7 +113,7 @@
         <label>
           <span class="lbl">CSV: <code>label, <abbr data-gloss="TP">TP</abbr>, <abbr data-gloss="FP">FP</abbr>, <abbr data-gloss="FN">FN</abbr>, <abbr data-gloss="TN">TN</abbr></code></span>
           <textarea id="f-data" spellcheck="false" aria-label="Study data: label, TP, FP, FN, TN per line"></textarea>
-          <span class="hint"><abbr data-gloss="TP">TP</abbr> = true positives, <abbr data-gloss="FP">FP</abbr> = false positives, <abbr data-gloss="FN">FN</abbr> = false negatives, <abbr data-gloss="TN">TN</abbr> = true negatives. Continuity correction (+0.5 to all cells) applied only if any cell is zero (advanced-stats.md).</span>
+          <span class="hint"><abbr data-gloss="TP">TP</abbr> = true positives, <abbr data-gloss="FP">FP</abbr> = false positives, <abbr data-gloss="FN">FN</abbr> = false negatives, <abbr data-gloss="TN">TN</abbr> = true negatives. If any study has a zero cell, the model adds 0.5 to every cell of every study (4 or more studies).</span>
         </label>
       </fieldset>
 
@@ -158,7 +158,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Model: bivariate random-effects on logit-<abbr data-gloss="Se">Se</abbr>, logit-<abbr data-gloss="FPR">FPR</abbr>, correlation ρ — Reitsma JB et&nbsp;al. <em>J Clin Epidemiol</em> 2005;58:982–990; Rutter CM, Gatsonis CA. <em>Stat Med</em> 2001;20:2865–2884 (<abbr data-gloss="HSROC">HSROC</abbr>). Fitted by maximum-likelihood bivariate random effects for k&nbsp;&ge;&nbsp;4 via the shared Reitsma engine (the IGLS start and BFGS optimisation of <code>mvmeta</code>; parity with <code>mada::reitsma(method = "ml")</code> on all six <code>mada</code> example datasets). The prediction region is that of <code>mada::plot.reitsma(predict = TRUE)</code> (between-study plus estimation uncertainty). A univariate DerSimonian-Laird per-margin approximation (Harbord RM et&nbsp;al. <em>Biostatistics</em> 2007;8:239–251) is retained only as a k&nbsp;&lt;&nbsp;4 fallback where Σ is not identifiable. 0.5 continuity correction when any cell is zero. <abbr data-gloss="HSROC">HSROC</abbr> curve = locus of (FPR, Se) pairs from the conditional mean linear predictor. <strong>Choosing a tool:</strong> for the Moses SROC line and a Spearman threshold-effect check (e.g. k&lt;5 or when bivariate fails to converge), use <a href="../dta-sroc/">Moses DTA-SROC &rarr;</a>.</p>
+  <p class="footer-note">Model: bivariate random-effects on logit-<abbr data-gloss="Se">Se</abbr>, logit-<abbr data-gloss="FPR">FPR</abbr>, correlation ρ — Reitsma JB et&nbsp;al. <em>J Clin Epidemiol</em> 2005;58:982–990; Rutter CM, Gatsonis CA. <em>Stat Med</em> 2001;20:2865–2884 (<abbr data-gloss="HSROC">HSROC</abbr>). Fitted by maximum-likelihood bivariate random effects for k&nbsp;&ge;&nbsp;4 via the shared Reitsma engine (the IGLS start and BFGS optimisation of <code>mvmeta</code>; parity with <code>mada::reitsma(method = "ml")</code> on all six <code>mada</code> example datasets). The prediction region is that of <code>mada::plot.reitsma(predict = TRUE)</code> (between-study plus estimation uncertainty). For k&nbsp;=&nbsp;3 (or if the ML fit fails) the page shows a univariate DerSimonian-Laird per-margin approximation instead (Harbord RM et&nbsp;al. <em>Biostatistics</em> 2007;8:239–251) and says so above the results: the shared engine fits the bivariate model only for k&nbsp;&ge;&nbsp;4, although <code>mada::reitsma</code> does fit k&nbsp;=&nbsp;3 (with a warning), so those values are not mada's. SROC AUC = <code>mada::AUC</code> (trapezoid over FPR 0.01–0.99), shown for the bivariate ML fit only. Per-study CIs are exact Clopper-Pearson (= <code>binom.test</code>). 0.5 continuity correction when any cell is zero. <abbr data-gloss="HSROC">HSROC</abbr> curve = locus of (FPR, Se) pairs from the conditional mean linear predictor. <strong>Choosing a tool:</strong> for the Moses SROC line and a Spearman threshold-effect check (e.g. k&lt;5 or when bivariate fails to converge), use <a href="../dta-sroc/">Moses DTA-SROC &rarr;</a>.</p>
 
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -195,20 +195,23 @@
     window.__almResults = function () {
       var state = readState();
       var parsed = parseStudies(state.data);
-      var p = fitModel(parsed.studies).p;
+      var fm = fitModel(parsed.studies), p = fm.p;
+      var ccAll = fm.mlUsed && parsed.studies.some(function (s) { return s.corrected; });
       var rows = parsed.studies.map(function (s) {
+        var m = modelCells(s, ccAll);
         return {
           study:     s.label,
           TP:        s.tp,
           FP:        s.fp,
           FN:        s.fn,
           TN:        s.tn,
-          Se:        +s.se.toFixed(6),
-          Sp:        +s.sp.toFixed(6),
-          FPR:       +s.fpr.toFixed(6),
-          logitSe:   +s.logitSe.toFixed(6),
-          logitFPR:  +s.logitFPR.toFixed(6),
-          corrected: s.corrected ? 1 : 0,
+          Se:        +m.se.toFixed(6),
+          Sp:        +m.sp.toFixed(6),
+          FPR:       +m.fpr.toFixed(6),
+          logitSe:   +m.logitSe.toFixed(6),
+          logitFPR:  +m.logitFPR.toFixed(6),
+          corrected: m.corrected ? 1 : 0,
+          Se_lo: s.seCI[0], Se_hi: s.seCI[1], Sp_lo: s.spCI[0], Sp_hi: s.spCI[1],
         };
       });
       return {
@@ -222,6 +225,8 @@
         rho:       p ? +p.rho.toFixed(8)     : null,
         pool_se:   p ? +invLogit(p.muSe).toFixed(6)  : null,
         pool_sp:   p ? +(1 - invLogit(p.muFPR)).toFixed(6) : null,
+        model:     parsed.studies.length >= 3 ? fm.model : null,
+        auc:       (fm.fit && fm.fit.auc) ? fm.fit.auc.rg[0] : null,
         rows:      rows,
       };
     };
@@ -276,15 +281,32 @@
         var logitFPR = Math.log(fpr / (1 - fpr));
         var vSe  = 1/tpA + 1/fnA;
         var vFPR = 1/fpA + 1/tnA;
+        var nPos = tp + fn, nNeg = tn + fp;
         studies.push({
           label: label, tp: tp, fp: fp, fn: fn, tn: tn,
           corrected: zero,
+          seObs: nPos > 0 ? tp / nPos : NaN, spObs: nNeg > 0 ? tn / nNeg : NaN,
+          seCI: clopperPearson(tp, nPos), spCI: clopperPearson(tn, nNeg),
           se: se, sp: sp, fpr: fpr,
           logitSe: logitSe, logitFPR: logitFPR,
           vSe: vSe, vFPR: vFPR,
         });
       }
       return { studies: studies, warnings: warnings };
+    }
+
+    // The logits the fitted model used. The bivariate fit adds 0.5 to every cell of every study
+    // once any study has a zero cell (mada's default); the per-margin fallback corrects only
+    // the study with the zero.
+    function modelCells(s, allStudies) {
+      var c = allStudies ? 0.5 : (s.corrected ? 0.5 : 0);
+      var tp = s.tp + c, fp = s.fp + c, fn = s.fn + c, tn = s.tn + c;
+      return { corrected: c > 0, se: tp / (tp + fn), sp: tn / (tn + fp), fpr: fp / (fp + tn), logitSe: Math.log(tp / fn), logitFPR: Math.log(fp / tn) };
+    }
+    function zeroCellNote(allStudies) {
+      return allStudies
+        ? " * zero cell. Because of it, 0.5 is added to every cell of every study for the logits and the model."
+        : " * zero cell: 0.5 is added to every cell of that study for the logits and the model.";
     }
 
     // Bivariate DL approximation: univariate DL on each margin + empirical correlation
@@ -338,18 +360,18 @@
     // Returns { p, fit, mlUsed } where p has the pool()-shaped fields the renderer reads;
     // when ML drove it, p.covMuOff carries the exact cov(μ_Se, μ_FPR) for LR/DOR delta CIs.
     function fitModel(studies) {
-      var fit = null;
+      var fit = null, mlError = null;
       if (studies.length >= 4 && window.AlmDTABivariate) {
         try {
           fit = window.AlmDTABivariate.fit(studies.map(function (s) {
             return { tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn };
           }), { method: "ml" });
-        } catch (e) { fit = null; }
+        } catch (e) { fit = null; mlError = e && e.message ? e.message : String(e); }
       }
       if (fit) {
         var rhoB = fit.Sigma[0][1] / Math.sqrt(fit.Sigma[0][0] * fit.Sigma[1][1]);
         return {
-          fit: fit, mlUsed: true,
+          fit: fit, mlUsed: true, model: "bivariate-ML",
           p: {
             muSe:    fit.muLogitSe,          muFPR:   fit.muLogitFPR,
             seMuSe:  Math.sqrt(fit.covMu[0][0]), seMuFPR: Math.sqrt(fit.covMu[1][1]),
@@ -359,10 +381,47 @@
           },
         };
       }
-      return { fit: null, mlUsed: false, p: studies.length >= 3 ? pool(studies) : null };
+      return { fit: null, mlUsed: false, model: "univariate-DL", mlError: mlError,
+               p: studies.length >= 3 ? pool(studies) : null };
     }
 
     function invLogit(x) { return 1 / (1 + Math.exp(-x)); }
+
+    // Exact (Clopper-Pearson) 95% CI for x successes in n trials = R binom.test(x, n)$conf.int:
+    // [qbeta(.025, x, n-x+1), qbeta(.975, x+1, n-x)], 0 / 1 at the boundaries.
+    function _lnGamma(z) {
+      var g = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+        -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - _lnGamma(1 - z);
+      z -= 1; var x = g[0]; for (var i = 1; i < 9; i++) x += g[i] / (z + i);
+      var t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+    function _betacf(x, a, b) {
+      var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, h, m, m2, aa, del;
+      if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; h = d;
+      for (m = 1; m <= 10000; m++) {
+        m2 = 2 * m; aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d;
+        del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+      }
+      return h;
+    }
+    function _pbeta(x, a, b) {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      var bt = Math.exp(_lnGamma(a + b) - _lnGamma(a) - _lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      return x < (a + 1) / (a + b + 2) ? bt * _betacf(x, a, b) / a : 1 - bt * _betacf(1 - x, b, a) / b;
+    }
+    function _qbeta(p, a, b) {
+      var lo = 0, hi = 1;
+      for (var i = 0; i < 200 && hi - lo > 1e-15; i++) { var mid = (lo + hi) / 2; if (_pbeta(mid, a, b) < p) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    function clopperPearson(x, n) {
+      if (!(n > 0) || !(x >= 0) || x > n || Math.round(x) !== x || Math.round(n) !== n) return [NaN, NaN];
+      return [x === 0 ? 0 : _qbeta(0.025, x, n - x + 1), x === n ? 1 : _qbeta(0.975, x + 1, n - x)];
+    }
 
     function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d == null ? 3 : d) : "—"; }
     function fmtPct(x) { return Number.isFinite(x) ? (100*x).toFixed(1) + "%" : "—"; }
@@ -371,7 +430,7 @@
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
-    function drawSROC(studies, p, fit, title) {
+    function drawSROC(studies, p, fit, title, ccAll) {
       var W=600, H=500, padL=60, padR=20, padT=30, padB=55;
       var plotW = W-padL-padR, plotH = H-padT-padB;
       var parts = [];
@@ -407,7 +466,8 @@
       var totalNs = studies.map(function (s) { return s.tp + s.fp + s.fn + s.tn; });
       var maxN = Math.max.apply(null, totalNs);
       for (var si = 0; si < studies.length; si++) {
-        var s = studies[si];
+        var s = modelCells(studies[si], ccAll); // the same correction as the table and the model
+        s.label = studies[si].label;
         var r = 3 + (totalNs[si]/maxN) * 7;
         parts.push('<circle cx="' + X(s.fpr) + '" cy="' + Y(s.se) + '" r="' + r + '" fill="#2c5e8a" fill-opacity="0.8"><title>' + escXml(s.label) + ': Se=' + fmtPct(s.se) + ', Sp=' + fmtPct(s.sp) + '</title></circle>');
       }
@@ -478,7 +538,8 @@
       // Warnings banner
       var msgs = [];
       if (warnings.length > 0) msgs.push(warnings.join("; "));
-      if (studies.length > 0 && studies.length < 5) msgs.push("k=" + studies.length + " — bivariate convergence may fail (advanced-stats.md recommends k≥5).");
+      if (studies.length === 3) msgs.push("k=3 — the shared bivariate engine fits only k≥4, so the estimates below are a univariate DerSimonian-Laird fit per margin, not the bivariate model (mada::reitsma does fit k=3 and gives different values).");
+      else if (studies.length === 4) msgs.push("k=4 — bivariate convergence may fail (advanced-stats.md recommends k≥5).");
       if (msgs.length > 0) {
         warnEl.textContent = msgs.join(" ");
         warnEl.classList.add("is-visible");
@@ -499,12 +560,19 @@
       var p = fm.p, fit = fm.fit;
 
       // Per-study table
-      var tbl = ['<table><thead><tr><th>Study</th><th>Se</th><th>Sp</th><th>logit(Se)</th><th>logit(FPR)</th></tr></thead><tbody>'];
+      var tbl = ['<table><thead><tr><th>Study</th><th>Se (95% CI)</th><th>Sp (95% CI)</th><th>logit(Se)</th><th>logit(FPR)</th></tr></thead><tbody>'];
+      var anyCorrected = false;
+      var ccAll = fm.mlUsed && studies.some(function (s) { return s.corrected; });
+      function pctCI(v, ci) { return fmtPct(v) + ' (' + (Number.isFinite(ci[0]) ? (100*ci[0]).toFixed(1) + '–' + (100*ci[1]).toFixed(1) : '—') + ')'; }
       for (var i = 0; i < studies.length; i++) {
         var s = studies[i];
-        tbl.push('<tr><td>' + escXml(s.label) + '</td><td>' + fmtPct(s.se) + '</td><td>' + fmtPct(s.sp) + '</td><td>' + fmt(s.logitSe) + '</td><td>' + fmt(s.logitFPR) + '</td></tr>');
+        var m = modelCells(s, ccAll);
+        if (s.corrected) anyCorrected = true;
+        tbl.push('<tr><td>' + escXml(s.label) + (s.corrected ? '*' : '') + '</td><td>' + pctCI(s.seObs, s.seCI) + '</td><td>' + pctCI(s.spObs, s.spCI) + '</td><td>' + fmt(m.logitSe) + '</td><td>' + fmt(m.logitFPR) + '</td></tr>');
       }
       tbl.push('</tbody></table>');
+      tbl.push('<p style="color:var(--muted);font-size:0.78rem;margin:0.3rem 0 0">Se, Sp and their exact Clopper-Pearson 95% CIs (= R <code>binom.test</code>) use the observed counts.' +
+        (anyCorrected ? zeroCellNote(ccAll) : '') + '</p>');
       perStudyWrap.innerHTML = tbl.join("");
 
       // Summary estimates
@@ -528,20 +596,17 @@
       var seLogDOR = Math.sqrt(Math.max(0, _vSe + _vF - 2*_cov));
       function _ciExp(v, se) { return [Math.exp(Math.log(v) - Z975*se), Math.exp(Math.log(v) + Z975*se)]; }
       var ciLRp = _ciExp(lrPos, seLogLRp), ciLRn = _ciExp(lrNeg, seLogLRn), ciDOR = _ciExp(dorVal, seLogDOR);
-      // SROC AUC: numerical area under the symmetric SROC curve (slope σ_Se/σ_FPR,
-      // matching mada::reitsma) integrated over FPR ∈ (0,1). Only when both τ² > 0.
-      var aucVal = null;
-      if (p.tauFPR2 > 0 && p.tauSe2 > 0) {
-        var _slope = Math.sqrt(p.tauSe2 / p.tauFPR2), _intc = p.muSe - _slope * p.muFPR;
-        var _a = 0, _pF = null, _pSe = null;
-        for (var _lf = -8; _lf <= 8; _lf += 0.01) {
-          var _fpr = 1/(1+Math.exp(-_lf)), _se = 1/(1+Math.exp(-(_intc + _slope*_lf)));
-          if (_pF !== null) _a += (_fpr - _pF) * (_se + _pSe) / 2;
-          _pF = _fpr; _pSe = _se;
-        }
-        aucVal = Math.max(0, Math.min(1, _a));
-      }
-      summaryWrap.innerHTML = '<table><tbody>' +
+      // SROC AUC: only for the bivariate ML fit, = the shared engine's mada::AUC value
+      // (Rutter-Gatsonis SROC, mada trapezoid rule over FPR = 0.01..0.99; fit.auc.rg[0]).
+      // The DL fallback (k = 3, or a failed ML fit) has no AUC: its symmetric curve belongs to a
+      // model mada does not fit, so any number would have no R counterpart -> "not available".
+      var aucVal = (fit && fit.auc && Number.isFinite(fit.auc.rg[0])) ? fit.auc.rg[0] : null;
+      var modelLine = fm.mlUsed
+        ? 'Model shown: bivariate random-effects (Reitsma), maximum likelihood — <code>mada::reitsma(method = "ml")</code>.'
+        : 'Model shown: univariate DerSimonian-Laird per margin (logit Se, logit FPR) with an empirical correlation — not the bivariate model. ' +
+          (studies.length < 4 ? 'The shared bivariate engine fits only k&nbsp;&ge;&nbsp;4; <code>mada::reitsma</code> does fit k&nbsp;=&nbsp;3 and gives different estimates.'
+                              : 'The bivariate ML fit failed' + (fm.mlError ? ' (' + escXml(fm.mlError) + ')' : '') + '.');
+      summaryWrap.innerHTML = '<p style="font-size:0.85rem;margin:0 0 0.4rem">' + modelLine + '</p><table><tbody>' +
         '<tr><td><strong>Pooled Sensitivity</strong></td><td><strong>' + fmtPct(sumSe) + '</strong></td><td>95% CI ' + fmtPct(ciSe[0]) + ' – ' + fmtPct(ciSe[1]) + '</td></tr>' +
         '<tr><td><strong>Pooled Specificity</strong></td><td><strong>' + fmtPct(sumSp) + '</strong></td><td>95% CI ' + fmtPct(ciSp[0]) + ' – ' + fmtPct(ciSp[1]) + '</td></tr>' +
         '<tr><td>τ²(logit Se)</td><td>' + fmt(p.tauSe2, 4) + '</td><td>τ²(logit FPR) = ' + fmt(p.tauFPR2, 4) + '</td></tr>' +
@@ -549,7 +614,8 @@
         '<tr><td>Diagnostic OR (<abbr data-gloss="DOR">DOR</abbr>)</td><td>' + fmt(dorVal, 2) + '</td><td>95% CI ' + fmt(ciDOR[0], 2) + ' to ' + fmt(ciDOR[1], 2) + '</td></tr>' +
         '<tr><td>Positive LR (LR+)</td><td>' + fmt(lrPos, 2) + '</td><td>95% CI ' + fmt(ciLRp[0], 2) + ' to ' + fmt(ciLRp[1], 2) + ' &nbsp;Se/(1-Sp)</td></tr>' +
         '<tr><td>Negative LR (LR-)</td><td>' + fmt(lrNeg, 2) + '</td><td>95% CI ' + fmt(ciLRn[0], 2) + ' to ' + fmt(ciLRn[1], 2) + ' &nbsp;(1-Se)/Sp</td></tr>' +
-        (aucVal !== null ? '<tr><td>SROC area under curve (AUC)</td><td>' + fmt(aucVal, 3) + '</td><td>Numerical area under the symmetric SROC curve.</td></tr>' : '') +
+        (aucVal !== null ? '<tr><td>SROC area under curve (AUC)</td><td>' + fmt(aucVal, 3) + '</td><td>Rutter-Gatsonis SROC, FPR 0.01–0.99 (= <code>mada::AUC</code>).</td></tr>'
+          : (!fm.mlUsed ? '<tr><td>SROC area under curve (AUC)</td><td>not available</td><td>Reported only for the bivariate ML fit (<code>mada::AUC</code>); the univariate DL fallback shown here has no mada counterpart.</td></tr>' : '')) +
         '</tbody></table>';
 
       // Stat chips
@@ -563,11 +629,11 @@
         '<div class="stat"><span class="k">Pooled Sp</span><span class="v">' + fmtPct(sumSp) + '</span></div>' +
         '<div class="stat" title="' + escXml(rhoTitle) + '"><span class="k">' + rhoLabel + '</span><span class="v">' + fmt(p.rho, 3) + '</span></div>' +
         '<div class="stat" title="Diagnostic odds ratio = (Se·Sp)/((1−Se)(1−Sp)). Single global summary of accuracy."><span class="k"><abbr data-gloss="DOR">DOR</abbr></span><span class="v">' + fmt(dorVal, 2) + '</span></div>' +
-        (aucVal !== null ? '<div class="stat" title="Area under the symmetric SROC curve (numerical). 1.0 = perfect, 0.5 = uninformative."><span class="k">SROC AUC</span><span class="v">' + fmt(aucVal, 3) + '</span></div>' : '') +
+        (aucVal !== null ? '<div class="stat" title="Area under the SROC curve over FPR 0.01–0.99 (mada::AUC rule). 1.0 = perfect, 0.5 = uninformative."><span class="k">SROC AUC</span><span class="v">' + fmt(aucVal, 3) + '</span></div>' : '') +
         '</div>';
 
       // SROC plot
-      srocHost.innerHTML = drawSROC(studies, p, fit, state.title);
+      srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
 
       // Persist to localStorage
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}

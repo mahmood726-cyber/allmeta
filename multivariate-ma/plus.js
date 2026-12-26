@@ -16,8 +16,20 @@
   function sig4(x) { return finite(x) ? (x === 0 ? '0' : x.toPrecision(4)) : '\u2014'; }
   function fz(x) { return finite(x) ? x.toFixed(2) : '\u2014'; }
   function fp(p) { return finite(p) ? (p < 0.0001 ? '<0.0001' : p.toFixed(4)) : '\u2014'; }
-  function ci(mu, se) { return f3(mu) + ' [' + f3(mu - Z * se) + ', ' + f3(mu + Z * se) + ']'; }
-  var fmt = { f3: f3, f4: f4, sig4: sig4, z: fz, p: fp, ci: ci };
+  // 'p < 0.0001' / 'p = 0.1234' for a finite p; a refused test (p null) is 'p not available', never '< 0.0001'.
+  function pText(p) { return finite(p) && p < 0.0001 ? '< 0.0001' : '= ' + fp(p); }   // a refused or non-finite p reads 'p = —' (main's L12 requirement)
+  // Location and scale numbers (means, CI limits, SEs, SDs) are written with d decimals unless the group's largest
+  // |value| is below 10^(1-d) (fixed decimals would keep fewer than two significant digits: Berkey in units 1000 times
+  // larger showed "0.000 [0.000, 0.000]") or at least 1e15; such a group is written with 4 significant digits.
+  function locs(xs, d) {
+    var M = 0; xs.forEach(function (x) { if (finite(x)) M = Math.max(M, Math.abs(x)); });
+    var fixed = M === 0 || (M >= Math.pow(10, 1 - d) && M < 1e15);
+    return xs.map(function (x) { return !finite(x) ? '\u2014' : fixed ? x.toFixed(d) : x === 0 ? '0' : x.toPrecision(4); });
+  }
+  function se4(x) { return locs([x], 4)[0]; }
+  function ci3(mu, se) { return locs([mu, mu - Z * se, mu + Z * se], 3); }
+  function ci(mu, se) { var v = ci3(mu, se); return v[0] + ' [' + v[1] + ', ' + v[2] + ']'; }
+  var fmt = { f3: f3, f4: f4, sig4: sig4, z: fz, p: fp, ci: ci, se4: se4, locs: locs };
 
   function studies(parsed) { return parsed.rows.map(function (r) { return { y: r.y.slice(), S: [[r.v[0], r.cov], [r.cov, r.v[1]]] }; }); }
   function tests(mu, se) { return mu.map(function (m, j) { var t = eng().zTest(m, se[j]); return t.status === 'ok' ? { z: t.z, p: t.p } : { z: null, p: null, reason: t.reason }; }); }
@@ -75,7 +87,7 @@
   // ---------- plain-language interpretation and auto methods/results text ----------
   function modeSentence(parsed) {
     if (parsed.mode === 'r') return 'Within-study covariances were computed from per-study within-study correlations r_i as r_i\u00b7sqrt(v1_i\u00b7v2_i).';
-    if (parsed.mode === 'rhoW') return 'Within-study correlations were not available; a common within-study correlation of \u03c1w = ' + parsed.rhoW + ' was assumed for every study (covariance \u03c1w\u00b7sqrt(v1_i\u00b7v2_i)).';
+    if (parsed.mode === 'rhoW') return 'A common within-study correlation of \u03c1w = ' + parsed.rhoW + ' was assumed for every study (covariance \u03c1w\u00b7sqrt(v1_i\u00b7v2_i)).';
     return 'Within-study variances and covariances were supplied for each study.';
   }
   function omittedSentence(parsed) {
@@ -90,23 +102,32 @@
     return parsed.outcomes.map(function (o, j) {
       var mus = ok.map(function (s) { return s.fit.mu[j]; });
       var excl = ok.filter(function (s) { var a = s.fit.mu[j] - Z * s.fit.muSE[j], b = s.fit.mu[j] + Z * s.fit.muSE[j]; return a > 0 || b < 0; }).length;
-      return 'Across \u03c1w from ' + lo + ' to ' + hi + ' (' + ok.length + ' fits), the pooled ' + o + ' ranged from ' + f3(Math.min.apply(null, mus)) + ' to ' + f3(Math.max.apply(null, mus)) +
+      return 'Across \u03c1w from ' + lo + ' to ' + hi + ' (' + ok.length + ' fits), the pooled ' + o + ' ranged from ' + locs([Math.min.apply(null, mus), Math.max.apply(null, mus)], 3).join(' to ') +
         '; its 95% CI excluded 0 at ' + (excl === ok.length ? 'every' : excl === 0 ? 'no' : excl + ' of ' + ok.length) + ' \u03c1w value' + (excl === 1 && ok.length !== 1 ? '' : 's') + '.';
     }).join(' ') + (ok.length < sw.length ? ' ' + (sw.length - ok.length) + ' grid value(s) were refused.' : '');
   }
   function texts(parsed, res, sw) {
     var o = parsed.outcomes, k = parsed.rows.length, interp = [], methods, results;
+    // Replacement-correlation fits are independent of the main model's input covariance.
+    var ss = sweepSummary(parsed, sw);
     if (res.status !== 'ok') {
-      interp.push('No model was fitted: ' + res.reason);
+      var refusal = (ss ? 'The main bivariate model using the input within-study covariances was refused: ' : 'The main bivariate model was refused: ') + res.reason;
+      interp.push(refusal);
       if (k < 2) interp.push('A bivariate random-effects model needs at least two studies with both outcomes.');
+      if (ss) interp.push(ss);
       interp.push(omittedSentence(parsed).trim());
-      return { interpretation: interp.filter(Boolean).join(' '), methods: '', results: '' };
+      methods = ss ? modeSentence(parsed) + ' ' + refusal +
+        ' Sensitivity to the within-study correlation was examined by attempting bivariate REML fits of ' + o[0] + ' and ' + o[1] +
+        ' with an unstructured between-study covariance matrix on the same ' + k + ' studies, replacing the input within-study covariances with \u03c1w\u00b7sqrt(v1_i\u00b7v2_i), using a common within-study correlation \u03c1w for every study over ' + sw.length + ' values from ' + sw[0].rhoW + ' to ' + sw[sw.length - 1].rhoW +
+        '. Successful fits are summarised using pooled means and Wald 95% confidence intervals.' + omittedSentence(parsed) : '';
+      results = ss ? refusal + ' ' + ss : '';
+      return { interpretation: interp.filter(Boolean).join(' '), methods: methods, results: results };
     }
     var f = res.fit;
     interp.push('The two outcomes were pooled jointly from the same ' + k + ' studies.');
     o.forEach(function (name, j) {
-      var lo = f.mu[j] - Z * f.muSE[j], hi = f.mu[j] + Z * f.muSE[j];
-      interp.push('Pooled ' + name + ': ' + f3(f.mu[j]) + ' (95% CI ' + f3(lo) + ' to ' + f3(hi) + '); the interval ' + (lo > 0 || hi < 0 ? 'excludes' : 'includes') + ' 0.');
+      var lo = f.mu[j] - Z * f.muSE[j], hi = f.mu[j] + Z * f.muSE[j], c = ci3(f.mu[j], f.muSE[j]);
+      interp.push('Pooled ' + name + ': ' + c[0] + ' (95% CI ' + c[1] + ' to ' + c[2] + '); the interval ' + (lo > 0 || hi < 0 ? 'excludes' : 'includes') + ' 0.');
     });
     if (k === 2) interp.push('With only two studies the REML between-study covariance has a closed form: it is either zero or rank one (correlation \u00b11). Between-study quantities are very imprecise and should not be interpreted.');
     if (res.boundary === 'zero') interp.push('Both between-study variances are estimated as zero, so the between-study correlation is undefined (it is not zero; it cannot be estimated).');
@@ -116,7 +137,7 @@
       if (r !== null) interp.push('For ' + o[j] + ', the variance of the jointly pooled mean is ' + f3(r) + ' times that of a separate (univariate) analysis of the same studies' + (r < 1 ? '.' : r > 1 ? ' (the joint model is less precise here, e.g. because it estimates a different between-study variance).' : '.'));
     });
     if (parsed.mode === 'rhoW') interp.push('The within-study correlation was assumed (\u03c1w = ' + parsed.rhoW + '); use the \u03c1w sweep to see how much the results depend on it.');
-    var ss = sweepSummary(parsed, sw); if (ss) interp.push(ss);
+    if (ss) interp.push(ss);
     var om = omittedSentence(parsed).trim(); if (om) interp.push(om);
 
     methods = 'A bivariate random-effects meta-analysis of ' + o[0] + ' and ' + o[1] + ' was fitted by restricted maximum likelihood (REML) with an unstructured between-study covariance matrix (the model of mvmeta::mvmeta(method = "reml", bscov = "unstr") and metafor::rma.mv(struct = "UN")), using the allmeta multivariate-ma page. ' +
@@ -125,8 +146,9 @@
       omittedSentence(parsed);
     var bs = res.boundary === 'zero' ? 'Both between-study variances were estimated as zero; the between-study correlation is undefined.' :
       res.boundary === 'undefined-rho' ? 'The between-study variance of ' + (f.G[0][0] === 0 ? o[0] : o[1]) + ' was estimated as zero; the between-study correlation is undefined.' :
-      'The between-study SDs were ' + f4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + f4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
-    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + f3(f.mu[0]) + ' (95% CI ' + f3(f.mu[0] - Z * f.muSE[0]) + ' to ' + f3(f.mu[0] + Z * f.muSE[0]) + '; z = ' + fz(res.tests[0].z) + ', p ' + (res.tests[0].p < 0.0001 ? '< 0.0001' : '= ' + fp(res.tests[0].p)) + ') and the pooled ' + o[1] + ' was ' + f3(f.mu[1]) + ' (95% CI ' + f3(f.mu[1] - Z * f.muSE[1]) + ' to ' + f3(f.mu[1] + Z * f.muSE[1]) + '; z = ' + fz(res.tests[1].z) + ', p ' + (res.tests[1].p < 0.0001 ? '< 0.0001' : '= ' + fp(res.tests[1].p)) + '). ' + bs +
+      'The between-study SDs were ' + se4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + se4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
+    var c0 = ci3(f.mu[0], f.muSE[0]), c1 = ci3(f.mu[1], f.muSE[1]);
+    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + c0[0] + ' (95% CI ' + c0[1] + ' to ' + c0[2] + '; z = ' + fz(res.tests[0].z) + ', p ' + pText(res.tests[0].p) + ') and the pooled ' + o[1] + ' was ' + c1[0] + ' (95% CI ' + c1[1] + ' to ' + c1[2] + '; z = ' + fz(res.tests[1].z) + ', p ' + pText(res.tests[1].p) + '). ' + bs +
       ' REML log-likelihood ' + f3(f.logLik) + '.' + (k === 2 ? ' With two studies, between-study estimates are not interpretable.' : '') + (ss ? ' ' + ss : '');
     return { interpretation: interp.join(' '), methods: methods, results: results };
   }
@@ -140,7 +162,8 @@
     L.push('# Generated by the allmeta multivariate-ma page' + (meta.build ? ' (build ' + meta.build + ')' : '') + '.');
     L.push('# Re-fits the page analysis in R: mvmeta (REML, unstructured), metafor::rma.mv cross-check,');
     L.push('# univariate metafor::rma per outcome on the same rows, and the within-study correlation sweep.');
-    L.push('# Requires: mvmeta, metafor, jsonlite. Writes multivariate-ma-results.json to the working directory.');
+    L.push('# Requires: mvmeta, metafor, jsonlite. Writes multivariate-ma-r-results.json to the working directory.');
+    L.push('# Use a separate directory for each R run to preserve earlier R results.');
     L.push('# Note: with k = 2, or a between-study variance on its boundary, mvmeta returns an optimizer');
     L.push('# approximation of a flat likelihood; the page reports the exact constrained REML solution there.');
     L.push('# Compare such fits by their REML log-likelihood, not by the parameter values.');
@@ -186,8 +209,8 @@
     L.push('  x <- tryCatch(fit_mv(mkS(rw * sqrt(dat$v1 * dat$v2))), error = function(e) list(error = conditionMessage(e))); x$rhoW <- rw; x })');
     L.push('out <- list(k = k, outcomes = outcomes, main = main, rma.mv = rmamv, univariate = uni, sweep = sweep,');
     L.push('            versions = list(R = R.version.string, mvmeta = as.character(packageVersion("mvmeta")), metafor = as.character(packageVersion("metafor"))))');
-    L.push('writeLines(toJSON(out, auto_unbox = TRUE, digits = I(17), null = "null", na = "null"), "multivariate-ma-results.json")');
-    L.push('cat("wrote multivariate-ma-results.json\\n")');
+    L.push('writeLines(toJSON(out, auto_unbox = TRUE, digits = I(17), null = "null", na = "null"), "multivariate-ma-r-results.json")');
+    L.push('cat("wrote multivariate-ma-r-results.json\\n")');
     return L.join('\n') + '\n';
   }
 

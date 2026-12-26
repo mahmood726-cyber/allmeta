@@ -1,0 +1,859 @@
+{
+  "version": "4.1.4",
+  "cases": [
+    {
+      "id": "selection-0",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": []
+      },
+      "expected": {
+        "n": 4,
+        "d": 2,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=1",
+            "argument": "RRUsYA1",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=0",
+            "argument": "RRUsYA0",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-1",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general"
+        ]
+      },
+      "expected": {
+        "n": 4,
+        "d": 2,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=1",
+            "argument": "RRUsYA1",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=0",
+            "argument": "RRUsYA0",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-2",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 1,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_AUs|S",
+            "argument": "RRAUsS",
+            "latex": "$\\text{RR}_{AU_{s}\\mid S = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_UsY|S",
+            "argument": "RRUsYS",
+            "latex": "$\\text{RR}_{U_{s}Y\\mid S = 1}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-3",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-4",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "S = U"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used as well.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-5",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "S = U"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-6",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "S = U"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-7",
+      "group": "selection-su",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "S = U"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-8",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 1,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=1",
+            "argument": "RRUsYA1",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used as well.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-9",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 1,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=1",
+            "argument": "RRUsYA1",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 1}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-10",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-11",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-12",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "S = U",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used as well.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-13",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "S = U",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=1",
+            "argument": "RRSUsA1",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 1}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-14",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "S = U",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-15",
+      "group": "selection-increased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "S = U",
+          "increased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-16",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 1,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=0",
+            "argument": "RRUsYA0",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used as well.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-17",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "n": 2,
+        "d": 1,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_UsY|A=0",
+            "argument": "RRUsYA0",
+            "latex": "$\\text{RR}_{U_sY \\mid A = 0}$"
+          },
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-18",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-19",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-20",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "S = U",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": "The default option, general selection bias, is being used as well.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-21",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "S = U",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "selection",
+            "output": "RR_SUs|A=0",
+            "argument": "RRSUsA0",
+            "latex": "$\\text{RR}_{SU_s \\mid A = 0}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "selection-22",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "S = U",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-23",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "S = U",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-24",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose either increased or decreased risk."
+      }
+    },
+    {
+      "id": "selection-25",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose either increased or decreased risk."
+      }
+    },
+    {
+      "id": "selection-26",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-27",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-28",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "S = U",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose either increased or decreased risk."
+      }
+    },
+    {
+      "id": "selection-29",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "S = U",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose either increased or decreased risk."
+      }
+    },
+    {
+      "id": "selection-30",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "selected",
+          "S = U",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "selection-31",
+      "group": "selection-decreased",
+      "spec": {
+        "kind": "selection",
+        "options": [
+          "general",
+          "selected",
+          "S = U",
+          "increased risk",
+          "decreased risk"
+        ]
+      },
+      "expected": {
+        "error": "These assumptions are incompatible; choose \"general\" instead of \"selected\"."
+      }
+    },
+    {
+      "id": "outcome-FALSE-FALSE",
+      "group": "misclassification-outcome",
+      "spec": {
+        "kind": "misclassification",
+        "type": "outcome",
+        "rare_outcome": false,
+        "rare_exposure": false
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "outcome misclassification",
+            "output": "RR_AY*|y",
+            "argument": "RRAYy",
+            "latex": "$\\text{RR}_{AY^* \\mid y}$"
+          }
+        ],
+        "message": "No rare outcome/exposure arguments are necessary for outcome misclassfication; they have been ignored.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "outcome-FALSE-TRUE",
+      "group": "misclassification-outcome",
+      "spec": {
+        "kind": "misclassification",
+        "type": "outcome",
+        "rare_outcome": false,
+        "rare_exposure": true
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "outcome misclassification",
+            "output": "RR_AY*|y",
+            "argument": "RRAYy",
+            "latex": "$\\text{RR}_{AY^* \\mid y}$"
+          }
+        ],
+        "message": "No rare outcome/exposure arguments are necessary for outcome misclassfication; they have been ignored.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "outcome-TRUE-FALSE",
+      "group": "misclassification-outcome",
+      "spec": {
+        "kind": "misclassification",
+        "type": "outcome",
+        "rare_outcome": true,
+        "rare_exposure": false
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "outcome misclassification",
+            "output": "RR_AY*|y",
+            "argument": "RRAYy",
+            "latex": "$\\text{RR}_{AY^* \\mid y}$"
+          }
+        ],
+        "message": "No rare outcome/exposure arguments are necessary for outcome misclassfication; they have been ignored.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "outcome-TRUE-TRUE",
+      "group": "misclassification-outcome",
+      "spec": {
+        "kind": "misclassification",
+        "type": "outcome",
+        "rare_outcome": true,
+        "rare_exposure": true
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "outcome misclassification",
+            "output": "RR_AY*|y",
+            "argument": "RRAYy",
+            "latex": "$\\text{RR}_{AY^* \\mid y}$"
+          }
+        ],
+        "message": "No rare outcome/exposure arguments are necessary for outcome misclassfication; they have been ignored.",
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "exposure-FALSE-FALSE",
+      "group": "misclassification-exposure",
+      "spec": {
+        "kind": "misclassification",
+        "type": "exposure",
+        "rare_outcome": false,
+        "rare_exposure": false
+      },
+      "expected": {
+        "error": "Exposure misclassification with non-rare outcomes not currently available for multiple bias analysis; confirm and set rare_outcome = TRUE to use this method."
+      }
+    },
+    {
+      "id": "exposure-FALSE-TRUE",
+      "group": "misclassification-exposure",
+      "spec": {
+        "kind": "misclassification",
+        "type": "exposure",
+        "rare_outcome": false,
+        "rare_exposure": true
+      },
+      "expected": {
+        "error": "Exposure misclassification with non-rare outcomes not currently available for multiple bias analysis; confirm and set rare_outcome = TRUE to use this method."
+      }
+    },
+    {
+      "id": "exposure-TRUE-FALSE",
+      "group": "misclassification-exposure",
+      "spec": {
+        "kind": "misclassification",
+        "type": "exposure",
+        "rare_outcome": true,
+        "rare_exposure": false
+      },
+      "expected": {
+        "n": 2,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "exposure misclassification",
+            "output": "OR_YA*|a",
+            "argument": "ORYAa",
+            "latex": "$\\text{OR}_{YA^* \\mid a}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    },
+    {
+      "id": "exposure-TRUE-TRUE",
+      "group": "misclassification-exposure",
+      "spec": {
+        "kind": "misclassification",
+        "type": "exposure",
+        "rare_outcome": true,
+        "rare_exposure": true
+      },
+      "expected": {
+        "n": 1,
+        "d": 0,
+        "parameters": [
+          {
+            "bias": "exposure misclassification",
+            "output": "RR_YA*|a",
+            "argument": "RRYAa",
+            "latex": "$\\text{RR}_{YA^* \\mid a}$"
+          }
+        ],
+        "message": null,
+        "defaultJSON": "No method asJSON S3 class: bias"
+      }
+    }
+  ]
+}

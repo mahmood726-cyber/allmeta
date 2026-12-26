@@ -1,0 +1,20 @@
+#alm-cutpanel { margin:2rem auto; padding:1rem 1.5rem; max-width:960px; min-width:0; box-sizing:border-box; border:1px solid #aaa; border-radius:8px; }
+#alm-cutpanel label { margin-right:.3rem; }
+#alm-cutpanel select, #alm-cutpanel input[type=number], #alm-cutpanel input[type=text] { margin-right:1rem; margin-bottom:.4rem; max-width:100%; }
+#alm-cutpanel input[type=number] { width:5.5rem; }
+#alm-cutpanel textarea { width:100%; box-sizing:border-box; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; }
+#alm-cutpanel .dtacut-row { margin:.6rem 0; }
+#alm-cutpanel button { margin:.3rem .5rem .3rem 0; }
+#alm-cutpanel table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.6rem 0; }
+#alm-cutpanel caption { text-align:left; font-weight:600; margin-bottom:.3rem; }
+#alm-cutpanel th, #alm-cutpanel td { padding:.35rem; border-bottom:1px solid #ccc; text-align:left; }
+#alm-cutpanel pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85rem; }
+#alm-cutpanel figure { margin:.8rem 0; }
+#alm-cutpanel figcaption { font-size:.85rem; }
+#alm-cutpanel svg { max-width:100%; height:auto; color:inherit; }
+#alm-cutpanel svg text { fill:currentColor; font-size:12px; }
+#alm-cutpanel .dtacut-scroll { overflow-x:auto; }
+#alm-cutpanel .dtacut-warn { border-left:4px solid #b05a1c; padding:.3rem .6rem; background:rgba(176,90,28,.1); }
+#dtacut-out { overflow-x:auto; }
+#dtacut-status.dtacut-refused { font-weight:600; color:#a4161a; border-left:4px solid #a4161a; padding-left:.5rem; }
+@media (prefers-color-scheme: dark) { #dtacut-status.dtacut-refused { color:#ff8a80; border-left-color:#ff8a80; } }

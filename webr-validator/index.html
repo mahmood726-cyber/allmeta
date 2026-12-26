@@ -35,7 +35,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:72ch; }
     .layout { display:grid; grid-template-columns:minmax(340px,30rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1100px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -96,6 +96,7 @@
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="../shared/ma-core.js"></script>
+  <script src="../shared/webr-runner.js"></script>
   <!-- V9-E12: load Toast eagerly in <head> (synchronous, no defer) so window.Toast
        is defined before the main app script that references Toast.show(...). toast.js
        creates its DOM container lazily on first show(), so it has no body-at-load
@@ -110,6 +111,7 @@
     <p>Validate the pooled estimate, τ², I², and Q from the browser against R's <code>metafor::rma</code>. Two paths: (1) run <strong>WebR</strong> directly in this tab (~30 MB one-time download) or (2) export an R script, run in your local R, paste the output back. Either path produces a signed TruthCert-style receipt.</p>
   </header>
 
+  <div id="source-banner" role="note" hidden style="margin:0 1rem 0.75rem;padding:0.7rem 0.9rem;border:1px solid #2a6cae;border-radius:6px;font-size:0.92rem"></div>
   <main id="main" class="layout">
     <section class="panel" aria-label="Input form">
       <h2>Studies</h2>
@@ -131,6 +133,12 @@
             <option value="PM">Paule-Mandel (PM) — default</option>
             <option value="REML">REML</option>
             <option value="DL">DerSimonian-Laird (DL, k≥10)</option>
+            <option value="ML">Maximum likelihood (ML)</option>
+            <option value="EB">Empirical Bayes (EB)</option>
+            <option value="SJ">Sidik-Jonkman (SJ)</option>
+            <option value="HE">Hedges (HE)</option>
+            <option value="HS">Hunter-Schmidt (HS)</option>
+            <option value="FE">Fixed effect (FE, τ² = 0)</option>
           </select>
         </label>
         <label>
@@ -138,6 +146,7 @@
           <select id="f-test" aria-label="Test method">
             <option value="z">z (standard)</option>
             <option value="knha">Knapp-Hartung (t, HKSJ)</option>
+            <option value="adhoc">Knapp-Hartung, factor floored at 1 (t, metafor "adhoc")</option>
           </select>
         </label>
       </fieldset>
@@ -176,7 +185,7 @@
         <label>
           <span class="lbl">R console output</span>
           <textarea id="f-r-output" spellcheck="false" placeholder="Paste the full output of rma(...) here" aria-label="R console output"></textarea>
-          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, and <code>QE</code>.</span>
+          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, <code>QE</code>, and (random effects, k ≥ 2) the 95% prediction interval <code>pi.lb</code>, <code>pi.ub</code> (t with k−1 df).</span>
         </label>
         <div class="actions" style="margin-top:0.5rem;border-top:none;padding-top:0">
           <button type="button" id="btn-parse-r">Parse &amp; compare</button>
@@ -233,24 +242,38 @@
     let webR = null;  // Lazy-loaded WebR instance
     let lastBrowser = null;
     let lastR = null;
+    let lastVersions = null;  // R / webR / metafor versions of the last WebR run
 
-    function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } return o; }
+    function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } if (o.method === "FE") o.test = "z"; return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
+        // A whole finite number only: parseFloat read "-0.22x" as -0.22 and "0.1.5" as 0.1.
+        const num = t => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+        const est = num(parts[parts.length-2]);
+        const se = num(parts[parts.length-1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
+          // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
+          // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
+          // then pooled k - 1 studies without a word.
+          // A header names its columns (yi, sei; log OR, SE(log OR); effect, standard error ...). Anything else that is
+          // not a number is a study row with a mistake in it, and is named in a warning.
+          const NAME = "(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimates?|effect(?:[ _.]*size)?|theta|g|d|b|beta|coef(?:ficient)?";
+          const isEffect = t => new RegExp("^(?:" + NAME + ")$", "i").test(t);
+          const isSE = t => new RegExp("^(?:sei?|s\\.e\\.?|sete|std\\.?[ _.]*err(?:or)?\\.?|standard[ _.]*error)(?:[ _.]*(?:of[ _.]*)?\\(?(?:" + NAME + ")\\)?)?$", "i").test(t);
+          if (!sawData && isEffect(parts[parts.length-2]) && isSE(parts[parts.length-1])) { sawData = true; continue; }
+          sawData = true;
+          warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
+        sawData = true;
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
@@ -283,9 +306,16 @@
       // break reml-validator-parity.spec.mjs (golden se 0.1815234631). The
       // advanced-stats.md HKSJ floor is for CONDUCTING a conservative MA, not for
       // a metafor validator. The z/1.96 path is preserved for the non-knha case.
-      const knha = test === "knha";
-      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: false });
-      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k };
+      // test="adhoc" is metafor's Knapp-Hartung with the variance factor floored at 1
+      // (the q* >= 1 rule forest-plot's headline uses); offered so an app that uses it
+      // is re-fitted with its own model. "knha" stays the raw, unfloored statistic.
+      const knha = test === "knha" || test === "adhoc";
+      // pi: the 95% prediction interval mu +/- t_{k-1} sqrt(tau2 + SE^2) with the model's own SE (Cochrane
+      // Handbook v6.5); none for FE or k < 2. predict() on a default test = "z" fit uses z instead, so the R
+      // script prints this formula rather than predict().
+      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: test === "adhoc", pi: true });
+      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k,
+        pi_lb: f.piLo != null ? f.piLo : null, pi_ub: f.piHi != null ? f.piHi : null };
     }
     window.__almValidatorFit = browserFit; // test hook (reml-validator-parity.spec.mjs)
 
@@ -302,29 +332,52 @@
         "sei <- c(" + sei + ")",
         "slab <- c(" + labs + ")",
         "",
-        'res <- rma(yi, sei = sei, method = "' + method + '", test = "' + test + '", slab = slab)',
+        "# Tight convergence: metafor's defaults (PM: tol = .Machine$double.eps^0.25; REML:",
+        "# threshold = 1e-5) stop up to ~5e-4 short of the optimum, which the 1e-4 comparison",
+        "# then flags as a mismatch. These controls take R to the optimum the browser computes.",
+        'res <- rma(yi, sei = sei, method = "' + method + '", test = "' + test + '", slab = slab' +
+          (method === "DL" || method === "FE" ? "" : method === "PM"
+            ? ",\n           control = list(tol = 1e-12, maxiter = 10000)"
+            : ",\n           control = list(threshold = 1e-12, maxiter = 10000, stepadj = 0.5)") + ")",
         "cat(sprintf(\"estimate=%.10f\\nse=%.10f\\nci.lb=%.10f\\nci.ub=%.10f\\ntau^2=%.10f\\nI^2=%.10f\\nQE=%.10f\\n\",",
         "            as.numeric(res$b), as.numeric(res$se), as.numeric(res$ci.lb),",
         "            as.numeric(res$ci.ub), as.numeric(res$tau2), as.numeric(res$I2),",
-        "            as.numeric(res$QE)))"
-      ].join("\n");
+        "            as.numeric(res$QE)))",
+      ].concat(method === "FE" ? [] : [
+        "# 95% prediction interval, t with k-1 df (Cochrane Handbook v6.5), with the model's SE as the browser",
+        "# uses it; predict(res) on a test = \"z\" fit would use z.",
+        "if (res$k >= 2) {",
+        "  pi.t <- as.numeric(res$b) + c(-1, 1) * qt(0.975, res$k - 1) * sqrt(res$tau2 + as.numeric(res$se)^2)",
+        "  cat(sprintf(\"pi.lb=%.10f\\npi.ub=%.10f\\n\", pi.t[1], pi.t[2]))",
+        "}",
+      ]).concat([
+        'cat("R:", R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")'
+      ]).join("\n");
     }
 
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
+      // NUM also reads R's NA / NaN / Inf / -Inf (as NaN / +-Infinity): an R value that is not a number is a
+      // result to compare (it fails against a finite browser value), not an absent line to skip.
+      const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.]|,\\d)";   // not the 0 of a decimal comma (0,9)
       const patterns = {
-        estimate: /estimate\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        se: /\bse\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_lb: /ci\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_ub: /ci\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        tau2: /tau\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        I2: /I\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
+        estimate: new RegExp("(?<![\\w.])estimate\\s*=\\s*" + NUM),
+        se: new RegExp("(?<![\\w.])se\\s*=\\s*" + NUM),   // not robust.se
+        ci_lb: new RegExp("(?<![\\w.])ci\\.lb\\s*=\\s*" + NUM),
+        ci_ub: new RegExp("(?<![\\w.])ci\\.ub\\s*=\\s*" + NUM),
+        tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
+        I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
+        QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM),   // not residual.QE
+        // The optional prediction interval keeps main's reading: an NA there is "missing in R output", not n/a.
+        pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
       };
       for (const [k, rx] of Object.entries(patterns)) {
-        const m = text.match(rx);
-        out[k] = m ? parseFloat(m[1]) : null;
+        const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
+          .map(v => v === "NA" || v === "NaN" ? NaN : v === "Inf" ? Infinity : v === "-Inf" ? -Infinity : parseFloat(v));
+        // Given twice with different values, a quantity is not known: NaN, which is never part of a Match.
+        out[k] = !vals.length ? null : vals.every(v => Object.is(v, vals[0])) ? vals[0] : NaN;
       }
       return out;
     }
@@ -332,14 +385,25 @@
     // ---- Compare ----
     function compare(browser, r, tol) {
       if (!tol) tol = 1e-4;
-      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
+      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"];
       const rows = [];
       let allMatch = true;
+      const missing = [];
+      const CORE = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       for (const k of KEYS) {
         const b = browser[k], rv = r[k];
         let status, cls;
-        if (rv == null) { status = "—"; cls = ""; }
-        else if (!isFinite(b) || !isFinite(rv)) { status = "n/a"; cls = ""; allMatch = false; }
+        // Explicit number checks: isFinite(null) is true and null - x treats null as 0, so a PI the page does not
+        // compute (FE: null) "matched" an R value of 0, and an R PI of NA (missing) next to a finite page PI
+        // still certified a match (Codex second opinion on #852). Missing, unavailable and compared are distinct.
+        const bNum = typeof b === "number" && Number.isFinite(b), rNum = typeof rv === "number" && Number.isFinite(rv);
+        if (rv == null && b == null) { status = "—"; cls = ""; }
+        // The seven core quantities must all be read from R's output: a missing one is never part of a Match.
+        // The prediction interval is optional (FE has none), so it is only flagged when the page computed one.
+        else if (rv == null) { const core = CORE.indexOf(k) >= 0; status = core ? "— not in the R output" : (bNum ? "missing in R output" : "—"); cls = core || bNum ? "mismatch" : ""; if (core || bNum) { allMatch = false; missing.push(k); } }
+        else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
+        else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
+
         else {
           const diff = Math.abs(b - rv);
           const rel = Math.abs(b) > 1e-6 ? diff/Math.abs(b) : diff;
@@ -348,7 +412,7 @@
         }
         rows.push({ k, b, r: rv, status, cls });
       }
-      return { rows, allMatch };
+      return { rows, allMatch, missing };
     }
 
     function fmt(x) { if (x == null) return "—"; if (!isFinite(x)) return "∞"; const ax = Math.abs(x); if (ax !== 0 && (ax < 1e-3 || ax >= 1e6)) return x.toExponential(4); return x.toFixed(6); }
@@ -358,7 +422,7 @@
       if (!r) {
         const rows = ["<div class=\"compare-grid\">",
           "<div class=\"head\">Quantity</div><div class=\"head\">Browser</div><div class=\"head\">R</div><div class=\"head\">Check</div>"];
-        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE"]) {
+        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE","pi_lb","pi_ub"]) {
           rows.push("<div>"+k+"</div><div class=\"val\">"+fmt(browser[k])+"</div><div class=\"val\" style=\"color:var(--muted)\">—</div><div>—</div>");
         }
         rows.push("</div>");
@@ -377,6 +441,8 @@
       rows.push("</div>");
       compareHost.innerHTML = rows.join("");
       if (c.allMatch) setStatus("ready", "Match");
+      else if (c.missing.length && c.rows.every(x => x.cls !== "mismatch" || c.missing.includes(x.k)))
+        setStatus("error", "Incomplete: R output lacks " + c.missing.join(", "));
       else setStatus("error", "Mismatch");
     }
 
@@ -434,16 +500,36 @@
       btn.disabled = true;
       clearLog();
       try {
-        const wr = await ensureWebR(state.webrUrl);
         const script = rScript(parsed.studies, state.method, state.test);
         log("---- running ----");
         log(script);
         log("-----------------");
-        const capture = await wr.captureR(script, { captureStreams: true });
-        for (const s of (capture.output || [])) {
-          log((s.type ? "["+s.type+"] " : "") + (s.data || ""));
+        let allOutput;
+        const pinned = /(^|\/)r-shiny\/shinylive\/webr\/webr\.mjs$/.test(state.webrUrl || "");
+        if (pinned && window.AlmWebR && typeof AlmWebR.runR === "function") {
+          // The same pinned, SHA-256-verified bundle every in-page "Validate this
+          // analysis in R" panel uses, so both WebR paths run the same R. This page
+          // used to call webR.captureR, which webR 0.5.x does not have (it lives on
+          // a Shelter), so every run here ended "wr.captureR is not a function";
+          // and installPackages() fetched whatever metafor the CDN served instead
+          // of the pinned bundle.
+          setStatus("loading", "Running R in WebR…");
+          const res = await AlmWebR.runR({ script: script, packages: ["metafor"], onStatus: log });
+          if (!res.ok) throw new Error(res.error);
+          allOutput = res.stdout;
+          log(allOutput);
+          lastVersions = res.versions;
+          log("Versions used: R " + res.versions.R + "; webR " + res.versions.webR +
+              "; metafor " + res.versions.metafor);
+        } else {
+          const wr = await ensureWebR(state.webrUrl);
+          const shelter = await new wr.Shelter();
+          try {
+            const capture = await shelter.captureR(script, { captureStreams: true, withAutoprint: false });
+            for (const s of (capture.output || [])) log((s.type ? "["+s.type+"] " : "") + (s.data || ""));
+            allOutput = (capture.output || []).map(s => s.data || "").join("\n");
+          } finally { await shelter.purge(); }
         }
-        const allOutput = (capture.output || []).map(s => s.data || "").join("\n");
         const r = parseROutput(allOutput);
         lastR = r;
         renderCompare(lastBrowser, r);
@@ -618,6 +704,12 @@
     }
 
     function render() {
+      // A fixed-effect fit has no tau^2 for a Knapp-Hartung factor to rescale here: ma-core's
+      // FE pool is z-only, while metafor would apply test="knha"/"adhoc" to FE. Keep the
+      // browser fit and the R script on the same model by holding FE to test z.
+      if (document.getElementById("f-method").value === "FE" && document.getElementById("f-test").value !== "z") {
+        document.getElementById("f-test").value = "z";
+      }
       const state = readState();
       const parsed = parseStudies(state.data);
       if (parsed.studies.length) {
@@ -662,6 +754,81 @@
     attach();
     render();
 
+    // What this page checks, said where a user arriving from another app will
+    // read it. It re-fits ONE model -- an inverse-variance random-effects pool
+    // (metafor::rma) of the per-study effects the app put on the shared bus. For
+    // apps whose own model is that pool, a match here checks the app. For apps
+    // whose model is something else it cannot match the app's headline, and a
+    // user comparing the two would see "R gives different results" -- so it says
+    // so, and points to the app's own check.
+    const NOT_IV_POOL = {
+      "mh-peto": "Mantel–Haenszel and Peto pooled odds ratios (metafor rma.mh / rma.peto)",
+      "multilevel-ma": "a three-level model (metafor rma.mv)",
+      "meta-regression": "a meta-regression with a moderator (metafor rma with mods)",
+      "dose-response-ma": "a dose-response model (dosresmeta)",
+      "dta-sroc": "a bivariate diagnostic-accuracy model",
+      "nma": "a network meta-analysis (netmeta)",
+      "copas": "the Copas selection model (metasens)",
+      "proportion-ma": "a pooled proportion on the transformed scale the app selects",
+      "pubbias-tests": "small-study / publication-bias tests (regression and rank tests)",
+      "pet-peese": "PET-PEESE regressions", "limit-ma": "the limit meta-analysis; this DL fit should equal only the app's Random effects (DL) row",
+      "bayesian-ma": "a Bayesian model", "bayesian-mcmc": "a Bayesian model",
+      "bma-tau-priors": "Bayesian model averaging over τ² priors", "tsa": "trial sequential analysis",
+      "gosh": "GOSH subset analysis", "gosh-metareg": "GOSH meta-regression subsets",
+      "cross-design": "a cross-design synthesis"
+    };
+    // Lane estho: the apps above whose page has a "Validate this analysis in R" control
+    // (shared/alm-validate.js with a live adapter). The banner pointed every app at that
+    // control, and tsa, pet-peese, copas, bayesian-ma, bayesian-mcmc, bma-tau-priors,
+    // cross-design and gosh-metareg have none. webr-validator/tests/test_estimator_handoff.py
+    // checks this set against the pages.
+    const HAS_LIVE_R_CHECK = new Set(["mh-peto", "multilevel-ma", "meta-regression", "dose-response-ma",
+      "dta-sroc", "nma", "proportion-ma", "pubbias-tests", "limit-ma", "gosh"]);
+    // KNOWN_BUGS E2: apps above with their OWN in-page R check (their r-check.js, which
+    // re-runs the page's own model in R), keyed to that control's visible label. The banner
+    // said these apps had no in-browser R check of their own model (bayesian-ma and
+    // bayesian-mcmc have had one since d3953c83). test_estimator_handoff.py checks each
+    // label against the page's source, and that every page loading an r-check.js is here.
+    const APP_OWN_R_CHECK = {
+      "bayesian-ma": "Verify this analysis in R (WebR)",
+      "bayesian-mcmc": "Verify this analysis in R (WebR)",
+      "bma-tau-priors": "Verify this analysis in R (WebR)",
+      "tsa": "Verify in R here (WebR)"
+    };
+    // Apps whose own model is something else but whose page also shows ONE inverse-variance
+    // row. They send that row's estimator and test; when they did (method in the URL), the
+    // banner names the row R should equal. Keyed by the estimator sent.
+    const SAME_ROW = {
+      "tsa": { FE: ["estimate and 95% CI", "the \"Pooled μ\" card (the fixed-effect pool after the last study); the boundaries, required information size and TSA-adjusted CI are not checked here"] },
+      "pet-peese": { FE: ["estimate, SE and 95% CI", "the \"FE meta-analysis\" row; the PET, PEESE and trim-and-fill rows are not checked here"] },
+      "copas": { REML: ["estimate, SE and τ (√τ²)", "the \"Unadjusted random-effects pooled effect\" row only to within REML convergence: copas stops REML where metafor's default rma() does (threshold 1e-5), this page iterates to 1e-12, so the two can differ from about the 6th decimal place; the selection-model results are not checked here"],
+                 DL: ["estimate, SE and τ (√τ²)", "the \"Unadjusted random-effects pooled effect\" row; the selection-model results are not checked here"] },
+      "bayesian-ma": { PM: ["τ²", "the \"τ² strategy\" card (the Paule-Mandel plug-in τ²); the posterior, credible interval and probabilities are not checked here"] }
+    };
+    function showSourceBanner(from, sent) {
+      const el = document.getElementById("source-banner");
+      if (!el || !from || !/^[a-z0-9-]{1,40}$/.test(from)) return;
+      const meth = document.getElementById("f-method").value;
+      const model = (meth === "FE" ? "a fixed-effect inverse-variance pool (metafor rma, method FE" :
+        "an inverse-variance random-effects pool (metafor rma, τ² " + meth) +
+        ", test " + document.getElementById("f-test").value + ")";
+      const own = NOT_IV_POOL[from];
+      const row = sent && SAME_ROW[from] && Object.prototype.hasOwnProperty.call(SAME_ROW[from], meth) ? SAME_ROW[from][meth] : null;
+      el.textContent = own
+        ? "Opened from " + from + ". This page re-fits " + model + " to the per-study effects " + from +
+          " shared. That is NOT " + from + "'s own model (" + own + ")" +
+          (row ? ". With the model " + from + " sent, R's " + row[0] + " should equal " + row[1] + "."
+               : ", so its numbers are not expected to equal the app's headline.") +
+          (HAS_LIVE_R_CHECK.has(from)
+            ? " To check " + from + " itself, use \"Validate this analysis in R\" on that page."
+            : Object.prototype.hasOwnProperty.call(APP_OWN_R_CHECK, from)
+            ? " To check " + from + "'s own model, use \"" + APP_OWN_R_CHECK[from] + "\" on that page."
+            : " " + from + " has no in-browser R check of its own model, so nothing here checks that model.")
+        : "Opened from " + from + ". This page re-fits " + model + " to the per-study effects " + from +
+          " shared, and compares it with the same fit computed in the browser.";
+      el.hidden = false;
+    }
+
     // ---- ?fromBus=1 auto-pull on deep-link from another app ----
     (function maybeAutoLoadBus() {
       try {
@@ -669,9 +836,17 @@
         if (params.get("fromBus") !== "1") return;
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) return;
+        // The calling app may say which estimator and test its own headline used,
+        // so the R fit here is the same model rather than this page's PM/z default.
+        const m = params.get("method"), t = params.get("test");
+        if (m && ["PM", "REML", "DL", "ML", "EB", "SJ", "HE", "HS", "FE"].includes(m)) document.getElementById("f-method").value = m;
+        // Whether the app sent its model (a banner may then name the row R should equal).
+        const sent = !!m && document.getElementById("f-method").value === m;
+        if (t && ["z", "knha", "adhoc"].includes(t)) document.getElementById("f-test").value = t;
         const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
+        showSourceBanner(params.get("from"), sent);
       } catch (e) { /* silent — noisy alert on deep-link is worse than no-op */ }
     })();
   })();

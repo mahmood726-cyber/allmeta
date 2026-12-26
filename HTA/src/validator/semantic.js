@@ -44,6 +44,7 @@ const ValidationCodes = {
     IMPLAUSIBLE_ICER: 'W012',
     MISSING_DISTRIBUTIONS: 'W013',
     UNREALISTIC_LIFE_YEARS: 'W014',
+    EXPRESSION_MEANING_CHANGED: 'W015',
 
     // Info (I0xx)
     BEST_PRACTICE: 'I001',
@@ -341,10 +342,46 @@ class SemanticValidator {
         collectExpressions(this.project.states, 'states');
         collectExpressions(this.project.transitions, 'transitions');
 
+        // Strategy parameter_overrides are expressions too (evaluated by the engine over the base parameters); they are
+        // checked for changed meaning only, as before they were not validated here at all.
+        const overrideExpressions = {};
+        for (const [sid, strat] of Object.entries(this.project.strategies || {})) {
+            for (const [k, v] of Object.entries((strat && strat.parameter_overrides) || {})) {
+                if (typeof v === 'string') overrideExpressions[`strategies.${sid}.parameter_overrides.${k}`] = v;
+            }
+        }
+        if (typeof ExpressionParser.changedMeaning === 'function') {
+            for (const [path, expr] of Object.entries(overrideExpressions)) {
+                if (!ExpressionParser.validate(expr).valid) continue;
+                for (const msg of ExpressionParser.changedMeaning(expr)) {
+                    this.addIssue(
+                        Severity.WARNING,
+                        ValidationCodes.EXPRESSION_MEANING_CHANGED,
+                        path,
+                        `Expression meaning changed to follow R: ${msg}`,
+                        'If this project was saved before log() became natural, check this expression gives the value you intend',
+                        { expression: expr }
+                    );
+                }
+            }
+        }
+
         // Validate each expression
         for (const [path, expr] of Object.entries(expressions)) {
             try {
                 const result = ExpressionParser.validate(expr);
+                if (result.valid && typeof ExpressionParser.changedMeaning === 'function') {
+                    for (const msg of ExpressionParser.changedMeaning(expr)) {
+                        this.addIssue(
+                            Severity.WARNING,
+                            ValidationCodes.EXPRESSION_MEANING_CHANGED,
+                            path,
+                            `Expression meaning changed to follow R: ${msg}`,
+                            'If this project was saved before log() became natural, check this expression gives the value you intend',
+                            { expression: expr }
+                        );
+                    }
+                }
                 if (!result.valid) {
                     this.addIssue(
                         Severity.ERROR,
@@ -367,23 +404,53 @@ class SemanticValidator {
             }
         }
 
-        // Check for circular dependencies
-        if (Object.keys(expressions).length > 0) {
-            try {
-                const analysis = ExpressionParser.analyzeDepedencies(expressions);
-                if (analysis.cycles && analysis.cycles.length > 0) {
-                    for (const cycle of analysis.cycles) {
-                        this.addIssue(
-                            Severity.ERROR,
-                            ValidationCodes.CIRCULAR_DEPENDENCY,
-                            cycle[0],
-                            `Circular dependency detected: ${cycle.join(' → ')}`,
-                            'Break the circular dependency by using fixed values'
-                        );
-                    }
+        // Check for circular dependencies. Expressions refer to parameters by their id,
+        // so the graph is keyed by parameter id (not by the "parameters.x" path).
+        const paramExpressions = {};
+        for (const [id, param] of Object.entries(this.project.parameters || {})) {
+            const v = param && typeof param === 'object' ? param.value : param;
+            if (typeof v === 'string' && ExpressionParser.validate(v).valid) paramExpressions[id] = v;
+        }
+        {
+            // Mirror MarkovEngine.buildContext for each strategy: cycle, time, age and the numeric base parameters are
+            // in the context first; then the base expressions the strategy does not override are resolved; then its
+            // override literals are set and its override expressions resolved. evaluateExpressionMap keeps a cyclic
+            // expression whose name already has a value in the context at that step (age = age + 1, or an override
+            // p = p reading the base value) and sets the other members of a cycle to 0: report those members.
+            const numericBase = new Set();
+            for (const [id, param] of Object.entries(this.project.parameters || {})) {
+                const v = param && typeof param === 'object' ? param.value : param;
+                if (typeof v === 'number') numericBase.add(id);
+            }
+            const strategies = Object.values(this.project.strategies || {});
+            const found = new Map();
+            const collect = (exprs, valued) => {
+                if (!Object.keys(exprs).length) return;   // nothing to analyse (as before #846)
+                for (const cycle of ExpressionParser.analyzeDependencies(exprs).cycles || []) {
+                    const unresolved = [...new Set(cycle)].filter(n => Object.hasOwn(exprs, n) && !valued.has(n));
+                    if (unresolved.length) found.set(cycle.join(' → '), { cycle, unresolved });
                 }
-            } catch (e) {
-                // Ignore analysis errors
+            };
+            for (const s of strategies.length ? strategies : [{}]) {
+                const overrides = (s && s.parameter_overrides) || {}, own = {}, theirs = {};
+                const valued = new Set(['cycle', 'time', 'age', ...numericBase]);
+                for (const [id, v] of Object.entries(paramExpressions)) if (!(id in overrides)) own[id] = v;
+                collect(own, valued);
+                for (const id of Object.keys(own)) valued.add(id);
+                for (const [id, v] of Object.entries(overrides)) {
+                    if (typeof v === 'number') valued.add(id);
+                    else if (typeof v === 'string' && ExpressionParser.validate(v).valid) theirs[id] = v;
+                }
+                collect(theirs, valued);
+            }
+            for (const { cycle, unresolved } of found.values()) {
+                this.addIssue(
+                    Severity.ERROR,
+                    ValidationCodes.CIRCULAR_DEPENDENCY,
+                    `parameters.${unresolved[0]}`,
+                    `Circular dependency detected: ${cycle.join(' → ')}`,
+                    'Break the circular dependency by using fixed values'
+                );
             }
         }
     }
@@ -729,7 +796,7 @@ class SemanticValidator {
         }
 
         // Check if starting age + time horizon exceeds realistic lifespan
-        const startingAge = settings.starting_age || 50;
+        const startingAge = settings.starting_age ?? 50;
         if (startingAge + timeHorizon > 110) {
             this.addIssue(
                 Severity.WARNING,

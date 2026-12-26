@@ -1,3 +1,9 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+
 /**
  * MAIC & STC Engine for HTA Artifact Standard
  *
@@ -51,7 +57,7 @@ function normalCDF(x) {
  * Two-sided p-value from z-score
  */
 function zToPValue(z) {
-    return 2 * (1 - normalCDF(Math.abs(z)));
+    return 2 * AlmTail.pnormUpper(Math.abs(z));
 }
 
 /**
@@ -597,13 +603,18 @@ class MAICSTCEngine {
         const outcomes = ipdData.map(d => d.outcome);
 
         if (outcomeType === 'binary') {
-            // Weighted proportion → log-odds
+            // Weighted proportion → log-odds. SE: robust (sandwich) SE of the weighted proportion,
+            // sqrt(Σ w_i² (y_i − p)²) / Σ w_i (NICE DSU TSD 18), carried to the log-odds scale by the
+            // delta method. (It used to be sqrt(1/Σw·y + 1/Σw·(1−y)), which treats the weights as counts
+            // and changes when the weights are rescaled.)
             const wSum = weights.reduce((a, b) => a + b, 0);
             let wEvents = 0;
             for (let i = 0; i < n; i++) wEvents += weights[i] * outcomes[i];
             const p = wEvents / wSum;
             const logOdds = Math.log((p + 1e-10) / (1 - p + 1e-10));
-            const se = Math.sqrt(1 / (wEvents + 1e-10) + 1 / (wSum - wEvents + 1e-10));
+            let ss = 0;
+            for (let i = 0; i < n; i++) ss += weights[i] * weights[i] * (outcomes[i] - p) * (outcomes[i] - p);
+            const se = Math.sqrt(ss) / wSum / (p * (1 - p) + 1e-10);
             return { effect: logOdds, se, prop: p };
         } else if (outcomeType === 'survival') {
             // Weighted log-HR approximation via weighted Cox-like estimator
@@ -615,11 +626,15 @@ class MAICSTCEngine {
             const se = wsd / Math.sqrt(Math.max(ess, 1));
             return { effect: wm, se };
         } else {
-            // Continuous: weighted mean difference
+            // Continuous: weighted mean with its robust (sandwich) SE, sqrt(Σ w_i² (y_i − ȳ_w)²) / Σ w_i
+            // (NICE DSU TSD 18). It used to be weighted SD / sqrt(ESS), which is not that estimator.
             const wm = weightedMean(outcomes, weights);
-            const wsd = weightedStdDev(outcomes, weights);
-            const ess = this._effectiveSampleSize(weights);
-            const se = wsd / Math.sqrt(Math.max(ess, 1));
+            let ss = 0, wSum = 0;
+            for (let i = 0; i < n; i++) {
+                ss += weights[i] * weights[i] * (outcomes[i] - wm) * (outcomes[i] - wm);
+                wSum += weights[i];
+            }
+            const se = wSum > 0 ? Math.sqrt(ss) / wSum : 0;
             return { effect: wm, se };
         }
     }

@@ -130,7 +130,10 @@ StudyD, 2, 400, 6, 400
 StudyE, 4, 600, 10, 600</textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
-      <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
+      <!-- Keep the live container exposed before the lifecycle reveals its warning. -->
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
+      </div>
       <div id="input-errors" role="alert" hidden></div>
       <a id="jump-results" href="#results">Jump to results &darr;</a>
       <div id="alm-csv-mount"></div>
@@ -234,6 +237,78 @@ StudyE, 4, 600, 10, 600</textarea>
         <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
+    <section id="mh-random" class="panel" aria-labelledby="mhre-title" style="grid-column:1/-1">
+      <h2 id="mhre-title">Random-effects model (meta::metabin)</h2>
+      <p class="note" id="mhre-note">Optional, and separate from the common-effect results above, which are unchanged. This gives the random-effects lines of <code>meta::metabin(..., method = "MH")</code> with meta 8.3's defaults: each table's estimate gets 0.5 added to every cell only if the table has a zero cell; tables with no events in either group are left out for OR and RR (and, for OR, tables with events in every participant of both groups); every table is kept for RD. The tables are then pooled by inverse variance with the &tau;&sup2; estimator you choose (REML is meta's default; DL centres Q on meta's Mantel-Haenszel estimate, as meta's default <code>Q.Cochrane = TRUE</code> does). I&sup2; and H come from Q. The prediction interval uses t with k&minus;1 df and the classic standard error (<code>method.predict = "V"</code>). The Hartung-Knapp interval uses t with k&minus;1 df and no ad hoc correction.</p>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem;align-items:flex-end">
+        <label for="mhre-sm">Random-effects summary measure
+          <select id="mhre-sm" aria-describedby="mhre-note"><option value="OR" selected>Odds ratio (OR)</option><option value="RR">Risk ratio (RR)</option><option value="RD">Risk difference (RD)</option></select></label>
+        <label for="mhre-tau">&tau;&sup2; estimator
+          <select id="mhre-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select></label>
+        <label for="mhre-ci">Confidence interval
+          <select id="mhre-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select></label>
+        <button type="button" id="mhre-run" class="secondary">Fit random-effects model</button>
+        <button type="button" id="mhre-csv" class="secondary" disabled>Download random-effects results (CSV)</button>
+      </div>
+      <p id="mhre-status" role="status" aria-live="polite" class="note">Not calculated.</p>
+      <div class="table-wrap">
+      <table id="mhre-table">
+        <caption>Random-effects model; OR and RR are shown on the ratio scale</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Detail</th></tr></thead>
+        <tbody id="mhre-body"></tbody>
+      </table>
+      </div>
+      <p class="note" id="mhre-excl"></p>
+      <div id="mhre-r" hidden>
+        <p class="note">Reproduce in R:</p>
+        <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhre-rcall"></code></pre>
+      </div>
+    </section>
+    <section id="mh-pt" class="panel" aria-labelledby="mhpt-title" style="grid-column:1/-1">
+      <h2 id="mhpt-title">Events with person-time: rate ratio and rate difference (meta::metainc)</h2>
+      <p class="note" id="mhpt-note">For studies that report events and person-time at risk (person-years) in two groups instead of 2&times;2 tables. Separate from everything above: it has its own data box and changes nothing else on the page. Gives what <code>meta::metainc</code> (meta 8.3) gives: the Mantel-Haenszel incidence rate ratio and rate difference (Greenland and Robins), the Cochran and inverse variance methods, Q, I&sup2;, &tau;&sup2; and the random-effects model, plus the Mantel-Haenszel test of equal rates as <code>metafor::rma.mh</code> reports it. Checked against R on 40 data sets (see README).</p>
+      <label for="mhpt-data">Person-time data, one line per study: label, events 1, person-time 1, events 2, person-time 2
+        <textarea id="mhpt-data" rows="8" spellcheck="false" aria-describedby="mhpt-note" style="width:100%;font-family:ui-monospace,monospace"></textarea></label>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem;align-items:flex-end">
+        <label for="mhpt-sm">Summary measure
+          <select id="mhpt-sm"><option value="IRR" selected>Incidence rate ratio (IRR)</option><option value="IRD">Incidence rate difference (IRD)</option><option value="IRSD">Square-root rate difference (IRSD)</option></select></label>
+        <label for="mhpt-method">Common-effect method
+          <select id="mhpt-method"></select></label>
+        <label for="mhpt-tau">&tau;&sup2; estimator
+          <select id="mhpt-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select></label>
+        <label for="mhpt-ci">Random-effects interval
+          <select id="mhpt-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select></label>
+        <label for="mhpt-scale">Show rate differences per
+          <select id="mhpt-scale"><option value="1" selected>1 unit of person-time</option><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></label>
+        <label for="mhpt-drop00" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="mhpt-drop00"> Leave out studies with no events in either group</label>
+      </div>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem">
+        <button type="button" id="mhpt-run" class="secondary">Pool rates</button>
+        <button type="button" id="mhpt-example" class="secondary">Load example (lung cancer and smoking)</button>
+        <button type="button" id="mhpt-csv" class="secondary" disabled>Download rate results (CSV)</button>
+      </div>
+      <p id="mhpt-status" role="status" aria-live="polite" class="note">Not calculated.</p>
+      <ul id="mhpt-errors" class="note"></ul>
+      <div id="mhpt-out" hidden>
+        <div class="table-wrap">
+        <table id="mhpt-table">
+          <caption>Pooled rates; rate ratios are shown on the ratio scale</caption>
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Detail</th></tr></thead>
+          <tbody id="mhpt-body"></tbody>
+        </table>
+        </div>
+        <ul id="mhpt-notes" class="note"></ul>
+        <div class="table-wrap">
+        <table id="mhpt-studies">
+          <caption id="mhpt-studies-cap">Per study</caption>
+          <thead><tr><th scope="col">Study</th><th scope="col">Events / time, group 1</th><th scope="col">Events / time, group 2</th><th scope="col">Estimate</th><th scope="col">95% CI</th><th scope="col">Common weight</th><th scope="col">Random weight</th><th scope="col">Note</th></tr></thead>
+          <tbody id="mhpt-studies-body"></tbody>
+        </table>
+        </div>
+        <p class="note">Reproduce in R:</p>
+        <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhpt-rcall"></code></pre>
+      </div>
+    </section>
     <section id="alm-validate" class="panel" style="grid-column:1/-1"></section>
   </main>
   <footer>
@@ -263,48 +338,89 @@ StudyE, 4, 600, 10, 600</textarea>
     // dropped. One invalid line stops the whole analysis (no partial pooling).
     function splitFields(line) {
       var delim = line.indexOf('\t') >= 0 ? '\t' : (line.indexOf(',') >= 0 ? ',' : (line.indexOf(';') >= 0 ? ';' : ','));
-      var out = [], cur = '', q = false, quoted = false;
+      var out = [], cur = '', q = false, quoted = false, firstQuoted = false, fieldQuoted = false;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
         if (q) {
           if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; }
           else cur += ch;
-        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; cur = ''; }
-        else if (ch === delim) { out.push(cur.trim()); cur = ''; }
+        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; fieldQuoted = true; if (!out.length) firstQuoted = true; cur = ''; }
+        else if (ch === delim) { out.push(cur.trim()); cur = ''; fieldQuoted = false; }
         else cur += ch;
       }
       if (q) return { error: 'has an opening double quote with no closing quote' };
       out.push(cur.trim());
-      return { fields: out, quoted: quoted };
+      return { fields: out, quoted: quoted, firstQuoted: firstQuoted, lastQuoted: fieldQuoted };
     }
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
     function looksNumeric(s) { return s !== '' && Number.isFinite(Number(s)); }
+    // A trailing label that can only be a label: it has a letter, holds no "#" error code (#N/A), and is not a number in
+    // any spelling (1e3, 0x10, Infinity) or a missing-value word.
+    // Only spreadsheet error codes are excluded: a numbered ID such as "#1" or "#A1" is a label, as on main (Codex on 2e87fd34).
+    var SHEET_ERR_RE = /^#(n\/a|value!|ref!|div\/0!|num!|name\?|null!|spill!|calc!|field!|getting_data|blocked!|connect!|busy!|unknown!)$/i;
+    function isTextLabel(s) { return /\p{L}/u.test(s) && !SHEET_ERR_RE.test(s) && !looksNumeric(s) && !/^[-+]?inf(inity)?$/i.test(s) && !/^(na|n\/a|n\.a\.?|nr|n\.r\.?|nan|nil|null|none|missing|unknown|not reported|not available)$/i.test(s); }
+    // A fifth field with no letter that is still not a number in any spelling (a year range such as 2019-2020 or
+    // 2019/20): main read such a row counts-first with this label, so it still is, with a note naming the line.
+    function isOtherLabel(s) { return /\d/.test(s) && !/\p{L}/u.test(s) && !SHEET_ERR_RE.test(s) && !looksNumeric(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
+    function isHeader(fields) {
+      var f = fields.map(function (s) { return s.toLowerCase(); });
+      if (f.length === 5 && f[0] === 'study') f = f.slice(1);
+      else if (f.length === 5 && (f[4] === 'label' || f[4] === 'study')) f = f.slice(0, 4);
+      return f.length === 4 && f[0] === 'e1' && f[1] === 'n1' && f[2] === 'e2' && f[3] === 'n2';
+    }
     function parseInput(text) {
       var lines = String(text).replace(/\r\n?/g, '\n').split('\n');
-      var rows = [], errors = [], notes = [], seenData = false;
+      var rows = [], errors = [], notes = [], seenData = false, columnOrder = '';
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i], lineNo = i + 1;
         if (!raw.trim()) continue;
         var sp = splitFields(raw);
         if (sp.error) { errors.push({ line: lineNo, text: raw, message: 'line ' + sp.error + '.' }); seenData = true; continue; }
         var f = sp.fields;
-        // A header row (first data line, no numeric count fields) is ignored and reported.
-        if (!seenData && f.length >= 4 && f.slice(1, 5).every(function (s) { return !looksNumeric(s); }) && !looksNumeric(f[0])) {
+        // Only an explicit supported header on the first nonblank line is ignored and reported.
+        if (!seenData && isHeader(f)) {
+          // An explicit header fixes the column order for every data row (B8, ports #396).
+          if (f.length === 5) columnOrder = f[0].toLowerCase() === 'e1' ? 'legacy' : 'canonical';
+          // A four-count header puts the counts first: a numeric first field followed by
+          // an empty fifth field is e1 (an all-numeric 5-field row stays label-first).
+          else columnOrder = 'counts';
           seenData = true; notes.push('Line ' + lineNo + ' looks like a header row and was ignored.'); continue;
         }
         seenData = true;
         var label, counts;
-        if (f.length === 5 && !(looksNumeric(f[0]) && !looksNumeric(f[4]))) { label = f[0]; counts = f.slice(1, 5); }
-        else if ((f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
+        // Headers resolve ambiguity. Without one, a numeric first field and a named
+        // fifth field remain legacy; a quoted first field with an empty fifth field
+        // remains canonical so that a missing n2 is refused rather than shifted.
+        // A four-count header (e1,n1,e2,n2) declares counts first: a 5-field row starting with a number is read
+        // so when its fifth field is not a number, that field being a trailing label (a row starting with text is a
+        // label-first row). Without a header a row is read counts-first (legacy) only when its fifth field is a real
+        // text label: a missing-value word or a number-like field ("NA", "1,000") is a bad n2, so '"1",10,20,100,NA'
+        // is refused instead of being shifted into counts 1,10,20,100 with label "NA". A fifth field that is quoted while
+        // the first is not ('1,10,2,20,"None"') is a label whatever it says, as on main (Codex on #832).
+        // Ruling of 13 Dec: five numbers under that header keep main's reading (the first number is the study label),
+        // and the line is named; the counts-first reading shifted rows main pooled and refused "1,12,500,20,500".
+        var fiveNumbers = f.length === 5 && columnOrder === 'counts' && looksNumeric(f[0]) && looksNumeric(f[4]);
+        if (fiveNumbers) notes.push('Line ' + lineNo + ': five numbers under an e1,n1,e2,n2 header: "' + f[0] + '" is read as the study label and the other four as e1, n1, e2, n2 (as before). If "' + f[0] + '" is e1 and "' + f[4] + '" the label, add a study column to the header and put the label first.');
+        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0]) && !fiveNumbers))) { counts = f.slice(0, 4); label = f[4]; }
+        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || isOtherLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
+        // A header with a study column needs all five fields: a 4-field row is short a
+        // label or a count and is never read counts-first (Codex/agy review of #766).
+        else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) {
+          counts = f.slice(0, 4); label = f.length === 5 ? f[4] : '';
+          if (f.length === 5 && !columnOrder && isOtherLabel(f[4])) notes.push('Line ' + lineNo + ': "' + f[4] + '" was read as the study label (counts first, as before).');
+        }
         else {
-          errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
+          errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' +
+            (f.length > 5 && /\d\s*,\s*\d{3}(\D|$)/.test(raw) ? ' If a count has a thousands separator (1,500), write it without the comma; put a label that contains commas in double quotes.' : '') });
           continue;
         }
         var names = ['e1', 'n1', 'e2', 'n2'], vals = [], bad = [];
         for (var j = 0; j < 4; j++) {
           var s = counts[j];
           if (s === '') bad.push(names[j] + ' is empty');
+          // "1,500" (also with a space or apostrophe) is a thousands separator, not a decimal: say so.
+          else if (/^\d{1,3}([,\u00a0\u202f' ]\d{3})+$/.test(s)) bad.push(names[j] + ' = "' + s + '" is not a whole number (it looks like a thousands separator: write ' + s.replace(/\D/g, '') + ')');
           else if (!isCount(s)) bad.push(names[j] + ' = "' + s + '" is not a whole number' + (/^-/.test(s) ? ' (negative)' : (/[.,]\d/.test(s) || /\d\.\d*$/.test(s) ? ' (decimals are not rounded or truncated)' : '')));
           else if (!Number.isSafeInteger(Number(s))) bad.push(names[j] + ' = "' + s + '" is too large');
           vals.push(Number(s));
@@ -392,7 +508,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var n1 = r.n1, n2 = r.n2, n = n1 + n2;
         num += a * n2 / n - c * n1 / n;
         denom += n1 * n2 / n;
-        // Greenland-Robins variance used by metafor::rma.mh(measure="RD").
+        // Sato-Greenland-Robins (1989) variance used by metafor::rma.mh(measure="RD").
         va += c * Math.pow(n1 / n, 2) - a * Math.pow(n2 / n, 2)
           + (n1 / n) * (n2 / n) * (n2 - n1) / 2;
         vb += (a * (n2 - c) / n + c * (n1 - a) / n) / 2;
@@ -628,6 +744,44 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- axis state (overrideable by axis-controls) ----
     var _axisState = {};
+    var _axisMeasure; // set at module init, before the axis widget is mounted
+    var _syncingAxis = false;
+
+    function syncAxisMeasure(measure) {
+      if (_axisMeasure === undefined) { _axisMeasure = measure; return; }
+      if (_axisMeasure === measure) return;
+      _axisMeasure = measure;
+      // Update the existing inputs so autosave keeps valid element references.
+      // Their change handlers also reset the shared widget's internal state.
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+          if (input.dataset.edge === 'log') { input.checked = measure !== 'RD'; input.disabled = measure === 'RD'; }
+          else input.value = '';
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = {};
+    }
+
+    // The corpus replay switches measures, which resets these controls: it saves them first and puts them back.
+    function axisInputs() { return Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input')); }
+    function saveAxis() {
+      return { measure: _axisMeasure, state: _axisState, inputs: axisInputs().map(function (e) { return [e.value, e.checked, !!e.disabled]; }) };
+    }
+    function restoreAxis(saved) {
+      _syncingAxis = true;
+      try {
+        axisInputs().forEach(function (e, i) {
+          if (!saved.inputs[i]) return;
+          e.value = saved.inputs[i][0]; e.checked = saved.inputs[i][1]; e.disabled = saved.inputs[i][2];
+          e.dispatchEvent(new Event('change'));
+        });
+      } finally { _syncingAxis = false; }
+      _axisMeasure = saved.measure; _axisState = saved.state;
+    }
 
     // ---- results storage for export ----
     var _lastResults = null;
@@ -692,6 +846,7 @@ StudyE, 4, 600, 10, 600</textarea>
     function run() {
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
+      syncAxisMeasure(measure);
       showInputErrors(parsed);
       if (parsed.errors.length) {
         clearOutputs();
@@ -785,6 +940,13 @@ StudyE, 4, 600, 10, 600</textarea>
       var defined = convRows.filter(function (cr) { return cr[1].beta !== null && cr[1].se !== null && cr[1].p !== null; });
       var sigs = defined.map(function (cr) { return cr[1].p < 0.05; });
       var flags = [];
+      // All betas have a zero null: log OR/RR and identity RD.
+      var directions = defined.map(function (cr) { return Math.sign(cr[1].beta); });
+      if (directions.length > 1 && directions.some(function (d) { return d !== directions[0]; })) {
+        var opposite = directions.indexOf(-1) !== -1 && directions.indexOf(1) !== -1;
+        flags.push('the conventions disagree on direction' + (opposite
+          ? ' (estimates lie on opposite sides of the null)' : ' (some estimates are at the null and others are not)'));
+      }
       if (sigs.length > 1 && sigs.some(function (s) { return s !== sigs[0]; })) flags.push('the conventions disagree on statistical significance at the 5% level');
       if (ratio && defined.length > 1) {
         var bs = defined.map(function (cr) { return cr[1].beta; });
@@ -798,7 +960,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var fragNote = document.getElementById('fragility-note');
       var frag = null;
       if (window.AlmFragility) {
-        frag = window.AlmFragility.fragility(rows.map(function (r) { return { e1: r.e1, n1: r.n1, e0: r.e2, n0: r.n2 }; }), { measure: measure });
+        frag = window.AlmFragility.fragility(rows.map(function (r) { return { e1: r.e1, n1: r.n1, e0: r.e2, n0: r.n2 }; }), { measure: measure, convention: 'mh-peto-v1' });
         var sep = ' (separate DerSimonian-Laird random-effects model on 0.5-corrected study effects, not the MH/Peto estimate above.)';
         if (Number.isFinite(frag.FI)) fragNote.textContent = 'DL fragility index = ' + frag.FI + ' event modification' + (frag.FI === 1 ? '' : 's') + ' to lose significance (FQ = ' + fmt(frag.FQ, 4) + ').' + sep;
         else fragNote.textContent = 'DL fragility index: ' + ((frag.dir && frag.dir !== 'undefined') ? frag.dir : 'not applicable') + '.' + sep;
@@ -821,8 +983,13 @@ StudyE, 4, 600, 10, 600</textarea>
 
       // Build results for export
       var firstZ = firstPooled ? (firstPooled.logEst !== undefined ? firstPooled.logEst / firstPooled.seLog : firstPooled.est / firstPooled.se) : null;
+      var buildInfo = window.AlmBuildInfo || {};
       _lastResults = {
         _schema: 'mhpeto-results-v1',
+        software: {
+          version: buildInfo.version || 'unknown',
+          sha: buildInfo.sha || 'unknown',
+        },
         measure: measure,
         k: rows.length,
         mh_est: firstPooled ? firstPooled.est : null,
@@ -902,35 +1069,79 @@ StudyE, 4, 600, 10, 600</textarea>
       var W = 600, H = Math.max(200, 40 + (studies.length + pooled.length + 1) * 26) + AXIS_H;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var parts = [];
+      // Measure the displayed labels in the SVG's actual font, including Unicode fallback glyphs.
+      // Keep at least 130 px; elide beyond 48 characters with the full label in a <title>.
+      var LABEL_MAX = 48;
       var padL = 130, padR = 30;
-      var plotW = W - padL - padR;
+      var shownLabel = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + '\u2026' : label; };
+      svg.innerHTML = studies.map(function (s) {
+        return '<text x="0" text-anchor="end" font-size="11">' + escSvg(shownLabel(s.label)) + '</text>';
+      }).join('') + pooled.filter(Boolean).map(function (p) {
+        return '<text x="0" text-anchor="end" font-size="12" font-weight="700">' + escSvg(p.name) + '</text>';
+      }).join('');
+      // Non-rendering test DOMs have no SVG geometry API.
+      if (typeof svg.getBBox === 'function') Array.prototype.forEach.call(svg.querySelectorAll('text'), function (text) {
+        padL = Math.max(padL, Math.ceil(15 - text.getBBox().x));
+      });
+      var plotW = 440;
+      W = padL + plotW + padR;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var all = studies.concat(pooled.filter(Boolean));
 
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      // A risk difference can be zero or negative, so it has no log scale: an RD
+      // log override would put the no-effect line (0) at -Infinity (D1).
+      if (xLog !== undefined && measure !== 'RD') logScale = xLog;
 
-      var mapFn = function (v) { return logScale ? Math.log(Math.max(v, 1e-6)) : v; };
+      var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
+      var mapFn = function (v) { return logScale ? Math.log(v) : v; };
 
-      var loAll = all.map(function (r) { return r.lo; });
-      var hiAll = all.map(function (r) { return r.hi; });
-      var lo = Math.min.apply(null, loAll.map(mapFn));
-      var hi = Math.max.apply(null, hiAll.map(mapFn));
+      // Zero/undefined ratios cannot set log bounds, including underflowed pooled estimates.
+      var values = [];
+      all.forEach(function (r) {
+        [r.lo, r.est, r.hi].forEach(function (v) { if (plottable(v)) values.push(mapFn(v)); });
+      });
+      var lo = values.length ? Math.min.apply(null, values) : 0;
+      var hi = values.length ? Math.max.apply(null, values) : 0;
 
       // Apply axis range override if set
       if (_axisState && Array.isArray(_axisState.x)) {
-        if (_axisState.x[0] !== null) lo = logScale ? Math.log(Math.max(_axisState.x[0], 1e-6)) : _axisState.x[0];
-        if (_axisState.x[1] !== null) hi = logScale ? Math.log(Math.max(_axisState.x[1], 1e-6)) : _axisState.x[1];
+        if (plottable(_axisState.x[0])) lo = mapFn(_axisState.x[0]);
+        if (plottable(_axisState.x[1])) hi = mapFn(_axisState.x[1]);
       }
 
       var pad = (hi - lo) * 0.1 || 0.3;
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
-      var nullV = logScale ? 1 : 0;
+      var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
-      parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
+      var nullM = mapFn(nullV), nullX = X(nullV);
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
       var x0 = lo - pad, x1 = hi + pad, ticks = [];
+      // Nothing is drawn outside the plot area (a narrower axis range used to send intervals through the study
+      // labels): an interval is cut at the axis limit and marked with an arrowhead, and an estimate outside the
+      // range is written at that edge.
+      var xL = padL, xR = padL + plotW;
+      var inRange = function (v) { var m = mapFn(v); return m >= x0 && m <= x1; };
+      var XC = function (v) { return Math.min(xR, Math.max(xL, X(v))); };
+      var arrow = function (x, yy, dir) {
+        return '<polygon class="forest-arrow" points="' + x + ',' + yy + ' ' + (x - dir * 6) + ',' + (yy - 4) + ' ' + (x - dir * 6) + ',' + (yy + 4) + '" fill="currentColor" opacity="0.55"/>';
+      };
+      var offscale = function (v, yy) {
+        if (!plottable(v) || inRange(v)) return '';
+        return mapFn(v) < x0
+          ? '<text class="forest-offscale" x="' + (xL + 9) + '" y="' + (yy - 4) + '" text-anchor="start" font-size="9" fill="currentColor">\u25C4 ' + fmt(v) + '</text>'
+          : '<text class="forest-offscale" x="' + (xR - 9) + '" y="' + (yy - 4) + '" text-anchor="end" font-size="9" fill="currentColor">' + fmt(v) + ' \u25BA</text>';
+      };
+      var intervalArrows = function (r, yy) {
+        return (mapFn(r.lo) < x0 ? arrow(xL, yy, -1) : '') + (mapFn(r.hi) > x1 ? arrow(xR, yy, 1) : '');
+      };
+      var interval = function (r, yy) {
+        if (!(mapFn(r.hi) >= x0 && mapFn(r.lo) <= x1)) return '';
+        return '<line x1="' + XC(r.lo) + '" y1="' + yy + '" x2="' + XC(r.hi) + '" y2="' + yy + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>' +
+          intervalArrows(r, yy);
+      };
       if (logScale) {
         [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].forEach(function (t) { var u = Math.log(t); if (u >= x0 && u <= x1) ticks.push(t); });
         if (ticks.length > 7) ticks = ticks.filter(function (t) { return [0.001, 0.01, 0.1, 1, 10, 100, 1000].indexOf(t) >= 0 || [0.5, 2].indexOf(t) >= 0; });
@@ -939,6 +1150,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var span = x1 - x0, raw = span / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }) || 10 * mag;
         for (var tv = Math.ceil(x0 / step) * step; tv <= x1 + 1e-12; tv += step) ticks.push(Math.abs(tv) < step * 1e-9 ? 0 : tv);
       }
+      if (nullM >= x0 && nullM <= x1) parts.push('<line x1="' + nullX + '" y1="10" x2="' + nullX + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       if (Number.isFinite(x0) && Number.isFinite(x1) && x1 > x0) {
         parts.push('<line class="forest-axis" x1="' + padL + '" y1="' + axisY + '" x2="' + (padL + plotW) + '" y2="' + axisY + '" stroke="currentColor" opacity="0.7"/>');
         ticks.forEach(function (t) {
@@ -950,12 +1162,21 @@ StudyE, 4, 600, 10, 600</textarea>
         var axisName = { OR: 'Odds ratio', RR: 'Risk ratio', RD: 'Risk difference' }[measure] + (logScale ? ' (log scale)' : '') + '; dashed line: no difference';
         parts.push('<text class="forest-axis-label" x="' + (padL + plotW / 2) + '" y="' + (axisY + 34) + '" text-anchor="middle" font-size="11" fill="currentColor">' + escSvg(axisName) + '</text>');
       }
+      function unavailable(r, rowY) {
+        var note = !plottable(r.est) ? 'Estimate unavailable on this scale' :
+          (!plottable(r.lo) || !plottable(r.hi) ? 'CI unavailable on this scale' : '');
+        if (note) parts.push('<text x="' + (padL + plotW) + '" y="' + (rowY + 4) + '" text-anchor="end" font-size="10" fill="currentColor">' + note + '</text>');
+      }
       var y = 25;
       for (var i = 0; i < studies.length; i++) {
         var s = studies[i];
-        parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escSvg(s.label) + '</text>');
-        parts.push('<line x1="' + X(s.lo) + '" y1="' + y + '" x2="' + X(s.hi) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
-        parts.push('<rect x="' + (X(s.est) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"/>');
+        var shownL = shownLabel(s.label);
+        parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' +
+          (shownL === String(s.label) ? escSvg(s.label) : '<title>' + escSvg(s.label) + '</title>' + escSvg(shownL)) + '</text>');
+        if (plottable(s.est) && plottable(s.lo) && plottable(s.hi)) parts.push(interval(s, y));
+        if (plottable(s.est) && inRange(s.est)) parts.push('<rect x="' + (X(s.est) - 3.5) + '" y="' + (y - 3.5) + '" width="7" height="7" fill="var(--accent)"/>');
+        parts.push(offscale(s.est, y));
+        unavailable(s, y);
         y += 22;
       }
       y += 6;
@@ -963,18 +1184,30 @@ StudyE, 4, 600, 10, 600</textarea>
         var p = pooled[j];
         if (!p) continue;
         parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="currentColor" font-weight="700">' + escSvg(p.name) + '</text>');
-        parts.push('<polygon points="' + X(p.lo) + ',' + y + ' ' + X(p.est) + ',' + (y - 7) + ' ' + X(p.hi) + ',' + y + ' ' + X(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>');
+        if (plottable(p.est) && plottable(p.lo) && plottable(p.hi) && mapFn(p.hi) >= x0 && mapFn(p.lo) <= x1) parts.push('<polygon points="' + XC(p.lo) + ',' + y + ' ' + XC(p.est) + ',' + (y - 7) + ' ' + XC(p.hi) + ',' + y + ' ' + XC(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>' + intervalArrows(p, y));
+        parts.push(offscale(p.est, y));
+        unavailable(p, y);
         y += 24;
       }
       svg.innerHTML = parts.join('');
     }
 
+    // Undo point for "Run analysis": the inputs of the previous user run. Snapshotting the inputs at the click saved
+    // the text just typed, so the first Undo after a run restored what was already on screen and did nothing.
+    var _ranSnap = null, _undoOverride = null;
+    function noteUserRun() { _ranSnap = { src: document.getElementById('src').value, measure: document.getElementById('measure').value }; }
     document.getElementById('btn-run').addEventListener('click', function () {
-      window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot && window.alm.resetUndo.snapshot();
+      var now = { src: document.getElementById('src').value, measure: document.getElementById('measure').value };
+      if (_ranSnap && JSON.stringify(_ranSnap) !== JSON.stringify(now) && window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
+        _undoOverride = _ranSnap;
+        window.alm.resetUndo.snapshot();
+        _undoOverride = null;
+      }
       run();
+      noteUserRun();
     });
 
-    document.getElementById('measure').addEventListener('change', run);
+    document.getElementById('measure').addEventListener('change', function () { run(); noteUserRun(); });
 
     // ---- one-click example: the paper's use case (metadat dat.yusuf1985, table 6, 21 trials) ----
     var YUSUF_T6 = [
@@ -990,6 +1223,7 @@ StudyE, 4, 600, 10, 600</textarea>
       document.getElementById('src').value = YUSUF_T6.map(function (r) { return r.join(', '); }).join('\n');
       document.getElementById('measure').value = 'OR';
       run();
+      noteUserRun();
     });
 
     // ---- leave-one-out (one click) ----
@@ -1043,7 +1277,13 @@ StudyE, 4, 600, 10, 600</textarea>
       });
       return lines.join('\n') + '\n';
     }
-    document.getElementById('btn-loo').addEventListener('click', runLoo);
+    document.getElementById('btn-loo').addEventListener('click', function () {
+      // Leave-one-out reads the current text. If the data were edited since the last run, re-run the analysis first:
+      // otherwise the pooled tables above showed the old tables and this one the new ones.
+      var stale = document.getElementById('analysis-stale');
+      if (stale && !stale.hidden) { run(); noteUserRun(); }
+      runLoo();
+    });
     document.getElementById('loo-only-flagged').addEventListener('change', applyLooFilter);
     document.getElementById('btn-loo-csv').addEventListener('click', function () {
       var text = looCsv(); if (!text) return;
@@ -1149,26 +1389,57 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
+      if (_undoOverride) return _undoOverride;
       return { src: document.getElementById('src').value, measure: document.getElementById('measure').value };
     }
     function restore(snap) {
       if (!snap) return;
+      if (!Object.keys(snap).length) {
+        document.getElementById('src').value = '';
+      }
       if (snap.src !== undefined) document.getElementById('src').value = snap.src;
       if (snap.measure !== undefined) document.getElementById('measure').value = snap.measure;
+      // Clear all and Undo can both restore empty input, which run() cannot pool or persist.
+      if (!document.getElementById('src').value.trim() && window.alm && window.alm.urlState) {
+        window.alm.urlState.write(snapshot());
+      }
       run();
+      if (typeof noteUserRun === 'function') noteUserRun();
     }
 
     // ---- load CSV rows into textarea ----
+    // The textarea parser treats each physical line as a separate study.
+    // Reject unsupported labels before changing input, the undo history or any
+    // analysis (B8, ports #328). Returns true when the rows were refused.
+    function refuseImport(rows) {
+      for (var i = 0; i < rows.length; i++) {
+        if (/[\r\n]/.test(rows[i].study || '')) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: the study label in data record ' + (i + 1) +
+            ' contains a line break. Put each study label on a single line and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return true;
+        }
+      }
+      return false;
+    }
+    // Write the import with a header and every label quoted, so the textarea parser reads
+    // label-first whatever the label looks like ("7", "Smith, J") and a missing count stays
+    // missing (refused) instead of shifting the others (Codex/agy review round 3 of #766).
+    function csvCell(v) { return v === null || v === undefined ? '' : String(v); }
     window.__almLoad = function (rows) {
+      if (refuseImport(rows)) return;
       var lines = rows.map(function (r) {
-        return [r.study || '', r.e1, r.n1, r.e2, r.n2].join(', ');
+        return ['"' + String(r.study || '').replace(/"/g, '""') + '"', csvCell(r.e1), csvCell(r.n1), csvCell(r.e2), csvCell(r.n2)].join(',');
       });
-      document.getElementById('src').value = lines.join('\n');
+      document.getElementById('src').value = 'study,e1,n1,e2,n2\n' + lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (random-effects panel) the data changed.
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1205,10 +1476,65 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
+        // rows and the reason already shown by the shared widget. Keep the current input,
+        // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
+        // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
+        if (!(result.rows || []).length && (result.warnings || []).length) return;
+        // Headers that differ only in letter case or surrounding spaces ("e1" and "E1") name the same column:
+        // the shared widget maps the exact one and passes the other through, so one column was dropped
+        // silently (Codex second opinion on #766). Refuse, keeping the current input and results.
+        var seenHead = {}, dupHead = null;
+        (result.headers || []).forEach(function (h) {
+          var k = String(h).trim().toLowerCase();
+          if (['study', 'e1', 'n1', 'e2', 'n2'].indexOf(k) >= 0) { if (seenHead[k] && !dupHead) dupHead = k; seenHead[k] = true; }
+        });
+        if (dupHead) {
+          var hbox = document.getElementById('input-errors');
+          hbox.textContent = 'CSV not loaded: more than one column is headed "' + dupHead + '" (letter case and spaces are ignored). ' +
+            'Keep one such column and import again. Existing input and results are unchanged.';
+          hbox.hidden = false;
+          return;
+        }
+        // Any row the shared widget had to warn about (a missing or non-integer count) refuses
+        // the whole upload: loading the other rows, or this one, would pool a partial or shifted
+        // dataset (Codex/agy review round 3 of #766). Header-mapping notes do not refuse.
+        var rowWarnings = (result.warnings || []).filter(function (w) { return /^row \d+/i.test(String(w)); });
+        if (rowWarnings.length) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: ' + rowWarnings.slice(0, 5).join('; ') +
+            (rowWarnings.length > 5 ? '; and ' + (rowWarnings.length - 5) + ' more' : '') +
+            '. Correct those rows and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return;
+        }
+        // A count column that no row has was not found in the header (a semicolon- or tab-separated file, or other
+        // column names): loading it replaced the input with blank counts. Refuse, keeping the input and results.
+        var absent = ['e1', 'n1', 'e2', 'n2'].filter(function (c) {
+          return (result.rows || []).every(function (r) { return r[c] === undefined || r[c] === null || String(r[c]).trim() === ''; });
+        });
+        if (absent.length) {
+          var heads = (result.headers || []).map(String), mbox = document.getElementById('input-errors');
+          var delim = heads.length === 1 && /\t/.test(heads[0]) ? 'tab' : (heads.length === 1 && /;/.test(heads[0]) ? 'semicolon' : '');
+          mbox.textContent = 'CSV not loaded: no column was read as ' + absent.join(', ') + ' (header row: ' + heads.join(', ') + '). ' +
+            (delim ? 'The file looks ' + delim + '-separated: save it as comma-separated CSV, or paste the rows into the Studies box, which accepts tabs and semicolons. '
+                   : 'Name the columns study, e1, n1, e2, n2. ') + 'Existing input and results are unchanged.';
+          mbox.hidden = false;
+          return;
+        }
+        if (refuseImport(result.rows || [])) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
+        if (typeof noteUserRun === 'function') noteUserRun(); // absent in the Node harnesses that load part of this script
       },
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected after a refusal
+    // could not be re-read. Forget the chosen file once it has been handed to the reader.
+    (function () {
+      var picker = null;
+      try { picker = document.getElementById('alm-csv-mount').querySelector('input[type=file]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (picker && typeof picker.addEventListener === 'function') picker.addEventListener('change', function () { setTimeout(function () { try { picker.value = ''; } catch (e) {} }, 0); });
+    })();
 
     // The shared CSV widget's paste box has only a placeholder; give it an accessible name here.
     Array.prototype.forEach.call(document.querySelectorAll('#alm-csv-mount textarea'), function (t) {
@@ -1230,22 +1556,68 @@ StudyE, 4, 600, 10, 600</textarea>
       },
     });
 
+    _axisMeasure = document.getElementById('measure').value;
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis', range: [null, null], log: false },
+        { key: 'x', label: 'X axis', range: [null, null], log: _axisMeasure !== 'RD' },
       ],
       onChange: function (state) {
         _axisState = state;
-        run();
+        // RD has no log scale: the box must not stay checked while the plot is linear (Codex second opinion on
+        // #772; e.g. an autosaved or scripted check under RD). It is unchecked and disabled.
+        if (!_syncingAxis && document.getElementById('measure').value === 'RD' && state && state.xLog) { enforceRdLogBox(); return; }
+        if (!_syncingAxis) run();
       },
     });
+    function enforceRdLogBox() {
+      var rd = document.getElementById('measure').value === 'RD';
+      // No axis controls mounted (shared widget not loaded, or a DOM-less harness): nothing to disable.
+      var mount = document.getElementById('alm-axis-mount');
+      if (!mount || typeof mount.querySelectorAll !== 'function') return;
+      Array.prototype.forEach.call(mount.querySelectorAll('input'), function (input) {
+        if (input.dataset.edge !== 'log') return;
+        input.disabled = rd;
+        if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
+      });
+    }
+    enforceRdLogBox();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
       basename: 'mhpeto-results',
+      // Describe the completed analysis, even if the selector has since changed.
+      get description() {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        return 'Fixed-effect Mantel-Haenszel pooling of the ' + MEASURE_NAME[measure] +
+          (measure === 'OR' ? ', with Peto one-step odds ratio pooling.' : '.');
+      },
+      methods: function () {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        if (measure === 'RD') return 'The pooled Mantel-Haenszel risk difference uses Sato-Greenland-Robins (1989) variance and no continuity correction.';
+        if (measure === 'RR') return 'The pooled Mantel-Haenszel risk ratio uses the log-scale MH variance and no continuity correction.';
+        return 'MH OR uses Robins-Breslow-Greenland variance. Peto OR is exp(sum(O-E) / sum(V)). ' +
+          'Both pooled estimates use no continuity correction; Peto requires roughly balanced arms.';
+      },
       getResults: function () { return window._almLastMhPeto ? window._almLastMhPeto() : {}; },
     });
+    // No result (refused input, fewer than two tables): the shared export buttons received null, so CSV, Markdown and
+    // the reports threw an uncaught error and JSON wrote a file holding "null". Nothing is exported and the reason is
+    // shown; getResults() still returns null for such input (mh-peto-build-export contract).
+    (function () {
+      var mount = null;
+      try { mount = document.getElementById('alm-export-mount'); } catch (e) {}
+      if (!mount || typeof mount.addEventListener !== 'function') return;
+      mount.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('button[data-action]') : null;
+        if (!button || _lastResults) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        var box = document.getElementById('input-errors');
+        if (box.hidden) { box.innerHTML = '<strong>Nothing was exported.</strong> There is no pooled result: enter at least two valid studies and run the analysis first.'; box.hidden = false; }
+        else if (!/Nothing was exported/.test(box.textContent)) { var note = document.createElement('p'); note.innerHTML = '<strong>Nothing was exported.</strong> There is no pooled result to export.'; box.appendChild(note); }
+      }, true);
+    })();
 
     window.alm.urlState({ version: 1 });
     var restored = window.alm.urlState.read();
@@ -1253,6 +1625,7 @@ StudyE, 4, 600, 10, 600</textarea>
       restore(restored);
     } else {
       run();
+      if (typeof noteUserRun === 'function') noteUserRun();
     }
 
     window.alm.resetUndo({
@@ -1279,8 +1652,10 @@ StudyE, 4, 600, 10, 600</textarea>
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The leave-one-out view filter is not autosaved: it was added after main, and saving it would shift the
       // positional idx:N keys of the later plot controls, so drafts saved by the earlier page would restore wrongly.
+      // The random-effects panel's settings (#mhre-*) are not autosaved either, for the same reason.
+      // Nor are the person-time panel's data and settings (#mhpt-*).
       AlmAutosave.install({ appKey: 'mh-peto', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not([id^="mhre-"]):not([id^="mhpt-"])'; }) });
     }
   });
 })();
@@ -1326,6 +1701,8 @@ StudyE, 4, 600, 10, 600</textarea>
   });
 })();
 </script>
+<script src="random-effects.js"></script>
+<script src="person-time.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 </body>

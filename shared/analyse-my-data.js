@@ -1,0 +1,380 @@
+/* shared/analyse-my-data.js — the engine behind the "Analyse my data" front door.
+ * parseTable -> detect -> validate -> toEffects -> analyse -> interpret / methods text / R script.
+ * It decides nothing silently: every guess carries its reason, every check its severity, and data it cannot pool
+ * in the page (diagnostic 2x2, network arms, dose-response) is routed to the page that can, not faked.
+ * Pooling is shared/ma-core.js (REML, Hartung-Knapp, t_{k-1} prediction interval; checked against metafor to 1e-7).
+ */
+(function (global) {
+  "use strict";
+  var Z975 = 1.959963984540054;
+
+  // ---------- table parsing ----------
+  function splitLine(line, d) {
+    var out = [], cur = "", q = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur); return out;
+  }
+  function parseTable(text) {
+    var lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim() && !/^\s*#/.test(l); });
+    if (lines.length < 2) return { headers: [], rows: [], delimiter: "", notes: ["Need a header line and at least one data row."] };
+    var best = ",", bestN = -1, cand = ["\t", ";", ",", "|"];
+    cand.forEach(function (d) { var n = splitLine(lines[0], d).length; if (n > bestN && n > 1) { best = d; bestN = n; } });
+    var notes = [], headers = splitLine(lines[0], best).map(function (h) { return h.trim(); });
+    var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
+    var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
+    if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
+    // A row with a different number of fields than the header cannot be assigned to the columns (an unquoted
+    // delimiter in a label, a decimal comma in a comma-separated table, a missing cell): it is never read with its
+    // numbers shifted. Empty cells after the last column (a trailing delimiter) are not fields.
+    var widthErrors = [];
+    rows = rows.map(function (r, i) {
+      var n = r.length; while (n > headers.length && r[n - 1] === "") n--;
+      if (n !== headers.length) widthErrors.push({ row: i + 1, found: n, expected: headers.length });
+      return n < r.length && n >= headers.length ? r.slice(0, n) : r;
+    });
+    return { headers: headers, rows: rows, delimiter: best === "\t" ? "tab" : best, notes: notes, widthErrors: widthErrors };
+  }
+  function badWidth(table) { var o = {}; (table.widthErrors || []).forEach(function (w) { o[w.row] = w; }); return o; }
+  function norm(h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim().replace(/%$/, ""); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+
+  // ---------- column roles ----------
+  var T = "(t|trt|tx|treat\\w*|int\\w*|exp\\w*|active|drug|experimental|1)", C = "(c|ctrl|ctl|control\\w*|plac\\w*|comp\\w*|0|2)";
+  function R(s) { return new RegExp("^(" + s + ")$"); }
+  var ROLE = {
+    label: R("study|studyid|studylabel|trial|trialid|id|author|authors|firstauthor|name|reference|ref|label|studyname|record"),
+    year: R("year|pubyear|publicationyear|yr"),
+    ev1: R("e1|ei|e1i|ai|events1|event1|ev1|x1|r1|" + T + "events?|events?" + T + "|eventst|eventsintervention|interventionevents|numevents1"),
+    n1: R("n1|ni|n1i|total1|nt|" + T + "n|n" + T + "|total" + T + "|" + T + "total|ntotal1|ntreat|ntreatment|nintervention|nexp"),
+    ev0: R("e0|e2|ci|ci0|events0|events2|event0|ev0|x0|x2|r0|r2|" + C + "events?|events?" + C + "|eventsc|eventscontrol|controlevents|numevents0"),
+    n0: R("n0|n2|n0i|n2i|total0|total2|nc|" + C + "n|n" + C + "|total" + C + "|" + C + "total|ncontrol|nctrl|nplacebo"),
+    m1: R("m1|m1i|mean1|meant|" + T + "mean|mean" + T + "|meantreatment|meanintervention"),
+    sd1: R("sd1|sd1i|sdt|" + T + "sd|sd" + T + "|sdtreatment|sdintervention"),
+    m0: R("m0|m2|m2i|mean0|mean2|meanc|" + C + "mean|mean" + C + "|meancontrol"),
+    sd0: R("sd0|sd2|sd2i|sdc|" + C + "sd|sd" + C + "|sdcontrol"),
+    est: R("yi|est|estimate|effect|effectsize|es|logor|logrr|loghr|lnor|lnrr|lnhr|smd|md|g|d|hedgesg|cohensd|logratio|lnratio|coef|beta|diff|meandifference|rd|or|rr|hr|oddsratio|riskratio|hazardratio|ratio"),
+    se: R("se|sei|sey|stderr|stderror|standarderror|selogor|selogrr|seloghr|sdlog"),
+    vi: R("vi|var|variance|vari"),
+    lo: R("lo|lci|lcl|lower|ll|cilo|cil|cilower|lowerci|lowerlimit|ci95lo|cilow|lb|lcl95|lower95"),
+    hi: R("hi|uci|ucl|upper|ul|cihi|ciu|ciupper|upperci|upperlimit|ci95hi|cihigh|ub|ucl95|upper95"),
+    r: R("r|ri|cor|corr|correlation|pearson|rho|rxy"),
+    n: R("n|ni|samplesize|size|total|npairs|nobs"),
+    tp: R("tp|truepos|truepositive|truepositives"), fp: R("fp|falsepos|falsepositive|falsepositives"),
+    fn: R("fn|falseneg|falsenegative|falsenegatives"), tn: R("tn|trueneg|truenegative|truenegatives"),
+    treat: R("treatment|treat|arm|intervention|drug|trt|group|comparator|t|tx|regimen"),
+    dose: R("dose|doses|dosage|exposure|level|concentration|dosemg|intake"),
+    events: R("events?|cases?|x|count|numevents|nevents|ev|positives?"), total: R("total|n|ntotal|size|sample|samplesize|denominator|npop|participants"),
+    mean: R("mean|m|avg|average"), sd: R("sd|stdev|std|standarddeviation")
+  };
+  function mapColumns(headers) {
+    var map = {}, used = {};
+    var order = ["label", "year", "tp", "fp", "fn", "tn", "dose", "treat", "ev1", "n1", "ev0", "n0", "m1", "sd1", "m0", "sd0", "est", "se", "vi", "lo", "hi", "r", "mean", "sd", "events", "total", "n"];
+    order.forEach(function (role) {
+      for (var i = 0; i < headers.length; i++) {
+        if (used[i]) continue;
+        if (ROLE[role].test(norm(headers[i]))) { map[role] = i; used[i] = true; return; }
+      }
+    });
+    return map;
+  }
+  function has(m) { for (var i = 1; i < arguments.length; i++) if (m[arguments[i]] === undefined) return false; return true; }
+
+  // ---------- detection ----------
+  function detect(table) {
+    var m = mapColumns(table.headers), reasons = [], type = null, conf = "high";
+    if (m.r !== undefined && m.n === undefined && m.total !== undefined) { m.n = m.total; delete m.total; }
+    function fin(t, why, c) { return { type: t, mapping: m, confidence: c || conf, reasons: why, headers: table.headers }; }
+    if (has(m, "tp", "fp", "fn", "tn")) return fin("dta", ["Columns TP, FP, FN, TN found: diagnostic accuracy 2x2 tables."]);
+    var labelsRepeat = false;
+    if (m.label !== undefined) { var seen = {}, rep = 0; table.rows.forEach(function (r) { var k = r[m.label]; if (seen[k]) rep++; seen[k] = 1; }); labelsRepeat = rep > 0 && rep >= table.rows.length / 4; }
+    if (has(m, "label", "treat") && labelsRepeat && (has(m, "events", "total") || has(m, "mean", "sd") ))
+      return fin("network", ["A study column that repeats and a treatment/arm column: one row per study arm, the layout of a network meta-analysis."]);
+    if (m.dose !== undefined && (has(m, "est", "se") || has(m, "events", "total") || has(m, "mean", "sd") ))
+      return fin("dose-response", ["A dose/exposure column next to an effect or counts: dose-response data."]);
+    if (has(m, "ev1", "n1", "ev0", "n0")) return fin("binary", ["Events and totals for two arms (" + [m.ev1, m.n1, m.ev0, m.n0].map(function (i) { return table.headers[i]; }).join(", ") + "): binary outcome, two groups."]);
+    if (has(m, "m1", "sd1", "n1", "m0", "sd0", "n0")) return fin("continuous", ["Mean, SD and n for two arms: continuous outcome, two groups."]);
+    if (has(m, "m1", "sd1", "m0", "sd0") && m.n !== undefined) { m.n1 = m.n; return fin("continuous", ["Mean and SD for two arms plus one n column; the n column is used for both arms - check this.", ], "medium"); }
+    if (has(m, "r", "n") && !has(m, "est")) return fin("correlation", ["A correlation column (" + table.headers[m.r] + ") with sample sizes: correlation meta-analysis."]);
+    if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval."]);
+    if (has(m, "est", "se") || (has(m, "est", "vi"))) return fin("effect-se", ["An effect size with its standard error or variance: generic inverse-variance meta-analysis."]);
+    if (has(m, "events", "total") && !has(m, "treat")) return fin("proportion", ["Events out of a total in one group: pooling proportions."], "medium");
+    return { type: null, mapping: m, confidence: "none", reasons: ["Could not tell what kind of data this is. Expected columns such as events1, n1, events0, n0 (binary), mean/sd/n per arm (continuous), yi and sei (effect and standard error), r and n (correlations), or TP/FP/FN/TN (diagnostic accuracy). Found: " + table.headers.join(", ")], headers: table.headers };
+  }
+
+  // ---------- validation ----------
+  function validate(table, det) {
+    var f = [], m = det.mapping, type = det.type, rows = table.rows;
+    function add(sev, code, msg, rowIdx) { f.push({ severity: sev, code: code, msg: msg, rows: rowIdx || [] }); }
+    if (!type) { add("error", "UNDETECTED", det.reasons[0]); return f; }
+    var lab = function (r, i) { return m.label !== undefined && r[m.label] ? r[m.label] : "row " + (i + 1); };
+    var wide = badWidth(table), we = table.widthErrors || [];
+    if (we.length) {
+      var more = we.filter(function (w) { return w.found > w.expected; }).length;
+      add("error", "ROW_WIDTH", "Row" + (we.length > 1 ? "s " : " ") + we.map(function (w) { return w.row + " (" + w.found + " fields)"; }).join(", ") +
+        (we.length > 1 ? " do" : " does") + " not have the " + we[0].expected + " fields of the header, so the numbers cannot be assigned to the columns. " +
+        (we.length > 1 ? "Those rows are" : "That row is") + " left out." +
+        (more && table.delimiter === "," ? " A study name containing a comma must be in double quotes (\"Smith, 2020\"); decimal commas cannot be read in a comma-separated table: use decimal points, or semicolons between the columns." : more ? " A cell containing the column separator must be in double quotes." : " Is a cell missing?"),
+        we.map(function (w) { return w.row; }));
+    }
+    table.headers.forEach(function (h, j) {
+      var used = false; Object.keys(m).forEach(function (role) { if (m[role] === j) used = true; });
+      if (!used && /^(exclude[ds]?|include[ds]?|subset|omit|omitted|drop|dropped|keep|use|selected?)$/.test(norm(h)))
+        add("warn", "SELECTION_COLUMN_NOT_USED", "Column '" + h + "' is not used to select studies here: every row is analysed. Delete the rows you want to leave out.");
+    });
+    // labels
+    if (m.label !== undefined && type !== "network" && type !== "dose-response") {
+      var seen = {}, dups = [];
+      rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
+      if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
+    }
+    // identical numeric rows
+    var sig = {}, same = [];
+    rows.forEach(function (r, i) { var k = r.filter(function (_, j) { return j !== m.label; }).join("|"); if (sig[k] !== undefined) same.push(i + 1); else sig[k] = i; });
+    if (same.length) add("warn", "DUP_ROW", "Row" + (same.length > 1 ? "s " : " ") + same.join(", ") + " repeat every number of an earlier row: possible double entry.", same);
+    var cols = {
+      binary: ["ev1", "n1", "ev0", "n0"], continuous: ["m1", "sd1", "n1", "m0", "sd0", "n0"], correlation: ["r", "n"],
+      "effect-se": ["est"], "effect-ci": ["est", "lo", "hi"], proportion: ["events", "total"], dta: ["tp", "fp", "fn", "tn"],
+      network: [], "dose-response": ["dose"]
+    }[type] || [];
+    var bad = {};
+    cols.forEach(function (role) {
+      rows.forEach(function (r, i) {
+        var raw = r[m[role]], v = num(raw);
+        if (isNaN(v) && !wide[i + 1]) { (bad[role] = bad[role] || []).push(i + 1); }
+      });
+    });
+    Object.keys(bad).forEach(function (role) { add("error", "NON_NUMERIC", "Column '" + table.headers[m[role]] + "' has missing or non-numeric values in row" + (bad[role].length > 1 ? "s " : " ") + bad[role].join(", ") + ". Those studies cannot be used.", bad[role]); });
+    var pct = [];
+    rows.forEach(function (r, i) { cols.forEach(function (role) { if (/%\s*$/.test(String(r[m[role]] || ""))) pct.push(i + 1); }); });
+    if (pct.length) add("warn", "PERCENT", "Some values end in '%'. Counts must be numbers of people, not percentages; check rows " + Array.from(new Set(pct)).join(", ") + ".", pct);
+    function each(fn) { rows.forEach(function (r, i) { if (!wide[i + 1]) fn(r, i); }); }
+    function g(r, role) { return num(r[m[role]]); }
+    if (type === "binary" || type === "proportion" || type === "dta") {
+      var evTot = type === "binary" ? [["ev1", "n1"], ["ev0", "n0"]] : type === "proportion" ? [["events", "total"]] : [];
+      var impossible = [], neg = [], frac = [], zeros = 0;
+      each(function (r, i) {
+        evTot.forEach(function (p) {
+          var e = g(r, p[0]), n = g(r, p[1]);
+          if (isNaN(e) || isNaN(n)) return;
+          if (e > n) impossible.push(i + 1); if (e < 0 || n <= 0) neg.push(i + 1);
+          if (e % 1 !== 0 || n % 1 !== 0) frac.push(i + 1);
+          if (e === 0 || e === n) zeros++;
+        });
+        if (type === "dta") ["tp", "fp", "fn", "tn"].forEach(function (k) { var v = g(r, k); if (v < 0) neg.push(i + 1); if (!isNaN(v) && v % 1 !== 0) frac.push(i + 1); if (v === 0) zeros++; });
+      });
+      if (impossible.length) add("error", "EVENTS_GT_TOTAL", "More events than participants in row" + (impossible.length > 1 ? "s " : " ") + Array.from(new Set(impossible)).join(", ") + ".", impossible);
+      if (neg.length) add("error", "NEGATIVE_COUNT", "A negative count or a total of zero in row" + (neg.length > 1 ? "s " : " ") + Array.from(new Set(neg)).join(", ") + ".", neg);
+      if (frac.length) add("warn", "FRACTIONAL_COUNT", "Counts with decimals in row" + (frac.length > 1 ? "s " : " ") + Array.from(new Set(frac)).join(", ") + ": counts of people should be whole numbers; they were used as entered.", frac);
+      if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
+    }
+    if (type === "continuous") {
+      var badsd = [], badn = [];
+      each(function (r, i) { if (g(r, "sd1") <= 0 || g(r, "sd0") <= 0) badsd.push(i + 1); if (g(r, "n1") < 2 || g(r, "n0") < 2) badn.push(i + 1); });
+      if (badsd.length) add("error", "SD_NOT_POSITIVE", "A standard deviation of zero or below in row" + (badsd.length > 1 ? "s " : " ") + badsd.join(", ") + ". Is it a standard error, or missing data coded as 0?", badsd);
+      if (badn.length) add("error", "N_TOO_SMALL", "Fewer than 2 participants in an arm, row" + (badn.length > 1 ? "s " : " ") + badn.join(", ") + ".", badn);
+      var sdBig = [];
+      each(function (r, i) { var a = Math.abs(g(r, "m1")), b = Math.abs(g(r, "m0")); if (g(r, "sd1") > 0 && g(r, "sd0") > 0 && (Math.max(g(r, "sd1"), g(r, "sd0")) / Math.min(g(r, "sd1"), g(r, "sd0")) > 4)) sdBig.push(i + 1); });
+      if (sdBig.length) add("warn", "SD_RATIO", "The two arms' SDs differ by more than 4-fold in row" + (sdBig.length > 1 ? "s " : " ") + sdBig.join(", ") + ": check for an SE entered as an SD, or different units.", sdBig);
+    }
+    if (type === "effect-se") {
+      var badse = [];
+      each(function (r, i) { if (m.se !== undefined) { if (!(g(r, "se") > 0)) badse.push(i + 1); } else if (m.vi !== undefined) { if (!(g(r, "vi") > 0)) badse.push(i + 1); } });
+      if (badse.length) add("error", "SE_NOT_POSITIVE", "A standard error (or variance) of zero, negative or missing in row" + (badse.length > 1 ? "s " : " ") + badse.join(", ") + ".", badse);
+    }
+    if (type === "effect-ci") {
+      var badci = [];
+      each(function (r, i) { var e = g(r, "est"), l = g(r, "lo"), h = g(r, "hi"); if (!(l <= e && e <= h) || l === h) badci.push(i + 1); });
+      if (badci.length) add("error", "CI_NOT_AROUND_ESTIMATE", "The estimate is not between its limits (or the interval has no width) in row" + (badci.length > 1 ? "s " : " ") + badci.join(", ") + ". Columns swapped?", badci);
+    }
+    if (type === "correlation") {
+      var badr = [], smalln = [];
+      each(function (r, i) { var v = g(r, "r"), n = g(r, "n"); if (!(Math.abs(v) < 1)) badr.push(i + 1); if (!(n > 3)) smalln.push(i + 1); });
+      if (badr.length) add("error", "R_OUT_OF_RANGE", "A correlation of 1 or more in size, or missing, in row" + (badr.length > 1 ? "s " : " ") + badr.join(", ") + ".", badr);
+      if (smalln.length) add("error", "N_TOO_SMALL", "Fisher's z needs n above 3; row" + (smalln.length > 1 ? "s " : " ") + smalln.join(", ") + " do not have it.", smalln);
+    }
+    // outliers on the analysis scale (only if effects can be built)
+    try {
+      var fx = toEffects(table, det, {}), ys = fx.studies.map(function (s) { return s.yi; });
+      if (ys.length >= 5) {
+        var med = median(ys), mad = median(ys.map(function (y) { return Math.abs(y - med); })) * 1.4826;
+        if (mad > 0) { var out = []; fx.studies.forEach(function (s) { if (Math.abs(s.yi - med) / mad > 3.5) out.push(s.row); }); if (out.length) add("warn", "OUTLIER", "Effect size far from the others (more than 3.5 robust SDs from the median) in row" + (out.length > 1 ? "s " : " ") + out.join(", ") + ". Check for a typo or a sign error before trusting a pooled result.", out); }
+      }
+    } catch (e) { /* effects not buildable: the errors above say why */ }
+    if (rows.length < 2 && type !== "network" && type !== "dose-response" && type !== "dta") add("error", "TOO_FEW", "Meta-analysis needs at least 2 studies; found " + rows.length + ".");
+    return f;
+  }
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }
+
+  // ---------- effects ----------
+  // opts.measure: binary OR|RR|RD (default OR); continuous SMD|MD (default SMD)
+  function toEffects(table, det, opts) {
+    opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
+    function g(r, role) { return num(r[m[role]]); }
+    table.rows.forEach(function (r, i) {
+      if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1 }); return; }
+      var label = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), yi, vi, ok = true, extra = {};
+      if (type === "binary") {
+        measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";
+        var a = g(r, "ev1"), n1 = g(r, "n1"), c = g(r, "ev0"), n0 = g(r, "n0");
+        if (![a, n1, c, n0].every(isFinite) || a > n1 || c > n0 || a < 0 || c < 0 || n1 <= 0 || n0 <= 0) ok = false;
+        else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0) }; }
+      } else if (type === "continuous") {
+        measure = opts.measure || "SMD"; scale = "identity";
+        var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
+        if (![m1, s1, N1, m0, s0, N0].every(isFinite) || s1 <= 0 || s0 <= 0 || N1 < 2 || N0 < 2) ok = false;
+        else if (measure === "MD") { yi = m1 - m0; vi = s1 * s1 / N1 + s0 * s0 / N0; }
+        else { var sp = Math.sqrt(((N1 - 1) * s1 * s1 + (N0 - 1) * s0 * s0) / (N1 + N0 - 2)), J = 1 - 3 / (4 * (N1 + N0 - 2) - 1), gg = J * (m1 - m0) / sp; yi = gg; vi = 1 / N1 + 1 / N0 + gg * gg / (2 * (N1 + N0)); }
+      } else if (type === "correlation") {
+        measure = "ZCOR"; scale = "fisher";
+        var rr = g(r, "r"), nn = g(r, "n");
+        if (!isFinite(rr) || !isFinite(nn) || Math.abs(rr) >= 1 || nn <= 3) ok = false; else { yi = 0.5 * Math.log((1 + rr) / (1 - rr)); vi = 1 / (nn - 3); }
+      } else if (type === "proportion") {
+        measure = "PLO"; scale = "logit";
+        var x = g(r, "events"), nt = g(r, "total");
+        if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
+      } else if (type === "effect-se" || type === "effect-ci") {
+        var est = g(r, "est"), hdr = norm(table.headers[m.est]);
+        var ratio = /^(or|rr|hr|oddsratio|riskratio|hazardratio|ratio|irr|rateratio)$/.test(hdr);
+        var isLog = /^(log|ln)/.test(hdr);
+        measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
+        if (type === "effect-se") {
+          var se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi"));
+          if (ratio && !(est > 0)) ok = false;
+          else if (!isFinite(est) || !(se > 0)) ok = false; else { yi = ratio ? Math.log(est) : est; vi = se * se; }
+        } else {
+          var lo = g(r, "lo"), hi = g(r, "hi");
+          if (!isFinite(est) || !isFinite(lo) || !isFinite(hi) || hi <= lo || !(lo <= est && est <= hi)) ok = false;
+          else if (ratio) { if (lo <= 0) ok = false; else { yi = Math.log(est); var sx = (Math.log(hi) - Math.log(lo)) / (2 * Z975); vi = sx * sx; } }
+          else { yi = est; var sy = (hi - lo) / (2 * Z975); vi = sy * sy; }
+        }
+      } else ok = false;
+      if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push({ label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, group: null });
+      else dropped.push({ label: label, row: i + 1 });
+    });
+    return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };
+  }
+  function escalcBinary(a, b, c, d, measure) { // same convention as metafor add=1/2, to="only0", drop00=FALSE
+    var aa = a, bb = b, cc = c, dd = d;
+    if (a === 0 || b === 0 || c === 0 || d === 0) { aa += .5; bb += .5; cc += .5; dd += .5; }
+    if (measure === "RD") { var p1 = aa / (aa + bb), p0 = cc / (cc + dd); return { yi: p1 - p0, vi: aa * bb / Math.pow(aa + bb, 3) + cc * dd / Math.pow(cc + dd, 3) }; }
+    if (measure === "RR") return { yi: Math.log((aa / (aa + bb)) / (cc / (cc + dd))), vi: 1 / aa - 1 / (aa + bb) + 1 / cc - 1 / (cc + dd) };
+    return { yi: Math.log((aa * dd) / (bb * cc)), vi: 1 / aa + 1 / bb + 1 / cc + 1 / dd };
+  }
+
+  // ---------- analysis ----------
+  function core() { return global.AlmMaCore || (typeof require !== "undefined" ? require("./ma-core.js") : null); }
+  function back(v, scale) { return scale === "log" ? Math.exp(v) : scale === "fisher" ? Math.tanh(v) : scale === "logit" ? 1 / (1 + Math.exp(-v)) : v; }
+  function analyse(fx, opts) {
+    opts = opts || {}; var C = core(), k = fx.studies.length;
+    if (k < 2) throw new RangeError("Need at least 2 usable studies; got " + k + ".");
+    var yi = fx.studies.map(function (s) { return s.yi; }), vi = fx.studies.map(function (s) { return s.vi; });
+    var knha = k >= 2 && opts.knha !== false, method = opts.method || "REML";
+    var fit = C.pool(yi, vi, { method: method, knha: knha });
+    var pi = k >= 3 ? C.predictionInterval({ mu: fit.mu, se: fit.se, tau2: fit.tau2, k: k }) : null;
+    var sc = fx.scale;
+    return { k: k, method: method, knha: knha, mu: fit.mu, se: fit.se, lo: fit.ciLo, hi: fit.ciHi, tau2: fit.tau2, I2: fit.I2, Q: fit.Q,
+      pi: pi ? { lo: pi.lo, hi: pi.hi } : null,
+      shown: { est: back(fit.mu, sc), lo: back(fit.ciLo, sc), hi: back(fit.ciHi, sc), pi: pi ? { lo: back(pi.lo, sc), hi: back(pi.hi, sc) } : null },
+      scale: sc, measure: fx.measure };
+  }
+
+  // ---------- recommendation ----------
+  var PAGES = {
+    "forest-plot": "Forest plot", "heterogeneity": "Heterogeneity explorer", "funnel-plot": "Funnel plot", "influence": "Influence diagnostics",
+    "meta-regression": "Meta-regression", "exact-rare-events": "Exact rare events", "mh-peto": "Mantel-Haenszel / Peto", "rare-events-glmm": "Rare-events GLMM",
+    "fragility": "Fragility index", "correlation-ma": "Correlation meta-analysis", "dta-sroc": "DTA SROC explorer", "hsroc": "HSROC / bivariate DTA",
+    "nma": "Network meta-analysis", "nma-inconsistency": "NMA inconsistency", "dose-response-ma": "Dose-response meta-analysis", "proportion-ma": "Proportion meta-analysis"
+  };
+  function recommend(det, fx, an, findings) {
+    var out = { primary: null, reason: "", also: [], cautions: [] }, t = det.type;
+    function p(k, why) { return { page: k, label: PAGES[k] || k, why: why }; }
+    if (t === "dta") { out.primary = p("hsroc", "Diagnostic accuracy needs the bivariate model of sensitivity and specificity, which this page does not fit; HSROC fits it."); out.also = [p("dta-sroc", "Summary ROC curve and the SROC explorer.")]; return out; }
+    if (t === "network") { out.primary = p("nma", "One row per study arm with a treatment column is network meta-analysis data."); out.also = [p("nma-inconsistency", "Check that direct and indirect evidence agree.")]; return out; }
+    if (t === "dose-response") { out.primary = p("dose-response-ma", "A dose or exposure column next to the effects needs a dose-response model."); return out; }
+    if (t === "correlation") { out.primary = p("correlation-ma", "Correlations are pooled on Fisher's z scale; this page does the same with more options."); }
+    else if (t === "proportion") { out.primary = p("proportion-ma", "Single-group proportions are pooled on the logit scale."); }
+    else if (t === "binary" && fx && fx.studies.length) {
+      var zeroShare = fx.studies.filter(function (s) { return s.zero; }).length / fx.studies.length;
+      if (zeroShare >= 0.25) { out.primary = p("exact-rare-events", zeroShare >= 0.5 ? "More than half the studies have a zero cell, so continuity corrections would drive the result; the exact method needs none." : "A quarter or more of the studies have a zero cell; the exact method needs no continuity correction."); out.also.push(p("mh-peto", "Classic alternatives for sparse 2x2 tables."), p("rare-events-glmm", "Mixed-model alternative.")); }
+      else out.primary = p("forest-plot", "Binary outcome in two groups: pool the odds ratios and look at the forest plot first.");
+      out.also.push(p("fragility", "How many events would have to change to lose significance."));
+    } else out.primary = p("forest-plot", t === "continuous" ? "Continuous outcome in two groups: pool the standardised mean differences and look at the forest plot first." : "Effect sizes with standard errors: pool them by inverse variance and look at the forest plot first.");
+    if (fx && fx.studies.length >= 2) {
+      out.also.push(p("heterogeneity", "How much the studies disagree (tau-squared, I-squared, prediction interval)."), p("influence", "Whether one study drives the result."));
+      if (fx.studies.length >= 10) out.also.push(p("funnel-plot", "10 or more studies: small-study effects can be looked at."));
+      else out.cautions.push("Fewer than 10 studies: tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
+      if (fx.studies.length < 5) out.cautions.push("Fewer than 5 studies: the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is wider and safer here; do not read much into I-squared.");
+    }
+    return out;
+  }
+
+  // ---------- plain-language output ----------
+  function f(x, d) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); d = d === undefined ? (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3) : d; return x.toFixed(d); }
+  function measureName(fx) { var m = fx.measure; return { HR: "hazard ratio",  OR: "odds ratio", RR: "risk ratio", RD: "risk difference", SMD: "standardised mean difference (Hedges' g)", MD: "mean difference", ZCOR: "correlation (via Fisher's z)", PLO: "proportion (via the logit)" }[m] || (m && /ratio/.test(m) ? "ratio" : m && /log/.test(m) ? "ratio" : "effect"); }
+  function interpret(fx, an) {
+    var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, out = [];
+    var intro = "Across " + an.k + " studies the pooled " + name + " is " + f(S.est) + " (95% CI " + f(S.lo) + " to " + f(S.hi) + ").";
+    out.push(intro);
+    if (nullV !== null) {
+      var excl = S.lo > nullV || S.hi < nullV;
+      if (excl) out.push("The interval excludes " + nullV + ", so the average effect is statistically distinguishable from no effect at the 5% level.");
+      else out.push("The interval includes " + nullV + " (no effect), so these studies do not rule out no average effect; that is not the same as showing there is none.");
+      if (ratio && (fx.measure === "OR" || fx.measure === "RR" || /HR|hr|ratio/.test(fx.measure))) { var pc = Math.abs(1 - S.est) * 100; out.push("A point estimate of " + f(S.est) + " corresponds to about " + f(pc, pc >= 10 ? 0 : 1) + "% " + (S.est < 1 ? "lower" : "higher") + " " + (fx.measure === "OR" ? "odds" : fx.measure === "RR" ? "risk" : "hazard") + " in the first group than in the second, on average."); }
+    }
+    var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
+    out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + f(an.tau2, 3) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
+    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + f(S.pi.lo) + " to " + f(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
+    else if (an.shown.pi) out.push("The 95% prediction interval is " + f(S.pi.lo) + " to " + f(S.pi.hi) + ".");
+    out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
+    return out;
+  }
+  function methodsText(fx, an, ctx) {
+    ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
+    var t = "We pooled " + an.k + " studies using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
+      (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom. " : "") +
+      (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
+      "Heterogeneity is reported as tau-squared and I-squared. ";
+    if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";
+    if (fx.dropped.length) t += fx.dropped.length + " row" + (fx.dropped.length > 1 ? "s were" : " was") + " excluded because the data could not be used (" + fx.dropped.map(function (d) { return d.label; }).join(", ") + "). ";
+    t += "Calculations were done with the allmeta 'Analyse my data' page" + (ctx.verified ? ", and the pooled estimate, interval, tau-squared and I-squared were checked in the browser against R's metafor." : "; they have not been checked against R in this session.") + " This paragraph was written automatically from the settings used; check it against what you did before you reuse it.";
+    return t;
+  }
+  function rv(a) { return "c(" + a.map(function (x) { return String(x); }).join(", ") + ")"; }
+  function rq(s) { return JSON.stringify(String(s)); }
+  function rScript(table, det, fx, an) {
+    var m = det.mapping, rows = table.rows, L = [], col = function (role) { return rv(rows.map(function (r) { return num(r[m[role]]); })); };
+    var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
+    L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
+    L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
+    var call;
+    if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0", drop00 = FALSE)'; }
+    else if (det.type === "continuous") { L.push("m1i <- " + sub("m1") + "; sd1i <- " + sub("sd1") + "; n1i <- " + sub("n1") + "; m2i <- " + sub("m0") + "; sd2i <- " + sub("sd0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
+    else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
+    else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha", add = 1/2, to = "only0")'; }
+    else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "knha")'; }
+    L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
+    return L.join("\n") + "\n";
+  }
+  // Script for the in-browser check: prints each quantity next to the page's, then MATCH n/n or MISMATCH.
+  function rCheckScript(table, det, fx, an) {
+    var base = rScript(table, det, fx, an).split("\n").filter(function (l) { return !/^(print\(res\)|predict\(|forest\()/.test(l); }).join("\n");
+    var chk = ["chk <- function(name, r, page, tol = 1e-5) { d <- abs(r - page); ok <- isTRUE(is.finite(d) && d <= tol); cat(sprintf('%-22s R = %-14s page = %-14s |diff| = %-9s %s\\n', name, formatC(r, digits=8, format='g'), formatC(page, digits=8, format='g'), formatC(d, digits=2, format='g'), if (ok) 'ok' else 'DIFFERS')); ok }",
+      "oks <- c(chk('pooled (analysis scale)', as.numeric(res$b), " + an.mu + "), chk('CI lower', res$ci.lb, " + an.lo + "), chk('CI upper', res$ci.ub, " + an.hi + "), chk('tau2', res$tau2, " + an.tau2 + "), chk('I2 (%)', res$I2, " + an.I2 + ", 1e-3))",
+      "if (all(oks)) cat(sprintf('MATCH %d/%d\\n', sum(oks), length(oks))) else cat(sprintf('MISMATCH %d/%d agree\\n', sum(oks), length(oks)))"];
+    return base + "\n" + chk.join("\n") + "\n";
+  }
+  // data for the downstream bus (ma-studies-v1): est/se on the analysis scale (log for ratios)
+  function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
+
+  function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
+  var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
+    methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmAnalyse = api;
+})(typeof window !== "undefined" ? window : globalThis);

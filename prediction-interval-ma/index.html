@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Prediction intervals for random-effects meta-analysis: the Higgins-Thompson-Spiegelhalter, Partlett-Riley (HK, SJ, KR, APX) and Nagashima parametric bootstrap intervals, with confidence intervals including profile likelihood. Checked against R pimeta. Runs in the browser.">
+  <meta name="color-scheme" content="light dark">
+  <title>Prediction intervals for random-effects meta-analysis (pimeta)</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7;
+      --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;
+      --ok:#0b6b22; --ok-soft:#dff3e0; --err:#912121; --err-soft:#fbd2d2; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba;
+      --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474;
+      --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --err:#f29090; --err-soft:#3a1e1e; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
+    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:88ch}
+    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
+    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
+    @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .panel h3{margin:.9rem 0 .4rem;font-size:.9rem}
+    .hint{color:var(--muted);font-size:.8rem}
+    textarea{width:100%;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;resize:vertical;min-height:11rem;white-space:pre;overflow:auto}
+    select,input[type=text]{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    /* WebKit: a select that is narrower than its longest option keeps that option's width as overflow, which
+       widens its row and, on a phone, the page (CI measured a row 396 px wide in a 318 px box). The select and its
+       row clip sideways; the 3 px inline padding keeps the focus outline inside the clip. */
+    select{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .field select{width:100%}
+    .field{overflow-x:clip;padding-inline:3px;margin-inline:-3px}
+    .toolbar select{width:100%;flex:0 1 24rem}
+    textarea:focus,select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .6rem;align-items:center;margin:.35rem 0;font-size:.86rem}
+    .field.check{grid-template-columns:auto 1fr;justify-content:start}
+    .tablewrap{contain:inline-size}
+    #tbl-methods{font-size:.8rem}
+    #tbl-methods td{white-space:normal;min-width:5.5rem}
+    tr.sel th,tr.sel td{background:var(--accent-soft)}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    button:focus-visible,a:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .tablewrap{overflow-x:auto;margin:.3rem 0 .8rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%}
+    caption{text-align:left;font-weight:600;padding:.2rem 0 .35rem}
+    th,td{padding:.28rem .55rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th[scope=row],thead th:first-child,td.l{text-align:left}
+    thead th{border-bottom:2px solid var(--border-strong);font-weight:600}
+    .msg{padding:.55rem .8rem;border-radius:6px;font-size:.86rem;margin:.4rem 0}
+    .msg.err{background:var(--err-soft);border-left:3px solid var(--err)}
+    .msg.warn{background:var(--warn-soft);border-left:3px solid var(--warn)}
+    .msg.ok{background:var(--ok-soft);border-left:3px solid var(--ok)}
+    .msg ul{margin:.2rem 0 0;padding-left:1.2rem}
+    svg{max-width:100%;height:auto}
+    svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .footer-note{margin:0;color:var(--muted);font-size:.8rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:100ch}
+    code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/rate-glmm.js"></script>
+  <script src="../shared/pima.js"></script>
+  <script src="page-kit.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+
+  <header>
+    <h1>Prediction intervals <span style="font-size:.8rem;color:var(--muted);font-weight:400">· random-effects meta-analysis, as R pimeta</span></h1>
+    <p>A confidence interval says where the average effect lies. A prediction interval says where the effect in a <em>new</em> study is likely to lie, so it also carries the between-study variance. This page gives the intervals of the R package pimeta: Higgins, Thompson and Spiegelhalter (2009), the Partlett and Riley (2017) variants after REML (Hartung-Knapp, Sidik-Jonkman, Kenward-Roger, approximate variance), and the parametric bootstrap of Nagashima, Noma and Furukawa (2019), which draws the heterogeneity variance from its exact confidence distribution. All methods are shown side by side. With the same seed the bootstrap gives the same interval as R.</p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" id="btn-run" class="primary">Run analysis</button>
+    <label for="f-example" class="hint">Example</label>
+    <select id="f-example">
+      <option value="">Choose an example…</option>
+      <option value="log-odds-12">12 studies, log odds ratios (moderate heterogeneity)</option>
+      <option value="small-6">6 studies (small)</option>
+      <option value="large-25">25 studies (little heterogeneity)</option>
+    </select>
+    <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
+    <button type="button" id="btn-r" aria-describedby="r-export-help" disabled>Download R script</button>
+    <button type="button" id="btn-json" disabled>Download JSON</button>
+  </div>
+  <p id="r-export-help" class="footer-note">The R download calls pimeta::pima and pimeta::cima on the entered data. CSV effects and interval limits use the displayed scale at full precision, with scale metadata; tau-squared stays on the squared analysis scale. JSON and R results use the analysis scale; JSON records the display options.</p>
+  <p id="busy" class="msg warn" role="status" hidden style="margin:.4rem clamp(1rem,3vw,3rem)">Running… the bootstrap draws 25 000 values of the heterogeneity variance and can take several seconds.</p>
+
+  <main class="layout">
+    <section aria-label="Inputs">
+      <div class="panel">
+        <h2>Studies</h2>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:0 0 .3rem">One study per line with a header row: <code>study</code>, <code>y</code> (effect estimate, on the scale to be pooled, for example a log odds ratio) and <code>se</code> (its standard error) or <code>v</code> (its variance). Columns may be separated by commas, semicolons or tabs.</label>
+        <textarea id="f-data" aria-describedby="input-format" spellcheck="false"></textarea>
+        <div id="input-issues" role="alert"></div>
+      </div>
+      <div class="panel">
+        <h2>Options</h2>
+        <div class="field"><label for="f-method">Interval shown in the plot</label>
+          <select id="f-method"><option value="boot" selected>Bootstrap (Nagashima et al.)</option><option value="HTS">HTS (Higgins et al.)</option><option value="HK">HK (Partlett-Riley, Hartung-Knapp)</option><option value="SJ">SJ (Partlett-Riley, Sidik-Jonkman)</option><option value="KR">KR (Partlett-Riley, Kenward-Roger)</option><option value="APX">APX (Partlett-Riley, approximate variance)</option><option value="PL">PL (profile likelihood, confidence interval only)</option><option value="BC">BC (Bartlett-corrected, confidence interval only)</option></select></div>
+        <div class="field"><label for="f-level">Confidence level</label>
+          <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
+        <div class="field"><label for="f-B">Bootstrap samples (B)</label><input type="text" id="f-B" value="25000" inputmode="numeric"></div>
+        <div class="field"><label for="f-seed">Random seed</label><input type="text" id="f-seed" value="3141592" inputmode="numeric"></div>
+        <div class="field"><label for="f-sampling">Sampling of the heterogeneity variance</label>
+          <select id="f-sampling"><option value="table" selected>Table of 400 exact quantiles (pimeta default)</option><option value="exact">Exact inversion for every draw (slow)</option></select></div>
+        <div class="field check"><input type="checkbox" id="f-also-boot" checked><label for="f-also-boot">Run the bootstrap whatever interval is shown</label></div>
+        <div class="field check"><input type="checkbox" id="f-tight"><label for="f-tight">Iterate to convergence (not as pimeta)</label></div>
+        <p class="hint" id="tight-help" style="margin:.1rem 0 .5rem">pimeta stops its REML, ML and profile iterations when the change is below 1e-5 and finds the PL and BC limits to about 1e-4 (this page solves PL and BC to 1e-10 in unit-free coordinates, so they agree with pimeta to about 1e-4). Ticking this uses damped likelihood iterations from two starting values and tighter numerical tolerances. Results may differ substantially from pimeta; leave it off to reproduce pimeta.</p>
+        <div class="field check"><input type="checkbox" id="f-exp"><label for="f-exp">Effects are on a log scale: show exp()</label></div>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="panel">
+        <h2>Prediction and confidence intervals</h2>
+        <p id="analysis-status" class="msg ok" role="status" hidden>Results are up to date with the inputs.</p>
+        <p id="analysis-stale" class="msg warn" role="status" hidden>The inputs changed after these results were made. Press <strong>Run analysis</strong>.</p>
+        <div id="result" aria-live="polite"><p class="hint">Enter studies and press <strong>Run analysis</strong>, or choose an example.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Forest plot</h2>
+        <div id="plot"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Studies</h2>
+        <div id="studies"><p class="hint">Shown after the analysis runs.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="footer-note"><strong>Method.</strong> All methods use the two-stage random-effects model y<sub>i</sub> ~ N(μ, σ<sub>i</sub>² + τ²) with known σ<sub>i</sub>. <em>HTS:</em> DerSimonian-Laird τ², variance 1/Σw, prediction interval μ̂ ± t<sub>K−2</sub>√(τ̂² + var(μ̂)), confidence interval with t<sub>K−1</sub>. <em>HK, SJ, KR, APX:</em> REML τ² with the Hartung, bias-corrected Sidik-Jonkman, Kenward-Roger or approximate variance of μ̂ (Partlett and Riley; Kenward-Roger has its own degrees of freedom ν − 1 for the prediction interval and ν for the confidence interval). <em>Bootstrap:</em> τ² is drawn from its confidence distribution, the inverse of 1 − Pr(Q ≤ Q<sub>obs</sub>), computed exactly from the distribution of a positive combination of χ² variables (Farebrother) and tabulated at 400 nodes with monotone cubic interpolation; each draw gives a predictive value μ̂<sub>b</sub> + z√τ²<sub>b</sub> − t<sub>K−1</sub>√v<sub>b</sub>, and the interval is its 2.5th and 97.5th percentile. <em>PL, BC:</em> profile likelihood and Bartlett-corrected profile likelihood confidence intervals (ML τ²). <strong>Checked against R:</strong> the code of pimeta 1.1.4 (CRAN) was run on 40 data sets at two levels (every method), and its compiled bootstrap sampler, which cannot run in a browser version of R, was compared through a line-by-line R port driven by R's own random number generator: the page reproduces R's random number stream (set.seed, runif, rnorm, rt) exactly, so the same seed gives the same interval. Closed-form methods agree to 1.5e-13, the bootstrap to 3e-15 in the limits, the Farebrother routine to 1.6e-15 against CompQuadForm::farebrother (scaled difference abs(page − R)/max(1, abs(R))). <strong>Faults and limits of the R package, kept so the page matches it:</strong> (1) REML, ML and profile estimates of τ² stop at a relative change of 1e-5, so pimeta's REML differs from the true REML (metafor) by up to 2.5e-5 in the 40 reference data sets; premature zero estimates can cause much larger differences on other inputs. PL and BC use uniroot with its default tolerance (about 1.2e-4) over those noisy τ² values. The option "Iterate to convergence" uses tighter stopping tolerances and compares two damped iteration starts with the zero boundary. This addresses premature zero estimates; numerical tolerances do not guarantee a global maximum or a fixed number of accurate digits. (2) Kenward-Roger can have ν − 1 ≤ 0 with few studies or no heterogeneity; R's qt then gives NaN or Inf and the prediction interval is missing or infinite, and the page does the same and says so. (3) pimeta accepts a standard error of 0; the page refuses it (the weight would be infinite). (4) The prediction-interval methods need at least 3 studies (t with K − 2 degrees of freedom); the bootstrap needs 2. <strong>Not covered:</strong> parallel computing (the page uses one thread), user-supplied draws of τ², and the effect-size converters of pimeta (see the effect size converter page). Everything runs on your device.</p>
+
+  <script src="../hub/shared/analysis-lifecycle.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var K = window.AlmPageKit, P = window.AlmPima;
+    var $ = function (id) { return document.getElementById(id); };
+    var EXAMPLES = {
+      "log-odds-12": "study,y,se\nTrial 1,-0.8832,0.1998\nTrial 2,-0.1067,0.1358\nTrial 3,-0.144,0.3208\nTrial 4,-0.2144,0.1068\nTrial 5,-0.9827,0.2783\nTrial 6,-0.9254,0.2153\nTrial 7,-0.59,0.1015\nTrial 8,-0.5215,0.2678\nTrial 9,-0.2684,0.0939\nTrial 10,-0.3659,0.2404\nTrial 11,-0.2086,0.1058\nTrial 12,-0.5264,0.1136",
+      "small-6": "study,y,se\nA,0.1509,0.1334\nB,0.1261,0.1236\nC,0.2041,0.1941\nD,0.2541,0.382\nE,0.4569,0.1469\nF,0.3886,0.2952",
+      "large-25": "study,y,se\nS1,-0.1188,0.3317\nS2,0.4996,0.2382\nS3,-0.1697,0.1962\nS4,-0.1447,0.2967\nS5,-0.4335,0.2477\nS6,0.2263,0.1909\nS7,0.5294,0.3739\nS8,-0.043,0.3386\nS9,0.0588,0.1703\nS10,0.0002,0.2925\nS11,-0.0354,0.2743\nS12,-0.4931,0.4038\nS13,0.8066,0.3499\nS14,0.0807,0.1865\nS15,0.0005,0.4427\nS16,0.2874,0.1237\nS17,0.0709,0.2347\nS18,0.0273,0.3601\nS19,-0.0194,0.1362\nS20,0.1435,0.2609\nS21,0.1458,0.0945\nS22,0.1842,0.3272\nS23,0.1236,0.3629\nS24,-0.0716,0.292\nS25,0.1064,0.4039"
+    };
+    var SPEC = { headerRequired: true, columns: [
+      { key: "study", names: ["label", "author", "studlab", "name", "slab", "trial"], type: "label" },
+      { key: "y", names: ["yi", "effect", "estimate", "es", "theta", "logor", "logrr", "smd", "md"], type: "number", required: true },
+      { key: "se", names: ["sei", "sigma", "sigmak", "stderr", "std.err", "seyi"], type: "number", required: false },
+      { key: "v", names: ["vi", "var", "variance", "sigma2"], type: "number", required: false }
+    ] };
+    var NAMES = { boot: "Bootstrap (Nagashima et al.)", HTS: "Higgins-Thompson-Spiegelhalter (HTS)", HK: "Partlett-Riley, Hartung-Knapp (HK)", SJ: "Partlett-Riley, Sidik-Jonkman (SJ)",
+      KR: "Partlett-Riley, Kenward-Roger (KR)", APX: "Partlett-Riley, approximate variance (APX)", PL: "Profile likelihood (PL)", BC: "Bartlett-corrected profile likelihood (BC)" };
+    var ORDER = ["boot", "HTS", "HK", "SJ", "KR", "APX", "PL", "BC"];
+    var last = null;
+
+    function readInputs() {
+      var t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), notes = t.notes.slice(), studies = [], seen = Object.create(null);
+      t.rows.forEach(function (r) {
+        var v = r.values, label = v.study === "" || v.study == null ? "line " + r.line : v.study, se = v.se, bad = function (m) { issues.push("line " + r.line + " (" + label + "): " + m); };
+        if (seen[label]) issues.push("line " + r.line + ': the label "' + label + '" is used twice (line ' + seen[label] + ")"); else seen[label] = r.line;
+        if (se == null && v.v == null) { bad('needs "se" or "v"'); return; }
+        if (se == null) { if (!(v.v > 0)) { bad("the variance must be above 0 (found " + v.v + ")"); return; } se = Math.sqrt(v.v); }
+        else if (!(se > 0)) { bad("the standard error must be above 0 (found " + se + ")"); return; }
+        else if (v.v != null && Math.abs(v.v - se * se) > 1e-6 * Math.max(v.v, se * se)) notes.push("line " + r.line + ': "se" and "v" disagree; "se" is used.');
+        studies.push({ label: label, y: v.y, se: se, line: r.line });
+      });
+      var B = +$("f-B").value.replace(/\s|,/g, ""), seed = $("f-seed").value.trim() === "" ? null : +$("f-seed").value;
+      if (!(Number.isInteger(B) && B >= 2 && B <= 1000000)) issues.push("Bootstrap samples: enter a whole number between 2 and 1,000,000.");
+      if (seed != null && !(Number.isInteger(seed) && Math.abs(seed) <= 2147483647)) issues.push("Random seed: enter a whole number (as R's set.seed) or leave it empty.");
+      return { studies: studies, issues: issues, notes: notes,
+        opts: { method: $("f-method").value, alpha: Math.round((1 - +$("f-level").value) * 1e6) / 1e6, level: +$("f-level").value, B: B, seed: seed, sampling: $("f-sampling").value, tight: $("f-tight").checked, exp: $("f-exp").checked, alsoBoot: $("f-also-boot").checked } };
+    }
+    function disp(o) { return o.exp ? Math.exp : function (x) { return x; }; }
+    function interval(f, lo, hi) { return lo !== lo || hi !== hi ? "not available" : K.fmt(f(lo), 4) + " to " + K.fmt(f(hi), 4); }
+    function dfText(x) { return x == null || x !== x ? "" : (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : K.fmt(x, 4)); }
+
+    function compute(inp) {
+      var y = inp.studies.map(function (s) { return s.y; }), se = inp.studies.map(function (s) { return s.se; }), o = inp.opts, res = {}, errs = {};
+      ORDER.forEach(function (m) {
+        if (m === "boot" && !(o.alsoBoot || o.method === "boot")) return;
+        try {
+          if (m === "PL" || m === "BC") res[m] = P.cima(y, se, { method: m, alpha: o.alpha, tight: o.tight });
+          else res[m] = P.pima(y, se, { method: m, alpha: o.alpha, B: o.B, seed: o.seed, sampling: o.sampling, tight: o.tight });
+        } catch (e) { errs[m] = e.message; }
+      });
+      return { y: y, se: se, res: res, errs: errs };
+    }
+
+    function forest(c, o, studies) {
+      var f = disp(o), m = c.res[o.method];
+      if (!m) return '<p class="hint" id="plot-none">No plot: the chosen method (' + NAMES[o.method] + ') gives no interval for these data' + (c.errs[o.method] ? ' (' + K.esc(c.errs[o.method]) + ')' : '') + '. The other methods are in the table.</p>';
+      var showPI = m.lpi === m.lpi && isFinite(m.lpi) && isFinite(m.upi), z = 1.959963984540054, k = studies.length;
+      var rows = studies.map(function (s) { return { label: s.label, est: s.y, lo: s.y - z * s.se, hi: s.y + z * s.se }; });
+      var W = 720, rowH = 22, top = 34, left = 190, right = 30, H = top + (k + (showPI ? 2 : 1)) * rowH + 50, vals = [m.lci, m.uci, m.muhat];
+      if (showPI) vals.push(m.lpi, m.upi);
+      rows.forEach(function (r) { vals.push(r.lo, r.hi); });
+      vals = vals.filter(isFinite); var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.05 || 0.1; lo -= pad; hi += pad;
+      var X = function (x) { return left + (Math.min(hi, Math.max(lo, x)) - lo) / (hi - lo) * (W - left - right); };
+      var pct = Math.round(o.level * 100) + "%";
+      var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-labelledby="plot-title plot-desc" width="' + W + '" height="' + H + '">';
+      s += '<title id="plot-title">Forest plot of ' + k + " studies with the " + NAMES[o.method] + " interval</title>";
+      s += '<desc id="plot-desc">Average effect ' + K.fmt(f(m.muhat), 4) + ", " + pct + " confidence interval " + interval(f, m.lci, m.uci) + (showPI ? ", prediction interval " + interval(f, m.lpi, m.upi) : "") + ".</desc>";
+      s += '<text x="8" y="18" font-size="12" font-weight="600">Study</text><text x="' + left + '" y="18" font-size="12" font-weight="600">Effect, 95% interval of each study</text>';
+      var ya = H - 30;
+      rows.forEach(function (r, i) {
+        var yy = top + i * rowH + 10, lab = r.label.length > 24 ? r.label.slice(0, 23) + "…" : r.label;
+        s += '<text x="8" y="' + (yy + 4) + '" font-size="12">' + K.esc(lab) + "</text>";
+        s += '<line x1="' + X(r.lo) + '" x2="' + X(r.hi) + '" y1="' + yy + '" y2="' + yy + '" stroke="currentColor" stroke-width="1.4"/>';
+        s += '<rect x="' + (X(r.est) - 4) + '" y="' + (yy - 4) + '" width="8" height="8" fill="currentColor"/>';
+      });
+      var ys = top + k * rowH + 10;
+      s += '<text x="8" y="' + (ys + 4) + '" font-size="12" font-weight="600">Average effect</text>';
+      s += '<polygon points="' + X(m.lci) + "," + ys + " " + X(m.muhat) + "," + (ys - 6) + " " + X(m.uci) + "," + ys + " " + X(m.muhat) + "," + (ys + 6) + '" fill="currentColor"/>';
+      if (showPI) { var yp = ys + rowH; s += '<text x="8" y="' + (yp + 4) + '" font-size="12">Prediction interval</text><line x1="' + X(m.lpi) + '" x2="' + X(m.upi) + '" y1="' + yp + '" y2="' + yp + '" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/>'; }
+      s += '<line x1="' + left + '" x2="' + (W - right) + '" y1="' + ya + '" y2="' + ya + '" stroke="currentColor"/>';
+      for (var i = 0; i <= 5; i++) { var t = lo + (hi - lo) * i / 5, x = left + (W - left - right) * i / 5;
+        s += '<line x1="' + x + '" x2="' + x + '" y1="' + ya + '" y2="' + (ya + 5) + '" stroke="currentColor"/><text x="' + x + '" y="' + (ya + 18) + '" font-size="11" text-anchor="middle">' + K.fmt(f(t), 3) + "</text>"; }
+      return s + "</svg>";
+    }
+
+    function runOnce() {
+      var inp = readInputs();
+      $("input-issues").innerHTML = "";
+      if (inp.issues.length) {
+        $("input-issues").innerHTML = '<div class="msg err"><strong>Not analysed.</strong> Nothing is left out silently, so fix these first:<ul>' + inp.issues.slice(0, 12).map(function (m) { return "<li>" + K.esc(m) + "</li>"; }).join("") + (inp.issues.length > 12 ? "<li>… and " + (inp.issues.length - 12) + " more</li>" : "") + "</ul></div>";
+        $("result").innerHTML = '<p class="msg err">No result: the input has problems (listed under the data box).</p>';
+        ["plot", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; });
+        ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; });
+        last = null; window.__almPima = null; return false;
+      }
+      if (inp.studies.length < 2) { $("result").innerHTML = '<p class="msg err">No result: at least 2 studies are needed (3 for the prediction intervals other than the bootstrap).</p>'; ["plot", "studies"].forEach(function (id) { $(id).innerHTML = '<p class="hint">No result.</p>'; }); ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almPima = null; return false; }
+      var o = inp.opts, c = compute(inp), f = disp(o), pct = Math.round(o.level * 100) + "%", h = "", k = inp.studies.length;
+      if (inp.notes.length) h += '<p class="msg warn">' + K.esc(inp.notes.join(" ")) + "</p>";
+      h += "<p>" + k + " stud" + (k === 1 ? "y" : "ies") + ", " + pct + " intervals" + (o.exp ? ", shown as exp(effect)" : "") + ". Heterogeneity: DerSimonian-Laird τ² = " + K.fmt(P.tau2DL(c.y, c.se).tau2h, 4) + ", Q = " + K.fmt(P.tau2DL(c.y, c.se).Q, 4) + " on " + (k - 1) + " df.</p>";
+      var body = [];
+      ORDER.forEach(function (m) {
+        var r = c.res[m];
+        if (!r) { if (c.errs[m]) body.push([NAMES[m], "", "not available: " + c.errs[m], "", "", "", ""]); return; }
+        var hasPI = m !== "PL" && m !== "BC";
+        body.push([NAMES[m] + (m === o.method ? " (shown)" : ""), K.fmt(r.tau2h, 4), hasPI ? interval(f, r.lpi, r.upi) : "confidence interval only", hasPI ? dfText(r.nup) : "",
+          interval(f, r.lci, r.uci), m === "PL" || m === "BC" ? "" : dfText(r.nuc), K.fmt(f(r.muhat), 4)]);
+      });
+      h += K.table("Prediction and confidence intervals by method", ["Method", "τ² estimate", pct + " prediction interval", "df (PI)", pct + " confidence interval", "df (CI)", "Average effect"], body, { id: "tbl-methods" });
+      if (c.res.KR && (!(c.res.KR.nup > 0) || c.res.KR.nup < 1)) h += '<p class="msg warn" id="kr-note"><strong>Kenward-Roger:</strong> the degrees of freedom for the prediction interval are ν − 1 = ' + K.fmt(c.res.KR.nup, 4) + (c.res.KR.nup > 0 ? ", below 1, so the interval is extremely wide." : ", not above 0, so R gives no prediction interval (qt is NaN) and neither does this page.") + " This happens with few studies or little heterogeneity.</p>";
+      if (o.tight) h += '<p class="hint" id="tight-note">"Iterate to convergence" is on: REML, ML and profile likelihood values use tighter numerical tolerances and may differ substantially from R pimeta, which stops at 1e-5.</p>';
+      if (c.res.boot && c.res.boot.notes) { var nt = c.res.boot.notes; if (nt.identical) h += '<p class="msg warn">All estimates are identical: every τ² draw is 0 and the bootstrap intervals have zero width.</p>'; if (nt.nInf) h += '<p class="msg warn">' + nt.nInf + " draws of τ² were beyond the search limit and are treated as infinite. Interval endpoints may still be finite because they are percentiles of all draws.</p>"; if (nt.nNA) h += '<p class="msg warn">' + nt.nNA + " draws of τ² could not be generated and were left out.</p>"; }
+      $("result").innerHTML = h;
+      $("plot").innerHTML = forest(c, o, inp.studies);
+      var w = c.se.map(function (s) { return 1 / (s * s); }), sw = w.reduce(function (a, b) { return a + b; }, 0), z = 1.959963984540054;
+      $("studies").innerHTML = K.table("Studies as entered (fixed-effect weights)", ["Study", "Effect", "Standard error", "95% interval", "Weight"],
+        inp.studies.map(function (s, i) { return [s.label, K.fmt(f(s.y), 4), K.fmt(s.se, 4), interval(f, s.y - z * s.se, s.y + z * s.se), (100 * w[i] / sw).toFixed(1) + "%"]; }), { id: "tbl-studies" });
+      last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs };
+      window.__almPima = last;
+      ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
+      return true;
+    }
+
+    function csv() {
+      var n = K.numOut, f = disp(last.opts), rows = [["method", "tau2", "average_effect", "pi_lower", "pi_upper", "pi_df", "ci_lower", "ci_upper", "ci_df", "I2_percent", "k", "level", "effect_scale", "tau2_scale"]];
+      ORDER.forEach(function (m) { var r = last.results[m]; if (!r) return; var pi = m !== "PL" && m !== "BC";
+        rows.push([m, n(r.tau2h), n(f(r.muhat)), pi ? n(f(r.lpi)) : "", pi ? n(f(r.upi)) : "", pi ? n(r.nup) : "", n(f(r.lci)), n(f(r.uci)), pi ? n(r.nuc) : "", n(r.i2h), r.K, last.opts.level, last.opts.exp ? "exp(analysis)" : "analysis", "analysis_squared"]); });
+      return K.toCSV(rows);
+    }
+    function rScript() {
+      var o = last.opts, y = last.studies.map(function (s) { return s.y; }), se = last.studies.map(function (s) { return s.se; });
+      var lines = ["# pimeta analysis of the studies entered on the allmeta page 'Prediction intervals' (prediction-interval-ma).", "# Needs the R package pimeta (1.1.4 or later).", "library(pimeta)", "",
+        "y  <- " + K.rVec(y), "se <- " + K.rVec(se), "alpha <- " + o.alpha, ""];
+      ["HTS", "HK", "SJ", "KR", "APX"].forEach(function (m) { lines.push("pima(y, se, alpha = alpha, method = " + K.rStr(m) + ")" + (m === o.method ? "   # shown in the plot" : "")); });
+      lines.push("pima(y, se, alpha = alpha, method = \"boot\", B = " + o.B + ", seed = " + (o.seed == null ? "NULL" : o.seed) + ", sampling = " + K.rStr(o.sampling) + ", nodes = 400)" + (o.method === "boot" ? "   # shown in the plot" : ""));
+      lines.push("cima(y, se, alpha = alpha, method = \"PL\")", "cima(y, se, alpha = alpha, method = \"BC\")", "");
+      var r = last.results, pick = function (m) { return r[m] ? m + ": prediction " + r[m].lpi + " to " + r[m].upi + "; confidence " + r[m].lci + " to " + r[m].uci : null; };
+      lines.push("# Page results (analysis scale):"); ORDER.forEach(function (m) { var t = r[m] ? (m === "PL" || m === "BC" ? m + ": confidence " + r[m].lci + " to " + r[m].uci : pick(m)) : null; if (t) lines.push("#   " + t); });
+      if (o.tight) lines.push("# \"Iterate to convergence\" was on: REML, ML and profile values used tighter numerical tolerances and may differ substantially from pimeta.");
+      return lines.join("\n") + "\n";
+    }
+
+    var run = window.alm.analysisLifecycle(runOnce, function (ok) { return ok === true; }, "#f-data, #f-method, #f-level, #f-B, #f-seed, #f-sampling, #f-also-boot, #f-tight, #f-exp");
+    // The bootstrap blocks the page for a few seconds: paint the notice first.
+    function schedule() { $("busy").hidden = false; setTimeout(function () { try { run(); } finally { $("busy").hidden = true; } }, 30); }
+    $("btn-run").addEventListener("click", schedule);
+    $("f-example").addEventListener("change", function () { var v = this.value; if (!v) return; $("f-data").value = EXAMPLES[v]; this.value = ""; schedule(); });
+    $("btn-csv").addEventListener("click", function () { if (last) K.download("prediction-intervals.csv", csv(), "text/csv;charset=utf-8"); });
+    $("btn-r").addEventListener("click", function () { if (last) K.download("prediction-intervals-pimeta.R", rScript(), "text/plain;charset=utf-8"); });
+    $("btn-json").addEventListener("click", function () { if (last) K.download("prediction-intervals.json", JSON.stringify({ page: "prediction-interval-ma", options: last.opts, studies: last.studies, results: last.results }, function (k, v) { return k === "rnd" ? undefined : v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : (typeof v === "number" && v !== v ? "NaN" : v); }, 2), "application/json"); });
+    function staleDownloads(e) { if (e.target.closest("[aria-label=Inputs]") && last) { ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); } }
+    document.addEventListener("input", staleDownloads, true);
+    document.addEventListener("change", staleDownloads, true);
+    window.__almPimaExports = { csv: csv, rScript: rScript };
+    if (!$("f-data").value.trim()) { $("f-data").value = EXAMPLES["log-odds-12"]; schedule(); }
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

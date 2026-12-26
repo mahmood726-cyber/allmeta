@@ -27,6 +27,11 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    /* a phone: grid children may shrink below their content, and a wide table scrolls inside its own box
+       instead of widening the page */
+    main > * { min-width: 0; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -54,7 +59,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Multi-outcome NMA (Achana 2014)</h1>
-    <p>Joint network meta-analysis across multiple correlated outcomes, with the multi-arm τ²/2 off-diagonal correction layered on the K-outcome between-study covariance Σ_RE^outcomes. Implements Achana et al. 2014 §3.2 (Res Synth Methods 5:35-49). When outcomes are correlated, joint pooling borrows strength across them — studies that report only a subset of outcomes still contribute to the joint network estimates via ρ_between.</p>
+    <p>Joint network meta-analysis across multiple correlated outcomes, with the multi-arm τ²/2 off-diagonal correction layered on the K-outcome between-study covariance Σ_RE^outcomes. After Achana et al. (BMC Med Res Methodol 2014;14:92), here as a frequentist GLS approximation. When outcomes are correlated, joint pooling borrows strength across them — studies that report only a subset of outcomes still contribute to the joint network estimates via ρ_between.</p>
   </header>
   <main>
     <section class="panel">
@@ -76,68 +81,90 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multi-outcome NMA</button>
       <div class="note">
-        Multi-arm trials with 3+ arms: contribute 2 contrast rows per outcome (the multi-arm correction is automatic — same studyId across rows triggers τ²/2 off-diagonals). The Σ_RE^outcomes estimate uses DL τ² per outcome + sample-correlation of per-row residuals — fast and good for typical clinical data. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
+        Multi-arm trials: enter a trial with k arms as k−1 rows with the same study name, every row containing the same shared arm (arms A, B, C: <code>M, A, B, …</code> and <code>M, A, C, …</code>; a row with the shared arm second, <code>M, B, A, …</code>, is read as A, B with the sign changed). Rows of one study get the τ²/2 between-study off-diagonals. Rows with no single common arm, or that list every pair (A-B, A-C and B-C), are refused, naming the study. Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + the uncentred correlation of per-row residuals about each outcome's common-effect network fit, Σe₁e₂ / √(Σe₁² · Σe₂²): the residuals have mean zero under the model, so no sample mean is subtracted, and the result does not depend on the direction rows are entered in, the reference or the treatment names (a centred Pearson r does) — fast and good for typical clinical data. When outcomes are missing, each correlation uses only the studies reporting both outcomes, so together they may not form a valid correlation matrix; it is then replaced by the nearest valid one (Higham 2002, as R <code>Matrix::nearPD(corr = TRUE)</code>) and a warning says so. A fit that still gives a variance of zero or less is refused rather than shown with SE 0. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
       </div>
     </section>
     <section class="panel">
       <h2>Pooled effects vs reference</h2>
       <div id="meta" style="font-size:0.88rem;color:var(--muted);margin-bottom:0.5rem"></div>
-      <table id="effects">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Pooled effects table"><table id="effects">
         <thead><tr><th>Treatment</th><th>Outcome</th><th>β̂</th><th>SE</th><th>95% CI</th></tr></thead>
         <tbody><tr><td colspan="5" style="color:var(--muted)">Run the fit to populate.</td></tr></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:1rem">Between-study cov Σ_RE^outcomes</h2>
-      <table id="sigma">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Between-study covariance table"><table id="sigma">
         <thead><tr><th></th></tr></thead>
         <tbody></tbody>
-      </table>
+      </table></div>
     </section>
   
       <div id="alm-flow-mount" aria-live="polite"></div>
 <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/multi-outcome-nma.js</code>. Achana et al. 2014 §3.2 Res Synth Methods 5:35-49. Σ_per_study = Σ_RE^outcomes ⊗ G_arm where G_arm has 1 on diag and 0.5 off (the multi-arm shared-control correction). β̂ via GLS with block-diagonal Σ + within-study sampling cov.
+    Engine: <code>shared/multi-outcome-nma.js</code>. Achana et al., BMC Med Res Methodol 2014;14:92 (doi:10.1186/1471-2288-14-92). Σ_per_study = Σ_RE^outcomes ⊗ G_arm where G_arm has 1 on diag and 0.5 off (the multi-arm shared-control correction). β̂ via GLS with block-diagonal Σ plus the within-study sampling variances; sampling covariances between outcomes, and between the rows of a multi-arm trial, are taken as 0, and each outcome's τ² (DerSimonian-Laird) treats those rows as independent. It therefore equals netmeta(method.tau = "DL") when every contrast row is entered as its own study (checked to 7e-15 on 24 networks with three-arm trials), and it is not netmeta's multi-arm τ², which uses the within-trial covariance of the shared arm; on those 24 networks the two differ by more than 5% in 20, by up to 83% (relative), in either direction. Matching netmeta would need the arm-level variances, which the page does not take. Checked against R step by step on 72 networks (<code>hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs</code>).
   </footer>
   <script>
   (function () {
     "use strict";
 
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
     function parse(text) {
-      var rows = [];
+      var rows = [], K = null, seen = 0, warn = null;
       var lines = text.split(/\r?\n/);
-      var K = null;
+      function bad(i, why) { return { rows: [], K: 0, error: "Nothing was calculated. Line " + (i + 1) + ": " + why }; }
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5 || ((parts.length - 3) % 2 !== 0)) continue;
-        var studyId = parts[0], trtA = parts[1], trtB = parts[2];
+        if (seen++ === 0 && parts.length >= 5) {
+          if ((parts.length - 3) % 2 === 0 && parts.slice(3).every(function (v, j) { return (j % 2 ? SE_COL : EFFECT_COL).test(v); })) continue;   // header: studyId, trtA, trtB, y_o1, se_o1, ...
+          if (wordsHeader(parts.slice(3))) { warn = headerWarning(i + 1, line); continue; }
+        }
         var nOutcomes = (parts.length - 3) / 2;
+        if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
-        if (nOutcomes !== K) continue;   // mixed-K rows would be ambiguous
+        if (nOutcomes !== K) return bad(i, "it has " + nOutcomes + " outcomes but the first row has " + K + ". Use NA for a missing outcome.");
+        var studyId = parts[0], trtA = parts[1], trtB = parts[2];
+        if (!studyId || !trtA || !trtB) return bad(i, "a study or treatment name is missing.");
+        if (trtA === trtB) return bad(i, "the two treatments are the same.");
         var outcomes = [];
         var anyObserved = false;
         for (var k = 0; k < K; k++) {
-          var yStr = parts[3 + 2 * k];
-          var seStr = parts[4 + 2 * k];
-          var yv = (yStr.toUpperCase() === "NA") ? NaN : parseFloat(yStr);
-          var sv = (seStr.toUpperCase() === "NA") ? NaN : parseFloat(seStr);
-          if (isFinite(yv) && isFinite(sv) && sv > 0) anyObserved = true;
-          outcomes.push({ yi: yv, sei: isFinite(sv) ? sv : NaN });
+          var yStr = parts[3 + 2 * k], seStr = parts[4 + 2 * k];
+          if (yStr.toUpperCase() === "NA" && seStr.toUpperCase() === "NA") { outcomes.push({ yi: NaN, sei: NaN }); continue; }
+          var yv = strictNum(yStr), sv = strictNum(seStr);
+          if (!isFinite(yv) || !isFinite(sv) || sv <= 0) return bad(i, "outcome " + (k + 1) + " needs a number and an SE above 0 (or NA for both).");
+          anyObserved = true;
+          outcomes.push({ yi: yv, sei: sv });
         }
         if (!anyObserved) continue;
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
       }
-      return { rows: rows, K: K || 0 };
+      return { rows: rows, K: K || 0, warn: warn };
     }
 
+    // Study and treatment names are pasted text: escape them wherever they go into innerHTML.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
+      // Clear first, so a refusal never leaves the previous fit on screen.
+      window.__almLastMultiOutcomeNMA = function () { return null; };
+      ["#effects tbody", "#sigma thead", "#sigma tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var parsed = parse(document.getElementById("src").value);
       if (!parsed.rows.length) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">No valid contrast rows.</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + esc(parsed.error || "No valid contrast rows.") + '</span>';
         return;
       }
       var refTrt = (document.getElementById("f-ref").value || "").trim();
@@ -161,17 +188,19 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       try {
         fit = AlmMultiOutcomeNMA.fit(studies, treatments, { K: parsed.K });
       } catch (e) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">Fit failed: ' + e.message + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">Fit failed: ' + esc(e.message) + '</span>';
         return;
       }
       if (!fit.ok) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + (fit.error || "Fit failed") + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + esc(fit.error || "Fit failed") + '</span>';
         return;
       }
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
-        fit.n_contrasts + " contrast rows. Ref = <code>" + treatments[0] + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "].";
+        fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
+        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "") +
+        (fit.warnings || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
 
       var html = "";
       for (var ko = 0; ko < fit.K; ko++) {
@@ -179,7 +208,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         for (var t = 1; t < treatments.length; t++) {
           var trt = treatments[t];
           var e = fit.effects[ko][trt];
-          html += "<tr><td>" + trt + " vs " + treatments[0] + "</td><td>" + label + "</td>" +
+          html += "<tr><td>" + esc(trt) + " vs " + esc(treatments[0]) + "</td><td>" + label + "</td>" +
             "<td>" + fmt(e.estimate, 4) + "</td>" +
             "<td>" + fmt(e.se, 4) + "</td>" +
             "<td>" + fmt(e.ci_lo, 3) + ", " + fmt(e.ci_hi, 3) + "</td></tr>";

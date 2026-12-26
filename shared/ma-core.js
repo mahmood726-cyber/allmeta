@@ -39,7 +39,13 @@
     var muFE = swy / sw, Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);
     var c = sw - sw2 / sw;
-    if (c <= 0) return 0;
+    // c = sum_i w_i (sum of the other weights) / sw. The subtraction loses it when one weight dominates, and sw2
+    // under- or overflows at extreme scales; only then use the sum of positive terms (ordinary results unchanged).
+    if (!(c > 1e-8 * sw) || !(sw2 > 1e-280) || !isFinite(sw2)) {
+      c = 0;
+      for (var a = 0; a < k; a++) { var oth = 0; for (var b = 0; b < k; b++) if (b !== a) oth += w[b]; c += w[a] * (oth / sw); }
+    }
+    if (!(c > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / c);
   }
 
@@ -47,9 +53,20 @@
   function tau2PM(yi, vi) {
     var k = yi.length, df = k - 1; if (df < 1) return 0;
     if (_wsums(yi, vi, 0).Q <= df) return 0;
+    // Bracket by doubling until Q(hi) <= df. No absolute cap: the former `hi > 1e9` break returned
+    // 2^30 for every PM tau2 above it (e.g. raw-scale outcomes). Bisection then runs until the
+    // interval stops shrinking in floating point (a relative criterion), not a fixed step count;
+    // for any bracket the old 200 steps already reached, the result is bit-for-bit the same.
     var lo = 0, hi = 1, guard = 0;
-    while (_wsums(yi, vi, hi).Q > df && guard++ < 200) { hi *= 2; if (hi > 1e9) break; }
-    for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_wsums(yi, vi, m).Q > df) lo = m; else hi = m; }
+    while (_wsums(yi, vi, hi).Q > df) {
+      hi *= 2;
+      if (++guard > 1100 || !isFinite(hi)) throw new RangeError("Paule-Mandel tau2 could not be bracketed");
+    }
+    for (var i = 0; i < 2300; i++) {
+      var m = (lo + hi) / 2;
+      if (m <= lo || m >= hi) break;
+      if (_wsums(yi, vi, m).Q > df) lo = m; else hi = m;
+    }
     return (lo + hi) / 2;
   }
 
@@ -360,7 +377,87 @@
     }
     return unscale(best.t);
   }
-  function tau2ML(yi, vi) { return _tau2Guarded(yi, vi, false); }
+  // ML: the profile likelihood can have several interior modes (one precise outlying study against several
+  // imprecise ones), and the fixed point + PM/DL/0 candidates can stop on the lower one (Codex, #885:
+  // yi 4.9,-3.3,-3.5,-4.3 / SE 2.23,0.092,0.206,0.025 gave tau2 0.289, logLik -10.593; metafor 6.3525, -10.461).
+  // Certify the global maximum on [0, range^2] by the same interval bounding as tau2REML: with mu profiled out,
+  // score(t) = [A(t) - B(t)]/2, A = y'P(t)^2 y = sum w^2 (y - mu)^2 and B = sum w, both decreasing in t, so on [a, b]
+  // (A(b) - B(a))/2 <= score <= (A(a) - B(b))/2 bounds the rise of ll. For t >= range^2 every w (y - mu)^2 < 1, so
+  // score < 0 and no maximum lies beyond. The previous estimate is returned unchanged unless the search finds a
+  // strictly higher likelihood (so every input it already got right keeps its exact value).
+  function tau2ML(yi, vi) {
+    var legacy = _tau2Guarded(yi, vi, false), k = yi.length, i;
+    if (k < 3) return legacy;
+    var imin = 0, vmax = 0, ymin = Infinity, ymax = -Infinity;
+    for (i = 0; i < k; i++) {
+      if (!isFinite(yi[i]) || !(vi[i] > 0) || !isFinite(vi[i])) return legacy;
+      if (vi[i] < vi[imin]) imin = i;
+      if (vi[i] > vmax) vmax = vi[i];
+      if (yi[i] < ymin) ymin = yi[i];
+      if (yi[i] > ymax) ymax = yi[i];
+    }
+    var range = ymax - ymin;
+    if (!(range > 0)) return legacy;
+    // Scale so the smallest variance is 1: every weight 1 / (v + t) is then <= 1, so the squared weights in A
+    // cannot overflow however far apart the variances are (Codex #896: one vi of 1e200 overflowed the old scale).
+    var scale = Math.sqrt(vi[imin]), y = [], v = [];
+    for (i = 0; i < k; i++) { y[i] = (yi[i] - yi[imin]) / scale; v[i] = vi[i] / scale / scale; if (!(v[i] > 0) || !isFinite(v[i]) || !isFinite(y[i])) return NaN; }
+    var upper = (range / scale) * (range / scale), evaluations = 0, unresolved = false, roundoff = 64 * Number.EPSILON * (k + 1);
+    function at(t) {
+      evaluations++;
+      var sw = 0, swy = 0, slog = 0, j;
+      for (j = 0; j < k; j++) { var w = 1 / (v[j] + t); sw += w; swy += w * y[j]; slog += Math.log(v[j] + t); }
+      var mu = swy / sw, rss = 0, A = 0;
+      for (j = 0; j < k; j++) { var w2 = 1 / (v[j] + t), d = y[j] - mu; rss += w2 * d * d; A += w2 * w2 * d * d; }
+      return { t: t, ll: -0.5 * (slog + rss), A: A, B: sw, s: 0.5 * (A - sw) };
+    }
+    var lt = legacy / scale / scale;
+    var lp = (lt >= 0 && isFinite(lt)) ? at(Math.min(lt, upper)) : at(0), best = lp;
+    function take(p) { if (p.ll > best.ll) best = p; }
+    var pts = [at(0), at(upper)];
+    if (lp.t > 0 && lp.t < upper) pts.push(lp);
+    if (v[imin] < upper && v[imin] !== lp.t) pts.push(at(v[imin]));
+    pts.sort(function (p, q) { return p.t - q.t; });
+    pts.forEach(take);
+    var stack = [];
+    for (i = 0; i < pts.length - 1; i++) stack.push([pts[i], pts[i + 1]]);
+    while (stack.length && evaluations < 20000) {
+      var iv = stack.pop(), a = iv[0], b = iv[1], width = b.t - a.t;
+      var sLo = 0.5 * (b.A - a.B), sHi = 0.5 * (a.A - b.B);
+      var slack = roundoff * (Math.abs(a.A) + Math.abs(b.A) + Math.abs(a.B) + Math.abs(b.B));
+      if (sLo - slack > 0 || sHi + slack < 0) continue; // monotone on [a, b]: an endpoint is its maximum
+      var bound = Math.min(a.ll + width * Math.max(0, sHi + slack), b.ll + width * Math.max(0, -(sLo - slack)));
+      var tol = 1e-11 + roundoff * Math.max(k, Math.abs(best.ll));
+      if (bound <= best.ll + tol) continue;
+      var mid = (a.t > 0 && b.t > 4 * a.t) ? Math.sqrt(a.t) * Math.sqrt(b.t) : a.t + width / 2;
+      if (mid === a.t || mid === b.t) continue;
+      var m = at(mid); take(m);
+      if (!isFinite(m.ll) || !isFinite(m.A) || !isFinite(m.B)) { unresolved = true; break; }
+      stack.push([a, m], [m, b]);
+    }
+    // Refuse rather than return an estimate the search could not certify: either it ran out of evaluations with
+    // intervals still open, or the likelihood was not finite (Codex #896). Callers get NaN, never a silent local value.
+    if (unresolved || stack.length || !isFinite(upper) || pts.some(function (p) { return !isFinite(p.ll) || !isFinite(p.A) || !isFinite(p.B); })) return NaN;
+    var tolEnd = 1e-10 + roundoff * Math.max(k, Math.abs(lp.ll));
+    if (best === lp || best.ll <= lp.ll + tolEnd) return legacy;
+    // Another mode wins: polish it on the score (which crosses zero there) and keep the root if it is no worse.
+    var lo = best, hi = best, d = Math.max(best.t, 1e-300) * Math.pow(2, -30), g;
+    if (best.t > 0 && best.s !== 0) {
+      if (best.s > 0) { for (g = 0; g < 200 && hi.s > 0 && hi.t < upper; g++, d *= 2) hi = at(Math.min(best.t + d, upper)); }
+      else { for (g = 0; g < 200 && lo.s < 0 && lo.t > 0; g++, d *= 2) lo = at(Math.max(best.t - d, 0)); }
+      if (lo.s > 0 && hi.s <= 0) {
+        for (g = 0; g < 200; g++) {
+          var mm = lo.t + (hi.t - lo.t) / 2;
+          if (mm === lo.t || mm === hi.t) break;
+          var pm = at(mm); if (pm.s > 0) lo = pm; else hi = pm;
+        }
+        var root = at(lo.t + (hi.t - lo.t) / 2);
+        if (root.ll >= best.ll - tolEnd) best = root;
+      }
+    }
+    var out = best.t * scale * scale;
+    return isFinite(out) ? out : legacy;
+  }
 
   // Hedges (a.k.a. variance-component / "HE"): unweighted moment estimator.
   //   τ² = Σ(y−ȳ)²/(k−1) − (1/k)Σv ,  ȳ = unweighted mean.
@@ -405,16 +502,25 @@
     opts = opts || {};
     var method = opts.method || "PM";
     var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - level;
-    var t2 = (typeof opts.tau2 === "number" && opts.tau2 >= 0) ? opts.tau2
-           : (method === "FE" ? 0 : (_T[method] || tau2PM)(yi, vi));
+    // Q and I2 use fixed-effect weights even for a random-effects fit or a
+    // tau2 override. Check their squared reductions before any estimator runs.
+    var sw0 = 0, sw0sq = 0;
+    for (var a = 0; a < k; a++) { var w0 = 1 / vi[a]; sw0 += w0; sw0sq += w0 * w0; }
+    if (!isFinite(sw0 * sw0) || !isFinite(sw0sq)) {
+      var rangeError = new RangeError("Inverse-variance weights exceed the supported numerical range");
+      rangeError.code = "ERR_MA_WEIGHT_RANGE";
+      throw rangeError;
+    }
+    // 2026-11-05: FE fixes heterogeneity at zero even if the caller supplies a tau2 override.
+    var t2 = method === "FE" ? 0
+           : (typeof opts.tau2 === "number" && opts.tau2 >= 0) ? opts.tau2
+           : (_T[method] || tau2PM)(yi, vi);
     var ws = _wsums(yi, vi, t2), mu = ws.mu, sw = ws.sw;
     var se = Math.sqrt(1 / sw);
     var fe = _wsums(yi, vi, 0), Q = fe.Q;
     // I² uses the τ²-based form (metafor's rma default): 100·τ²/(τ²+s²), where s² is
     // the Higgins-Thompson typical within-study variance. For DL this equals the
     // Q-based (Q−df)/Q; for PM/REML it is method-specific (as metafor reports).
-    var sw0 = 0, sw0sq = 0;
-    for (var a = 0; a < k; a++) { var w0 = 1 / vi[a]; sw0 += w0; sw0sq += w0 * w0; }
     var s2 = (k - 1) * sw0 / (sw0 * sw0 - sw0sq);
     var I2 = (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0;
     // FE fixes tau2 at zero; heterogeneity remains the Q-based diagnostic.

@@ -1,0 +1,4 @@
+{"_note":"Exact posterior by 60,001-point quadrature in R 4.5 (webR), same model as the page: mu ~ N(0, 1000^2), tau prior as named. The half-normal row reproduces mcmc-oracle.json (bayesmeta) to 1e-5 in mean and SD. Studies as mcmc-oracle.json.",
+"halfnormal":{"scale":0.5,"mu":{"mean":0.2398778,"sd":0.096226428},"tau":{"mean":0.1649683,"sd":0.11045582}},
+"halfcauchy":{"scale":0.5,"mu":{"mean":0.23908703,"sd":0.094731986},"tau":{"mean":0.16046121,"sd":0.10967374}},
+"uniform":{"scale":1,"mu":{"mean":0.24157772,"sd":0.10404329},"tau":{"mean":0.17961563,"sd":0.12776226}}}

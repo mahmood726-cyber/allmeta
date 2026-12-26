@@ -1,0 +1,45 @@
+# Public EValue manual examples + deterministic, explicitly synthetic boundary probes.
+# Run from the repository root. No package source is copied.
+library(EValue)
+library(jsonlite)
+stopifnot(as.character(packageVersion('EValue')) == '4.1.4')
+b <- list(stat='est',p1_1=.3,p1_0=.1,n1_1=1000,n1_0=1000,f1=.5,p0_1=.15,p0_0=.1,n0_1=1000,n0_0=1000,f0=.5)
+cases <- list()
+add <- function(id,group,changes=list(),base=b,fun='evalues.IC') {
+ a<-modifyList(base,changes)
+ messages<-character()
+ result<-tryCatch(withCallingHandlers(do.call(fun,a),message=function(e){messages<<-c(messages,conditionMessage(e));invokeRestart('muffleMessage')},warning=function(e){messages<<-c(messages,conditionMessage(e));invokeRestart('muffleWarning')}),error=function(e)list(error=conditionMessage(e)))
+ cases[[length(cases)+1L]] <<- list(id=id,group=group,input=a,expected=result,messages=as.list(messages))
+}
+add('point','ic-point')
+add('unequal','ic-point',list(p1_1=.6,p1_0=.2,p0_1=.08,p0_0=.12,f1=.8,f0=.3,n1_1=600,n1_0=300,n0_1=400,n0_0=500))
+add('negative-contrast','ic-point',list(p1_1=.1))
+add('bad-stat','ic-point',list(stat='bad'))
+add('direction-without-assumption','ic-point',list(unidirBiasDirection='positive'))
+add('out-of-range-probability-R-accepts','ic-point',list(p1_1=1.1))
+add('fractional-n-R-accepts','ic-point',list(n1_1=.5))
+add('zero-contrast','ic-point',list(p1_1=.15))
+add('unreachable-target','ic-point',list(p1_0=0,p0_1=0,p0_0=0))
+add('beyond-R-search-range','ic-point',list(p1_0=1e-8,p0_1=0))
+add('ci','ic-ci',list(stat='CI'))
+add('ci-crosses','ic-ci',list(stat='CI',n1_1=1))
+for(d in c('positive','negative')) for(s in c('est','CI')) add(paste(d,s),'ic-direction',list(stat=s,unidirBias=TRUE,unidirBiasDirection=d))
+add('missing-direction','ic-direction',list(unidirBias=TRUE))
+add('invalid-direction','ic-direction',list(unidirBias=TRUE,unidirBiasDirection='bad'))
+for(s in c('est','CI')) {
+ add(paste('unknown',s),'ic-unknown',list(stat=s,unidirBias=TRUE,unidirBiasDirection='unknown'))
+ add(paste('negative-wins',s),'ic-unknown',list(stat=s,p0_1=.6,p0_0=.55,unidirBias=TRUE,unidirBiasDirection='unknown'))
+}
+add('unknown-tied-candidates','ic-unknown',list(unidirBias=TRUE,unidirBiasDirection='unknown',true=.3))
+for(s in c('est','CI')) for(t in c(-.1,.02,.3)) add(paste(s,t),'ic-true',list(stat=s,true=t))
+for(s in c('est','CI')) for(a in c(.01,.1,.5,1)) add(paste(s,a),'ic-alpha',list(stat=s,alpha=a))
+for(d in c('multi','positive','negative','unknown')) for(s in c('est','CI')) {
+ a<-list(stat=s)
+ if(d!='multi') a<-c(a,list(unidirBias=TRUE,unidirBiasDirection=d))
+ add(paste('table',d,s),'ic-table',a)
+}
+for(a in list(list(n1_1=-1),list(n1_1=0),list(alpha=-.1),list(alpha=0),list(f1=-.1),list(f1=1.1))) add(paste('edge',length(cases)),'ic-table',a)
+m<-list(method='parametric',q=.1,muB=.2,sigB=0,yr=.4,t2=.1,give.CI=FALSE)
+for(a in list(list(),list(yr=-.4,q=-.1),list(muB=0),list(muB=-.1),list(t2=0),list(t2=-1),list(yr=0),list(q=2),list(q=-2),list(yr=2),list(tail='below'),list(tail='bad'))) add(paste('prop',length(cases)),'meta-prop',a,m,'confounded_meta')
+write_json(list(version=as.character(packageVersion('EValue')),cases=cases),'evalue/tests/fixtures/b5-oracle.json',auto_unbox=TRUE,pretty=TRUE,null='null',na='string',digits=17)
+cat('EValue',as.character(packageVersion('EValue')),':',length(cases),'cases\n')

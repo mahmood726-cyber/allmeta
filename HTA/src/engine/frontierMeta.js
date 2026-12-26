@@ -1,11 +1,38 @@
+// Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines;
+// under Node (tests, CLI) it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
+}
+// Bivariate diagnostic accuracy model (shared/dta-bivariate.js, which reproduces mada::reitsma):
+// index.html loads it; under Node it is required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmDTABivariate && typeof require === 'function') {
+    try { globalThis.AlmDTABivariate = require('../../../shared/dta-bivariate.js'); } catch (e) { /* older bundle */ }
+}
+// Publication-bias sensitivity analysis of Mathur & VanderWeele (shared/pubbias-sensitivity.js, which reproduces
+// PublicationBias::pubbias_meta and pubbias_svalue) and the threshold analysis of Phillippo et al.
+// (nmaThreshold.js, which reproduces nmathresh::nma_thresh): index.html loads them; under Node they are required here.
+if (typeof globalThis !== 'undefined' && typeof require === 'function') {
+    if (!globalThis.AlmMaCore) { try { globalThis.AlmMaCore = require('../../../shared/ma-core.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmPubBiasSens) { try { globalThis.AlmPubBiasSens = require('../../../shared/pubbias-sensitivity.js'); } catch (e) { /* older bundle */ } }
+    if (!globalThis.AlmNmaThresh) { try { globalThis.AlmNmaThresh = require('./nmaThreshold.js'); } catch (e) { /* older bundle */ } }
+}
+
+// Copas selection model (shared/copas-core.js, a port of metasens::copas) and the
+// Andrews-Kasy publication-probability model (shared/andrews-kasy.js): index.html loads
+// both; under Node they are required here.
+if (typeof globalThis !== 'undefined' && !globalThis.AlmCopasCore && typeof require === 'function') {
+    try { globalThis.AlmCopasCore = require('../../../shared/copas-core.js'); } catch (e) { /* older bundle */ }
+}
+if (typeof globalThis !== 'undefined' && !globalThis.AlmAndrewsKasy && typeof require === 'function') {
+    try { globalThis.AlmAndrewsKasy = require('../../../shared/andrews-kasy.js'); } catch (e) { /* older bundle */ }
+}
 /**
  * HTA Artifact Standard v0.5 - Frontier Edition
- * Cutting-edge methods that exceed ALL existing software
  *
  * Methods not available in any single platform:
  * - IPD Meta-Analysis (one-stage, two-stage, IPD-NMA)
  * - DTA Meta-Analysis (bivariate, HSROC, network DTA)
- * - Advanced Publication Bias (Copas, RoBMA, Andrews-Kasy)
+ * - Publication bias (Copas and Andrews-Kasy as published; simplified RoBMA-style and E-value)
  * - Data Fabrication Detection (GRIM, SPRITE, GRIMMER)
  * - ML-Assisted Screening and Extraction
  * - Mendelian Randomization Meta-Analysis
@@ -27,7 +54,8 @@ class IPDMetaAnalysis {
 
     /**
      * One-Stage IPD Meta-Analysis
-     * Mixed-effects model on raw patient data
+     * One model on all patients, with a separate (fixed) intercept for each study, so patients are only
+     * ever compared within their own study. R: lm / glm(binomial), outcome ~ treatment + covariates + factor(study).
      * Reference: Debray et al (2015) - Individual Participant Data MA
      */
     oneStage(ipdData, options = {}) {
@@ -37,31 +65,23 @@ class IPDMetaAnalysis {
             outcomeVar = 'outcome',
             studyVar = 'study',
             covariates = [],
-            randomSlopes = false,
-            correlateIntercepts = true
+            randomSlopes = false
         } = options;
 
-        // Build design matrices
+        if (outcome === 'survival') {
+            throw new Error('Time-to-event IPD is not available here. No result is shown.');
+        }
+        if (randomSlopes) {
+            throw new Error('Random slopes are not available here. Use the two-stage method, which lets the effect vary by study.');
+        }
+
         const studies = [...new Set(ipdData.map(d => d[studyVar]))];
         const n = ipdData.length;
         const k = studies.length;
 
-        // Fixed effects design matrix
         const X = this._buildDesignMatrix(ipdData, treatmentVar, covariates);
         const y = ipdData.map(d => d[outcomeVar]);
-
-        // Random effects structure (study-level intercepts and optionally slopes)
-        const Z = this._buildRandomEffectsMatrix(ipdData, studyVar, treatmentVar, randomSlopes);
-
-        // Fit mixed-effects model using REML
-        let result;
-        if (outcome === 'continuous') {
-            result = this._fitLinearMixedModel(y, X, Z, studies);
-        } else if (outcome === 'binary') {
-            result = this._fitLogisticMixedModel(y, X, Z, studies);
-        } else if (outcome === 'survival') {
-            result = this._fitCoxMixedModel(ipdData, X, Z, studies, outcomeVar);
-        }
+        const result = this._fitStudyInterceptModel(y, X, ipdData.map(d => d[studyVar]), outcome === 'binary');
 
         // Calculate treatment effect with proper uncertainty
         const treatmentEffect = result.fixedEffects[treatmentVar];
@@ -69,28 +89,33 @@ class IPDMetaAnalysis {
         // Treatment-covariate interactions
         const interactions = this._calculateInteractions(ipdData, treatmentVar, covariates, result);
 
+        // t for a continuous outcome (as R lm), normal for a binary one (as R glm)
+        const crit = result.df ? this._tCritical(result.df) : this._normalQuantile(0.975);
+        const ratio = Math.abs(treatmentEffect.estimate / treatmentEffect.se);
+
         return {
             method: 'one-stage-ipd',
             treatmentEffect: {
                 estimate: treatmentEffect.estimate,
                 se: treatmentEffect.se,
                 ci95: [
-                    treatmentEffect.estimate - this._normalQuantile(0.975) * treatmentEffect.se,
-                    treatmentEffect.estimate + this._normalQuantile(0.975) * treatmentEffect.se
+                    treatmentEffect.estimate - crit * treatmentEffect.se,
+                    treatmentEffect.estimate + crit * treatmentEffect.se
                 ],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(treatmentEffect.estimate / treatmentEffect.se)))
+                pValue: 2 * (result.df ? AlmTail.ptUpper(ratio, result.df) : AlmTail.pnormUpper(ratio))
             },
             fixedEffects: result.fixedEffects,
+            // Study intercepts are fixed, so there is no between-study variance to report.
             randomEffects: {
-                interceptVariance: result.sigma2_u0,
-                slopeVariance: randomSlopes ? result.sigma2_u1 : null,
-                correlation: correlateIntercepts && randomSlopes ? result.rho : null,
+                interceptVariance: null,
+                slopeVariance: null,
+                correlation: null,
                 residualVariance: result.sigma2_e
             },
             interactions: interactions,
             heterogeneity: {
-                icc: result.sigma2_u0 / (result.sigma2_u0 + result.sigma2_e),
-                studyEffects: result.blups
+                icc: null,
+                studyEffects: result.studyIntercepts
             },
             modelFit: {
                 logLikelihood: result.logLik,
@@ -117,6 +142,13 @@ class IPDMetaAnalysis {
             poolingMethod = 'REML'
         } = options;
 
+        if (outcome === 'survival') {
+            throw new Error('Time-to-event IPD is not available here. No result is shown.');
+        }
+        if (covariates.length > 0) {
+            throw new Error('The two-stage method cannot adjust for covariates. Use the one-stage method.');
+        }
+
         const studies = [...new Set(ipdData.map(d => d[studyVar]))];
 
         // Stage 1: Within-study analyses
@@ -129,12 +161,25 @@ class IPDMetaAnalysis {
         const effects = studyResults.map(r => r.treatmentEffect);
         const variances = studyResults.map(r => r.variance);
 
+        // An empty cell gives an infinite log odds ratio; one arm alone gives no effect at all.
+        studies.forEach((study, i) => {
+            if (!Number.isFinite(effects[i]) || !(variances[i] > 0 && Number.isFinite(variances[i]))) {
+                throw new Error(`Study "${study}" has no usable effect: ` + (outcome === 'binary'
+                    ? 'an arm is missing, or has no events or only events. Use the one-stage method, or leave this study out.'
+                    : 'an arm is missing, or there are too few patients or no spread. Use the one-stage method, or leave this study out.'));
+            }
+        });
+
         // Use REML pooling
         const pooled = this._remlPooling(effects, variances);
 
         // Heterogeneity statistics
+        // Cochran's Q is taken about the inverse-variance (fixed-effect) mean,
+        // not the random-effects mean (metafor QE)
+        const sumW = variances.reduce((sum, v) => sum + 1 / v, 0);
+        const fixedMean = effects.reduce((sum, yi, i) => sum + yi / variances[i], 0) / sumW;
         const Q = effects.reduce((sum, yi, i) => {
-            return sum + (1 / variances[i]) * Math.pow(yi - pooled.mu, 2);
+            return sum + (1 / variances[i]) * Math.pow(yi - fixedMean, 2);
         }, 0);
 
         const df = studies.length - 1;
@@ -159,7 +204,7 @@ class IPDMetaAnalysis {
                 I2: I2,
                 Q: Q,
                 Qdf: df,
-                QpValue: 1 - this._chiSquareCDF(Q, df)
+                QpValue: AlmTail.pchisqUpper(Q, df)
             },
             nPatients: ipdData.length,
             nStudies: studies.length
@@ -232,522 +277,114 @@ class IPDMetaAnalysis {
         });
     }
 
-    _buildRandomEffectsMatrix(data, studyVar, treatmentVar, randomSlopes) {
-        const studies = [...new Set(data.map(d => d[studyVar]))];
-        return data.map(d => {
-            const row = {};
-            studies.forEach(s => {
-                row[`intercept_${s}`] = d[studyVar] === s ? 1 : 0;
-                if (randomSlopes) {
-                    row[`slope_${s}`] = d[studyVar] === s ? d[treatmentVar] : 0;
-                }
-            });
-            return row;
+    /**
+     * Outcome ~ covariates (fixed effects) + one intercept per study.
+     * Newton / IRLS with the study intercepts profiled out (exact in one step for a continuous outcome).
+     */
+    _fitStudyInterceptModel(y, X, studyOf, binary) {
+        const names = Object.keys(X[0]).filter(v => v !== 'intercept');
+        const p = names.length;
+        const groups = new Map();
+        studyOf.forEach((s, i) => {
+            if (!groups.has(s)) groups.set(s, []);
+            groups.get(s).push(i);
         });
-    }
-
-    _fitLinearMixedModel(y, X, Z, studies) {
-        // Study-blocked WLS — avoids O(n^3) full matrix inversion
-        const n = y.length;
-        const k = studies.length;
-        const varNames = Object.keys(X[0]);
-        const p = varNames.length;
-
-        // Map patients to studies using Z matrix
-        const studyIndices = new Map();
-        studies.forEach(s => studyIndices.set(s, []));
-        Z.forEach((row, i) => {
-            const sKey = Object.keys(row).find(k => k.startsWith('intercept_') && row[k] === 1);
-            if (sKey) studyIndices.get(sKey.replace('intercept_', '')).push(i);
-        });
-
-        // Initial variance estimates
-        let sigma2_e = this._variance(y);
-        let sigma2_u0 = sigma2_e * 0.5;
-
-        let beta;
-        // REML via patient-level WLS with block-diagonal weights
-        // Weight for patient i in study j: w_ij = 1/sigma2_e (within)
-        // Study random effect adds sigma2_u0 to all same-study pairs
-        // Effective per-patient weight: 1/(sigma2_e * (1 - sigma2_u0/(sigma2_e + nj*sigma2_u0)))
-        for (let iter = 0; iter < 50; iter++) {
-            const XtWX = Array.from({length: p}, () => new Float64Array(p));
-            const XtWy = new Float64Array(p);
-
-            for (const [, indices] of studyIndices) {
-                const nj = indices.length;
-                if (nj === 0) continue;
-                // Block-diagonal inverse: each patient gets weight 1/sigma2_e
-                // minus cross-study correlation correction
-                const wDiag = 1 / Math.max(sigma2_e, 1e-10);
-                const wCross = sigma2_u0 / Math.max(sigma2_e * (sigma2_e + nj * sigma2_u0), 1e-10);
-                for (const i of indices) {
-                    const xi = varNames.map(v => X[i][v] ?? 0);
-                    const yi_val = y[i];
-                    // Diagonal contribution
-                    for (let a = 0; a < p; a++) {
-                        XtWy[a] += wDiag * xi[a] * yi_val;
-                        for (let b = 0; b < p; b++) XtWX[a][b] += wDiag * xi[a] * xi[b];
-                    }
-                }
-                // Cross-study correction (subtract)
-                const xSum = new Float64Array(p);
-                let ySum = 0;
-                for (const i of indices) {
-                    for (let v = 0; v < p; v++) xSum[v] += (X[i][varNames[v]] ?? 0);
-                    ySum += y[i];
-                }
-                for (let a = 0; a < p; a++) {
-                    XtWy[a] -= wCross * xSum[a] * ySum;
-                    for (let b = 0; b < p; b++) XtWX[a][b] -= wCross * xSum[a] * xSum[b];
-                }
-            }
-
-            beta = this._solve(XtWX, Array.from(XtWy));
-
-            // Update variance components
-            let ssResid = 0;
-            const studyResids = [];
-            for (const [, indices] of studyIndices) {
-                let rSum = 0;
-                for (const i of indices) {
-                    let f = 0;
-                    for (let v = 0; v < p; v++) f += beta[v] * (X[i][varNames[v]] ?? 0);
-                    const r = y[i] - f;
-                    ssResid += r * r;
-                    rSum += r;
-                }
-                if (indices.length > 0) studyResids.push(rSum / indices.length);
-            }
-
-            const oldSigma2_u0 = sigma2_u0;
-            const oldSigma2_e = sigma2_e;
-            sigma2_e = ssResid / Math.max(1, n - p);
-            const varStudy = studyResids.length > 1
-                ? studyResids.reduce((a, r) => a + r * r, 0) / (studyResids.length - 1) : 0;
-            sigma2_u0 = Math.max(0, varStudy - sigma2_e / (n / k));
-
-            if (Math.abs(sigma2_u0 - oldSigma2_u0) < 1e-6 &&
-                Math.abs(sigma2_e - oldSigma2_e) < 1e-6) break;
-        }
-
-        // Final: recompute with converged variances for SEs
-        const XtWX = Array.from({length: p}, () => new Float64Array(p));
-        const XtWy = new Float64Array(p);
-        for (const [, indices] of studyIndices) {
-            const nj = indices.length;
-            if (nj === 0) continue;
-            const wDiag = 1 / Math.max(sigma2_e, 1e-10);
-            const wCross = sigma2_u0 / Math.max(sigma2_e * (sigma2_e + nj * sigma2_u0), 1e-10);
-            for (const i of indices) {
-                const xi = varNames.map(v => X[i][v] ?? 0);
-                for (let a = 0; a < p; a++) {
-                    XtWy[a] += wDiag * xi[a] * y[i];
-                    for (let b = 0; b < p; b++) XtWX[a][b] += wDiag * xi[a] * xi[b];
-                }
-            }
-            const xSum = new Float64Array(p);
-            let ySum = 0;
-            for (const i of indices) {
-                for (let v = 0; v < p; v++) xSum[v] += (X[i][varNames[v]] ?? 0);
-                ySum += y[i];
-            }
-            for (let a = 0; a < p; a++) {
-                XtWy[a] -= wCross * xSum[a] * ySum;
-                for (let b = 0; b < p; b++) XtWX[a][b] -= wCross * xSum[a] * xSum[b];
-            }
-        }
-        beta = this._solve(XtWX, Array.from(XtWy));
-        const XtWXinv = this._invertMatrix(XtWX); // Only p×p (tiny)
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(Math.max(0, XtWXinv[i]?.[i] ?? 0))
-            };
-        });
-
-        // BLUPs: shrunk study means
-        const blups = {};
-        for (const [s, indices] of studyIndices) {
-            const nj = indices.length;
-            let rSum = 0;
-            for (const i of indices) {
-                let f = 0;
-                for (let v = 0; v < p; v++) f += beta[v] * (X[i][varNames[v]] ?? 0);
-                rSum += y[i] - f;
-            }
-            const shrink = sigma2_u0 / Math.max(sigma2_u0 + sigma2_e / nj, 1e-10);
-            blups[s] = shrink * (rSum / nj);
-        }
-
-        return {
-            fixedEffects,
-            sigma2_u0,
-            sigma2_e,
-            blups,
-            logLik: -0.5 * n * Math.log(2 * Math.PI * sigma2_e) - 0.5 * k * Math.log(1 + sigma2_u0 * (n / k) / sigma2_e),
-            nParams: p + 2
-        };
-    }
-
-    _fitLogisticMixedModel(y, X, Z, studies) {
-        // Penalized quasi-likelihood for GLMM
-        const n = y.length;
-        const k = studies.length;
-
-        // Initialize
-        let beta = new Array(Object.keys(X[0]).length).fill(0);
-        let sigma2_u0 = 1;
-
-        for (let iter = 0; iter < 50; iter++) {
-            // Working response and weights
-            const eta = this._multiplyMatrixVector(X, beta);
-            const mu = eta.map(e => 1 / (1 + Math.exp(-e)));
-            const W = mu.map((m, i) => m * (1 - m));
-            const z = eta.map((e, i) => e + (y[i] - mu[i]) / W[i]);
-
-            // Weighted mixed model
-            const sqrtW = W.map(w => Math.sqrt(Math.max(w, 1e-10)));
-            const Xw = X.map((row, i) => {
-                const newRow = {};
-                Object.keys(row).forEach(k => newRow[k] = row[k] * sqrtW[i]);
-                return newRow;
-            });
-            const zw = z.map((zi, i) => zi * sqrtW[i]);
-
-            // Update beta
-            const XtX = this._multiplyMatrices(this._transpose(Xw), Xw);
-            const Xtz = this._multiplyMatrixVector(this._transpose(Xw), zw);
-            const newBeta = this._solve(XtX, Xtz);
-
-            // Check convergence
-            const diff = beta.reduce((s, b, i) => s + Math.pow(b - newBeta[i], 2), 0);
-            beta = newBeta;
-            if (diff < 1e-8) break;
-        }
-
-        // Standard errors from weighted information matrix (X'WX)^{-1}
-        // where W = diag(mu_i * (1 - mu_i)) — the IRLS working weights
-        // Note: simple X'X inverse would ignore the binomial variance function
-        const varNames = Object.keys(X[0]);
-        const eta = this._multiplyMatrixVector(X, beta);
-        const mu = eta.map(e => 1 / (1 + Math.exp(-e)));
-        const W = mu.map((m) => m * (1 - m));
-
-        const sqrtW = W.map(w => Math.sqrt(Math.max(w, 1e-10)));
-        const Xw = X.map((row, i) => {
-            const newRow = {};
-            Object.keys(row).forEach(key => newRow[key] = row[key] * sqrtW[i]);
-            return newRow;
-        });
-        const XtWX = this._multiplyMatrices(this._transpose(Xw), Xw);
-        const XtWXinv = this._invertMatrix(XtWX);
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(XtWXinv[i][i])
-            };
-        });
-
-        return {
-            fixedEffects,
-            sigma2_u0,
-            sigma2_e: 1, // Residual variance fixed at 1 for logistic
-            blups: [],
-            logLik: this._computeBinomialLogLik(y, X, beta),
-            nParams: varNames.length + 1
-        };
-    }
-
-    _fitCoxMixedModel(data, X, Z, studies, outcomeVar) {
-        // Shared Gaussian frailty Cox model via EM algorithm
-        // Reference: Ripatti & Palmgren (2000), Biometrics 56:1016-1022
-        // Reference: Therneau & Grambsch (2000), Modeling Survival Data, Ch. 9
-        //
-        // Model: h_ij(t) = h0(t) * exp(X_ij' beta + u_j)
-        //   u_j ~ N(0, sigma2_u0)  — Gaussian shared frailty per study
-        //
-        // EM approach (Gaussian frailty via martingale residuals):
-        //   E-step: posterior frailty u_j = R_j / (n_j + 1/sigma2_u0)
-        //           posterior variance  v_j = 1 / (n_j + 1/sigma2_u0)
-        //   M-step: sigma2_u0 = (1/k) * sum(u_j^2 + v_j)
-
-        const times = data.map(d => d[outcomeVar].time);
-        const events = data.map(d => d[outcomeVar].event);
-        const n = data.length;
-        const k = studies.length;
-
-        // Sort by time (ascending) for risk set computation
-        const order = times.map((t, i) => i).sort((a, b) => times[a] - times[b]);
-
-        // Map each observation to its study index using Z matrix
-        const studyMap = new Array(n);
-        for (let i = 0; i < n; i++) {
-            for (let j = 0; j < studies.length; j++) {
-                if (Z[i][`intercept_${studies[j]}`] === 1) {
-                    studyMap[i] = j;
-                    break;
-                }
-            }
-        }
-
-        // Count patients per study
-        const nj = new Array(k).fill(0);
-        for (let i = 0; i < n; i++) {
-            nj[studyMap[i]]++;
-        }
-
-        // Variable names (exclude intercept — Cox has no intercept)
-        const varNames = Object.keys(X[0]).filter(kk => kk !== 'intercept');
-        const p = varNames.length;
-
-        // Newton-Raphson for Cox partial likelihood (initial fit without frailty)
-        let beta = new Array(p).fill(0);
-
-        for (let iter = 0; iter < 50; iter++) {
-            const { score, hessian } = this._coxScoreHessian(times, events, X, beta, order);
-            const delta = this._solve(hessian, score);
-            const newBeta = beta.map((b, i) => b + delta[i]);
-
-            const diff = beta.reduce((s, b, i) => s + Math.pow(b - newBeta[i], 2), 0);
-            beta = newBeta;
-            if (diff < 1e-8) break;
-        }
-
-        // =====================================================================
-        // EM algorithm for Gaussian shared frailty variance (sigma2_u0)
-        // =====================================================================
-        // Initialize sigma2_u0 > 0 to avoid division by zero in 1/sigma2_u0
-        let sigma2_u0 = 0.1;
-        const u = new Array(k).fill(0); // posterior frailty means
-        const v = new Array(k).fill(0); // posterior frailty variances
-
-        for (let emIter = 0; emIter < 50; emIter++) {
-            // -----------------------------------------------------------------
-            // Compute martingale residuals: r_i = event_i - predicted_hazard_i
-            // predicted_hazard_i = cumHaz(time_i) * exp(X_i' beta + u_{study(i)})
-            // where cumHaz is the Breslow baseline cumulative hazard
-            // -----------------------------------------------------------------
-
-            // Linear predictor including current frailty
-            const lp = new Array(n);
-            for (let i = 0; i < n; i++) {
-                lp[i] = u[studyMap[i]]; // frailty offset
-                for (let jj = 0; jj < p; jj++) {
-                    lp[i] += beta[jj] * (X[i][varNames[jj]] || 0);
-                }
-            }
-            const expLp = lp.map(l => Math.exp(l));
-
-            // Breslow baseline cumulative hazard at each observed time
-            // Lambda0(t_i) = sum_{t_l <= t_i, event_l=1} 1 / (sum_{t_m >= t_l} exp(lp_m))
-            const cumHaz0 = new Array(n).fill(0);
-            let runningCumHaz = 0;
-
-            for (let idx = 0; idx < n; idx++) {
-                const i = order[idx];
-
-                if (events[i]) {
-                    // Risk set sum: all subjects still at risk at time t_i
-                    let riskSum = 0;
-                    for (let idx2 = idx; idx2 < n; idx2++) {
-                        riskSum += expLp[order[idx2]];
-                    }
-                    if (riskSum > 1e-10) {
-                        runningCumHaz += 1 / riskSum;
-                    }
-                }
-
-                cumHaz0[i] = runningCumHaz;
-            }
-
-            // Predicted hazard and martingale residuals per observation
-            const predictedHaz = new Array(n);
-            const martingaleResid = new Array(n);
-            for (let i = 0; i < n; i++) {
-                predictedHaz[i] = cumHaz0[i] * expLp[i];
-                martingaleResid[i] = (events[i] ? 1 : 0) - predictedHaz[i];
-            }
-
-            // -----------------------------------------------------------------
-            // E-step: compute study-level residual R_j and posterior frailty
-            // R_j = sum(martingale residuals for patients in study j)
-            // u_j = R_j / (n_j + 1/sigma2_u0)   [shrinkage toward 0]
-            // v_j = 1 / (n_j + 1/sigma2_u0)      [posterior variance]
-            // -----------------------------------------------------------------
-            const Rj = new Array(k).fill(0);
-            for (let i = 0; i < n; i++) {
-                Rj[studyMap[i]] += martingaleResid[i];
-            }
-
-            const invSigma2 = sigma2_u0 > 1e-10 ? 1 / sigma2_u0 : 1e10;
-            for (let j = 0; j < k; j++) {
-                const denom = nj[j] + invSigma2;
-                u[j] = Rj[j] / denom;
-                v[j] = 1 / denom;
-            }
-
-            // -----------------------------------------------------------------
-            // M-step: sigma2_u0 = (1/k) * sum(u_j^2 + v_j)
-            // This is the marginal MLE update incorporating both the posterior
-            // mean and the posterior uncertainty of each frailty
-            // -----------------------------------------------------------------
-            let newSigma2 = 0;
-            for (let j = 0; j < k; j++) {
-                newSigma2 += u[j] * u[j] + v[j];
-            }
-            newSigma2 /= k;
-            // Clamp to non-negative (sigma2_u0 = 0 means no heterogeneity)
-            newSigma2 = Math.max(0, newSigma2);
-
-            // Check convergence
-            if (Math.abs(newSigma2 - sigma2_u0) < 1e-6) {
-                sigma2_u0 = newSigma2;
-                break;
-            }
-            sigma2_u0 = newSigma2;
-        }
-
-        // =====================================================================
-        // Method-of-moments fallback if EM yields zero (e.g., few studies)
-        // Uses DerSimonian-Laird estimator on study-specific log-HR proxies
-        // =====================================================================
-        if (k >= 2 && sigma2_u0 < 1e-10) {
-            const studyEffects = this._computeStudySpecificCoxEffects(data, X, studies, studyMap, outcomeVar);
-            if (studyEffects.length >= 2) {
-                const weights = studyEffects.map(s => 1 / (s.se * s.se));
-                const sumW = weights.reduce((a, b) => a + b, 0);
-                const weightedMean = studyEffects.reduce((sum, s, i) => sum + weights[i] * s.estimate, 0) / sumW;
-                const Q = studyEffects.reduce((sum, s, i) => sum + weights[i] * Math.pow(s.estimate - weightedMean, 2), 0);
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-                sigma2_u0 = Math.max(0, (Q - (k - 1)) / C);
-            }
-        }
-
-        // =====================================================================
-        // Fixed effects SEs with frailty adjustment
-        // The naive information matrix (X'H X)^{-1} ignores the additional
-        // variability from the frailty. Inflate SEs by sqrt(1 + sigma2_u0)
-        // as a conservative sandwich-type correction.
-        // =====================================================================
-        const { hessian } = this._coxScoreHessian(times, events, X, beta, order);
-        const varMatrix = this._invertMatrix(hessian);
-
-        // SE inflation factor: accounts for frailty-induced correlation within studies
-        const seInflation = Math.sqrt(1 + sigma2_u0);
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(varMatrix[i][i]) * seInflation
-            };
-        });
-
-        // BLUPs: posterior frailty estimates (already on log-hazard scale)
-        const blups = studies.map((s, j) => ({
-            study: s,
-            blup: u[j],
-            frailty: Math.exp(u[j])
+        // A study where nobody, or everybody, had the event says nothing about the effect (its intercept is
+        // infinite). R glm gives the same estimate with or without it.
+        const used = [...groups].filter(([, idx]) => !binary || new Set(idx.map(i => y[i])).size > 1);
+        const x = X.map(row => names.map(v => {
+            const value = row[v] === null || row[v] === '' ? NaN : Number(row[v]);
+            if (!Number.isFinite(value)) throw new Error('An arm or covariate value is missing or is not a number.');
+            return value;
         }));
+        const beta = new Array(p).fill(0);
+        const alpha = new Map(used.map(([s]) => [s, 0]));
+        const eta = (i, s) => x[i].reduce((sum, v, a) => sum + v * beta[a], alpha.get(s));
+        const pr = e => 1 / (1 + Math.exp(-e));
 
-        return {
-            fixedEffects,
-            sigma2_u0, // Estimated Gaussian frailty variance (between-study)
-            sigma2_e: 1,
-            blups,
-            logLik: this._coxPartialLogLik(times, events, X, beta, order),
-            nParams: varNames.length + 1 // +1 for frailty variance
-        };
-    }
-
-    /**
-     * Compute Breslow cumulative hazard per study
-     * H_j = sum of baseline hazard increments weighted by study j's exposure
-     */
-    _computeStudyCumulativeHazard(times, events, X, beta, order, studyMap, k) {
-        const n = times.length;
-        const Hj = new Array(k).fill(0);
-
-        // Compute linear predictor for each observation
-        const varNames = Object.keys(X[0]).filter(key => key !== 'intercept');
-        const lp = new Array(n);
-        for (let i = 0; i < n; i++) {
-            lp[i] = 0;
-            varNames.forEach((name, j) => {
-                lp[i] += beta[j] * (X[i][name] || 0);
+        let cov = null;
+        let converged = false;
+        for (let iter = 0; iter < 50 && !converged; iter++) {
+            const A = names.map(() => new Array(p).fill(0));
+            const U = new Array(p).fill(0);
+            const raw = new Array(p).fill(0);
+            const blocks = used.map(([s, idx]) => {
+                let sw = 0, ua = 0;
+                const swx = new Array(p).fill(0);
+                for (const i of idx) {
+                    const e = eta(i, s);
+                    const m = binary ? pr(e) : e;
+                    const w = binary ? m * (1 - m) : 1;
+                    const r = y[i] - m;
+                    sw += w;
+                    ua += r;
+                    for (let a = 0; a < p; a++) {
+                        swx[a] += w * x[i][a];
+                        U[a] += r * x[i][a];
+                        raw[a] += w * x[i][a] * x[i][a];
+                        for (let b = 0; b < p; b++) A[a][b] += w * x[i][a] * x[i][b];
+                    }
+                }
+                for (let a = 0; a < p; a++) {
+                    U[a] -= swx[a] / sw * ua;
+                    for (let b = 0; b < p; b++) A[a][b] -= swx[a] * swx[b] / sw;
+                }
+                return { s, sw, ua, swx };
             });
+            if (A.some((row, a) => !(row[a] > 1e-9 * raw[a]))) {
+                throw new Error(iter === 0
+                    ? 'The effect cannot be estimated. At least one study needs both arms, with both outcomes if binary, and covariates must vary within a study.'
+                    : 'The effect cannot be estimated: one arm has no events, or only events.');
+            }
+            // Scaled to unit diagonal, so that _invertMatrix's absolute pivot test does not depend on units.
+            const d = A.map((row, a) => 1 / Math.sqrt(row[a]));
+            cov = this._invertMatrix(A.map((row, a) => row.map((v, b) => v * d[a] * d[b])))
+                .map((row, a) => row.map((v, b) => v * d[a] * d[b]));
+            const step = cov.map(row => row.reduce((sum, v, b) => sum + v * U[b], 0));
+            let size = 0;
+            step.forEach((v, a) => { beta[a] += v; });
+            blocks.forEach(({ s, sw, ua, swx }, g) => {
+                const da = (ua - swx.reduce((sum, v, a) => sum + v * step[a], 0)) / sw;
+                alpha.set(s, alpha.get(s) + da);
+                // Change in each patient's linear predictor: stays near 1 for ever if the arms separate.
+                for (const i of used[g][1]) size = Math.max(size, Math.abs(da + x[i].reduce((sum, v, a) => sum + v * step[a], 0)));
+            });
+            converged = !binary || size < 1e-9;
+        }
+        if (!converged || beta.some(v => !Number.isFinite(v)) || cov.some((row, a) => !(row[a] > 0))) {
+            throw new Error('The effect cannot be estimated: one arm has no events or only events, or two covariates carry the same information.');
         }
 
-        const expLp = lp.map(l => Math.exp(l));
-
-        // Process events in time order: at each event time, dLambda0 = 1/riskSum
-        for (let idx = 0; idx < n; idx++) {
-            const i = order[idx];
-            if (!events[i]) continue;
-
-            // Risk set: all subjects with time >= times[i]
-            let riskSum = 0;
-            for (let idx2 = idx; idx2 < n; idx2++) {
-                riskSum += expLp[order[idx2]];
-            }
-
-            if (riskSum < 1e-10) continue;
-            const dLambda0 = 1 / riskSum;
-
-            // Accumulate cumulative hazard per study
-            for (let idx2 = idx; idx2 < n; idx2++) {
-                const ii = order[idx2];
-                Hj[studyMap[ii]] += expLp[ii] * dLambda0;
+        let ss = 0, logLik = 0, n = 0;
+        for (const [s, idx] of used) {
+            for (const i of idx) {
+                const e = eta(i, s);
+                n++;
+                if (binary) logLik -= Math.log1p(Math.exp(y[i] === 1 ? -e : e));
+                else ss += (y[i] - e) ** 2;
             }
         }
+        const nParams = p + used.length + (binary ? 0 : 1);
+        const df = binary ? null : n - p - used.length;
+        if (!binary && df < 1) throw new Error('Too few patients for this model.');
+        const sigma2 = binary ? 1 : ss / df;
+        if (!binary) logLik = -0.5 * n * (Math.log(2 * Math.PI * ss / n) + 1);
 
-        return Hj;
+        const fixedEffects = {};
+        names.forEach((name, a) => {
+            fixedEffects[name] = { estimate: beta[a], se: Math.sqrt(cov[a][a] * sigma2) };
+        });
+        return { fixedEffects, sigma2_e: sigma2, df, studyIntercepts: Object.fromEntries(alpha), logLik, nParams };
     }
 
-    /**
-     * Compute study-specific Cox effects for method-of-moments fallback
-     * Returns log-HR estimates + SEs per study (rate ratio approximation)
-     */
-    _computeStudySpecificCoxEffects(data, X, studies, studyMap, outcomeVar) {
-        const results = [];
-        const varNames = Object.keys(X[0]).filter(kk => kk !== 'intercept');
-        if (varNames.length === 0) return results;
-
-        for (let j = 0; j < studies.length; j++) {
-            const indices = [];
-            for (let i = 0; i < data.length; i++) {
-                if (studyMap[i] === j) indices.push(i);
-            }
-
-            if (indices.length < 2) continue;
-
-            const dEvents = indices.filter(i => data[i][outcomeVar].event).length;
-            if (dEvents < 1) continue;
-
-            const nTreat = indices.filter(i => (X[i][varNames[0]] || 0) === 1).length;
-            const nControl = indices.length - nTreat;
-            if (nTreat < 1 || nControl < 1) continue;
-
-            const eventsTreat = indices.filter(i => (X[i][varNames[0]] || 0) === 1 && data[i][outcomeVar].event).length;
-            const eventsControl = dEvents - eventsTreat;
-
-            if (eventsTreat < 1 || eventsControl < 1) continue;
-
-            // Log rate ratio as proxy for log-HR
-            const rateTreat = eventsTreat / nTreat;
-            const rateControl = eventsControl / nControl;
-            const logHR = Math.log(rateTreat / rateControl);
-            const se = Math.sqrt(1 / eventsTreat + 1 / eventsControl);
-
-            results.push({ estimate: logHR, se });
+    /** Two-sided 95% critical value of t (R qt(0.975, df)). */
+    _tCritical(df) {
+        let lo = 0, hi = 13; // qt(0.975, 1) = 12.706
+        for (let i = 0; i < 60; i++) {
+            const mid = (lo + hi) / 2;
+            if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
         }
-
-        return results;
+        return (lo + hi) / 2;
     }
 
     _calculateInteractions(data, treatmentVar, covariates, modelResult) {
@@ -810,32 +447,20 @@ class IPDMetaAnalysis {
     }
 
     _remlPooling(effects, variances) {
-        const k = effects.length;
-
-        // DerSimonian-Laird for initial tau2
-        const weights = variances.map(v => 1 / v);
-        const sumW = weights.reduce((a, b) => a + b, 0);
-        const muFE = effects.reduce((sum, yi, i) => sum + weights[i] * yi, 0) / sumW;
-
-        const Q = effects.reduce((sum, yi, i) => sum + weights[i] * (yi - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        let tau2 = Math.max(0, (Q - (k - 1)) / c);
-
-        // REML refinement
-        for (let iter = 0; iter < 20; iter++) {
-            const wStar = variances.map(v => 1 / (v + tau2));
-            const sumWStar = wStar.reduce((a, b) => a + b, 0);
-            const muRE = effects.reduce((sum, yi, i) => sum + wStar[i] * yi, 0) / sumWStar;
-
-            // REML update
-            const QStar = effects.reduce((sum, yi, i) => sum + wStar[i] * (yi - muRE) ** 2, 0);
-            const sumW2 = wStar.reduce((sum, w) => sum + w * w, 0);
-            const newTau2 = (QStar - (k - 1) + sumW2 * tau2 / sumWStar) /
-                           (sumWStar - sumW2 / sumWStar);
-
-            if (Math.abs(newTau2 - tau2) < 1e-8) break;
-            tau2 = Math.max(0, newTau2);
+        // REML tau^2 from AllMeta's audited shared core (shared/ma-core.js, loaded by index.html
+        // before this file). The former local update, (Q* - (k-1) + tau2*sum(w^2)/sum(w)) /
+        // (sum(w) - sum(w^2)/sum(w)), is not a REML estimating equation: on dat.bcg it returned
+        // 0.179 against metafor's REML 0.313 while reporting a REML pooled estimate.
+        const core = typeof globalThis !== 'undefined' && globalThis.AlmMaCore
+            ? globalThis.AlmMaCore
+            : (typeof module !== 'undefined' && module.exports ? require('../../../shared/ma-core.js') : null);
+        if (!core || typeof core.tau2REML !== 'function') {
+            throw new Error('The shared REML engine is unavailable. Reload the application.');
         }
+        // Non-finite study estimates (e.g. a zero cell in the binary branch) keep the previous
+        // behaviour of propagating NaN instead of throwing from inside the panel.
+        const finite = effects.every(Number.isFinite) && variances.every(v => Number.isFinite(v) && v > 0);
+        const tau2 = finite ? core.tau2REML(effects, variances) : NaN;
 
         const wFinal = variances.map(v => 1 / (v + tau2));
         const sumWFinal = wFinal.reduce((a, b) => a + b, 0);
@@ -847,7 +472,7 @@ class IPDMetaAnalysis {
             se,
             tau2,
             ci95: [mu - this._normalQuantile(0.975) * se, mu + this._normalQuantile(0.975) * se],
-            pValue: 2 * (1 - this._normalCDF(Math.abs(mu / se)))
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(mu / se))
         };
     }
 
@@ -925,91 +550,6 @@ class IPDMetaAnalysis {
         return Ainv.map(row => row.reduce((sum, val, i) => sum + val * b[i], 0));
     }
 
-    _computeVMatrix(Z, sigma2_u, sigma2_e, n) {
-        // V = Z * G * Z' + R where G = sigma2_u * I, R = sigma2_e * I
-        const V = [];
-        for (let i = 0; i < n; i++) {
-            V[i] = [];
-            for (let j = 0; j < n; j++) {
-                V[i][j] = (i === j) ? sigma2_e : 0;
-            }
-        }
-        // Add random effects contribution
-        const Zarray = Z.map(row => Object.values(row));
-        for (let i = 0; i < n; i++) {
-            for (let j = 0; j < n; j++) {
-                for (let k = 0; k < Zarray[0].length; k++) {
-                    V[i][j] += sigma2_u * Zarray[i][k] * Zarray[j][k];
-                }
-            }
-        }
-        return V;
-    }
-
-    _estimateBetweenStudyVariance(resid, studies, Z) {
-        const studyMeans = {};
-        const studyCounts = {};
-        studies.forEach(s => { studyMeans[s] = 0; studyCounts[s] = 0; });
-
-        resid.forEach((r, i) => {
-            const study = Object.keys(Z[i]).find(k => k.startsWith('intercept_') && Z[i][k] === 1);
-            if (study) {
-                const s = study.replace('intercept_', '');
-                studyMeans[s] += r;
-                studyCounts[s]++;
-            }
-        });
-
-        Object.keys(studyMeans).forEach(s => {
-            studyMeans[s] /= studyCounts[s];
-        });
-
-        const grandMean = Object.values(studyMeans).reduce((a, b) => a + b, 0) / studies.length;
-        const betweenVar = Object.values(studyMeans).reduce((sum, m) => sum + (m - grandMean) ** 2, 0) / (studies.length - 1);
-
-        return betweenVar;
-    }
-
-    _calculateBLUPs(y, X, Z, beta, sigma2_u, sigma2_e, studies) {
-        return studies.map(s => ({ study: s, blup: 0 })); // Simplified
-    }
-
-    _computeREMLLogLik(y, X, V) {
-        const n = y.length;
-        const Vinv = this._invertMatrix(V);
-        const detV = this._determinant(V);
-
-        const Xarray = X.map(row => Object.values(row));
-        const XtVinvX = this._multiplyMatrices(
-            this._multiplyMatrices(this._transpose(Xarray), Vinv),
-            Xarray
-        );
-        const detXtVinvX = this._determinant(XtVinvX);
-
-        return -0.5 * (n * Math.log(2 * Math.PI) + Math.log(Math.abs(detV)) + Math.log(Math.abs(detXtVinvX)));
-    }
-
-    _computeBinomialLogLik(y, X, beta) {
-        const eta = this._multiplyMatrixVector(X, beta);
-        return y.reduce((sum, yi, i) => {
-            const p = 1 / (1 + Math.exp(-eta[i]));
-            return sum + yi * Math.log(p + 1e-10) + (1 - yi) * Math.log(1 - p + 1e-10);
-        }, 0);
-    }
-
-    _coxScoreHessian(times, events, X, beta, order) {
-        // Simplified Cox score and Hessian
-        const p = beta.length;
-        const score = new Array(p).fill(0);
-        const hessian = Array(p).fill(null).map(() => new Array(p).fill(0));
-
-        return { score, hessian };
-    }
-
-    _coxPartialLogLik(times, events, X, beta, order) {
-        return 0; // Simplified
-    }
-
     _determinant(M) {
         const n = M.length;
         if (n === 1) return M[0][0];
@@ -1070,8 +610,10 @@ class IPDMetaAnalysis {
     }
 
     _gammaCDF(x, a) {
+        // Regularized lower incomplete gamma P(a, x). The old 100-term series (_lowerGamma) never reached
+        // large x: for Q >= ~454 on 1 df the CDF came out ~0, so p = 1 - CDF = 1.
         if (x <= 0) return 0;
-        return this._lowerGamma(a, x) / this._gamma(a);
+        return AlmTail._gammaPQ(a, x)[0];
     }
 
     _lowerGamma(a, x) {
@@ -1139,6 +681,40 @@ class DTAMetaAnalysis {
             covariates = [],
             correlationStructure = 'unstructured'
         } = options;
+
+        // Reitsma bivariate model by REML (shared/dta-bivariate.js, as mada::reitsma).
+        // The unweighted moment calculation below is only the fallback for fewer
+        // than four studies or a fit that does not converge.
+        if (!options.momentsOnly && covariates.length === 0) {
+            const fit = this._reitsmaFit(data);
+            if (fit) {
+                const out = this.bivariate(data, { ...options, momentsOnly: true });
+                const covMu = fit.covMu, Psi = fit.Psi;
+                const within = (key) => data.reduce((sum, st) => {
+                    const c = fit.correctionApplied ? fit.correction : 0;
+                    return sum + (key === 'se' ? 1 / (st.tp + c) + 1 / (st.fn + c) : 1 / (st.tn + c) + 1 / (st.fp + c));
+                }, 0) / data.length;
+                out.estimator = 'REML (Reitsma bivariate model, as mada::reitsma)';
+                out.pooledEstimates = {
+                    sensitivity: { estimate: fit.sens, ci95: fit.sensCI },
+                    specificity: { estimate: fit.spec, ci95: fit.specCI },
+                    // correlation of the two pooled logits (sensitivity with specificity)
+                    correlation: -covMu[0][1] / Math.sqrt(covMu[0][0] * covMu[1][1])
+                };
+                out.betweenStudyVariance = { tau2_Se: Psi[0][0], tau2_Sp: Psi[1][1], covariance: -Psi[0][1] };
+                out.sroc = {
+                    parameters: fit.hsroc ? { ...fit.hsroc, slope: fit.srocSlope, intercept: fit.srocIntercept } : null,
+                    auc: fit.auc ? fit.auc.rg[0] : NaN,          // Rutter-Gatsonis SROC, FPR 0.01 to 0.99 (mada::AUC)
+                    partialAuc: fit.auc ? fit.auc.rg[1] : NaN,
+                    dor: fit.dor                                  // diagnostic odds ratio at the summary point
+                };
+                out.heterogeneity = {
+                    I2_Se: Psi[0][0] / (Psi[0][0] + within('se')) * 100,
+                    I2_Sp: Psi[1][1] / (Psi[1][1] + within('sp')) * 100
+                };
+                return out;
+            }
+        }
 
         // Extract logit-transformed Se and Sp
         const logitData = data.map(study => {
@@ -1227,6 +803,30 @@ class DTAMetaAnalysis {
             scaleParameter = true
         } = options;
 
+        // Without covariates the HSROC model is the bivariate model in another
+        // parameterisation (Harbord et al. 2007), so the same REML fit is used and
+        // converted (Rutter-Gatsonis parameters as mada reports them).
+        if (!options.momentsOnly && covariates.length === 0) {
+            const fit = this._reitsmaFit(data);
+            if (fit && fit.hsroc) {
+                const out = this.hsroc(data, { ...options, momentsOnly: true });
+                out.estimator = 'REML (Reitsma bivariate model converted to HSROC, as mada::reitsma)';
+                out.parameters = {
+                    Lambda: fit.hsroc.Lambda,
+                    Theta: fit.hsroc.Theta,
+                    beta: fit.hsroc.beta,
+                    sigma2_alpha: fit.hsroc.sigma2alpha,
+                    sigma2_theta: fit.hsroc.sigma2theta
+                };
+                out.summaryPoint = { sensitivity: fit.sens, specificity: fit.spec };
+                out.srocCurve = {
+                    equation: 'logit(Se) = Lambda * exp(-beta / 2) + exp(-beta) * logit(1 - Sp)',
+                    auc: fit.auc.rg[0]
+                };
+                return out;
+            }
+        }
+
         // Transform to HSROC parameterization
         const hsrocData = data.map(study => {
             const tp = study.tp, fp = study.fp, fn = study.fn, tn = study.tn;
@@ -1286,6 +886,21 @@ class DTAMetaAnalysis {
         };
     }
 
+    _reitsmaFit(data) {
+        const core = typeof globalThis !== 'undefined' ? globalThis.AlmDTABivariate : null;
+        if (!core || !Array.isArray(data) || data.length < 4) return null;
+        try {
+            const rows = data.map(st => ({ tp: +st.tp, fp: +st.fp, fn: +st.fn, tn: +st.tn }));
+            const fit = core.fit(rows, { method: 'reml' });
+            if (!fit || fit.converged === false || !Number.isFinite(fit.sens) || !Number.isFinite(fit.spec)) return null;
+            // mada's default: 0.5 is added to every cell of every study when any cell is zero
+            fit.correctionApplied = rows.some(r => r.tp === 0 || r.fp === 0 || r.fn === 0 || r.tn === 0);
+            return fit;
+        } catch (e) {
+            return null;
+        }
+    }
+
     /**
      * Network DTA Meta-Analysis
      * Compare multiple index tests
@@ -1341,12 +956,12 @@ class DTAMetaAnalysis {
                     diffSensitivity: {
                         estimate: diffSe,
                         ci95: [diffSe - zCrit * seDiffSe, diffSe + zCrit * seDiffSe],
-                        pValue: 2 * (1 - this._normalCDF(Math.abs(diffSe / seDiffSe)))
+                        pValue: 2 * AlmTail.pnormUpper(Math.abs(diffSe / seDiffSe))
                     },
                     diffSpecificity: {
                         estimate: diffSp,
                         ci95: [diffSp - zCrit * seDiffSp, diffSp + zCrit * seDiffSp],
-                        pValue: 2 * (1 - this._normalCDF(Math.abs(diffSp / seDiffSp)))
+                        pValue: 2 * AlmTail.pnormUpper(Math.abs(diffSp / seDiffSp))
                     }
                 });
             }
@@ -1498,7 +1113,7 @@ class DTAMetaAnalysis {
 
 // ============================================================================
 // ADVANCED PUBLICATION BIAS METHODS
-// Copas, RoBMA, Andrews-Kasy
+// Copas and Andrews-Kasy (as published), RoBMA-style weights and E-value (simplified)
 // ============================================================================
 
 class AdvancedPublicationBias {
@@ -1507,68 +1122,90 @@ class AdvancedPublicationBias {
     }
 
     /**
-     * Copas Selection Model
-     * Reference: Copas & Shi (2000)
-     * Models selection probability as function of SE and effect
+     * Copas selection model (Copas & Shi 2000), as metasens::copas().
+     *
+     * The whole of metasens::copas() is run by shared/copas-core.js, the engine
+     * behind the Copas page: the grid of selection parameters (gamma0, gamma1),
+     * the profile maximum-likelihood fits on it, the orthogonal line, the
+     * estimate at each point of that line with its test for residual selection
+     * bias, and metasens's rule for the adjusted estimate (the first point down
+     * the line whose residual-selection-bias p-value is above `signRsb`).
+     * The random-effects start is REML, metagen()'s default.
+     *
+     * options: { nGrid = 20, signRsb = 0.1, level = 0.95 }
+     * A refusal returns { refused, message } and no estimate.
      */
     copasModel(data, options = {}) {
-        const {
-            gamma0Range = [-2, 2],   // Intercept range
-            gamma1Range = [0, 2],    // Slope range
-            nGrid = 20,
-            rho = null              // Correlation between effect and selection (null = estimate)
-        } = options;
+        const core = typeof globalThis !== 'undefined' ? globalThis.AlmCopasCore : null;
+        if (!core) throw new Error('Copas engine (shared/copas-core.js) is not loaded.');
+        const { nGrid = 20, signRsb = 0.1, level = 0.95 } = options;
 
         const effects = data.map(d => d.effect);
         const ses = data.map(d => d.se);
         const n = effects.length;
-
-        // Grid search over gamma0 and gamma1
-        const results = [];
-
-        for (let g0 = gamma0Range[0]; g0 <= gamma0Range[1]; g0 += (gamma0Range[1] - gamma0Range[0]) / nGrid) {
-            for (let g1 = gamma1Range[0]; g1 <= gamma1Range[1]; g1 += (gamma1Range[1] - gamma1Range[0]) / nGrid) {
-                // Selection probability: Phi(gamma0 + gamma1/SE)
-                const selectionProbs = ses.map(se =>
-                    this._normalCDF(g0 + g1 / se)
-                );
-
-                // Weighted random-effects model accounting for selection
-                const weights = selectionProbs.map((p, i) => p / (ses[i] * ses[i]));
-                const sumW = weights.reduce((a, b) => a + b, 0);
-                const muAdj = effects.reduce((sum, yi, i) => sum + weights[i] * yi, 0) / sumW;
-
-                // Likelihood
-                const logLik = this._copasLogLikelihood(effects, ses, muAdj, g0, g1);
-
-                results.push({ gamma0: g0, gamma1: g1, mu: muAdj, logLik, selectionProbs });
+        for (let i = 0; i < n; i++) {
+            if (!Number.isFinite(effects[i]) || !Number.isFinite(ses[i]) || !(ses[i] > 0)) {
+                return this._copasRefusal('input', `Study ${i + 1} needs a finite effect and a standard error above 0.`, n);
             }
         }
+        if (n < 3) return this._copasRefusal('k<3', 'The Copas model needs at least 3 studies.', n);
 
-        // Find optimal parameters
-        const optimal = results.reduce((best, r) => r.logLik > best.logLik ? r : best);
+        const start = core.metaforREML(effects, ses);
+        const fit = core.copas({
+            TE: effects, seTE: ses,
+            TE_random: start.TE_random, seTE_random: start.seTE_random, tau: start.tau,
+            ngrid: nGrid, sign_rsb: signRsb, level_ma: level
+        });
+        if (!fit || fit.refused) {
+            const reasons = {
+                'k<3': 'The Copas model needs at least 3 studies.',
+                'seTE.min==seTE.max': 'All standard errors are equal, so the selection model is not identified: selection in the Copas model works through differences in precision.',
+                'seTE.near-degenerate': 'The standard errors are almost equal, so the selection model cannot be computed: selection in the Copas model works through differences in precision.',
+                'optim-error': 'The likelihood could not be maximised for these data.'
+            };
+            const code = fit ? fit.refused : 'optim-error';
+            return this._copasRefusal(code, reasons[code] || `The Copas model could not be fitted (${code}).`, n);
+        }
 
-        // Sensitivity analysis: effect estimate as function of selection severity
-        const sensitivityCurve = this._copasSensitivityCurve(effects, ses, gamma0Range, gamma1Range);
-
-        // Unadjusted estimate for comparison
-        const unadjusted = this._randomEffectsMA(effects, ses);
+        const sensitivity = fit.publprob.map((prob, i) => ({
+            publicationProbability: prob,
+            mu: fit.TE_slope[i],
+            se: fit.seTE_slope[i],
+            ci: [fit.lower_slope[i], fit.upper_slope[i]],
+            pValueResidualSelectionBias: fit.pval_rsb[i],
+            nUnpublished: fit.N_unpubl[i]
+        }));
+        const available = Number.isFinite(fit.TE_adjust);
+        const noSelectionOnly = fit.warning === 'orthogonal-line.empty';
 
         return {
             method: 'copas',
+            refused: null,
             adjustedEstimate: {
-                effect: optimal.mu,
-                gamma0: optimal.gamma0,
-                gamma1: optimal.gamma1
+                available,
+                effect: fit.TE_adjust,
+                se: fit.seTE_adjust,
+                ci: [fit.lower_adjust, fit.upper_adjust],
+                tau: fit.tau_adjust,
+                pValueResidualSelectionBias: fit.pval_rsb_adj,
+                nUnpublished: fit.N_unpubl_adj,
+                pointOnLine: fit.sel_adj
             },
             unadjustedEstimate: {
-                effect: unadjusted.mu,
-                se: unadjusted.se
+                effect: fit.TE_random,
+                se: fit.seTE_random,
+                tau: fit.tau,
+                method: 'REML'
             },
-            selectionProbabilities: optimal.selectionProbs,
-            sensitivityAnalysis: sensitivityCurve,
-            interpretation: this._interpretCopas(unadjusted.mu, optimal.mu),
-            nStudies: n
+            sensitivityAnalysis: sensitivity,
+            signRsb, level,
+            noSelectionOnly,
+            optimiserFailures: fit.optim_try_failures,
+            // points where the second stage-5 start (stage-4 maximum, no selection-bias term) beat metasens' single start
+            residualBiasSecondStartBetter: fit.rsb_second_start_better || 0,
+            interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
+            nStudies: fit.k,
+            fit
         };
     }
 
@@ -1646,74 +1283,100 @@ class AdvancedPublicationBias {
     }
 
     /**
-     * Andrews-Kasy Selection Model
-     * Reference: Andrews & Kasy (2019)
-     * Identification-robust inference under publication bias
+     * Andrews-Kasy publication-probability model (Andrews & Kasy 2019), the
+     * meta-study estimator of the authors' own code (metastudies_estimation,
+     * normal model), fitted by shared/andrews-kasy.js.
+     *
+     * True effects are N(mu, tau^2); a study is published with a probability
+     * that is a step function of its z statistic. mu, tau and the relative
+     * publication probability of each cell are estimated together by maximum
+     * likelihood, with misspecification-robust (sandwich) standard errors.
+     *
+     * options:
+     *   cutoffs    two-sided p-value thresholds, default [0.05]
+     *   symmetric  true (default): publication depends on |z|;
+     *              false: on z, with cells split at 0 as in the authors' app
+     *   level      confidence level, default 0.95
+     * A refusal returns { refused: true, message } and no estimate.
      */
     andrewsKasy(data, options = {}) {
-        const {
-            cutoffs = [0.05, 0.10],
-            relativeWeights = null // null = estimate, or specify [w1, w2, ...]
-        } = options;
+        const engine = typeof globalThis !== 'undefined' ? globalThis.AlmAndrewsKasy : null;
+        if (!engine) throw new Error('Andrews-Kasy engine (shared/andrews-kasy.js) is not loaded.');
+        const { cutoffs = [0.05], symmetric = true, level = 0.95 } = options;
 
-        const effects = data.map(d => d.effect);
-        const ses = data.map(d => d.se);
-        const n = effects.length;
-
-        // Compute p-values
-        const pValues = effects.map((y, i) => 2 * (1 - this._normalCDF(Math.abs(y / ses[i]))));
-
-        // Categorize by significance
-        const categories = pValues.map(p => {
-            for (let i = 0; i < cutoffs.length; i++) {
-                if (p <= cutoffs[i]) return i;
+        const n = data.length;
+        const refuse = message => ({ method: 'andrews-kasy', refused: true, message, nStudies: n });
+        const pCut = [...new Set(cutoffs)].sort((x, y) => y - x);
+        if (pCut.length === 0) return refuse('Enter at least one p-value cutoff.');
+        for (const p of pCut) {
+            if (!Number.isFinite(p) || !(p > 0) || !(p < 1)) {
+                return refuse('Every p-value cutoff must be a number between 0 and 1 (for example 0.05).');
             }
-            return cutoffs.length;
-        });
-
-        // Estimate or use specified relative publication weights
-        let weights;
-        if (relativeWeights) {
-            weights = relativeWeights;
-        } else {
-            // Estimate weights from data (simplified EM)
-            weights = this._estimateSelectionWeights(effects, ses, pValues, cutoffs);
         }
-
-        // Adjusted estimate accounting for selection
-        const adjustedResult = this._adjustedEstimateAK(effects, ses, pValues, cutoffs, weights);
-
-        // Confidence set that is robust to publication bias
-        const robustCI = this._robustConfidenceInterval(effects, ses, pValues, cutoffs);
+        const zCut = engine.cutoffsFromP(pCut, symmetric);
+        const fit = engine.fit(data.map(d => d.effect), data.map(d => d.se), { cutoffs: zCut, symmetric, level });
+        if (fit.refused) return refuse(fit.reason);
 
         return {
             method: 'andrews-kasy',
-            adjustedEstimate: adjustedResult.mu,
-            adjustedSE: adjustedResult.se,
-            adjustedCI95: adjustedResult.ci95,
-            relativePublicationProbabilities: cutoffs.map((c, i) => ({
-                pValueCutoff: c,
-                relativeWeight: weights[i] / weights[weights.length - 1]
+            refused: false,
+            adjustedEstimate: fit.mu,
+            adjustedSE: fit.se.mu,
+            adjustedCI: fit.ci,
+            tau: fit.tau,
+            tauSE: fit.se.tau,
+            symmetric,
+            pValueCutoffs: pCut,
+            zCutoffs: zCut,
+            relativePublicationProbabilities: fit.cells.map(cell => ({
+                lower: cell.lower,
+                upper: cell.upper,
+                label: this._andrewsKasyCellLabel(cell, symmetric),
+                studies: cell.studies,
+                relativeWeight: cell.beta,
+                se: cell.se,
+                reference: cell.reference,
+                boundary: cell.boundary
             })),
-            robustConfidenceInterval: robustCI,
-            pValueDistribution: {
-                observed: this._summarizePValues(pValues),
-                expectedUnderNoBias: this._expectedPValueDist(cutoffs)
-            },
-            nStudies: n
+            unadjustedEstimate: { effect: fit.unadjusted.mu, tau: fit.unadjusted.tau, method: 'ML' },
+            selectionTest: fit.lrt,
+            logLik: fit.logLik,
+            boundary: fit.boundary,
+            otherMaxima: fit.otherMaxima,
+            unboundedDirection: fit.unboundedDirection,
+            converged: fit.converged,
+            level,
+            nStudies: fit.k,
+            fit
         };
     }
 
     /**
-     * Mathur-VanderWeele Sensitivity Analysis
-     * Reference: Mathur & VanderWeele (2020)
-     * Sensitivity analysis for unmeasured confounding in meta-analysis
+     * Mathur-VanderWeele sensitivity analysis for publication bias
+     * Reference: Mathur & VanderWeele (2020), J R Stat Soc C 69:1091-1119 (R package PublicationBias),
+     * with the E-value of VanderWeele & Ding (2017) for the uncorrected and the corrected estimate.
+     *
+     * Assumption: "affirmative" studies (p < alphaSelect, estimate in the favoured direction) are published
+     * selectionRatio times as often as the others. Returned under `publicationBias`:
+     *   uncorrected / corrected   pooled estimate at selection ratio 1 and at selectionRatio (pubbias_meta)
+     *   worstCase                 the nonaffirmative studies only
+     *   sValue                    selection ratio needed to move the estimate, and its interval, to q (pubbias_svalue)
+     *   curve                     corrected estimate over a grid of selection ratios
+     * The data are taken as log risk ratios for the E-values (as before).
      */
     mathurVanderWeele(data, options = {}) {
         const {
-            selectionRatio = 1,        // Assumed ratio of publication probabilities
-            confoundingBias = 0,       // Assumed confounding bias
-            threshold = 0              // Threshold for "meaningful" effect
+            selectionRatio = 1,        // affirmative studies are published this many times as often
+            confoundingBias = 0,       // assumed mean confounding bias (same scale as the effects)
+            threshold = 0,             // value the E-value shifts the estimate to
+            modelType = 'robust',      // 'robust' (robumeta weights and standard errors) or 'fixed'
+            favorPositive = null,      // null: the direction of the pooled estimate
+            alphaSelect = 0.05,
+            ciLevel = 0.95,
+            small = true,
+            q = 0,                     // value the S-value shifts the estimate to
+            selectionRatioMax = 200,
+            clusters = null
         } = options;
 
         const effects = data.map(d => d.effect);
@@ -1723,17 +1386,21 @@ class AdvancedPublicationBias {
         // Standard meta-analysis
         const standard = this._randomEffectsMA(effects, ses);
 
-        // Adjust for selection
-        const adjustedForSelection = standard.mu / selectionRatio;
-
-        // Adjust for confounding
-        const adjustedForConfounding = standard.mu - confoundingBias;
-
         // E-value: minimum confounding strength to explain away result
         const eValue = this._calculateEValue(standard.mu, standard.se, threshold);
 
-        // Sensitivity contour: combinations of selection/confounding that would nullify result
-        const sensitivityContour = this._generateSensitivityContour(standard.mu, standard.se, threshold);
+        // Correction for publication bias
+        const publicationBias = this._mathurVanderWeelePublicationBias(effects, ses, {
+            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters
+        });
+        const corrected = publicationBias.corrected;
+        const adjustedForSelection = corrected ? corrected.estimate : NaN;
+        const eValueCorrected = corrected
+            ? this._eValueFromLimits(corrected.estimate, corrected.ciLower, corrected.ciUpper, threshold)
+            : null;
+
+        // Shift by an assumed mean confounding bias
+        const adjustedForConfounding = standard.mu - confoundingBias;
 
         return {
             method: 'mathur-vanderweele',
@@ -1742,6 +1409,7 @@ class AdvancedPublicationBias {
                 se: standard.se,
                 ci95: [standard.mu - this._normalQuantile(0.975) * standard.se, standard.mu + this._normalQuantile(0.975) * standard.se]
             },
+            publicationBias,
             sensitivityAnalysis: {
                 adjustedForSelection,
                 adjustedForConfounding,
@@ -1752,43 +1420,100 @@ class AdvancedPublicationBias {
                 ci: eValue.ci,
                 interpretation: `Unmeasured confounding with RR ≥ ${eValue.point.toFixed(2)} could explain the result`
             },
-            sensitivityContour,
+            eValueCorrected,
+            sensitivityContour: (publicationBias.curve || []).map(p => ({
+                selectionRatio: p.selectionRatio, estimate: p.estimate, ciLower: p.ciLower, ciUpper: p.ciUpper
+            })),
             nStudies: n
         };
     }
 
+    /**
+     * PublicationBias::pubbias_meta and pubbias_svalue through shared/pubbias-sensitivity.js.
+     * When the correction cannot be estimated (no affirmative or no nonaffirmative study), `error` says why
+     * and `corrected` is null.
+     */
+    _mathurVanderWeelePublicationBias(effects, ses, opts) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmPubBiasSens) || null;
+        if (!core) return { error: 'The publication-bias sensitivity module is not loaded.', corrected: null, curve: [] };
+        const base = {
+            yi: effects, vi: ses.map(s => s * s), cluster: opts.clusters || undefined,
+            modelType: opts.modelType, favorPositive: opts.favorPositive, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small
+        };
+        const out = {
+            selectionRatio: opts.selectionRatio, modelType: opts.modelType, alphaSelect: opts.alphaSelect,
+            ciLevel: opts.ciLevel, small: opts.small, q: opts.q, corrected: null, uncorrected: null,
+            worstCase: null, sValue: null, curve: [], warnings: [], error: null
+        };
+        try {
+            const m = core.meta({ ...base, selectionRatio: opts.selectionRatio, returnWorstMeta: true });
+            out.corrected = m.stats;
+            out.worstCase = m.worst;
+            out.uncorrected = opts.selectionRatio === 1 ? m.stats : core.meta({ ...base, selectionRatio: 1 }).stats;
+            out.favorPositive = m.favorPositive;
+            out.k = m.k;
+            out.kAffirmative = m.kAffirmative;
+            out.kNonaffirmative = m.kNonaffirmative;
+            out.affirmative = m.affirmative;
+            out.warnings = m.warnings;
+            out.curve = core.curve(base);
+            out.rCode = core.rCode(base, opts.selectionRatio, opts.q);
+        } catch (e) {
+            out.error = e.userMessage || e.message;
+            return out;
+        }
+        try {
+            const s = core.svalue({ ...base, q: opts.q, selectionRatioMax: opts.selectionRatioMax });
+            out.sValue = { estimate: s.estimate, ci: s.ci, selectionRatioMax: s.selectionRatioMax };
+        } catch (e) {
+            out.sValue = { error: e.userMessage || e.message };
+        }
+        return out;
+    }
+
+    /**
+     * E-value (VanderWeele & Ding 2017) for a log risk ratio with given interval limits, as
+     * EValue::evalues.RR(exp(est), exp(lo), exp(hi), true = exp(threshold)).
+     */
+    _eValueFromLimits(effect, lo, hi, threshold) {
+        const nullRR = Math.exp(Number.isFinite(threshold) ? threshold : 0);
+        const eOf = (rr) => {
+            let ratio = rr / nullRR;
+            if (ratio < 1) ratio = 1 / ratio;
+            return ratio + Math.sqrt(ratio * (ratio - 1));
+        };
+        const rr = Math.exp(effect), ciLow = Math.exp(lo), ciHigh = Math.exp(hi);
+        let ci;
+        if (ciLow <= nullRR && ciHigh >= nullRR) ci = 1;
+        else ci = rr > nullRR ? eOf(ciLow) : eOf(ciHigh);
+        return { point: eOf(rr), ci };
+    }
+
     // Helper methods
-    _copasLogLikelihood(effects, ses, mu, gamma0, gamma1) {
-        let logLik = 0;
-        for (let i = 0; i < effects.length; i++) {
-            const selProb = this._normalCDF(gamma0 + gamma1 / ses[i]);
-            const density = this._normalPDF((effects[i] - mu) / ses[i]) / ses[i];
-            logLik += Math.log(selProb * density + 1e-10);
-        }
-        return logLik;
+    _copasRefusal(code, message, n) {
+        return { method: 'copas', refused: code, message, nStudies: n };
     }
 
-    _copasSensitivityCurve(effects, ses, gamma0Range, gamma1Range) {
-        const curve = [];
-        for (let severity = 0; severity <= 1; severity += 0.1) {
-            const g0 = gamma0Range[0] + severity * (gamma0Range[1] - gamma0Range[0]);
-            const g1 = gamma1Range[0] + severity * (gamma1Range[1] - gamma1Range[0]);
-
-            const weights = ses.map(se => this._normalCDF(g0 + g1 / se) / (se * se));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
-
-            curve.push({ severity, mu });
+    _interpretCopas(fit, available, noSelectionOnly, signRsb) {
+        if (noSelectionOnly) {
+            return 'The contour lines of the estimate gave no usable orthogonal line, so only the no-selection estimate is available; it is not adjusted for selection.';
         }
-        return curve;
+        if (!available) {
+            return `No adjusted estimate: the test for residual selection bias is significant (p at or below ${signRsb}) at every point examined, so, as in metasens, no point is taken as the adjusted estimate.`;
+        }
+        if (fit.sel_adj === 1) {
+            return `No evidence of residual selection bias without selection (p above ${signRsb}), so the adjusted estimate is the estimate with every study published.`;
+        }
+        return `Adjusted estimate taken at the first point, moving towards stronger selection, where the test for residual selection bias is no longer significant (p above ${signRsb}).`;
     }
 
-    _interpretCopas(unadjusted, adjusted) {
-        const ratio = adjusted / unadjusted;
-        if (Math.abs(ratio - 1) < 0.1) return 'Minimal evidence of publication bias';
-        if (ratio < 0.5) return 'Strong evidence of publication bias inflating effects';
-        if (ratio > 1.5) return 'Unusual pattern - possible misspecification';
-        return 'Moderate evidence of publication bias';
+    _andrewsKasyCellLabel(cell, symmetric) {
+        const num = v => (Math.round(v * 1000) / 1000).toString();
+        const stat = symmetric ? '|z|' : 'z';
+        if (!Number.isFinite(cell.upper)) return `${stat} at or above ${num(cell.lower)}`;
+        if (!Number.isFinite(cell.lower) || (symmetric && cell.lower === 0)) return `${stat} below ${num(cell.upper)}`;
+        return `${stat} from ${num(cell.lower)} to below ${num(cell.upper)}`;
     }
 
     _defineRoBMAModelSpace(priorPB) {
@@ -1843,7 +1568,7 @@ class AdvancedPublicationBias {
 
         // Adjust for selection model (simplified)
         if (model.selectionModel !== 'none') {
-            const pValues = effects.map((y, i) => 2 * (1 - this._normalCDF(Math.abs(y / ses[i]))));
+            const pValues = effects.map((y, i) => 2 * AlmTail.pnormUpper(Math.abs(y / ses[i])));
             const sigCount = pValues.filter(p => p < 0.05).length;
             const expectedSig = n * 0.05;
             const selectionPenalty = Math.abs(sigCount - expectedSig) * 0.5;
@@ -1861,79 +1586,26 @@ class AdvancedPublicationBias {
         };
     }
 
-    _estimateSelectionWeights(effects, ses, pValues, cutoffs) {
-        // Count studies in each p-value category
-        const counts = new Array(cutoffs.length + 1).fill(0);
-        pValues.forEach(p => {
-            for (let i = 0; i <= cutoffs.length; i++) {
-                if (i === cutoffs.length || p <= cutoffs[i]) {
-                    counts[i]++;
-                    break;
-                }
-            }
-        });
-
-        // Expected proportions under no selection
-        const expected = [cutoffs[0], ...cutoffs.slice(1).map((c, i) => c - cutoffs[i]), 1 - cutoffs[cutoffs.length - 1]];
-        const n = pValues.length;
-
-        // Relative weights (observed/expected)
-        const weights = counts.map((c, i) => (c / n) / expected[i]);
-
-        // Normalize so last category = 1
-        const normalizer = weights[weights.length - 1];
-        return weights.map(w => w / normalizer);
-    }
-
-    _adjustedEstimateAK(effects, ses, pValues, cutoffs, weights) {
-        // Weight-adjusted meta-analysis
-        const adjWeights = effects.map((y, i) => {
-            const p = pValues[i];
-            let w = weights[weights.length - 1];
-            for (let j = 0; j < cutoffs.length; j++) {
-                if (p <= cutoffs[j]) { w = weights[j]; break; }
-            }
-            return 1 / (ses[i] ** 2 * w);
-        });
-
-        const sumW = adjWeights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((sum, y, i) => sum + adjWeights[i] * y, 0) / sumW;
-        const se = Math.sqrt(1 / sumW);
-
-        const zCrit = this._normalQuantile(0.975);
-        return { mu, se, ci95: [mu - zCrit * se, mu + zCrit * se] };
-    }
-
-    _robustConfidenceInterval(effects, ses, pValues, cutoffs) {
-        // Simplified robust CI
-        const standard = this._randomEffectsMA(effects, ses);
-        const width = this._normalQuantile(0.975) * standard.se * 1.5; // Conservative widening
-        return [standard.mu - width, standard.mu + width];
-    }
-
-    _summarizePValues(pValues) {
-        return {
-            under005: pValues.filter(p => p < 0.05).length / pValues.length,
-            under010: pValues.filter(p => p < 0.10).length / pValues.length,
-            over010: pValues.filter(p => p >= 0.10).length / pValues.length
-        };
-    }
-
-    _expectedPValueDist(cutoffs) {
-        return {
-            under005: 0.05,
-            under010: 0.10,
-            over010: 0.90
-        };
-    }
-
     _calculateEValue(effect, se, threshold) {
-        // E-value calculation
+        // E-value (VanderWeele & Ding 2017) for a pooled log risk ratio, as
+        // EValue::evalues.RR: a ratio below 1 is inverted first; for the interval
+        // the limit nearer the null is used, and the E-value is 1 when the
+        // interval includes the null. `threshold` is the log ratio to shift to.
+        const z = this._normalQuantile(0.975);
+        const nullRR = Math.exp(Number.isFinite(threshold) ? threshold : 0);
+        const eOf = (rr) => {
+            let ratio = rr / nullRR;
+            if (ratio < 1) ratio = 1 / ratio;
+            return ratio + Math.sqrt(ratio * (ratio - 1));
+        };
         const rr = Math.exp(effect);
-        const ciLow = Math.exp(effect - this._normalQuantile(0.975) * se);
+        const ciLow = Math.exp(effect - z * se);
+        const ciHigh = Math.exp(effect + z * se);
 
-        const ePoint = rr + Math.sqrt(rr * (rr - 1));
-        const eCI = ciLow + Math.sqrt(ciLow * (ciLow - 1));
+        const ePoint = eOf(rr);
+        let eCI;
+        if (ciLow <= nullRR && ciHigh >= nullRR) eCI = 1;
+        else eCI = rr > nullRR ? eOf(ciLow) : eOf(ciHigh);
 
         return { point: ePoint, ci: eCI };
     }
@@ -2031,16 +1703,11 @@ class DataFabricationDetection {
 
             // Calculate granularity
             const granularity = 1 / (n * items);
-            const decimalPlaces = Math.pow(10, decimals);
 
-            // Check if mean is possible
-            const scaledMean = Math.round(mean * decimalPlaces);
-            const totalSum = scaledMean * n / decimalPlaces;
-            const remainder = (totalSum * items) % 1;
-
-            // Allow for rounding tolerance
-            const tolerance = 0.5 / decimalPlaces;
-            const isPossible = remainder < tolerance || remainder > (1 - tolerance);
+            // Brown & Heathers (2017): the mean is possible when some integer
+            // total divided by n*items rounds to the reported mean
+            // (same rule as rsprite2::GRIM_test).
+            const isPossible = this._grimCheck(mean, n, decimals, items);
 
             return {
                 study: id,
@@ -2076,14 +1743,15 @@ class DataFabricationDetection {
         const {
             minValue = 1,
             maxValue = 7, // Typical Likert scale
-            maxIterations = 10000
+            maxIterations = 10000,
+            decimals = 2 // decimal places the mean and SD were reported to
         } = options;
 
         const results = data.map(study => {
             const { mean, sd, n, id } = study;
 
             // Attempt to reconstruct a valid distribution
-            const reconstruction = this._spriteReconstruct(mean, sd, n, minValue, maxValue, maxIterations);
+            const reconstruction = this._spriteReconstruct(mean, sd, n, minValue, maxValue, maxIterations, decimals);
 
             return {
                 study: id,
@@ -2091,6 +1759,7 @@ class DataFabricationDetection {
                 sd,
                 n,
                 isPossible: reconstruction.found,
+                exact: reconstruction.exact,
                 reconstructedDistribution: reconstruction.distribution,
                 flag: !reconstruction.found ? 'IMPOSSIBLE' : 'POSSIBLE'
             };
@@ -2193,7 +1862,7 @@ class DataFabricationDetection {
             // Check effect size consistency
             if (study.d && study.n1 && study.n2 && study.t) {
                 const expectedT = study.d * Math.sqrt(study.n1 * study.n2 / (study.n1 + study.n2));
-                const tConsistent = Math.abs(expectedT - study.t) / study.t < 0.1;
+                const tConsistent = Math.abs(expectedT - study.t) / Math.abs(study.t) < 0.1;
                 checks.push({
                     type: 'd-to-t',
                     reported: study.t,
@@ -2227,60 +1896,154 @@ class DataFabricationDetection {
     }
 
     // Helper methods
-    _grimCheck(mean, n, decimals) {
-        const decimalPlaces = Math.pow(10, decimals);
-        const scaledMean = mean * decimalPlaces;
-        const totalSum = scaledMean * n;
-        const remainder = Math.abs(totalSum - Math.round(totalSum));
-        return remainder < 0.5;
+    /**
+     * All integer totals whose mean, over n*items values, rounds to the
+     * reported mean at the given number of decimal places (either rounding
+     * direction is accepted at an exact half, as in rsprite2).
+     */
+    _grimSums(mean, n, decimals, items = 1) {
+        const N = n * items;
+        if (!Number.isFinite(mean) || !Number.isInteger(N) || N < 1) return [];
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const lo = Math.ceil((mean - half) * N - 1e-6);
+        const hi = Math.floor((mean + half) * N + 1e-6);
+        const sums = [];
+        for (let s = lo; s <= hi; s++) {
+            if (Math.abs(s / N - mean) <= half) sums.push(s);
+        }
+        return sums;
     }
 
-    _grimmerCheck(mean, sd, n, decimals) {
-        // Check if SD is mathematically possible given mean and n
-        const decimalPlaces = Math.pow(10, decimals);
-
-        // Variance must be non-negative
-        const variance = sd * sd;
-
-        // Sum of squares must be consistent
-        const sumSquares = variance * (n - 1) + n * mean * mean;
-        const scaledSS = sumSquares * decimalPlaces * decimalPlaces;
-
-        // Check granularity
-        const remainder = Math.abs(scaledSS - Math.round(scaledSS));
-        return remainder < 0.5 * n;
+    _grimCheck(mean, n, decimals, items = 1) {
+        return this._grimSums(mean, n, decimals, items).length > 0;
     }
 
-    _spriteReconstruct(mean, sd, n, minVal, maxVal, maxIter) {
-        const targetSum = Math.round(mean * n);
-        const targetSS = sd * sd * (n - 1) + n * mean * mean;
-
-        // Generate random starting distribution
-        let distribution = new Array(n).fill(Math.round(mean));
-
-        // Adjust to match sum
-        let currentSum = distribution.reduce((a, b) => a + b, 0);
-        for (let i = 0; i < n && currentSum !== targetSum; i++) {
-            if (currentSum < targetSum && distribution[i] < maxVal) {
-                distribution[i]++;
-                currentSum++;
-            } else if (currentSum > targetSum && distribution[i] > minVal) {
-                distribution[i]--;
-                currentSum--;
+    /**
+     * GRIMMER (Anaya 2016; Allard 2018), as in rsprite2::GRIMMER_test:
+     * the SD is possible when an integer sum of squares, of the same parity
+     * as the total, gives an SD that rounds to the reported SD.
+     * Every total that passes GRIM is tried, not only the nearest one.
+     */
+    _grimmerCheck(mean, sd, n, decimals, items = 1) {
+        const sums = this._grimSums(mean, n, decimals, items);
+        if (sums.length === 0) return false;
+        if (!Number.isFinite(sd) || sd < 0) return false;
+        if (n < 2) return true; // an SD of one value cannot be tested
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const L = Math.max(0, sd - half);
+        const U = sd + half;
+        const items2 = items * items;
+        for (const S of sums) {
+            const realMean = S / (n * items);
+            const centre = n * realMean * realMean;
+            const lower = ((n - 1) * L * L + centre) * items2;
+            const upper = ((n - 1) * U * U + centre) * items2;
+            for (let X = Math.ceil(lower - 1e-7); X <= Math.floor(upper + 1e-7); X++) {
+                if (Math.abs(X - S) % 2 !== 0) continue;
+                const variance = Math.max(0, (X / items2 - centre) / (n - 1));
+                if (Math.abs(Math.sqrt(variance) - sd) <= half) return true;
             }
         }
+        return false;
+    }
 
-        // Check if we can match both mean and SD
-        const actualMean = distribution.reduce((a, b) => a + b, 0) / n;
-        const actualSD = Math.sqrt(distribution.reduce((s, x) => s + (x - actualMean) ** 2, 0) / (n - 1));
+    /**
+     * SPRITE question (Heathers et al. 2018) answered exactly: is there a set
+     * of n whole numbers between minVal and maxVal whose mean and sample SD
+     * round to the reported values?  A dynamic programme over (count, total,
+     * sum of squares) decides it and returns one such set.  When the table
+     * would be too large (maxIter caps its size) only the necessary
+     * conditions are checked and `exact` is false.
+     */
+    _spriteReconstruct(mean, sd, n, minVal, maxVal, maxIter = 10000, decimals = 2) {
+        const none = { found: false, distribution: null, exact: true };
+        if (!Number.isInteger(n) || n < 1 || !Number.isFinite(mean) || !Number.isFinite(sd) || sd < 0) return none;
+        const lowV = Math.ceil(minVal), highV = Math.floor(maxVal);
+        const R = highV - lowV;
+        if (!(R >= 0)) return none;
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const L = Math.max(0, sd - half), U = sd + half;
+        const sums = this._grimSums(mean, n, decimals).filter(S => S >= n * lowV && S <= n * highV);
+        if (sums.length === 0) return none;
+        if (n === 1) return { found: true, distribution: [sums[0]], exact: true };
 
-        const meanMatch = Math.abs(actualMean - mean) < 0.01;
-        const sdMatch = Math.abs(actualSD - sd) < 0.05;
+        let inexactHit = false;
+        const budgetWords = Math.max(1, maxIter) * 1600; // 10000 -> 16M words (64 MB)
+        for (const S of sums) {
+            const T = S - n * lowV;              // total on the 0..R scale
+            const q = Math.floor(T / n), r = T - q * n;
+            const minSS = (n - r) * q * q + r * (q + 1) * (q + 1);
+            let maxSS = T;
+            if (R > 0) {
+                const k = Math.floor(T / R), rem = T - k * R;
+                maxSS = k * R * R + rem * rem;
+            }
+            const centre = T * T / n;
+            const lo = Math.max(minSS, Math.ceil((n - 1) * L * L + centre - 1e-7));
+            const hi = Math.min(maxSS, Math.floor((n - 1) * U * U + centre + 1e-7));
+            const candidates = [];
+            for (let X = lo; X <= hi; X++) {
+                if ((X - T) % 2 !== 0) continue;
+                const sdX = Math.sqrt(Math.max(0, (X - centre) / (n - 1)));
+                if (Math.abs(sdX - sd) <= half) candidates.push(X);
+            }
+            if (candidates.length === 0) continue;
 
-        return {
-            found: meanMatch && sdMatch,
-            distribution: meanMatch && sdMatch ? distribution : null
-        };
+            const top = candidates[candidates.length - 1];
+            const W = (top >>> 5) + 1;
+            if ((n + 1) * (T + 1) * W > budgetWords) { inexactHit = true; continue; }
+
+            // layers[j][t*W ..] = bit set of sums of squares reachable with j values totalling t
+            const layers = [];
+            let prev = new Uint32Array((T + 1) * W);
+            prev[0] = 1;
+            layers.push(prev);
+            for (let j = 1; j <= n; j++) {
+                const cur = new Uint32Array((T + 1) * W);
+                const tMin = Math.max(0, T - (n - j) * R), tMax = Math.min(T, j * R);
+                for (let t = tMin; t <= tMax; t++) {
+                    const base = t * W;
+                    for (let v = 0; v <= R && v <= t; v++) {
+                        const src = (t - v) * W;
+                        const shift = v * v;
+                        const ws = shift >>> 5, bs = shift & 31;
+                        if (ws >= W) break;
+                        if (bs === 0) {
+                            for (let w = ws; w < W; w++) cur[base + w] |= prev[src + w - ws];
+                        } else {
+                            for (let w = ws; w < W; w++) {
+                                let x = prev[src + w - ws] << bs;
+                                if (w - ws - 1 >= 0) x |= prev[src + w - ws - 1] >>> (32 - bs);
+                                cur[base + w] |= x;
+                            }
+                        }
+                    }
+                }
+                layers.push(cur);
+                prev = cur;
+            }
+            const has = (j, t, X) => X >= 0 && t >= 0 && (X >>> 5) < W &&
+                ((layers[j][t * W + (X >>> 5)] >>> (X & 31)) & 1) === 1;
+            for (const X of candidates) {
+                if (!has(n, T, X)) continue;
+                const distribution = [];
+                let t = T, x = X;
+                for (let j = n; j >= 1; j--) {
+                    for (let v = Math.min(R, t); v >= 0; v--) {
+                        if (has(j - 1, t - v, x - v * v)) {
+                            distribution.push(v + lowV);
+                            t -= v; x -= v * v;
+                            break;
+                        }
+                    }
+                }
+                distribution.sort((a, b) => a - b);
+                return { found: true, distribution, exact: true };
+            }
+        }
+        // Too large to enumerate: the mean, the SD range and the parity rule all pass
+        if (inexactHit) return { found: true, distribution: null, exact: false };
+        return none;
     }
 
     _tToP(t, df) {
@@ -2733,7 +2496,7 @@ class MendelianRandomizationMA {
                 estimate,
                 se,
                 ci95: [estimate - this._normalQuantile(0.975) * se, estimate + this._normalQuantile(0.975) * se],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(estimate / se)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(estimate / se))
             };
         } else {
             // Random-effects IVW (multiplicative random effects)
@@ -2751,12 +2514,14 @@ class MendelianRandomizationMA {
                 method: 'ivw-random',
                 estimate: estimateFE,
                 se: seRE,
+                // Normal, the default of TwoSampleMR and MendelianRandomization for random-effects IVW
                 ci95: [estimateFE - this._normalQuantile(0.975) * seRE, estimateFE + this._normalQuantile(0.975) * seRE],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(estimateFE / seRE))),
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(estimateFE / seRE)),
                 heterogeneity: {
                     Q,
                     df,
-                    pValue: 1 - this._chiSquareCDF(Q, df),
+                    // df = 0 (no residual df, one instrument, Q identically 0): p = 1 as before; R pchisq(0, 0, lower.tail = FALSE) = 1, metafor QEp = 1. AlmTail (as R) gives 0 for rounding noise > 0 at df = 0, hence the guard.
+                    pValue: df > 0 ? AlmTail.pchisqUpper(Q, df) : 1,
                     I2: Math.max(0, (Q - df) / Q * 100)
                 }
             };
@@ -2769,8 +2534,10 @@ class MendelianRandomizationMA {
      */
     mrEgger(data, options = {}) {
         // Weighted regression of betaOutcome on betaExposure
-        const x = data.map(d => d.betaExposure);
-        const y = data.map(d => d.betaOutcome);
+        // Code every variant to its exposure-raising allele. Egger has an intercept, so the slope
+        // depends on this coding; a negative exposure beta would otherwise bend the line.
+        const x = data.map(d => Math.abs(d.betaExposure));
+        const y = data.map(d => d.betaExposure < 0 ? -d.betaOutcome : d.betaOutcome);
         const w = data.map(d => 1 / (d.seBetaOutcome * d.seBetaOutcome));
         const n = data.length;
 
@@ -2786,7 +2553,9 @@ class MendelianRandomizationMA {
 
         // Residuals and standard errors
         const residuals = y.map((yi, i) => yi - intercept - slope * x[i]);
-        const mse = residuals.reduce((sum, r, i) => sum + w[i] * r * r, 0) / (n - 2);
+        // Not below 1: less scatter than the standard errors predict must not narrow the interval (as ivw above).
+        const mse = Math.max(1, residuals.reduce((sum, r, i) => sum + w[i] * r * r, 0) / (n - 2));
+        const tCrit = this._tCritical(n - 2);
 
         const varSlope = mse / (sumWX2 - sumWX * sumWX / sumW);
         const varIntercept = mse * (1 / sumW + (sumWX / sumW) ** 2 / (sumWX2 - sumWX * sumWX / sumW));
@@ -2795,21 +2564,29 @@ class MendelianRandomizationMA {
         const seIntercept = Math.sqrt(varIntercept);
 
         // I² for NOME assumption
-        const I2NOME = 1 - data.reduce((sum, d) => sum + d.seBetaExposure ** 2 / d.betaExposure ** 2, 0) / n;
+        // I2_GX (Bowden et al. 2016), as MendelianRandomization::mr_egger reports it:
+        // (Q - (n - 1)) / Q for the exposure associations scaled by the outcome SEs
+        const gx = x.map((xi, i) => xi / data[i].seBetaOutcome);
+        const gw = data.map(d => (d.seBetaOutcome / d.seBetaExposure) ** 2);
+        const gwSum = gw.reduce((a, b) => a + b, 0);
+        const gMean = gx.reduce((sum, g, i) => sum + gw[i] * g, 0) / gwSum;
+        const gQ = gx.reduce((sum, g, i) => sum + gw[i] * (g - gMean) ** 2, 0);
+        const I2NOME = gQ > 0 ? Math.max(0, (gQ - (n - 1)) / gQ) : 0;
 
         return {
             method: 'mr-egger',
             causalEstimate: {
                 estimate: slope,
                 se: seSlope,
-                ci95: [slope - this._normalQuantile(0.975) * seSlope, slope + this._normalQuantile(0.975) * seSlope],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(slope / seSlope)))
+                ci95: [slope - tCrit * seSlope, slope + tCrit * seSlope],
+                pValue: 2 * AlmTail.ptUpper(Math.abs(slope / seSlope), n - 2)
             },
             pleiotropyTest: {
                 intercept,
                 se: seIntercept,
-                pValue: 2 * (1 - this._normalCDF(Math.abs(intercept / seIntercept))),
-                interpretation: Math.abs(intercept) > this._normalQuantile(0.975) * seIntercept ?
+                ci95: [intercept - tCrit * seIntercept, intercept + tCrit * seIntercept],
+                pValue: 2 * AlmTail.ptUpper(Math.abs(intercept / seIntercept), n - 2),
+                interpretation: Math.abs(intercept) > tCrit * seIntercept ?
                     'Evidence of directional pleiotropy' : 'No evidence of directional pleiotropy'
             },
             I2NOME: I2NOME,
@@ -2835,52 +2612,51 @@ class MendelianRandomizationMA {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const normWeights = weights.map(w => w / sumW);
 
-        // Sort by ratio and find weighted median
-        const sorted = ratios.map((r, i) => ({ ratio: r, weight: normWeights[i] }))
-            .sort((a, b) => a.ratio - b.ratio);
+        // Bowden et al. (2016) weighted median: the 50% point of the weighted
+        // empirical distribution, interpolated between the two neighbouring ratios
+        // (MendelianRandomization::weighted.median, TwoSampleMR::weighted_median)
+        const estimate = this._weightedMedianOf(ratios, normWeights);
 
-        let cumWeight = 0;
-        let estimate = sorted[0].ratio;
-        for (const item of sorted) {
-            cumWeight += item.weight;
-            if (cumWeight >= 0.5) {
-                estimate = item.ratio;
-                break;
-            }
-        }
-
-        // Bootstrap SE
+        // Parametric bootstrap SE: the standard deviation of the bootstrap medians
         const bootstrapEstimates = [];
         for (let b = 0; b < bootstrapIterations; b++) {
-            const bootData = data.map(d => ({
-                ...d,
-                betaOutcome: d.betaOutcome + this._randomNormal() * d.seBetaOutcome,
-                betaExposure: d.betaExposure + this._randomNormal() * d.seBetaExposure
-            }));
-            const bootRatios = bootData.map(d => d.betaOutcome / d.betaExposure);
-            const bootSorted = bootRatios.map((r, i) => ({ ratio: r, weight: normWeights[i] }))
-                .sort((a, b) => a.ratio - b.ratio);
-
-            let cumW = 0;
-            for (const item of bootSorted) {
-                cumW += item.weight;
-                if (cumW >= 0.5) {
-                    bootstrapEstimates.push(item.ratio);
-                    break;
-                }
-            }
+            const bootRatios = data.map(d => {
+                const by = d.betaOutcome + this._randomNormal() * d.seBetaOutcome;
+                const bx = d.betaExposure + this._randomNormal() * d.seBetaExposure;
+                return by / bx;
+            });
+            bootstrapEstimates.push(this._weightedMedianOf(bootRatios, normWeights));
         }
-
-        const se = Math.sqrt(bootstrapEstimates.reduce((sum, e) => sum + (e - estimate) ** 2, 0) / bootstrapIterations);
+        const bootMean = bootstrapEstimates.reduce((sum, e) => sum + e, 0) / bootstrapEstimates.length;
+        const se = Math.sqrt(bootstrapEstimates.reduce((sum, e) => sum + (e - bootMean) ** 2, 0) /
+            Math.max(1, bootstrapEstimates.length - 1));
 
         return {
             method: 'weighted-median',
             estimate,
             se,
             ci95: [estimate - this._normalQuantile(0.975) * se, estimate + this._normalQuantile(0.975) * se],
-            pValue: 2 * (1 - this._normalCDF(Math.abs(estimate / se))),
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(estimate / se)),
             robustness: 'Valid if ≥50% of weight from valid instruments'
         };
+    }
+
+    _weightedMedianOf(values, weights) {
+        const order = values.map((v, i) => i).sort((i, j) => values[i] - values[j]);
+        const total = weights.reduce((a, b) => a + b, 0);
+        const theta = order.map(i => values[i]);
+        const mid = [];
+        let running = 0;
+        for (const i of order) {
+            running += weights[i];
+            mid.push((running - 0.5 * weights[i]) / total);
+        }
+        let k = 0;
+        while (k < mid.length && mid[k] < 0.5) k++;
+        if (k === 0) return theta[0];
+        if (k >= theta.length) return theta[theta.length - 1];
+        const ratio = (0.5 - mid[k - 1]) / (mid[k] - mid[k - 1]);
+        return theta[k - 1] + (theta[k] - theta[k - 1]) * ratio;
     }
 
     /**
@@ -2934,7 +2710,8 @@ class MendelianRandomizationMA {
                 // Test if removing this SNP significantly reduces Q
                 const testData = data.filter((_, i) => i !== contrib.index);
                 const testIVW = this.ivw(testData, { fixedEffects: false });
-                const testPValue = 1 - this._chiSquareCDF(testIVW.heterogeneity.Q, testData.length - 1);
+                // One instrument left (df = 0): p = 1 as before, so the outlier is still flagged (a NaN or noise-driven p would drop the flag).
+                const testPValue = testData.length > 1 ? AlmTail.pchisqUpper(testIVW.heterogeneity.Q, testData.length - 1) : 1;
 
                 if (testPValue > significanceThreshold) {
                     outliers.push(contrib.index);
@@ -2978,6 +2755,17 @@ class MendelianRandomizationMA {
     }
 
     // Helper methods
+    /** Two-sided 95% critical value of t (R qt(0.975, df)). */
+    _tCritical(df) {
+        if (!(df > 0)) return NaN;
+        let lo = 0, hi = 13; // qt(0.975, 1) = 12.706
+        for (let i = 0; i < 60; i++) {
+            const mid = (lo + hi) / 2;
+            if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
     _normalCDF(x) {
         const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
         const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
@@ -2993,8 +2781,10 @@ class MendelianRandomizationMA {
     }
 
     _gammaCDF(x, a) {
+        // Regularized lower incomplete gamma P(a, x). The old 100-term series (_lowerGamma) never reached
+        // large x: for Q >= ~454 on 1 df the CDF came out ~0, so p = 1 - CDF = 1.
         if (x <= 0) return 0;
-        return this._lowerGamma(a, x) / this._gamma(a);
+        return AlmTail._gammaPQ(a, x)[0];
     }
 
     _lowerGamma(a, x) {
@@ -3150,6 +2940,10 @@ class HistoricalBorrowing {
             tau2Method = 'REML'
         } = options;
 
+        if (!Array.isArray(historicalStudies) || historicalStudies.length < 2) {
+            throw new Error('A MAP prior needs at least two historical studies.');
+        }
+
         // Meta-analysis of historical studies
         const effects = historicalStudies.map(s => s.mean);
         const variances = historicalStudies.map(s => (s.sd * s.sd) / s.n);
@@ -3254,7 +3048,7 @@ class HistoricalBorrowing {
             commensurateParameter: tau2,
             conflict: {
                 zScore: Math.abs(y0 - y1) / Math.sqrt(var0 + var1),
-                pValue: 2 * (1 - this._normalCDF(Math.abs(y0 - y1) / Math.sqrt(var0 + var1)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(y0 - y1) / Math.sqrt(var0 + var1))
             },
             posteriorEstimate: {
                 mean: posteriorMean,
@@ -3264,6 +3058,9 @@ class HistoricalBorrowing {
             },
             borrowingMetrics: {
                 effectiveBorrowing: borrowingFactor,
+                // Historical patients the prior is worth: prior precision over the precision
+                // of one historical observation (n0 when tau2 = 0). The page prints this.
+                effectiveSampleSize: (historicalData.sd ** 2) / priorVar,
                 interpretation: tau2 < 0.01 ? 'Strong borrowing (high commensurability)' :
                                tau2 < 0.1 ? 'Moderate borrowing' : 'Weak borrowing (conflict detected)'
             }
@@ -3527,13 +3324,13 @@ class SurvivalMetaAnalysis {
 
 class ThresholdAnalysis {
     constructor() {
-        this.methods = ['nma-threshold', 'invariant-regions'];
+        this.methods = ['nma-threshold-phillippo', 'nma-threshold', 'invariant-regions'];
     }
 
     /**
-     * NMA Threshold Analysis
-     * Reference: Phillippo et al (2019)
-     * How much could estimates change before decision changes?
+     * Distance to the best treatment (simplified; NOT the threshold analysis of Phillippo et al.,
+     * which is phillippoThreshold below): differences in point estimates from the best treatment,
+     * also divided by each treatment's standard error.
      */
     nmaThreshold(nmaResults, options = {}) {
         const {
@@ -3602,6 +3399,59 @@ class ThresholdAnalysis {
     }
 
     /**
+     * NMA threshold analysis of Phillippo et al. (2018, J R Stat Soc A 181:843-867; 2019, Ann Intern Med 170:538-546)
+     * at study level: how far could each study's result move, through bias or sampling error, before the
+     * recommended treatment changes? Reproduces nmathresh::nma_thresh() on a network meta-analysis of the
+     * study contrasts (generalised least squares, multi-arm studies with their covariance).
+     *
+     * @param {Array} rows  [{study, t1, t2, te, se}], te = effect of t1 against t2; a k-arm study gives all its comparisons
+     * @param {Object} options  higherIsBetter (default true), tau2 (between-study variance, default 0),
+     *                          reference, rank (which position to examine, default 1), mcid, mcidType
+     */
+    phillippoThreshold(rows, options = {}) {
+        const core = (typeof globalThis !== 'undefined' && globalThis.AlmNmaThresh) || null;
+        if (!core) throw new Error('The NMA threshold module is not loaded.');
+        const {
+            higherIsBetter = true, tau2 = 0, reference = null, rank = 1, mcid = 0, mcidType = 'decision'
+        } = options;
+        const res = core.analyse(rows, {
+            optMax: higherIsBetter, tau2, reference, trtRank: rank, mcid, mcidType
+        });
+        const zCrit = 1.959963984540054;
+        return {
+            method: 'nma-threshold-phillippo',
+            currentBest: res.kstar,
+            higherIsBetter,
+            tau2: res.tau2,
+            rank: res.trtRank,
+            mcid: res.mcid,
+            treatments: res.estimates.map(e => ({ treatment: e.treatment, effect: e.d, se: e.se })),
+            reference: res.fit.treatments[0],
+            // one entry per data point: a study's comparison of an arm with its baseline arm
+            thresholds: res.points.map(p => ({
+                study: p.study,
+                treatment: p.k,
+                baseline: p.b,
+                estimate: p.y,
+                se: p.se,
+                ci95: [p.ciLo, p.ciHi],
+                thresholdLower: p.lo,           // negative: how far the estimate can fall
+                thresholdUpper: p.hi,           // positive: how far it can rise
+                invariantInterval: [p.invLo, p.invHi],
+                newBestLower: p.loNewKstar,
+                newBestUpper: p.hiNewKstar,
+                // smaller of the two thresholds in standard errors: below 1.96 the 95% interval reaches past it
+                robustnessRatio: Math.min(Math.abs(p.lo), Math.abs(p.hi)) / p.se,
+                sensitive: p.sensitive
+            })),
+            nSensitive: res.points.filter(p => p.sensitive).length,
+            zCrit,
+            rCode: core.rCode(res),
+            csv: core.csv(res)
+        };
+    }
+
+    /**
      * Value of Information Threshold
      * At what effect size does the decision change?
      */
@@ -3620,15 +3470,29 @@ class ThresholdAnalysis {
         const bestStrategy = strategies[bestIndex];
 
         // Find threshold WTP where decision changes
-        const thresholdWTP = [];
-        for (let wtp = 0; wtp <= 100000; wtp += 1000) {
-            const nmbsAtWTP = strategies.map(s =>
-                ceaResults.strategies[s].qalys * wtp - ceaResults.strategies[s].costs
-            );
-            const bestAtWTP = strategies[nmbsAtWTP.indexOf(Math.max(...nmbsAtWTP))];
-            if (thresholdWTP.length === 0 || bestAtWTP !== thresholdWTP[thresholdWTP.length - 1].best) {
-                thresholdWTP.push({ wtp, best: bestAtWTP });
+        // Exact switch points: the best strategy changes where two net-benefit lines
+        // (qalys * wtp - costs) cross on the upper envelope, i.e. at the incremental
+        // cost-effectiveness ratios along the efficiency frontier. (This used to be read
+        // off a grid in steps of 1000, so every switch point was rounded up.)
+        const maxWTP = Number.isFinite(options.maxWTP) ? options.maxWTP : 100000;
+        const q = strategies.map(s => ceaResults.strategies[s].qalys);
+        const c = strategies.map(s => ceaResults.strategies[s].costs);
+        let current = 0;
+        for (let i = 1; i < strategies.length; i++) {
+            if (c[i] < c[current] || (c[i] === c[current] && q[i] > q[current])) current = i;
+        }
+        const thresholdWTP = [{ wtp: 0, best: strategies[current] }];
+        let at = 0;
+        for (let guard = 0; guard < strategies.length; guard++) {
+            let next = -1, nextWTP = Infinity;
+            for (let i = 0; i < strategies.length; i++) {
+                if (!(q[i] > q[current])) continue;
+                const cross = Math.max(at, (c[i] - c[current]) / (q[i] - q[current]));
+                if (cross < nextWTP || (cross === nextWTP && q[i] > q[next])) { next = i; nextWTP = cross; }
             }
+            if (next < 0 || nextWTP > maxWTP) break;
+            current = next; at = nextWTP;
+            thresholdWTP.push({ wtp: nextWTP, best: strategies[current] });
         }
 
         return {
@@ -3753,7 +3617,11 @@ class FederatedMetaAnalysis {
 
         // Account for added noise in variance
         const noiseVar = 2 * (sensitivity / epsilon) ** 2;
-        const adjustedSE = Math.sqrt(se ** 2 + noiseVar / siteSummaries.length);
+        // Each site's noise enters the pooled mean with its weight share, so the
+        // added variance is noiseVar * sum(w^2) / sum(w)^2 (noiseVar / k only when
+        // all weights are equal)
+        const sumW2 = weights.reduce((sum, w) => sum + w * w, 0);
+        const adjustedSE = Math.sqrt(se ** 2 + noiseVar * sumW2 / (sumW * sumW));
 
         return {
             method: 'differentially-private-ma',
@@ -3903,6 +3771,28 @@ class EditorialStandards {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
         const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+
+        // The shared core (shared/ma-core.js, checked against metafor) supplies the
+        // iterative and moment estimators. The local versions below are kept only
+        // as a fallback when the core is not loaded: several of them are not the
+        // named estimator (REML does not converge to the REML solution, ML is
+        // REML times 0.95, EB / SJ / HS are unweighted moment formulas).
+        let core = typeof globalThis !== 'undefined' ? globalThis.AlmMaCore : null;
+        if (!core && typeof require === 'function') {
+            try { core = require('../../../shared/ma-core.js'); } catch (e) { core = null; }
+        }
+        if (core && typeof core.tau2REML === 'function') {
+            const est = (fn, reference) => ({ estimate: fn(effects, variances), reference });
+            return {
+                DL: est(core.tau2DL, 'DerSimonian & Laird (1986)'),
+                PM: est(core.tau2PM, 'Paule & Mandel (1982)'),
+                REML: est(core.tau2REML, 'REML'),
+                ML: est(core.tau2ML, 'ML'),
+                EB: est(core.tau2PM, 'Morris (1983)'), // the empirical Bayes estimator solves the same equation as Paule-Mandel
+                SJ: est(core.tau2SJ, 'Sidik & Jonkman (2005)'),
+                HS: est(core.tau2HS, 'Hunter & Schmidt (2004)')
+            };
+        }
 
         return {
             DL: {
@@ -4418,7 +4308,7 @@ class EditorialStandards {
         const seIntercept = Math.sqrt(mse / k);
 
         const tStat = intercept / seIntercept;
-        const pValue = 2 * (1 - this._tCDF(Math.abs(tStat), k - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
 
         return {
             intercept,
@@ -4447,7 +4337,7 @@ class EditorialStandards {
         const tau = (concordant - discordant) / (k * (k - 1) / 2);
         const se = Math.sqrt((2 * (2 * k + 5)) / (9 * k * (k - 1)));
         const z = tau / se;
-        const pValue = 2 * (1 - this._normalCDF(Math.abs(z)));
+        const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
 
         return {
             tau,
@@ -4487,7 +4377,7 @@ class EditorialStandards {
         const seSlope = Math.sqrt(mse * sumW / denom);
 
         const tStat = slope / seSlope;
-        const pValue = 2 * (1 - this._tCDF(Math.abs(tStat), k - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
 
         return {
             test: 'Thompson-Sharp',
@@ -4525,7 +4415,7 @@ class EditorialStandards {
         const seSlope = Math.sqrt(mse * sumW / denom);
 
         const tStat = slope / seSlope;
-        const pValue = 2 * (1 - this._tCDF(Math.abs(tStat), k - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
 
         return {
             test: 'Macaskill',
@@ -4565,7 +4455,7 @@ class EditorialStandards {
         const seSlope = Math.sqrt(mse * sumW / denom);
 
         const tStat = slope / seSlope;
-        const pValue = 2 * (1 - this._tCDF(Math.abs(tStat), k - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
 
         return {
             test: 'Peters',
@@ -4608,7 +4498,7 @@ class EditorialStandards {
         const seIntercept = Math.sqrt(mse * sumX2 / (k * ssXX));
 
         const tStat = intercept / seIntercept;
-        const pValue = 2 * (1 - this._tCDF(Math.abs(tStat), k - 2));
+        const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), k - 2);
 
         return {
             test: 'Harbord',
@@ -5030,10 +4920,17 @@ class PopulationAdjustment {
             return sum + weights[i] * Math.pow(d[outcomeVar] - weightedMean, 2);
         }, 0) / sumW;
 
+        // Robust (sandwich, HC0) standard error of the weighted mean, the estimator
+        // NICE DSU TSD18 uses for MAIC: sqrt(sum(w^2 * (y - mean)^2)) / sum(w).
+        // (variance / ESS, used before, equals it only when the squared residuals
+        // are unrelated to the weights.)
+        const sumW2Res = data.reduce((sum, d, i) => {
+            return sum + weights[i] * weights[i] * Math.pow(d[outcomeVar] - weightedMean, 2);
+        }, 0);
         return {
             mean: weightedMean,
             variance: weightedVar,
-            se: Math.sqrt(weightedVar / this._effectiveSampleSize(weights))
+            se: Math.sqrt(sumW2Res) / sumW
         };
     }
 
@@ -5047,7 +4944,7 @@ class PopulationAdjustment {
             estimate: diff,
             se: se,
             ci95: [diff - this._normalQuantile(0.975) * se, diff + this._normalQuantile(0.975) * se],
-            pValue: 2 * (1 - this._normalCDF(Math.abs(diff / se)))
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(diff / se))
         };
     }
 
@@ -5449,7 +5346,7 @@ class CureFractionModels {
             return Math.exp(-Math.pow(t / params.scale, params.shape));
         } else if (distribution === 'lognormal') {
             const z = (Math.log(t) - params.mu) / params.sigma;
-            return 1 - this._normalCDF(z);
+            return AlmTail.pnormUpper(z);
         }
         return Math.exp(-t / params.scale);
     }
@@ -5566,7 +5463,8 @@ class PartitionedSurvival {
             costs = { preProg: 5000, postProg: 3000 }
         } = options;
 
-        const nCycles = Math.ceil(timeHorizon / cycleLength);
+        // the allowance stops rounding (a monthly cycle entered as 0.0833333333333333) adding a cycle past the horizon
+        const nCycles = Math.ceil(timeHorizon / cycleLength - 1e-9);
         const results = [];
 
         for (let t = 0; t < nCycles; t++) {
@@ -5574,10 +5472,12 @@ class PartitionedSurvival {
             const timeNext = (t + 1) * cycleLength;
 
             // State occupancy from survival curves
-            const pfsMid = (pfsCurve(time) + pfsCurve(timeNext)) / 2;
-            const osMid = (osCurve(time) + osCurve(timeNext)) / 2;
-
-            // Ensure OS >= PFS (biological constraint)
+            // Half-cycle correction = the trapezoid rule: state membership over a cycle is
+            // the average of its start and end. Without it, membership at the cycle start.
+            // (Before, the trapezoid was always used AND the first and last cycles were then
+            // halved again, which under-counted life-years.)
+            const pfsMid = halfCycleCorrection ? (pfsCurve(time) + pfsCurve(timeNext)) / 2 : pfsCurve(time);
+            const osMid = halfCycleCorrection ? (osCurve(time) + osCurve(timeNext)) / 2 : osCurve(time);
             const osAdjusted = Math.max(osMid, pfsMid);
 
             // State membership
@@ -5609,12 +5509,10 @@ class PartitionedSurvival {
         }
 
         // Apply half-cycle correction if requested
-        let finalResults = results;
-        if (halfCycleCorrection) {
-            finalResults = this.applyHalfCycleCorrection(results);
-        }
+        const finalResults = halfCycleCorrection
+            ? results.map(r => ({ ...r, halfCycleCorrected: true }))
+            : results;
 
-        // Totals
         const totals = {
             lyPreProg: finalResults.reduce((s, r) => s + r.lyPreProg, 0),
             lyPostProg: finalResults.reduce((s, r) => s + r.lyPostProg, 0),
@@ -5708,9 +5606,14 @@ class SurvivalModelAveraging {
         };
 
         // Averaged hazard
+        // Hazard of the averaged survival curve: the density of the mixture over its
+        // survival, sum(w S h) / sum(w S). (A plain weighted mean of the hazards is not
+        // the hazard of the averaged curve.)
         const averagedHazard = (t) => {
-            return survivalModels.reduce((sum, model, i) =>
-                sum + weights[i] * model.hazardFunction(t), 0);
+            const num = survivalModels.reduce((sum, model, i) =>
+                sum + weights[i] * model.survivalFunction(t) * model.hazardFunction(t), 0);
+            const den = averagedSurvival(t);
+            return den > 0 ? num / den : NaN;
         };
 
         return {
@@ -5951,7 +5854,13 @@ class StructuralUncertainty {
 
     _applyScenario(baseModel, scenario) {
         // Clone and modify model based on scenario
+        // The parameters are copied too: a shallow copy of the model shares one
+        // parameters object, so each scenario's changes leaked into the base model
+        // and into every later scenario.
         const modifiedModel = { ...baseModel };
+        if (baseModel.parameters && typeof baseModel.parameters === 'object') {
+            modifiedModel.parameters = { ...baseModel.parameters };
+        }
 
         Object.entries(scenario.modifications).forEach(([key, value]) => {
             if (modifiedModel.parameters && modifiedModel.parameters[key] !== undefined) {
@@ -6082,9 +5991,11 @@ class DistributionalCEA {
                 nmb: totalQALY * wtp - totalCost
             },
             equityAdjustedCEA: {
-                edeQALY: edeGain,
-                equityAdjustedNMB: edeGain * wtp - totalCost,
-                equityPremium: edeGain - totalQALY
+                // The EDE is a per-subgroup level; the total over the (equal-sized) subgroups is n times it, so
+                // that with no inequality aversion (epsilon = 0) these equal the standard totals above.
+                edeQALY: edeGain * postQALE.length,
+                equityAdjustedNMB: edeGain * postQALE.length * wtp - totalCost,
+                equityPremium: edeGain * postQALE.length - totalQALY
             },
             subgroupResults: postIntervention,
             interpretation: this._interpretEquityImpact(baselineGini, postGini, totalQALY)
@@ -6317,8 +6228,7 @@ class RWEIntegration {
 
     // Helper methods
     _fitPropensityScore(data, covariates) {
-        // Logistic regression for propensity scores
-        const n = data.length;
+        // Logistic regression of data source (trial = 1) on the covariates, by maximum likelihood
         const X = data.map(d => {
             const row = [1]; // Intercept
             covariates.forEach(cov => row.push(d[cov] || 0));
@@ -6326,28 +6236,9 @@ class RWEIntegration {
         });
         const y = data.map(d => d.source === 'trial' ? 1 : 0);
 
-        // Newton-Raphson for logistic regression
-        let beta = new Array(covariates.length + 1).fill(0);
-
-        for (let iter = 0; iter < 25; iter++) {
-            const p = X.map(x => {
-                const logit = x.reduce((sum, xi, i) => sum + xi * beta[i], 0);
-                return 1 / (1 + Math.exp(-logit));
-            });
-
-            // Score and Hessian
-            const W = p.map(pi => pi * (1 - pi));
-            const score = covariates.map((_, j) => {
-                return X.reduce((sum, x, i) => sum + x[j] * (y[i] - p[i]), 0);
-            });
-            score.unshift(X.reduce((sum, x, i) => sum + (y[i] - p[i]), 0));
-
-            // Update
-            const maxScore = Math.max(...score.map(Math.abs));
-            if (maxScore < 1e-6) break;
-
-            beta = beta.map((b, j) => b + 0.1 * score[j]);
-        }
+        const fitted = this._logisticMLE(X, y);
+        const converged = fitted !== null;
+        const beta = converged ? fitted : new Array(covariates.length + 1).fill(0);
 
         const scores = X.map(x => {
             const logit = x.reduce((sum, xi, i) => sum + xi * beta[i], 0);
@@ -6356,9 +6247,65 @@ class RWEIntegration {
 
         return {
             coefficients: beta,
+            converged,
             scores: scores,
             auc: this._calculateAUC(scores, y)
         };
+    }
+
+    _logisticMLE(X, y) {
+        // Maximum-likelihood logistic regression by Newton-Raphson (IRLS) with step halving, as R glm(family = binomial).
+        // X: rows with a leading 1. Returns the coefficients, or null when the information matrix is singular.
+        const n = X.length, p = X[0].length;
+        let beta = new Array(p).fill(0);
+        const logLik = (b) => {
+            let ll = 0;
+            for (let i = 0; i < n; i++) {
+                let eta = 0; for (let j = 0; j < p; j++) eta += X[i][j] * b[j];
+                ll += y[i] * eta - (eta > 0 ? eta + Math.log1p(Math.exp(-eta)) : Math.log1p(Math.exp(eta)));
+            }
+            return ll;
+        };
+        let ll = logLik(beta);
+        for (let iter = 0; iter < 100; iter++) {
+            const g = new Array(p).fill(0);
+            const H = Array.from({ length: p }, () => new Array(p).fill(0));
+            for (let i = 0; i < n; i++) {
+                let eta = 0; for (let j = 0; j < p; j++) eta += X[i][j] * beta[j];
+                const pi = 1 / (1 + Math.exp(-eta)), w = pi * (1 - pi);
+                for (let j = 0; j < p; j++) {
+                    g[j] += X[i][j] * (y[i] - pi);
+                    for (let k = j; k < p; k++) H[j][k] += w * X[i][j] * X[i][k];
+                }
+            }
+            for (let j = 0; j < p; j++) for (let k = 0; k < j; k++) H[j][k] = H[k][j];
+            // Solve H step = g by Gaussian elimination with partial pivoting, on the unit-diagonal scaling of H
+            const s = H.map((r, j) => (r[j] > 0 ? 1 / Math.sqrt(r[j]) : 1));
+            const A = H.map((r, j) => r.map((v, k) => v * s[j] * s[k]).concat([g[j] * s[j]]));
+            for (let c = 0; c < p; c++) {
+                let piv = c;
+                for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+                if (Math.abs(A[piv][c]) < 1e-12) return null;
+                [A[c], A[piv]] = [A[piv], A[c]];
+                for (let r = 0; r < p; r++) {
+                    if (r === c) continue;
+                    const f = A[r][c] / A[c][c];
+                    for (let k = c; k <= p; k++) A[r][k] -= f * A[c][k];
+                }
+            }
+            const step = A.map((r, j) => (r[p] / r[j]) * s[j]);
+            let t = 1, next = beta, llNext = -Infinity;
+            for (let h = 0; h < 40; h++) {
+                next = beta.map((b, j) => b + t * step[j]);
+                llNext = logLik(next);
+                if (llNext >= ll || !(t > 1e-10)) break;
+                t /= 2;
+            }
+            const done = Math.abs(llNext - ll) <= 1e-14 * (Math.abs(ll) + 1e-3);
+            beta = next; ll = llNext;
+            if (done) break;
+        }
+        return beta;
     }
 
     _applyIPTW(data, ps) {
@@ -6411,7 +6358,13 @@ class RWEIntegration {
         const trial = data.filter(d => d.source === 'trial');
         const rwe = data.filter(d => d.source === 'rwe');
 
+        // Weighted mean difference divided by the unweighted pooled SD (the same denominator as before
+        // weighting, as recommended by Austin & Stuart 2015 and used by R cobalt::bal.tab by default).
         const smds = {};
+        const variance = (group, cov) => {
+            const m = group.reduce((s, d) => s + (d[cov] || 0), 0) / group.length;
+            return group.reduce((s, d) => s + Math.pow((d[cov] || 0) - m, 2), 0) / (group.length - 1);
+        };
         covariates.forEach(cov => {
             const wSum1 = trial.reduce((s, d) => s + d.weight, 0);
             const wSum2 = rwe.reduce((s, d) => s + d.weight, 0);
@@ -6419,7 +6372,8 @@ class RWEIntegration {
             const mean1 = trial.reduce((s, d) => s + d.weight * (d[cov] || 0), 0) / wSum1;
             const mean2 = rwe.reduce((s, d) => s + d.weight * (d[cov] || 0), 0) / wSum2;
 
-            smds[cov] = Math.abs(mean1 - mean2);
+            const pooledSD = Math.sqrt((variance(trial, cov) + variance(rwe, cov)) / 2);
+            smds[cov] = pooledSD > 0 ? (mean1 - mean2) / pooledSD : 0;
         });
         return smds;
     }
@@ -6443,21 +6397,23 @@ class RWEIntegration {
     }
 
     _calculateAUC(scores, labels) {
+        // Mann-Whitney form: P(score of a positive > score of a negative) + half the ties
         const pairs = scores.map((s, i) => ({ score: s, label: labels[i] }))
-            .sort((a, b) => b.score - a.score);
-
-        let auc = 0;
-        let tp = 0, fp = 0;
+            .sort((a, b) => a.score - b.score);
         const nPos = labels.filter(l => l === 1).length;
         const nNeg = labels.length - nPos;
 
-        pairs.forEach(p => {
-            if (p.label === 1) tp++;
-            else {
-                auc += tp;
-                fp++;
+        let auc = 0, negBelow = 0, i = 0;
+        while (i < pairs.length) {
+            let j = i, pos = 0, neg = 0;
+            while (j < pairs.length && pairs[j].score === pairs[i].score) {
+                if (pairs[j].label === 1) pos++; else neg++;
+                j++;
             }
-        });
+            auc += pos * (negBelow + neg / 2);
+            negBelow += neg;
+            i = j;
+        }
 
         return auc / (nPos * nNeg);
     }
@@ -7306,7 +7262,7 @@ class RelativeEffectivenessAssessment {
     _calculatePValue(effect, se) {
         const z = Math.abs(effect) / se;
         // Approximate p-value from z-score
-        const p = 2 * (1 - this._normalCDF(z));
+        const p = 2 * AlmTail.pnormUpper(z);
         return p;
     }
 
@@ -17046,7 +17002,7 @@ class CausalInferenceMethods {
                 estimate: ate,
                 se: se,
                 ci95: [ate - this._normalQuantile(0.975) * se, ate + this._normalQuantile(0.975) * se],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(ate / se)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(ate / se))
             },
             models: {
                 outcome: Q.performance,
@@ -17842,8 +17798,8 @@ class PreferenceElicitation {
 
     // Helper methods
     _fitConditionalLogit(data, attributes) {
-        // Conditional logit via iterative weighted least squares on choice data
-        // Each observation: { chosen: bool, attributes: { attr1: val, ... }, choiceSet: id }
+        // Conditional (McFadden) logit by maximum likelihood: Newton-Raphson on the exact gradient and
+        // Hessian with step halving; standard errors from the inverse of the observed information.
         const n = data.length;
         if (n === 0 || attributes.length === 0) {
             return {
@@ -17852,90 +17808,96 @@ class PreferenceElicitation {
                 logLik: 0, aic: 0, bic: 0, mcfaddenR2: 0
             };
         }
-        // Initialize coefficients
-        let beta = attributes.map(() => 0);
-        const maxIter = 30;
-        for (let iter = 0; iter < maxIter; iter++) {
-            let gradient = attributes.map(() => 0);
-            let hessianDiag = attributes.map(() => 0);
-            // Group by choice set
-            const sets = {};
-            data.forEach(d => {
-                const setId = d.choiceSet || d.set || d.id || 0;
-                if (!sets[setId]) sets[setId] = [];
-                sets[setId].push(d);
-            });
-            Object.values(sets).forEach(set => {
-                // Compute utility for each alternative
-                const utilities = set.map(alt => {
-                    return beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0);
-                });
-                const maxU = Math.max(...utilities);
-                const expU = utilities.map(u => Math.exp(u - maxU));
-                const sumExpU = expU.reduce((s, e) => s + e, 0);
-                const probs = expU.map(e => e / sumExpU);
-                set.forEach((alt, i) => {
-                    const chosen = alt.chosen === true || alt.chosen === 1 ? 1 : 0;
-                    const residual = chosen - probs[i];
-                    for (let j = 0; j < attributes.length; j++) {
-                        const x = Number(alt[attributes[j]]) || 0;
-                        gradient[j] += residual * x;
-                        hessianDiag[j] -= probs[i] * (1 - probs[i]) * x * x + 1e-10;
-                    }
-                });
-            });
-            // Newton step (diagonal approximation)
-            let maxDelta = 0;
-            for (let j = 0; j < attributes.length; j++) {
-                const delta = Math.abs(hessianDiag[j]) > 1e-10 ? -gradient[j] / hessianDiag[j] : 0;
-                beta[j] += Math.max(-2, Math.min(2, delta)); // Clamp step size
-                maxDelta = Math.max(maxDelta, Math.abs(delta));
-            }
-            if (maxDelta < 1e-6) break;
-        }
-        // Compute log-likelihood
-        let logLik = 0;
-        const sets = {};
+        const k = attributes.length;
+        const grouped = new Map();
         data.forEach(d => {
             const setId = d.choiceSet || d.set || d.id || 0;
-            if (!sets[setId]) sets[setId] = [];
-            sets[setId].push(d);
-        });
-        Object.values(sets).forEach(set => {
-            const utilities = set.map(alt =>
-                beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0)
-            );
-            const maxU = Math.max(...utilities);
-            const logSumExp = maxU + Math.log(utilities.reduce((s, u) => s + Math.exp(u - maxU), 0));
-            set.forEach((alt, i) => {
-                if (alt.chosen === true || alt.chosen === 1) logLik += utilities[i] - logSumExp;
+            if (!grouped.has(setId)) grouped.set(setId, []);
+            grouped.get(setId).push({
+                x: attributes.map(a => Number(d[a]) || 0),
+                chosen: d.chosen === true || d.chosen === 1 ? 1 : 0
             });
         });
-        const nSets = Object.keys(sets).length;
-        const k = attributes.length;
-        const nullLogLik = -nSets * Math.log(data.length / nSets || 2);
-        const coefficients = attributes.reduce((c, a, i) => ({ ...c, [a]: beta[i] }), {});
-        // SE from diagonal Hessian
-        const se = attributes.reduce((c, a, i) => {
-            let hii = 0;
-            Object.values(sets).forEach(set => {
-                const utilities = set.map(alt =>
-                    beta.reduce((s, b, j) => s + b * (Number(alt[attributes[j]]) || 0), 0)
-                );
-                const maxU = Math.max(...utilities);
-                const expU = utilities.map(u => Math.exp(u - maxU));
-                const sumExpU = expU.reduce((s, e) => s + e, 0);
-                const probs = expU.map(e => e / sumExpU);
-                set.forEach((alt, idx) => {
-                    const x = Number(alt[attributes[i]]) || 0;
-                    hii -= probs[idx] * (1 - probs[idx]) * x * x;
+        const sets = [...grouped.values()];
+
+        // log-likelihood, gradient and information matrix at beta
+        const evaluate = (beta, derivatives) => {
+            let ll = 0;
+            const g = new Array(k).fill(0);
+            const H = Array.from({ length: k }, () => new Array(k).fill(0));
+            for (const set of sets) {
+                const u = set.map(alt => alt.x.reduce((s, x, j) => s + x * beta[j], 0));
+                const maxU = Math.max(...u);
+                const e = u.map(v => Math.exp(v - maxU));
+                const sumE = e.reduce((s, v) => s + v, 0);
+                const logSum = maxU + Math.log(sumE);
+                const nChosen = set.reduce((s, alt) => s + alt.chosen, 0);
+                set.forEach((alt, i) => { if (alt.chosen) ll += u[i] - logSum; });
+                if (!derivatives || nChosen === 0) continue;
+                const xbar = new Array(k).fill(0);
+                set.forEach((alt, i) => { for (let j = 0; j < k; j++) xbar[j] += (e[i] / sumE) * alt.x[j]; });
+                set.forEach((alt, i) => {
+                    const p = e[i] / sumE;
+                    for (let j = 0; j < k; j++) {
+                        g[j] += (alt.chosen - nChosen * p) * alt.x[j];
+                        for (let m = j; m < k; m++) H[j][m] += nChosen * p * (alt.x[j] - xbar[j]) * (alt.x[m] - xbar[m]);
+                    }
                 });
-            });
-            return { ...c, [a]: Math.abs(hii) > 1e-10 ? 1 / Math.sqrt(Math.abs(hii)) : 1 };
-        }, {});
+            }
+            for (let j = 0; j < k; j++) for (let m = 0; m < j; m++) H[j][m] = H[m][j];
+            return { ll, g, H };
+        };
+        // inverse of a symmetric positive-definite matrix by Gauss-Jordan on its unit-diagonal scaling; null if singular
+        const invert = (H) => {
+            const s = H.map((r, j) => (r[j] > 0 ? 1 / Math.sqrt(r[j]) : 1));
+            const A = H.map((r, j) => r.map((v, m) => v * s[j] * s[m]).concat(r.map((_, m) => (m === j ? 1 : 0))));
+            for (let c = 0; c < k; c++) {
+                let piv = c;
+                for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+                if (Math.abs(A[piv][c]) < 1e-12) return null;
+                [A[c], A[piv]] = [A[piv], A[c]];
+                const d = A[c][c];
+                for (let m = 0; m < 2 * k; m++) A[c][m] /= d;
+                for (let r = 0; r < k; r++) {
+                    if (r === c) continue;
+                    const f = A[r][c];
+                    if (f !== 0) for (let m = 0; m < 2 * k; m++) A[r][m] -= f * A[c][m];
+                }
+            }
+            return A.map((r, j) => r.slice(k).map((v, m) => v * s[j] * s[m]));
+        };
+
+        let beta = attributes.map(() => 0);
+        let current = evaluate(beta, true);
+        let converged = false;
+        for (let iter = 0; iter < 100; iter++) {
+            const inv = invert(current.H);
+            if (!inv) break;
+            const step = inv.map(row => row.reduce((s, v, j) => s + v * current.g[j], 0));
+            let t = 1, next = beta, llNext = -Infinity;
+            for (let h = 0; h < 40; h++) {
+                next = beta.map((b, j) => b + t * step[j]);
+                llNext = evaluate(next, false).ll;
+                if (llNext >= current.ll || !(t > 1e-10)) break;
+                t /= 2;
+            }
+            const done = Math.abs(llNext - current.ll) <= 1e-14 * (Math.abs(current.ll) + 1e-3);
+            beta = next;
+            current = evaluate(beta, true);
+            if (done) { converged = true; break; }
+        }
+
+        const logLik = current.ll;
+        const covariance = invert(current.H);
+        const nSets = sets.length;
+        // Null model (all coefficients 0): every alternative of a set equally likely
+        const nullLogLik = sets.reduce((s, set) => s - set.reduce((c, alt) => c + alt.chosen, 0) * Math.log(set.length), 0);
+        const coefficients = attributes.reduce((c, a, i) => ({ ...c, [a]: beta[i] }), {});
+        const se = attributes.reduce((c, a, i) => ({ ...c, [a]: covariance ? Math.sqrt(covariance[i][i]) : NaN }), {});
         return {
             coefficients,
             se,
+            converged: converged && covariance !== null,
             logLik,
             aic: -2 * logLik + 2 * k,
             bic: -2 * logLik + Math.log(nSets) * k,
@@ -18192,7 +18154,7 @@ class AdvancedSurvivalMethods {
                 estimate: rmstDiff,
                 se: seDiff,
                 ci95: [rmstDiff - this._normalQuantile(0.975) * seDiff, rmstDiff + this._normalQuantile(0.975) * seDiff],
-                pValue: 2 * (1 - this._normalCDF(Math.abs(rmstDiff / seDiff)))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(rmstDiff / seDiff))
             },
             ratio: {
                 estimate: rmstRatio,
@@ -18410,44 +18372,55 @@ class AdvancedSurvivalMethods {
     }
 
     _calculateRMST(data, tau, timeVar, eventVar) {
-        // Kaplan-Meier integration to tau
+        // Area under the Kaplan-Meier step function on [0, tau]: on each interval the curve has the
+        // value it had before the next event time.
         const km = this._kaplanMeier(data, timeVar, eventVar);
         let rmst = 0;
         let prevTime = 0;
+        let prevSurv = 1;
         km.filter(p => p.time <= tau).forEach(p => {
-            rmst += p.survival * (p.time - prevTime);
+            rmst += prevSurv * (p.time - prevTime);
             prevTime = p.time;
+            prevSurv = p.survival;
         });
-        if (prevTime < tau) {
-            const lastSurv = km[km.length - 1]?.survival || 0;
-            rmst += lastSurv * (tau - prevTime);
-        }
+        rmst += prevSurv * (tau - prevTime);
         return rmst;
     }
 
     _calculateRMSTSE(data, tau, timeVar, eventVar) {
-        return 0.5; // Simplified
+        // Greenwood-type variance of the area under the Kaplan-Meier curve, as survRM2::rmst2:
+        //   Var = sum over event times t_i <= tau of A_i^2 d_i / (Y_i (Y_i - d_i)),  A_i = area under the curve from t_i to tau
+        const km = this._kaplanMeier(data, timeVar, eventVar).filter(p => p.time <= tau);
+        let area = 0, variance = 0;
+        for (let i = km.length - 1; i >= 0; i--) {
+            const next = i + 1 < km.length ? km[i + 1].time : tau;
+            area += km[i].survival * (next - km[i].time);
+            if (km[i].atRisk > km[i].events) {
+                variance += area * area * km[i].events / (km[i].atRisk * (km[i].atRisk - km[i].events));
+            }
+        }
+        return Math.sqrt(variance);
     }
 
     _kaplanMeier(data, timeVar, eventVar) {
-        const sorted = [...data].sort((a, b) => a[timeVar] - b[timeVar]);
-        let nAtRisk = data.length;
+        // One point per distinct event time; at a tied time the events are counted before the censorings
+        const times = [...new Set(data.filter(d => d[eventVar] === 1).map(d => d[timeVar]))].sort((a, b) => a - b);
         let survival = 1;
         const curve = [];
 
-        sorted.forEach(d => {
-            if (d[eventVar] === 1) {
-                survival *= (nAtRisk - 1) / nAtRisk;
-                curve.push({ time: d[timeVar], survival });
-            }
-            nAtRisk--;
+        times.forEach(t => {
+            const atRisk = data.filter(d => d[timeVar] >= t).length;
+            const events = data.filter(d => d[timeVar] === t && d[eventVar] === 1).length;
+            survival *= (atRisk - events) / atRisk;
+            curve.push({ time: t, survival, atRisk, events });
         });
 
         return curve;
     }
 
     _normalCDF(x) {
-        return 0.5 * (1 + this._erf(x / Math.sqrt(2)));
+        // Standard normal CDF (was 0.5 * (1 + erf) with a 3-term erf: Phi(0) = 0.557, abs. error up to 0.05).
+        return AlmTail.pnormUpper(-x);
     }
 
     _erf(x) {
@@ -18457,7 +18430,11 @@ class AdvancedSurvivalMethods {
     }
 
     _rmstRatioCI(groups) {
-        return [groups[1].rmst / groups[0].rmst * 0.9, groups[1].rmst / groups[0].rmst * 1.1];
+        // Delta method on the log scale, as survRM2::rmst2
+        const logRatio = Math.log(groups[1].rmst / groups[0].rmst);
+        const se = Math.sqrt(Math.pow(groups[1].se / groups[1].rmst, 2) + Math.pow(groups[0].se / groups[0].rmst, 2));
+        const z = this._normalQuantile(0.975);
+        return [Math.exp(logRatio - z * se), Math.exp(logRatio + z * se)];
     }
 
     _adjustedRMST(data, tau, groupVar, covariates, options) {
@@ -18882,12 +18859,17 @@ class BayesianDecisionAnalysis {
     }
 
     _normalCDF(x) {
-        return 0.5 * (1 + this._erf(x / Math.sqrt(2)));
+        // Exact tails from shared/upper-tail.js (the erf approximation below is good to 1.2e-7 only)
+        return x >= 0 ? 1 - AlmTail.pnormUpper(x) : AlmTail.pnormUpper(-x);
     }
 
     _erf(x) {
+        // Numerical Recipes erfc Chebyshev fit, all ten terms (fractional error < 1.2e-7); the two-term
+        // truncation used here before gave Phi(0) = 0.617 and doubled the real-options value
         const t = 1 / (1 + 0.5 * Math.abs(x));
-        const tau = t * Math.exp(-x * x - 1.26551223 + t * 1.00002368);
+        const tau = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 +
+            t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 +
+            t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
         return x >= 0 ? 1 - tau : tau - 1;
     }
 
@@ -19640,7 +19622,7 @@ class AdvancedNMAMethods {
         const df = estimates.length - 1;
 
         // Chi-squared p-value via regularized lower incomplete gamma
-        const pValue = 1 - this._chiSquareCDF(chiSq, df);
+        const pValue = AlmTail.pchisqUpper(chiSq, df);
         const holds = pValue >= 0.05;
 
         return { holds, chiSquared: chiSq, df, pValue };
@@ -19651,8 +19633,10 @@ class AdvancedNMAMethods {
     }
 
     _gammaCDF(x, a) {
+        // Regularized lower incomplete gamma P(a, x). The old 100-term series (_lowerGamma) never reached
+        // large x: for Q >= ~454 on 1 df the CDF came out ~0, so p = 1 - CDF = 1.
         if (x <= 0) return 0;
-        return this._lowerGamma(a, x) / this._gamma(a);
+        return AlmTail._gammaPQ(a, x)[0];
     }
 
     _lowerGamma(a, x) {
@@ -21558,7 +21542,7 @@ class MediationAnalysisHTA {
         }
         const means = mediators.map(m => data.reduce((s, d) => s + (Number(d[m]) || 0), 0) / n);
         const sds = mediators.map((m, i) =>
-            Math.sqrt(data.reduce((s, d) => s + (Number(d[m]) || 0 - means[i]) ** 2, 0) / n) || 1
+            Math.sqrt(data.reduce((s, d) => s + ((Number(d[m]) || 0) - means[i]) ** 2, 0) / n) || 1
         );
         const matrix = mediators.map((m1, i) => mediators.map((m2, j) => {
             if (i === j) return 1;

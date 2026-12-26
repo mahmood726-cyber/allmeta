@@ -35,7 +35,7 @@ async function replay(files, progress) {
   function exact(id, quantity, app, ref) { checks++; bump('exact'); if (app !== ref) fail(id, quantity, app, ref, null, 0); }
 
   // Save the user's state; replay never edits the user's analysis permanently.
-  const saved = { data: $('f-data').value, method: $('f-method').value, ui: window.AlmCorrPlusUI.snapshot() };
+  const saved = { ui: window.AlmCorrPlusUI.snapshot(), main: window.__almCorrValidationBegin() };
   const setInput = async (text, method) => {
     const m = $('f-method'); m.value = method; m.dispatchEvent(new Event('change', { bubbles: true }));
     const ta = $('f-data'); ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -143,8 +143,12 @@ async function replay(files, progress) {
       }
     }
   } finally {
-    await setInput(saved.data, saved.method);
-    window.AlmCorrPlusUI.restore(saved.ui); await tick();
+    try {
+      await setInput(saved.main.data, saved.main.method);
+      window.AlmCorrPlusUI.restore(saved.ui); await tick();
+    } finally {
+      window.__almCorrValidationRestore(saved.main);
+    }
   }
   if (PINS.checks && checks !== PINS.checks) throw Error('Extras check cardinality mismatch: ' + checks);
   return { checks, passed: checks - failed.length, failed, failedChecks: failed.length, maxima, refusals: [],

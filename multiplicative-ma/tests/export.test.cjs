@@ -1,0 +1,60 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+function page() {
+  const elements = {};
+  const el = id => elements[id] ||= { value: id === 'scale' ? 'linear' : '', style: {}, textContent: '', innerHTML: '', parentNode: { insertBefore() {} }, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, setAttribute() {} };
+  const ctx = { document: { readyState: 'loading', addEventListener() {}, createElement: el, getElementById: id => id === 'rcheck-panel' ? null : el(id), querySelector: el }, console };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['shared/ma-core.js', 'shared/uwls.js', 'multiplicative-ma/re-options.js', 'shared/build-info.js', 'multiplicative-ma/rcheck.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
+  const html = fs.readFileSync(path.join(root, 'multiplicative-ma/index.html'), 'utf8');
+  vm.runInContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], ctx);
+  return { ctx, el };
+}
+test('F12: JSON record preserves raw refused rows, unrounded fits and scale without changing the table', () => {
+  const { ctx, el } = page();
+  const table = el('out').innerHTML;
+  el('data').value += '\ninvalid, 0.2, refused study'; ctx.run();
+  const record = JSON.parse(ctx.AlmRCheck.record());
+  assert.equal(record.rawInput, el('data').value);
+  assert.deepEqual(record.omittedLines, ['line 9']);
+  assert.equal(record.analysis.yi.length, 8);
+  assert.equal(record.analysis.page.uwls.mu, ctx.AlmRCheck._state().page.uwls.mu);
+  assert.equal(record.analysis.exp, false);
+  assert.equal(record.build.sha, ctx.AlmBuildInfo.sha);
+  assert.equal(record.rCheck, null);
+  assert.equal(el('out').innerHTML, table);
+  ctx.AlmRCheck.set(null);
+  assert.equal(ctx.AlmRCheck.record(), null, 'invalidated analyses must not be exportable');
+});
+test('F12: successful R output is exported, then invalidated; late output is excluded', async () => {
+  const { ctx, el } = page();
+  ctx.AlmRCheck.mount('main > section.panel:last-of-type');
+  ctx.AlmWebR = { runR: async () => ({ok:true, stdout:'MATCH 17/17', versions:{R:'fixture'}}) };
+  await el('btn-verify-r').listeners.click();
+  assert.equal(JSON.parse(ctx.AlmRCheck.record()).rCheck.verdict, 'MATCH 17/17');
+  let resolve;
+  ctx.AlmWebR.runR = () => new Promise(r => { resolve = r; });
+  const pending = el('btn-verify-r').listeners.click();
+  ctx.run();
+  resolve({ok:true, stdout:'MATCH 17/17', versions:{R:'stale fixture'}});
+  await pending;
+  assert.equal(JSON.parse(ctx.AlmRCheck.record()).rCheck, null);
+  ctx.AlmRCheck.set(null);
+  assert.equal(el('btn-json').disabled, true);
+});
+test('F12: a detached record includes only the current R result', () => {
+  const { ctx } = page();
+  assert.equal(typeof ctx.AlmRCheck.buildRecord, 'function');
+  const state = ctx.AlmRCheck._state();
+  const r = { stdout: 'MATCH 17/17', versions: { R: 'test fixture' } };
+  const record = ctx.AlmRCheck.buildRecord(state, r, { sha: 'test fixture' });
+  assert.equal(record.rCheck.stdout, r.stdout);
+  state.yi[0] = 999;
+  assert.notEqual(record.analysis.yi[0], 999);
+});
+module.exports = { page };

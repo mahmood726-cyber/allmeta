@@ -1,3 +1,52 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+// Reference comes from the current DOM, never the downloaded SVG or exporter.
+// The 12-unit white margin is the publication-export layout contract.
+export async function assertPlotContent(page, artifact, format, width, widthMm = 170) {
+  const reference = await page.locator('#svg-host svg').evaluate(async (svg, { width, widthMm }) => {
+    const clone = svg.cloneNode(true);
+    const originals = [...svg.querySelectorAll('*')];
+    const copies = [...clone.querySelectorAll('*')];
+    const properties = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity',
+      'fill-opacity', 'stroke-opacity', 'font-family', 'font-size', 'font-weight',
+      'font-style', 'text-anchor', 'dominant-baseline'];
+    originals.forEach((el, i) => {
+      const style = getComputedStyle(el);
+      for (const prop of properties) {
+        const value = style.getPropertyValue(prop);
+        if (value && value !== 'auto' && value !== 'normal') copies[i].style.setProperty(prop, value);
+      }
+    });
+    const vb = svg.viewBox.baseVal;
+    const w = vb.width + 24, h = vb.height + 24;
+    clone.setAttribute('viewBox', `${vb.x - 12} ${vb.y - 12} ${w} ${h}`);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', widthMm + 'mm');
+    clone.setAttribute('height', (widthMm * h / w) + 'mm');
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = Math.round(width * h / w);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const image = new Image();
+    image.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(clone))));
+    await image.decode();
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // TruthCert adds its export-only footer in the bottom padding, outside the live SVG.
+    return { png: canvas.toDataURL('image/png').split(',')[1],
+      contentBottom: Math.floor(canvas.height * (h - 12) / h) };
+  }, { width, widthMm });
+  const helper = fileURLToPath(new URL('./plot-export-pillow.py', import.meta.url));
+  const result = spawnSync(process.env.PYTHON || 'python', [helper, '--compare'], {
+    input: JSON.stringify({ artifact: artifact.toString('base64'), format,
+      reference: reference.png, contentBottom: reference.contentBottom }),
+    encoding: 'utf8', timeout: 30000, maxBuffer: 2 * 1024 * 1024,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, `${format} content check: ${result.stdout}${result.stderr}`);
+}
+
 // Independent decoder: reconstructs byte sequences (the encoder maps prefix/byte pairs).
 export function decodeLzw(bytes) {
   let bit = 0, width = 9, table, next, previous, clears = 0;

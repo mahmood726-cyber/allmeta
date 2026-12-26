@@ -1,0 +1,1448 @@
+{
+  "version": "4.1.4",
+  "cases": [
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 2,
+        "hi": 3
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.80000000000000004
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 2,
+        "lo": 1.6000000000000001,
+        "true": 1.5
+      },
+      "expected": {
+        "point": 2,
+        "lower": 1.3333333333333337,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 2,
+        "lo": 3
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "hi": 0.80000000000000004
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "hi": 3
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.RR",
+      "args": {
+        "est": 0.5,
+        "lo": -0.10000000000000001,
+        "hi": 0.80000000000000004
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1.7493924946668791,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 1.6000000000000001,
+        "true": 1.5,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.5773502691896262,
+        "lower": 1.2168366078826951,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.179580427103275,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": -0.10000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.1795804271032742,
+        "lower": "NA",
+        "upper": 1.4813052527525754
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 1.6000000000000001,
+        "true": 1.5,
+        "rare": true
+      },
+      "expected": {
+        "point": 2,
+        "lower": 1.3333333333333337,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.OR",
+      "args": {
+        "est": 0.5,
+        "lo": -0.10000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": 1.9785413868880748,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 1.6088913483778375
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 1.6000000000000001,
+        "true": 1.5,
+        "rare": false
+      },
+      "expected": {
+        "point": 1.7335478594003177,
+        "lower": 1.2634024263276553,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 1.6088913483778375
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "hi": 3,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308881,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": -0.10000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "expected": {
+        "point": 2.6064092655308877,
+        "lower": "NA",
+        "upper": 1.6088913483778375
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 2.3660254037844384,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 1,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 1.6000000000000001,
+        "true": 1.5,
+        "rare": true
+      },
+      "expected": {
+        "point": 2,
+        "lower": 1.3333333333333337,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "one-sided",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "hi": 3,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "group": "zero-limit",
+      "fun": "evalues.HR",
+      "args": {
+        "est": 0.5,
+        "lo": -0.10000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "expected": {
+        "point": 3.4142135623730949,
+        "lower": "NA",
+        "upper": 1.8090169943749475
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.01
+      },
+      "expected": {
+        "est.Evalue": 3.4142135623730949,
+        "lower.Evalue": 1.5355922436915637
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "true": 0.10000000000000001,
+        "alpha": 0.01
+      },
+      "expected": {
+        "est.Evalue": 5.9260620253556198,
+        "lower.Evalue": 3.643675246193868
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 21,
+        "n10": 79,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.01
+      },
+      "expected": {
+        "est.Evalue": 1.2791287847477915,
+        "lower.Evalue": 1
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.10000000000000001
+      },
+      "expected": {
+        "est.Evalue": 3.4142135623730949,
+        "lower.Evalue": 2.1271578706739414
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "true": 0.10000000000000001,
+        "alpha": 0.10000000000000001
+      },
+      "expected": {
+        "est.Evalue": 5.9260620253556198,
+        "lower.Evalue": 4.2849489102957357
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 21,
+        "n10": 79,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.10000000000000001
+      },
+      "expected": {
+        "est.Evalue": 1.2791287847477915,
+        "lower.Evalue": 1
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.20000000000000001
+      },
+      "expected": {
+        "est.Evalue": 3.4142135623730949,
+        "lower.Evalue": 2.3724877802476585
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "true": 0.10000000000000001,
+        "alpha": 0.20000000000000001
+      },
+      "expected": {
+        "est.Evalue": 5.9260620253556198,
+        "lower.Evalue": 4.5803304526182238
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 21,
+        "n10": 79,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.20000000000000001
+      },
+      "expected": {
+        "est.Evalue": 1.2791287847477915,
+        "lower.Evalue": 1
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.5
+      },
+      "expected": {
+        "est.Evalue": 3.4142135623730949,
+        "lower.Evalue": 2.8238184458351014
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "true": 0.10000000000000001,
+        "alpha": 0.5
+      },
+      "expected": {
+        "est.Evalue": 5.9260620253556198,
+        "lower.Evalue": 5.1488229465665842
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 21,
+        "n10": 79,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.5
+      },
+      "expected": {
+        "est.Evalue": 1.2791287847477915,
+        "lower.Evalue": 1
+      }
+    },
+    {
+      "group": "rd-grid",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "grid": 0.001
+      },
+      "expected": {
+        "est.Evalue": 7.4641016151377544,
+        "lower.Evalue": 5.0935761718876051
+      }
+    },
+    {
+      "group": "rd-grid",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "grid": 0.01
+      },
+      "expected": {
+        "est.Evalue": 7.4641016151377544,
+        "lower.Evalue": 5.1057196663912716
+      }
+    },
+    {
+      "group": "rd-grid",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 80,
+        "n10": 20,
+        "n01": 20,
+        "n00": 80,
+        "grid": 0.20000000000000001
+      },
+      "expected": {
+        "est.Evalue": 7.4641016151377544,
+        "lower.Evalue": 5.4494897427831779
+      }
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.01
+      },
+      "expected": [2, 3.6591566543710434, 1.0931480605570145]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.01
+      },
+      "expected": [0.52238805970149249, 1.3000420138867095, 0.20990805066586926]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.01
+      },
+      "expected": [0, "NaN", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 0.01
+      },
+      "expected": ["Inf", "Inf", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.050000000000000003
+      },
+      "expected": [2, 3.1670465903713527, 1.2630063644030507]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.050000000000000003
+      },
+      "expected": [0.52238805970149249, 1.0454053976914337, 0.26103680497662518]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.050000000000000003
+      },
+      "expected": [0, "NaN", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 0.050000000000000003
+      },
+      "expected": ["Inf", "Inf", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.10000000000000001
+      },
+      "expected": [2, 2.9414408586789711, 1.3598777579354215]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.10000000000000001
+      },
+      "expected": [0.52238805970149249, 0.93507196475533327, 0.29183773570849503]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.10000000000000001
+      },
+      "expected": [0, "NaN", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 0.10000000000000001
+      },
+      "expected": ["Inf", "Inf", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.5
+      },
+      "expected": [2, 2.3427584227779485, 1.7073890167715036]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.5
+      },
+      "expected": [0.52238805970149249, 0.66325084706213033, 0.41144204508362592]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0.5
+      },
+      "expected": [0, "NaN", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 0.5
+      },
+      "expected": ["Inf", "Inf", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0
+      },
+      "expected": [2, "Inf", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0
+      },
+      "expected": [0.52238805970149249, "Inf", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 0
+      },
+      "expected": [0, "NaN", 0]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 0
+      },
+      "expected": ["Inf", "Inf", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 1
+      },
+      "expected": [2, 2, 2]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 10.5,
+        "n10": 90,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 1
+      },
+      "expected": [0.52238805970149249, 0.52238805970149249, 0.52238805970149249]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 100,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 1
+      },
+      "expected": [0, "NaN", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 0,
+        "n00": 100,
+        "alpha": 1
+      },
+      "expected": ["Inf", "NaN", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": -0.10000000000000001
+      },
+      "expected": [2, "NaN", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 1.5
+      },
+      "expected": [2, 1.7073890167715036, 2.3427584227779485]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 2
+      },
+      "expected": [2, 0, "Inf"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 2.1000000000000001
+      },
+      "expected": [2, "NaN", "NaN"]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": -1,
+        "n10": 0,
+        "n01": 20,
+        "n00": 80
+      },
+      "expected": [5, 7.3996352565660368, 3.3785449056852284]
+    },
+    {
+      "group": "counts-rr",
+      "fun": "twoXtwoRR",
+      "args": {
+        "n11": 0,
+        "n10": 0,
+        "n01": 20,
+        "n00": 80
+      },
+      "expected": ["NaN", "NaN", "NaN"]
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": -0.10000000000000001
+      },
+      "expected": {
+        "error": "missing value where TRUE/FALSE needed"
+      }
+    },
+    {
+      "group": "rd-alpha",
+      "fun": "evalues.RD",
+      "args": {
+        "n11": 40,
+        "n10": 60,
+        "n01": 20,
+        "n00": 80,
+        "alpha": 2.1000000000000001
+      },
+      "expected": {
+        "error": "missing value where TRUE/FALSE needed"
+      }
+    }
+  ]
+}

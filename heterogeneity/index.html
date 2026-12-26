@@ -34,6 +34,10 @@
     .layout { display:grid; grid-template-columns:minmax(320px,26rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+    /* A wide result table scrolls inside its own wrapper; it must not stretch the column (grid items default to min-width:auto). */
+    .layout > * { min-width:0; }
+    /* The tau2 CI panel's "R call" script has long lines: it scrolls inside its own box too. */
+    #t2ci-rcall { overflow-x:auto; max-width:100%; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -86,6 +90,8 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
 <script src="../shared/heterogeneity-ci.js"></script>
+<script src="tau2-ci-panel.js"></script>
+<script src="tau2-more-panel.js"></script>
 <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -116,7 +122,9 @@
         <legend>Data</legend>
         <label>
           <span class="lbl">CSV: <code>label, estimate, SE</code></span>
-          <textarea id="f-data" spellcheck="false" aria-label="Studies" aria-describedby="warn-banner"></textarea></label>
+          <textarea id="f-data" spellcheck="false" aria-label="Studies" aria-describedby="input-scale-help warn-banner"></textarea>
+          <span id="input-scale-help" class="hint">For ratio measures, enter natural-log effects: <code>log(RR)</code>, <code>log(OR)</code> or <code>log(HR)</code>, with the SE of that log effect. Pooled estimates and intervals remain on the analysis scale.</span>
+        </label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
@@ -149,6 +157,7 @@
       <div id="alm-axis-mount"></div>
 
       <p id="het-method-note" class="hint">The normal CI uses <code>test="z"</code>; the modified Hartung–Knapp CI uses a variance floor of 1 (<code>test="adhoc"</code>). The prediction interval uses the unadjusted model SE and t<sub>k−1</sub> (<code>test="t"</code>). These are distinct approximations. Q-based I² and model-based I² are labelled separately; Q-profile intervals refer to model-based I².</p>
+      <div id="fewpi-mount"></div>
       <div id="stats-wrap"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
@@ -183,8 +192,13 @@
       <h2>Baujat plot</h2>
       <div id="svg-host"></div>
       <p id="baujat-range-note" class="hint" role="status" aria-live="polite"></p>
+      <p id="baujat-label-note" class="hint"></p>
       <h2>Leave-one-out</h2>
       <div id="loo-table"></div>
+      <!-- tau2-ci-panel.js: tau^2 CIs by QP, BJ, J and PL beside the frozen Q-profile card -->
+      <div id="tau2ci-mount"></div>
+      <!-- tau2-more-panel.js: six further tau^2 estimators of metafor (HSk, PMM, DLIT, SJIT, GENQ, GENQM) -->
+      <div id="tau2more-mount"></div>
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
@@ -215,34 +229,65 @@
     function parseStudies(text) {
       const studies=[], warnings=[];
       const numberToken=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      // Rows that are accepted as read but may not mean what was typed (never a reason to refuse): see notes below.
+      const ambiguous=[], seen=new Map();
+      const yearLike=/^(1[89]|20)\d\d$/, oddMinus=/[\u2212\u2012\u2013\u2014]/;
       let first=true;
       const lines=String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw=lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts=raw.split(/\s*[,\t]\s*/);
+        // Preserve tab-delimited numeric fields intact; a comma inside one is never a column separator.
+        const tabs=raw.split(/\s*\t\s*/);
+        const parts=tabs.length>=3 ? tabs : raw.split(/\s*[,\t]\s*/);
         const ys=(parts[parts.length-2]||"").trim(), ss=(parts[parts.length-1]||"").trim();
         const header=first && parts.length>=3 && /^(yi|est|effect|estimate)$/i.test(ys) && /^(se|sei|standard[ _-]?error)$/i.test(ss);
         first=false;
         if (header) continue;
         const label=parts.slice(0,-2).join(", ") || ("Study "+(studies.length+1));
         const row="Line "+(i+1)+" ("+(parts.length<3 ? parts[0] : label)+"): ";
+        // Tabs identify columns, not numeric locale: a comma may be a decimal mark or a thousands separator.
+        // Refuse the ambiguous input without guessing the intended magnitude.
+        if (tabs.length>=3 && (ys.includes(',') || ss.includes(','))) {
+          warnings.push("Line "+(i+1)+" ("+tabs.slice(0,-2).join(", ")+"): ambiguous numeric commas: decimal commas are not accepted, and commas may also be thousands separators. "+
+            "Confirm the intended values: use a decimal point for decimals and remove thousands separators (for example, 1,200 could mean 1.2 or 1200)."); continue;
+        }
         if (parts.length<3) {
-          warnings.push(row+"need label, estimate and SE fields"); continue;
+          warnings.push(row+"need label, estimate and SE fields"+(raw.includes(";") ? " separated by commas or tabs (semicolons are not field separators)" : "")); continue;
         }
         const est=Number(ys),se=Number(ss),v=se*se;
         const validEstimate=numberToken.test(ys) && Number.isFinite(est);
         const validSE=numberToken.test(ss) && Number.isFinite(se);
-        if (!validEstimate) warnings.push(row+"estimate must be a complete finite number");
-        if (!validSE) warnings.push(row+"SE must be a complete finite number greater than zero");
+        const minusHint=t=>oddMinus.test(t) ? " (replace the Unicode minus sign or dash with the keyboard hyphen -)" : "";
+        if (!validEstimate) warnings.push(row+"estimate must be a complete finite number"+minusHint(ys));
+        if (!validSE) warnings.push(row+"SE must be a complete finite number greater than zero"+minusHint(ss));
         if (!validEstimate || !validSE) continue;
         if (!(se>0 && Number.isFinite(v) && v>0 && Number.isFinite(1/v) && Number.isFinite(est/v))) {
           warnings.push(row+"positive, numerically representable SE required (SE must be greater than zero)"); continue;
         }
+        // A number inside the label, next to the estimate, may be data: a decimal comma ("-0,20, 0,10" has five
+        // fields, the last two being 0 and 10), a thousands separator, or extra columns such as CI limits. The row is
+        // read as before (the last two fields are estimate and SE) and flagged. One trailing year ("Smith, 2020") is a label.
+        const inner=parts.slice(0,-2).map(t=>t.trim());
+        const numeric=inner.filter((t,j)=>numberToken.test(t) && !(j===inner.length-1 && j>0 && yearLike.test(t) && !inner.slice(0,j).some(u=>numberToken.test(u))));
+        if (inner.length>1 && numeric.length) ambiguous.push('Line '+(i+1)+': read as label "'+label+'", estimate '+est+', SE '+se);
+        if (!seen.has(label)) seen.set(label,[]);
+        seen.get(label).push(i+1);
         studies.push({label,est,se,v});
       }
       if (warnings.length) warnings.unshift("Analysis blocked: correct all study rows; no partial dataset was pooled.");
-      return {studies:warnings.length?[]:studies,warnings};
+      const notes=[];
+      if (!warnings.length) {
+        if (ambiguous.length) {
+          notes.push(...ambiguous.slice(0,5));
+          notes.push((ambiguous.length>5 ? "... and "+(ambiguous.length-5)+" more rows like these. " : "")+
+            "Check "+(ambiguous.length>1 ? "these rows" : "this row")+": the label ends in a number, and the last two fields are always read as estimate and SE. "+
+            "If that number is data (a decimal comma, a thousands separator, or extra columns such as confidence limits), rewrite the rows as label, estimate, SE with decimal points.");
+        }
+        for (const [name,lines] of seen) if (lines.length>1)
+          notes.push('The label "'+name+'" is used by '+lines.length+' rows (lines '+lines.join(", ")+'); each row is analysed as a separate study.');
+      }
+      return {studies:warnings.length?[]:studies,warnings,notes};
     }
 
     function weightedSums(studies, tau2) {
@@ -295,7 +340,7 @@
       const fixed=weightedSums(studies,0);
       const typical=df>0 ? df/(fixed.sw-fixed.sw2/fixed.sw) : NaN;
       const I2Model=df>0 && tau2>0 ? 100*tau2/(tau2+typical) : 0;
-      const pQ = df > 0 ? 1 - chiSqCDF(Q0, df) : NaN;
+      const pQ = df > 0 ? chiSqSF(Q0, df) : NaN; // upper tail computed directly: 1-CDF cancels to 0 for large Q
       // V6-04: HKSJ small-sample correction (Hartung-Knapp-Sidik-Jonkman) on
       // the RE pooled estimate. q-statistic with floor at 1 to avoid CI
       // narrowing when Q < df (per Cochrane Handbook §10.10.4 + advanced-stats.md).
@@ -370,12 +415,24 @@
       if (x < 0 || s <= 0) return NaN;
       if (x === 0) return 0;
       if (x < s+1) {
+        // Run the series to convergence: the term ratio x/(s+n) is close to 1 when x is
+        // close to s, so a fixed 200-term cap truncated it for large df (df=10000 near the
+        // branch switch: 0.49511 vs R's 0.49248). It needs O(sqrt(s)) terms; the cap is a
+        // safety net far above that, never the stopping rule for any x < s+1.
         let sum=1/s, term=sum;
-        for (let n=1;n<200;n++) { term *= x/(s+n); sum += term; if (Math.abs(term) < Math.abs(sum)*1e-12) break; }
+        const maxTerms = 1000 + Math.ceil(50*Math.sqrt(s));
+        for (let n=1;n<maxTerms;n++) { term *= x/(s+n); sum += term; if (term < sum*1e-16) break; }
         return sum * Math.exp(-x + s*Math.log(x) - lnGamma(s));
       } else {
-        // continued fraction
-        const MAXIT=200, FPMIN=1e-30, EPS=1e-12;
+        return 1 - upperIncGammaCF(s,x);
+      }
+    }
+    function upperIncGammaCF(s,x) {
+      // Q(s,x) = 1 - P(s,x) by continued fraction (accurate in relative terms for x >= s+1)
+      {
+        // Iterate to convergence (needs O(sqrt(s)) steps near x = s+1, so a fixed 200 cap
+        // also truncated large df); the cap is only a safety net.
+        const MAXIT=1000 + Math.ceil(50*Math.sqrt(s)), FPMIN=1e-300, EPS=1e-15;
         let b = x+1-s, c=1/FPMIN, d=1/b, h=d;
         for (let i=1;i<=MAXIT;i++) {
           const an = -i*(i-s);
@@ -385,12 +442,18 @@
           d = 1/d; const del = d*c; h *= del;
           if (Math.abs(del-1) < EPS) break;
         }
-        return 1 - Math.exp(-x + s*Math.log(x) - lnGamma(s)) * h;
+        return Math.exp(-x + s*Math.log(x) - lnGamma(s)) * h;
       }
     }
     function chiSqCDF(x,df) {
       if (x<=0) return 0;
       return lowerIncGamma(df/2, x/2);
+    }
+    function chiSqSF(x,df) {
+      // Upper tail P(X > x) without the 1-CDF subtraction, so far-tail p-values keep relative precision.
+      if (x<=0) return 1;
+      const s=df/2, y=x/2;
+      return y < s+1 ? 1 - lowerIncGamma(s,y) : upperIncGammaCF(s,y);
     }
     // Q-profile confidence interval for τ² and I² (Viechtbauer 2007; the method
     // metafor::confint.rma.uni uses, and what advanced-stats.md prescribes for small k)
@@ -405,6 +468,12 @@
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
     }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // tau^2 is on the squared scale of the effects, so 4 decimals can print a non-zero value as "0.0000" (effects of
+    // order 0.001 give tau^2 of order 1e-6). The 4-decimal number stays first; a value that would show fewer than two
+    // significant digits is followed by its scientific form.
+    function tiny(x) { return isFinite(x) && x!==0 && Math.abs(x)<0.00095; }
+    function sci(x) { return x===0 ? "0" : x.toExponential(2); }
+    function fmtTau2(x) { return fmt(x,4)+(tiny(x) ? " (= "+sci(x)+")" : ""); }
     function niceTicks(lo,hi,n) {
       if (!(hi>lo)) return [lo];
       const r=hi-lo, s0=r/Math.max(1,n);
@@ -412,8 +481,20 @@
       const nm=s0/m;
       let step = nm<1.5?m:(nm<3?2*m:(nm<7?5*m:10*m));
       const start=Math.ceil(lo/step)*step;
-      const t=[]; for (let v=start;v<=hi+1e-9;v+=step) t.push(v);
+      // The end tolerance is relative to the step, and the count is capped: with an absolute 1e-9 a range far
+      // below 1e-9 (rounding residue of identical studies) asked for billions of ticks and froze the page.
+      const t=[]; for (let v=start;v<=hi+step*1e-6 && t.length<50;v+=step) t.push(v);
       return t;
+    }
+
+    function fmtTick(value, ticks) {
+      const step = ticks.length>1 ? Math.abs(ticks[1]-ticks[0]) : Math.abs(value)||1;
+      const decimals = Math.max(2, -Math.floor(Math.log10(step)));
+      if (decimals<=4) return fmt(value, decimals);
+      // Scientific notation keeps tiny scales compact; precision follows the tick spacing.
+      if (value===0) return "0";
+      const precision = Math.min(15, Math.max(2, Math.floor(Math.log10(Math.abs(value)))+decimals));
+      return value.toExponential(precision);
     }
 
     // ---- Baujat plot ----
@@ -446,14 +527,17 @@
       const points = (info && info.baujat) || buildBaujat(studies, summary.tau2, summary.mu, 1/(summary.se*summary.se));
       let xMax = 0, yMax = 0;
       for (const p of points) { if (p.x>xMax) xMax=p.x; if (p.y>yMax) yMax=p.y; }
-      if (xMax <= 0) xMax = 1;
-      if (yMax <= 0) yMax = 1;
+      // Both axes are dimensionless (squared standardised distances): values at rounding-error level are zero.
+      if (!(xMax > 1e-12)) xMax = 1;
+      if (!(yMax > 1e-12)) yMax = 1;
       xMax *= 1.1; yMax *= 1.15;
       const axis=window.__almAxis||{};
       function limits(key,automaticMax) {
         const a=Array.isArray(axis[key])?axis[key]:[null,null];
         const lo=Number.isFinite(a[0])?a[0]:0;
-        const hi=Number.isFinite(a[1])?a[1]:Math.max(automaticMax,lo+Math.max(1,Math.abs(lo)*0.1));
+        // No typed maximum: the automatic one, unless a typed minimum lies beyond it. (This used to be at least
+        // minimum + 1 even with no minimum typed, so data with all values below 1 sat in a corner of the frame.)
+        const hi=Number.isFinite(a[1])?a[1]:(automaticMax>lo?automaticMax:lo+Math.max(1,Math.abs(lo)*0.1));
         return lo>=0 && hi>lo ? [lo,hi] : [0,automaticMax];
       }
       const [xMin,xHi]=limits('x',xMax),[yMin,yHi]=limits('y',yMax);
@@ -481,12 +565,12 @@
       const xTicks = niceTicks(xMin, xMax, 5);
       for (const t of xTicks) {
         parts.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        parts.push("<text x=\""+x(t)+"\" y=\""+(axisY+18)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        parts.push("<text x=\""+x(t)+"\" y=\""+(axisY+18)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#5c6470\">"+fmtTick(t,xTicks)+"</text>");
       }
       const yTicks = niceTicks(yMin, yMax, 5);
       for (const t of yTicks) {
         parts.push("<line x1=\""+L+"\" y1=\""+y(t)+"\" x2=\""+(L-4)+"\" y2=\""+y(t)+"\" stroke=\"#15181d\"/>");
-        parts.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+4)+"\" text-anchor=\"end\" font-size=\"13\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        parts.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+4)+"\" text-anchor=\"end\" font-size=\"13\" fill=\"#5c6470\">"+fmtTick(t,yTicks)+"</text>");
       }
       // Axis labels
       parts.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+42)+"\" text-anchor=\"middle\" font-size=\"13\" fill=\"#15181d\">Squared Pearson residual (contribution to Q at the fitted τ²)</text>");
@@ -511,10 +595,16 @@
         if (labelled.has(i))
           parts.push("<text x=\""+(x(p.x)+(p._left ? -8 : 8))+"\" y=\""+(y(p.y)+4)+"\" font-size=\"13\" fill=\"#15181d\""+(p._left ? " text-anchor=\"end\"" : "")+">"+escapeXml(p.label)+"</text>");
       });
+      // Labels that would overprint are left out. Say how many, in the figure and under it, so a saved figure is not silently partial.
+      const shownPoints=points.filter(visible).length, unlabelled=shownPoints-labelled.size;
+      if (unlabelled>0) parts.push("<text x=\""+L+"\" y=\""+(H-10)+"\" font-size=\"11\" fill=\"#5c6470\">"+unlabelled+" of "+shownPoints+" points not labelled (labels would overlap)</text>");
+      const labelNote=document.getElementById('baujat-label-note');
+      if (labelNote) labelNote.textContent=unlabelled>0 ? unlabelled+" of "+shownPoints+" points are not labelled because their labels would overlap; hover over a point for its label, or see the leave-one-out table for every study." : "";
       parts.push("</svg>");
       return parts.join("");
     }
 
+    const LOO_PM_NOTE = "Each leave-one-out fit has 9 studies, fewer than the 10 that DerSimonian-Laird needs here: the leave-one-out rows (μ, CI, τ²) and the Baujat influence axis use Paule-Mandel, while the full analysis uses DerSimonian-Laird.";
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
     // Every number the page reports, computed once at full precision. The page renders from this object, the results
@@ -581,12 +671,13 @@
       parts.push(statCard("I² (model-based)",fmt(sum.I2Model,1)+"%"+
         (qpci ? " ["+fmt(qpci.I2Lo,1)+", "+fmt(qpci.I2Hi,1)+"] (Q-profile)" : "")));
       if (qpci) parts.push(statCard("τ² 95% CI (Q-profile)",
-        "[" + fmt(qpci.tau2Lo, 4) + ", " + fmt(qpci.tau2Hi, 4) + "]"));
-      parts.push(statCard("τ² (PM)", fmt(tauEstimates.pm, 4)));
-      parts.push(statCard("τ² (REML)", fmt(tauEstimates.reml, 4)));
-      parts.push(statCard("τ² (DL)", tauEstimates.dl == null ? "k<10 (skipped)" : fmt(tauEstimates.dl, 4)));
+        "[" + fmt(qpci.tau2Lo, 4) + ", " + fmt(qpci.tau2Hi, 4) + "]" +
+        (tiny(qpci.tau2Lo) || tiny(qpci.tau2Hi) ? " (= " + sci(qpci.tau2Lo) + " to " + sci(qpci.tau2Hi) + ")" : "")));
+      parts.push(statCard("τ² (PM)", fmtTau2(tauEstimates.pm)));
+      parts.push(statCard("τ² (REML)", fmtTau2(tauEstimates.reml)));
+      parts.push(statCard("τ² (DL)", tauEstimates.dl == null ? "k<10 (skipped)" : fmtTau2(tauEstimates.dl)));
       // the tau^2 the pooled estimate and intervals below actually use, and its estimator (DL below k=10 falls back to PM)
-      parts.push(statCard("τ² used", fmt(tau2, 4) + " (" + ({pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"})[res.estimator] + ")"));
+      parts.push(statCard("τ² used", fmtTau2(tau2) + " (" + ({pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"})[res.estimator] + ")"));
       parts.push(statCard("RE pooled (z)", fmt(sum.mu, 3) + " [" + fmt(sum.ciLo, 3) + ", " + fmt(sum.ciHi, 3) + "]"));
       parts.push(statCard("RE pooled (modified HK + t)", fmt(sum.mu, 3) + " [" + fmt(sum.ciLoHKSJ, 3) + ", " + fmt(sum.ciHiHKSJ, 3) + "]"));
       parts.push(statCard("95% PI (model SE + t)", "[" + fmt(piLo, 3) + ", " + fmt(piHi, 3) + "]"));
@@ -595,11 +686,13 @@
 
       // Leave-one-out
       const rows = [];
-      rows.push("<tr><th>Omitted</th><th>k</th><th>μ</th><th title=\"Normal (z) interval — the main panel's pooled CI uses HKSJ+t\">95% CI (z)</th><th>I²</th><th>τ²</th></tr>");
+      rows.push("<tr><th>Omitted</th><th>k</th><th>μ</th><th title=\"Normal (z) interval — the main panel's pooled CI uses HKSJ+t\">95% CI (z)</th><th title=\"Q-based I² of the remaining studies, as in the I² (Q-based) card\">I² (Q-based)</th><th>τ²</th></tr>");
       for (const r of res.loo) {
-        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu,3) + "</td><td>[" + fmt(r.ciLo,3) + ", " + fmt(r.ciHi,3) + "]</td><td>" + fmt(r.I2,1) + "%</td><td>" + fmt(r.tau2,4) + "</td></tr>");
+        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu,3) + "</td><td>[" + fmt(r.ciLo,3) + ", " + fmt(r.ciHi,3) + "]</td><td>" + fmt(r.I2,1) + "%</td><td>" + fmtTau2(r.tau2) + "</td></tr>");
       }
-      looTable.innerHTML = "<table>" + rows.join("") + "</table>";
+      // DL is not offered below 10 studies, so with DL chosen and k = 10 every leave-one-out fit (9 studies) uses PM.
+      const looSwitched = res.estimator === "dl" && res.loo.some(r => r.estimator !== "dl");
+      looTable.innerHTML = "<table>" + rows.join("") + "</table>" + (looSwitched ? "<p id=\"loo-note\" class=\"hint\">" + escapeXml(LOO_PM_NOTE) + "</p>" : "");
 
       return res;
     }
@@ -617,7 +710,9 @@
     window._almLastFE = function () { return _lastInfo; };   // alm-init reads this to know render() ran
     window._almLastStudies = function () { return _lastStudies; };
 
-    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastInfo; }, "[id^=\"f-\"]");
+    // Only the analysis inputs: the GRADE outcome name and scale (also f-...) do not change the analysis, and typing
+    // them used to show "Results out of date".
+    render = window.alm.analysisLifecycle(render, function (result) { return !!_lastInfo; }, "#f-data, #f-tau2");
 
     function render() {
       const state = readState();
@@ -643,17 +738,23 @@
       _lastState=JSON.stringify(state);
       if (!info) { statsWrap.innerHTML=""; looTable.innerHTML=""; }
       document.getElementById("f-data").setAttribute("aria-invalid", String(!info));
-      renderWarnings(parsed.warnings, extras);
+      if (info && info.estimator === "dl" && info.loo.some(r => r.estimator !== "dl")) extras.push("In the leave-one-out table: " + LOO_PM_NOTE);
+      renderWarnings(parsed.warnings.concat(info ? (parsed.notes || []) : []), extras);
       const svg = (parsed.studies.length >= 2 && info)
         ? buildSvg(parsed.studies, info.sum, info)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"baujat-empty-title baujat-empty-description\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><title id=\"baujat-empty-title\">No fitted analysis</title><desc id=\"baujat-empty-description\">Enter at least two valid study rows. See the study input notes for details.</desc><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">No fitted analysis. See input notes.</text></svg>";
       svgHost.innerHTML = svg;
-      if (!info) document.getElementById("baujat-range-note").textContent="";
+      if (!info) { document.getElementById("baujat-range-note").textContent=""; document.getElementById("baujat-label-note").textContent=""; }
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          // Data too long for a link: the address must not keep the PREVIOUS analysis (a reload restores from it,
+          // replacing what is on screen). Remove the stale link and say that there is none.
+          if (!window.alm.urlState.write(window.__almSnapshot()) && !window.alm.urlState.isSuspended()) {
+            if (window.location.hash) window.alm.urlState.clear();
+            addWarning("These data are too long for a share link: the page address no longer carries the analysis. Use Download JSON to save or share it.");
+          }
         }
       } catch(e) {}
     }
@@ -755,8 +856,21 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
-        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
+        let p;
+        try { p = JSON.parse(r.result); }
+        catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); addWarning("Import rejected: the file is not valid JSON. Nothing was changed."); return; }
+        // Only a file saved by Download JSON is a saved state. Anything else (for example the results export from
+        // the JSON button above, which has no data field and a numeric tau2) used to be half-applied: the data
+        // stayed, the estimator menu went blank and the analysis silently switched to Paule-Mandel.
+        const select = document.getElementById("f-tau2");
+        const problem = !p || typeof p !== "object" || Array.isArray(p) ? "it is not a saved state"
+          : p._schema === "heterogeneity-results-v1" ? "it is a results export (the JSON button), not a saved state (Download JSON)"
+          : typeof p.data !== "string" ? "it has no study data"
+          : !Array.from(select.options).some(o => o.value === p.tau2) ? "its τ² estimator is not one this page offers"
+          : "";
+        if (problem) { addWarning("Import rejected: " + problem + ". Nothing was changed."); return; }
+        if (window.alm && window.alm.resetUndo) window.alm.resetUndo.snapshot();
+        writeState({ data: p.data, tau2: p.tau2 }); render();
       };
       r.readAsText(file);
     }
@@ -793,6 +907,16 @@
       addWarning("Could not save current studies to shared bus.");
       return false;
     }
+    // What the WebR validator needs to re-fit THIS page's analysis: the studies now on
+    // screen and the τ² estimator actually used (DL below k=10 falls back to PM), with
+    // test z (the "RE pooled (z)" row). Without these every hand-off fitted PM/z, and
+    // "Verify in R" used whatever an earlier session had left on the shared bus.
+    const VALIDATOR_METHOD = {pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"};
+    window.__almHetValidatorModel = function () {
+      render();
+      return _lastInfo ? { method: VALIDATOR_METHOD[_lastInfo.estimator] || "PM", test: "z" } : null;
+    };
+    window.__almHetCurrentStudies = function () { render(); return _lastInfo ? _lastStudies.slice() : []; };
     // Push the HKSJ random-effects pooled estimate to GRADE SoF via ma-pooled-v1.
     // Carries the displayed point + HKSJ CI verbatim; the export-scale selector
     // back-transforms log effects (ratio) so the consumer never has to re-pool.
@@ -854,7 +978,10 @@
       }
       document.getElementById("btn-push-grade").addEventListener("click", onPushPooledToGrade);
       document.getElementById("btn-validate-webr").addEventListener("click", function () {
-        if (onBusSave()) window.open("../webr-validator/index.html?fromBus=1", "_blank");
+        if (!onBusSave()) return;
+        const vm = window.__almHetValidatorModel();
+        window.open("../webr-validator/index.html?fromBus=1&from=heterogeneity" +
+          (vm ? "&method=" + encodeURIComponent(vm.method) + "&test=" + encodeURIComponent(vm.test) : ""), "_blank");
       });
       document.getElementById("btn-import").addEventListener("click", function(){ document.getElementById("file-import").click(); });
       document.getElementById("file-import").addEventListener("change", function(e){
@@ -895,6 +1022,9 @@
         const lines=rows.map(function(r,i) {
           if (!r || typeof r!=='object' || r.study==null || !String(r.study).trim() || /[\r\n\t]/.test(String(r.study)))
             throw new Error('CSV row '+(i+1)+': a single-line study label is required');
+          // The native parser ignores trimmed lines starting with # as comments.
+          if (String(r.study).trim().startsWith('#'))
+            throw new Error('CSV row '+(i+1)+': study label cannot begin with # (native comment marker); rename the label and retry');
           const yi=number(r.yi),vi=number(r.vi);
           if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi<=0 || !Number.isFinite(1/vi) || !Number.isFinite(yi/vi))
             throw new Error('CSV row '+(i+1)+': finite yi and positive, representable vi are required');
@@ -910,7 +1040,14 @@
     window.__almResults = function () {
       var info = window._almLastFE ? window._almLastFE() : null;
       var studies = window._almLastStudies ? window._almLastStudies() : [];
+      var build = window.AlmBuildInfo || {};
       var out = { _schema: 'heterogeneity-results-v1', k: studies.length,
+        producedBy: {
+          app: String(build.app || 'allmeta'),
+          version: String(build.version || 'unknown'),
+          sha: String(build.sha || 'unknown'),
+          builtAt: String(build.builtAt || '')
+        },
         I2_definition:'Q-based; retained for backwards compatibility',
         I2_model_definition:'100*tau2/(tau2+v_typical)',
         I2_ci_definition:'Model-based I2 obtained by transforming Q-profile tau2 limits',
@@ -937,6 +1074,9 @@
         out.tau2_dl = info.tauEstimates.dl;
         out.pi_lb = info.pi.lo;
         out.pi_ub = info.pi.hi;
+        // Preserve fitted diagnostics without the plot's presentation-only annotations.
+        out.loo = info.loo.map(function(row){return Object.assign({},row);});
+        out.baujat = info.baujat.map(function(point){return {label:point.label,x:point.x,y:point.y};});
       }
       if (studies.length >= 2 && window.__almQProfileCI) {
         var qp = window.__almQProfileCI(studies);
@@ -1012,12 +1152,23 @@
       target: '#alm-export-mount',
       basename: 'heterogeneity-results',
       getResults: function () { return window.__almResults(); },
+      // The footer as plain text, with the subscript kept readable: t<sub>k-1</sub> is "t(k-1)", not "tk-1".
+      methods: function () {
+        var footer = document.querySelector('.footer-note');
+        if (!footer || typeof footer.cloneNode !== 'function') return footer ? String(footer.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        var note = footer.cloneNode(true);
+        note.querySelectorAll('sub').forEach(function (el) { el.textContent = '(' + el.textContent + ')'; });
+        return note.textContent.replace(/\s+/g, ' ').trim();
+      },
     });
 
     window.alm.urlState({ version: 1 });
     var restored = window.alm.urlState.read();
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
+    } else {
+      // The first render precedes __almSnapshot: check locally restored data for URL overflow now.
+      window.__almRestore(window.__almSnapshot());
     }
 
     window.alm.resetUndo({
@@ -1041,7 +1192,11 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    // Hand the validator the studies and estimator on screen, never the saved bus.
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r",
+      getStudies: function () { return window.__almHetCurrentStudies ? window.__almHetCurrentStudies() : []; },
+      method: function () { const vm = window.__almHetValidatorModel && window.__almHetValidatorModel(); return vm && vm.method; },
+      test: "z" });
   });
 })();
 </script>
@@ -1057,6 +1212,10 @@
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "cumulative-subgroup", "gosh", "meta-regression", "bma-tau-priors", "webr-validator"],
+        // Push the studies on screen (not an earlier session's bus) and, for the
+        // validator, the estimator this page used.
+        getStudies: function () { return window.__almHetCurrentStudies ? window.__almHetCurrentStudies() : []; },
+        getValidatorModel: function () { return window.__almHetValidatorModel && window.__almHetValidatorModel(); },
       });
     }
   });
@@ -1103,7 +1262,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'heterogeneity' });
+      // Panels marked data-alm-noautosave (the tau^2 CI panel) are not part of the page's saved draft.
+      AlmAutosave.install({ appKey: 'heterogeneity', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -1111,5 +1272,7 @@
 <div id="alm-validate"></div>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="../shared/cd-edgington.js"></script>
+<script src="few-study-pi.js"></script>
 </body>
 </html>

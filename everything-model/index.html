@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="The 'everything model': joint outcome × time × RoB Bayesian hierarchical meta-analysis with variational EM.">
+  <meta name="description" content="The 'everything model': joint outcome × time × RoB hierarchical meta-analysis, fitted by maximum likelihood (EM + profile-likelihood polish), matching metafor rma.mv(method='ML').">
   <meta name="color-scheme" content="light dark">
   <title>Everything model (outcome × time × RoB)</title>
   <style>
@@ -52,7 +52,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Everything model (outcome × time × RoB)</h1>
-    <p>Joint hierarchical model that decomposes each effect estimate y<sub>i,t,o</sub> into outcome mean μ<sub>o</sub>, study random effect δ<sub>i</sub> ~ N(0, τ²), time-period γ<sub>t</sub>, and an optional RoB-driven shift. Variational EM converges in 50-200 iterations — browser-tractable, no MCMC needed. Returns per-outcome μ̂<sub>o</sub>, per-period γ̂<sub>t</sub>, per-study δ̂<sub>i</sub> (shrinkage), and the converged τ².</p>
+    <p>Joint hierarchical model that decomposes each effect estimate y<sub>i,t,o</sub> into outcome mean μ<sub>o</sub>, study random effect δ<sub>i</sub> ~ N(0, τ²), time-period γ<sub>t</sub>, and an optional RoB-driven shift. Fitted by maximum likelihood: EM, polished by a profile-likelihood search over τ² — browser-tractable, no MCMC needed. Returns per-outcome μ̂<sub>o</sub>, per-period γ̂<sub>t</sub>, per-study δ̂<sub>i</sub> (shrinkage), and the converged τ².</p>
   </header>
   <main>
     <section class="panel">
@@ -77,6 +77,11 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map)</span>
         <input id="f-bias-scale" type="number" step="0.05" min="0" max="1" value="0" aria-label="F bias scale">
       </label>
+      <label style="display:flex;gap:0.5rem;align-items:flex-start">
+        <input id="f-outcome-var" type="checkbox" style="width:auto;margin-top:0.25rem" aria-label="Separate between-study variance for each outcome">
+        <span>Separate between-study variance τ²<sub>o</sub> for each outcome (the default shares one τ² across outcomes). The study effect is then independent between outcomes and shared across a study's time periods, as in <code>rma.mv(…, random = ~ outcome | study, struct = "DIAG")</code>.</span>
+      </label>
+      <p id="input-issues" role="status" aria-live="polite" style="color:var(--bad);font-size:.85rem;margin:.4rem 0"></p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit everything model</button>
     </section>
     <section class="panel">
@@ -94,23 +99,33 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/everything-model.js</code> — variational EM with closed-form analytic posterior at fixed variance components. Reference: Higgins, Whitehead 1996 (Stat Med 15:2733-2749) on hierarchical Bayesian MA; this is the unifying frame.
+    Engine: <code>shared/everything-model.js</code> — EM for the maximum-likelihood fit, polished by a profile-likelihood search over τ²; SEs from the GLS covariance (X′V⁻¹X)⁻¹. μ̂<sub>o</sub> is the outcome mean in the reference period. Estimates, SEs, τ² and log-likelihood equal <code>metafor::rma.mv(yi, vi, mods = ~ 0 + outcome + factor(time), random = ~ 1 | study, method = "ML")</code> (lane audit7, R 4.6.0 / metafor 5.2.1); CIs use the normal quantile, as rma.mv does by default. Reference: Higgins, Whitehead 1996 (Stat Med 15:2733-2749) on hierarchical Bayesian MA; this is the unifying frame.
   </footer>
   <script>
   (function () {
     "use strict";
+    // A whole-field decimal or scientific number, else null. (parseFloat read "-0.2x" as -0.2.)
+    function num(v) { var t = String(v == null ? "" : v).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) && isFinite(+t) ? +t : null; }
+    var issues = [];   // lines not analysed: "line n: reason"
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
+      issues = [];
       var startIdx = 0;
       if (lines[0] && /study.*time.*outcome.*yi/i.test(lines[0])) startIdx = 1;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5) continue;
-        var yi = parseFloat(parts[3]), vi = parseFloat(parts[4]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        // Every line that is not analysed is named. Rows used to vanish here without a word, and a decimal
+        // comma ("S1,2020,p,-0,30,0,010") was read as yi = -0, vi = 30: fields are separated by commas, so
+        // such a line has too many fields, or a number where the RoB label belongs.
+        var DOT = " (fields are separated by commas, so numbers need a decimal point, not a decimal comma)";
+        if (parts.length < 5 || parts.length > 6) { issues.push("line " + (i + 1) + ": " + parts.length + " fields, need 5 or 6: study, time, outcome, yi, vi, rob" + (parts.length > 6 ? DOT : "")); continue; }
+        var yi = num(parts[3]), vi = num(parts[4]);
+        if (yi == null || vi == null) { var badF = yi == null ? parts[3] : parts[4]; issues.push("line " + (i + 1) + ": " + (badF === "" ? "missing value" : '"' + badF + '" is not a number')); continue; }
+        if (!(vi > 0)) { issues.push("line " + (i + 1) + ": variance not > 0"); continue; }
+        if (parts.length === 6 && num(parts[5]) != null) { issues.push("line " + (i + 1) + ': the RoB label "' + parts[5] + '" is a number' + DOT); continue; }
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
           yi: yi, vi: vi, rob: parts[5] || null,
@@ -118,24 +133,54 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       }
       return rows;
     }
-    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // Fixed decimals, except that a non-zero value too small for them (effects in small units) is given to
+    // 3 significant figures instead of as 0.0000.
+    function fmt(x, d) {
+      if (!(typeof x === "number" && isFinite(x))) return "—";
+      d = d || 3;
+      return (x !== 0 && Math.abs(x) < Math.pow(10, 1 - d)) ? x.toPrecision(3) : x.toFixed(d);
+    }
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
     function run() {
+      // Clear first, so a refusal never leaves the previous fit on screen.
+      window.__almLastEverything = function () { return null; };
+      ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var rows = parse(document.getElementById("src").value);
+      document.getElementById("input-issues").textContent = issues.length ? "Not analysed — " + issues.join("; ") + "." : "";
       if (rows.length < 2) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Need ≥ 2 rows.</div>'; return; }
-      var bs = parseFloat(document.getElementById("f-bias-scale").value);
+      var bsEl = document.getElementById("f-bias-scale"), bsRaw = String(bsEl.value == null ? "" : bsEl.value).trim();
+      var bs = bsRaw === "" ? 0 : parseFloat(bsRaw);
+      // The box is labelled 0 to 1: a value outside it (or text in a number box) was silently applied, and -1 flipped the shift.
+      if ((bsEl.validity && bsEl.validity.badInput === true) || !isFinite(bs) || bs < 0 || bs > 1) {
+        document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">Nothing was fitted: the RoB bias scale must be a number from 0 to 1 (0 = ignore RoB).</div>';
+        return;
+      }
       // Default bias map applies only when biasScale > 0. Override here:
       var biasMap = { low: 0, "some-concerns": 0.1, "some": 0.1, high: 0.2, critical: 0.3 };
-      var r = AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
+      var sep = !!document.getElementById("f-outcome-var").checked;
+      // With a scale above 0 a RoB label missing from the map shifts nothing: say which ones, never leave it silent.
+      if (bs > 0) {
+        var unk = [];
+        rows.forEach(function (w) { if (w.rob && !Object.prototype.hasOwnProperty.call(biasMap, w.rob.toLowerCase().trim()) && unk.indexOf(w.rob) < 0) unk.push(w.rob); });
+        if (unk.length) {
+          var note = "RoB label" + (unk.length > 1 ? "s" : "") + " not in the map (low, some, some-concerns, high, critical), treated as no bias: " + unk.join(", ") + ".";
+          document.getElementById("input-issues").textContent = (document.getElementById("input-issues").textContent ? document.getElementById("input-issues").textContent + " " : "") + note;
+        }
+      }
+      var r = sep ? AlmEverythingModel.fitOutcomeVar(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 })
+                  : AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
-      document.getElementById("meta").innerHTML =
-        '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>' +
+      var tauCards = sep
+        ? r.outcomes.map(function (o) { var t = r.tau2_by_outcome[o]; return '<div class="card"><span class="k">τ² (' + esc(o) + ')</span><span class="v">' + fmt(t.tau2, 4) + '</span></div>'; }).join("")
+        : '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>';
+      document.getElementById("meta").innerHTML = tauCards +
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +
         '<div class="card"><span class="k">Outcomes</span><span class="v">' + r.outcomes.length + '</span></div>' +
-        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + ' (' + (r.converged ? "converged" : "max-iter") + ')</span></div>' +
-        '<div class="card"><span class="k">log-lik</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
+        '<div class="card"><span class="k">Iterations</span><span class="v">' + r.n_iter + (sep ? ' alternating ML steps (' : ' EM (') + (r.converged ? "converged" : "max-iter") + ')' + (r.polished ? ' + profile-ML polish' : '') + '</span></div>' +
+        '<div class="card"><span class="k">log-lik (ML)</span><span class="v">' + fmt(r.log_likelihood, 2) + '</span></div>';
 
+      if (sep && r.warning) document.getElementById("meta").innerHTML += '<div class="card" style="color:var(--warn);grid-column:1/-1">' + esc(r.warning) + '</div>';
       var muHtml = "";
       for (var o in r.mu) {
         var m = r.mu[o];
@@ -151,7 +196,8 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       document.querySelector("#gamma tbody").innerHTML = gHtml;
 
       var dHtml = "";
-      for (var s in r.delta) {
+      if (sep) dHtml = '<tr><td colspan="2" style="color:var(--muted)">Study effects are not listed when each outcome has its own τ² (one per study and outcome).</td></tr>';
+      for (var s in (sep ? {} : r.delta)) {
         dHtml += "<tr><td>" + esc(s) + "</td><td>" + fmt(r.delta[s].estimate, 4) + "</td></tr>";
       }
       document.querySelector("#delta tbody").innerHTML = dHtml;
@@ -159,6 +205,16 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       window.__almLastEverything = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    // An edit makes the fit on screen out of date: clear it rather than leave it beside the new data.
+    function stale() {
+      window.__almLastEverything = function () { return null; };
+      ["#mu tbody", "#gamma tbody", "#delta tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
+      document.getElementById("input-issues").textContent = "";
+      document.getElementById("meta").innerHTML = '<div class="card">Input changed — press “Fit everything model”.</div>';
+    }
+    document.getElementById("src").addEventListener("input", stale);
+    document.getElementById("f-bias-scale").addEventListener("input", stale);
+    document.getElementById("f-outcome-var").addEventListener("change", stale);
     run();
   })();
   </script>

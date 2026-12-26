@@ -1,0 +1,8 @@
+cat('R:', R.version.string, '\n')
+library(heemod)
+cat('heemod:', as.character(packageVersion('heemod')), '\n')
+p <- define_parameters(cost = 1e999)
+x <- eval_parameters(p, cycles = 1)
+print(x)
+stopifnot(is.infinite(x$cost))
+cat('DEFAULT_ACCEPTS_OVERFLOW_LITERAL_AS_INFINITY\n')

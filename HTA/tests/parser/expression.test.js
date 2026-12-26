@@ -132,13 +132,10 @@ describe('Operator precedence', () => {
     });
 
     test('unary minus precedence: -2^2 = -(2^2) = -4', () => {
-        // Unary minus is parsed in parsePrimary, so -2^2 = (-2)^2 = 4
-        // because parsePrimary returns -2 before ^ is parsed.
-        // Let's check actual behavior:
-        const result = ExpressionParser.evaluate('-2 ^ 2');
-        // -2^2: parsePrimary sees '-', reads 2 as primary, returns UnaryOp(-,2).
-        // Then the outer loop sees ^, so it becomes BinaryOp(^, UnaryOp(-,2), 2) = (-2)^2 = 4.
-        expect(result).toBe(4);
+        // Requirement (B7 K2): as in R, ^ binds tighter than unary minus, so -2^2 = -4.
+        // The old assertion (toBe(4)) pinned the defect described in its own comments.
+        expect(ExpressionParser.evaluate('-2 ^ 2')).toBe(-4);
+        expect(ExpressionParser.evaluate('(-2) ^ 2')).toBe(4);
     });
 
     test('mixed precedence: 1 + 2 * 3 ^ 2 - 4 / 2', () => {
@@ -259,8 +256,10 @@ describe('Math functions', () => {
         expectClose(ExpressionParser.evaluate('ln(exp(1))'), 1);
     });
 
-    test('log (base-10): log(100) = 2', () => {
-        expectClose(ExpressionParser.evaluate('log(100)'), 2);
+    test('log is natural, as in R: log(100) = ln(100); log(8, 2) = 3', () => {
+        // Requirement (B7 K2); the old assertion log(100) = 2 pinned the base-10 defect.
+        expectClose(ExpressionParser.evaluate('log(100)'), Math.log(100));
+        expectClose(ExpressionParser.evaluate('log(8, 2)'), 3);
     });
 
     test('log10(1000) = 3', () => {

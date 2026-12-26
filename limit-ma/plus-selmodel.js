@@ -7,7 +7,7 @@
  * its one-sided p-value.
  *
  * Step-function likelihood (one-sided, alternative="greater"; matches metafor::selmodel
- * type="stepfun"): for study i with effect yᵢ, sampling variance vᵢ, the test p-value is
+ * type="stepfun"; opts.alternative="less" fits the mirror image, see fit): for study i with effect yᵢ, sampling variance vᵢ, the test p-value is
  * pᵢ = 1 − Φ(yᵢ/√vᵢ). With cutpoints `steps` (ascending p), interval j carries weight δⱼ
  * (δ₁ = 1 for the most-significant interval). With ηᵢ² = vᵢ + τ²:
  *     ℓᵢ = log δ_{j(i)} + log φ(yᵢ; μ, ηᵢ²) − log Aᵢ,
@@ -18,7 +18,8 @@
  *
  * The default Nelder-Mead path remains experimental. The injected optimizer
  * path used by limit-ma/plus.js has an independent pinned R corpus; see
- * limit-ma/validate/README-plus.md. Numerical Hessians remain approximate.
+ * limit-ma/validate/README-plus.md. That path takes its SE from the exact (analytic)
+ * Hessian; the Nelder-Mead path still differentiates numerically.
  *
  * Reference: Vevea JL, Hedges LV (1995), Psychometrika 60:419-435.
  */
@@ -115,13 +116,24 @@
   // ML fit; opts.method controls starting values only. opts.start/optimize
   // permit an independently validated parent and deterministic optimizer.
   // Fit. opts: { steps:[0.025], method:'ML' (τ² estimator for the unadjusted ref) }.
-  // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2} }.
+  // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2}, alternative }.
+  // opts.alternative: "greater" (default; selection for significantly POSITIVE effects,
+  // p = 1 − Φ(y/√v)) or "less" (selection for significantly NEGATIVE effects,
+  // p = Φ(y/√v)), as metafor::selmodel(alternative=). "less" on y is exactly
+  // "greater" on −y with μ negated (τ², δ, logLik, SE and LRT unchanged), so the
+  // "less" fit runs the same validated likelihood on the mirrored effects.
   function fit(yi, vi, opts) {
     opts = opts || {};
+    var alternative = opts.alternative === undefined ? "greater" : opts.alternative;
+    if (alternative !== "greater" && alternative !== "less") throw Error("invalid-selection-alternative");
+    var sign = alternative === "less" ? -1 : 1;
+    if (sign < 0) yi = yi.map(function (y) { return -y; });
     var steps = (opts.steps || [0.025]).slice().sort(function (a, b) { return a - b; });
     var nInt = steps.length + 1, nDelta = nInt - 1; // δ_2..δ_nInt estimated
     // Unadjusted ML start (μ, τ²) via ma-core REML/ML pool (use ML-ish: PM≈ML start ok).
-    var start = opts.start || (global.AlmMaCore ? global.AlmMaCore.pool(yi, vi, { method: opts.method || "ML" })
+    // A caller-supplied start is on the entered scale; mirror its μ with the effects.
+    var start = opts.start ? { mu: sign * opts.start.mu, tau2: opts.start.tau2 }
+      : (global.AlmMaCore ? global.AlmMaCore.pool(yi, vi, { method: opts.method || "ML" })
       : { mu: yi.reduce(function (a, b) { return a + b; }, 0) / yi.length, tau2: 0 });
     var mu0 = start.mu, t20 = opts.optimize ? start.tau2 + .001 : Math.max(1e-6, start.tau2);
     // Parameterise: [μ, log τ², log δ_2 ...]. Objective in that space.
@@ -145,8 +157,15 @@
     }
     var active = theta.map(function(_,i){return i;}).filter(function(i){return i!==1 || u.tau2 >= Math.min(1e-4,Math.min.apply(null,vi)/10);});
     function reduced(th){var full=theta.slice();active.forEach(function(j,i){full[j]=th[i];});return nllNat(full);}
-    var H = _hessian(reduced, active.map(function(i){return theta[i];}), !!opts.optimize);
-    var cov = _inv(H);
+    var at = active.map(function(i){return theta[i];});
+    var H;
+    if (opts.optimize) {
+      var full = _hessianExact(yi, vi, steps, u.mu, u.tau2, u.delta);
+      H = active.map(function (a) { return active.map(function (b) { return full[a][b]; }); });
+    } else H = _hessian(reduced, at, false);
+    // metafor inverts by chol2inv(chol(H)): a Hessian that is not positive definite (a
+    // boundary or saddle point) has no SE. Plain Gauss-Jordan would still return a number.
+    var cov = opts.optimize && !_posdef(H) ? null : _inv(H);
     var se = (cov && cov[0][0] > 0) ? Math.sqrt(cov[0][0]) : NaN;
 
     // LRT vs unadjusted (all δ = 1): 2(ll_sel - ll_unadj) ... metafor reports
@@ -155,9 +174,9 @@
     var unadj = _fitUnadjusted(yi, vi, mu0, t20);
     var LRT = 2 * (llSel - unadj.ll);
     return {
-      mu: u.mu, se: se, tau2: u.tau2, delta: u.delta, logLik: llSel,
+      mu: sign * u.mu, se: se, tau2: u.tau2, delta: u.delta, logLik: llSel,
       LRT: LRT, LRTdf: nDelta, LRTp: 1 - _chi2cdf(Math.max(0, LRT), nDelta),
-      unadjusted: { mu: unadj.mu, tau2: unadj.tau2 },
+      unadjusted: { mu: sign * unadj.mu, tau2: unadj.tau2 }, alternative: alternative,
     };
   }
 
@@ -172,6 +191,42 @@
     return { mu: o.x[0], tau2: Math.exp(o.x[1]), ll: -o.f };
   }
 
+  // Exact (analytic) Hessian of the negative log-likelihood in the natural parameters
+  // (mu, tau2, delta_2, ...). metafor::selmodel differentiates numerically (numDeriv
+  // Richardson, d = 0.1, r = 6), which carries rounding noise of up to ~1e-5 relative in
+  // the SE when tau2 is small against the sampling variances; this has none.
+  function _hessianExact(yi, vi, steps, mu, tau2, delta) {
+    var nb = steps.length, n = 2 + nb, k = yi.length, a, b, i, m;
+    var zc = steps.map(function (p) { return _qnorm(1 - p); });
+    var H = []; for (a = 0; a < n; a++) H.push(new Array(n).fill(0));
+    for (i = 0; i < k; i++) {
+      var sv = Math.sqrt(vi[i]), e2 = vi[i] + tau2, e = Math.sqrt(e2), r = yi[i] - mu;
+      var pi = 1 - _Phi(yi[i] / sv), j = 0; while (j < nb && pi >= steps[j]) j++;
+      // l_i = log delta_j + log phi - log A_i; second derivatives of the first two terms
+      var L = []; for (a = 0; a < n; a++) L.push(new Array(n).fill(0));
+      L[0][0] = -1 / e2; L[0][1] = L[1][0] = -r / (e2 * e2); L[1][1] = 1 / (2 * e2 * e2) - r * r / (e2 * e2 * e2);
+      if (j > 0) L[1 + j][1 + j] = -1 / (delta[j] * delta[j]);
+      // A_i = sum_m delta_m (F_{m-1} - F_m), F_m = Phi(u_m), u_m = (sv zc_m - mu)/e; F_{-1} = 1, F_nb = 0
+      var A = 0, g = new Array(n).fill(0), G = []; for (a = 0; a < n; a++) G.push(new Array(n).fill(0));
+      var prev = { F: 1, m: 0, t: 0, mm: 0, mt: 0, tt: 0 };
+      for (m = 0; m <= nb; m++) {
+        var cur = { F: 0, m: 0, t: 0, mm: 0, mt: 0, tt: 0 };
+        if (m < nb) {
+          var u = (sv * zc[m] - mu) / e, f = Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI);
+          cur = { F: _Phi(u), m: -f / e, t: -f * u / (2 * e2), mm: -u * f / e2,
+            mt: f * (1 - u * u) / (2 * e2 * e), tt: f * u * (3 - u * u) / (4 * e2 * e2) };
+        }
+        var P = prev.F - cur.F, Pm = prev.m - cur.m, Pt = prev.t - cur.t;
+        A += delta[m] * P; g[0] += delta[m] * Pm; g[1] += delta[m] * Pt;
+        G[0][0] += delta[m] * (prev.mm - cur.mm); G[0][1] += delta[m] * (prev.mt - cur.mt); G[1][1] += delta[m] * (prev.tt - cur.tt);
+        if (m > 0) { g[1 + m] = P; G[0][1 + m] = Pm; G[1][1 + m] = Pt; }
+        prev = cur;
+      }
+      for (a = 0; a < n; a++) for (b = a; b < n; b++) H[a][b] -= L[a][b] - G[a][b] / A + g[a] * g[b] / (A * A);
+    }
+    for (a = 0; a < n; a++) for (b = 0; b < a; b++) H[a][b] = H[b][a];
+    return H;
+  }
   function _hessian(f, x, precise) {
     var n = x.length, h = x.map(function (v) { return precise ? Math.max(1e-6, Math.abs(v) * 1e-4) : Math.max(1e-4, Math.abs(v) * 1e-3); });
     var H = []; for (var i = 0; i < n; i++) H.push(new Array(n).fill(0));
@@ -183,6 +238,17 @@
       H[i2][j] = v; H[j][i2] = v;
     }
     return H;
+  }
+  function _posdef(A) {
+    var n = A.length, L = [], i, j, k, sum;
+    for (i = 0; i < n; i++) {
+      L.push(new Array(n).fill(0));
+      for (j = 0; j <= i; j++) {
+        sum = A[i][j]; for (k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+        if (i === j) { if (!(sum > 0)) return false; L[i][i] = Math.sqrt(sum); } else L[i][j] = sum / L[j][j];
+      }
+    }
+    return true;
   }
   function _inv(A) {
     var n = A.length, M = A.map(function (r, i) { return r.slice().concat(Array.from({ length: n }, function (_, j) { return i === j ? 1 : 0; })); });
@@ -205,7 +271,7 @@
     return 1 - Math.exp(-xx + a * Math.log(xx) - lng(a)) * hh;
   }
 
-  var api = { fit: fit, _negLL: _negLL, _Phi: _Phi, _nelderMead: _nelderMead };
+  var api = { fit: fit, _negLL: _negLL, _hessianExact: _hessianExact, _Phi: _Phi, _nelderMead: _nelderMead };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmLimitPlusSelModel = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -158,11 +158,13 @@
    * Build {est, se} from a point estimate + 95 % CI.
    *   scale = "ratio"  → est = ln(point), se = (ln(hi) - ln(lo)) / (2 * Z975)
    *   scale = "linear" → est = point,     se = (hi - lo) / (2 * Z975)
-   * Returns null if any input is non-finite, or for "ratio" if point ≤ 0.
+   * Returns null if any input is non-finite, if hi ≤ lo, if the point lies outside [lo, hi] (limits that cannot
+   * belong to that estimate), or for "ratio" if point ≤ 0.
    */
   function fromCI(point, lo, hi, scale) {
     if (!isFiniteNumber(point) || !isFiniteNumber(lo) || !isFiniteNumber(hi)) return null;
     if (hi <= lo) return null;
+    if (point < lo || point > hi) return null;
     if (scale === "ratio") {
       if (point <= 0 || lo <= 0 || hi <= 0) return null;
       return {
@@ -593,16 +595,27 @@
    * (e.g. /forest-plot/ → /webr-validator/). Apps at deeper paths should
    * pass an explicit `webrPath` arg.
    *
-   *   MaStudies.openInWebR();                          // push current bus + open
+   * Omitted studies use the saved bus. Explicit empty or failed current
+   * studies refuse navigation instead of falling back to saved data.
+   *
+   *   MaStudies.openInWebR();                          // open current bus
    *   MaStudies.openInWebR(studies);                   // push these studies + open
    *   MaStudies.openInWebR({ studies, webrPath: ... });
    */
   function openInWebR(arg, opts) {
     opts = (opts && typeof opts === "object") ? opts
          : (arg && typeof arg === "object" && !Array.isArray(arg) ? arg : {});
-    var studies = Array.isArray(arg) ? arg : (opts.studies || null);
-    if (Array.isArray(studies) && studies.length > 0) {
-      write(studies);
+    var hasStudies = Array.isArray(arg) || Object.prototype.hasOwnProperty.call(opts, "studies");
+    var studies = Array.isArray(arg) ? arg : opts.studies;
+    if (hasStudies) {
+      if (!Array.isArray(studies) || !studies.length) {
+        if (typeof global.alert === "function") global.alert("No valid current studies to open in WebR. Check your input first.");
+        return false;
+      }
+      if (!write(studies)) {
+        if (typeof global.alert === "function") global.alert("Could not save current studies to the shared bus. WebR was not opened.");
+        return false;
+      }
     }
     // sanity: if there's nothing on the bus, refuse — opening webr with
     // no studies just shows an empty form, confusing the user.
@@ -611,9 +624,28 @@
       return false;
     }
     var path = opts.webrPath || "../webr-validator/?fromBus=1";
+    // Tell the validator which app sent the studies (so it can say whether its
+    // inverse-variance re-fit is that app's model) and, when the app passes them,
+    // which estimator and test its headline used (so R fits the same model).
+    path += validatorQuery(path, opts);
     if (typeof global.open !== "function") return false;
     var w = global.open(path, "_blank", "noopener,noreferrer");
     return !!w;
+  }
+
+  function validatorQuery(path, opts) {
+    var q = [], from = opts && opts.from;
+    if (!from) {
+      try {
+        var segs = String((global.location && global.location.pathname) || "").split("/").filter(Boolean);
+        if (segs.length && /\.html?$/i.test(segs[segs.length - 1])) segs.pop();
+        from = segs.length ? segs[segs.length - 1] : "";
+      } catch (_) { from = ""; }
+    }
+    if (from && !/[?&]from=/.test(path)) q.push("from=" + encodeURIComponent(from));
+    if (opts && opts.method && !/[?&]method=/.test(path)) q.push("method=" + encodeURIComponent(opts.method));
+    if (opts && opts.test && !/[?&]test=/.test(path)) q.push("test=" + encodeURIComponent(opts.test));
+    return q.length ? (path.indexOf("?") >= 0 ? "&" : "?") + q.join("&") : "";
   }
 
   /**
@@ -626,18 +658,49 @@
     var el = typeof opts.btn === "string" ? document.querySelector(opts.btn) : opts.btn;
     if (!el) return false;
     el.addEventListener("click", function () {
-      var studies = null;
+      var request = { webrPath: opts.webrPath };
       if (typeof opts.getStudies === "function") {
-        try { studies = opts.getStudies(); } catch (_) { studies = null; }
+        try { request.studies = opts.getStudies(); } catch (_) { request.studies = null; }
       }
-      openInWebR(studies, { webrPath: opts.webrPath });
+      // The estimator/test the app's headline uses (value or function), so the
+      // validator fits the same model instead of its own PM/z default. These used
+      // to be dropped here, so callers could not pass them at all.
+      ["method", "test", "from"].forEach(function (k) {
+        var v = opts[k];
+        if (typeof v === "function") { try { v = v(); } catch (_) { v = null; } }
+        if (v) request[k] = String(v);
+      });
+      openInWebR(request);
     });
     return true;
   }
 
   // ----- Public API -------------------------------------------------------
 
+  // ----- ?fromBus=1 auto-load ------------------------------------------------
+  // "Open in ..." links (Analyse my data, the app-flow catalog) open a page with ?fromBus=1 and expect the shared
+  // studies to be there. Pages only loaded them when "Shared" was pressed. Here: once the page has bound its
+  // handlers, press that page's own load button, if the bus holds studies. No marker, no bus, or no button: nothing.
+  function autoLoadFromBus(win) {
+    try {
+      var d = win && win.document;
+      if (!d || !/[?&]fromBus=1(&|$)/.test(win.location.search || "")) return false;
+      var b = d.getElementById("btn-bus-load");
+      if (!b || !read().length) return false;
+      b.click();
+      return true;
+    } catch (e) { return false; }
+  }
+  // Guarded: page-test harnesses run the page scripts in a bare vm (no setTimeout, stubbed document).
+  if (typeof window !== "undefined" && window.document && window.location && typeof setTimeout === "function") {
+    var kick = function () { setTimeout(function () { autoLoadFromBus(window); }, 0); };
+    try {
+      if (window.document.readyState === "loading") window.document.addEventListener("DOMContentLoaded", kick); else kick();
+    } catch (e) { /* stubbed document: nothing to auto-load */ }
+  }
+
   var api = {
+    autoLoadFromBus: autoLoadFromBus,
     KEY: KEY,
     SCHEMA: SCHEMA,
     Z975: Z975,
