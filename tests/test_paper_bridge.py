@@ -103,3 +103,37 @@ def test_search_counts_reflect_records():
     assert s["search"]["count"] == 4
     assert s["search"]["included"] == 2
     assert s["activeTab"] == "paper"
+
+
+# The pooled record may carry the producer's own tau2 / I2 (forest-plot, heterogeneity). The bridge must show those,
+# never a REML re-estimate over the study bus (which disagrees whenever the producer used another estimator).
+CARRIED = """
+  global.localStorage = {{ getItem: function () {{ return null; }}, setItem: function () {{}}, removeItem: function () {{}} }};
+  global.MaStudies = {{ read: function () {{ return [
+    {{ label: "A", est: -0.4, se: 0.2 }}, {{ label: "B", est: -0.1, se: 0.2 }}, {{ label: "C", est: -0.3, se: 0.2 }}
+  ]; }} }};
+  // the REML re-pool; mu is the pooled 0.8 below, so these ARE the studies behind that result
+  global.AlmMaCore = {{ pool: function () {{ return {{ mu: Math.log(0.8), tau2: 0.147, I2: 44.8 }}; }} }};
+  global.MaPooled = {{ read: function () {{ return [ {pooled} ]; }} }};
+  var B = require({bridge});
+  console.log(JSON.stringify(B.buildState().results));
+"""
+
+
+def _results(pooled):
+    return _run(CARRIED.format(bridge=json.dumps(str(BRIDGE)), pooled=pooled))
+
+
+def test_carried_tau2_and_i2_beat_the_reml_repool():
+    r = _results('{ pointEstimate: 0.46, ciLo: 0.05, ciHi: 3.88, measure: "OR", scale: "ratio", k: 3, tau2: 3.5337, i2: 95.1 }')
+    assert r["tau2"] == 3.5337 and r["i2"] == 95.1
+
+
+def test_carried_zero_heterogeneity_is_not_replaced():
+    r = _results('{ pointEstimate: 0.8, ciLo: 0.6, ciHi: 1.1, measure: "OR", scale: "ratio", k: 3, tau2: 0, i2: 0 }')
+    assert r["tau2"] == 0 and r["i2"] == 0
+
+
+def test_repool_is_only_the_fallback_when_nothing_is_carried():
+    r = _results('{ pointEstimate: 0.8, ciLo: 0.6, ciHi: 1.1, measure: "OR", scale: "ratio", k: 3 }')
+    assert r["tau2"] == 0.147 and r["i2"] == 44.8
