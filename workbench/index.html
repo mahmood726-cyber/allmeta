@@ -571,8 +571,7 @@
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
-        document.getElementById("f-data").value = lines.join("\n");
-        render();
+        withUndo("Rows replaced by the shared studies.", () => { document.getElementById("f-data").value = lines.join("\n"); });
       } catch(e) { Toast.show("Could not load shared: " + e.message, "warn"); }
     }
 
@@ -653,10 +652,20 @@
       document.getElementById("f-null").value = "0";
       render();
     }
-    function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      document.getElementById("f-title").value = "Example meta-analysis";
+    // Load example and Load from bus replace the pasted rows, which may be saved nowhere else: keep a way back.
+    function withUndo(message, replace) {
+      const before = readState();
+      replace();
       render();
+      if (before.data.trim() && before.data !== readState().data) {
+        AlmUndo.offer(message, () => JSON.stringify(readState()), () => { writeState(before); render(); });
+      }
+    }
+    function onExample() {
+      withUndo("Rows replaced by the example.", () => {
+        document.getElementById("f-data").value = EXAMPLE;
+        document.getElementById("f-title").value = "Example meta-analysis";
+      });
     }
 
     function attach() {
@@ -698,6 +707,7 @@
   })();
   </script>
   <script src="../shared/toast.js" defer></script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>
