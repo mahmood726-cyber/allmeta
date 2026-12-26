@@ -1,0 +1,238 @@
+{
+ "app": "transported-nma",
+ "file": "transported-nma-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "3a15181aead53d3660b94158da65a4ac93d3e7be5e01a7c53dc84017f35745c9",
+ "seconds": 1.4,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "effective sample size (Kish)",
+   "page": 3.59051419384,
+   "r": 3.59051419384,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "ESS ratio",
+   "page": 0.598419032307,
+   "r": 0.598419032307,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "achieved weighted mean: age",
+   "page": 72,
+   "r": 72,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau^2 source (PM)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "tau^2 transported (PM)",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source P-score: B",
+   "page": 0.500011298403,
+   "r": 0.500011298403,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source P-score: A",
+   "page": 5.9466606128e-7,
+   "r": 5.9466606128e-7,
+   "diff": 4.9e-21,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source P-score: C",
+   "page": 0.999988106931,
+   "r": 0.999988106931,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "target P-score: B",
+   "page": 0.500248315296,
+   "r": 0.500248315296,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "target P-score: A",
+   "page": 6.89836698332e-10,
+   "r": 6.89836698332e-10,
+   "diff": 1.8e-24,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "target P-score: C",
+   "page": 0.999751684014,
+   "r": 0.999751684014,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "delta P-score: B",
+   "page": 0.000237016893873,
+   "r": 0.000237016893873,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "delta P-score: A",
+   "page": -5.93976224582e-7,
+   "r": -5.93976224582e-7,
+   "diff": 4.9e-21,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "delta P-score: C",
+   "page": -0.000236422917648,
+   "r": -0.000236422917648,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source effect vs B: B",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source effect vs B: A",
+   "page": -0.287311711238,
+   "r": -0.287311711238,
+   "diff": 1.7e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source effect vs B: C",
+   "page": 0.267972774084,
+   "r": 0.267972774084,
+   "diff": 1.1e-16,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source 95% CI lower: A",
+   "page": -0.456379253906,
+   "r": -0.456379253906,
+   "diff": 2.9e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source 95% CI upper: A",
+   "page": -0.11824416857,
+   "r": -0.11824416857,
+   "diff": 2.6e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source 95% CI lower: C",
+   "page": 0.0850450808724,
+   "r": 0.0850450808724,
+   "diff": 3.1e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "source 95% CI upper: C",
+   "page": 0.450900467296,
+   "r": 0.450900467296,
+   "diff": 2.8e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "transported effect vs B: B",
+   "page": 0,
+   "r": 0,
+   "diff": 0,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "transported effect vs B: A",
+   "page": -0.345532335903,
+   "r": -0.345532335903,
+   "diff": 5.6e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "transported effect vs B: C",
+   "page": 0.224002336964,
+   "r": 0.224002336964,
+   "diff": 5.6e-17,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower: A",
+   "page": -0.506895074083,
+   "r": -0.506895074083,
+   "diff": 2.6e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper: A",
+   "page": -0.184169597722,
+   "r": -0.184169597722,
+   "diff": 2.6e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower: C",
+   "page": 0.0351051983548,
+   "r": 0.0351051983548,
+   "diff": 3e-15,
+   "tol": null,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper: C",
+   "page": 0.412899475573,
+   "r": 0.412899475573,
+   "diff": 3.1e-15,
+   "tol": null,
+   "pass": true
+  }
+ ],
+ "stdout": "Transported NMA check - 6 contrasts, 3 treatments, reference B \r\nR version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 | entropy balancing converged: TRUE \r\n\r\neffective sample size (Kish)                   page=3.59051419384      R=3.59051419384      |diff|=0.0e+00 ok\r\nESS ratio                                      page=0.598419032307     R=0.598419032307     |diff|=0.0e+00 ok\r\nachieved weighted mean: age                    page=72                 R=72                 |diff|=0.0e+00 ok\r\ntau^2 source (PM)                              page=0                  R=0                  |diff|=0.0e+00 ok\r\ntau^2 transported (PM)                         page=0                  R=0                  |diff|=0.0e+00 ok\r\nsource P-score: B                              page=0.500011298403     R=0.500011298403     |diff|=0.0e+00 ok\r\nsource P-score: A                              page=5.9466606128e-07   R=5.9466606128e-07   |diff|=4.9e-21 ok\r\nsource P-score: C                              page=0.999988106931     R=0.999988106931     |diff|=0.0e+00 ok\r\ntarget P-score: B                              page=0.500248315296     R=0.500248315296     |diff|=0.0e+00 ok\r\ntarget P-score: A                              page=6.89836698332e-10  R=6.89836698332e-10  |diff|=1.8e-24 ok\r\ntarget P-score: C                              page=0.999751684014     R=0.999751684014     |diff|=0.0e+00 ok\r\ndelta P-score: B                               page=0.000237016893873  R=0.000237016893873  |diff|=0.0e+00 ok\r\ndelta P-score: A                               page=-5.93976224582e-07 R=-5.93976224582e-07 |diff|=4.9e-21 ok\r\ndelta P-score: C                               page=-0.000236422917648 R=-0.000236422917648 |diff|=0.0e+00 ok\r\nsource effect vs B: B                          page=0                  R=0                  |diff|=0.0e+00 ok\r\nsource effect vs B: A                          page=-0.287311711238    R=-0.287311711238    |diff|=1.7e-16 ok\r\nsource effect vs B: C                          page=0.267972774084     R=0.267972774084     |diff|=1.1e-16 ok\r\n  source 95% CI lower: A                       page=-0.456379253906    R=-0.456379253906    |diff|=2.9e-15 ok\r\n  source 95% CI upper: A                       page=-0.11824416857     R=-0.11824416857     |diff|=2.6e-15 ok\r\n  source 95% CI lower: C                       page=0.0850450808724    R=0.0850450808724    |diff|=3.1e-15 ok\r\n  source 95% CI upper: C                       page=0.450900467296     R=0.450900467296     |diff|=2.8e-15 ok\r\ntransported effect vs B: B                     page=0                  R=0                  |diff|=0.0e+00 ok\r\ntransported effect vs B: A                     page=-0.345532335903    R=-0.345532335903    |diff|=5.6e-17 ok\r\ntransported effect vs B: C                     page=0.224002336964     R=0.224002336964     |diff|=5.6e-17 ok\r\n  95% CI lower: A                              page=-0.506895074083    R=-0.506895074083    |diff|=2.6e-15 ok\r\n  95% CI upper: A                              page=-0.184169597722    R=-0.184169597722    |diff|=2.6e-15 ok\r\n  95% CI lower: C                              page=0.0351051983548    R=0.0351051983548    |diff|=3.0e-15 ok\r\n  95% CI upper: C                              page=0.412899475573     R=0.412899475573     |diff|=3.1e-15 ok\r\nMATCH 28/28\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

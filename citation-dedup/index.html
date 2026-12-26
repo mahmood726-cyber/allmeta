@@ -34,7 +34,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { min-width: 0; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -58,6 +59,7 @@
     }
     button.primary:hover, button.secondary:hover { filter: brightness(1.05); }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
     .metric { background: var(--accent-soft); border-radius: 6px; padding: 0.5rem 0.7rem; }
     .metric .k { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .metric .v { display: block; font-size: 1.15rem; font-weight: 700; }
@@ -689,9 +691,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // text from external databases and this CSV is meant for spreadsheet
       // re-import. A field starting with = + @ TAB or CR is evaluated as a
       // formula by Excel/Sheets, so neutralize it with a leading apostrophe.
-      // Deliberately NOT '-': a legitimate leading minus (e.g. a numeric value)
-      // must not be mangled.
-      if (/^[=+@\t\r]/.test(str)) str = "'" + str;
+      // A leading '-' is guarded only when the cell is not a number, so a
+      // negative value is not mangled.
+      if (/^[=+@\t\r]/.test(str) || (str.charAt(0) === "-" && isNaN(Number(str)))) str = "'" + str;
       return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
     }
 

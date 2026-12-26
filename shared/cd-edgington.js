@@ -49,19 +49,22 @@
     const q0=qGen(y,v,0).q;
     let ymin=Math.min(...y),ymax=Math.max(...y);
     const spread=(ymax-ymin)+10*Math.sqrt(Math.max(...v)); // bracket wide enough for tau2 draws up to large values
-    const mus=new Float64Array(B), t2s=new Float64Array(B);
+    const mus=new Float64Array(B), t2s=new Float64Array(B), pred=!!opts.predict, thn=pred?new Float64Array(B):null;
+    const r2=pred?rng((opts.seed===undefined?20261221:opts.seed)+7919):null; // separate stream: the mu and tau2 draws are the same with or without predict
     for(let b=0;b<B;b++){
       const W=chisq(r,k-1), t2=tau2Draw(y,v,W,q0);
       // bracket for mu depends on tau2: widen with sqrt(tau2)
       const pad=spread+8*Math.sqrt(t2);
       mus[b]=muDraw(y,v,t2,r(),ymin-pad,ymax+pad); t2s[b]=t2;
+      if(pred) thn[b]=mus[b]+Math.sqrt(t2)*normal(r2); // PCD-full: theta_new ~ N(mu*, tau2*) (Kronthaler & Held, arXiv:2510.13216, Sect. 2.5)
     }
     const sorted=Array.from(mus).sort((a,b)=>a-b), ts=Array.from(t2s).sort((a,b)=>a-b);
     let mean=0;for(const m of mus)mean+=m;mean/=B;
     const a=(1-level)/2, nv=opts.nullValue===undefined?0:opts.nullValue;
     let below=0;for(const m of mus)if(m<nv)below++;
     const F0=below/B;
-    return {k,B,estimate:mean,median:quantile(sorted,.5),lo:quantile(sorted,a),hi:quantile(sorted,1-a),
+    let piLo,piHi; if(pred){const st=Array.from(thn).sort((a,b)=>a-b); piLo=quantile(st,a); piHi=quantile(st,1-a);}
+    return {k,B,piLo,piHi,estimate:mean,median:quantile(sorted,.5),lo:quantile(sorted,a),hi:quantile(sorted,1-a),
       confidenceBelowNull:F0,pValue:Math.min(1,2*Math.min(F0,1-F0)),tau2Median:quantile(ts,.5),
       tau2Lo:quantile(ts,a),tau2Hi:quantile(ts,1-a),seed:opts.seed===undefined?20261221:opts.seed};
   }

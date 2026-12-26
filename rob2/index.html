@@ -93,6 +93,7 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary" aria-live="polite"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">Overall is shown as not judged / no information while any domain is unanswered, even if another domain is already high or critical. This differs from the published guidance by design.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 600 240" role="img" aria-label="Traffic-light plot of RoB 2 domain judgments"></svg>
     </section>
@@ -232,9 +233,12 @@
 
     function overall(domainVerdicts) {
       const values = Object.values(domainVerdicts);
+      // Any High domain makes the overall High, whatever the other domains are (RoB 2:
+      // Sterne 2019), so this is tested before "not judged": a domain still to be answered
+      // cannot lower an overall that is already High.
+      if (values.some(v => v === "high")) return "high";
       if (values.some(v => v === "ni")) return "ni";
       if (values.every(v => v === "low")) return "low";
-      if (values.some(v => v === "high")) return "high";
       // Any "Some concerns" → Some concerns overall. Sterne 2019 notes that
       // multiple some-concerns domains *may* warrant an upgrade to High, but this
       // is left to reviewer judgment — not a deterministic rule.
@@ -357,6 +361,8 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
     render();
     // Initial empty evaluation so the plot area is live
     evaluate();
