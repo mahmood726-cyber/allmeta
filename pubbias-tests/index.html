@@ -70,6 +70,7 @@
   <script src="../shared/selmodel.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -1318,14 +1319,35 @@
     });
 
 
-    if (window.MaStudies && MaStudies.attachButtons) {
-      // pubbias supports binary/SE inputs; bus contract is logged effect + SE
-      // only, so the bus button is meaningful in the "effect, SE" mode (the
-      // default). For binary mode the user should compute logOR first.
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+    if (window.MaStudies) {
+      // Not MaStudies.attachButtons: it writes "effect, SE, label", which this page refuses (a label comes
+      // first here), and it saved 2x2 counts as they stand (12 events of 150 became effect 12, SE 150).
+      var busNotify = function (msg, kind) { if (window.Toast) Toast.show(msg, kind || 'warn'); };
+      document.getElementById('btn-bus-load').addEventListener('click', function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { busNotify('No shared studies yet.'); return; }
+        document.getElementById('format').value = 'te-se';
+        document.getElementById('src').value = studies.map(function (s, i) {
+          var label = String(s.label == null ? '' : s.label).replace(/[,;\s]+/g, ' ').trim();
+          return [/[^\d.eE+\- ]/.test(label) ? label : ('Study ' + (label || i + 1)), s.est, s.se].join(', ');
+        }).join('\n');
+        document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+        run();
+      });
+      document.getElementById('btn-bus-save').addEventListener('click', function () {
+        var rows;
+        try { rows = window.__almPubbiasBusStudies(); }
+        catch (e) { busNotify('Not saved. ' + e.message, 'error'); return; }
+        if (!rows.length) { busNotify('Nothing to save.'); return; }
+        if (document.getElementById('format').value === 'te-se') {
+          // One row per non-blank line, in order: keep the names typed before the numbers.
+          document.getElementById('src').value.split(/\r?\n/).filter(function (l) { return l.trim(); }).forEach(function (l, i) {
+            var f = l.trim().split(/[,;\t]/);
+            if (f.length === 3 && f[0].trim()) rows[i].label = f[0].trim();
+          });
+        }
+        var ok = MaStudies.write(rows);
+        busNotify(ok ? ('Saved ' + rows.length + ' studies to shared bus' + (rows[0].measure === 'OR' ? ' as log odds ratios.' : '.')) : 'Could not save to bus.', ok ? 'warn' : 'error');
       });
     }
 
