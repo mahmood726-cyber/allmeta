@@ -375,7 +375,7 @@
   }
 
   // ---------- plain-language output ----------
-  function f(x, d) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); d = d === undefined ? (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3) : d; return x.toFixed(d); }
+  function f(x, d) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (d === undefined && a > 0 && a < 0.001) return x.toPrecision(2); /* 0.00026, not 0.000 */ d = d === undefined ? (a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3) : d; return x.toFixed(d); }
   function measureName(fx) { var m = fx.measure; return { HR: "hazard ratio",  OR: "odds ratio", RR: "risk ratio", RD: "risk difference", SMD: "standardised mean difference (Hedges' g)", MD: "mean difference", ZCOR: "correlation (via Fisher's z)", PLO: "proportion (via the logit)" }[m] || (m && /ratio/.test(m) ? "ratio" : m && /log/.test(m) ? "ratio" : "effect"); }
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
@@ -440,7 +440,7 @@
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,
-    figures: figures, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+    figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
 })(typeof window !== "undefined" ? window : globalThis);

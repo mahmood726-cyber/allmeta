@@ -11,7 +11,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function panel(title, step) { var p = el("div", "panel"), h = el("h2"); if (step) h.appendChild(el("span", "step", String(step))); h.appendChild(document.createTextNode(title)); p.appendChild(h); return p; }
   function msg(kind, text) { return el("div", "msg " + kind, text); }
-  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
+  function fmt(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); if (a > 0 && a < 0.001) return x.toPrecision(2); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function download(text, name, type) { var u = URL.createObjectURL(new Blob([text], { type: type || "text/plain;charset=utf-8" })), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
     // ---- extra data checks (shared/data-checks.js): only findings the built-in checks do not already give ----
   var NEW_CODES = { ARMS_SWAPPED: 1, IDENTICAL_ARMS: 1, SD_TOO_SMALL: 1, CI_ASYMMETRIC: 1 };
