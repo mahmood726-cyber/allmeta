@@ -508,6 +508,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // A measure the user picks themselves stays.
     let _measureFor = null;
     let _heroTitle = null;
+    let _heroData = null;
+    // The title the example or a hero dataset wrote describes those rows only: once the rows are others
+    // (pasted, typed or uploaded) it is cleared. Any other title is the user's and stays.
+    function clearStaleTitle() {
+      const ti = document.getElementById("f-title"), data = document.getElementById("f-data").value;
+      if ((ti.value === EXAMPLE_TITLE && data !== EXAMPLE) ||
+          (_heroTitle !== null && ti.value === _heroTitle && data !== _heroData)) ti.value = "";
+    }
     function setAutoMeasure(m) {
       document.getElementById("f-measure").value = m;
       _measureFor = m ? document.getElementById("f-data").value : null;
@@ -530,6 +538,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       if (!cur || cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) {
         ti.value = (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
         _heroTitle = ti.value;
+        _heroData = document.getElementById("f-data").value;
       }
       render();
     }
@@ -1259,6 +1268,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // The model of this page's headline, which the validator can re-fit.
     window.__almValidatorModel = function () { return { method: "PM", test: "adhoc" }; };
     function attach() {
+      document.getElementById("f-data").addEventListener("input", clearStaleTitle);  // before render, which draws the title
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", render);
