@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -33,4 +34,10 @@ test('the interval does not depend on the unit of the outcome', () => {
 test('the prior is stated, and few studies carry a warning', () => {
   assert.match(run(Y, S).prior, /uniform on the mean and on tau$/);
   assert.match(run(Y.slice(0, 3), S.slice(0, 3)).prior, /depends strongly/);
+});
+
+test('a missing or text value is refused and does not hang the page', () => {
+  const code = d => `JSON.stringify(BeyondR40.approxBayesianPI(${d}))`;
+  for (const bad of ['{ vi: 0.04 }', '{ yi: 0.2, vi: NaN }', '{ yi: "0.2", vi: "0.04" }', '{ yi: 0.2, vi: 0 }'])
+    assert.match(String(JSON.parse(vm.runInContext(code(`[{ yi: 0.1, vi: 0.04 }, { yi: 0.3, vi: 0.05 }, { yi: 0.5, vi: 0.02 }, ${bad}]`), p.sandbox, { timeout: 15000 })).error), /no usable effect/);
 });

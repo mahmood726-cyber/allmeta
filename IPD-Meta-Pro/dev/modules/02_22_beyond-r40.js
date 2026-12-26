@@ -116,6 +116,8 @@ const BeyondR40 = {
         // It used to add the squared width of the tau2 interval (a tau^4 quantity) and the mean sampling variance to tau2.
         const k = studies.length;
         if (k < 3) return { error: "Need at least 3 studies" };
+        // without this check a missing or text value makes the search for the quantiles endless, and the page hangs
+        if (!studies.every(s => Number.isFinite(s.yi) && Number.isFinite(s.vi) && s.vi > 0)) return { error: "Not computed: a study has no usable effect or variance." };
         const at = t => {
             let W = 0, M = 0, L = 0;
             studies.forEach(s => { const w = 1 / (s.vi + t * t); W += w; M += w * s.yi; L += Math.log(w); });
