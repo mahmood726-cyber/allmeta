@@ -87,6 +87,8 @@
       <div><label for="f-proc">Approach</label>
         <select id="f-proc"><option value="2stage" selected>Two-stage</option><option value="1stage">One-stage</option></select></div>
     </div>
+    <label class="check" for="f-exactcov"><input type="checkbox" id="f-exactcov" aria-describedby="exactcov-note"> <span>Use the corrected covariance reconstruction (differs from dosresmeta 2.2.0)</span></label>
+    <p class="note" id="exactcov-note">Off (default): the covariance is reconstructed exactly as dosresmeta 2.2.0 does. On: cumulative-incidence studies (Greenland–Longnecker or Hamling) and rate studies (Hamling) use the equations of their own design; other studies are unchanged. The fractional polynomial search below always uses the dosresmeta reconstruction.</p>
     <label for="f-method">Pooling method</label>
     <select id="f-method">
       <option value="REML" selected>Random effects, REML</option>
@@ -135,6 +137,7 @@
 </main>
 <footer>
   <p>Engine: <code>shared/dose-response.js</code> (<code>fitDR</code>), a port of the estimation in <code>dosresmeta</code> 2.2.0 and <code>mixmeta</code>. Doses are measured from each study's reference dose. The two-stage approach fits each study by generalised least squares and pools the coefficient vectors: REML and ML start from 10 iterative GLS steps, then maximise with BFGS. The one-stage approach fits all points together with a random-effects covariance, as dosresmeta does (Nelder–Mead, capped at 100 likelihood evaluations; the app says when the cap stops it before convergence). A two-stage fit needs as many non-reference doses in every study as the curve has coefficients; otherwise the app refuses, as dosresmeta does, and suggests the one-stage approach. Q, I², the Wald tests, the goodness-of-fit statistics (deviance, R², from <code>gof()</code>) and the decorrelated residuals follow dosresmeta's definitions.</p>
+  <p>Covariance reconstruction: by default the Greenland–Longnecker and Hamling reconstructions are those of dosresmeta 2.2.0. For cumulative-incidence data (both methods) and rate data (Hamling) they do not return the entered counts when given crude data: Greenland–Longnecker solves the odds-ratio equation for cumulative-incidence studies, and Hamling's rate and cumulative-incidence equations are exchanged. When such studies are present the page fits the analysis both ways, says how far the results differ, and offers the corrected reconstruction as an option; the default numbers are dosresmeta's.</p>
   <p>Verification: every multi-study binary dataset shipped with dosresmeta (16 datasets, 724 model × covariance × approach × method combinations) is reproduced within numerical tolerance, and every fit dosresmeta refuses is refused (<code>hub/shared/tests/dose-response-dosresmeta-parity.spec.mjs</code>).</p>
   <p>References: Greenland &amp; Longnecker 1992, <em>Am J Epidemiol</em> 135:1301; Orsini, Bellocco &amp; Greenland 2006, <em>Stata J</em> 6:40; Hamling et al. 2008, <em>Stat Med</em> 27:954; Orsini et al. 2012, <em>Am J Epidemiol</em> 175:66; Gasparrini, Armstrong &amp; Kenward 2012, <em>Stat Med</em> 31:3821; Crippa &amp; Orsini 2016, <em>J Stat Softw</em> 72(c01); Harrell 2015, <em>Regression Modeling Strategies</em>.</p>
 </footer>
@@ -270,6 +273,7 @@
       if (!allow[m.value]) m.value = "REML";
       $("f-mod").disabled = proc !== "2stage"; if (proc !== "2stage") $("f-mod").checked = false;
       $("f-modval").disabled = !$("f-mod").checked;
+      $("f-exactcov").disabled = cov === "indep";
     }
 
     function clearOut(msg, kind) {
@@ -303,26 +307,79 @@
         else knots = +shape.slice(6);
       }
       var method = { REML: "reml", ML: "ml", MM: "mm", FE: "fixed", PM: "fixed", DL: "fixed" }[M];
-      var r = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod });
+      var exact = $("f-exactcov").checked && cov !== "indep";
+      var fitWith = function (ex) { return DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod, exactCovariance: ex }); };
+      // The same analysis under the other covariance reconstruction (see covarianceNote); never throws.
+      var otherFit = function () {
+        try { var o = fitWith(!exact); if (o.ok && !o.excluded.length && (M === "PM" || M === "DL")) pmdl(o, !exact); return o; }
+        catch (e) { return { ok: false, excluded: [], error: e.message || "the analysis failed" }; }
+      };
+      var r = fitWith(exact);
       // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
       if (r.ok && r.k === 1) M = "FE";
       if (!r.ok || r.excluded.length) {
         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
-        clearOut((r.error || "All studies must be usable; analysis refused.") + extra); return;
+        var hint = "";
+        if (r.error && !r.excluded.length && cov !== "indep") {
+          var alt = otherFit();
+          if (alt.ok && !alt.excluded.length) hint = exact
+            ? " dosresmeta 2.2.0's covariance reconstruction can fit these data: untick “Use the corrected covariance reconstruction”."
+            : " The corrected covariance reconstruction can fit these data: tick “Use the corrected covariance reconstruction”.";
+        }
+        clearOut((r.error || "All studies must be usable; analysis refused.") + extra + hint); return;
       }
       // Paule–Mandel / DerSimonian–Laird (linear, two-stage, GL): pool the per-study slopes on ma-core.
-      if (M === "PM" || M === "DL") {
-        var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M });
+      function pmdl(r, ex) {
+        var lf = DR.fit(studies.map(function (s) { return s.rows; }), { method: M, exactCovariance: ex });
         r.coef = [lf.slope]; r.vcov = [[lf.se * lf.se]]; r.Psi = [[lf.tau2]]; r.logLik = null; r.aic = null;
         r.wald = { chi2: Math.pow(lf.slope / lf.se, 2), df: 1, p: DR._internal.pchisqUpper(Math.pow(lf.slope / lf.se, 2), 1) };
         r.predict = function (doses, xref) { xref = +xref || 0; return doses.map(function (d) { var x = +d - xref, lp = x * lf.slope, se = Math.abs(x) * lf.se; return DR._internal.predictionResult(+d, lp, se); }); };
       }
-      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd });
+      if (M === "PM" || M === "DL") pmdl(r, exact);
+      // Studies whose design has different equations under the two reconstructions: fit the other one too.
+      var other = r.covarianceAffected.length ? otherFit() : null;
+      render(r, { shape: shape, M: M, studies: studies, xref: xref, modv: modv, pd: pd, other: other });
+    }
+
+    // dosresmeta 2.2.0's reconstruction and the corrected one, side by side. Returns null when no study is
+    // affected or the two analyses agree to within 1e-6 of a standard error in every coefficient and SE.
+    function covarianceComparison(r, other, names) {
+      if (!other || !r.covarianceAffected.length) return null;
+      var corrected = r.covarianceReconstruction === "corrected";
+      var out = { shown: r.covarianceReconstruction, other: corrected ? "dosresmeta-2.2.0" : "corrected", affectedStudies: r.covarianceAffected.slice(),
+        designs: r.studies.filter(function (s) { return r.covarianceAffected.indexOf(s.id) >= 0; }).map(function (s) { return s.type; }).filter(function (t, i, a) { return a.indexOf(t) === i; }).sort() };
+      if (!other.ok || other.excluded.length || other.coef.length !== r.coef.length) { out.otherError = other.error || "not every study could be used"; return out; }
+      var se = r.coef.map(function (_, i) { return Math.sqrt(r.vcov[i][i]); }), seO = other.coef.map(function (_, i) { return Math.sqrt(other.vcov[i][i]); });
+      out.maxCoefChangeInSE = Math.max.apply(null, r.coef.map(function (b, i) { return Math.abs(other.coef[i] - b) / se[i]; }));
+      out.maxSEChangeRelative = Math.max.apply(null, se.map(function (s, i) { return Math.abs(seO[i] - s) / s; }));
+      if (!(out.maxCoefChangeInSE > 1e-6) && !(out.maxSEChangeRelative > 1e-6)) return null;
+      out.terms = names.slice(); out.beta = other.coef.slice(); out.se = seO;
+      return out;
+    }
+    function covarianceNote(r, cmp, names) {
+      if (!cmp) return "";
+      var corrected = cmp.shown === "corrected", recon = r.covariance === "h" ? "Hamling" : "Greenland–Longnecker";
+      var design = cmp.designs.map(function (t) { return t === "ci" ? "cumulative-incidence" : "rate"; }).join(" and ");
+      var list = function (b, se) { return names.map(function (n, i) { return n + " = " + sig(b[i], 5) + " (SE " + sig(se[i], 4) + ")"; }).join("; "); };
+      var shownSE = r.coef.map(function (_, i) { return Math.sqrt(r.vcov[i][i]); });
+      var t = "Covariance reconstruction: for " + design + " data, the " + recon + " reconstruction in dosresmeta 2.2.0" + (corrected ? "" : ", which this page reproduces by default,")
+        + " does not return the entered counts when it is given crude (unadjusted) data. This concerns " + cmp.affectedStudies.length + " of the " + r.k + (r.k === 1 ? " study" : " studies") + " here. ";
+      if (corrected) t += "The results shown use the corrected reconstruction and so differ from dosresmeta 2.2.0";
+      if (cmp.otherError) t += (corrected ? ", whose own reconstruction cannot fit these data (" : "With the corrected reconstruction these data cannot be fitted (") + cmp.otherError + ").";
+      else {
+        t += corrected ? ", whose reconstruction gives: " + list(cmp.beta, cmp.se) + ". Shown: " + list(r.coef, shownSE) + "."
+          : "With the corrected reconstruction: " + list(cmp.beta, cmp.se) + ". Shown (dosresmeta's): " + list(r.coef, shownSE) + ".";
+        t += " Largest difference: " + sig(cmp.maxCoefChangeInSE, 2) + " standard errors in a coefficient, " + sig(100 * cmp.maxSEChangeRelative, 2) + "% in a standard error.";
+      }
+      t += corrected ? " The live comparison with R is not offered in this mode; untick “Use the corrected covariance reconstruction” to reproduce dosresmeta."
+        : " Tick “Use the corrected covariance reconstruction” to show that analysis instead.";
+      return "<div class='msg warn' role='status' data-covariance-note='" + cmp.shown + "'>" + esc(t) + "</div>";
     }
 
     function methodLabel(r, M) {
       return (r.proc === "2stage" ? "two-stage" : "one-stage") + ", " + ({ REML: "REML", ML: "ML", MM: "method of moments", FE: "fixed effect", PM: "Paule–Mandel", DL: "DerSimonian–Laird" }[M])
-        + ", " + ({ gl: "Greenland–Longnecker", h: "Hamling", indep: "independent" }[r.covariance]) + " covariance";
+        + ", " + ({ gl: "Greenland–Longnecker", h: "Hamling", indep: "independent" }[r.covariance]) + " covariance"
+        + (r.covarianceReconstruction === "corrected" && r.covarianceAffected.length ? " (corrected reconstruction)" : "");
     }
 
     // Blank "Covariate value": predict at the mean covariate of the studies, not at covariate 0.
@@ -357,10 +414,12 @@
       if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
       var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });
       if (r.excluded.length) msgs.push("<div class='msg warn' role='status'>Excluded " + r.excluded.length + " stud" + (r.excluded.length > 1 ? "ies" : "y") + ": " + esc(r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ")) + ".</div>");
-      $("msgs").innerHTML = msgs.join("");
-
       // coefficients
       var names = r.mod ? r.names.concat(r.names.map(function (n) { return n + " × covariate"; })) : r.names.slice();
+      var covCmp = covarianceComparison(r, ui.other, names);
+      msgs.push(covarianceNote(r, covCmp, names));
+      $("msgs").innerHTML = msgs.join("");
+
       $("coef-body").innerHTML = r.coef.map(function (b, i) {
         var s = Math.sqrt(r.vcov[i][i]), z = b / s, p = DR._internal.pchisqUpper(z * z, 1);
         return "<tr><th scope='row'>" + esc(names[i]) + "</th><td class='num'>" + sig(b, 5) + "</td><td class='num'>" + sig(s, 4) + "</td><td class='num'>" + fmt(z, 2) + "</td><td class='num'>" + pfmt(p) + "</td><td class='num'>" + sig(b - 1.959963984540054 * s, 4) + " to " + sig(b + 1.959963984540054 * s, 4) + "</td></tr>";
@@ -400,8 +459,10 @@
       $("curve-host").innerHTML = curvePlot(r, xref, modValue, ui.studies);
       $("resid-host").innerHTML = residPlot(r);
 
-      _last = { _schema: "dose-response-results-v3", engine: "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
+      var correctedShown = r.covarianceReconstruction === "corrected" && r.covarianceAffected.length > 0;
+      _last = { _schema: "dose-response-results-v3", engine: correctedShown ? "fitDR (dosresmeta 2.2.0 port; corrected covariance reconstruction)" : "fitDR (dosresmeta 2.2.0 port)", k: r.k, nobs: r.nobs,
         shape: r.model === "rcs" ? r.knots.length + "-knot-rcs" : r.model, model: r.model, knots: r.knots, covariance: r.covariance, approach: r.proc, method: ui.M,
+        covarianceReconstruction: r.covarianceReconstruction, covarianceAffected: r.covarianceAffected.slice(), covarianceComparison: covCmp,
         metaRegression: r.mod, terms: names, beta: r.coef, cov: r.vcov, Psi: r.Psi, logLik: r.logLik, aic: r.aic, converged: r.converged,
         qtest: r.qtest, I2: r.I2, wald: r.wald, waldNonlinearity: r.waldNonlin || null,
         gof: { deviance: r.gof.D, df: r.gof.df, p: r.gof.p, R2: r.gof.R2, R2adj: r.gof.R2adj }, referenceDose: xref, covariateValue: modValue,
@@ -485,7 +546,7 @@
       ]
     });
     ["f-data", "f-knots", "f-xref", "f-modval", "f-pdoses"].forEach(function (id) { $(id).addEventListener("input", run); });
-    ["f-shape", "f-cov", "f-proc", "f-method", "f-mod"].forEach(function (id) { $(id).addEventListener("change", run); });
+    ["f-shape", "f-cov", "f-proc", "f-method", "f-mod", "f-exactcov"].forEach(function (id) { $(id).addEventListener("change", run); });
     run();
     (function () { function rdy(f) { document.readyState !== "loading" ? f() : document.addEventListener("DOMContentLoaded", f); }
       rdy(function () { if (window.alm && window.alm.resultsExport) window.alm.resultsExport({ target: "#alm-export-mount", basename: "dose-response-results", getResults: function () { return _almLastDoseResponse(); } }); });
