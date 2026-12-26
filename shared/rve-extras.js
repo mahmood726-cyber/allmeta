@@ -724,6 +724,13 @@
   }
 
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "NA"; }
+  // As the page table: a coefficient whose SE is below 0.001 is printed with 4 significant digits.
+  function fmtEst(x, d, se) {
+    var a = Math.abs(se), m = Math.abs(x);
+    if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+    if (x === 0) return "0";
+    return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+  }
   function mdCell(s) { return String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ").replace(/[<>]/g, function (c) { return c === "<" ? "&lt;" : "&gt;"; }); }
   function kappaText(k) { return isFinite(k) ? k.toExponential(2) : "infinite"; }
 
@@ -752,7 +759,7 @@
     L.push("| Term | Estimate | SE (CR2) | t | df (Satterthwaite) | 95% CI | p |");
     L.push("|---|---:|---:|---:|---:|---|---:|");
     res.coefficients.forEach(function (c) {
-      L.push("| " + mdCell(c.term) + " | " + fmt(c.estimate, 4) + " | " + fmt(c.se, 4) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmt(c.ci_lo, 4) + " to " + fmt(c.ci_hi, 4) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
+      L.push("| " + mdCell(c.term) + " | " + fmtEst(c.estimate, 4, c.se) + " | " + fmtEst(c.se, 4, c.se) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmtEst(c.ci_lo, 4, c.se) + " to " + fmtEst(c.ci_hi, 4, c.se) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
     });
     if (res.warnings.length) {
       L.push("");
