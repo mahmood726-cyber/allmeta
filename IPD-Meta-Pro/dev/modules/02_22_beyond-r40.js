@@ -1503,6 +1503,7 @@ const BeyondR40 = {
 
 
         const toNum = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // Number('') is 0: a blank age is not age 0
 
             const n = Number(v);
 
@@ -1511,6 +1512,7 @@ const BeyondR40 = {
         };
 
         const asBin = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // a blank arm is not the control arm
 
             const n = Number(v);
 

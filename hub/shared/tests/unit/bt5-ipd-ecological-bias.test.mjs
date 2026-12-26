@@ -47,3 +47,11 @@ test('arms that cannot be read give a message, not "no ecological bias"', () => 
   const e = call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, rows.map(r => ({ ...r, arm: r.arm01 ? 'X' : 'Y' })));
   assert.ok(e.error);
 });
+
+test('patients with a blank covariate, outcome or arm are left out, not read as 0', () => {
+  const holes = blank => rows.map((r, i) => i % 6 === 0 ? { ...r, age: blank } : i % 7 === 0 ? { ...r, y: blank } : i % 11 === 0 ? { ...r, arm: blank } : r);
+  const kept = rows.filter((r, i) => i % 6 && i % 7 && i % 11);
+  const run = d => call(`BeyondR40.ecologicalBiasDecomp(__d, 'y', 'arm', 'age', 'study')`, d);
+  assert.ok(Number.isFinite(run(kept).withinStudyEffect.estimate));
+  for (const blank of ['', ' ', null]) assert.deepEqual(run(holes(blank)), run(kept));
+});
