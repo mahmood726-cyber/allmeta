@@ -64,7 +64,7 @@ test('the page: note line hidden by default, flag on the row and export field on
   assert.match(html, /<p id="sel-unit" class="hint" role="status" hidden/);
   assert.match(html, /selUnit && selUnit\.differs \? '<br><strong class="sel-unit-flag">depends on the unit of the effects/);
   assert.match(html, /if \(selUnit && selUnit\.differs\) _lastResults\.sel_unit_check = selUnit;/);
-  assert.match(html, /<strong>experimental, not validated against metafor<\/strong>/, 'the existing label is left as it is');
+  assert.match(html, /<strong>agrees with metafor <code>selmodel<\/code> for &#956; and the LRT p \(169 corpus data sets\)/, 'the existing label is left as it is');
 });
 
 test('control: the validated panel gives the same fit in both units', () => {
