@@ -256,6 +256,11 @@
 
     }
 
+    // A Partial item counts 0.5; show it as such (Math.round turned one Partial into "1/1").
+    function sectionDoneLabel(done) {
+      return Number.isInteger(done) ? String(done) : done.toFixed(1);
+    }
+
     function drawSections() {
       const host = document.getElementById("section-progress");
       const __hostParts = [""];
@@ -270,7 +275,7 @@
         __hostParts.push(`
           <div style="margin-bottom:0.6rem">
             <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:0.2rem">
-              <span>${sec}</span><span>${Math.round(done)}/${total}</span>
+              <span>${sec}</span><span>${sectionDoneLabel(done)}/${total}</span>
             </div>
             <div style="height:6px; background:var(--border); border-radius:3px; overflow:hidden">
               <div style="width:${frac}%; height:100%; background:var(--accent)"></div>
