@@ -1072,53 +1072,48 @@ class MetaAnalysisMethods {
 
         const nCols = X[0].length;
         const y = studies.map(s => s.effect);
-        // Random-effects weights incorporating between-study variance
-        const w = studies.map(s => 1 / (s.se ** 2 + tauSqTotal));
+        const v = studies.map(s => s.se ** 2);
 
-        // Weighted least squares: β = (X'WX)^-1 X'Wy
-        const XtWX = Array(nCols).fill(null).map(() => Array(nCols).fill(0));
-        const XtWy = Array(nCols).fill(0);
-
-        for (let i = 0; i < nCols; i++) {
-            for (let j = 0; j < nCols; j++) {
-                for (let k = 0; k < n; k++) {
-                    XtWX[i][j] += X[k][i] * X[k][j] * w[k];
-                }
-            }
-            for (let k = 0; k < n; k++) {
-                XtWy[i] += X[k][i] * y[k] * w[k];
-            }
+        // Mixed-effects meta-regression by the MetaRegression class of advancedStatistics.js (REML, DL or ML, as
+        // metafor rma(yi, vi, mods)): the residual tau2 is estimated IN this model, the coefficients use the
+        // weights 1 / (se^2 + residual tau2), QE uses 1 / se^2, and R2 compares the residual tau2 with the tau2 of
+        // the model without moderators fitted to the same studies by the same estimator. It used to take the
+        // weights from the tau2 without moderators and a moment estimate on that random-effects Q, which gave
+        // residual tau2 0 and R2 100% whenever a moderator explained anything. That class inverts with a
+        // relative pivot, so effects in large units no longer stop with "Matrix singular".
+        const MR = typeof MetaRegression !== 'undefined' ? MetaRegression
+            : (typeof globalThis !== 'undefined' && globalThis.MetaRegression) ? globalThis.MetaRegression
+            : (typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./advancedStatistics.js').MetaRegression : null);
+        if (!MR) return { error: 'Meta-regression needs advancedStatistics.js (the MetaRegression class) to be loaded' };
+        const asked = String(this.options.method || 'REML').toUpperCase();
+        const tauMethod = (asked === 'REML' || asked === 'DL' || asked === 'ML') ? asked : 'REML';
+        const methodNote = tauMethod === asked ? null
+            : `The ${this.options.method} estimator is not available for meta-regression; residual and total tau-squared are REML estimates.`;
+        // Each moderator column is divided by its largest absolute value for the fit, so that the rank check
+        // does not depend on the moderator's unit (x in units 1e-8 was refused as "collinear").
+        const colScale = [];
+        for (let j = 1; j < nCols; j++) { let m = 0; for (const row of X) m = Math.max(m, Math.abs(row[j])); colScale.push(m > 0 && Number.isFinite(m) ? m : 1); }
+        let reg, nullFit;
+        try {
+            const engine = new MR({ method: tauMethod });
+            reg = engine.fit(y, v, X.map(row => row.slice(1).map((x, j) => x / colScale[j])));
+            nullFit = engine.fit(y, v, null);
+        } catch (e) {
+            return { error: e.message };
         }
-
-        // Invert XtWX
-        const XtWXinv = this.invertMatrix(XtWX);
-
-        // Solve for β
-        const beta = Array(nCols).fill(0);
-        for (let i = 0; i < nCols; i++) {
-            for (let j = 0; j < nCols; j++) {
-                beta[i] += XtWXinv[i][j] * XtWy[j];
-            }
-        }
-
-        // Fitted values and residuals
-        const fitted = X.map(row => row.reduce((sum, x, j) => sum + x * beta[j], 0));
-        const residuals = y.map((yi, i) => yi - fitted[i]);
-
-        // Residual variance
-        const Q = w.reduce((sum, wi, i) => sum + wi * residuals[i] ** 2, 0);
-        const QM = this.calculateQModel(X, y, w, beta);
-        const QE = Q;  // Residual Q
+        // back to the moderator's own unit (the intercept column was not scaled)
+        const beta = reg.coefficients.map((b, j) => (j === 0 ? b : b / colScale[j - 1]));
+        const seBeta = reg.se.map((e, j) => (j === 0 ? e : e / colScale[j - 1]));
+        const fitted = reg.fitted;
+        const residuals = reg.residuals;
+        const QE = reg.QE;                       // residual heterogeneity, weights 1 / se^2
+        const QM = nCols > 1 ? reg.QM : 0;       // Wald test of the moderators
         const dfM = nCols - 1;  // Model df
         const dfE = n - nCols;  // Residual df
-
-        // R² (proportion of heterogeneity explained)
-        // Note: tauSqTotal already computed from preliminary pooling above
-        const tauSqResid = Math.max(0, (QE - dfE) / this.calculateC_reg(w, X));
-        const R2 = tauSqTotal > 0 ? (1 - tauSqResid / tauSqTotal) * 100 : 0;
-
-        // Standard errors of coefficients
-        const seBeta = XtWXinv.map((row, i) => Math.sqrt(row[i]));
+        const tauSqResid = reg.tau2;
+        const tauSqNull = nullFit.tau2;
+        // R² (proportion of the between-study variance explained), truncated at 0; 0 when there is none to explain
+        const R2 = tauSqNull > 0 ? Math.max(0, (1 - tauSqResid / tauSqNull) * 100) : 0;
 
         // Build coefficient table
         const zCritMR = this.normalQuantile(1 - this.options.alpha / 2);
@@ -1174,7 +1169,10 @@ class MetaAnalysisMethods {
                 dfResidual: dfE,
                 pValueResidual: dfE > 0 ? AlmTail.pchisqUpper(QE, dfE) : 1,
                 R2: R2,
-                tauSquaredResidual: tauSqResid
+                tauSquaredResidual: tauSqResid,
+                tauSquaredNull: tauSqNull,
+                tauSquaredMethod: tauMethod,
+                note: methodNote
             },
             fitted,
             residuals,
