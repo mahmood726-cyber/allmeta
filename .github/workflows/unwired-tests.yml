@@ -75,10 +75,11 @@ jobs:
       - run: python -m playwright install --with-deps chromium webkit
       # Limits measured on this job, 9 Dec 2026. 4 folders run no test here: benefit-risk, km-reconstructor,
       # nma-survival-nph and surrogate-validation look for Chrome only at its Windows install path, and the
-      # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
+      # last three also need Rscript. 72 tests skip in total for those reasons and for missing R.
+      # (71 plus test_rmst_panel.py::test_r_script_matches_survrm2, which needs Rscript.)
       - name: Playwright-for-Python test files
         run: >-
-          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 71
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 72
           --fail-on-skip-reason "could not import 'playwright"
 
   node:
