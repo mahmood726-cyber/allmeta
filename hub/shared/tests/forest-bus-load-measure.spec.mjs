@@ -14,7 +14,7 @@ for (const returning of [false, true]) {
     if (returning) { await page.reload(); await expect(page.locator('#f-measure')).toHaveValue('OR'); }
     await load(page);
     await expect(page.locator('#f-measure')).toHaveValue('');
-    await expect(page.locator('#f-title')).toHaveValue('');
+    await expect(page.locator('#f-title')).toHaveValue('Studies from the shared bus') /* not the example's title (wording of #1911) */;
     await load(page, 'MD');
     await expect(page.locator('#f-measure')).toHaveValue('MD');
     await load(page);
