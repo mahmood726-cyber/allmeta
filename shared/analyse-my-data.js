@@ -436,7 +436,13 @@
     return base + "\n" + chk.join("\n") + "\n";
   }
   // data for the downstream bus (ma-studies-v1): est/se on the analysis scale (log for ratios)
-  function busStudies(fx) { return fx.studies.map(function (s) { return { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; }); }
+  // The measure tag lets the next page label the studies (forest-plot adopts it) instead of guessing; only the measures
+  // the bus pages know are tagged. Correlation / proportion data never go on the bus.
+  var BUS_MEASURES = { OR: 1, RR: 1, HR: 1, RD: 1, MD: 1, SMD: 1 };
+  function busStudies(fx) {
+    var tag = BUS_MEASURES.hasOwnProperty(fx.measure) ? fx.measure : null;
+    return fx.studies.map(function (s) { var o = { label: s.label, est: s.yi, se: Math.sqrt(s.vi) }; if (tag) o.measure = tag; return o; });
+  }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { shortName: shortName, parseTable: parseTable, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, recommend: recommend, interpret: interpret,

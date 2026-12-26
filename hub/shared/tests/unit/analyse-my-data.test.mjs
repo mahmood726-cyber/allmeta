@@ -121,3 +121,9 @@ test('the R script follows the Knapp-Hartung setting of the analysis; irr header
   assert.match(A.rScript(t,d,fx,A.analyse(fx,{})),/test = "knha"/);
   assert.match(A.rScript(t,d,fx,A.analyse(fx,{knha:false})),/test = "z"/);
 });
+test('studies handed to other pages name their measure, so the next page does not guess (ma-studies-v1)',()=>{
+  assert.ok(A.busStudies(run('binary-bcg',{measure:'OR'}).fx).every(s=>s.measure==='OR'));
+  assert.ok(A.busStudies(run('binary-bcg',{measure:'RR'}).fx).every(s=>s.measure==='RR'));
+  assert.ok(A.busStudies(run('continuous',{measure:'SMD'}).fx).every(s=>s.measure==='SMD'));
+  assert.ok(A.busStudies(run('effect-se').fx).every(s=>!('measure' in s)), 'a generic effect/SE set names no measure');
+});
