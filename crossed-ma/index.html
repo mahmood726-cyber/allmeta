@@ -321,10 +321,37 @@
       L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",");
       Object.keys(inp.columns).forEach(function (c) { L.push("  " + rName(c) + " = " + K.rStrVec(inp.columns[c]) + ","); });
       if (inp.mods) Object.keys(inp.mods).forEach(function (m) { L.push("  " + rName(m) + " = " + K.rVec(inp.mods[m]) + ","); });
-      L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "");
-      var rnd = inp.terms.map(function (t) {
-        return "~ 1 | " + t.split("/").map(function (part) { var cs = part.split(":").map(function (x) { return rName(x.trim()); }); return cs.length > 1 ? "interaction(" + cs.join(", ") + ")" : cs[0]; }).join("/");
+      // R names the groups of a nested term by pasting the labels with "/", and interaction() pastes with ".": two
+      // different groups whose pasted labels are equal ("a" + "b/x" and "a/b" + "x") are one group there. A term
+      // for which that happens is written with the page's own group codes, one column per level of nesting.
+      var rnd = [], coded = [];
+      inp.terms.forEach(function (t, ti) {
+        var parts = t.split("/").map(function (part) { return part.split(":").map(function (x) { return x.trim(); }); }), codes = [], merged = false;
+        parts.forEach(function (_, i) {
+          var own = Object.create(null), pasted = Object.create(null), nOwn = 0, nPasted = 0, code = [];
+          for (var r = 0; r < inp.yi.length; r++) {
+            var vals = parts.slice(0, i + 1).map(function (pt) { return pt.map(function (c) { return String(inp.columns[c][r]); }); });
+            var k1 = JSON.stringify(vals), k2 = vals.map(function (v) { return v.join("."); }).join("/");
+            if (own[k1] == null) own[k1] = ++nOwn;
+            if (pasted[k2] == null) pasted[k2] = ++nPasted;
+            code.push(own[k1]);
+          }
+          if (nOwn !== nPasted) merged = true;
+          codes.push(code);
+        });
+        if (!merged) { rnd.push("~ 1 | " + parts.map(function (pt) { var cs = pt.map(rName); return cs.length > 1 ? "interaction(" + cs.join(", ") + ")" : cs[0]; }).join("/")); return; }
+        parts.forEach(function (pt, i) {
+          if (i === 0 && pt.length === 1) { rnd.push("~ 1 | " + rName(pt[0])); return; }
+          var nm = "alm_group_" + (ti + 1) + "_" + (i + 1);
+          while (inp.columns[nm] || (inp.mods && inp.mods[nm])) nm += "_";
+          coded.push({ name: nm, term: parts.slice(0, i + 1).map(function (q) { return q.join(":"); }).join("/") });
+          L.push("  " + nm + " = " + K.rVec(codes[i]) + ",");
+          rnd.push("~ 1 | " + nm);
+        });
       });
+      L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "");
+      coded.forEach(function (c) { L.push("# " + c.name + ": the groups of " + c.term + " as codes. Their labels cannot be pasted in R without merging two different groups."); });
+      if (coded.length) L.push("");
       var known = inp.R ? Object.keys(inp.R) : [], matrixNames = Object.create(null), usedNames = Object.create(null);
       known.forEach(function (nm) {
         var base = rVar(nm), name = base, suffix = 2;
