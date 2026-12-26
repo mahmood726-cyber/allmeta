@@ -77,6 +77,20 @@ test('PRISMA checklist: entries survive a reload, Clear all removes them', async
   await expect(page.locator('#status-10a')).toHaveValue('');
 });
 
+test('PRISMA checklist: a file of another tool is refused and does not blank the saved entries', async ({ page }) => {
+  await page.goto('/prisma-checklist/');
+  await page.selectOption('#status-1', 'yes');
+  const load = o => page.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(o)) });
+  await load({ title: 'A summary of findings table', outcomes: [] });
+  await expect(page.locator('.toast, [class*=toast]').filter({ hasText: 'no PRISMA checklist item' }).first()).toBeVisible();
+  await expect(page.locator('#status-1')).toHaveValue('yes');
+  await page.reload();
+  await expect(page.locator('#status-1')).toHaveValue('yes');
+  await load({ 2: { status: 'no', location: 'p. 2' } });   // a real checklist still replaces everything
+  await expect(page.locator('#status-2')).toHaveValue('no');
+  await expect(page.locator('#status-1')).toHaveValue('');
+});
+
 test('Reporting bias: entries and answers survive a reload, and the example can be brought back', async ({ page }) => {
   await page.goto('/reporting-bias/');
   await page.fill('#n-ident', '40');

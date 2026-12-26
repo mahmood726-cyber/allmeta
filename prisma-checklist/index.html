@@ -159,6 +159,9 @@
     function restore(parsed) {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
       const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
+      // A file of another tool holds no PRISMA item: refuse it, or it would blank the saved entries too.
+      const keys = Object.keys(parsed);
+      if (keys.length && !keys.some(k => allowedKeys.has(k))) throw new Error("this file holds no PRISMA checklist item; your entries are unchanged");
       for (const k in STATE) delete STATE[k];
       for (const k of Object.keys(parsed)) {
         if (allowedKeys.has(k)) {
