@@ -17,7 +17,8 @@ Until 26 December 2026 the file embedded webR's builds of `libRblas` and `libRla
 webR distributes under GPL-3; that could not be combined with the GPL-2.0-only `shared/rve.js`.
 The two builds were compared on 6,000 random fits (CORR and HIER, one to 25 effects in a
 cluster): all 469,868 numbers agree to 5e-15 relative to the larger of 1 and the value, and the
-124 refused fits give the same message.
+124 refused fits give the same message. A second review compared 4,200 more fits and found one
+exception: 6.5e-7 in a badly conditioned HIER fit, for which the page already shows a warning.
 
 ## Reference platform
 
