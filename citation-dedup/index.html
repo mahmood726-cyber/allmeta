@@ -240,7 +240,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       if (!s) return "";
       let d = String(s).trim();
       if (/%[0-9a-f]{2}/i.test(d)) { try { d = decodeURIComponent(d); } catch (e) { /* keep as typed */ } }
-      d = d.toLowerCase();
+      // PubMed/MEDLINE exports tag each identifier: "10.1002/syn.20895 [doi]", "10.1371/x [doi];PONE-D-13-25215 [pii]". The tag and
+      // whatever follows it are not part of the DOI; kept, they made one DOI look like two and blocked the merge.
+      d = d.toLowerCase().replace(/\s*\[(?:doi|pii)\][\s\S]*$/, "");
       let prev;
       do {
         prev = d;
@@ -420,13 +422,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     function learnedEdges(records) {
       const fold = s => String(s == null ? "" : s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       const normT = s => fold(s).replace(/<[^>]*>/g, " ").replace(/[^a-z0-9 ]+/g, " ").replace(/\b(a|an|the|of|in|on|for|and|or|to|with|at|by)\b/g, " ").replace(/\s+/g, " ").trim();
-      const tri = s => { const o = new Set(); const t = "  " + s + "  "; for (let i = 0; i + 3 <= t.length; i++) o.add(t.slice(i, i + 3)); return o; };
-      const jac = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; const s = a.size < b.size ? a : b, l = a.size < b.size ? b : a; for (const x of s) if (l.has(x)) i++; return i / (a.size + b.size - i); };
+      // Trigram sets as sorted integer codes: the text here holds only space, 0-9 and a-z, so the code is exact. The Jaccard
+      // values are those of sets of strings; an 80,000-record list no longer needs several GB of memory.
+      const chr = c => (c === 32 ? 0 : c < 58 ? c - 47 : c - 86);
+      const tri = s => { const t = "  " + s + "  ", a = new Uint16Array(t.length - 2); for (let i = 0; i + 3 <= t.length; i++) a[i] = (chr(t.charCodeAt(i)) * 37 + chr(t.charCodeAt(i + 1))) * 37 + chr(t.charCodeAt(i + 2)); a.sort(); let n = 0; for (let i = 0; i < a.length; i++) if (!i || a[i] !== a[i - 1]) a[n++] = a[i]; return a.slice(0, n); };
+      const jac = (a, b) => { if (!a.length || !b.length) return 0; let i = 0, j = 0, n = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { n++; i++; j++; } else if (a[i] < b[j]) i++; else j++; } return n / (a.length + b.length - n); };
       const lDOI = s => { s = fold(s).trim(); try { s = decodeURIComponent(s); } catch (e) { /* keep as is */ } s = s.replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//, "").replace(/^doi:?\s*/, "").replace(/%2f/g, "/").replace(/\s*\[.*$/, "").replace(/[.,;]+$/, ""); const m = s.match(/10\.\d{4,9}\/\S+/); return m ? m[0] : ""; };
       const R = records.map((r, i) => {
         const title = normT(r.title), ab = normT(r.abstract || ""), sn = fold(r.authors).replace(/[^a-z .\-']/g, " ").split(/\s+/).filter(x => x.replace(/[.\-']/g, "").length >= 3);
         const pg = String(r.pages || "").trim();
-        return { i, title, tri: tri(title), ab, abT: ab ? tri(ab.slice(0, 400)) : new Set(), doi: lDOI(r.doi), snSet: new Set(sn), s1: sn[0] || "",
+        return { i, title, tri: tri(title), ab: ab.slice(0, 400), doi: lDOI(r.doi), snSet: new Set(sn), s1: sn[0] || "",
           year: parseInt(r.year, 10) || NaN, jn: fold(r.journal).replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(),
           p0: (pg.match(/[a-z]?\d+/i) || [""])[0].toLowerCase(), p1: (pg.match(/\d+\s*[-\u2013]\s*(\d+)/) || [])[1] || "",
           vol: String(r.volume || "").trim().toLowerCase(), num: String(r.number || "").trim().toLowerCase() };
@@ -439,9 +444,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       block(r => r.p0 && r.s1 && !isNaN(r.year) ? [r.year, r.p0, r.s1].join("|") : "", 40);
       block(r => r.ab.length > 60 ? r.ab.slice(0, 80) : "", 40);
       block(r => r.title.length > 30 ? r.title : "", 60);
-      const T = 0.6, DFCAP = 150, tf = new Map(); R.forEach(r => { if (r.title) for (const g of r.tri) tf.set(g, (tf.get(g) || 0) + 1); });
+      const T = 0.6, DFCAP = 150, tf = new Int32Array(37 * 37 * 37); R.forEach(r => { if (r.title) for (const g of r.tri) tf[g]++; });
       const inv = new Map();
-      R.forEach(r => { if (!r.title) return; const gs = [...r.tri].sort((a, b) => (tf.get(a) - tf.get(b)) || (a < b ? -1 : 1)); const p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1); const s = new Set();
+      R.forEach(r => { if (!r.title) return; const gs = Array.from(r.tri).sort((a, b) => tf[a] - tf[b] || a - b); const p = Math.min(gs.length, gs.length - Math.ceil(T * gs.length - 1e-9) + 1); const s = new Set();
         for (let k = 0; k < p; k++) { let l = inv.get(gs[k]); if (!l) inv.set(gs[k], l = []); if (l.length > DFCAP) continue; for (const j of l) if (!s.has(j)) { s.add(j); if (jac(R[j].tri, r.tri) >= T) add(j, r.i); } l.push(r.i); } });
       const prob = (a, b) => {
         const tj = a.title && b.title ? jac(a.tri, b.tri) : 0, tm = a.title && b.title ? 0 : 1;
@@ -454,7 +459,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         if (jb) { jj = jac(tri(a.jn), tri(b.jn)); const x = a.jn.length < b.jn.length ? a.jn : b.jn, y = a.jn.length < b.jn.length ? b.jn : a.jn; if (y.startsWith(x.slice(0, 5))) jj = Math.max(jj, 0.7); }
         const pb = a.p0 && b.p0, pEq = pb && a.p0 === b.p0 ? 1 : 0, pEnd = a.p1 && b.p1 ? (a.p1 === b.p1 ? 1 : 0) : 0;
         const vb = a.vol && b.vol, vEq = vb && a.vol === b.vol ? 1 : 0, nb = a.num && b.num, nEq = nb && a.num === b.num ? 1 : 0;
-        const ab = a.abT.size && b.abT.size, aab = ab ? jac(a.abT, b.abT) : 0;
+        const ab = a.ab && b.ab, aab = ab ? jac(tri(a.ab), tri(b.ab)) : 0;
         const x = [tj, tm, doiEq, doiConf, doiBoth ? 0 : 1, Math.min(yd, 5), yb ? 0 : 1, yd === 0 && yb ? 1 : 0, sEq, sb ? 0 : 1, aj, jj, jb ? 0 : 1, pEq, pEnd, pb ? 0 : 1, vEq, vb && !vEq ? 1 : 0, nEq, nb && !nEq ? 1 : 0, aab, ab ? 0 : 1,
           tj * (1 - tm) * sEq, tj * pEq, pEq * vEq, pEq * sEq * (yd === 0 ? 1 : 0), aab * tj];
         let z = LEARNED_W.b; for (let k = 0; k < x.length; k++) z += LEARNED_W.w[k] * (x[k] - LEARNED_W.mu[k]) / LEARNED_W.sd[k];
