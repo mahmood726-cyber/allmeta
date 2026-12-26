@@ -2029,7 +2029,7 @@
   }
 
   function tcPValueTwoSided(yi, vi) {
-    const se = Math.sqrt(Math.max(1e-12, vi));
+    const se = Math.sqrt(Math.max(Number.MIN_VALUE, vi));
     const z = yi / se;
     const p = typeof AlmTail !== 'undefined' ? 2 * AlmTail.pnormUpper(Math.abs(z)) : 2 * (1 - tcNormalCdf(Math.abs(z)));
     return tcClamp(Number.isFinite(p) ? p : 1, 1e-10, 1);
@@ -2081,7 +2081,7 @@
     for (let i = 0; i < yi.length; i++) {
       const idx = tcSelectionBinIndex(pvals[i], bins);
       stats[idx].observed += 1;
-      const delta = theta / Math.sqrt(Math.max(1e-12, vi[i] + tau2));
+      const delta = theta / Math.sqrt(Math.max(Number.MIN_VALUE, vi[i] + tau2));
       for (let j = 0; j < bins.length; j++) {
         stats[j].expected += tcExpectedPBandProbability(delta, bins[j].lower, bins[j].upper);
       }
@@ -2166,7 +2166,7 @@
     } else {
       const observedSig = pvals.filter((p) => p < 0.05).length / pvals.length;
       const expectedSig = yi.map((_, i) => {
-        const delta = unadj.theta / Math.sqrt(Math.max(1e-12, vi[i] + tau2));
+        const delta = unadj.theta / Math.sqrt(Math.max(Number.MIN_VALUE, vi[i] + tau2));
         return 1 - (tcNormalCdf(1.96 - delta) - tcNormalCdf(-1.96 - delta));
       }).reduce((acc, x) => acc + x, 0) / pvals.length;
       const enrichment = expectedSig > 1e-8 ? observedSig / expectedSig : 1;
@@ -2213,7 +2213,7 @@
       };
     }
 
-    const denom = Math.max(Math.abs(unadj.theta), 1e-8);
+    const denom = Math.max(Math.abs(unadj.theta), Number.MIN_VALUE);
     const changePct = 100 * (unadj.theta - adj.theta) / denom;
     let interpretation = 'Selection-adjusted estimate closely matches the unadjusted estimate.';
     if (Math.abs(changePct) >= 15) {
@@ -2251,7 +2251,7 @@
 
   function tcFitWeightedLinearIntercept(yi, vi, x) {
     const k = yi.length;
-    const w = vi.map((v) => 1 / Math.max(1e-12, v));
+    const w = vi.map((v) => 1 / Math.max(Number.MIN_VALUE, v));
     let sumW = 0;
     let sumWX = 0;
     let sumWY = 0;
@@ -2265,7 +2265,7 @@
       sumWXY += w[i] * x[i] * yi[i];
     }
     const denom = sumW * sumWXX - sumWX * sumWX;
-    if (!(denom > 1e-12)) return null;
+    if (!(denom > 1e-12 * sumW * sumWXX)) return null;
     const slope = (sumW * sumWXY - sumWX * sumWY) / denom;
     const intercept = (sumWY - slope * sumWX) / sumW;
     let rss = 0;
@@ -2276,7 +2276,7 @@
       rss += w[i] * r * r;
     }
     const sigma2 = rss / Math.max(1, k - 2);
-    const seIntercept = Math.sqrt(Math.max(1e-12, sigma2 * (sumWXX / denom)));
+    const seIntercept = Math.sqrt(Math.max(0, sigma2 * (sumWXX / denom)));
     let ll = 0;
     for (let i = 0; i < k; i++) {
       ll += -0.5 * (Math.log(2 * Math.PI * vi[i]) + (resid[i] * resid[i]) / vi[i]);
@@ -2294,7 +2294,7 @@
   function tcLogLikelihoodKnown(yi, vi, theta, tau2) {
     let ll = 0;
     for (let i = 0; i < yi.length; i++) {
-      const totalVar = Math.max(1e-12, vi[i] + tau2);
+      const totalVar = Math.max(Number.MIN_VALUE, vi[i] + tau2);
       const r = yi[i] - theta;
       ll += -0.5 * (Math.log(2 * Math.PI * totalVar) + (r * r) / totalVar);
     }
