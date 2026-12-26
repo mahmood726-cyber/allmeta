@@ -1,0 +1,13 @@
+{
+ "app": "correlation-ma",
+ "file": "correlation-ma-hunter-schmidt.R",
+ "via": "download",
+ "button": "Download R script (psychmeta)",
+ "sha256": "db85402329960284b06364c9f46b057e0f8563d9ebf6567068f9179e5663b1fd",
+ "seconds": 1.7,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": " **** Running ma_r: Meta-analysis of correlations **** \r\nMeta-analysis table \r\n  k   N mean_r  sd_r   se_r sd_res CI_LL_95 CI_UL_95 CR_LL_80 CR_UL_80\r\n1 8 430  0.364 0.138 0.0488 0.0685    0.249    0.479    0.267    0.461\r\n",
+ "stderr": "Warning message:\r\npackage 'psychmeta' was built under R version 4.6.2 \r\n"
+}
