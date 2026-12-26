@@ -141,6 +141,11 @@
     var cols = vsRef.concat(res.sd ? [res.sd] : []), maxRhat = 0, minEss = Infinity;
     cols.forEach(function (c) { if (c.rhat > maxRhat) maxRhat = c.rhat; if (c.ess < minEss) minEss = c.ess; });
     var warnings = [];
+    // Random effects with as many study contrasts as basic parameters (a tree of single studies, or one study): no
+    // comparison is informed twice, so the data cannot tell heterogeneity from sampling error. The heterogeneity SD
+    // then comes back as its prior, Uniform(0, om.scale), and widens every interval accordingly. Said in words: the
+    // numbers look like any other result (R-hat 1.00).
+    if (mdl.linearModel === "random" && mdl.M <= mdl.nb) warnings.push("The data hold no information on heterogeneity: every comparison rests on one study and no loop is closed (" + mdl.M + " study contrast" + (mdl.M === 1 ? "" : "s") + " for " + mdl.nb + " effect" + (mdl.nb === 1 ? "" : "s") + "). The heterogeneity SD shown is its prior, uniform from 0 to " + mdl.hyUpper.toPrecision(3) + ", and the credible intervals are as wide as that prior makes them. The fixed effect model does not depend on it.");
     if (res.run.nChain < 2) warnings.push("One chain only: R-hat then compares the two halves of that chain and is a weak check. Use at least two chains.");
     if (maxRhat > 1.05) warnings.push("R-hat is " + maxRhat.toFixed(3) + " for at least one quantity (above 1.05): the chains have not settled on the same distribution. Run more iterations before using these numbers.");
     if (minEss < 400) warnings.push("The smallest effective sample size is " + Math.round(minEss) + " (below 400): the ends of the 95% intervals are still noisy. Run more iterations.");
