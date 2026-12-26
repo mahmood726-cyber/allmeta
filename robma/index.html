@@ -91,7 +91,7 @@
       return xs.every(function (x) { return typeof x === "number" && isFinite(x); });
     }
 
-    // The priors are fixed for effects of order 1 (log ratios, SMDs). For effects in other units they decide the answer:
+    // The priors are fixed for effects of order 1 (log ratios, SMDs). For effects in other units they can decide the answer:
     // three studies near 4200 gave BF 1.04 and an averaged effect of 0.15. Said when a study lies over 3 prior-predictive
     // SDs from 0 (variance 1 for the effect + 1 for tau + se^2) or the studies together are less precise than the prior.
     function scaleNote(yi, sei) {
@@ -99,7 +99,7 @@
       for (var i = 0; i < yi.length; i++) { var w = 1 / (sei[i] * sei[i]); sw += w; swy += w * yi[i]; if (Math.abs(yi[i]) > 3 * Math.sqrt(2 + sei[i] * sei[i])) far = true; }
       if (!far && sw >= 1) return "";
       return "<p id='scale-note' class='note'>⚠ " + (far ? "At least one effect is far outside what the fixed priors expect" : "The studies together are less precise than the fixed priors")
-        + " (effect ~ Normal(0, 1), τ ~ Half-Normal(0, 1)), so the priors largely decide the Bayes factors and the averaged effect. The studies alone average " + fmt(swy / sw, 4) + " (inverse-variance). This page suits log ratios and standardised differences, not raw units.</p>";
+        + " (effect ~ Normal(0, 1), τ ~ Half-Normal(0, 1)), so the priors can dominate the Bayes factors and the averaged effect: compare that effect with the studies. The studies alone average " + fmt(swy / sw, 4) + " (inverse-variance). This page suits log ratios and standardised differences, not raw units.</p>";
     }
 
     function run() {

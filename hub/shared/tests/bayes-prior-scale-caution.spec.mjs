@@ -34,3 +34,13 @@ test('robma says when its fixed priors do not suit the scale', async ({ page }) 
   await page.fill('#f-data', 'A, 1, 4\nB, 2, 5\nC, 0.5, 6');
   await expect(head).toContainText('less precise than the fixed priors');
 });
+
+test('robma does not say that the priors decide an averaged effect that equals the studies', async ({ page }) => {
+  await page.goto('/robma/index.html');
+  const head = page.locator('#headline');
+  await page.fill('#f-data', 'A, 5, 0.1\nB, 5.1, 0.1\nC, 4.9, 0.1\nD, 5, 0.1');
+  await expect(head).toContainText('Model-averaged effect = 4.93');
+  await expect(head).toContainText('The studies alone average 5.0000');
+  await expect(head).toContainText('can dominate');
+  await expect(head).not.toContainText('largely decide');
+});
