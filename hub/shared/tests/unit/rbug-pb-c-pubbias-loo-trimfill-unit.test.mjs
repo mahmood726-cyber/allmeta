@@ -71,3 +71,20 @@ test('the panel prints the note from trimfillUnit under the leave-one-out table'
   assert.match(js, /the trim-and-fill k0 in this table depends on the unit the effects are entered in/);
   assert.match(js, /p\.dataset\.plusUnit = 'trimfill'/);
 });
+
+// Second check, 26 Dec 2026: effects typed to one decimal put studies at tied distances from the centre. Dividing by the
+// median SE rounds, and that alone moved k0 (0 -> 1 or 2 here), so the note blamed the REML stop rule for "effects in
+// small units" on data in ordinary units. Dividing by a power of 2 is exact and moves only the stop rule.
+test('a k0 that moves only through rounding of tied distances is not put down to the unit', () => {
+  const sets = [
+    [[0.5, 0.3], [0.6, 0.2], [0.5, 0.1], [0.3, 0.2], [0.3, 0.1], [0.3, 0.2]],
+    [[0.3, 0.4], [0.9, 0.4], [0.5, 0.1], [0.4, 0.2], [0.7, 0.4], [0.5, 0.3]],
+    [[0.4, 0.2], [0.3, 0.2], [0.3, 0.2], [0.2, 0.2], [0.2, 0.1], [0.5, 0.2], [0.4, 0.2]],
+  ];
+  for (const d of sets) {
+    const rows = d.map(([te, se]) => ({ te, se })), r = P.compute(rows, null);
+    // control: a change of unit that is exact in floating point leaves the table's k0 alone
+    assert.equal(k0(P.compute(rows.map((q) => ({ te: q.te * 4, se: q.se * 4 })), null).loo.values.rows), k0(r.loo.values.rows));
+    assert.equal('trimfillUnit' in r, false, JSON.stringify(r.trimfillUnit));
+  }
+});
