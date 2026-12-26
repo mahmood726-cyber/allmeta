@@ -185,7 +185,9 @@ test('panel: report, CSV and R code; the page\'s contrasts as two-arm studies gi
   assert.match(code, /diff = c\(NA, -0\.31, NA, -1\.7,/); assert.match(code, /n\.adapt = 5000, n\.iter = 1000, thin = 1/); assert.match(code, /t1 = "D"/); assert.match(code, /preferredDirection = -1/);
   assert.match(P.rScript(P.parse('1, a b, 1, 10\n1, c, 2, 10', 'binom'), {}), /rename: a b/);
   // contrasts "A, B, effect, SE" (A against B), common effect: closed form by hand for a two-treatment network
-  const text = P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nnot a line\nB, A, 0.5, 0.25');
+  // a line that cannot be read is refused by line number (it used to be skipped: nma-pkg-bugs-b-bnma-copy-contrasts.test.mjs)
+  assert.throws(() => P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nnot a line\nB, A, 0.5, 0.25'), /line 3/);
+  const text = P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nB, A, 0.5, 0.25');
   assert.equal(text.split('\n').length, 6);
   const fe = P.analyse(text, 'contrast', { linearModel: 'fixed', reference: 'B', nChain: 4, nAdapt: 1000, nIter: 20000, seed: 4 });
   const w = [100, 25, 16], y = [-0.30, -0.10, -0.5], prec = w.reduce((s, v) => s + v, 0) + 1 / fe.priorSd ** 2, m = w.reduce((s, v, i) => s + v * y[i], 0) / prec;

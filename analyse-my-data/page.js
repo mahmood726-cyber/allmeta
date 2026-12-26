@@ -43,7 +43,7 @@
       model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
       zeroCells: { studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
       excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the allmeta 'Analyse my data' page" }, rVerified: verified || undefined,
-      result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
+      result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
     mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
     while (notes.firstChild) notes.removeChild(notes.firstChild);
     var todo = r.missing.filter(function (x) { return !/software/.test(x); });
@@ -128,11 +128,19 @@
     var script = A.rScript(table, det, fx, an), p7 = panel("R script and check against R", 7);
     var pre = el("pre", null, script); pre.tabIndex = 0; pre.setAttribute("aria-label", "R script"); p7.appendChild(pre);
     var row = el("div", "row"), dl = el("button", null, "Download R script"), cp = el("button", null, "Copy script"), chk = el("button", "primary", "Check in R (in your browser)");
-    [dl, cp, chk].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
+    var bun = el("button", null, "Download reproducibility bundle (.zip)"); bun.id = "bundle-dl";
+    [dl, cp, chk, bun].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
     var st = el("div", "hint"); st.id = "rcheck-status"; st.setAttribute("role", "status"); var ro = el("pre"); ro.id = "rcheck-out"; ro.hidden = true; ro.tabIndex = 0; ro.setAttribute("aria-label", "R comparison output");
     p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7);
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
+    bun.addEventListener("click", function () {
+      if (!window.AlmBundle) { st.textContent = "The bundle writer did not load."; return; }
+      var mp = $("methods"), rep = window.AlmReport ? window.AlmReport.build({ title: "Meta-analysis report", fx: fx, an: an, findings: findings, interpretation: A.interpret(fx, an), methods: mp ? mp.textContent : "", script: script, measureName: A.shortName(fx), rcheck: null }) : null;
+      window.AlmBundle.build({ text: $("data").value, measure: measure, an: an, script: script, report: rep, methods: mp ? mp.textContent : "", buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString() }).then(function (z) {
+        download(z, "analysis-bundle.zip", "application/zip"); st.textContent = "Bundle written. Keep it with your paper; anyone can check it under \"Check a reproducibility bundle\" on this page.";
+      }, function (e) { st.textContent = "Could not write the bundle: " + e.message; });
+    });
     cp.addEventListener("click", function () { copy(script, cp); });
     chk.addEventListener("click", function () {
       if (!window.AlmWebR || typeof window.AlmWebR.runR !== "function") { st.textContent = "The R runner did not load; download the script and run it in R."; return; }
@@ -149,6 +157,21 @@
     });
   }
   $("go").addEventListener("click", run);
+  if ($("bundle-file")) $("bundle-file").addEventListener("change", function () {
+    var f = $("bundle-file").files[0]; if (!f || !window.AlmBundle) return;
+    var out = $("out"), pn = panel("Bundle check: " + f.name); out.textContent = ""; out.appendChild(pn);
+    if (f.size > 50e6) { pn.appendChild(msg("err", "The file is larger than 50 MB.")); return; }
+    var r = new FileReader();
+    r.onload = function () {
+      window.AlmBundle.verify(new Uint8Array(r.result), { AlmAnalyse: A }).then(function (res) {
+        pn.appendChild(el("p", "big", res.ok ? "Bundle verified" : "Bundle did NOT verify"));
+        res.lines.forEach(function (l) { pn.appendChild(msg(res.ok ? "ok" : "err", l)); });
+        res.hashProblems.concat(res.numberProblems).forEach(function (l) { pn.appendChild(msg("err", l)); });
+        if (res.ok) pn.appendChild(msg("info", "Written " + res.written + " by allmeta " + (res.tool && res.tool.version) + " (build " + (res.tool && res.tool.shortSha) + "). This shows the files are unchanged and the numbers reproduce from the bundled data; it does not show who wrote the bundle or that the data are right."));
+      }, function (e) { pn.appendChild(msg("err", "Could not check the bundle: " + e.message)); });
+    };
+    r.readAsArrayBuffer(f);
+  });
   $("mbin").addEventListener("change", run);
   $("clear").addEventListener("click", function () { $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Analyse.")); $("out").appendChild(p); state = null; gen++; });
   function readFile(f) { if (!f) return; if (f.size > 5e6) { $("out").textContent = ""; var pp = panel("File too large"); pp.appendChild(msg("err", "The file is larger than 5 MB; paste the study rows instead.")); $("out").appendChild(pp); return; } var r = new FileReader(); r.onload = function () { $("data").value = String(r.result); run(); }; r.readAsText(f); }

@@ -311,6 +311,10 @@
     const warnEl = document.getElementById("warn-banner");
     const svgHost = document.getElementById("svg-host");
 
+    function readOne(el) {
+      const parsed = parseInt(el.value, 10);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
     function readState() {
       const out = {};
       for (const [k, id] of Object.entries(fields)) {
@@ -324,6 +328,7 @@
           out[k] = el.value || "";
         }
       }
+      out.searchLog = document.getElementById("f-search-log").value;
       return out;
     }
 
@@ -335,6 +340,12 @@
           el.value = state[k];
         }
       }
+      // The log belongs to the counts it came with: a state without one clears the old log, whose next edit would
+      // otherwise overwrite these counts. Its warnings are renewed, and the saved counts are kept as they were.
+      document.getElementById("f-search-log").value = typeof state.searchLog === "string" ? state.searchLog : "";
+      const db = document.getElementById(fields.db), reg = document.getElementById(fields.reg), kept = [db.value, reg.value];
+      recomputeFromSearchLog();
+      if (!searchLogWarnings.length) { db.value = kept[0]; reg.value = kept[1]; }
     }
 
     function validate(s) {
@@ -370,7 +381,39 @@
       if (s.studies && s.assessed && s.studies > s.assessed) {
         warnings.push("Studies included (" + s.studies + ") cannot exceed reports assessed for eligibility (" + s.assessed + ").");
       }
+      // Impossible counts the reconciliation rungs above skip when a neighbouring stage is 0 or blank.
+      if (s.removed > idTotal && !(s.screened && idTotal)) {
+        warnings.push("Records removed before screening (" + s.removed + ") exceeds records identified (" + idTotal + ").");
+      }
+      if (s.sought && !s.screened) {
+        warnings.push("Reports sought (" + s.sought + ") but no records screened.");
+      }
+      if (s.notRetrieved > s.sought && !(s.assessed && s.sought)) {
+        warnings.push("Reports not retrieved (" + s.notRetrieved + ") exceeds reports sought (" + s.sought + ").");
+      }
+      if (s.assessed && !s.sought) {
+        warnings.push("Reports assessed (" + s.assessed + ") but no reports sought.");
+      }
+      if ((s.studies || s.reports) && !s.assessed) {
+        warnings.push("Studies/reports included (" + (s.studies || s.reports) + ") but no reports assessed for eligibility.");
+      }
       return warnings;
+    }
+
+    // Entries a whole-number field cannot hold (1e3, -5, 12.7) were read as 1, 0 and 12 with nothing said.
+    function inputWarnings() {
+      const out = [];
+      for (const [k, id] of Object.entries(fields)) {
+        const el = document.getElementById(id);
+        if (!el || el.type !== "number") continue;
+        const raw = String(el.value || "").trim();
+        if (raw === "" ) continue;
+        if (!/^\d+$/.test(raw)) {
+          const lbl = (el.getAttribute("aria-label") || id);
+          out.push(lbl + ": \"" + raw + "\" is not a whole number of 0 or more; it is counted as " + readOne(el) + ". Enter a whole number such as 1000.");
+        }
+      }
+      return out;
     }
 
     function renderWarnings(list) {
@@ -547,7 +590,7 @@
     }
     function render() {
       const state = readState();
-      const warnings = searchLogWarnings.concat(searchLogNotes, validate(state));
+      const warnings = searchLogWarnings.concat(searchLogNotes, inputWarnings(), validate(state));
       renderWarnings(warnings);
       if (searchLogWarnings.length) {
         svgHost.innerHTML = '<p class="hint" role="alert">No diagram until the search log line(s) named above are corrected.</p>';
@@ -643,7 +686,14 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && typeof parsed === "object") {
-            writeState(parsed);
+            if (!Object.keys(fields).some((k) => k in parsed)) {
+              alert("This file holds no PRISMA flow counts; nothing was changed.");
+              return;
+            }
+            // A count the file does not hold is 0, not the count of the review that was open before.
+            const blank = {};
+            for (const [k, id] of Object.entries(fields)) blank[k] = document.getElementById(id).type === "number" ? "0" : "";
+            writeState(Object.assign(blank, parsed));
             render();
           }
         } catch (e) {
