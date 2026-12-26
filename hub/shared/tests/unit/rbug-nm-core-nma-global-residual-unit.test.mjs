@@ -84,3 +84,10 @@ test('a design far more precise than the rest keeps its z, and one without indir
   const svg = draw([['A', 'B', 0.1, 1e-6], ['B', 'C', 0.1, 0.1], ['B', 'D', 0.4, 0.1], ['C', 'D', 0.1, 0.1]], 1);
   assert.equal(zs(svg)[0], 'n/a'); assert.ok(zs(svg).slice(1).every(v => v !== 'n/a'));
 });
+
+test('several designs far more precise than the rest: one loop still gives every design the same z', () => {
+  // One loop of five designs, so every |z| = |sum of the effects round the loop| / sqrt(sum of the variances).
+  const loop = [['B', 'A', -0.252, 0.29654243], ['C', 'B', -0.827, 0.01674278], ['D', 'C', -0.829, 5.7e-7], ['E', 'D', 0.884, 0.00007677], ['A', 'E', 0.311, 0.00000585]];
+  const hand = Math.abs(loop.reduce((t, r) => t + r[2], 0)) / Math.sqrt(loop.reduce((t, r) => t + r[3] ** 2, 0));
+  zs(draw(loop, 1)).forEach((v, i) => assert.ok(Math.abs(Math.abs(Number(v)) - hand) < 0.006, `design ${i}: z ${v}, by hand ${hand}`));
+});
