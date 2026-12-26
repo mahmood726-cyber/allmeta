@@ -1,6 +1,6 @@
 # Missed planted changes, one by one (26 Dec 2026)
 
-Every site that no check catches after the new checks, with the change, the source and why it is left. `diff` is the largest relative difference in any output field over the battery of datasets (`validation/series-b10-b12/rerun-2026-12-26/battery-*.mjs`); `flag` marks sites whose only visible effect is the EM `converged` flag or iteration count. The "why" column is a reading of the code; the measured difference is the evidence.
+Every site that no check catches after the new checks, with the change, the source and why it is left. `diff` is the largest difference divided by (1 + |value|) in any output field over the battery of datasets (`validation/series-b10-b12/rerun-2026-12-26/battery-*.mjs`); `flag` marks sites whose only visible effect is the EM `converged` flag or iteration count. The "why" column is a reading of the code; the measured difference is the evidence.
 
 ## snapshot page: 13 missed
 
