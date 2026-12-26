@@ -34,3 +34,20 @@ for (const c of PAGES) {
     }
   });
 }
+
+test('bayesian-mcmc: results of "Load from bus" are not marked after a run that was refused twice', async ({ page }) => {
+  await page.goto('/bayesian-mcmc/index.html');
+  const run = page.locator('#btn-run'), rows = page.locator('#body tr'), note = page.locator(NOTE).filter({ visible: true });
+  await expect(rows).toHaveCount(3, { timeout: 60_000 });
+  await page.click('#btn-bus-save');
+  await page.fill('#src', 'not a study');
+  await run.click(); await expect(rows).toHaveCount(0);
+  await run.click();                          // nothing left to clear: the page writes no result for this press
+  await page.click('#btn-bus-load');          // calculates by itself
+  await expect(rows).toHaveCount(3, { timeout: 60_000 });
+  await expect(note).toHaveCount(0);
+  await page.fill('#iter', '300000');         // changed while the sampler works: the result is for the earlier input
+  await run.click(); await page.fill('#tau-prior', '0.2');
+  await expect(run).toBeEnabled({ timeout: 60_000 });
+  await expect(note).toHaveCount(1);
+});

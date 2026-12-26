@@ -27,7 +27,9 @@
   }
   // The inputs a result belongs to are those at the button press (a sampler finishes later), or, when the page ran by
   // itself (at load, after "Load from bus"), those present when the result is written.
-  run.addEventListener("click", function () { pressed = now(); }, true);
+  // A press that is refused and leaves the results empty writes nothing: it must not be charged to a later run that starts
+  // without a press (the button is disabled while a sampler still works on it).
+  run.addEventListener("click", function () { pressed = now(); setTimeout(function () { if (!run.disabled) pressed = null; }, 0); }, true);
   new global.MutationObserver(function () { ran = pressed || now(); pressed = null; check(); }).observe(out, { childList: true });
   if (out.childElementCount > 0) ran = now();
   els.forEach(function (e) { e.addEventListener("input", check); e.addEventListener("change", check); });
