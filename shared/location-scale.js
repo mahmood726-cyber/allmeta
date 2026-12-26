@@ -210,7 +210,15 @@
     return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q };
   }
 
-  var api = { fit: fit };
+  // Likelihood-ratio test of all scale slopes: twice the gain in ML log-likelihood of `full` (a fit() result
+  // for the same y, v, X, Z) over a constant tau^2, as anova() of two metafor ML fits. Refer to chi-square(df).
+  // LRT is null when the larger model fitted worse, that is, when an optimiser missed its maximum.
+  function scaleTest(yi, vi, X, Z, full) {
+    var f = full || fit(yi, vi, X, Z), r = fit(yi, vi, X, Z.map(function () { return [1]; })), d = 2 * (f.logLik - r.logLik);
+    return { LRT: d >= -1e-7 ? Math.max(0, d) : null, df: f.q - 1, logLik0: r.logLik };
+  }
+
+  var api = { fit: fit, scaleTest: scaleTest };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmLocationScale = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -22,6 +22,7 @@
 /* Dropdown Menu Styles */
 
 .dropdown{position:relative;display:inline-block}.dropdown-toggle{display:inline-flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:8px;color:var(--text-primary);cursor:pointer;font-size:0.85rem;transition:all 0.2s}.dropdown-toggle:hover{background:var(--accent-primary);color:white;border-color:var(--accent-primary)}.dropdown-toggle::after{content:'▼';font-size:0.6rem;margin-left:0.25rem;transition:transform 0.2s}.dropdown.open .dropdown-toggle::after{transform:rotate(180deg)}.dropdown-menu{position:absolute;top:100%;left:0;min-width:200px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;box-shadow:var(--shadow-lg);z-index:1000;opacity:0;visibility:hidden;transform:translateY(-10px);transition:all 0.2s}.dropdown.open .dropdown-menu{opacity:1;visibility:visible;transform:translateY(4px)}.dropdown-item{display:block;width:100%;padding:0.6rem 1rem;text-align:left;background:none;border:none;color:var(--text-primary);cursor:pointer;font-size:0.85rem;transition:background 0.15s}.dropdown-item:hover{background:var(--bg-tertiary)}.dropdown-item:first-child{border-radius:8px 8px 0 0}.dropdown-item:last-child{border-radius:0 0 8px 8px}.dropdown-divider{height:1px;background:var(--border-color);margin:0.25rem 0}
+@media (min-width:1025px){.dropdown:not(.open) .dropdown-menu{display:none}}
 
 
 
@@ -21660,7 +21661,7 @@ function exportRoBAssessment() {
 
  studies.forEach(function(s, i) {
 
- var row = [s.study || 'Study ' + (i+1)];
+ var row = [escapeCSV(s.study || 'Study ' + (i+1))];
 
  rob.domains.forEach(function(d, j) {
 
@@ -63398,11 +63399,11 @@ const SmartInterpretation = {
 
             summary: this.generateSummary(effect, lowerCI, upperCI, config, pooled),
 
-            clinicalSignificance: this.assessClinicalSignificance(effect, config),
+            clinicalSignificance: this.assessClinicalSignificance(effect, config, lowerCI, upperCI),
 
-            heterogeneityInterpretation: this.interpretHeterogeneity(pooled.I2, pooled.tau2, studies.length),
+            heterogeneityInterpretation: this.interpretHeterogeneity(pooled.I2, pooled.tau2, studies.length, this.predictionIntervalText(results, config, isLogScale)),
 
-            certaintyOfEvidence: this.assessCertainty(pooled, studies),
+            certaintyOfEvidence: this.assessCertainty(pooled, studies, isLogScale),
 
             limitations: this.identifyLimitations(results, config),
 
@@ -63416,6 +63417,11 @@ const SmartInterpretation = {
 
         };
 
+        const level = Math.round((config.confLevel || 0.95) * 100);
+        ['summary', 'tweetSummary'].forEach(key => {
+            interpretation[key] = interpretation[key].replace('95% CI', `${level}% CI`).replace('95%CI', `${level}%CI`);
+        });
+
 
 
         return interpretation;
@@ -63423,6 +63429,25 @@ const SmartInterpretation = {
     },
 
 
+
+    // Ratio measures (HR, OR, RR) have their "no difference" value at 1, all others at 0.
+    isRatio: function(config) {
+        return config.outcomeType === 'survival' || config.effectMeasure === 'HR' ||
+            (config.outcomeType !== 'continuous' && (config.effectMeasure === 'OR' || config.effectMeasure === 'RR'));
+    },
+
+    excludesNull: function(lower, upper, config) {
+        const nullValue = this.isRatio(config) ? 1 : 0;
+        return lower > nullValue || upper < nullValue;
+    },
+
+    predictionIntervalText: function(results, config, isLogScale) {
+        const pi = results.pi && [results.pi.lower, results.pi.upper].every(Number.isFinite) ? results.pi : null;
+        if (!pi || config.reMethod === 'FE' || results.studies.length < 3) return '';
+        const tr = x => (isLogScale ? Math.exp(x) : x).toFixed(2);
+        const level = Math.round((config.confLevel || 0.95) * 100);
+        return ` The ${level}% prediction interval for the true effect in a new study is ${tr(pi.lower)} to ${tr(pi.upper)}.`;
+    },
 
     generateSummary: function(effect, lower, upper, config, pooled) {
 
@@ -63484,41 +63509,35 @@ const SmartInterpretation = {
 
 
 
-    assessClinicalSignificance: function(effect, config) {
+    assessClinicalSignificance: function(effect, config, lower, upper) {
 
         let assessment = { level: '', explanation: '', mcid: null };
 
+        if (!this.excludesNull(lower, upper, config)) {
 
+            assessment.level = 'Not graded';
 
-        if (config.outcomeType === 'survival' || config.effectMeasure === 'HR') {
+            assessment.explanation = 'The confidence interval includes no difference, so the size of the effect is not graded.';
 
-            const reduction = (1 - effect) * 100;
+        } else if (this.isRatio(config)) {
 
-            if (Math.abs(reduction) >= 25) {
+            // A ratio above 1 means more events with treatment: never call that a benefit.
+            const change = Math.abs(1 - effect) * 100;
+            const what = config.effectMeasure === 'OR' ? 'odds' : config.effectMeasure === 'RR' ? 'risk' : 'hazard';
+            const way = effect < 1 ? 'reduction' : 'increase';
+            const size = change >= 25 ? 'Large' : change >= 15 ? 'Moderate' : change >= 5 ? 'Small' : 'Minimal';
 
-                assessment.level = 'Large clinical benefit';
+            assessment.level = `${size} ${way} in ${what}`;
 
-                assessment.explanation = `A ${Math.abs(reduction).toFixed(0)}% relative risk reduction is considered clinically important in most contexts.`;
+            assessment.explanation = `The ${what} of the event is ${change.toFixed(0)}% ${effect < 1 ? 'lower' : 'higher'} with treatment. ` +
+                (effect < 1 ? 'This is a benefit if the event is harmful.' : 'This is a harm if the event is harmful.') +
+                ' What it means for patients depends on their baseline risk.';
 
-            } else if (Math.abs(reduction) >= 15) {
+        } else if (config.outcomeType === 'continuous' && config.effectMeasure !== 'SMD') {
 
-                assessment.level = 'Moderate clinical benefit';
+            assessment.level = 'Not graded';
 
-                assessment.explanation = `A ${Math.abs(reduction).toFixed(0)}% relative risk reduction is moderately important and likely meaningful to patients.`;
-
-            } else if (Math.abs(reduction) >= 5) {
-
-                assessment.level = 'Small clinical benefit';
-
-                assessment.explanation = `A ${Math.abs(reduction).toFixed(0)}% relative risk reduction is small but may be important depending on baseline risk and treatment burden.`;
-
-            } else {
-
-                assessment.level = 'Minimal clinical difference';
-
-                assessment.explanation = 'The effect size is unlikely to be clinically meaningful for most patients.';
-
-            }
+            assessment.explanation = 'The mean difference is in the units of the outcome. Compare it with the smallest difference that matters to patients on that scale.';
 
         } else if (config.outcomeType === 'continuous') {
 
@@ -63562,7 +63581,7 @@ const SmartInterpretation = {
 
 
 
-    interpretHeterogeneity: function(I2, tau2, k) {
+    interpretHeterogeneity: function(I2, tau2, k, piText) {
 
         let level, explanation, concern;
 
@@ -63606,13 +63625,9 @@ const SmartInterpretation = {
 
         // Add prediction interval interpretation
 
-        if (tau2 > 0 && k >= 3) {
+        if (tau2 > 0 && k >= 3 && piText) {
 
-            const predLower = -getConfZ() *Math.sqrt(tau2);
-
-            const predUpper = getConfZ() * Math.sqrt(tau2);
-
-            explanation += ` The prediction interval suggests that in a new study, the true effect could range widely (±${Math.sqrt(tau2).toFixed(2)} on the effect scale).`;
+            explanation += piText;
 
         }
 
@@ -63624,7 +63639,7 @@ const SmartInterpretation = {
 
 
 
-    assessCertainty: function(pooled, studies) {
+    assessCertainty: function(pooled, studies, isLogScale) {
 
         let score = 4; // Start at HIGH
 
@@ -63664,11 +63679,14 @@ const SmartInterpretation = {
 
         const ciWidth = pooled.ci_upper - pooled.ci_lower;
 
-        if (ciWidth > 0.5) {
+        // The width of a difference depends on the unit of the outcome, so there the test is whether it includes 0.
+        const imprecise = isLogScale === false ? !(pooled.ci_lower > 0 || pooled.ci_upper < 0) : ciWidth > 0.5;
+
+        if (imprecise) {
 
             score -= 1;
 
-            domains.push({ domain: 'Imprecision', rating: 'Serious', deduction: -1, reason: 'Wide confidence interval' });
+            domains.push({ domain: 'Imprecision', rating: 'Serious', deduction: -1, reason: isLogScale === false ? 'Confidence interval includes no difference' : 'Wide confidence interval' });
 
         } else {
 
@@ -63812,11 +63830,7 @@ const SmartInterpretation = {
 
         const implications = { research: [], practice: [], policy: [] };
 
-        const significant = (config.outcomeType === 'survival' || config.effectMeasure === 'HR' || config.effectMeasure === 'OR' || config.effectMeasure === 'RR')
-
-            ? (lower > 1 || upper < 1)
-
-            : (lower > 0 || upper < 0);
+        const significant = this.excludesNull(lower, upper, config);
 
 
 
@@ -63842,15 +63856,16 @@ const SmartInterpretation = {
 
         if (significant) {
 
-            const effectSize = config.outcomeType === 'survival' ? Math.abs(1 - effect) * 100 : Math.abs(effect);
+            // The page does not know whether the event or a higher score is good or bad for patients.
+            if (this.isRatio(config)) {
 
-            if (effectSize > 20 || (config.outcomeType === 'continuous' && effectSize > 0.5)) {
-
-                implications.practice.push('Evidence supports treatment use in similar patient populations.');
+                implications.practice.push(effect < 1
+                    ? 'The event was less frequent with treatment. If the event is harmful, this supports use in similar patients, weighed against adverse effects.'
+                    : 'The event was more frequent with treatment. If the event is harmful, this is evidence against use in similar patients.');
 
             } else {
 
-                implications.practice.push('Treatment shows benefit but shared decision-making recommended given modest effect size.');
+                implications.practice.push(`The outcome was ${effect > 0 ? 'higher' : 'lower'} with treatment. Whether that is a benefit depends on the direction of the outcome scale.`);
 
             }
 
@@ -63866,7 +63881,7 @@ const SmartInterpretation = {
 
         if (significant && pooled.I2 < 50) {
 
-            implications.policy.push('Consistent evidence may support inclusion in clinical guidelines.');
+            implications.policy.push('The result is consistent enough to be considered by guideline panels, for or against the treatment.');
 
         }
 
@@ -64000,11 +64015,16 @@ const SmartInterpretation = {
 
         } else {
 
-            const significant = lower > 0 || upper < 0;
+            const significant = this.excludesNull(lower, upper, config);
 
-            if (significant) {
+            if (significant && this.isRatio(config)) {
 
-                summary = `This treatment shows a measurable effect. On average, patients improved by ${Math.abs(effect).toFixed(1)} points on the outcome measure. Your individual experience may differ.`;
+                const change = Math.abs(1 - effect) * 100;
+                summary = `The outcome was ${effect < 1 ? 'less' : 'more'} common with this treatment: its ${config.effectMeasure === 'RR' ? 'risk' : 'odds'} were about ${change.toFixed(0)}% ${effect < 1 ? 'lower' : 'higher'} than without it. Ask your doctor what this means for you.`;
+
+            } else if (significant) {
+
+                summary = `This treatment changed the outcome. On average, scores were ${Math.abs(effect).toFixed(1)} points ${effect > 0 ? 'higher' : 'lower'} with treatment. Ask your doctor whether ${effect > 0 ? 'higher' : 'lower'} is better on this scale.`;
 
             } else {
 
@@ -64042,7 +64062,7 @@ const SmartInterpretation = {
 
         } else {
 
-            const sig = (lower > 0 || upper < 0) ? '✓' : '?';
+            const sig = this.excludesNull(lower, upper, config) ? '✓' : '?';
 
             return `IPD-MA (${k} studies, N=${n.toLocaleString()}): ${measure}=${effect.toFixed(2)} (95%CI ${lower.toFixed(2)}-${upper.toFixed(2)}) ${sig} #EvidenceSynthesis`;
 
@@ -66050,9 +66070,9 @@ const LivingReviewMonitor = {
 
             tau2: results.pooled.tau2,
 
-            pValue: 2 * AlmTail.pnormUpper(Math.abs(results.pooled.pooled / results.pooled.se)),
-
-            significant: Math.abs(results.pooled.pooled / results.pooled.se) > getConfZ()
+            // the p value of the main result (t test when HKSJ is on), not a fresh z test
+            pValue: this.resultP(results),
+            significant: this.resultP(results) < 1 - ipdResultLevel()
 
         };
 
@@ -66164,48 +66184,29 @@ const LivingReviewMonitor = {
 
 
 
-    calculateOIS: function(results, config, alpha = 0.05, beta = 0.20) {
+    resultP: function(results) {
+        const view = typeof getIPDFittedDisplay === 'function' ? getIPDFittedDisplay(results) : null;
+        if (view && Number.isFinite(view.p)) return view.p;
+        return 2 * AlmTail.pnormUpper(Math.abs(results.pooled.pooled / results.pooled.se));
+    },
 
-        // Optimal Information Size
-
-        const effect = results.pooled.pooled;
-
-        const tau2 = results.pooled.tau2;
-
-        const avgN = APP.data.length / results.studies.length;
-
-
-
-        const zAlpha = this.qnorm(1 - alpha / 2);
-
-        const zBeta = this.qnorm(1 - beta);
-
-
-
-        const D = 1 + tau2 / (4 / avgN); // Design effect
-
-        const OIS = Math.ceil(4 * Math.pow(zAlpha + zBeta, 2) * D / (effect * effect));
-
-
-
-        const currentInfo = APP.data.length;
-
-        const percentComplete = Math.min(100, (currentInfo / OIS) * 100);
-
-
-
+    // Information size for a target effect chosen by the user, on the model scale (log HR, log OR, or the
+    // outcome's unit). Information = sum of 1/variance, so event counts, spread and units are all accounted for.
+    // The required size is multiplied by the ratio of random- to fixed-effect variance (1 / (1 - D2), Wetterslev 2009).
+    calculateOIS: function(results, target, alpha = 0.05, beta = 0.20) {
+        const v = results.studies.map(s => Number(s.variance)).filter(x => Number.isFinite(x) && x > 0);
+        if (!Number.isFinite(target) || target === 0 || v.length === 0) return null;
+        const tau2 = Math.max(0, Number(results.pooled.tau2) || 0);
+        const currentInfo = v.reduce((s, x) => s + 1 / x, 0);
+        const infoRE = v.reduce((s, x) => s + 1 / (x + tau2), 0);
+        const requiredInfo = Math.pow((this.qnorm(1 - alpha / 2) + this.qnorm(1 - beta)) / target, 2) * currentInfo / infoRE;
+        const n = results.studies.reduce((s, x) => s + (Number(x.n) || 0), 0);
         return {
-
-            ois: OIS,
-
-            current: currentInfo,
-
-            percentComplete: percentComplete,
-
-            reachedOIS: currentInfo >= OIS
-
+            ois: Math.ceil(n * requiredInfo / currentInfo),
+            current: n,
+            percentComplete: 100 * currentInfo / requiredInfo,
+            reachedOIS: currentInfo >= requiredInfo
         };
-
     },
 
 
@@ -66282,6 +66283,26 @@ const LivingReviewMonitor = {
 
 
 
+function ipdResultLevel() {
+    const c = Number(ipdSettingsOfShownResults().confLevel);
+    return c > 0 && c < 1 ? c : 0.95;
+}
+
+function updateLivingOIS() {
+    const out = document.getElementById('livingOISResult');
+    const raw = Number(document.getElementById('livingOISTarget').value);
+    const cfg = ipdSettingsOfShownResults();
+    const ratio = cfg.outcomeType === 'survival' || (cfg.outcomeType === 'binary' && cfg.effectMeasure !== 'RD');
+    const ois = LivingReviewMonitor.calculateOIS(APP.results, ratio ? (raw > 0 ? Math.log(raw) : NaN) : raw);
+    if (!ois) {
+        out.textContent = ratio ? 'Enter a ratio above 0 other than 1, for example 0.80.' : 'Enter a difference other than 0.';
+        return;
+    }
+    out.innerHTML = `<div>${ois.percentComplete.toFixed(1)}% of the information needed (80% power, two-sided 5%)</div>
+        <div>Current: ${ois.current.toLocaleString()} patients / about ${ois.ois.toLocaleString()} needed at the same event rate and precision</div>
+        <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">${ois.reachedOIS ? 'Information size reached for this effect' : 'More data needed for this effect'}</div>`;
+}
+
 function showLivingReviewDashboard() {
 
     if (!APP.results) {
@@ -66296,7 +66317,7 @@ function showLivingReviewDashboard() {
 
     const snapshot = LivingReviewMonitor.snapshot(APP.results);
 
-    const ois = LivingReviewMonitor.calculateOIS(APP.results, APP.config);
+
 
     const previous = LivingReviewMonitor.state.history.length > 0 ?
 
@@ -66423,35 +66444,12 @@ function showLivingReviewDashboard() {
 
                     <h5 style="color:var(--accent-warning);margin-bottom:0.5rem;">Information Size</h5>
 
-                    <div style="margin-bottom:0.5rem;">
-
-                        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.25rem;">
-
-                            <span>Progress to OIS</span>
-
-                            <span>${ois.percentComplete.toFixed(1)}%</span>
-
-                        </div>
-
-                        <div style="background:var(--bg-secondary);border-radius:4px;height:20px;overflow:hidden;">
-
-                            <div style="width:${Math.min(100, ois.percentComplete)}%;height:100%;background:${ois.reachedOIS ? 'var(--accent-success)' : 'var(--gradient-1)'};transition:width 0.5s;"></div>
-
-                        </div>
-
+                    <label for="livingOISTarget" style="font-size:0.85rem;">Smallest effect worth finding (${isLogScale ? 'as a ratio, for example 0.80' : 'in the unit of the outcome'})</label>
+                    <div style="display:flex;gap:0.5rem;margin:0.35rem 0;">
+                        <input id="livingOISTarget" class="form-input" type="number" step="any" style="max-width:8rem;">
+                        <button class="btn btn-secondary" onclick="updateLivingOIS()">Calculate</button>
                     </div>
-
-                    <div style="font-size:0.85rem;color:var(--text-secondary);">
-
-                        Current: ${ois.current.toLocaleString()} / Required: ${ois.ois.toLocaleString()} patients
-
-                    </div>
-
-                    <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">
-
-                        ${ois.reachedOIS ? 'OIS Reached - Sufficient Evidence' : 'More Data Needed'}
-
-                    </div>
+                    <div id="livingOISResult" role="status" style="font-size:0.85rem;color:var(--text-secondary);">Not computed yet: it needs an effect chosen in advance, not the one seen in these studies.</div>
 
                 </div>
 
@@ -88019,11 +88017,47 @@ function displayValidationResults(results) {
 
         // Bayes Factors
 
-        const bf10_fe = Math.exp(-0.5 * (models.H1_FE.bic - models.H0_FE.bic));
+        // On the log scale first: exp() of a large difference is Infinity (or 0), which the result panel
 
-        const bf10_re = Math.exp(-0.5 * (models.H1_RE.bic - models.H0_RE.bic));
+        // (JSON) showed as null. Such a factor is given as a bound, and log10 of every factor is reported.
 
-        const bfRE_FE = Math.exp(-0.5 * (models.H1_RE.bic - models.H1_FE.bic));
+        const lnBF10_fe = -0.5 * (models.H1_FE.bic - models.H0_FE.bic);
+
+        const lnBF10_re = -0.5 * (models.H1_RE.bic - models.H0_RE.bic);
+
+        const lnBFRE_FE = -0.5 * (models.H1_RE.bic - models.H1_FE.bic);
+
+        const bf10_fe = Math.exp(lnBF10_fe);
+
+        const bf10_re = Math.exp(lnBF10_re);
+
+        const bfRE_FE = Math.exp(lnBFRE_FE);
+
+        const bfShown = function(ln) {
+
+            const v = Math.exp(ln);
+
+            if (v === Infinity) return '> ' + Number.MAX_VALUE;
+
+            if (v === 0) return '< ' + Number.MIN_VALUE;
+
+            return v;
+
+        };
+
+        // log10 P(no effect), summed on the log scale, so that a probability of an effect printed as 1 has a stated complement
+
+        const lnW = function(m) { return Math.log(usedPriors.modelPriors[m] ?? 0.25) - 0.5 * (models[m].bic - minBIC); };
+
+        const lnSum = function(keys) {
+
+            const ls = keys.map(lnW), mx = Math.max.apply(null, ls);
+
+            return mx === -Infinity ? -Infinity : mx + Math.log(ls.reduce(function(a, l) { return a + Math.exp(l - mx); }, 0));
+
+        };
+
+        const log10PNoEffect = (lnSum(['H0_FE', 'H0_RE']) - lnSum(Object.keys(models))) / Math.LN10;
 
 
 
@@ -88057,15 +88091,19 @@ function displayValidationResults(results) {
 
             posteriorProbEffect: pEffect,
 
+            log10PosteriorProbNoEffect: log10PNoEffect,
+
             posteriorProbHeterogeneity: pHeterogeneity,
 
             bayesFactors: {
 
-                bf10_fixedEffect: bf10_fe,
+                bf10_fixedEffect: bfShown(lnBF10_fe),
 
-                bf10_randomEffects: bf10_re,
+                bf10_randomEffects: bfShown(lnBF10_re),
 
-                bfRE_FE: bfRE_FE,
+                bfRE_FE: bfShown(lnBFRE_FE),
+
+                log10: { bf10_fixedEffect: lnBF10_fe / Math.LN10, bf10_randomEffects: lnBF10_re / Math.LN10, bfRE_FE: lnBFRE_FE / Math.LN10 },
 
                 interpretation: {
 
@@ -96281,8 +96319,9 @@ function exposeGlobalHandler(name, fn) {
  };
  const escCsv = function(v) {
   let s = String(v === null || v === undefined ? '' : v);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
-  if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  // Text a spreadsheet would run as a formula gets a leading apostrophe; a negative estimate stays a number.
+  if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)) && !/^-[\d\s.,;()\[\]%-]*$/.test(s))) s = "'" + s;
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
  };
  const saveText = function(text, filename, mime) {
@@ -101430,7 +101469,7 @@ function exportIPDData() {
 
     const NL = String.fromCharCode(10);
 
-    const rows = [buildCSVRow(headers, { preventFormulaInjection: false })];
+    const rows = [buildCSVRow(headers)];
 
     APP.data.forEach(function(row) {
 

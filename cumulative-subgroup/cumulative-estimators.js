@@ -262,7 +262,7 @@
   var COLS = ["step", "row", "label", "year", "k", "est", "se", "ci_lo", "ci_hi", "stat", "dist", "df", "p",
     "tau2", "I2", "I2_tau2", "Q", "Q_df", "Q_p", "pi_lo", "pi_hi", "pi_df"];
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var rows = [COLS.concat(["method", "ci", "order", "lik_maxima"])];
     res.steps.forEach(function (s) { rows.push(COLS.map(function (c) { return s[c]; }).concat([res.method, res.ci, res.order, s.lik_maxima])); });
     return rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n") + "\r\n";
