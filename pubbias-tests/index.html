@@ -285,6 +285,20 @@
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
       <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
+    <section class="panel" id="csel-panel" data-alm-noautosave aria-labelledby="csel-h" style="grid-column:1/-1;min-width:0">
+      <style>#csel-panel tbody th { text-transform:none; letter-spacing:0; }</style>
+      <h2 id="csel-h">Selection model when studies contribute several effects</h2>
+      <p class="help" id="csel-note">The selection models above treat every effect as independent. This one fits a single step at one-sided p = 0.025 and lets its intervals allow for effects from the same study, by resampling studies and then effects within them. It needs about 30 studies or more. The penalties that stabilise the fit were chosen for standardised mean differences. Method: <a href="https://doi.org/10.1017/rsm.2026.10117">Pustejovsky and colleagues 2026</a>, R package <code>metaselection</code>.</p>
+      <label for="csel-data">One effect per line: study, effect, variance</label>
+      <textarea id="csel-data" rows="8" spellcheck="false" aria-describedby="csel-note" style="width:100%;box-sizing:border-box"></textarea>
+      <label>Favoured direction <select id="csel-dir"><option value="greater">positive effects</option><option value="less">negative effects</option></select></label>
+      <label>Bootstrap samples <input type="number" id="csel-draws" min="199" max="4999" step="100" value="999"></label>
+      <label>Seed <input type="number" id="csel-seed" min="0" step="1" value="1"></label>
+      <button type="button" id="csel-run">Fit clustered selection model</button>
+      <button type="button" id="csel-r" disabled>Download R script</button>
+      <p id="csel-status" class="help" role="status" aria-live="polite"></p>
+      <div style="overflow-x:auto"><table><caption class="help">Estimates with 95% intervals</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">Bootstrap interval</th><th scope="col">Cluster-robust interval</th></tr></thead><tbody id="csel-body"></tbody></table></div>
+    </section>
     <section id="alm-fixw" class="panel" data-alm-noautosave aria-labelledby="fixw-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-fixw .fixw-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
@@ -615,6 +629,17 @@
     function analysisSet(binary, text) {
       if (!binary) { var te = parseTESE(text); return { rows: te, excluded: [], kInput: te.length }; }
       return binaryStudySet(parseBinary(text));
+    }
+
+    // Every SE equal: Egger's regression, the Begg rank test, Thompson-Sharp and the automatic trim-and-fill side
+    // all need SEs that differ. Decided here, on the SEs themselves, because 1/SE rounds: for some SEs (0.118) the
+    // regression looked non-singular and gave a t of rounding size, for others (0.2) it stopped as singular.
+    // meta::metabias() and meta::trimfill() stop on this input too; trimfill(left = ) runs, as the panel below does.
+    function equalPrecision(rows) {
+      if (rows.length < 2) return null;
+      var s0 = rows[0].se;
+      for (var i = 1; i < rows.length; i++) if (Math.abs(rows[i].se - s0) > 1e-12 * s0) return null;
+      return 'every study has the same standard error, so Egger\u2019s test, the Begg rank test, Thompson-Sharp and the automatic side for trim and fill are not defined (R\u2019s metabias() and trimfill() stop on this input too). Trim and fill still runs in the panel below if you choose the side.';
     }
 
     function wls(xs, ys, ws) {
@@ -1032,6 +1057,8 @@
         return;
       }
 
+      var equal = equalPrecision(rows);
+      if (equal) throw new Error(equal);
       var egger = eggerGeneric(rows);
       var begg  = beggMazumdar(rows);
       var tf    = trimFill(rows);
@@ -1119,7 +1146,22 @@
 
       // URL state
       if (window.alm && window.alm.urlState) {
-        window.alm.urlState.write({ format: fmt_, src: text.substring(0, 600) });
+        // The whole data set or none: a link with the first 600 characters opened an analysis of fewer studies.
+        var sharedData = window.alm.urlState.write({ format: fmt_, src: text });
+        var shareNote = document.getElementById('share-data-note');
+        if (sharedData) {
+          if (shareNote) shareNote.remove();
+        } else if (!window.alm.urlState.isSuspended || !window.alm.urlState.isSuspended()) {
+          window.alm.urlState.write({ format: fmt_ });   // replaces the link of an earlier, shorter data set
+          if (!shareNote) {
+            shareNote = document.createElement('div');
+            shareNote.id = 'share-data-note';
+            shareNote.className = 'note';
+            shareNote.setAttribute('role', 'status');
+            shareNote.textContent = 'Data too long for a link — use Export/Download to share the data';
+            document.getElementById('analysis-status').before(shareNote);
+          }
+        }
       }
     }
 
@@ -1217,6 +1259,7 @@
         var binary = document.getElementById('format').value === 'binary';
         var rows = analysisSet(binary, document.getElementById('src').value).rows;
         if (rows.length < 5) return [];
+        if (equalPrecision(rows)) return [];
         eggerGeneric(rows); beggMazumdar(rows); trimFill(rows);
         if (binary) { petersTest(rows); harbordTest(rows); }
         // The selection model is fitted unguarded in runAnalysis(), so its errors refuse
@@ -1234,7 +1277,7 @@
     window.__almPubBiasEngine = {
       parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
-      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
+      petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision,
     };
 
     // ---- events ----
@@ -1342,6 +1385,8 @@
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="trimfill-options.js"></script>
 <script src="trimfill-options-ui.js"></script>
+<script src="clustered-selection.js"></script>
+<script src="clustered-selection-ui.js"></script>
 
 <script>
 (function () {
