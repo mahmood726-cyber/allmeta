@@ -52,3 +52,13 @@ test('one test without a test column: same numbers, no extra table', async ({ pa
   expect(r.cards).toEqual(['0.881', '0.899', '0.944']);
   expect(r.rows).toEqual([]);
 });
+
+test('a test with fewer than four studies in the table brings the "simplified" note', async ({ page }) => {
+  await run(page, csv, 'bivariate');
+  await expect(page.locator('#dta-method-note')).toBeHidden();
+  const r = await run(page, csv + '\nS1,TestC,30,5,6,40\nS2,TestC,20,5,6,40', 'bivariate');
+  expect(r.cards).toEqual(['0.881', '0.899', '0.944']);
+  expect(r.rows[2][1]).toBe('2');
+  await page.evaluate(() => window.app.navigateToSection('dta-meta'));
+  await expect(page.locator('#dta-method-note')).toContainText('fewer than 4 studies');
+});

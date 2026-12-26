@@ -2184,7 +2184,8 @@ class AdvancedFeaturesUI {
             } else {
                 results = engine.bivariate(data);
             }
-            const smallTest = model === 'network-dta' ? tests.some(test => studiesOf(test).length < 4) : data.length < 4;
+            // every test in the table counts, not only the one on the cards
+            const smallTest = tests.some(test => studiesOf(test).length < 4);
             this.showMethodNote('dta-method-note', model !== 'hsroc' && smallTest ? 'dta:bivariate-small' : null);
             if (tests.length > 1 || model === 'network-dta') {
                 const reference = referenceTest || tests[0];
