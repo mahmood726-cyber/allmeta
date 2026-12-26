@@ -1201,6 +1201,10 @@ class AdvancedPublicationBias {
             signRsb, level,
             noSelectionOnly,
             optimiserFailures: fit.optim_try_failures,
+            // points of the line whose standard error was not computed there (metasens carries the previous one forward)
+            seCarried: (fit.seTE_source || []).filter(src => src.kind !== 'hessian').length,
+            adjustedSECarriedFrom: fit.adjust_se_carried_from != null ? fit.publprob[fit.adjust_se_carried_from - 1] : null,
+            notConverged: [...(fit.convergence_slope || []), ...(fit.convergence_rsb || [])].filter(code => code !== 0).length,
             // points where the second stage-5 start (stage-4 maximum, no selection-bias term) beat metasens' single start
             residualBiasSecondStartBetter: fit.rsb_second_start_better || 0,
             interpretation: this._interpretCopas(fit, available, noSelectionOnly, signRsb),
