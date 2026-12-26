@@ -135,7 +135,12 @@
   function csv(r) {
     const head = ['method', 'study', 'yi', 'vi', 'rstudent', 'dffits', 'cook.d', 'cov.r', 'tau2.del', 'QE.del', 'hat', 'weight', 'dfbetas', 'inf',
       ...L1O_COLS.map((c) => 'leave1out.' + c)];
-    const cell = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NA') : /[",\r\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+    const cell = (v) => {
+      if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NA';
+      let s = String(v);
+      if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; // spreadsheet formula guard
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
     const lines = [head.join(',')];
     r.studies.forEach((s) => lines.push([r.method, s.label, s.yi, s.vi, ...INF_COLS.map((c) => s[c]), s.inf ? '*' : '',
       ...L1O_COLS.map((c) => (s.l1o ? s.l1o[c] : NaN))].map(cell).join(',')));

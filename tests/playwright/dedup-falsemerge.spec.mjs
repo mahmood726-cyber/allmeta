@@ -81,7 +81,9 @@ test('citation-dedup: CSV export escapes commas/quotes and neutralizes formula i
       formulaEq: esc('=cmd|calc'),                  // → '=... (neutralized)
       formulaPlus: esc('+1 (additional)'),          // → '+...
       formulaAt: esc('@SUM(A1:A9)'),                // → '@...
-      minusKept: esc('-2.5 mmHg change'),           // leading minus NOT prefixed
+      minusKept: esc('-2.5'),                       // a negative number is NOT prefixed
+      minusText: esc('-2.5 mmHg change'),           // text with a leading minus → '-...
+      minusFormula: esc('-2+3+cmd|calc'),           // → '-... (neutralized)
       crQuoted: esc('line1\rline2'),                // CR must trigger quoting
       nul: esc(null),                               // → ''
     };
@@ -94,7 +96,9 @@ test('citation-dedup: CSV export escapes commas/quotes and neutralizes formula i
   expect(r.formulaEq, 'leading = is neutralized with a quote-prefix').toBe("'=cmd|calc");
   expect(r.formulaPlus, 'leading + is neutralized').toBe("'+1 (additional)");
   expect(r.formulaAt, 'leading @ is neutralized').toBe("'@SUM(A1:A9)");
-  expect(r.minusKept, 'leading minus is preserved (legitimate negative numbers)').toBe('-2.5 mmHg change');
+  expect(r.minusKept, 'leading minus is preserved (legitimate negative numbers)').toBe('-2.5');
+  expect(r.minusText, 'text with a leading minus is neutralized').toBe("'-2.5 mmHg change");
+  expect(r.minusFormula, 'a formula with a leading minus is neutralized').toBe("'-2+3+cmd|calc");
   expect(r.crQuoted, 'a bare CR forces quoting').toBe('"line1\rline2"');
   expect(r.nul, 'null → empty string').toBe('');
   expect(errors, 'no console errors').toEqual([]);
