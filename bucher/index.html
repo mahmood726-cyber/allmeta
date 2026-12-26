@@ -333,6 +333,8 @@
           '<tr><td colspan="5">Cleared. Enter three treatments and the A\u2013C and B\u2013C effects, or paste a CSV, then click Compute.</td></tr>';
         document.getElementById('plot').replaceChildren();
         document.getElementById('import-status').textContent = 'Cleared.';
+        // The address still held the cleared numbers: a reload or a copied link brought them back.
+        if (window.alm && window.alm.urlState && window.alm.urlState.clear) window.alm.urlState.clear();
         return;
       }
       ['dAC','seAC','dBC','seBC','scale','treatA','treatB','treatC'].forEach(id => {

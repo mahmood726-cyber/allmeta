@@ -22,6 +22,7 @@ test('Bucher Clear all empties the form, the pasted CSV and the result, and Undo
   await expect(page.locator('#body')).not.toContainText('Import rejected');
   await expect(page.locator('#plot')).toBeEmpty();
   expect(await page.evaluate(() => window._almLastBucher())).toBeNull();
+  expect(new URL(page.url()).hash).toBe('');   // the cleared numbers are not left in the address
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('#treatA')).toHaveValue('metf');
   await expect(page.locator('#dAC')).not.toHaveValue('');
