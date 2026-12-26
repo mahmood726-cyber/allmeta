@@ -23,7 +23,7 @@ function load(file) {
   vm.createContext(ctx);
   vm.runInContext(readFileSync(join(root, 'shared', 'upper-tail.js'), 'utf8'), ctx);
   vm.runInContext('function pnorm(z) { return 1 - AlmTail.pnormUpper(z); } function qnorm(p) { let lo = -40, hi = 40; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (pnorm(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }', ctx);
-  vm.runInContext(['metaAnalysisPower', 'requiredStudies', 'powerCurve', 'findDetectableEffect', 'runPowerAnalysis', 'autoRenderPowerAnalysis'].map(fn).join('\n') + '\nfunction renderPowerAnalysis(o, theta) { seen = { o: o, theta: theta, power: metaAnalysisPower(o.k, Math.abs(theta), o.avgN || 100, o.tau2 || 0).power, need: requiredStudies(Math.abs(theta), o.avgN || 100, o.tau2 || 0, .8).requiredK, detect: findDetectableEffect(o.k, o.avgN || 100, o.tau2 || 0) }; }', ctx);
+  vm.runInContext(['metaAnalysisPower', 'requiredStudies', 'powerCurve', 'findDetectableEffect', 'powerAvgN', 'runPowerAnalysis', 'autoRenderPowerAnalysis'].map(fn).join('\n') + '\nfunction renderPowerAnalysis(o, theta) { seen = { o: o, theta: theta, power: metaAnalysisPower(o.k, Math.abs(theta), o.avgN || 100, o.tau2 || 0).power, need: requiredStudies(Math.abs(theta), o.avgN || 100, o.tau2 || 0, .8).requiredK, detect: findDetectableEffect(o.k, o.avgN || 100, o.tau2 || 0) }; }', ctx);
   return (studies, theta, tau2 = 0, which = 'autoRenderPowerAnalysis') => { ctx.AppState.results = { studies, k: studies.length, tau2, pooled: { theta } }; ctx.seen = null; vm.runInContext(which + '()', ctx); return ctx.seen; };
 }
 const rep = (k, s) => Array.from({ length: k }, () => ({ ...s }));
@@ -52,11 +52,20 @@ for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.h
       assert.ok(Math.abs(s.detect / d - 1) < 0.005, `unit x ${c}: detectable ${s.detect}, by hand ${d}`);
     }
   });
-  test(`${file}: unequal variances and heterogeneity: SE^2 = (typical variance + tau2) / k, typical variance = k / sum(1 / vi)`, () => {
+  test(`${file}: unequal variances and heterogeneity: SE^2 = 1 / sum(1 / (vi + tau2)), the pooled effect's own variance`, () => {
     const run = load(file), vi = [0.05, 0.1, 0.2, 0.4], st = vi.map((v) => ({ yi: 0.3, vi: v, n_t: 40, n_c: 40 }));
-    const vh = 4 / vi.reduce((a, v) => a + 1 / v, 0);
-    assert.ok(Math.abs(run(st, 0.3).power - zPower(0.3 / Math.sqrt(vh / 4))) < 1e-6, 'tau2 = 0: the fixed-effect standard error exactly');
-    assert.ok(Math.abs(run(st, 0.3, 0.05).power - zPower(0.3 / Math.sqrt((vh + 0.05) / 4))) < 1e-6);
+    const se = (v, t) => 1 / Math.sqrt(v.reduce((a, x) => a + 1 / (x + t), 0));
+    for (const which of ['runPowerAnalysis', 'autoRenderPowerAnalysis']) for (const t of [0, 0.05, 2])
+      assert.ok(Math.abs(run(st, 0.3, t, which).power - zPower(0.3 / se(vi, t))) < 1e-6, `${which}, tau2 = ${t}`);
+    // two very precise and two small studies (third review): (harmonic mean of vi + tau2) / k gave 85.7% power and 4 studies
+    const v2 = [0.001, 0.001, 0.25, 0.25], y2 = [0.1, 0.3, 0.7, 1.1];
+    let t = 0; for (let i = 0; i < 500; i++) {                                              // REML by Fisher scoring
+      const w = v2.map((v) => 1 / (v + t)), S = w.reduce((a, b) => a + b), mu = w.reduce((a, x, j) => a + x * y2[j], 0) / S, S2 = w.reduce((a, x) => a + x * x, 0), S3 = w.reduce((a, x) => a + x ** 3, 0);
+      t = Math.max(0, t + (w.reduce((a, x, j) => a + (x * (y2[j] - mu)) ** 2, 0) - S + S2 / S) / (S2 - 2 * S3 / S + (S2 / S) ** 2));
+    }
+    const w = v2.map((v) => 1 / (v + t)), mu = w.reduce((a, x, j) => a + x * y2[j], 0) / w.reduce((a, b) => a + b), s = run(v2.map((v, j) => ({ yi: y2[j], vi: v })), mu, t);
+    assert.ok(Math.abs(s.power - zPower(mu / se(v2, t))) < 1e-6); assert.ok(Math.abs(s.power - 0.629) < 0.001, 'power ' + s.power);
+    assert.equal(s.need, 6); assert.ok(Math.abs(s.detect - (Z975 + Z80) * se(v2, t)) < 0.002, 'detectable ' + s.detect);
   });
   test(`${file}: standardised mean difference with equal arms: close to the old value (variance about 4 / n)`, () => {
     const run = load(file), v = 4 / 100 + 0.3 * 0.3 / 200, s = run(rep(8, { yi: 0.3, vi: v, n_t: 50, n_c: 50 }), 0.3);

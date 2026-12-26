@@ -62,3 +62,12 @@ test('a row whose SE starts with 0, or is 0, can only be a decimal comma and is 
     expect((await page.evaluate(() => window._almLastMlma())).k).toBe(refused ? 3 : 4);
   }
 });
+
+test('an SE written "02" or a label "0, 12" does not drop the row (metafor: 3.154, 2.067 to 4.241)', async ({ page }) => {
+  for (const row of ['A, 5, 02, 2020', 'A, 5, 2, 0, 12']) {
+    await fit(page, row + '\nB, 3, 1, b\nC, 2, 1, c\nD, 4, 1, d');
+    const r = await page.evaluate(() => window._almLastMlma());
+    expect(r.k).toBe(4);
+    expect(r.mu).toBeCloseTo(3.154, 3);
+  }
+});

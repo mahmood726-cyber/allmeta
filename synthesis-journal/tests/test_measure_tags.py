@@ -146,3 +146,43 @@ def test_partly_tagged_studies_carry_a_note():
     assert _keyfinding(out["text"])[0] == "OR"
     assert "1 of 3 studies name no effect measure" in out["text"]
     assert "name no effect measure" not in _render(_or_studies("OR"))["text"]
+
+
+def _md_studies():
+    return [{"label": f"S{i}", "est": -2 + 0.1 * i, "se": 0.1, "measure": "MD"} for i in range(3)]
+
+
+@pytest.mark.parametrize("measure", [None, "OR"])
+def test_ratio_pooled_result_over_mean_difference_studies_is_left_out(measure):
+    # The pooled store still holds a ratio from another review. The page printed exp(-2) = 0.14 as each
+    # study's MD, called the pooled value "MD 0.50" and tested it against 1.
+    pooled = {"pointEstimate": 0.5, "ciLo": 0.4, "ciHi": 0.6, "scale": "ratio", "k": 3}
+    if measure:
+        pooled["measure"] = measure
+    out = _render(_md_studies(), pooled)
+    name, est, lo, hi = _keyfinding(out["text"])
+    assert name == "MD" and est == "-1.90"
+    assert float(lo) < -1.9 < float(hi) < 0
+    assert "0.14" not in out["text"] and "(MD = 1)" not in out["text"]
+    assert "(MD = 0)" in out["text"]
+    assert "cannot come from these studies" in out["text"]
+
+
+def test_mean_difference_pooled_result_over_ratio_studies_is_left_out():
+    pooled = {"pointEstimate": -2.0, "ciLo": -2.5, "ciHi": -1.5, "scale": "linear", "measure": "MD", "k": 3}
+    out = _render(_or_studies("OR"), pooled)
+    assert _keyfinding(out["text"]) == ("OR", "0.67", "0.37", "1.21")
+    assert "cannot come from these studies" in out["text"]
+
+
+def test_matching_pooled_result_is_still_read_verbatim():
+    pooled = {"pointEstimate": -1.8, "ciLo": -2.2, "ciHi": -1.4, "scale": "linear", "measure": "MD", "k": 3}
+    out = _render(_md_studies(), pooled)
+    assert _keyfinding(out["text"]) == ("MD", "-1.80", "-2.20", "-1.40")
+    assert "cannot come from these studies" not in out["text"]
+
+
+def test_mixed_measures_warning_covers_the_summary_computed_here():
+    st = _or_studies("OR")
+    st[2]["measure"] = "RR"
+    assert "Do not use a summary across them" in _render(st)["text"]

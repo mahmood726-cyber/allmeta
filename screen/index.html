@@ -581,7 +581,7 @@
       var live = recs.map(function (r, oi) {
         var nt = normTitle(r.title);
         return { r: r, oi: oi, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] };
-      });
+      }).filter(function (x) { return !x.r.dupManual; });   // marked by hand: settled, and must not use up another record's five pairs
       // Exact: the same DOI or the same PubMed ID.
       [["DOI", D.doi], ["PubMed ID", D.pmid]].forEach(function (id) {
         var seen = Object.create(null);
@@ -664,6 +664,16 @@
       var info = dedupCore(S.records, { decisions: S.dupDecisions });
       S.dupPairs = info.pairs; D.apply(S.records, S.dupDecisions);
       return info;
+    }
+    // A record marked by hand leaves the list with its pairs. Records that were linked only through it are compared again,
+    // and an unmarked record comes back with its own pairs.
+    function relinkAfterMark(r) {
+      if (!r.dup) { runDedup(); return; }
+      var near = new Set(), have = new Set(S.dupPairs.map(function (p) { return D.key(p.a, p.b); }));
+      S.dupPairs.forEach(function (p) { if (p.a === r.id) near.add(p.b); else if (p.b === r.id) near.add(p.a); });
+      dedupCore(S.records.filter(function (x) { return near.has(x.id); }), { decisions: S.dupDecisions }).pairs.forEach(function (p) {
+        if (!have.has(D.key(p.a, p.b))) S.dupPairs.push(p);
+      });
     }
     function dupsToCheck() { return D.pending(S.records, S.dupPairs, S.dupDecisions); }
     function dupCountText(pairs) {
@@ -912,17 +922,17 @@
     // spaces; under AU each continuation line is another author.
     function parseWoS(text) {
       var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
-      var LIST = { AU: 1, DE: 1, ID: 1 };
+      var LIST = { AU: 1 };   // keywords wrap like any text and are separated by ";" only
       function add(tg, v) {
         if (!cur || !v) return;
-        if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
+        if (LIST[tg]) (cur[tg] = cur[tg] || []).push(v);
         else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
       }
       function finish() {
         if (cur && (cur.TI || cur.AB)) recs.push({
           id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
           year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
-          keywords: (cur.DE || []).filter(Boolean)
+          keywords: (cur.DE || "").split(/;\s*/).filter(Boolean)
         });
       }
       for (i = 0; i < lines.length; i++) {
@@ -1274,9 +1284,11 @@
     var DUP_STEP = 25, dupTicked = new Set(), dupShown = { exact: DUP_STEP, similar: DUP_STEP, done: DUP_STEP }, dupSetDiff = null;   // dupSetDiff: set by renderDuplicates for the rows on show
     function recordMap() { return new Map(S.records.map(function (r) { return [r.id, r]; })); }
     // Keep the copy that somebody has already screened; otherwise the one imported first.
+    // A copy already set aside stands for the copy kept in its place: if only the other record here is screened, that one stays.
+    function keptFor(r, byId) { return r.dup && byId.get(r.dupOf) || r; }
     function defaultSetAside(p, byId) {
       var a = byId.get(p.a), b = byId.get(p.b);
-      if (a.dup !== b.dup) return a.dup ? p.b : p.a;
+      if (a.dup !== b.dup) return D.screened(keptFor(a.dup ? a : b, byId)) || !D.screened(a.dup ? b : a) ? (a.dup ? p.b : p.a) : (a.dup ? p.a : p.b);
       return !D.screened(a) && D.screened(b) ? p.a : p.b;
     }
     function dupChange(fn) {
@@ -1329,7 +1341,7 @@
       return "<div><strong>" + escapeHtml(r.title || "(no title)") + "</strong>" + escapeHtml(facts.join(" · ")) +
         (r.abstract ? "<details><summary>Abstract</summary>" + escapeHtml(r.abstract) + "</details>" : "") +
         (d ? "<br>Decision so far: " + escapeHtml(d === "duplicate" ? "set aside as a copy of " + r.dupOf : d) : "") +
-        (r.dup ? "" : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
+        (r.dup ? '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Same paper, leave this copy set aside: " + r.title + " [" + r.id + "]") + '">Same paper, leave this copy set aside</button>' : '<br><button type="button" data-dup-aside="' + side + '" aria-label="' + escapeHtml("Set aside this copy: " + r.title + " [" + r.id + "]") + '">Set aside this copy</button>') + "</div>";
     }
     function dupGroupHtml(name, title, pairs, byId) {
       if (!pairs.length) return "";
@@ -1350,7 +1362,7 @@
     }
     function dupMoreHtml(name, n) { return n > dupShown[name] ? '<button type="button" data-dup-more="' + name + '">Show more (' + dupShown[name] + " of " + n + " shown)</button>" : ""; }
     function dupAgainst(p, byId) {
-      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = a.dup ? "" : visibleDecision(a), db = b.dup ? "" : visibleDecision(b);
+      var a = byId.get(p.a), b = byId.get(p.b), list = D.differences(a, b), da = visibleDecision(keptFor(a, byId)), db = visibleDecision(keptFor(b, byId));
       if (da && db && da !== db) list.unshift("the decisions so far differ (" + da + ", " + db + ")");
       if (p.exact && p.score === 0) list.unshift("the titles are not alike");
       // Named only when the pair itself does not already show the difference.
@@ -1415,6 +1427,7 @@
         dupChange(function(){
           var before={dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf};
           r.dup=!r.dup; r.dupManual=r.dup; r.dupOf=r.dup ? "(manual)" : null;
+          relinkAfterMark(r);
           W.audit(S,"duplicate",r,S.stage,before,{dup:r.dup,dupManual:r.dupManual,dupOf:r.dupOf});
         }); return;
       }
@@ -2151,19 +2164,27 @@
       var ys = y01.map(function (v) { return v === 1 ? 1 : -1; }), X = recs.map(function (r) { return mlSvmVector(r, V); });
       var warm = prev && prev.V === V ? prev : null;
       var s = mlSvmSolve(recs, X, ys, mlSampleWeights(y01, ML_SVM.ratio), ML_SVM.C, V.terms.length, warm && warm.svm.alpha);
-      var model = { w: s.w, b: s.b, V: V, svm: s };
+      var model = { w: s.w, b: s.b, V: V, svm: s, trainedOn: new Set(recs) };
       if (V.basis) model.lsa = mlSvmSolve(recs, recs.map(function (r) { return mlLsaVector(r, V); }), ys, mlSampleWeights(y01, ML_SVM.lsaRatio), ML_SVM.lsaC, V.basis.k, warm && warm.lsa && warm.lsa.alpha);
       return model;
     }
     // Scores a set of records together: each component is z-scored over that set and added with its weight, then mapped back
     // to SVM-margin units and passed through a sigmoid. Only the order is meaningful; 0.5 is about the SVM boundary.
+    // Mean and SD come from the records that are not in the training set, whatever else is scored with them: the relative
+    // weight of the two components, and so the reading order, is then the one of simulateActiveLearning and of the benchmark
+    // (validation/screen), which score only the unread records.
     function mlScoreAll(recs, model, V) {
       if (!V || V.mode !== "svm") return recs.map(function (r) { return mlPredict(r, model, V); });
       var n = recs.length;
       if (!n) return [];
       function dot(x, w) { var f = 0, k; for (k = 0; k < x.ind.length; k++) f += w[x.ind[k]] * x.val[k]; return f; }
-      function stats(v) { var m = 0, q = 0, i; for (i = 0; i < n; i++) m += v[i]; m /= n; for (i = 0; i < n; i++) q += (v[i] - m) * (v[i] - m); return { m: m, sd: Math.sqrt(q / n) || 1 }; }
-      var a = recs.map(function (r) { return model.b + dot(mlSvmVector(r, V), model.w); });
+      var unread = [], i;
+      for (i = 0; i < n; i++) if (!model.trainedOn || !model.trainedOn.has(recs[i])) unread.push(i);
+      if (unread.length < 2) unread = recs.map(function (_, j) { return j; });
+      function stats(v) { var m = 0, q = 0, c = unread.length, j; for (j = 0; j < c; j++) m += v[unread[j]]; m /= c; for (j = 0; j < c; j++) q += (v[unread[j]] - m) * (v[unread[j]] - m); return { m: m, sd: Math.sqrt(q / c) || 1 }; }
+      // A training record's words that occur in no other record are kept out of the vocabulary (x.self is their squared
+      // length); its own dual weight is the only one on them, and belongs to its margin.
+      var a = recs.map(function (r) { var x = mlSvmVector(r, V); return model.b + dot(x, model.w) + (model.svm && model.svm.alpha.get(r) || 0) * x.self; });
       if (n === 1 || !model.lsa) return a.map(sigmoid);
       var l = recs.map(function (r) { return model.lsa.b + dot(mlLsaVector(r, V), model.lsa.w); }), sa = stats(a), sl = stats(l);
       return a.map(function (u, i) { return sigmoid(sa.m + sa.sd * ((u - sa.m) / sa.sd + ML_SVM.lsa * (l[i] - sl.m) / sl.sd) / (1 + ML_SVM.lsa)); });

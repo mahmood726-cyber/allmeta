@@ -94,3 +94,19 @@ for (const file of FILES) test(`${file}: 150 studies already and power below 80%
   const src = readFileSync(join(root, file), 'utf8');
   assert.match(src, /\$\{PowerMonitor\.target80Text\(target80\)\.studies\}/); assert.match(src, /\$\{PowerMonitor\.target80Text\(target80\)\.participants\}/);
 });
+
+// Third review, 26 Dec 2026: tau2 / k is the between-study part of the variance only when the studies have equal weight.
+test('IPD-Meta-Pro/ipd-meta-pro.html: one precise study among nine small ones: the power uses sum(a_i^2 (v_i + tau2)), not tau2 / k', () => {
+  const ctx = load('IPD-Meta-Pro/ipd-meta-pro.html');
+  const est = [{ effect: 0.3, se: 0.02 }, ...[0.8, -0.3, 0.9, -0.2, 0.7, -0.4, 1, -0.1, 0.6].map((effect) => ({ effect, se: 0.2 }))];
+  ctx.EST = est; const s = ctx.PowerMonitor.calculateCurrentPower(new Array(1000).fill(0), cfg);
+  const w = est.map((e) => 1 / e.se ** 2), W = w.reduce((a, b) => a + b), se = Math.sqrt(est.reduce((a, e, i) => a + (w[i] / W) ** 2 * (e.se ** 2 + s.tau2), 0));
+  assert.ok(s.tau2 > 0.02, 'tau2 ' + s.tau2);
+  const bound = zPower(s.pooledEffect / se), old = zPower(s.pooledEffect / Math.sqrt((10 * s.pooledSE ** 2 + s.tau2) / 10));
+  assert.ok(bound < 0.2 && old > 0.7, `z-test power ${bound}, with tau2 / k ${old}`);
+  assert.ok(s.currentPower <= bound + 1e-9 && s.currentPower > bound - 0.12, 'current power ' + s.currentPower);
+  // the projection starts at the same number and the search does not say that 80% is already reached
+  const proj = ctx.PowerMonitor.projectFuturePower(s, 10, 100); assert.ok(Math.abs(proj[0].projectedPower - s.currentPower) < 1e-9);
+  assert.ok(proj[10].projectedPower <= zPower(s.pooledEffect / (se / Math.sqrt(2))) + 1e-9);
+  assert.ok(ctx.PowerMonitor.calculateStudiesFor80Power(s).additionalStudies > 10);
+});

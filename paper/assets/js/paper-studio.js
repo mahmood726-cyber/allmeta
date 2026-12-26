@@ -125,7 +125,7 @@
       if (r) {
         // These describe ONE analysis. What the current result does not give is unknown, not the
         // value of the result shown before it (its measure, I², tau², participants).
-        a.effectMeasure = ""; a.effectScale = ""; a.i2 = ""; a.tau2 = ""; a.totalParticipants = ""; a.predictionInterval = "";
+        a.effectMeasure = ""; a.effectScale = ""; a.i2 = ""; a.i2Exact = null; a.tau2 = ""; a.totalParticipants = ""; a.predictionInterval = "";
         // Effect-measure label. resolveEffectMeasure only knows ratio measures
         // (OR/RR/HR), so for continuous/mean-difference results we must label it
         // ourselves — otherwise a negative MD prints as an impossible "RR -2.40".
@@ -144,7 +144,7 @@
 
         // I² may be exposed as lowercase i2 (binary path) or capital I2 (continuous path).
         var i2raw = (r.i2 != null) ? r.i2 : (r.I2 != null ? r.I2 : null);
-        if (i2raw != null) { var i2n = Number(i2raw); a.i2 = isFinite(i2n) ? i2n.toFixed(1) : String(i2raw); }
+        if (i2raw != null) { var i2n = Number(i2raw); a.i2 = isFinite(i2n) ? i2n.toFixed(1) : String(i2raw); a.i2Exact = isFinite(i2n) ? i2n : null; }
 
         // confLevel may arrive as a percent (95) or a fraction (0.95).
         if (r.confLevel != null) { var cl = Number(r.confLevel); if (isFinite(cl)) { if (cl <= 1) cl *= 100; a.confLevel = String(Math.round(cl)); } }
@@ -526,7 +526,8 @@
     if (est && lci && uci) sentences.push("The pooled " + measure + " was " + est + " (" + cl + "% CI: " + lci + " to " + uci + ").");
     else if (est) sentences.push("The pooled " + measure + " was " + est + ".");
     if (i2 != null && i2 !== "") {
-      var i2n = Number(i2);
+      // The word follows the unrounded value (29.96 is shown as 30.0 but is below 30), as there; a saved paper has only the shown one.
+      var i2n = typeof a.i2Exact === "number" && a.i2Exact.toFixed(1) === String(i2) ? a.i2Exact : Number(i2);
       // Same bands and words as analyse-my-data (shared/analyse-my-data.js interpret): one I² must not read "moderate" here and "substantial" there.
       var level = i2n < 30 ? "low" : i2n < 60 ? "moderate" : i2n < 75 ? "substantial" : "considerable";
       var het = "Statistical heterogeneity was " + level + " (I² = " + i2 + "%)";
