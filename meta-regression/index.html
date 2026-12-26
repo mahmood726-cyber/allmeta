@@ -560,8 +560,9 @@
 
       // Frame
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
-      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped.
-      if (customDomain) {
+      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped. The confidence
+      // band is always clipped: with 3 or 4 studies it is far wider than the data and covered the whole drawing.
+      {
         p.push("<defs><clipPath id=\"metareg-plot-clip\"><rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\"/></clipPath></defs>");
         p.push("<g clip-path=\"url(#metareg-plot-clip)\">");
       }
@@ -599,6 +600,7 @@
         p.push("<polyline points=\""+linePts.join(" ")+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
       }
 
+      if (!customDomain) p.push("</g>");
       // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
       // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
       const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
