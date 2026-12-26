@@ -4266,7 +4266,8 @@ function autoLoadDemo() {
   loadExample('crohns');
   // Auto-run derivation after a short delay to let DOM settle
   setTimeout(function() {
-    if (studies.length >= 2) {
+    // Not when the reader has already derived a prior: a second run would reset the conflict check's observed rate.
+    if (studies.length >= 2 && !mapResult) {
       runMAP();
       announce("Made-up demo data loaded: placebo rates of 8 studies. MAP prior derived automatically.");
     }
