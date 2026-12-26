@@ -17,13 +17,14 @@ Rebuild after changing `template.html` or the engine: `node paper-interactive/b1
 
 ## Check of changed settings against R (`validate/`)
 13 scenarios: leave out trials 41 and 42 (together and alone), leave out the four double-zero trials, correction 0.1, 0.01
-and 1, an edited count, the first 10 trials, every fourth trial, two edited zero cells. R 4.5 (webR) with metafor 4.8-0:
+and 1, an edited count, the first 10 trials, every fourth trial, two edited zero cells. R 4.5 (webR) with metafor 4.8-0 and numDeriv:
 `rma.peto(drop00 = TRUE)`, and `rma(method = "EE")` on `escalc(add, to = "only0")`; for the beta-binomial the independent
 base-R likelihood maximiser of `beta-binomial-ma/tests/oracle.R` (aod and glmmTMB are not in the webR bundle).
 `python3 -I validate/compare.py` prints the comparison: Peto and inverse variance agree to 3e-10 (relative); the
-beta-binomial odds ratio to 1e-7 and its Wald limits to 3e-5, except `every4th` (correlation about 4e-5, almost at its
-boundary), where limits differ by 8e-4 and the upper limit rounds to 3.51 on the page and 3.50 in R. That reference uses a
-numerical Hessian, so the gap is probably the reference's, but it has not been settled.
+beta-binomial odds ratio to 1e-7 and its Wald limits to 1.3e-5; all numbers agree at the two decimals the page shows. The
+reference's Wald standard error uses the Hessian of the full likelihood in (b0, b1, log rho), by Richardson extrapolation
+(numDeriv). An earlier version used a cruder step for rho and differed in one scenario (every fourth trial, rho about
+4e-5): it gave an upper limit of 3.504 against the page's 3.507; the finer Hessian gives 3.507, so the page was right.
 To rerun: `node validate/make-scenarios.cjs` (needs Playwright), then run `validate/rcheck.R` in R with metafor.
 
 ## Limits

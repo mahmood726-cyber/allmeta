@@ -1,6 +1,6 @@
 """Compare the page's numbers (page-output.json) with R (r-reference-output.txt) for each scenario.
 Peto and inverse variance: metafor rma.peto and rma(method = "EE") on escalc(add, to = "only0").
-Beta-binomial: the independent base-R likelihood maximiser of beta-binomial-ma/tests/oracle.R (IND), Wald interval.
+Beta-binomial: the independent base-R likelihood maximiser of beta-binomial-ma/tests/oracle.R (IND), Wald interval (Hessian in b0, b1, log rho).
 Run: python3 -I compare.py"""
 import json, os
 here = os.path.dirname(os.path.abspath(__file__))
