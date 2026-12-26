@@ -1096,22 +1096,39 @@ class AdvancedFeaturesUI {
             return;
         }
 
-        const wtp = parseFloat(document.getElementById('evppi-wtp')?.value || '30000');
+        const read = (id, fallback) => {
+            const text = document.getElementById(id)?.value ?? fallback;
+            return text.trim() === '' ? NaN : Number(text);
+        };
+        const wtp = read('evppi-wtp', '30000');
+        const population = read('evppi-population', '50000');
+        const years = read('evppi-years', '10');
+        if (!(wtp >= 0) || !(population >= 0) || !(years > 0) || ![wtp, population, years].every(Number.isFinite)) {
+            this.app.showToast('Enter a WTP threshold, an annual population and a time horizon for EVPPI', 'error');
+            return;
+        }
 
         this.app.showLoading('Calculating EVPPI...');
+        // The regressions block the page for some seconds after a large PSA: let the message appear first
+        const psaResults = this.app.psaResults;
+        await this.nextPaint();
 
         try {
+            if (this.app.psaResults !== psaResults) throw new Error('The PSA changed; calculate EVPPI again.');
             // Get parameter samples from PSA
-            const parameterSamples = this.app.psaResults.parameterSamples || {};
+            const parameterSamples = psaResults.parameterSamples || {};
+            if (!Object.keys(parameterSamples).length) {
+                throw new Error('The PSA varied no parameter (none has a distribution), so there is no EVPPI to calculate.');
+            }
 
             // Calculate EVPPI for all parameters
             const results = this.evppiCalculator.calculateAll(
-                this.app.psaResults,
+                psaResults,
                 wtp,
                 parameterSamples
             );
 
-            this.displayEVPPIResults(results);
+            this.displayEVPPIResults({ ...results, population, years });
             this.app.hideLoading();
             this.app.showToast('EVPPI calculated', 'success');
 
@@ -1121,27 +1138,45 @@ class AdvancedFeaturesUI {
         }
     }
 
+    /** Resolves once the browser has drawn the current page (or after 200 ms in a background tab, which is not drawn) */
+    nextPaint() {
+        return new Promise(resolve => {
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+            setTimeout(resolve, 200);
+        });
+    }
+
     displayEVPPIResults(results) {
         const container = document.getElementById('evppi-results');
         if (!container) return;
 
         container.style.display = 'block';
 
+        const currency = this.evppiCurrency();
+        const evpi = results.totalEVPI ?? results.evpi;
+
         // Total EVPI
         document.getElementById('evppi-total-evpi').textContent =
-            `£${results.evpi?.toFixed(2) || '-'}`;
+            Number.isFinite(evpi) ? `${currency} ${evpi.toFixed(2)}` : '-';
+        const head = document.getElementById('evppi-value-head');
+        if (head) head.textContent = `EVPPI (${currency}/patient)`;
+        const populationHead = document.getElementById('evppi-population-head');
+        if (populationHead) populationHead.textContent = `Population EVPPI (${currency} million)`;
 
         // EVPPI table
         const tbody = document.getElementById('evppi-results-body');
+        const hasPopulation = Number.isFinite(results.population) && Number.isFinite(results.years);
         let html = '';
 
-        for (const param of results.parameters || []) {
-            const pctOfEvpi = ((param.evppi / results.evpi) * 100).toFixed(1);
+        for (const [index, param] of (results.parameters || []).entries()) {
+            const pctOfEvpi = evpi > 0 ? ((param.evppi / evpi) * 100).toFixed(1) : '0.0';
+            const label = this.app.project?.parameters?.[param.parameter]?.label;
             html += `
                 <tr>
-                    <td>${param.rank}</td>
-                    <td>${param.parameter}</td>
-                    <td>£${param.evppi.toFixed(2)}</td>
+                    <td>${param.rank ?? index + 1}</td>
+                    <td>${this.escapeHTML(param.parameter)}${label && label !== param.parameter ? ` (${this.escapeHTML(label)})` : ''}</td>
+                    <td>${param.evppi.toFixed(2)}${Number.isFinite(param.se) ? ` (SE ${param.se.toFixed(2)})` : ''}</td>
+                    <td>${hasPopulation ? (param.evppi * results.population * results.years / 1e6).toFixed(2) : '-'}</td>
                     <td>${pctOfEvpi}%</td>
                     <td>${this.getResearchPriority(pctOfEvpi)}</td>
                 </tr>
@@ -1151,6 +1186,10 @@ class AdvancedFeaturesUI {
 
         // Render EVPPI chart
         this.renderEVPPIChart(results);
+    }
+
+    evppiCurrency() {
+        return typeof this.app.currencyCode === 'function' ? this.app.currencyCode() : '£';
     }
 
     getResearchPriority(pctOfEvpi) {
@@ -1177,7 +1216,7 @@ class AdvancedFeaturesUI {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: 'EVPPI (£)',
+                    label: `EVPPI (${this.evppiCurrency()})`,
                     data: data,
                     backgroundColor: '#2563eb'
                 }]
@@ -1187,7 +1226,7 @@ class AdvancedFeaturesUI {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { title: { display: true, text: 'EVPPI (£ per patient)' } }
+                    x: { title: { display: true, text: `EVPPI (${this.evppiCurrency()} per patient)` } }
                 },
                 plugins: {
                     legend: { display: false },
