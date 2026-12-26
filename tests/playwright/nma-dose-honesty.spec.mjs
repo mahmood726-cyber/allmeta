@@ -85,7 +85,8 @@ test('"Use Pooled" says there is no single pooled effect and leaves the effect b
 });
 
 test('WebR card: Retry after a blocked webR never hangs', async ({ page }) => {
-  await page.route(/\/r-shiny\/shinylive\/webr\//, r => r.abort());
+  // on the context, not the page: the site's service worker fetches the R files itself, and page.route does not see those
+  await page.context().route(/\/r-shiny\/shinylive\/webr\//, r => r.abort());
   await open(page);
   await page.waitForSelector('#webrRunBtn', { state: 'attached', timeout: 30_000 });
   for (let click = 1; click <= 3; click++) {
