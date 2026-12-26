@@ -21,6 +21,8 @@
 (function (global) {
   "use strict";
 
+  var MEASURE_NAME = { MD: "mean difference", SMD: "standardised mean difference", RD: "risk difference" };
+
   function lsGet(key) {
     try {
       if (typeof localStorage === "undefined" || !localStorage) return null;
@@ -161,6 +163,11 @@
       ciHigh: pooled.ciHi != null ? pooled.ciHi : (pooled.ciHigh != null ? pooled.ciHigh : null),
       tau2: pooled.tau2 != null ? pooled.tau2 : (het.tau2 != null ? het.tau2 : null),
       i2: pooled.i2 != null ? pooled.i2 : (het.i2 != null ? het.i2 : null),
+      // The figures draw a ratio axis with null value 1 unless told otherwise, and label it with effectMeasure.
+      isContinuous: pooled.scale ? pooled.scale !== "ratio" : /^(MD|SMD|RD)$/.test(pooled.measure || ""),
+      effectMeasure: MEASURE_NAME[pooled.measure] || pooled.measure || "effect",
+      // the pooled bus names no estimator; the τ² worked out above is REML
+      tau2Method: pooled.tau2 == null && het.tau2 != null ? "REML" : "",
       // paper-studio.js reads or / lci / uci / n / measureType; keep estimate/ciLow/ciHigh for other consumers.
       or: pooled.pointEstimate != null ? pooled.pointEstimate : (pooled.estimate != null ? pooled.estimate : null),
       lci: pooled.ciLo != null ? pooled.ciLo : (pooled.ciLow != null ? pooled.ciLow : null),
