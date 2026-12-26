@@ -683,6 +683,10 @@
 
     function renderResults() {
       const state = readState();
+      // Save what is typed before any early return: a row with a warning, or an empty box, used to skip the
+      // save, so a reload brought back an older version of the data. A reference still waiting for its network
+      // (_pendingRef: the dropdown is filled only by a clean analysis) is saved as chosen, not as empty.
+      try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, state, { ref: _pendingRef || state.ref }))); } catch(e) {}
       const parsed = parseContrasts(state.data);
       const rows = parsed.rows;
       if (parsed.warnings.length || !rows.length) {
@@ -792,7 +796,11 @@
 
     function loadSaved() {
       try { const raw = localStorage.getItem(LS_KEY); if (!raw) return false;
-        const p = JSON.parse(raw); if (p && typeof p === "object") { writeState(p); return true; }
+        const p = JSON.parse(raw); if (p && typeof p === "object") {
+          writeState(p);
+          // Data with a warning (or none) cannot confirm the saved reference: hold it until they can (populateRef checks it).
+          if (_pendingRef === null && typeof p.ref === "string" && p.ref) _pendingRef = p.ref;
+          return true; }
       } catch(e) {}
       return false;
     }
