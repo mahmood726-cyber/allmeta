@@ -83,8 +83,8 @@ test('Mantel-Haenszel OR, RR, RD and Peto OR: pooled, heterogeneity and associat
   await expect(page.locator('#k-note')).toHaveText('18 tables entered and pooled; 6 with a zero cell, 1 with no events (or no non-events) in both groups.');
   // rma.mh OR: 0.298584 [0.193072, 0.461755], z -5.4337, p 5.5e-8; rma.peto: 0.330964 [0.227353, 0.481793], z -5.7715
   expect(await cellsOf(page.locator('#pooled-body tr'))).toEqual([
-    ['MH OR', '0.299', '[0.193, 0.462]', '-5.43', '0.000'],
-    ['Peto OR', '0.331', '[0.227, 0.482]', '-5.77', '0.000']]);
+    ['MH OR', '0.299', '[0.193, 0.462]', '-5.43', '<0.001'],
+    ['Peto OR', '0.331', '[0.227, 0.482]', '-5.77', '<0.001']]);
   // QE 17.1607 (p 0.4435, I2 0.94, H2 1.0095); Peto QE 18.7345 on 16 df (p 0.2827, I2 14.60, H2 1.1709)
   expect(await cellsOf(page.locator('#het-body tr'))).toEqual([
     ['MH OR', '17.16 (17)', '0.444', '0.9%', '1.01'],
@@ -96,12 +96,12 @@ test('Mantel-Haenszel OR, RR, RD and Peto OR: pooled, heterogeneity and associat
     ['Breslow-Day (homogeneity of OR)', '25.69', '16', '0.059']]);
   await page.locator('#measure').selectOption('RR');
   // rma.mh RR: 0.307964 [0.200815, 0.472286], z -5.3985; QE 16.6714 (p 0.4768, I2 0, H2 0.9807)
-  expect(await cellsOf(page.locator('#pooled-body tr'))).toEqual([['MH RR', '0.308', '[0.201, 0.472]', '-5.40', '0.000']]);
+  expect(await cellsOf(page.locator('#pooled-body tr'))).toEqual([['MH RR', '0.308', '[0.201, 0.472]', '-5.40', '<0.001']]);
   expect(await cellsOf(page.locator('#het-body tr'))).toEqual([['MH RR', '16.67 (17)', '0.477', '0.0%', '0.98']]);
   await expect(page.locator('#assoc-body')).toContainText('Defined for the odds ratio only');
   await page.locator('#measure').selectOption('RD');
   // rma.mh RD: -0.024262 [-0.032542, -0.015983], z -5.7435; QE 63.3492 (p 2.9e-7, I2 73.165, H2 3.7264)
-  expect(await cellsOf(page.locator('#pooled-body tr'))).toEqual([['MH RD', '-0.024', '[-0.033, -0.016]', '-5.74', '0.000']]);
+  expect(await cellsOf(page.locator('#pooled-body tr'))).toEqual([['MH RD', '-0.024', '[-0.033, -0.016]', '-5.74', '<0.001']]);
   expect(await cellsOf(page.locator('#het-body tr'))).toEqual([['MH RD', '63.35 (17)', '<0.001', '73.2%', '3.73']]);
 });
 
@@ -285,15 +285,16 @@ test('exports: JSON, CSV, Markdown and both reports carry the numbers, measure a
   expect(j).toMatchObject({ measure: 'OR', k: 18, k_double_zero: 1, mh_Q_df: 17, peto_Q_df: 16, bd_tarone_df: 16 });
   const pooled = await cellsOf(page.locator('#pooled-body tr'));
   const f3 = (x) => x.toFixed(3);
-  expect(['MH OR', f3(j.mh_est), `[${f3(j.mh_lo)}, ${f3(j.mh_hi)}]`, j.mh_z.toFixed(2), f3(j.mh_p)]).toEqual(pooled[0]);
-  expect(['Peto OR', f3(j.peto_est), `[${f3(j.peto_lo)}, ${f3(j.peto_hi)}]`, j.peto_z.toFixed(2), f3(j.peto_p)]).toEqual(pooled[1]);
+  const p3 = (p) => p < 0.001 ? '<0.001' : f3(p);
+  expect(['MH OR', f3(j.mh_est), `[${f3(j.mh_lo)}, ${f3(j.mh_hi)}]`, j.mh_z.toFixed(2), p3(j.mh_p)]).toEqual(pooled[0]);
+  expect(['Peto OR', f3(j.peto_est), `[${f3(j.peto_lo)}, ${f3(j.peto_hi)}]`, j.peto_z.toFixed(2), p3(j.peto_p)]).toEqual(pooled[1]);
   const het = await cellsOf(page.locator('#het-body tr'));
   expect([`${j.mh_QE.toFixed(2)} (${j.mh_Q_df})`, f3(j.mh_QEp), j.mh_I2.toFixed(1) + '%', j.mh_H2.toFixed(2)]).toEqual(het[0].slice(1));
   expect([`${j.peto_QE.toFixed(2)} (${j.peto_Q_df})`, f3(j.peto_QEp), j.peto_I2.toFixed(1) + '%', j.peto_H2.toFixed(2)]).toEqual(het[1].slice(1));
   const conv = await cellsOf(page.locator('#conv-body tr'));
   expect(f3(Math.exp(j.metamh_beta))).toBe(conv[1][1]);
   expect(f3(Math.exp(j.ivfe_beta))).toBe(conv[3][1]);
-  expect(j.mh_p).toBeCloseTo(5.5193e-8, 11); // full precision in the export although the table prints 0.000
+  expect(j.mh_p).toBeCloseTo(5.5193e-8, 11); // full precision in the export although the table prints <0.001
   await expect(page.locator('#fragility-note')).toContainText(`DL fragility index = ${j.fragility_index} event modifications`);
   const csv = (await download(page, exportBtn(page, 'csv'))).buf.toString('utf8');
   for (const line of ['measure,OR', 'k,18', 'mh_est,' + j.mh_est, 'peto_est,' + j.peto_est, 'mh_QE,' + j.mh_QE, 'cmh,' + j.cmh]) expect(csv).toContain(line);

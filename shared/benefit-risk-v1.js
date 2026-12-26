@@ -235,26 +235,28 @@
         if (den !== 0) { var x = db / den; if (x > 0 && x < 1) cuts.push(x); }
       }
       cuts.sort(function (p, q) { return p - q; });
+      // every alternative with the highest value leads: ties are named together, not given to the first-listed one
       var leaderAt = function (w) {
-        var best = 0, bv = -Infinity, tie = [];
-        for (var t = 0; t < K; t++) { var v = w * a[t] + (1 - w) * b[t]; if (v > bv + 1e-12) { bv = v; best = t; } }
-        return best;
+        var v = a.map(function (x, t) { return w * x + (1 - w) * b[t]; }), top = Math.max.apply(null, v), idx = [];
+        for (var t = 0; t < K; t++) if (v[t] >= top - 1e-12) idx.push(t);
+        return idx;
       };
+      var names = function (idx) { return idx.map(name).join(" = "); };
       var iv = [];
       for (var q = 0; q + 1 < cuts.length; q++) {
         if (cuts[q + 1] - cuts[q] < 1e-12) continue;
         var L = leaderAt((cuts[q] + cuts[q + 1]) / 2);
-        if (iv.length && iv[iv.length - 1].leaderIndex === L) iv[iv.length - 1].to = cuts[q + 1];
-        else iv.push({ from: cuts[q], to: cuts[q + 1], leaderIndex: L, leader: name(L) });
+        if (iv.length && iv[iv.length - 1].leaderIndices.join() === L.join()) iv[iv.length - 1].to = cuts[q + 1];
+        else iv.push({ from: cuts[q], to: cuts[q + 1], leaderIndex: L[0], leaderIndices: L, leader: names(L) });
       }
-      return { id: c.id, baseWeight: W[j], baseLeader: name(leaderAt(W[j])), intervals: iv };
+      return { id: c.id, baseWeight: W[j], baseLeader: names(leaderAt(W[j])), intervals: iv };
     });
     // random weights
     var rng = mulberry32((seed ^ 0x9E3779B9) >>> 0), win = new Array(K).fill(0);
     for (var it = 0; it < iters; it++) {
       var g = [], gs = 0;
       for (var i = 0; i < C; i++) { var e = -Math.log(1 - rng()); g.push(e); gs += e; }   // Exp(1) -> Dirichlet(1)
-      var bestK = 0, bestV = -Infinity;
+      var bestV = -Infinity, vals = [];
       for (var k = 0; k < K; k++) {
         var v = 0;
         for (var i2 = 0; i2 < C; i2++) {
@@ -262,9 +264,10 @@
           if (isFinite(p.se) && p.se > 0) x += p.se * normal(rng);
           v += (g[i2] / gs) * drawValue(x, ranges[i2], _entered(criteria[i2]));
         }
-        if (v > bestV) { bestV = v; bestK = k; }
+        vals.push(v);
+        if (v > bestV) bestV = v;
       }
-      win[bestK]++;
+      for (var k3 = 0; k3 < K; k3++) if (vals[k3] === bestV) win[k3]++;   // ties share the best rank, as in analyze()
     }
     return { ok: true, iterations: iters, seed: seed, sweeps: sweeps,
       randomWeights: treatments.map(function (t, k) { return { id: t.id, name: name(k), pBest: win[k] / iters }; }) };

@@ -161,7 +161,7 @@ for (const [name, mutate] of [
 }
 
 test('review: reject incorrect rendered symbols despite unchanged LETTERS constants', async () => {
-  const result = await run('rob-traffic-light', s => s.replace('const glyph = LETTERS[rating];', 'const glyph = "!";'));
+  const result = await run('rob-traffic-light', s => s.replace('const glyph = tool.symbols[rating];', 'const glyph = "!";'));
   assert.deepEqual(result.observed.glyphs, ['!', '!', '!']);
   assert.equal(result.check('lowSymbol').found, '!');
   assert.equal(result.check('lowSymbol').pass, false);
@@ -193,7 +193,7 @@ for (const [from, to] of [['27', '28'], ['24c', '24d']]) {
 }
 
 test('traffic light: reject blue/red/grey despite matching old hex prefixes', async () => {
-  const result = await run('rob-traffic-light', s => s.replaceAll('#14a550', '#0000ff').replaceAll('#f8c100', '#ff0000').replaceAll('#e03b3b', '#eeeeee'));
+  const result = await run('rob-traffic-light', s => s.replaceAll('#02C100', '#0000ff').replaceAll('#E2DF07', '#ff0000').replaceAll('#BF0000', '#eeeeee'));
   for (const colour of ['rgb(0, 0, 255)', 'rgb(255, 0, 0)', 'rgb(238, 238, 238)']) assert.ok(result.observed.fills.includes(colour));
   assert.equal(result.check('colours').pass, false);
 });

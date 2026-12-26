@@ -27,7 +27,7 @@
     for (var i = 1; i < 5000; i++) { var a = i / 2; D = x + a * D; if (Math.abs(D) < tiny) D = tiny; D = 1 / D; C = x + a / C; if (Math.abs(C) < tiny) C = tiny; var d = C * D; f *= d; if (Math.abs(d - 1) < 1e-16) break; }
     return Math.exp(-x * x) / Math.sqrt(Math.PI) / f;
   }
-  function pnorm(z) { return 0.5 * erfc(-z / Math.SQRT2); }
+  function pnorm(z) { return z === Infinity ? 1 : z === -Infinity ? 0 : 0.5 * erfc(-z / Math.SQRT2); }
   function qnormUpper(p) {                       // z with P(Z > z) = p
     if (!(p > 0 && p < 1)) return p === 0 ? Infinity : p === 1 ? -Infinity : NaN;
     if (p > 0.5) return -qnormUpper(1 - p);
@@ -70,7 +70,9 @@
   }
   // upper tail of the non-central chi-square: Poisson(lambda / 2) mixture of central tails, summed outwards from the mode
   function pchisqNcUpper(x, df, ncp) {
+    if (ncp === Infinity || ncp !== ncp) return NaN;   // R's pchisq gives NaN (with a warning) for an infinite noncentrality; summing from the mode would never end
     if (!(ncp > 0)) return pchisqUpper(x, df);
+    if (Math.sqrt(ncp) - Math.sqrt(x) > 40) return 1;   // P(X <= x) <= Phi(sqrt(x) - sqrt(ncp)) < 1e-300; for a huge finite ncp the sum below would not end either
     var h = ncp / 2, j0 = Math.floor(h), lw0 = -h + j0 * Math.log(h) - lgamma(j0 + 1), sum = 0, w, j, t;
     w = Math.exp(lw0);
     for (j = j0; j < j0 + 100000; j++) { t = w * pchisqUpper(x, df + 2 * j); sum += t; if (w < 1e-18 && j > j0 + 10) break; w *= h / (j + 1); }
@@ -159,14 +161,18 @@
   // ---- mpower ----
   function powerMain(k, es, v, i2, crit, two) {
     var ncp = es / Math.sqrt(v / k);
-    if (two) return { fixed: (1 - pnorm(crit - ncp)) + pnorm(-crit - ncp), random: 1 - (cdfJT(crit, k, ncp, i2) - cdfJT(-crit, k, ncp, i2)), ncp: ncp };
-    return { fixed: 1 - pnorm(crit - ncp), random: 1 - cdfJT(crit, k, ncp, i2), ncp: ncp };
+    // a probability: quadrature error of the random-effects value (about 1e-15) must not show as "-0.0%"; NaN stays NaN
+    var p01 = function (x) { return x !== x ? x : Math.min(1, Math.max(0, x)) + 0; };
+    if (two) return { fixed: p01((1 - pnorm(crit - ncp)) + pnorm(-crit - ncp)), random: p01(1 - (cdfJT(crit, k, ncp, i2) - cdfJT(-crit, k, ncp, i2))), ncp: ncp };
+    return { fixed: p01(1 - pnorm(crit - ncp)), random: p01(1 - cdfJT(crit, k, ncp, i2)), ncp: ncp };
   }
   function mpower(o) {
     o = Object.assign({ i2: 0.5, p: 0.05, testType: 'two-tailed' }, o); checkCommon(o);
     if (o.testType !== 'two-tailed' && o.testType !== 'one-tailed') fail('The test must be "two-tailed" or "one-tailed".');
     var two = o.testType === 'two-tailed', crit = qnormUpper(two ? o.p / 2 : o.p), s = single(o, 2);
     var out = { call: 'mpower', esType: o.esType, k: o.k, studySize: o.studySize, i2: o.i2, p: o.p, testType: o.testType, critical: crit, notes: [] };
+    // Register row 116: for large studies metapower's rounded variance is 0; the noncentrality is then infinite and R returns 1.
+    if (s.r.v === 0) out.notes.push('metapower rounds the variance (' + s.exact.v.toPrecision(3) + ') to ' + (o.esType === 'or' ? 3 : 5) + ' decimals; here that rounds to 0, so R returns a power of ' + (!two && s.r.es < 0 ? 'exactly 0 (the one-sided test looks for an effect above 0, and the effect entered is below 0)' : 'exactly 1 whatever the size of the effect') + ' (no value if the rounded effect is 0). Use the column without rounding.');
     ['r', 'exact'].forEach(function (w) { var a = powerMain(o.k, s[w].es, s[w].v, o.i2, crit, two); out[w] = { effect: s[w].es, variance: s[w].v, ncp: a.ncp, fixed: a.fixed, random: a.random }; });
     if (o.esType === 'r' && s.r.es !== s.exact.es) out.notes.push('metapower rounds Fisher’s z to 2 decimals (' + s.r.es + ' for ' + s.exact.es.toPrecision(6) + ') before computing the power.');
     if (o.esType === 'or') out.notes.push('metapower rounds the odds ratio, its logarithm and the variance to 3 decimals.');
@@ -218,6 +224,8 @@
         S.r = { es: es.slice(), v: varD(nPer, mAll, true) }; S.exact = { es: es.slice(), v: varD(nPer, mAll, false) };
       }
     }
+    // Register row 116 again: with large studies every rounded variance is 0, the noncentrality is infinite (or 0 / 0) and R's pchisq gives NaN
+    if (S.r.v === 0) notes.push('metapower rounds ' + (o.esType === 'or' ? 'each variance to 3 decimals (mean without rounding ' : 'the variance to 5 decimals (without rounding ') + S.exact.v.toPrecision(3) + '); here that rounds to 0, so the noncentrality is not finite and R returns no value (NaN). Use the column without rounding.');
     var out = { call: which === 'subgroup' ? 'subgroup_power' : 'mod_power', esType: o.esType, k: o.k, studySize: o.studySize, nGroups: g, i2: o.i2, p: o.p, critical: crit, df: dfb, notes: notes };
     var lam = function (s, m) { var mu = mean(s.es), ss = s.es.reduce(function (a, x) { return a + (x - mu) * (x - mu); }, 0), tau2 = o.i2 * s.v / (1 - o.i2); return { fixed: m / s.v * ss, random: m / (s.v + tau2) * ss }; };
     ['r', 'exact'].forEach(function (w) { var l = lam(S[w], mult); out[w] = { effects: S[w].es, variance: S[w].v, lambdaFixed: l.fixed, lambdaRandom: l.random, fixed: pchisqNcUpper(crit, dfb, l.fixed), random: pchisqNcUpper(crit, dfb, l.random) }; });

@@ -54,6 +54,18 @@ function getIPDMethodEvidenceDescriptor(method) {
             note: 'Frontier method with explicit benchmark or replication coverage in the current validation program.'
         };
     }
+    if (method === 'fragilityIndex' || method === 'reverseFragilityIndex' || method === 'nmaFragilityIndex') {
+        return {
+            tier: 'own-heuristic',
+            label: 'Own heuristic',
+            tone: {
+                bg: '#fff7ed',
+                fg: '#9a3412',
+                border: '#fdba74'
+            },
+            note: 'Not a published method: it shifts study estimates and changes no patient events. The event-count fragility index is on the Fragility page.'
+        };
+    }
     return {
         tier: 'journal-backed',
         label: 'Journal-backed',

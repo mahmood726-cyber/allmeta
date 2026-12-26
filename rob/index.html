@@ -192,7 +192,13 @@
 
     var state = load() || { studies: [] };
 
-    function load() { try { var p = JSON.parse(localStorage.getItem(KEY)); if (p && Array.isArray(p.studies)) return p; } catch (e) {} return null; }
+    function load() { try { var p = JSON.parse(localStorage.getItem(KEY)); if (p && Array.isArray(p.studies)) { p.studies.forEach(rename26); return p; } } catch (e) {} return null; }
+    // Work saved before the appropriate-analysis question had its RoB 2 number, 2.6, keeps its answer.
+    function rename26(st) {
+      [st && st.answers, st && st.suggestion && st.suggestion.answers].forEach(function (a) {
+        if (a && a.D2 && "2.5" in a.D2) { if (!("2.6" in a.D2)) a.D2["2.6"] = a.D2["2.5"]; delete a.D2["2.5"]; }
+      });
+    }
     // save(): storage can be denied or full; the work stays on the page, but the user must be told it
     // will not survive a reload (once per failure streak, not on every edit).
     var _saveWarned = false;
@@ -269,8 +275,8 @@
         var ov = overallVerdict(st);
         var head = document.createElement("summary");
         head.className = "study-head";
-        head.innerHTML = "<span>" + esc(st.label || "Study " + (idx + 1)) + " <span style='font-weight:400;color:var(--muted);font-size:0.78rem'>(" + st.framework + ")</span></span>"
-          + "<span class='overall " + ovClass(ov) + "'>Overall: " + (NAMES[ov] || ov) + "</span>";
+        head.innerHTML = "<span>" + esc(st.label || "Study " + (idx + 1)) + " <span style='font-weight:400;color:var(--muted);font-size:0.78rem'>(" + esc(st.framework) + ")</span></span>"
+          + "<span class='overall " + ovClass(ov) + "'>Overall: " + esc(NAMES[ov] || ov) + "</span>";
         det.appendChild(head);
         var body = document.createElement("div");
         body.className = "study-body";
@@ -315,7 +321,8 @@
       save();
     }
 
-    function ovClass(v) { return v === "crit" || v === "critical" ? "crit" : v; }
+    // Goes into class='...'. A verdict can come from a loaded project file, so it is escaped like any other text.
+    function ovClass(v) { return v === "crit" || v === "critical" ? "crit" : esc(v); }
 
     function domRow(st, idx, d) {
       var sug = st.suggestion.verdicts[d.id];
@@ -335,7 +342,7 @@
 
       var supHtml = support
         ? "<div class='support'><span class='cue'>" + esc(cue || "cue") + ":</span> &ldquo;" + esc(RobEvidence.supportText(support)) + "&rdquo;</div>"
-        : "<div class='support'><span class='none'>No source excerpt attached to this suggestion: <em>" + (NAMES[sug] || sug) + "</em>. Add more methods text or judge manually.</span></div>";
+        : "<div class='support'><span class='none'>No source excerpt attached to this suggestion: <em>" + esc(NAMES[sug] || sug) + "</em>. Add more methods text or judge manually.</span></div>";
 
       var optHtml = opts.map(function (o) {
         var seld = (overridden ? st.override[d.id] : sug) === o[0] ? " selected" : "";
@@ -345,7 +352,7 @@
       wrap.innerHTML =
         "<div class='dom-top'>"
         + "<span class='dom-name'>" + esc(d.name) + "</span>"
-        + "<span><span class='sugg " + sug + "'>suggested: " + (NAMES[sug] || sug) + "</span>"
+        + "<span><span class='sugg " + esc(sug) + "'>suggested: " + esc(NAMES[sug] || sug) + "</span>"
         + (typeof conf === "number" ? "<span class='conf' title='Heuristic cue score; not a probability'>cue score: " + Math.round(conf * 100) + "%</span>" : "") + "</span>"
         + "</div>"
         + (overridden ? "<p class='hint'>Reviewer decision; excerpts below describe the original suggestion, not an override rationale.</p>" : "")
@@ -353,8 +360,8 @@
         + "<div class='dom-controls'>"
         + stateTag
         + "<label style='font-size:0.78rem;color:var(--muted)'>Judgment "
-        + "<select data-act='verdict' data-i='" + idx + "' data-d='" + d.id + "'>" + optHtml + "</select></label>"
-        + "<button data-act='accept' data-i='" + idx + "' data-d='" + d.id + "'>" + (confirmed ? "Re-confirm" : "Confirm suggestion") + "</button>"
+        + "<select data-act='verdict' data-i='" + idx + "' data-d='" + esc(d.id) + "'>" + optHtml + "</select></label>"
+        + "<button data-act='accept' data-i='" + idx + "' data-d='" + esc(d.id) + "'>" + (confirmed ? "Re-confirm" : "Confirm suggestion") + "</button>"
         + "</div>"
         + (st.framework === "RoB2" ? sqHtml(st, idx, d) : "");
       return wrap;
@@ -424,7 +431,7 @@
         }).join("");
         for (var k = st.domains.length; k < maxDoms; k++) cells += "<td>&mdash;</td>";
         var ov = overallVerdict(st);
-        return "<tr><td class='lbl' title='" + esc(st.label) + "'>" + esc(st.label) + " (" + esc(st.framework) + ")</td>" + cells + "<td><span class='chip " + ovClass(ov) + "'>" + (NAMES[ov] || ov) + "</span></td></tr>";
+        return "<tr><td class='lbl' title='" + esc(st.label) + "'>" + esc(st.label) + " (" + esc(st.framework) + ")</td>" + cells + "<td><span class='chip " + ovClass(ov) + "'>" + esc(NAMES[ov] || ov) + "</span></td></tr>";
       }).join("");
       tbl.innerHTML = head + rows;
     }

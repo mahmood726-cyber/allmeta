@@ -2,7 +2,7 @@
  * robins-e-behavior.spec.mjs — ROBINS-E (exposures) per-domain D1–D7 +
  * worst-domain overall. Deterministic; constructed oracle. Per-domain
  * judgments are Low/Moderate/Serious only (this simplified tool does not
- * auto-derive Critical); overall = ni-precedence then ser>mod>low.
+ * auto-derive Critical); overall = ser > ni (any unanswered domain) > mod > low.
  */
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
@@ -77,14 +77,14 @@ test.describe('robins-e', () => {
     expect((await ev(allSer)).overall, 'all serious → ser (never crit)')
       .toBe('ser');
 
-    // NI-precedence: an unanswered domain dominates even over Serious.
-    const r = await ev({
-      ...L,
-      D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y' }, // 1.4 missing → ni
-      D2: P.D2.ser,
-    });
+    // Unanswered domains. Higgins 2024 (Environ Int 186:108602): the default overall is the worst domain, so one High
+    // domain makes the result High, and an unanswered domain cannot lower it.
+    const D1open = { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y' }; // 1.4 missing → ni
+    const r = await ev({ ...L, D1: D1open, D2: P.D2.ser });
     expect(r.D1, 'D1 unanswered → ni').toBe('ni');
-    expect(r.overall, 'ni precedence over ser').toBe('ni');
+    expect(r.overall, 'High + ni → High').toBe('ser');
+    expect((await ev({ ...L, D1: D1open, D4: P.D4.mod })).overall, 'Some concerns + ni → ni').toBe('ni');
+    expect((await ev({ ...L, D1: D1open })).overall, 'Low + ni → ni').toBe('ni');
   });
   // ROBINS-E (Higgins et al. Environ Int 2024;186:108602) judges each domain
   // and the result as Low / Some concerns / High / Very high risk of bias.

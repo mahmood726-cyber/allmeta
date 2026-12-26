@@ -120,9 +120,9 @@
       return out;
     }
     function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + "</span></div>"; }
-    function ci(p) { return p ? (p.mu.toFixed(2) + " [" + p.ciLo.toFixed(2) + ", " + p.ciHi.toFixed(2) + "]") : "—"; }
+    function ci(p, d) { return p ? (p.mu.toFixed(d) + " [" + p.ciLo.toFixed(d) + ", " + p.ciHi.toFixed(d) + "]") : "—"; }
     // 95% prediction interval (t with k-1 df); not defined for fewer than 2 studies.
-    function pi(p) { return p && p.piLo != null && isFinite(p.piLo) ? "[" + p.piLo.toFixed(2) + ", " + p.piHi.toFixed(2) + "]" : "— (needs ≥ 2 studies)"; }
+    function pi(p, d) { return p && p.piLo != null && isFinite(p.piLo) ? "[" + p.piLo.toFixed(d) + ", " + p.piHi.toFixed(d) + "]" : "— (needs ≥ 2 studies)"; }
 
     var CLS = { "measured-bias": "bad", "spurious-asymmetry": "warn", "no-bias": "ok", "inference-only": "warn" };
 
@@ -138,25 +138,25 @@
       window.__lastRPB = r;
       host.innerHTML = '<div class="verdict ' + (CLS[r.classification] || "warn") + '"><strong>' + esc(r.classification.replace(/-/g, " ")) + ":</strong> " + esc(r.verdict) + "</div>"
         + '<div class="stats">'
-        + stat("Published pool", ci(r.published))
-        + stat("Published 95% PI", pi(r.published))
-        + stat("Registry-complete", r.hasGhostData ? ci(r.complete) : "(no ghosts)")
-        + stat("Registry-complete 95% PI", r.hasGhostData ? pi(r.complete) : "(no ghosts)")
-        + stat("Measured shift", r.hasGhostData ? ((r.measuredShift > 0 ? "+" : "") + r.measuredShift.toFixed(2)) : "—")
+        + stat("Published pool", ci(r.published, r.decimals))
+        + stat("Published 95% PI", pi(r.published, r.decimals))
+        + stat("Registry-complete", r.hasGhostData ? ci(r.complete, r.decimals) : "(no ghosts)")
+        + stat("Registry-complete 95% PI", r.hasGhostData ? pi(r.complete, r.decimals) : "(no ghosts)")
+        + stat("Measured shift", r.hasGhostData ? ((r.measuredShift > 0 ? "+" : "") + r.measuredShift.toFixed(r.decimals)) : "—")
         + stat("Egger p", r.egger ? r.egger.p.toFixed(3) + (r.eggerAsymmetry ? " ⚠" : "") : "—")
         + stat("Published k / +ghosts", r.published.k + " / " + r.complete.k)
         + "</div>" + skipHtml;
     }
 
     function loadExample() {
-      // Semaglutide 2.4mg-style node: published trials vary by follow-up (small-study
+      // Made-up numbers, so no real trial names or registry ids. Published trials vary by follow-up (small-study
       // heterogeneity → Egger asymmetry), but the observed ghost barely moves the pool.
-      $("f-pub").value = "# label, weight-loss % (effect), SE\n"
-        + "STEP-1, -12.4, 0.3\nSTEP-3, -11.5, 0.35\nSTEP-4, -13.0, 0.4\n"
-        + "STEP-8, -9.0, 0.8\nSmall-A, -8.0, 0.9\nSmall-B, -7.5, 1.0";
-      $("f-ghost").value = "NCT06041217 (ghost), -10.5, 0.7";
+      $("f-pub").value = "# Made-up example. label, weight-loss % (effect), SE\n"
+        + "Large-A, -12.4, 0.3\nLarge-B, -11.5, 0.35\nLarge-C, -13.0, 0.4\n"
+        + "Small-A, -9.0, 0.8\nSmall-B, -8.0, 0.9\nSmall-C, -7.5, 1.0";
+      $("f-ghost").value = "Unpublished-A (ghost), -10.5, 0.7";
       run();
-      toast("Example loaded — Egger flags asymmetry, but the registry shows it's heterogeneity, not suppression.");
+      toast("Made-up example loaded — Egger flags asymmetry, but the registry shows it's heterogeneity, not suppression.");
     }
 
     $("btn-run").addEventListener("click", run);

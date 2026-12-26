@@ -216,6 +216,58 @@ Study 20 0.4031 0.01573</textarea>
         <pre id="pst-rcall" tabindex="0" aria-label="R code for p-uniform star"></pre>
       </div>
     </section>
+    <section id="alm-hmp" class="panel" aria-labelledby="hmp-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-hmp .hmp-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-hmp button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-hmp button.primary { background:var(--accent); color:#fff; }
+        #alm-hmp button:focus-visible, #alm-hmp input:focus-visible, #alm-hmp textarea:focus-visible, #alm-hmp [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-hmp [hidden] { display:none !important; }
+        #alm-hmp table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-hmp caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-hmp tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-hmp pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-hmp .hmp-refused, #alm-hmp .hmp-warn { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-hmp .hmp-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="hmp-title">Harmonic mean p-value (<code>harmonicmeanp</code>)</h2>
+      <p class="hint">Asks whether at least one of several studies has an effect, from their p-values alone. Separate from the p-curve above, with its own data.</p>
+      <p class="hmp-warn">A small combined p-value says only that at least one study has an effect. It does not say which one, how large the effect is, or that the studies agree. Two-sided p-values ignore direction: two studies with opposite effects can combine to a small p. If you have effects and standard errors, use a meta-analysis instead.</p>
+      <label for="hmp-data"><span>p-values, one per line, with an optional weight after each</span>
+        <textarea id="hmp-data" spellcheck="false" aria-describedby="hmp-data-hint">0.016
+0.067
+0.25
+0.405
+0.871
+0.004
+0.03
+0.11</textarea>
+        <span class="hint" id="hmp-data-hint">Enter every study, significant or not (made-up example shown). Weights are any positive numbers fixed before seeing the p-values; leave them out for equal weights.</span></label>
+      <div class="hmp-controls">
+        <label for="hmp-alpha"><span>Significance level</span>
+          <input id="hmp-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="hmp-run">Combine</button>
+        <button type="button" id="hmp-copy">Copy the p-values from the p-curve box</button>
+      </div>
+      <p id="hmp-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="hmp-out" hidden>
+        <p id="hmp-summary"></p>
+        <div class="hmp-scroll" tabindex="0" role="region" aria-label="Combined p-values, harmonic mean and comparisons">
+          <table id="hmp-table">
+            <caption>Combined p-value under each rule</caption>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Combined p</th><th scope="col" id="hmp-limit-head">Harmonic mean must be at most</th><th scope="col">When it is valid</th></tr></thead>
+            <tbody id="hmp-body"></tbody>
+          </table>
+        </div>
+        <ul id="hmp-notes" class="hint"></ul>
+        <p class="hint">Choose the rule before looking at the results. In our simulations of correlated studies, the harmonic mean rules for independent data stayed close to their level but not always at it (up to 5.8% at a 5% level), while Fisher reached about 25%. When many independent studies share a modest effect, Fisher finds it more often than the harmonic mean. When a single study carries the effect, Bonferroni does as well. The any-dependence row found effects less often than Bonferroni, which is also valid under any dependence, in every setting we simulated.</p>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the harmonic mean and the Landau row:</p>
+        <pre id="hmp-rcall" tabindex="0" aria-label="R code for the harmonic mean p-value"></pre>
+        <p class="hint">Wilson 2019, <a href="https://doi.org/10.1073/pnas.1814092116">doi:10.1073/pnas.1814092116</a>, with its correction <a href="https://doi.org/10.1073/pnas.1914128116">doi:10.1073/pnas.1914128116</a>; bound under any dependence: Vovk &amp; Wang, <a href="https://arxiv.org/abs/1212.4966">arXiv:1212.4966</a>; Cauchy combination: Liu &amp; Xie, <a href="https://arxiv.org/abs/1808.09011">arXiv:1808.09011</a>. The exact row is our own calculation.</p>
+      </div>
+    </section>
     <section id="alm-hybrid" class="panel" aria-labelledby="hyb-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-hybrid .hyb-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
@@ -956,19 +1008,20 @@ Replication 4, -0.05, 0.05, r</textarea>
         p_values_used: raw,
       });
 
+      const fmtP = p => p < 0.001 ? "&lt; 0.001" : fmt(p, 3);   // a p-value is never exactly 0
       const chip = (ok, txt) => `<span class="chip ${ok ? "ok" : "bad"}">${txt}</span>`;
       const cell = (q, txt) => `<td data-q="${q}">${txt}</td>`;
       const rows = [];
-      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmt(A.fisher_p, 3))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
+      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmtP(A.fisher_p))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
       const skewRow = (label, z, p, qz, qp) => Number.isFinite(z)
-        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
+        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
         : `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p &lt; .025</span></td></tr>`;
       rows.push(skewRow("Right-skew (full, Stouffer)", A.skew_full_z, A.skew_full_p, "skew_full_z", "skew_full_p"));
       rows.push(skewRow("Right-skew (half, p&lt;.025, Stouffer)", A.skew_half_z, A.skew_half_p, "skew_half_z", "skew_half_p"));
       const flatRow = (label, k, z, p, qz, qp) => {
         if (!Number.isFinite(z)) return `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p in range</span></td></tr>`;
         const txt = p < 0.05 ? "flatter than 33% power (inadequate)" : "not flatter than 33% power";
-        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
+        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
       };
       rows.push(flatRow("Flatness (full, vs 33% power)", A.k, A.flat_full_z, A.flat_full_p, "flat_full_z", "flat_full_p"));
       rows.push(flatRow("Flatness (half, p&lt;.025, vs 33% power)", A.k_half, A.flat_half_z, A.flat_half_p, "flat_half_z", "flat_half_p"));
@@ -1146,6 +1199,8 @@ Replication 4, -0.05, 0.05, r</textarea>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="puni-star.js"></script>
 <script src="puni-star-ui.js"></script>
+<script src="hmp.js"></script>
+<script src="hmp-ui.js"></script>
 <script src="hybrid-ui.js"></script>
 <script src="snapshot.js"></script>
 <script src="snapshot-ui.js"></script>

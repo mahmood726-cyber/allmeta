@@ -1,10 +1,9 @@
 {
- "k": 7,
- "n_agents": 3,
+ "k": 5,
+ "n_agents": 2,
  "agents": [
   "albiglutide",
-  "semaglutide",
-  "tirzepatide"
+  "semaglutide"
  ],
  "pairs": [
   {
@@ -41,28 +40,17 @@
    "dweight_pct": -3.7,
    "hr": 0.82,
    "se_logHR": 0.1504
-  },
-  {
-   "nct": "NCT04847557",
-   "agent": "tirzepatide",
-   "dweight_pct": -11.61,
-   "hr": 0.62,
-   "se_logHR": 0.2144
-  },
-  {
-   "nct": "NCT03819153",
-   "agent": "semaglutide",
-   "dweight_pct": -4.47,
-   "hr": 0.76,
-   "se_logHR": 0.0734
   }
  ],
- "r2_naive_weighted": 0.06,
+ "r2_naive_weighted": 0.01,
  "r2_error_adjusted": "degenerate/undefined",
  "I2_logHR": 0.0,
- "pearson_r": 0.71,
- "pearson_drop_tirzepatide": 0.07,
- "within_semaglutide_r": 0.22,
+ "pearson_r": 0.06,
+ "excluded_not_mace": {
+  "NCT04847557": "heart-failure composite",
+  "NCT03819153": "kidney composite"
+ },
+ "within_semaglutide_r": 0.3,
  "ste_pct": null,
  "unrecoverable_agents": [
   "liraglutide",
@@ -72,5 +60,5 @@
   "efpeglenatide"
  ],
  "boundary": "verified 0 AACT weight outcomes + 0 abstract weight for the 5 older CVOTs -> policy-bounded to posted-weight agents",
- "finding": "weight loss NOT a validated trial-level CV surrogate; error-adjusted R2 low; albiglutide (minimal weight, strong CV benefit) sharpens the weight-independent signal; hard-outcome trials remain necessary"
+ "finding": "weight loss NOT a validated trial-level CV surrogate; error-adjusted R2 undefined (k=5, 2 agents); albiglutide (minimal weight, strong CV benefit) sharpens the weight-independent signal; hard-outcome trials remain necessary"
 }

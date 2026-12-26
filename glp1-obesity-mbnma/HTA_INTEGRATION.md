@@ -43,10 +43,13 @@ our own outcomes, no external cost/utility inputs.
 
 Result (base weights efficacy .45 / CV .35 / safety .20):
 ```
-tirzepatide  value 0.764 (0.489–0.829)  P(best) 0.92   [17.5pp / HR 0.62 / 22% nausea]
-semaglutide  value 0.582 (0.525–0.636)  P(best) 0.08   [14.6pp / HR 0.81 / 16% nausea]
+tirzepatide  value 0.764 (0.489–0.829)  P(best) 0.93   [17.5pp / HF HR 0.62 / 22% nausea]
+semaglutide  value 0.573 (0.508–0.634)  P(best) 0.07   [14.6pp / MACE HR 0.82 / 16% nausea]
 efficacy+safety only (no posted CV outcome): retatrutide 0.46, mazdutide 0.39, orforglipron 0.29
 ```
+**Caution:** tirzepatide posts no MACE HR; its CV input is a heart-failure composite HR (NCT04847557), so the CV
+criterion, and every result below that rests on it, does not compare like with like.
+
 The MCDA flips the naive picture: retatrutide/mazdutide *lead on weight* but score lower here **because
 the registry holds no CV-outcome evidence for them yet** — an honest data gap surfaced by the integrator,
 not a verdict that they are worse.
@@ -55,9 +58,9 @@ not a verdict that they are worse.
 The VOI proxy in `hta_mcda.py` resolves each criterion's uncertainty in turn and reads the change in
 P(best):
 ```
-resolve CV       uncertainty -> P(tirzepatide best) 0.92 -> 1.00  (Δ +0.08)   <-- decision driver
-resolve efficacy uncertainty -> 0.92 -> 0.92  (Δ 0)
-resolve safety   uncertainty -> 0.92 -> 0.92  (Δ 0)
+resolve CV       uncertainty -> P(tirzepatide best) 0.93 -> 1.00  (Δ +0.07)   <-- decision driver
+resolve efficacy uncertainty -> 0.93 -> 0.93  (Δ 0)
+resolve safety   uncertainty -> 0.93 -> 0.93  (Δ 0)
 ```
 **The decision hinges on the cardiovascular evidence, not the weight-loss gap.** That is the single most
 useful output of the whole program for a payer: more research on incretin CV outcomes (the under-posted,
@@ -71,8 +74,8 @@ our posteriors via a minimal lifetime CEA PSA (tirzepatide vs semaglutide, N=400
 coefficient is a transparent PLACEHOLDER** (prices chosen so the better agent carries a premium → ICER
 near the NICE threshold, the only regime where EVPPI is informative). Result:
 ```
-WTP £20,000/QALY:  total EVPI £10/pt   EVPPI(cv) £8 = 81% of EVPI  >  efficacy 0%  >  nausea 0%
-WTP £30,000/QALY:  total EVPI £53/pt   EVPPI(cv) £36 = 67%  >  efficacy £13 = 24%  >  nausea 0%
+WTP £20,000/QALY:  total EVPI £11/pt   EVPPI(cv) £9 = 84% of EVPI  >  efficacy 0%  >  nausea 0%
+WTP £30,000/QALY:  total EVPI £61/pt   EVPPI(cv) £41 = 68%  >  efficacy £15 = 24%  >  nausea 0%
 ```
 **The validated CEA engine independently reproduces the registry-native VOI direction in monetary units:
 cardiovascular evidence dominates the decision uncertainty, efficacy second, nausea negligible.** Two

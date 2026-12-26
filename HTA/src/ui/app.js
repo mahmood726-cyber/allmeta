@@ -34,7 +34,6 @@ class HTAApp {
         // Engine registration
         this.engines = {
             'markov_cohort': new MarkovEngine(),
-            'partitioned_survival': typeof PartitionedSurvivalEngine !== 'undefined' ? new PartitionedSurvivalEngine() : null,
             'microsimulation': typeof MicrosimulationEngine !== 'undefined' ? new MicrosimulationEngine() : null,
             'des': typeof DESEngine !== 'undefined' ? new DESEngine() : null
         };
@@ -119,18 +118,23 @@ class HTAApp {
 
     clearAnalysisResults() {
         this.results = this.psaResults = this.dsaResults = this.evpiResults = null;
-        for (const chart of Object.values(this.charts || {})) chart?.destroy?.();
-        this.charts = {};
+        // Only what was computed from the model goes. Evidence-synthesis charts (a fitted Kaplan-Meier curve, a dose
+        // response...) belong to data typed or imported in their own panels, which stay on screen.
+        this.charts = this.charts || {};
+        for (const key of ['trace', 'cePlane', 'ceac', 'tornado', 'microsimState', 'microsimTrace', 'evppi']) {
+            this.charts[key]?.destroy?.();
+            delete this.charts[key];
+        }
         for (const id of ['result-icer', 'result-costs-int', 'result-costs-comp', 'result-qalys-int', 'result-qalys-comp',
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'result-frontier',
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'dsa-note', 'result-frontier',
             'result-icer-quadrant', 'psa-icer-quadrant']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
         const icerUnit = document.getElementById('result-icer-unit'); if (icerUnit) icerUnit.textContent = 'per QALY gained';
-        for (const id of ['evpi-results', 'convergence-panel']) {
+        for (const id of ['evpi-results', 'convergence-panel', 'evppi-results', 'microsim-results', 'des-results', 'calibration-results']) {
             const node = document.getElementById(id); if (node) node.style.display = 'none';
         }
         document.querySelectorAll('[data-hta-chart-table]').forEach(node => node.remove());
@@ -166,6 +170,7 @@ class HTAApp {
         if (this.validationResults.project) {
             this.clearAnalysisResults();
             this.project = this.validationResults.project;
+            this.auditModelLoaded(this.project);
             this.hideLoading();
             this.showMainContent();
             this.populateUI();
@@ -189,6 +194,7 @@ class HTAApp {
         this.clearAnalysisResults();
         this.project = project;
         this.validationResults = this.validator._validateProjectObject(project);
+        this.auditModelLoaded(project);
 
         this.hideLoading();
         this.showMainContent();
@@ -224,6 +230,7 @@ class HTAApp {
                 discount_rate_qalys: 0.035,
                 half_cycle_correction: "trapezoidal",
                 currency: "GBP",
+                wtp_thresholds: [20000, 30000],
                 starting_age: 55
             },
             model: {
@@ -483,6 +490,12 @@ class HTAApp {
         this.populateStates();
         this.populateTransitions();
         this.updateBadges();
+        // A discount rate typed for the previous model must not be applied to this one
+        const desDiscount = document.getElementById('des-discount');
+        if (desDiscount?.dataset) {
+            delete desDiscount.dataset.edited;
+            desDiscount.value = String(this.project?.settings?.discount_rate_costs ?? 0.035);
+        }
     }
 
     populateSummary() {
@@ -689,7 +702,18 @@ class HTAApp {
             this.showToast(`Unsupported model type: ${modelType}`, 'error');
             return;
         }
+        if (typeof engine.runAllStrategies !== 'function') {
+            this.showToast(modelType === 'microsimulation'
+                ? 'This is a microsimulation model: run it from the Microsimulation section.'
+                : `Base-case runs are available for Markov cohort models; this project's type is ${modelType}.`, 'error');
+            return;
+        }
 
+
+        if (!Object.keys(this.project.strategies || {}).length) {
+            this.showToast('The project has no strategies, so there is nothing to run. Add at least one under "strategies".', 'error');
+            return;
+        }
 
         this.showLoading('Running model...');
         this.log(`Starting deterministic simulation for ${modelType}...`);
@@ -705,6 +729,7 @@ class HTAApp {
             const warnings = Object.values(candidate.strategies || {}).flatMap(r => r.warnings || []);
             const notice = document.getElementById('model-runtime-warnings');
             if (notice) notice.textContent = warnings.map(w => w.message).join('\n');
+            this.auditBaseCase(candidate);
 
             const firstStrategyResult = this.results.strategies[Object.keys(this.results.strategies)[0]];
             this.log(`Simulation complete in ${firstStrategyResult?.computation_time_ms || 0}ms`);
@@ -758,29 +783,30 @@ class HTAApp {
         const r = this.results;
         if (!r) return;
 
-        // Get first non-comparator strategy and comparator
-        const strategies = this.project.strategies || {};
-        let intId = null, compId = null;
-
-        for (const [id, strat] of Object.entries(strategies)) {
-            if (strat.is_comparator) compId = id;
-            else if (!intId) intId = id;
-        }
-
-        if (!intId) intId = Object.keys(r.strategies)[0];
-        if (!compId) compId = Object.keys(r.strategies)[1] || intId;
+        // The cards show the comparison the engine made (the ICER below them): its first strategy against its
+        // comparator. Without a comparator, the first two strategies; with one strategy, no comparator figures.
+        const ids = Object.keys(r.strategies);
+        const compared = r.incremental?.comparisons?.[0];
+        const intId = compared?.strategy ?? ids[0];
+        const compId = (compared && r.incremental.comparator) ?? ids.find(id => id !== intId);
 
         const intResults = r.strategies[intId];
         const compResults = r.strategies[compId];
 
         // Display base case results
         document.getElementById('result-costs-int').textContent = `${this.currencyCode()} ${Math.round(intResults?.total_costs || 0).toLocaleString()}`;
-        document.getElementById('result-costs-comp').textContent = `${this.currencyCode()} ${Math.round(compResults?.total_costs || 0).toLocaleString()}`;
+        document.getElementById('result-costs-comp').textContent = compResults ? `${this.currencyCode()} ${Math.round(compResults.total_costs || 0).toLocaleString()}` : '-';
         document.getElementById('result-qalys-int').textContent = (intResults?.total_qalys || 0).toFixed(3);
-        document.getElementById('result-qalys-comp').textContent = (compResults?.total_qalys || 0).toFixed(3);
+        document.getElementById('result-qalys-comp').textContent = compResults ? (compResults.total_qalys || 0).toFixed(3) : '-';
 
         // ICER quadrant and decision (the ICER cell below stays a bare number for the R check)
         this.showIcerQuadrant('result-icer-quadrant', r.incremental?.comparisons?.[0], r.primary_wtp, 'result-icer-unit');
+        if (!compared) {
+            const note = document.getElementById('result-icer-quadrant');
+            if (note) note.textContent = compResults
+                ? 'No ICER: no strategy is marked as the comparator (is_comparator).'
+                : 'No ICER: the project has one strategy, so there is nothing to compare it with.';
+        }
 
         // ICER
         if (r.incremental && r.incremental.comparisons.length > 0) {
@@ -962,6 +988,9 @@ class HTAApp {
             this.psaResults = psaCandidate;
             this.evpiResults = null;
             document.getElementById('evpi-results').style.display = 'none';
+            const evppiPanel = document.getElementById('evppi-results');   // it belonged to the earlier PSA
+            if (evppiPanel) evppiPanel.style.display = 'none';
+            if (this.auditLogger) this.auditLogger.logPSAEnd(psaCandidate);
 
             this.displayPSAResults();
             this.hideLoading();
@@ -987,7 +1016,9 @@ class HTAApp {
             HTAOutputFormat.hasSummaryValue(s.ci_lower_icer) ? `${this.currencyCode()} ${Math.round(s.ci_lower_icer).toLocaleString()}` : '-';
         document.getElementById('psa-ci-upper').textContent =
             HTAOutputFormat.hasSummaryValue(s.ci_upper_icer) ? `${this.currencyCode()} ${Math.round(s.ci_upper_icer).toLocaleString()}` : '-';
-        document.getElementById('psa-prob-ce-label').textContent = 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY';
+        document.getElementById('psa-prob-ce-label').textContent = Number.isFinite(r.primary_wtp)
+            ? 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY'
+            : 'Probability CE: no threshold set for this ' + this.currencyCode() + ' project, see the CEAC';
         document.getElementById('psa-prob-ce').textContent =
             HTAOutputFormat.hasSummaryValue(s.prob_ce?.[r.primary_wtp]) ? `${(s.prob_ce[r.primary_wtp] * 100).toFixed(1)}%` : '-';
 
@@ -1024,7 +1055,7 @@ class HTAApp {
 
         // WTP line at £30k
         const maxQ = Math.max(...r.scatter.incremental_qalys.map(Math.abs)) * 1.2;
-        const wtpLine = [
+        const wtpLine = !Number.isFinite(r.primary_wtp) ? [] : [
             { x: -maxQ, y: -maxQ * r.primary_wtp },
             { x: maxQ, y: maxQ * r.primary_wtp }
         ];
@@ -1040,7 +1071,7 @@ class HTAApp {
                         borderColor: '#2563eb',
                         pointRadius: 2
                     },
-                    {
+                    ...(wtpLine.length ? [{
                         label: 'WTP ' + this.currencyCode() + ' ' + r.primary_wtp,
                         data: wtpLine,
                         type: 'line',
@@ -1048,7 +1079,7 @@ class HTAApp {
                         borderDash: [5, 5],
                         pointRadius: 0,
                         fill: false
-                    }
+                    }] : [])
                 ]
             },
             options: {
@@ -1210,28 +1241,40 @@ class HTAApp {
         document.getElementById('tornado-container').style.display = 'block';
         document.getElementById('dsa-placeholder').style.display = 'none';
 
-        // Sort by swing and limit
-        let params = [...r.parameters].sort((a, b) => Math.abs(b.swing) - Math.abs(a.swing));
+        // Already sorted by swing, with the parameters that remove the ICER first (DSAEngine.run)
+        let params = [...r.parameters];
         if (maxParams !== 'all') {
             params = params.slice(0, parseInt(maxParams));
         }
 
         // Populate table
         const tbody = document.getElementById('dsa-results-body');
+        const cell = (value, noIcer, savings) => Number.isFinite(value) ? value.toFixed(2) + (savings ? ' saved per QALY lost' : '') : this.escapeHTML(String(noIcer || '-').replace(/_/g, ' '));
         let html = '';
         params.forEach((p, i) => {
             html += `
                 <tr>
                     <td>${i + 1}</td>
-                    <td class="mono">${p.parameter}</td>
+                    <td class="mono">${this.escapeHTML(p.parameter)}</td>
                     <td class="mono">${p.baseValue.toFixed(4)}</td>
-                    <td class="mono">${p.lowResult?.toFixed(2) || '-'}</td>
-                    <td class="mono">${p.highResult?.toFixed(2) || '-'}</td>
-                    <td class="mono" style="font-weight: 600;">${Math.abs(p.swing).toFixed(2)}</td>
+                    <td class="mono">${cell(p.lowResult, p.lowNoIcer, p.lowSavings)}</td>
+                    <td class="mono">${cell(p.highResult, p.highNoIcer, p.highSavings)}</td>
+                    <td class="mono" style="font-weight: 600;">${cell(p.swing)}</td>
                 </tr>
             `;
         });
         tbody.innerHTML = html;
+
+        const note = document.getElementById('dsa-note');
+        if (note) {
+            const pct = Math.round((r.percentageRange ?? 0.2) * 1000) / 10;
+            const none = r.baselineNoIcer || r.parameters.some(p => p.lowNoIcer || p.highNoIcer);
+            note.textContent = `Low and high are the 2.5th and 97.5th percentiles of the parameter's distribution (its limits if uniform), or the base value ` +
+                `±${pct}% where it has none or not a valid one.` + (none ? ' Where the strategy is dominant or dominated there is no ICER: the reason is shown ' +
+                'instead, there is no bar, and Net Monetary Benefit is the better metric for this model.' : '') +
+                (r.baselineSavings || r.parameters.some(p => p.lowSavings || p.highSavings) ? ' "Saved per QALY lost": the strategy is less costly ' +
+                'and less effective, so it is cost-effective when the figure is above the threshold, not below it.' : '');
+        }
 
         // Render tornado chart
         this.renderTornadoChart(params, r.baseline);
@@ -1248,8 +1291,10 @@ class HTAApp {
         // Prepare data - params should be in reverse order for tornado (most influential at top)
         const reversed = [...params].reverse();
         const labels = reversed.map(p => p.parameter);
-        const lowDeltas = reversed.map(p => (p.lowResult || baseline) - baseline);
-        const highDeltas = reversed.map(p => (p.highResult || baseline) - baseline);
+        // No bar where there is no ICER, or where it means the opposite of the base case's (saved per QALY lost)
+        const delta = (value, savings) => Number.isFinite(value - baseline) && !!savings === !!this.dsaResults?.baselineSavings ? value - baseline : null;
+        const lowDeltas = reversed.map(p => delta(p.lowResult, p.lowSavings));
+        const highDeltas = reversed.map(p => delta(p.highResult, p.highSavings));
 
         this.charts.tornado = new Chart(ctx, {
             type: 'bar',
@@ -1283,7 +1328,7 @@ class HTAApp {
                     legend: { position: 'bottom' },
                     title: {
                         display: true,
-                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${baseline?.toFixed(2) || '-'}`
+                        text: `Baseline ${this.dsaResults.metric.toUpperCase()}: ${Number.isFinite(baseline) ? baseline.toFixed(2) : this.dsaResults.baselineNoIcer || '-'}`
                     }
                 }
             }
@@ -1530,7 +1575,7 @@ ${r.frontier.map(f => `  ${f.label || f.strategy}: Costs ${this.currencyCode()} 
             report += `
 PSA Configuration:
   Iterations: ${psa.iterations || '-'}
-  Random Seed: ${psa.seed || '-'}
+  Random Seed: ${psa.seed ?? '-'}
   Convergence Status: ${psa.convergence?.converged ? 'Converged' : 'Not Converged'}
 
 PSA Results:
@@ -1543,7 +1588,7 @@ Per-draw ICER percentiles:
   Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
-  P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
+  P(CE) at ${this.currencyCode()} 20,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_20k) ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
   P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
 `;
             report += `  Quadrant (mean increments): ${this.psaQuadrantText(s, psa.primary_wtp).replace(' quadrant (mean increments):', ' quadrant:') || '-'}
@@ -1573,7 +1618,7 @@ EVPI Analysis:
   Population Size: ${evpi.population?.toLocaleString() || '-'}
   Time Horizon: ${evpi.timeHorizon ?? '-'} years
   Population EVPI: ${this.currencyCode()} ${evpi.populationEVPI?.toLocaleString() || '-'}
-  Probability of Wrong Decision: ${evpi.probWrongDecision ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
+  Probability of Wrong Decision: ${HTAOutputFormat.hasSummaryValue(evpi.probWrongDecision) ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
   Optimal Strategy (current info): ${HTAOutputFormat.evpiDecision(evpi)}
 `;
         } else {
@@ -1618,6 +1663,39 @@ Parameter Overrides: ${summary.parameterChanges}
 `;
 
         return report;
+    }
+
+    /**
+     * The audit trail was never written for loading, the base case or the PSA: the log, the Export tab and the NICE report always
+     * said 0 entries, 0 warnings and 0 clamping events, also when the engine had changed a probability.
+     */
+    auditModelLoaded(project) {
+        const log = this.auditLogger, v = this.validationResults;
+        if (!log) return;
+        log.clear();
+        log.modelId = project?.metadata?.id || 'unknown';
+        log.logModelInit(project || {});
+        const level = (list, severity) => (list || []).map(i => ({ ...i, severity }));
+        log.logValidation({
+            valid: v.valid, errors: v.errors?.length || 0, warnings: v.warnings?.length || 0, infos: v.infos?.length || 0,
+            issues: [...level(v.errors, 'ERROR'), ...level(v.warnings, 'WARNING')]
+        });
+        this.updateAuditSummary();
+    }
+
+    auditBaseCase(results) {
+        const log = this.auditLogger;
+        if (!log) return;
+        log.clampingEvents = []; // events of the current base case, not of every earlier run
+        for (const [id, result] of Object.entries(results.strategies || {})) {
+            for (const w of result.warnings || []) {
+                const clamp = /^Transition (.+) probability clamped from (\S+) to (\S+)\.$/.exec(w.message || '');
+                if (clamp) log.logProbabilityClamping(`${id}: ${clamp[1]}`, Number(clamp[2]), Number(clamp[3]));
+                else log.warn('simulation', `${id}: ${w.message}`, w);
+            }
+            log.logSimulationEnd(id, result);
+        }
+        this.updateAuditSummary();
     }
 
     updateAuditSummary() {

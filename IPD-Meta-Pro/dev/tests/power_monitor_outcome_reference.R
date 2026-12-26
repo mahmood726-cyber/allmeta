@@ -4,6 +4,10 @@
 # Efron ties, log OR with 0.5 added only when a cell is zero, mean difference), the fixed-effect pool (estimate,
 # SE), Cochran's Q-based I2, the DerSimonian-Laird tau2, and the page's power approximation evaluated with R's t
 # distribution. Writes power_monitor_outcome_reference.json next to this file.
+# 2026-12-24: the power line used ncp = |est| / sqrt(se^2 + tau2) * sqrt(k), the page's old formula, which counts the
+# studies twice (se is already the SE of the pool). It is now |est| / sqrt(k * se^2 + tau2) * sqrt(k). The three power
+# values in the JSON were recomputed by that formula by hand (exact t CDF, 3 df) and a "power_note" field was added
+# by hand; THIS SCRIPT HAS NOT BEEN RE-RUN since the change (an R re-run on pc2 is owed; it will drop power_note).
 #   Rscript --no-environ dev/tests/power_monitor_outcome_reference.R   (metafor 5.2-1, survival, jsonlite)
 suppressPackageStartupMessages({ library(metafor); library(survival); library(jsonlite) })
 set.seed(20261112)
@@ -31,7 +35,7 @@ pool <- function(yi, vi) {
   k <- length(yi); Q <- fe$QE; df <- k - 1
   I2 <- if (Q > 0) max(0, (Q - df) / Q * 100) else 0
   tau2 <- dl$tau2
-  es <- abs(fe$beta[1]) / sqrt(fe$se^2 + tau2); crit <- qt(0.975, df); ncp <- es * sqrt(k)
+  es <- abs(fe$beta[1]) / sqrt(k * fe$se^2 + tau2); crit <- qt(0.975, df); ncp <- es * sqrt(k)  # = |est| / sqrt(se^2 + tau2/k)
   pw <- pt(crit - ncp, df, lower.tail = FALSE) + pt(-crit - ncp, df)
   list(k = k, yi = yi, vi = vi, estimate = fe$beta[1], se = fe$se, Q = Q, I2 = I2, tau2 = tau2,
        power = min(0.99, max(0.05, pw)))

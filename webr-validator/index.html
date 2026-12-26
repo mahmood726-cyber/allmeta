@@ -324,6 +324,11 @@
       const yi = studies.map(s => s.est).join(", ");
       const sei = studies.map(s => s.se).join(", ");
       const labs = studies.map(s => '"' + String(s.label).replace(/"/g, '\\"') + '"').join(", ");
+      // metafor's stopping rules are absolute. For effects of 0.00001 a change of 1e-12 in tau^2 is not small, and
+      // R stopped far from its own optimum (I^2 13.5% where the optimum is 0%), so they follow the data's variance.
+      const mean = studies.reduce((a, s) => a + s.est, 0) / (studies.length || 1);
+      const v = Math.max(...studies.map(s => s.se * s.se), ...studies.map(s => (s.est - mean) ** 2));
+      const eps = v > 0 && v < 1e-4 ? (1e-12 * v).toExponential(3) : "1e-12";
       return [
         "# WebR Validator — auto-generated metafor script",
         "library(metafor)",
@@ -337,9 +342,9 @@
         "# then flags as a mismatch. These controls take R to the optimum the browser computes.",
         'res <- rma(yi, sei = sei, method = "' + method + '", test = "' + test + '", slab = slab' +
           (method === "DL" || method === "FE" ? "" : method === "PM"
-            ? ",\n           control = list(tol = 1e-12, maxiter = 10000)"
-            : ",\n           control = list(threshold = 1e-12, maxiter = 10000, stepadj = 0.5)") + ")",
-        "cat(sprintf(\"estimate=%.10f\\nse=%.10f\\nci.lb=%.10f\\nci.ub=%.10f\\ntau^2=%.10f\\nI^2=%.10f\\nQE=%.10f\\n\",",
+            ? ",\n           control = list(tol = 1e-12, maxiter = 10000)".replace("1e-12", eps)
+            : ",\n           control = list(threshold = 1e-12, maxiter = 10000, stepadj = 0.5)".replace("1e-12", eps)) + ")",
+        "cat(sprintf(\"estimate=%.15g\\nse=%.15g\\nci.lb=%.15g\\nci.ub=%.15g\\ntau^2=%.15g\\nI^2=%.15g\\nQE=%.15g\\n\",",
         "            as.numeric(res$b), as.numeric(res$se), as.numeric(res$ci.lb),",
         "            as.numeric(res$ci.ub), as.numeric(res$tau2), as.numeric(res$I2),",
         "            as.numeric(res$QE)))",
@@ -348,7 +353,7 @@
         "# uses it; predict(res) on a test = \"z\" fit would use z.",
         "if (res$k >= 2) {",
         "  pi.t <- as.numeric(res$b) + c(-1, 1) * qt(0.975, res$k - 1) * sqrt(res$tau2 + as.numeric(res$se)^2)",
-        "  cat(sprintf(\"pi.lb=%.10f\\npi.ub=%.10f\\n\", pi.t[1], pi.t[2]))",
+        "  cat(sprintf(\"pi.lb=%.15g\\npi.ub=%.15g\\n\", pi.t[1], pi.t[2]))",
         "}",
       ]).concat([
         'cat("R:", R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")'
@@ -388,6 +393,11 @@
       const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"];
       const rows = [];
       let allMatch = true;
+      // An absolute difference of 1e-4 is only small beside results of order 1. For effects of 0.00001 it ticked any
+      // R value at all, and 1e-4 of the estimate itself passed 37.003 for 37.000 (SE 0.01), a third of an SE away. So it
+      // is taken in units of the standard error (tau^2: of its square, or tau^2 when larger), at every scale.
+      const se = Math.abs(browser.se) || Math.abs(browser.estimate) || 1;
+      const unit = k => k === "I2" ? 1 : k === "QE" ? Math.max(1, browser.QE || 0) : k === "tau2" ? Math.max(browser.tau2 || 0, se * se) : se;
       const missing = [];
       const CORE = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       for (const k of KEYS) {
@@ -406,8 +416,7 @@
 
         else {
           const diff = Math.abs(b - rv);
-          const rel = Math.abs(b) > 1e-6 ? diff/Math.abs(b) : diff;
-          if (diff < tol || rel < tol) { status = "✓"; cls = "match"; }
+          if (diff <= tol * unit(k)) { status = "✓"; cls = "match"; }
           else { status = "✗ Δ=" + diff.toExponential(2); cls = "mismatch"; allMatch = false; }
         }
         rows.push({ k, b, r: rv, status, cls });
@@ -683,7 +692,7 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
       } catch(e) { Toast.show("Could not load: " + e.message, "warn"); }
@@ -843,7 +852,7 @@
         // Whether the app sent its model (a banner may then name the row R should equal).
         const sent = !!m && document.getElementById("f-method").value === m;
         if (t && ["z", "knha", "adhoc"].includes(t)) document.getElementById("f-test").value = t;
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
         showSourceBanner(params.get("from"), sent);

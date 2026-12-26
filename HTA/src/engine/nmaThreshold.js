@@ -4,6 +4,10 @@
  *
  *   nmaThresh(args)   port of nmathresh::nma_thresh() (R package nmathresh 0.1.6, GPL-3): fixed and random
  *                     effects form, opt.max, trt.rank, trt.sub, mcid with both rules.
+ *                     With the mcid "decision" rule the thresholds returned are the exact ones (mcidExact below):
+ *                     nma_thresh solves one crossing per pair of treatments, so it misses the limit where the
+ *                     better of two recommended treatments pulls ahead by the mcid, and it reports no limit at
+ *                     all when nothing is recommended. Its own values are kept in thresholdsNmathresh.
  *   fit(rows, opts)   network meta-analysis of study contrasts by generalised least squares (multi-arm
  *                     studies with their covariance), giving the pieces nma_thresh needs.
  *   analyse(rows, opts) = fit + nmaThresh, with a 95% interval and the invariant interval per data point.
@@ -149,8 +153,14 @@
       var hcol = H.map(function (row) { return row[j]; });
       thresholds.push(decision ? intMcid(x, kstar, trtCode, cs, meanDk, hcol, optMax) : intStandard(x, kstar[0], trtCode, cs));
     }
+    var thresholdsNmathresh = null;
+    if (decision) {
+      thresholdsNmathresh = thresholds;
+      thresholds = [];
+      for (j = 0; j < N; j++) thresholds.push(mcidExact(j, dSub, DH, contr, dab, subInternal, kstar, trtCode, mcid, optMax));
+    }
     return {
-      thresholds: thresholds, U: U, Ukstar: rowsK.map(function (r) { return U[r]; }), H: H,
+      thresholds: thresholds, thresholdsNmathresh: thresholdsNmathresh, U: U, Ukstar: rowsK.map(function (r) { return U[r]; }), H: H,
       kstar: kstar.map(function (t) { return trtCode[t - 1]; }), kstarInternal: kstar,
       contrasts: dab, contr: contr, rowsKstar: rowsK, undefinedCells: undefinedCells, snapped: snapped
     };
@@ -188,6 +198,49 @@
           if (ab.every(function (t) { return kstar.indexOf(t) >= 0; })) return { v: xv, set: kstar.filter(function (t) { return notBest.indexOf(t) < 0; }) };
           return { v: xv, set: kstar.concat(notBest).sort(function (p2, q2) { return p2 - q2; }) };
         }
+      }
+      return { v: neg ? -Infinity : Infinity, set: null };
+    }
+    var L = side(true), Hh = side(false), lab = function (set) { return set === null ? null : set.map(function (t) { return trtCode[t - 1]; }); };
+    return { lo: L.v, loNewKstar: lab(L.set), hi: Hh.v, hiNewKstar: lab(Hh.set) };
+  }
+
+  // mcid decision rule, exact. The recommended set is every treatment that beats treatment 1 by at least the mcid and is
+  // within the mcid of the best. Moving data point j by x moves each effect in a straight line, d_k + x * h_k, so the set
+  // can only change where an effect crosses the mcid or where two effects come to differ by exactly the mcid. Those
+  // points are listed for both directions of every pair, and the set is evaluated just beyond each one in turn: the
+  // threshold is the first point after which the set is no longer the present one. An empty new set (nothing is
+  // recommended any more) is the array [], and null still means "no limit".
+  function mcidExact(j, dSub, DH, contr, dab, subInternal, kstar, trtCode, mcid, optMax) {
+    var K = dSub.length, hk = new Array(K), i, inSub = function (t) { return subInternal.indexOf(t) >= 0; };
+    for (i = 0; i < K; i++) hk[i] = 0;
+    for (i = 0; i < dab.length; i++) if (dab[i].a === 1) hk[dab[i].b - 1] = DH[i][j];      // snapped influence on d_1b
+    function setAt(x) {
+      var best = optMax ? -Infinity : Infinity, t, dv, out = [];
+      for (t = 1; t <= K; t++) if (inSub(t)) { dv = dSub[t - 1] + x * hk[t - 1]; best = optMax ? Math.max(best, dv) : Math.min(best, dv); }
+      for (t = 1; t <= K; t++) if (inSub(t)) {
+        dv = dSub[t - 1] + x * hk[t - 1];
+        if (optMax ? (dv >= mcid && best - dv <= mcid) : (dv <= -mcid && best - dv >= -mcid)) out.push(t);
+      }
+      return out;
+    }
+    var same = function (p, q) { return p.length === q.length && p.every(function (t, r) { return t === q[r]; }); };
+    // A crossing at 0 (an effect or a difference exactly on the mcid now) counts: any move that way may change the set.
+    var cand = [], add = function (x) { if (isFinite(x)) cand.push(x + 0); };   // + 0 turns -0 into 0
+    for (i = 0; i < dab.length; i++) {
+      var a = dab[i].a, b = dab[i].b, g = DH[i][j];
+      if (!inSub(b) || g === 0 || !isFinite(g)) continue;
+      // b reaches or leaves the mcid against treatment 1; setAt() tests that even when treatment 1 is not in the subset
+      if (a === 1) add(((optMax ? mcid : -mcid) - contr[i]) / g);
+      else if (inSub(a)) { add((mcid - contr[i]) / g); add((-mcid - contr[i]) / g); }     // a and b come to differ by exactly the mcid
+    }
+    function side(neg) {
+      var c = cand.filter(function (x) { return neg ? x <= 0 : x >= 0; }).sort(function (p, q) { return Math.abs(p) - Math.abs(q); });
+      for (var s = 0; s < c.length; s++) {
+        var next = s + 1 < c.length ? c[s + 1] : c[s] + (neg ? -1 : 1) * Math.max(1, Math.abs(c[s]));
+        if (next === c[s]) continue;
+        var now = setAt((c[s] + next) / 2);
+        if (!same(now, kstar)) return { v: c[s], set: now };
       }
       return { v: neg ? -Infinity : Infinity, set: null };
     }
@@ -282,8 +335,12 @@
       // share of the 95% interval that lies inside the invariant interval (below 1: the result could change within sampling error)
       var cov = Math.min(t.lo / (ciLo - p.y), t.hi / (ciHi - p.y));
       return { study: p.study, k: p.k, b: p.b, y: p.y, se: sd, ciLo: ciLo, ciHi: ciHi, lo: t.lo, hi: t.hi,
-               invLo: p.y + t.lo, invHi: p.y + t.hi, loNewKstar: t.loNewKstar, hiNewKstar: t.hiNewKstar, coverage: cov, sensitive: cov < 1 };
+               invLo: p.y + t.lo, invHi: p.y + t.hi, loNewKstar: t.loNewKstar, hiNewKstar: t.hiNewKstar, coverage: cov, sensitive: cov < 1,
+               nmathresh: th.thresholdsNmathresh ? th.thresholdsNmathresh[q] : null };
     });
+    // where nmathresh::nma_thresh reports another limit than the exact one (mcid decision rule only)
+    var close = function (u, v) { return u === v || (isFinite(u) && isFinite(v) && Math.abs(u - v) <= 1e-9 * Math.max(Math.abs(u), Math.abs(v), 1e-300)); };
+    pts.forEach(function (p) { p.differsFromNmathresh = !!p.nmathresh && !(close(p.lo, p.nmathresh.lo) && close(p.hi, p.nmathresh.hi)); });
     var est = f.treatments.map(function (t, q) { return { treatment: t, d: q === 0 ? 0 : f.meanDk[q - 1], se: q === 0 ? 0 : Math.sqrt(f.post[q - 1][q - 1]) }; });
     return { fit: f, thresh: th, points: pts, estimates: est, kstar: th.kstar, optMax: opts.optMax !== false, tau2: f.tau2,
              mcid: opts.mcid || 0, mcidType: opts.mcidType || "decision", trtRank: opts.trtRank || 1 };
@@ -345,6 +402,12 @@
     if (res.mcid > 0) a += ", mcid = " + res.mcid + ", mcid.type = \"" + res.mcidType + "\"";
     L.push("thresh <- nma_thresh(" + a + ")");
     L.push("thresh$thresholds");
+    if (res.mcid > 0 && res.mcidType === "decision") {
+      var nd = res.points.filter(function (p) { return p.differsFromNmathresh; }).length;
+      L.push("# With mcid.type = \"decision\", nmathresh 0.1.6 solves one crossing per pair of treatments and reports no limit when");
+      L.push("# nothing is recommended. The page's table gives the limits found by following every treatment effect as the data");
+      L.push("# point moves; " + (nd ? nd + " of its " + res.points.length + " rows differ from thresh$thresholds." : "here they agree with thresh$thresholds."));
+    }
     return L.join("\n");
   }
   function csvCell(x) {
@@ -355,9 +418,10 @@
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
   function csv(res) {
-    var L = [["study", "treatment", "baseline", "effect", "se", "ci_lower", "ci_upper", "threshold_lower", "new_choice_lower", "threshold_upper", "new_choice_upper", "invariant_lower", "invariant_upper", "within_95_interval"].join(",")];
+    var nm = res.points.some(function (p) { return !!p.nmathresh; });
+    var L = [["study", "treatment", "baseline", "effect", "se", "ci_lower", "ci_upper", "threshold_lower", "new_choice_lower", "threshold_upper", "new_choice_upper", "invariant_lower", "invariant_upper", "within_95_interval"].concat(nm ? ["nmathresh_threshold_lower", "nmathresh_threshold_upper"] : []).join(",")];
     res.points.forEach(function (p) {
-      L.push([p.study, p.k, p.b, p.y, p.se, p.ciLo, p.ciHi, p.lo, p.loNewKstar ? p.loNewKstar.join(" + ") : "", p.hi, p.hiNewKstar ? p.hiNewKstar.join(" + ") : "", p.invLo, p.invHi, p.sensitive ? "yes" : "no"].map(csvCell).join(","));
+      L.push([p.study, p.k, p.b, p.y, p.se, p.ciLo, p.ciHi, p.lo, p.loNewKstar ? p.loNewKstar.join(" + ") : "", p.hi, p.hiNewKstar ? p.hiNewKstar.join(" + ") : "", p.invLo, p.invHi, p.sensitive ? "yes" : "no"].concat(nm ? [p.nmathresh.lo, p.nmathresh.hi] : []).map(csvCell).join(","));
     });
     L.push("");
     L.push("treatment,effect_vs_" + csvCell(res.fit.treatments[0]) + ",se");

@@ -40,7 +40,7 @@
           <span class="step-num" aria-hidden="true">1</span>
           <div class="step-body">
             <h2>Frame &amp; search (as for any systematic review)</h2>
-            <p>The PICO must be specific about treatments and outcomes. Comparators must form a connected network — at least one trial per loop closure.</p>
+            <p>The PICO must be specific about treatments and outcomes. Comparators must form a connected network — every treatment linked to every other through a chain of trials. Closed loops are not needed to fit the model (a star around one common comparator is connected), but without them inconsistency cannot be tested.</p>
             <p class="rationale">If the network has disconnected components, NMA is impossible — fall back to pairwise.</p>
             <div class="tool-links">
               <a class="tool-link" href="../../pico/index.html">PICO Formulator →</a>
@@ -57,6 +57,7 @@
             <p class="rationale">Salanti G. <em>Stat Methods Med Res</em> 2008;17:279 and <em>Res Synth Methods</em> 2012;3:80–97 — transitivity is the central NMA assumption. A non-transitive network produces precise but biased pooled effects.</p>
             <div class="tool-links">
               <a class="tool-link" href="../../rob2/index.html">RoB 2 →</a>
+              <a class="tool-link" href="../../transitivity/index.html">Transitivity →</a>
               <a class="tool-link secondary" href="../../rob-traffic-light/index.html">Traffic-light plot →</a>
               <a class="course-link" href="https://mahmood726-cyber.github.io/synthesis-courses/advanced-meta-analysis-course.html" target="_blank" rel="noopener">Learn the theory: Advanced MA course (NMA module)</a>
             </div>
@@ -95,7 +96,7 @@
           <div class="step-body">
             <h2>Test inconsistency — globally and locally</h2>
             <p>Design-by-treatment interaction test for global inconsistency. Node-splitting for each loop. If either is significant, the ranking is suspect — investigate which design or comparison is the source.</p>
-            <p class="rationale">Per Cochrane Handbook §11.4: "Always test consistency before interpreting." Skip this and your ranking can't be defended.</p>
+            <p class="rationale">Cochrane Handbook §11.4.4 covers these checks. They have low power, so a non-significant result does not show that the network is consistent — transitivity (step 2) still has to be argued.</p>
             <div class="tool-links">
               <a class="tool-link" href="../../nma-global-inconsistency/index.html">Global inconsistency →</a>
               <a class="tool-link" href="../../nma-inconsistency/index.html">Node-splitting →</a>
@@ -111,6 +112,7 @@
             <p class="rationale">Nikolakopoulou A et al. <em>PLoS Med</em> 2020;17:e1003082 (CINeMA framework). A treatment can rank #1 with very low certainty — readers must see both. The SUCRA-without-certainty figure has been a recurring red-flag in NMA peer review.</p>
             <div class="tool-links">
               <a class="tool-link" href="../../cinema/index.html">CINeMA →</a>
+              <a class="tool-link" href="../../prisma-nma/index.html">PRISMA-NMA checklist →</a>
               <a class="tool-link secondary" href="../../grade-sof/index.html">GRADE SoF →</a>
             </div>
           </div>

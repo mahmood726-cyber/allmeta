@@ -1,0 +1,1309 @@
+{
+ "meta": {
+  "count": 30593
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W4224121636",
+   "doi": "https://doi.org/10.1001/jama.2022.3970",
+   "title": "FDA Expands Empagliflozin Heart Failure Indication",
+   "publication_year": 2022,
+   "publication_date": "2022-04-05",
+   "type": "article",
+   "ids": {
+    "openalex": "https://openalex.org/W4224121636",
+    "doi": "https://doi.org/10.1001/jama.2022.3970",
+    "pmid": "https://pubmed.ncbi.nlm.nih.gov/35380600"
+   },
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Howard D. Larkin"
+     }
+    }
+   ],
+   "abstract_inverted_index": {
+    "Empagliflozin": [
+     0
+    ],
+    "now": [
+     1
+    ],
+    "has": [
+     2
+    ],
+    "FDA": [
+     3
+    ],
+    "approval": [
+     4
+    ],
+    "for": [
+     5
+    ],
+    "reducing": [
+     6
+    ],
+    "cardiovascular": [
+     7
+    ],
+    "death": [
+     8
+    ],
+    "or": [
+     9,
+     28
+    ],
+    "hospitalization": [
+     10
+    ],
+    "among": [
+     11
+    ],
+    "patients": [
+     12
+    ],
+    "with": [
+     13,
+     16,
+     27
+    ],
+    "heart": [
+     14
+    ],
+    "failure": [
+     15
+    ],
+    "preserved": [
+     17
+    ],
+    "left": [
+     18
+    ],
+    "ventricular": [
+     19
+    ],
+    "ejection": [
+     20
+    ],
+    "fraction,": [
+     21
+    ],
+    "defined": [
+     22
+    ],
+    "as": [
+     23
+    ],
+    "more": [
+     24
+    ],
+    "than": [
+     25
+    ],
+    "40%,": [
+     26
+    ],
+    "without": [
+     29
+    ],
+    "diabetes.": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W4280639543",
+   "doi": "https://doi.org/10.1093/eurjpc/zwac056.022",
+   "title": "Sacubitril/valsartan versus in empagliflozin heart failure with preserved ejection fraction",
+   "publication_year": 2022,
+   "publication_date": "2022-05-01",
+   "type": "conference-abstract",
+   "ids": {
+    "openalex": "https://openalex.org/W4280639543",
+    "doi": "https://doi.org/10.1093/eurjpc/zwac056.022"
+   },
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Hilmi Alnsasra"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Gal Tsaban"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Enis Aboalhasan"
+     }
+    }
+   ],
+   "abstract_inverted_index": {
+    "Funding": [
+     0
+    ],
+    "Acknowledgements": [
+     1
+    ],
+    "Type": [
+     2
+    ],
+    "of": [
+     3,
+     24,
+     35,
+     67,
+     85,
+     178
+    ],
+    "funding": [
+     4
+    ],
+    "sources:": [
+     5
+    ],
+    "None.": [
+     6
+    ],
+    "Background": [
+     7
+    ],
+    "Heart": [
+     8
+    ],
+    "failure": [
+     9,
+     42
+    ],
+    "with": [
+     10,
+     17,
+     46,
+     91,
+     158,
+     170,
+     174,
+     271,
+     280
+    ],
+    "preserved": [
+     11
+    ],
+    "ejection": [
+     12
+    ],
+    "fraction": [
+     13
+    ],
+    "(HFpEF)": [
+     14
+    ],
+    "is": [
+     15
+    ],
+    "associated": [
+     16
+    ],
+    "frequent": [
+     18
+    ],
+    "hospitalizations": [
+     19,
+     265
+    ],
+    "and": [
+     20,
+     88,
+     105,
+     120,
+     126,
+     197,
+     266
+    ],
+    "an": [
+     21,
+     175
+    ],
+    "increased": [
+     22
+    ],
+    "risk": [
+     23,
+     34
+    ],
+    "death.": [
+     25
+    ],
+    "Empagliflozin": [
+     26,
+     92,
+     125,
+     159,
+     196,
+     220,
+     245,
+     254
+    ],
+    "was": [
+     27,
+     97,
+     112,
+     162,
+     275
+    ],
+    "recently": [
+     28
+    ],
+    "reported": [
+     29
+    ],
+    "to": [
+     30,
+     61,
+     77,
+     80,
+     140
+    ],
+    "reduce": [
+     31
+    ],
+    "the": [
+     32,
+     63,
+     73,
+     82,
+     101,
+     106,
+     118,
+     142,
+     145,
+     209,
+     234
+    ],
+    "combined": [
+     33
+    ],
+    "cardiovascular": [
+     36,
+     89,
+     267
+    ],
+    "death": [
+     37,
+     90,
+     268
+    ],
+    "or": [
+     38,
+     93
+    ],
+    "hospitalization": [
+     39,
+     87
+    ],
+    "for": [
+     40,
+     65,
+     124,
+     195,
+     204,
+     219,
+     229,
+     244,
+     251,
+     258
+    ],
+    "heart": [
+     41
+    ],
+    "(HF)": [
+     43
+    ],
+    "among": [
+     44,
+     269,
+     278
+    ],
+    "patients": [
+     45,
+     270,
+     279
+    ],
+    "HFpEF,": [
+     47
+    ],
+    "whereas": [
+     48
+    ],
+    "Sacubitril/Valsartan": [
+     49
+    ],
+    "has": [
+     50
+    ],
+    "shown": [
+     51
+    ],
+    "only": [
+     52
+    ],
+    "marginal": [
+     53
+    ],
+    "significance": [
+     54
+    ],
+    "benefits": [
+     55
+    ],
+    "in": [
+     56,
+     160,
+     172,
+     262
+    ],
+    "these": [
+     57,
+     68
+    ],
+    "patients.": [
+     58
+    ],
+    "We": [
+     59,
+     71,
+     136
+    ],
+    "aimed": [
+     60
+    ],
+    "compare": [
+     62
+    ],
+    "value": [
+     64,
+     257
+    ],
+    "money": [
+     66,
+     259
+    ],
+    "treatments.": [
+     69
+    ],
+    "Methods": [
+     70
+    ],
+    "compared": [
+     72
+    ],
+    "annualized": [
+     74,
+     107
+    ],
+    "Cost": [
+     75
+    ],
+    "Needed": [
+     76
+    ],
+    "Treat": [
+     78
+    ],
+    "(CNT)": [
+     79
+    ],
+    "prevent": [
+     81
+    ],
+    "composite": [
+     83
+    ],
+    "outcome": [
+     84
+    ],
+    "HF": [
+     86,
+     264
+    ],
+    "Sacubitril/Valsartan.": [
+     94
+    ],
+    "The": [
+     95,
+     156,
+     184
+    ],
+    "CNT": [
+     96
+    ],
+    "estimated": [
+     98
+    ],
+    "by": [
+     99
+    ],
+    "multiplying": [
+     100
+    ],
+    "drug-specific": [
+     102
+    ],
+    "annual": [
+     103,
+     176
+    ],
+    "cost": [
+     104,
+     177
+    ],
+    "Number": [
+     108
+    ],
+    "Needed-to-Treat": [
+     109
+    ],
+    "(aNNT)": [
+     110
+    ],
+    "which": [
+     111
+    ],
+    "calculated": [
+     113
+    ],
+    "based": [
+     114,
+     131
+    ],
+    "on": [
+     115,
+     132
+    ],
+    "data": [
+     116
+    ],
+    "from": [
+     117
+    ],
+    "EMPEROR-Preserved": [
+     119,
+     161
+    ],
+    "PARAGON": [
+     121
+    ],
+    "-HF": [
+     122
+    ],
+    "trials": [
+     123
+    ],
+    "Sacubitril-Valsartan,": [
+     127
+    ],
+    "respectively.": [
+     128,
+     183
+    ],
+    "Costs": [
+     129
+    ],
+    "were": [
+     130,
+     150,
+     187,
+     212,
+     237
+    ],
+    "2021": [
+     133
+    ],
+    "US": [
+     134
+    ],
+    "prices.": [
+     135
+    ],
+    "performed": [
+     137,
+     151
+    ],
+    "scenario": [
+     138
+    ],
+    "analyses": [
+     139,
+     149
+    ],
+    "attenuate": [
+     141
+    ],
+    "differences": [
+     143
+    ],
+    "between": [
+     144
+    ],
+    "studies\u2019": [
+     146
+    ],
+    "populations.": [
+     147
+    ],
+    "Subgroup": [
+     148
+    ],
+    "across": [
+     152
+    ],
+    "diabetes": [
+     153
+    ],
+    "status.": [
+     154
+    ],
+    "Results": [
+     155
+    ],
+    "aNNT": [
+     157
+    ],
+    "61": [
+     163
+    ],
+    "(95%": [
+     164,
+     190,
+     199,
+     214,
+     223,
+     239
+    ],
+    "CI:": [
+     165,
+     191,
+     200,
+     215,
+     224,
+     240
+    ],
+    "41-128)": [
+     166
+    ],
+    "versus": [
+     167,
+     180,
+     221,
+     246
+    ],
+    "53": [
+     168
+    ],
+    "(28-\u221e)": [
+     169
+    ],
+    "Sacubitril-Valsartan": [
+     171,
+     261
+    ],
+    "PARAGON-HF,": [
+     173
+    ],
+    "4,797$": [
+     179
+    ],
+    "6,298": [
+     181
+    ],
+    "$,": [
+     182
+    ],
+    "corresponding": [
+     185,
+     210,
+     235
+    ],
+    "CNTs": [
+     186,
+     211,
+     236
+    ],
+    "therefore": [
+     188
+    ],
+    "$292,620": [
+     189
+    ],
+    "196,679": [
+     192
+    ],
+    "-": [
+     193,
+     202,
+     217,
+     227,
+     242,
+     249
+    ],
+    "614,023)": [
+     194
+    ],
+    "$333,834": [
+     198,
+     247
+    ],
+    "176,365": [
+     201
+    ],
+    "\u221e)": [
+     203,
+     228,
+     250
+    ],
+    "Sacubitril-Valsartan.": [
+     205,
+     230,
+     252
+    ],
+    "In": [
+     206,
+     231
+    ],
+    "diabetic": [
+     207
+    ],
+    "patients,": [
+     208,
+     233
+    ],
+    "$254,244": [
+     213
+    ],
+    "158,303": [
+     216
+    ],
+    "882,659)": [
+     218
+    ],
+    "$308,639": [
+     222
+    ],
+    "132,": [
+     225
+    ],
+    "2740": [
+     226
+    ],
+    "non-diabetic": [
+     232
+    ],
+    "$326,200": [
+     238
+    ],
+    "201,476": [
+     241
+    ],
+    "1,443,914)": [
+     243
+    ],
+    "(170,066": [
+     248
+    ],
+    "Conclusion": [
+     253
+    ],
+    "provides": [
+     255
+    ],
+    "better": [
+     256
+    ],
+    "than": [
+     260
+    ],
+    "preventing": [
+     263
+    ],
+    "HFpEF.": [
+     272
+    ],
+    "This": [
+     273
+    ],
+    "difference": [
+     274
+    ],
+    "more": [
+     276
+    ],
+    "pronounced": [
+     277
+    ],
+    "diabetes.": [
+     281
+    ]
+   }
+  },
+  {
+   "id": "https://openalex.org/W3193297191",
+   "doi": "https://doi.org/10.1056/nejmoa2107038",
+   "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
+   "publication_year": 2021,
+   "publication_date": "2021-08-27",
+   "type": "article",
+   "ids": {
+    "openalex": "https://openalex.org/W3193297191",
+    "doi": "https://doi.org/10.1056/nejmoa2107038",
+    "mag": "3193297191",
+    "pmid": "https://pubmed.ncbi.nlm.nih.gov/34449189"
+   },
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Stefan D. Anker"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Javed Butler"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Gerasimos S Filippatos"
+     }
+    }
+   ],
+   "abstract_inverted_index": {
+    "BACKGROUND:": [
+     0
+    ],
+    "Sodium-glucose": [
+     1
+    ],
+    "cotransporter": [
+     2
+    ],
+    "2": [
+     3
+    ],
+    "inhibitors": [
+     4
+    ],
+    "reduce": [
+     5
+    ],
+    "the": [
+     6,
+     108,
+     119,
+     148,
+     174,
+     179,
+     215,
+     238
+    ],
+    "risk": [
+     7,
+     141,
+     217
+    ],
+    "of": [
+     8,
+     57,
+     81,
+     93,
+     103,
+     114,
+     142,
+     153,
+     166,
+     218,
+     237,
+     242
+    ],
+    "hospitalization": [
+     9,
+     85,
+     143,
+     222
+    ],
+    "for": [
+     10,
+     86,
+     144,
+     168,
+     223
+    ],
+    "heart": [
+     11,
+     16,
+     29,
+     51,
+     87,
+     145,
+     169,
+     224,
+     229
+    ],
+    "failure": [
+     12,
+     17,
+     30,
+     52,
+     146,
+     170,
+     225,
+     230
+    ],
+    "in": [
+     13,
+     26,
+     70,
+     101,
+     107,
+     112,
+     118,
+     147,
+     157,
+     173,
+     178,
+     226
+    ],
+    "patients": [
+     14,
+     27,
+     47,
+     105,
+     116,
+     158,
+     227
+    ],
+    "with": [
+     15,
+     28,
+     48,
+     159,
+     183,
+     187,
+     210,
+     228
+    ],
+    "and": [
+     18,
+     31,
+     53,
+     111,
+     185,
+     200,
+     204,
+     231,
+     248
+    ],
+    "a": [
+     19,
+     32,
+     79,
+     91,
+     96,
+     139,
+     232
+    ],
+    "reduced": [
+     20,
+     214
+    ],
+    "ejection": [
+     21,
+     34,
+     55,
+     234
+    ],
+    "fraction,": [
+     22,
+     235
+    ],
+    "but": [
+     23
+    ],
+    "their": [
+     24
+    ],
+    "effects": [
+     25,
+     152
+    ],
+    "preserved": [
+     33,
+     233
+    ],
+    "fraction": [
+     35,
+     56
+    ],
+    "are": [
+     36
+    ],
+    "uncertain.": [
+     37
+    ],
+    "METHODS:": [
+     38
+    ],
+    "In": [
+     39
+    ],
+    "this": [
+     40
+    ],
+    "double-blind": [
+     41
+    ],
+    "trial,": [
+     42
+    ],
+    "we": [
+     43
+    ],
+    "randomly": [
+     44
+    ],
+    "assigned": [
+     45
+    ],
+    "5988": [
+     46
+    ],
+    "class": [
+     49
+    ],
+    "II-IV": [
+     50
+    ],
+    "an": [
+     54
+    ],
+    "more": [
+     58,
+     208
+    ],
+    "than": [
+     59,
+     177
+    ],
+    "40%": [
+     60
+    ],
+    "to": [
+     61,
+     72,
+     130,
+     138,
+     195
+    ],
+    "receive": [
+     62
+    ],
+    "empagliflozin": [
+     63,
+     109,
+     149,
+     154,
+     175,
+     184
+    ],
+    "(10": [
+     64
+    ],
+    "mg": [
+     65
+    ],
+    "once": [
+     66
+    ],
+    "daily)": [
+     67
+    ],
+    "or": [
+     68,
+     84,
+     160,
+     221,
+     240
+    ],
+    "placebo,": [
+     69
+    ],
+    "addition": [
+     71
+    ],
+    "usual": [
+     73
+    ],
+    "therapy.": [
+     74
+    ],
+    "The": [
+     75,
+     151,
+     163
+    ],
+    "primary": [
+     76,
+     97
+    ],
+    "outcome": [
+     77,
+     98
+    ],
+    "was": [
+     78,
+     135,
+     171
+    ],
+    "composite": [
+     80
+    ],
+    "cardiovascular": [
+     82,
+     219
+    ],
+    "death": [
+     83,
+     220
+    ],
+    "failure.": [
+     88
+    ],
+    "RESULTS:": [
+     89
+    ],
+    "Over": [
+     90
+    ],
+    "median": [
+     92
+    ],
+    "26.2": [
+     94
+    ],
+    "months,": [
+     95
+    ],
+    "event": [
+     99
+    ],
+    "occurred": [
+     100
+    ],
+    "415": [
+     102
+    ],
+    "2997": [
+     104
+    ],
+    "(13.8%)": [
+     106
+    ],
+    "group": [
+     110,
+     121,
+     176,
+     181
+    ],
+    "511": [
+     113
+    ],
+    "2991": [
+     115
+    ],
+    "(17.1%)": [
+     117
+    ],
+    "placebo": [
+     120,
+     180
+    ],
+    "(hazard": [
+     122
+    ],
+    "ratio,": [
+     123,
+     190
+    ],
+    "0.79;": [
+     124
+    ],
+    "95%": [
+     125,
+     192
+    ],
+    "confidence": [
+     126
+    ],
+    "interval": [
+     127
+    ],
+    "[CI],": [
+     128
+    ],
+    "0.69": [
+     129
+    ],
+    "0.90;": [
+     131
+    ],
+    "P<0.001).": [
+     132,
+     197
+    ],
+    "This": [
+     133
+    ],
+    "effect": [
+     134
+    ],
+    "mainly": [
+     136
+    ],
+    "related": [
+     137
+    ],
+    "lower": [
+     140,
+     172
+    ],
+    "group.": [
+     150
+    ],
+    "appeared": [
+     155
+    ],
+    "consistent": [
+     156
+    ],
+    "without": [
+     161
+    ],
+    "diabetes.": [
+     162,
+     243
+    ],
+    "total": [
+     164
+    ],
+    "number": [
+     165
+    ],
+    "hospitalizations": [
+     167
+    ],
+    "(407": [
+     182
+    ],
+    "541": [
+     186
+    ],
+    "placebo;": [
+     188
+    ],
+    "hazard": [
+     189
+    ],
+    "0.73;": [
+     191
+    ],
+    "CI,": [
+     193
+    ],
+    "0.61": [
+     194
+    ],
+    "0.88;": [
+     196
+    ],
+    "Uncomplicated": [
+     198
+    ],
+    "genital": [
+     199
+    ],
+    "urinary": [
+     201
+    ],
+    "tract": [
+     202
+    ],
+    "infections": [
+     203
+    ],
+    "hypotension": [
+     205
+    ],
+    "were": [
+     206
+    ],
+    "reported": [
+     207
+    ],
+    "frequently": [
+     209
+    ],
+    "empagliflozin.": [
+     211
+    ],
+    "CONCLUSIONS:": [
+     212
+    ],
+    "Empagliflozin": [
+     213
+    ],
+    "combined": [
+     216
+    ],
+    "regardless": [
+     236
+    ],
+    "presence": [
+     239
+    ],
+    "absence": [
+     241
+    ],
+    "(Funded": [
+     244
+    ],
+    "by": [
+     245
+    ],
+    "Boehringer": [
+     246
+    ],
+    "Ingelheim": [
+     247
+    ],
+    "Eli": [
+     249
+    ],
+    "Lilly;": [
+     250
+    ],
+    "EMPEROR-Preserved": [
+     251
+    ],
+    "ClinicalTrials.gov": [
+     252
+    ],
+    "number,": [
+     253
+    ],
+    "NCT03057951).": [
+     254
+    ]
+   }
+  }
+ ]
+}

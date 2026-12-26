@@ -128,6 +128,15 @@ S2, biomarker+, -0.70, 0.028</textarea>
       return { rows: rows, errors: errors, warnings: warnings };
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect, SE and limit of such data was shown as 0.000.
+    var MORE = 0;
+    function moreDigits(ses) {
+      var e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    function fmtE(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d + MORE) : "—"; }
+    function fmtVar(x, d) { return MORE && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, d); }   // variances: squared units
     function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     // A refused or failed run clears every output and the export, and says why (B2 C4): nothing from a
     // previous fit may stay on screen or be exported next to the warning.
@@ -146,13 +155,14 @@ S2, biomarker+, -0.70, 0.028</textarea>
       var r;
       try { r = AlmPersonalisedTE.fit(rows); } catch (e) { refuse("Fit failed: " + (e && e.message || e) + "."); return; }
       if (!r || !r.ok) { refuse("Fit refused: " + ((r && r.error) || "unknown error") + "."); return; }
+      MORE = moreDigits(rows.map(function (q) { return Math.sqrt(q.vi); }));
       document.getElementById("overall").innerHTML =
-        '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmt(r.overall.mu, 4) + '</span></div>' +
-        '<div class="card"><span class="k">SE</span><span class="v">' + fmt(r.overall.se, 4) + '</span></div>' +
-        '<div class="card"><span class="k">95% CI</span><span class="v">' + fmt(r.overall.ci_lo, 3) + ', ' + fmt(r.overall.ci_hi, 3) + '</span></div>' +
+        '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmtE(r.overall.mu, 4) + '</span></div>' +
+        '<div class="card"><span class="k">SE</span><span class="v">' + fmtE(r.overall.se, 4) + '</span></div>' +
+        '<div class="card"><span class="k">95% CI</span><span class="v">' + fmtE(r.overall.ci_lo, 3) + ', ' + fmtE(r.overall.ci_hi, 3) + '</span></div>' +
         // 95% prediction interval for a new subgroup (t, G-1 df over the G subgroups pooled); none for one subgroup.
-        '<div class="card"><span class="k">95% PI (new subgroup)</span><span class="v">' + (r.overall.pi_lo != null && isFinite(r.overall.pi_lo) ? fmt(r.overall.pi_lo, 3) + ', ' + fmt(r.overall.pi_hi, 3) : r.n_subgroups < 2 ? '— (needs ≥ 2 subgroups)' : '— (not computed: shared/ma-core.js not loaded)') + '</span></div>' +
-        '<div class="card"><span class="k">σ²_between</span><span class="v">' + fmt(r.sigma2_between, 4) + '</span></div>' +
+        '<div class="card"><span class="k">95% PI (new subgroup)</span><span class="v">' + (r.overall.pi_lo != null && isFinite(r.overall.pi_lo) ? fmtE(r.overall.pi_lo, 3) + ', ' + fmtE(r.overall.pi_hi, 3) : r.n_subgroups < 2 ? '— (needs ≥ 2 subgroups)' : '— (not computed: shared/ma-core.js not loaded)') + '</span></div>' +
+        '<div class="card"><span class="k">σ²_between</span><span class="v">' + fmtVar(r.sigma2_between, 4) + '</span></div>' +
         '<div class="card"><span class="k">Subgroups</span><span class="v">' + r.n_subgroups + '</span></div>' +
         (parsed.warnings.length ? '<div class="card" style="grid-column:1/-1;color:var(--warn)">Warning: ' + esc(parsed.warnings.join("; ")) + '</div>' : '');
       var html = "";
@@ -160,9 +170,9 @@ S2, biomarker+, -0.70, 0.028</textarea>
         var s = r.subgroups[name];
         var bar = Math.round(s.shrinkage_weight * 100) + "px";
         html += "<tr><td><strong>" + esc(name) + "</strong></td>" +
-          "<td>" + fmt(s.yi_pooled, 4) + " (SE " + fmt(s.se_pooled, 3) + ")</td>" +
-          "<td><strong>" + fmt(s.theta_shrunk, 4) + "</strong> (SE " + fmt(s.se_shrunk, 3) + ")</td>" +
-          "<td>" + fmt(s.ci_lo, 3) + ", " + fmt(s.ci_hi, 3) + "</td>" +
+          "<td>" + fmtE(s.yi_pooled, 4) + " (SE " + fmtE(s.se_pooled, 3) + ")</td>" +
+          "<td><strong>" + fmtE(s.theta_shrunk, 4) + "</strong> (SE " + fmtE(s.se_shrunk, 3) + ")</td>" +
+          "<td>" + fmtE(s.ci_lo, 3) + ", " + fmtE(s.ci_hi, 3) + "</td>" +
           "<td>" + fmt(s.shrinkage_weight, 2) + " <span class=\"bar\" style=\"width:" + bar + "\"></span></td>" +
           "<td>" + s.k + "</td></tr>";
       }
@@ -175,14 +185,14 @@ S2, biomarker+, -0.70, 0.028</textarea>
         // PREDICTION interval, mu +/- t_{k-1} * sqrt(sigma2_between + SE(mu)^2) (B2 D6), not the CI of the mean.
         interval = (p.pi_lo === null || p.pi_hi === null)
           ? " (95% prediction interval not estimable with " + r.n_subgroups + " subgroup" + (r.n_subgroups === 1 ? "" : "s") + ")"
-          : " (95% prediction interval " + fmt(p.pi_lo, 3) + ", " + fmt(p.pi_hi, 3) + "; t, " + p.pi_df + " df)";
-        interval += " — subgroup not observed; overall mean. 95% CI of the mean " + fmt(p.ci_lo, 3) + ", " + fmt(p.ci_hi, 3) + " (not an interval for a new subgroup)";
+          : " (95% prediction interval " + fmtE(p.pi_lo, 3) + ", " + fmtE(p.pi_hi, 3) + "; t, " + p.pi_df + " df)";
+        interval += " — subgroup not observed; overall mean. 95% CI of the mean " + fmtE(p.ci_lo, 3) + ", " + fmtE(p.ci_hi, 3) + " (not an interval for a new subgroup)";
       } else {
-        interval = " (95% CI " + fmt(p.ci_lo, 3) + ", " + fmt(p.ci_hi, 3) + ")";
+        interval = " (95% CI " + fmtE(p.ci_lo, 3) + ", " + fmtE(p.ci_hi, 3) + ")";
       }
       document.getElementById("pred").innerHTML =
         "For patient subgroup <code>" + esc(predLabel) + "</code>: " +
-        "<strong>" + fmt(p.estimate, 4) + "</strong>" + interval + " — basis: <em>" + p.basis + "</em>" +
+        "<strong>" + fmtE(p.estimate, 4) + "</strong>" + interval + " — basis: <em>" + p.basis + "</em>" +
         (p.shrinkage_weight ? " (shrinkage weight " + fmt(p.shrinkage_weight, 2) + ")" : "");
       window.__almLastPersonalised = function () { return { fit: r, prediction: p }; };
     }

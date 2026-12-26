@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="CINeMA: Confidence In Network Meta-Analysis. Rate six domains per comparison; see a suggested High / Moderate / Low / Very low summary (the paper's optional rule) and set the final rating yourself.">
+  <meta name="description" content="CINeMA: Confidence In Network Meta-Analysis. Paste the network to have five of the six domains worked out from the data by the published rules; rate what the data cannot show, with a reason; see a suggested High / Moderate / Low / Very low summary and set the final rating yourself.">
   <meta name="color-scheme" content="light dark">
   <title>CINeMA</title>
   <style>
@@ -70,6 +70,14 @@
     td.final input[type="text"] { margin-top: 0.25rem; }
     #tbl td select { width: auto; max-width: 8.6rem; }
     #tbl td.final { min-width: 9rem; }
+    .note.data { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem 1rem; margin: 0.7rem 0; }
+    .grid label { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .grid select, .grid input { width: 100%; padding: 0.3rem 0.45rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 5px; font: inherit; font-size: 0.85rem; }
+    #net-data { width: 100%; min-height: 9rem; font: 0.8rem/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; }
+    #net-status { font-size: 0.85rem; margin: 0.5rem 0 0; }
+    #net-status.bad { color: var(--major); font-weight: 600; }
+    .hint { font-size: 0.82rem; color: var(--muted); margin: 0.3rem 0; max-width: 100ch; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
@@ -78,9 +86,27 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>CINeMA — Confidence in NMA</h1>
-    <p>Rate each pairwise comparison in a network meta-analysis across six CINeMA domains (Nikolakopoulou et al., PLOS Med 2020): within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence. The page shows a <strong>suggested</strong> summary from the paper's optional rule (start at High; drop 1 level per domain with some concerns or suspected reporting bias, 2 per domain with major concerns). The final rating is the reviewer's judgement: where concerns are related, the paper advises against downgrading more than once, so you can set the final rating, with a stated reason.</p>
+    <p>Rate each pairwise comparison in a network meta-analysis across six CINeMA domains (Nikolakopoulou et al., PLOS Med 2020): within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence. Paste the network below and the page works out what the data can show, by the rules of the CINeMA papers; a domain it cannot work out stays unresolved until you rate it and write why. No domain starts at &ldquo;no concerns&rdquo;. The page shows a <strong>suggested</strong> summary from the paper's optional rule (start at High; drop 1 level per domain with some concerns or suspected reporting bias, 2 per domain with major concerns). The final rating is the reviewer's judgement: where concerns are related, the paper advises against downgrading more than once, so you can set the final rating, with a stated reason.</p>
   </header>
   <main>
+    <section class="panel">
+      <h2>Network data (optional): judgements from the data</h2>
+      <p class="hint">One row per study comparison, as on the network meta-analysis page: <code>study, treatment A, treatment B, estimate (B minus A), standard error</code>, on the analysis scale (log for ratios). Two optional columns give your rating of the study: <code>risk of bias, indirectness</code>, each 1 (low), 2 (moderate) or 3 (high). A multi-arm study needs every pair of its arms.</p>
+      <label for="net-data" class="hint">Study comparisons</label>
+      <textarea id="net-data" spellcheck="false" placeholder="Trial 1, placebo, drug A, -0.50, 0.12, 1, 1"></textarea>
+      <div class="grid">
+        <div><label for="net-model">Model</label><select id="net-model"><option value="random">Random effects (DerSimonian-Laird, as netmeta)</option><option value="common">Common effect</option></select></div>
+        <div><label for="net-delta">Clinically important difference (analysis scale, above 0)</label><input id="net-delta" type="text" inputmode="decimal" placeholder="e.g. 0.5; for an odds ratio of 1.2 enter 0.182"></div>
+        <div><label for="net-rob-rule">Within-study bias rule</label><select id="net-rob-rule"><option value="average">Average (weighted score, rounded)</option><option value="majority">Majority (largest share)</option><option value="highest">Highest (worst rating present)</option></select></div>
+        <div><label for="net-ind-rule">Indirectness rule</label><select id="net-ind-rule"><option value="average">Average (weighted score, rounded)</option><option value="majority">Majority (largest share)</option><option value="highest">Highest (worst rating present)</option></select></div>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+        <button type="button" id="btn-assess" class="primary">Assess from data</button>
+        <button type="button" id="btn-senn" class="secondary">Load example network (Senn 2013, diabetes)</button>
+      </div>
+      <p id="net-status" role="status" aria-live="polite"></p>
+      <p class="hint"><strong>What the data can and cannot show.</strong> Imprecision, heterogeneity and incoherence are read from the network estimates, their 95% confidence and prediction intervals, the direct and indirect estimates and the design-by-treatment test, against your clinically important difference. Within-study bias and indirectness are read from your study ratings and the percentage contribution of each study to each estimate; without a rating for every contributing study they are not assessed. CINeMA has no rule for reporting bias: you rate it, with a reason. The clinically important difference, the study ratings and the choice of rule are yours and should come from the protocol. A judgement you enter or change by hand counts only with a written reason.</p>
+    </section>
     <section class="panel">
       <h2>Comparisons</h2>
       <div style="overflow-x:auto">
@@ -115,8 +141,12 @@
     </section>
   </main>
   <footer>
-    Suggested summary: Nikolakopoulou et al. 2020 (PLOS Med 17:e1003082) say reviewers "may then choose" to summarise judgements across the six domains with the four GRADE levels, for example by starting at High and dropping 1 level for each domain with Some concerns and 2 levels for each domain with Major concerns. That optional rule is what the Suggested column shows (floor Very low). Reporting bias has the paper's two descriptions, Undetected and Suspected; the paper gives no numeric mapping for them, so on this page Suspected reporting bias counts as one level (as Some concerns), in line with GRADE's single-level downgrade when publication bias is suspected. Related concerns: the paper asks reviewers to avoid downgrading more than once for related concerns (its example: some concerns for imprecision and heterogeneity and major concerns for incoherence; the tally gives Very low, yet 2 levels are sufficient, i.e. Low). The summary is the reviewer's judgement, so set the Final rating where that applies; an override needs a reason, which is shown in the table and the CSV export. "Unclear" is not a CINeMA level: a comparison with any unresolved domain is shown as Not fully assessed and gets no rating. Domain judgements are entered by you here. In the official CINeMA web app (cinema.ispm.unibe.ch) the reviewer's study-level input on within-study bias and indirectness is combined with the network data and user-defined rules to assign each domain's level, and its Report tab lets users not downgrade, or downgrade by 1 or 2 levels each relative treatment effect; the paper cautions against relying naively on the software's programmed rules.
+    Suggested summary: Nikolakopoulou et al. 2020 (PLOS Med 17:e1003082) say reviewers "may then choose" to summarise judgements across the six domains with the four GRADE levels, for example by starting at High and dropping 1 level for each domain with Some concerns and 2 levels for each domain with Major concerns. That optional rule is what the Suggested column shows (floor Very low). Reporting bias has the paper's two descriptions, Undetected and Suspected; the paper gives no numeric mapping for them, so on this page Suspected reporting bias counts as one level (as Some concerns), in line with GRADE's single-level downgrade when publication bias is suspected. Related concerns: the paper asks reviewers to avoid downgrading more than once for related concerns (its example: some concerns for imprecision and heterogeneity and major concerns for incoherence; the tally gives Very low, yet 2 levels are sufficient, i.e. Low). The summary is the reviewer's judgement, so set the Final rating where that applies; an override needs a reason, which is shown in the table and the CSV export. "Unclear" is not a CINeMA level: a comparison with any unresolved domain is shown as Not fully assessed and gets no rating. Judgements from data: the rules are those of Nikolakopoulou et al. 2020 and of the CINeMA web application as described by Papakonstantinou et al. 2020 (Campbell Syst Rev 16:e1080). Imprecision: with the 95% confidence interval of the network estimate and the clinically important difference d, no concerns if the interval lies on one side of no effect or entirely between -d and d, some concerns if it crosses no effect only, major concerns if it also reaches a clinically important effect in the opposite direction. Heterogeneity (random effects): the same count for the 95% prediction interval (netmeta's, t distribution) minus the count for the confidence interval (their Table 4). Incoherence: for a comparison with direct and indirect evidence, the SIDE test by back-calculation (netmeta netsplit); p above 0.10 is no concerns, otherwise the areas (below -d, within, above d) on which the direct and indirect intervals agree (Table 5); for a comparison with only one kind of evidence, the design-by-treatment test (p below 0.05 major, 0.05 to 0.10 some, above none; no closed loop major). Within-study bias and indirectness: the share of each estimate from studies you rated low, moderate or high, from the percentage contribution matrix (shortest-path flow decomposition, Papakonstantinou 2018, as netmeta netcontrib), summarised by the majority, average or highest rule; in a tie the majority rule takes the worse rating. In a random effects network with multi-arm studies, the split of a comparison's contribution among its studies follows netmeta (weights from the common-effect multi-arm standard errors plus tau-squared). Reporting bias: the papers give no rule for reporting bias, so the page never assesses it; consider the completeness of the search, trial registration, funding and small-study patterns (for example the comparison-adjusted funnel plot on the network meta-analysis page). The network estimates, prediction intervals, per-study contributions, SIDE results and design-by-treatment test are checked against netmeta 3.4-0 on three of its data sets; the official web application was not run. In the official CINeMA web app (cinema.ispm.unibe.ch) the reviewer's study-level input on within-study bias and indirectness is combined with the network data and user-defined rules to assign each domain's level, which is what this page does once the network is pasted, and its Report tab lets users not downgrade, or downgrade by 1 or 2 levels each relative treatment effect; the paper cautions against relying naively on the software's programmed rules, and every data-derived judgement here can be changed, with a reason.
   </footer>
+  <script src="../shared/nma-multiarm-v1.js"></script>
+  <script src="../nma/displays-panel.js"></script>
+  <script src="../nma/example-datasets.js"></script>
+  <script src="cinema-data.js"></script>
   <script>
     const DOMAINS = ["within", "reporting", "indirect", "imprecision", "hetero", "incoherence"];
     const DOMAIN_LABELS = {
@@ -173,13 +203,30 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
+    // Demo rows: invented judgements of an invented network, each with an (invented) reason, to show the table.
+    const DEMO_WHY = "Demo reason (invented)";
+    const demoWhy = () => Object.fromEntries(DOMAINS.map(d => [d, DEMO_WHY]));
     const DEFAULT_ROWS = [
-      { comparison: "A vs B", within: "none", reporting: "undetected", indirect: "none", imprecision: "none", hetero: "some", incoherence: "none" },
-      { comparison: "A vs C", within: "some", reporting: "undetected", indirect: "none", imprecision: "some", hetero: "none", incoherence: "none" },
-      { comparison: "B vs C", within: "some", reporting: "suspected", indirect: "some", imprecision: "major", hetero: "some", incoherence: "some" },
-      { comparison: "A vs D", within: "major", reporting: "suspected", indirect: "some", imprecision: "major", hetero: "major", incoherence: "unclear" },
+      { comparison: "A vs B", within: "none", reporting: "undetected", indirect: "none", imprecision: "none", hetero: "some", incoherence: "none", rationale: demoWhy() },
+      { comparison: "A vs C", within: "some", reporting: "undetected", indirect: "none", imprecision: "some", hetero: "none", incoherence: "none", rationale: demoWhy() },
+      { comparison: "B vs C", within: "some", reporting: "suspected", indirect: "some", imprecision: "major", hetero: "some", incoherence: "some", rationale: demoWhy() },
+      { comparison: "A vs D", within: "major", reporting: "suspected", indirect: "some", imprecision: "major", hetero: "major", incoherence: "unclear", rationale: demoWhy() },
     ];
     let ROWS = JSON.parse(JSON.stringify(DEFAULT_ROWS));
+    // A comparison nobody has assessed has no judgement: every domain starts unresolved, never at "no concerns".
+    function newRow(label) { return Object.fromEntries([["comparison", label], ...DOMAINS.map(d => [d, "unclear"])]); }
+    // The network the judgements were read from (null until "Assess from data" has run).
+    let NETWORK = null;
+    // What the data give for one domain of a row: { assessed, level, text } or null when no network was assessed.
+    function autoOf(row, d) { return (row.auto && row.auto[d]) || null; }
+    // CINeMA level -> this page's value for the domain (reporting bias is never data-derived).
+    function autoValue(row, d) { const a = autoOf(row, d); return a && a.assessed && d !== "reporting" ? a.level : null; }
+    // Where the judgement of a domain comes from: "data" (equal to the rule's result on the network), "reviewer"
+    // (entered or changed by hand) or "unresolved".
+    function domainSource(row, d) {
+      if (domainDowngrade(d, row[d]) === null) return "unresolved";
+      return autoValue(row, d) !== null && autoValue(row, d) === row[d] ? "data" : "reviewer";
+    }
 
     // Nikolakopoulou et al. 2020 (PLOS Med 17:e1003082), "Summarising judgments across the
     // 6 domains": reviewers MAY choose to summarise; "one may start at high confidence and drop
@@ -198,10 +245,11 @@
       return RATINGS[Math.max(0, Math.min(3, downgrades))].slice();
     }
     function suggestedRating(row) {
-      const open = unresolvedDomains(row);
-      if (open.length) return { cls: "unclear", label: "Not fully assessed", complete: false, unresolved: open.map(k => unresolvedLabel(row, k)) };
+      const open = unresolvedDomains(row), bare = missingRationale(row);
+      // no rating while a domain is unresolved, or while a judgement entered by hand has no reason
+      if (open.length || bare.length) return { cls: "unclear", label: "Not fully assessed", complete: false, unresolved: open.map(k => unresolvedLabel(row, k)), unjustified: bare.map(k => DOMAIN_LABELS[k]) };
       const [cls, label] = confidenceFrom(downgradeScore(row));
-      return { cls, label, complete: true, unresolved: [] };
+      return { cls, label, complete: true, unresolved: [], unjustified: [] };
     }
     function finalRating(row) {
       const s = suggestedRating(row);
@@ -214,12 +262,65 @@
       if (!reason) return { ...base, cls: "unclear", label: "Reason required", source: "reason-required" };
       return { ...base, reason, cls: o[0], label: o[1], source: "reviewer" };
     }
-    // Why each domain was judged as it was. A domain with concerns (some, major, suspected) is a downgrade, and a
-    // downgrade has to be explained: rationaleOf reads the text, missingRationale names the domains judged with
-    // concerns that have none. A domain with no concerns needs none (the reason is the absence of a problem).
+    // Why each domain was judged as it was. A judgement the page read from the network carries its numbers
+    // (autoOf(row, d).text). A judgement entered or changed by hand, "no concerns" included, has to be explained:
+    // an unexplained "no concerns" is a placeholder, not an assessment. rationaleOf reads the reviewer's text,
+    // missingRationale names the hand-entered judgements that have none; such a comparison gets no rating.
     function rationaleOf(row, d) { return String((row.rationale && row.rationale[d]) == null ? "" : row.rationale[d]).trim(); }
     function missingRationale(row) {
-      return DOMAINS.filter(d => (domainDowngrade(d, row[d]) || 0) > 0 && !rationaleOf(row, d));
+      return DOMAINS.filter(d => domainSource(row, d) === "reviewer" && !rationaleOf(row, d));
+    }
+
+    // Read the network, work out what the data show, and replace the table by one row per comparison.
+    // opts: { model, delta, robRule, indirectRule }. Returns { ok, errors } and leaves the table alone on failure.
+    function assessFromData(text, opts) {
+      opts = opts || {};
+      const parsed = AlmCinemaData.parseRows(text);
+      if (parsed.errors.length) return { ok: false, errors: parsed.errors };
+      let res;
+      try { res = AlmCinemaData.assess(parsed.rows, opts); } catch (e) { return { ok: false, errors: [e.message] }; }
+      if (!res.ok) return { ok: false, errors: [res.error] };
+      // The reviewer's own work survives a second run: a comparison is matched under either order of its two names.
+      const isDemo = r => DOMAINS.some(d => rationaleOf(r, d) === DEMO_WHY);
+      const own = ROWS.filter(r => !isDemo(r)), taken = new Set();
+      const find = (rows, c) => rows.find(r => [c.t1 + " vs " + c.t2, c.t2 + " vs " + c.t1].includes(String(r.comparison).trim()));
+      const ownReason = (r, d) => { const t = rationaleOf(r, d); return t === DEMO_WHY ? "" : t; };
+      const previous = ROWS;
+      ROWS = res.comparisons.map(c => {
+        const row = newRow(c.label), prev = find(own, c) || find(ROWS, c);
+        row.auto = Object.fromEntries(DOMAINS.map(d => [d, c.domains[d]]));
+        row.estimate = { est: c.est, lower: c.lower, upper: c.upper, piLower: c.piLower, piUpper: c.piUpper, kDirect: c.kDirect };
+        for (const d of DOMAINS) { const v = autoValue(row, d); if (v !== null) row[d] = v; }
+        // a judgement the reviewer had already made by hand, with its reason, is kept (never a demo one: the demo's treatments are
+        // also called A to D, and its invented judgements must not rate a real network)
+        // A comment on a data-derived domain and the final rating the reviewer set, with its reason, are kept too.
+        if (prev) {
+          taken.add(prev);
+          for (const d of DOMAINS) if (ownReason(prev, d)) { if (domainSource(prev, d) === "reviewer") row[d] = prev[d]; (row.rationale = row.rationale || {})[d] = ownReason(prev, d); }
+          if (prev.override && !isDemo(prev)) { row.override = prev.override; row.overrideReason = prev.overrideReason; }
+        }
+        return row;
+      });
+      // Comparisons that are not in this network but carry the reviewer's reasons stay, at the end of the table, without
+      // anything that was read from an earlier network.
+      const kept = previous.filter(r => !taken.has(r) && (DOMAINS.some(d => ownReason(r, d)) || (r.override && String(r.overrideReason || "").trim())));
+      for (const r of kept) {
+        for (const d of DOMAINS) if (domainSource(r, d) === "data") r[d] = "unclear";
+        delete r.auto; delete r.estimate;
+        ROWS.push(r);
+      }
+      NETWORK = { model: res.model, tau2: res.tau2, clinicallyImportantDifference: res.delta, withinStudyBiasRule: res.robRule, indirectnessRule: res.indirectRule,
+        treatments: res.treatments.length, studies: res.k, studyComparisons: res.m, contributionMethod: "shortestpath",
+        designByTreatment: { Q: res.global.Q, df: res.global.df, p: res.global.p },
+        studiesWithoutRiskOfBiasRating: res.unratedRob.length, studiesWithoutIndirectnessRating: res.unratedIndirect.length };
+      return { ok: true, errors: [], network: NETWORK, comparisons: res.comparisons.length, kept: kept.map(r => r.comparison) };
+    }
+    function dataNoteHtml(row, d) {
+      const a = autoOf(row, d);
+      if (!a) return "";
+      const src = domainSource(row, d);
+      if (a.assessed && d !== "reporting") return `<div class="note data">${src === "data" ? "From data: " : "Changed by reviewer. Data rule gives " + esc((levelOf(d, a.level) || [0, a.level])[1]) + ": "}${esc(a.text)}</div>`;
+      return `<div class="note data">Not assessed from data: ${esc(a.text)}</div>`;
     }
     function csvCell(v) {
       let t = String(v == null ? "" : v);
@@ -227,13 +328,15 @@
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     }
     function exportCsv() {
-      const head = ["Comparison", ...DOMAINS.map(d => DOMAIN_LABELS[d]), ...DOMAINS.map(d => DOMAIN_LABELS[d] + " rationale"), "Domains with concerns and no rationale",
+      const head = ["Comparison", ...DOMAINS.map(d => DOMAIN_LABELS[d]), ...DOMAINS.map(d => DOMAIN_LABELS[d] + " rationale"),
+        ...DOMAINS.flatMap(d => [DOMAIN_LABELS[d] + " set by", DOMAIN_LABELS[d] + " from data"]), "Judgements with no rationale",
         "Suggested (-1/-2 tally)", "Final rating", "Final set by", "Override reason"];
       const lines = [head.map(csvCell).join(",")];
       for (const r of ROWS) {
         const f = finalRating(r);
         const lv = d => (levelOf(d, r[d]) || [null, "Invalid: " + r[d]])[1];
-        lines.push([r.comparison, ...DOMAINS.map(lv), ...DOMAINS.map(d => rationaleOf(r, d)), missingRationale(r).map(d => DOMAIN_LABELS[d]).join("; "),
+        lines.push([r.comparison, ...DOMAINS.map(lv), ...DOMAINS.map(d => rationaleOf(r, d)),
+          ...DOMAINS.flatMap(d => [domainSource(r, d), (autoOf(r, d) || { text: "" }).text]), missingRationale(r).map(d => DOMAIN_LABELS[d]).join("; "),
           f.suggested, f.label, f.source, f.reason].map(csvCell).join(","));
       }
       return lines.join("\r\n") + "\r\n";
@@ -246,15 +349,17 @@
       return JSON.stringify({
         tool: "allmeta cinema",
         reference: "Nikolakopoulou et al., PLOS Med 2020;17:e1003082 (CINeMA)",
-        rule: "Suggested rating: start at High, drop 1 level per domain with some concerns (or suspected reporting bias) and 2 per domain with major concerns, floor Very low. Optional; the final rating is the reviewer's.",
+        rule: "Suggested rating: start at High, drop 1 level per domain with some concerns (or suspected reporting bias) and 2 per domain with major concerns, floor Very low. Optional; the final rating is the reviewer's. No rating while a domain is unresolved or a judgement entered by hand has no rationale.",
+        network: NETWORK,
         comparisons: ROWS.map(r => {
           const f = finalRating(r), s = suggestedRating(r);
           return {
             comparison: r.comparison,
-            domains: Object.fromEntries(DOMAINS.map(d => [d, { label: DOMAIN_LABELS[d], level: r[d], levelsDropped: domainDowngrade(d, r[d]), rationale: rationaleOf(r, d) }])),
-            suggested: { rating: s.label, complete: s.complete, unresolved: s.unresolved },
+            domains: Object.fromEntries(DOMAINS.map(d => [d, { label: DOMAIN_LABELS[d], level: r[d], levelsDropped: domainDowngrade(d, r[d]), rationale: rationaleOf(r, d), source: domainSource(r, d), fromData: (autoOf(r, d) || { text: null }).text }])),
+            estimate: r.estimate || null,
+            suggested: { rating: s.label, complete: s.complete, unresolved: s.unresolved, noRationale: s.unjustified },
             final: { rating: f.label, setBy: f.source, overrideReason: f.reason },
-            domainsWithConcernsAndNoRationale: missingRationale(r),
+            judgementsWithNoRationale: missingRationale(r),
           };
         }),
       }, null, 2) + "\n";
@@ -262,7 +367,7 @@
 
     function justificationHtml(row) {
       const m = missingRationale(row);
-      return m.length ? `<div class="note warn">Not justified: no rationale for ${esc(m.map(d => DOMAIN_LABELS[d]).join(", "))}.</div>` : "";
+      return m.length ? `<div class="note warn">Not justified: no rationale for ${esc(m.map(d => DOMAIN_LABELS[d]).join(", "))}. A judgement entered by hand counts only with its reason.</div>` : "";
     }
     function finalStatusHtml(f, row) {
       return `<span class="chip ${f.cls}">${esc(f.label)}</span>${f.source === "reviewer" ? ` <span class="note">(reviewer; suggested ${esc(f.suggested)})</span>` : ""}
@@ -284,9 +389,10 @@
               ${levelOf(d, r[d]) ? "" : `<option value="${esc(r[d])}" selected>Invalid: ${esc(r[d])}</option>`}
               ${levelsFor(d).map(l => `<option value="${l[0]}"${levelOf(d, r[d]) === l ? " selected" : ""}>${l[1]}</option>`).join("")}
             </select>
-            <input type="text" data-idx="${idx}" data-rationale="${d}" value="${esc(rationaleOf(r, d))}" placeholder="${(domainDowngrade(d, r[d]) || 0) > 0 ? "Why (required)" : "Why (optional)"}" aria-label="Rationale for ${DOMAIN_LABELS[d]}, comparison ${idx + 1}">
+            <input type="text" data-idx="${idx}" data-rationale="${d}" value="${esc(rationaleOf(r, d))}" placeholder="${domainSource(r, d) === "reviewer" ? "Why (required)" : domainSource(r, d) === "data" ? "Comment (optional)" : "Why (required once rated)"}" aria-label="Rationale for ${DOMAIN_LABELS[d]}, comparison ${idx + 1}">
+            ${dataNoteHtml(r, d)}
           </td>`).join("")}
-          <td class="sugg"><span class="chip ${sg.cls}">${sg.label}</span>${sg.complete ? "" : `<div class="note">Unresolved: ${esc(sg.unresolved.join(", "))}</div>`}</td>
+          <td class="sugg"><span class="chip ${sg.cls}">${sg.label}</span>${sg.unresolved.length ? `<div class="note">Unresolved: ${esc(sg.unresolved.join(", "))}</div>` : ""}${sg.unjustified.length ? `<div class="note">No rationale: ${esc(sg.unjustified.join(", "))}</div>` : ""}${r.estimate ? `<div class="note">Estimate ${r.estimate.est.toFixed(3)} (95% CI ${r.estimate.lower.toFixed(3)} to ${r.estimate.upper.toFixed(3)}${r.estimate.piLower === null ? "" : "; PI " + r.estimate.piLower.toFixed(3) + " to " + r.estimate.piUpper.toFixed(3)}); ${r.estimate.kDirect} direct ${r.estimate.kDirect === 1 ? "study" : "studies"}</div>` : ""}</td>
           <td class="final">
             <div class="final-status">${finalStatusHtml(f, r)}</div>
             <div><select data-idx="${idx}" data-key="override" aria-label="Reviewer's final rating for comparison ${idx + 1}">
@@ -315,8 +421,11 @@
         // a rationale: keep the text, refresh this row's justification note only (no re-render, focus stays)
         ROWS[idx].rationale = ROWS[idx].rationale || {};
         ROWS[idx].rationale[rk] = e.target.value;
-        const st0 = e.target.closest("tr")?.querySelector(".final-status");
+        // a reason can complete the comparison: refresh its suggested and final cells and the heatmap, keep the focus
+        const tr0 = e.target.closest("tr"), st0 = tr0?.querySelector(".final-status"), sg0 = tr0?.querySelector(".sugg .chip");
         if (st0) st0.innerHTML = finalStatusHtml(finalRating(ROWS[idx]), ROWS[idx]);
+        if (sg0) { const s0 = suggestedRating(ROWS[idx]); sg0.className = "chip " + s0.cls; sg0.textContent = s0.label; }
+        drawHeat();
         return;
       }
       const key = e.target.dataset.key;
@@ -335,12 +444,39 @@
       }
     });
     document.getElementById("btn-add").addEventListener("click", () => {
-      ROWS.push({ comparison: `Comparison ${ROWS.length + 1}`, within: "none", reporting: "undetected", indirect: "none", imprecision: "none", hetero: "none", incoherence: "none" });
+      ROWS.push(newRow(`Comparison ${ROWS.length + 1}`));
       renderTable();
     });
     document.getElementById("btn-demo").addEventListener("click", () => {
       ROWS = JSON.parse(JSON.stringify(DEFAULT_ROWS));
+      NETWORK = null;
       renderTable();
+    });
+    function netOptions() {
+      const raw = document.getElementById("net-delta").value.trim(), delta = raw === "" ? null : Number(raw);
+      return { model: document.getElementById("net-model").value, delta, deltaText: raw,
+        robRule: document.getElementById("net-rob-rule").value, indirectRule: document.getElementById("net-ind-rule").value };
+    }
+    function netStatus(text, bad) { const st = document.getElementById("net-status"); st.textContent = text; st.className = bad ? "bad" : ""; }
+    document.getElementById("btn-assess").addEventListener("click", () => {
+      const o = netOptions();
+      if (o.deltaText !== "" && !(Number.isFinite(o.delta) && o.delta > 0)) { netStatus("The clinically important difference must be a number above 0 (or empty). Nothing was assessed.", true); return; }
+      const res = assessFromData(document.getElementById("net-data").value, o);
+      if (!res.ok) { netStatus("Not assessed: " + res.errors.slice(0, 5).join(" ") + (res.errors.length > 5 ? " (and " + (res.errors.length - 5) + " more)" : ""), true); return; }
+      const n = res.network, dbt = n.designByTreatment;
+      netStatus(`${n.studies} studies, ${n.treatments} treatments, ${res.comparisons} comparisons; ${n.model === "random" ? "random effects, tau-squared " + (n.tau2 === null ? "not estimable" : n.tau2.toFixed(4)) : "common effect"}. ` +
+        (dbt.df > 0 ? `Design-by-treatment test Q = ${dbt.Q.toFixed(2)} on ${dbt.df} df, p = ${dbt.p < 0.0001 ? "< 0.0001" : dbt.p.toFixed(4)}. ` : "No closed loop: the design-by-treatment test cannot be computed. ") +
+        (n.clinicallyImportantDifference === null ? "No clinically important difference set: imprecision and heterogeneity are not assessed. " : "") +
+        (n.studiesWithoutRiskOfBiasRating ? `${n.studiesWithoutRiskOfBiasRating} of ${n.studies} studies have no risk of bias rating. ` : "") +
+        (n.studiesWithoutIndirectnessRating ? `${n.studiesWithoutIndirectnessRating} of ${n.studies} studies have no indirectness rating. ` : "") +
+        (res.kept.length ? `Kept at the end of the table, because you gave reasons for them and they are not in this network: ${res.kept.join("; ")}. ` : "") +
+        "Reporting bias is never assessed from data.", false);
+      renderTable();
+    });
+    document.getElementById("btn-senn").addEventListener("click", () => {
+      // netmeta's Senn2013 (26 trials, one with three arms), in this page's row layout; it carries no study ratings
+      document.getElementById("net-data").value = NMA_EXAMPLES.Senn2013.data;
+      netStatus("Example loaded (Senn et al. 2013, HbA1c, mean difference in %). It has no risk of bias or indirectness ratings. Set a clinically important difference and press Assess from data.", false);
     });
 
     document.getElementById("btn-csv").addEventListener("click", () => {

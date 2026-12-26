@@ -14,7 +14,7 @@ it**, and a **validated method + portfolio engine**. Status = what is actually d
 - **Registry-unique enabler:** arm-level intervention structure + known pharmacology of each agent.
 - **Method/engine:** additive contrast CNMA (Welton 2009 / Rücker 2020); `allmeta/component-nma` (oracle
   fixture). `cnma_incretin.py` (parity PASS to 1e-9).
-- **Result:** GLP-1 +13.1 / GIP +4.8 / glucagon +5.6 pp; triple agonism sub-additive (pred 23.5 vs obs
+- **Result:** GLP-1 +13.1 / GIP +4.8 / glucagon +5.6 pp; triple agonism below the additive prediction but within the uncertainty (pred 23.5 vs obs
   21.4); predicts an un-trialled GIP+glucagon agent ~10.4 pp.
 - **Why ordinary MA can't:** it pools each drug as a black box — no mechanism, no extrapolation to
   un-trialled combinations. *(Caveat: common-component-across-molecules is approximate; Q=20.3/df=4.)*
@@ -26,19 +26,20 @@ it**, and a **validated method + portfolio engine**. Status = what is actually d
   (MACE HR) in the **same CVOTs** — harvested 6 within-trial pairs an obesity-scoped MA never has.
 - **Method/engine:** meta-analytic trial-level surrogacy (Buyse 2000; Daniels–Hughes 1997).
 - **Result (honestly bounded):** **weight loss is NOT a validated trial-level surrogate for CV benefit.**
-  Within semaglutide r=+0.22; weighted trial-level R²=0.19; the raw +0.79 is leveraged entirely by
+  (Two of these six HRs are not MACE: NCT04847557 is a heart-failure and NCT03819153 a kidney composite; the
+  class version below leaves them out.) Within semaglutide r=+0.22; weighted trial-level R²=0.19; the raw +0.79 is leveraged entirely by
   tirzepatide. SELECT (−8.5% weight, HR 0.80) vs SUSTAIN-6 (−4.6%, HR 0.74) = *more* weight loss, *less*
   CV benefit → a weight-**independent** GLP-1 CV effect. **Clinical message: weight loss cannot substitute
   for hard-outcome trials.**
-- **Extended to the class (`extend_surrogate.py`, k=7, 3 agents incl. albiglutide & tirzepatide):** the
-  signal *sharpens* — albiglutide loses only **−1.0%** weight yet cuts MACE (HR 0.78) as much as high-dose
-  semaglutide. Pearson +0.71 is a pure tirzepatide-leverage artifact (drop it → r=+0.07). Decisively,
-  **I²(logHR)=0%**: the CVOTs cluster so tightly (HR 0.62–0.86) that there is essentially *no between-trial
-  variation in CV benefit to explain* — the class delivers a uniform MACE reduction across 1%→12% weight
+- **Extended beyond semaglutide (`extend_surrogate.py`, k=5 MACE trials, semaglutide + albiglutide):**
+  albiglutide loses only **−1.0%** weight yet cuts MACE (HR 0.78) as much as high-dose
+  semaglutide. Pearson r=+0.06. Decisively,
+  **I²(logHR)=0%**: the CVOTs cluster so tightly (HR 0.74–0.86) that there is essentially *no between-trial
+  variation in CV benefit to explain* — a similar MACE reduction across 1%→9% weight
   loss. The surrogate fails not by low R² but by a near-constant outcome. **Verified data-policy boundary:**
   the 5 older CVOTs (LEADER/REWIND/EXSCEL/ELIXA/AMPLITUDE-O) post 0 structured weight in AACT *and* 0
   between-group weight in their abstracts → unrecoverable without full text; class surrogacy is
-  policy-bounded to the 3 posted-weight agents (a finding, not a hidden gap).
+  policy-bounded to the 2 agents with posted weight and MACE (a finding, not a hidden gap).
 
 ### 3. Multivariate / joint efficacy + safety NMA   ✅ DEMONSTRATED (`joint_benefit_risk.py`)
 - **Patient question:** *Show me the benefit and the harms together — for the side-effect I care about.*
@@ -51,18 +52,17 @@ it**, and a **validated method + portfolio engine**. Status = what is actually d
 ### 4. Registry-aware publication-bias / selection model   ✅ DEMONSTRATED (`registry_pubbias.py`)
 - **Clinician question:** *Is the published effect inflated by trials I can't see?*
 - **Registry-unique enabler:** the unpublished trials are **observed entities** (posted-but-unpublished).
-- **Result (a stronger finding than expected):** for semaglutide 2.4 mg, Egger flags significant funnel
-  asymmetry (p≈0.00) — a naive trim-and-fill would "correct" the estimate. **But the registry observes the
-  one ghost trial (10.0 pp, only 0.12 pp below the pooled mean): the real suppression is negligible.** The
-  asymmetry is small-study heterogeneity, not reporting bias — **the correction would be SPURIOUS.** The
-  registry supplies ground truth that disambiguates true suppression from look-alike asymmetry, preventing
-  both *missed* and *spurious* bias. *(Copas needs k≥15 — inapplicable here, which is itself the point.)*
+- **Result:** for semaglutide 2.4 mg, Egger's test finds **no** funnel asymmetry on the 13 published trials
+  (intercept −0.91, SE 3.00, p=0.77; low power). The registry observes the one ghost trial (10.0 pp); adding
+  it moves the pooled mean by only −0.12 pp (11.60 → 11.49). The two agree: no sign of reporting bias here.
+  (An earlier version reported p≈0.00; that was the p-value of the regression slope, i.e. of the pooled
+  effect, not of the intercept.) *(Copas needs k≥15 — inapplicable here, which is itself the point.)*
 
 ### 5. Trial Sequential Analysis + the ONGOING pipeline   ✅ DEMONSTRATED (`trial_sequential.py`)
 - **Clinician/policy question:** *Is the evidence conclusive yet, or should we wait — is more research needed?*
 - **Registry-unique enabler:** recruiting/active trial records → a prospective information fraction.
 - **Method/engine:** TSA (Wetterslev; O'Brien–Fleming α-spending, advanced-stats.md), AACT pipeline query.
-- **Result:** semaglutide MACE benefit is **conclusive** (cumulative HR 0.81, z=−6.59, 317% of required
+- **Result:** semaglutide MACE benefit is **conclusive** (4 MACE trials, cumulative HR 0.82, z=−5.50, 254% of required
   information, crosses the OBF boundary) — yet **386 incretin trials are still enrolling ~172,654
   patients.** Registry-native TSA becomes a **research-prioritisation signal**: redirect pipeline capacity
   from settled questions to unsettled ones — a call retrospective MA cannot inform.

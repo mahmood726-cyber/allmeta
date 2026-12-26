@@ -70,13 +70,12 @@ def test_localstorage_key_unique():
 
 
 def test_rating_palette_matches_robvis():
-    """Colours must match the Cochrane RoB 2 / robvis convention."""
-    text = INDEX.read_text(encoding="utf-8")
-    # Low: green-ish, Some: amber, High: red, Unclear: gray
-    assert "#14a550" in text  # low
-    assert "#f8c100" in text  # some
-    assert "#e03b3b" in text  # high
-    assert "#888888" in text  # unclear
+    """robvis 0.3.1 'cochrane' and 'colourblind' colours (R/rob_traffic_light.R)."""
+    text = INDEX.read_text(encoding="utf-8").lower()
+    for colour in ("#02c100", "#e2df07", "#bf0000", "#820000"):  # cochrane
+        assert colour in text, colour
+    for colour in ("#fee8c8", "#fdbb84", "#e34a33", "#fef0d9", "#fdcc8a", "#fc8d59", "#d7301f"):
+        assert colour in text, colour
 
 
 def test_script_close_not_in_string():
