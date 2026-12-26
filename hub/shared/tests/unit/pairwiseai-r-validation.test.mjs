@@ -135,16 +135,13 @@ test('cumulative meta-analysis by year (DL) vs rma() on each prefix', () => {
   assert.equal(c.length, k);
   c.forEach((x, i) => { agree(`cumul theta ${i + 1}`, x.theta, R.cumul_DL.estimate[i], 1e-6); agree(`cumul se ${i + 1}`, x.se, R.cumul_DL.se[i], 1e-6); agree(`cumul tau2 ${i + 1}`, x.tau2, R.cumul_DL.tau2[i], 1e-6); });
 });
-test('metaRegression(REML) equals rma(mods) with tau2 held at the no-moderator tau2 (the model the page fits)', () => {
-  for (const mod of ['year', 'ablat']) {
-    const r = g('metaRegression')(yi, vi, R.bcg[mod], mod, 'REML'), v = R.metareg[mod].fixed_total_tau2;
-    agree(`${mod} slope fixed-tau2`, r.slope, v.slope, 1e-6); agree(`${mod} intercept fixed-tau2`, r.intercept, v.intercept, 1e-6);
-  }
-});
-disagree('metaRegression(REML) vs rma(yi, vi, mods, method = "REML"): slope, tau2, QE', () => {
+// Until #2132 the page took tau2 from the model without the moderator (R.metareg[mod].fixed_total_tau2) and this was a todo.
+// tau2 to 1e-5: the fixture was made with rma()'s default REML stopping rule. With threshold = 1e-12, R gives 0.07634796396
+// for ablat, which is the page's value.
+test('metaRegression(REML) equals rma(yi, vi, mods, method = "REML"): slope, residual tau2, QE', () => {
   for (const mod of ['year', 'ablat']) {
     const r = g('metaRegression')(yi, vi, R.bcg[mod], mod, 'REML'), v = R.metareg[mod].REML;
-    agree(`${mod} slope`, r.slope, v.slope, 1e-6); agree(`${mod} residual tau2`, r.tau2_residual, v.tau2, 1e-6); agree(`${mod} QE`, r.Q_E, v.QE, 1e-6);
+    agree(`${mod} slope`, r.slope, v.slope, 1e-6); agree(`${mod} residual tau2`, r.tau2_residual, v.tau2, 1e-5); agree(`${mod} QE`, r.Q_E, v.QE, 1e-6);
   }
 });
 // ---- effect sizes from arm-level inputs ----
