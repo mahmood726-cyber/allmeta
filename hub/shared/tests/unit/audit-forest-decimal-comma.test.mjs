@@ -16,3 +16,9 @@ test('ordinary rows are unaffected', () => {
   assert.deepEqual(r.warnings, []);
   assert.equal(r.studies.length, 4);
 });
+test('a year after a comma in the label is not a decimal comma', () => {
+  const r = parseStudies('Smith, 2020, 1, 2\nLee, Kim, 1998, -4, 3');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(r.studies.map((s) => [s.label, s.est, s.se]), [['Smith, 2020', 1, 2], ['Lee, Kim, 1998', -4, 3]]);
+  assert.equal(parseStudies('A, 1,5, 2').studies.length, 0);
+});

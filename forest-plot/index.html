@@ -583,7 +583,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           warnings.push("Line " + (i + 1) + ": SE must be positive and numerically representable"); continue;
         }
         // A decimal comma ("A, 0,5, 0,2") splits into four numeric fields and would pool as effect 0, SE 2: block, like any other malformed row.
-        if (parts.length >= 4 && /^[+-]?\d+$/.test(parts[parts.length - 3].trim()) && /^[+-]?\d+$/.test(estStr) && /^[+-]?\d+$/.test(seStr)) {
+        // A year that ends the label ("Smith, 2020, 1, 2") is not the whole part of an effect.
+        const before = parts.length >= 4 ? parts[parts.length - 3].trim() : "";
+        const yearInLabel = /^(19|20)\d\d$/.test(before) && !/^[+-]?\d+$/.test(parts[parts.length - 4].trim());
+        if (/^[+-]?\d+$/.test(before) && !yearInLabel && /^[+-]?\d+$/.test(estStr) && /^[+-]?\d+$/.test(seStr)) {
           warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
