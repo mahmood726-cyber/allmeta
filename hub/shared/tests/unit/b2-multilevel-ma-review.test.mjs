@@ -312,6 +312,6 @@ test('one sign of a decimal comma does not drop a row; the rest of the table can
   // the whole table in that form, or one certain row beside it, is a table with decimal commas
   for (const t of ['A, 1,35, 0,12\nB, 1,28, 0,11\nC, 2,18, 0,09', 'A, 1,35, 0,12\nB, 0,28, 0,11']) {
     assert.deepEqual(fields(h, t), [], t);
-    assert.throws(() => plusRows(t), /split at a decimal comma/);
+    assert.match(plusRows(t).reason, /decimal comma/);
   }
 });
