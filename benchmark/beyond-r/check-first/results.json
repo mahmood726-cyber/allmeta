@@ -1,0 +1,716 @@
+{
+ "summary": {
+  "dev/slip": {
+   "datasets": 13,
+   "errors": 250,
+   "listed": 1,
+   "decisiveShare": 0.43117514286277586,
+   "orders": {
+    "none": {
+     "meanShareChecked": 0.20730778931512542,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.6489743589743591
+    },
+    "cap": {
+     "meanShareChecked": 0.1676600868900472,
+     "medianShareChecked": 0.041666666666666664,
+     "foundInFirst10": 0.7664102564102565
+    },
+    "lr": {
+     "meanShareChecked": 0.12975743718299917,
+     "medianShareChecked": 0.03759398496240601,
+     "foundInFirst10": 0.8356410256410256
+    },
+    "influence": {
+     "meanShareChecked": 0.18344029106951437,
+     "medianShareChecked": 0.05555555555555555,
+     "foundInFirst10": 0.7412820512820513
+    },
+    "outlier": {
+     "meanShareChecked": 0.14463443465644302,
+     "medianShareChecked": 0.03571428571428571,
+     "foundInFirst10": 0.8389743589743589
+    },
+    "weight": {
+     "meanShareChecked": 0.3904013838198116,
+     "medianShareChecked": 0.375,
+     "foundInFirst10": 0.26282051282051283
+    },
+    "asListed": {
+     "meanShareChecked": 0.4761017802735395,
+     "medianShareChecked": 0.48897058823529416,
+     "foundInFirst10": 0.18128205128205127
+    },
+    "random": {
+     "meanShareChecked": 0.5090390675687739,
+     "medianShareChecked": 0.5069444444444444,
+     "foundInFirst10": 0.18078135137547574
+    }
+   },
+   "vs": {
+    "none - influence": {
+     "diff": 0.02386749824561104,
+     "lo": -0.07301768184777338,
+     "hi": 0.15825255626726215
+    },
+    "none - outlier": {
+     "diff": 0.06267335465868241,
+     "lo": -0.02524207350284211,
+     "hi": 0.18814172686618508
+    },
+    "none - weight": {
+     "diff": -0.1830935945046862,
+     "lo": -0.3074920499364234,
+     "hi": -0.04242788583965055
+    },
+    "none - asListed": {
+     "diff": -0.26879399095841416,
+     "lo": -0.4071971323646515,
+     "hi": -0.11550574489075636
+    },
+    "cap - influence": {
+     "diff": -0.015780204179467214,
+     "lo": -0.14353700221347282,
+     "hi": 0.160990735700488
+    },
+    "cap - outlier": {
+     "diff": 0.023025652233604168,
+     "lo": -0.09377565210846946,
+     "hi": 0.18282379161198647
+    },
+    "cap - weight": {
+     "diff": -0.22274129692976438,
+     "lo": -0.3462344010478684,
+     "hi": -0.05842480704709807
+    },
+    "cap - asListed": {
+     "diff": -0.3084416933834924,
+     "lo": -0.46109310807422943,
+     "hi": -0.11743520279805447
+    },
+    "lr - influence": {
+     "diff": -0.053682853886515204,
+     "lo": -0.1200081021190861,
+     "hi": 0.006986604898369609
+    },
+    "lr - outlier": {
+     "diff": -0.014876997473443839,
+     "lo": -0.07790350018058999,
+     "hi": 0.04642324058436591
+    },
+    "lr - weight": {
+     "diff": -0.2606439466368124,
+     "lo": -0.3595068991895618,
+     "hi": -0.14385677749360612
+    },
+    "lr - asListed": {
+     "diff": -0.34634434309054046,
+     "lo": -0.48109098533718264,
+     "hi": -0.18619463869463873
+    }
+   }
+  },
+  "dev/other": {
+   "datasets": 13,
+   "errors": 280,
+   "listed": 0.8785714285714286,
+   "decisiveShare": 0.4405746376956411,
+   "orders": {
+    "none": {
+     "meanShareChecked": 0.31097874531031755,
+     "medianShareChecked": 0.12867647058823528,
+     "foundInFirst10": 0.5415384615384615
+    },
+    "cap": {
+     "meanShareChecked": 0.30424533028678946,
+     "medianShareChecked": 0.125,
+     "foundInFirst10": 0.5746153846153846
+    },
+    "lr": {
+     "meanShareChecked": 0.2667607383767029,
+     "medianShareChecked": 0.07738095238095238,
+     "foundInFirst10": 0.6211111111111112
+    },
+    "influence": {
+     "meanShareChecked": 0.16375511461014222,
+     "medianShareChecked": 0.053959627329192544,
+     "foundInFirst10": 0.7830769230769229
+    },
+    "outlier": {
+     "meanShareChecked": 0.13550161972156854,
+     "medianShareChecked": 0.044466403162055336,
+     "foundInFirst10": 0.8429914529914531
+    },
+    "weight": {
+     "meanShareChecked": 0.41919041003466895,
+     "medianShareChecked": 0.4354166666666667,
+     "foundInFirst10": 0.17162393162393166
+    },
+    "asListed": {
+     "meanShareChecked": 0.49120329067690766,
+     "medianShareChecked": 0.5329710144927536,
+     "foundInFirst10": 0.16615384615384615
+    },
+    "random": {
+     "meanShareChecked": 0.5090390675687739,
+     "medianShareChecked": 0.5069444444444444,
+     "foundInFirst10": 0.1807813513754757
+    }
+   },
+   "vs": {
+    "none - influence": {
+     "diff": 0.14722363070017533,
+     "lo": 0.05032602279041908,
+     "hi": 0.2672642233055479
+    },
+    "none - outlier": {
+     "diff": 0.175477125588749,
+     "lo": 0.0735744146372764,
+     "hi": 0.2989295688544915
+    },
+    "none - weight": {
+     "diff": -0.10821166472435148,
+     "lo": -0.21860479106003408,
+     "hi": 0.020985257346712447
+    },
+    "none - asListed": {
+     "diff": -0.18022454536659005,
+     "lo": -0.3139837076072101,
+     "hi": -0.027334254714689477
+    },
+    "cap - influence": {
+     "diff": 0.14049021567664724,
+     "lo": 0.03751862934929296,
+     "hi": 0.2717601875348544
+    },
+    "cap - outlier": {
+     "diff": 0.16874371056522086,
+     "lo": 0.0640357531148351,
+     "hi": 0.2955605973821077
+    },
+    "cap - weight": {
+     "diff": -0.11494507974787956,
+     "lo": -0.2233237193999073,
+     "hi": 0.019189903663587887
+    },
+    "cap - asListed": {
+     "diff": -0.18695796039011814,
+     "lo": -0.3299033319621555,
+     "hi": -0.01125606481980156
+    },
+    "lr - influence": {
+     "diff": 0.10300562376656061,
+     "lo": 0.03284035273441654,
+     "hi": 0.1742844592627874
+    },
+    "lr - outlier": {
+     "diff": 0.13125911865513426,
+     "lo": 0.04950054818475869,
+     "hi": 0.21277819178074933
+    },
+    "lr - weight": {
+     "diff": -0.15242967165796617,
+     "lo": -0.23751141531327286,
+     "hi": -0.0680014064247474
+    },
+    "lr - asListed": {
+     "diff": -0.22444255230020477,
+     "lo": -0.3459811859070171,
+     "hi": -0.06965104206751803
+    }
+   }
+  },
+  "test/slip": {
+   "datasets": 10,
+   "errors": 201,
+   "listed": 0.9900497512437811,
+   "decisiveShare": 0.4711876869215179,
+   "orders": {
+    "none": {
+     "meanShareChecked": 0.21496135559399449,
+     "medianShareChecked": 0.109375,
+     "foundInFirst10": 0.5743888888888888
+    },
+    "cap": {
+     "meanShareChecked": 0.1807993767806268,
+     "medianShareChecked": 0.07142857142857142,
+     "foundInFirst10": 0.7110277777777778
+    },
+    "lr": {
+     "meanShareChecked": 0.14500785906480354,
+     "medianShareChecked": 0.046875,
+     "foundInFirst10": 0.7715
+    },
+    "influence": {
+     "meanShareChecked": 0.2133854641500475,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.7311666666666665
+    },
+    "outlier": {
+     "meanShareChecked": 0.20746233635191969,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.6438333333333333
+    },
+    "weight": {
+     "meanShareChecked": 0.3864149038461539,
+     "medianShareChecked": 0.35714285714285715,
+     "foundInFirst10": 0.3165
+    },
+    "asListed": {
+     "meanShareChecked": 0.672651069223986,
+     "medianShareChecked": 0.6851851851851852,
+     "foundInFirst10": 0.0845
+    },
+    "random": {
+     "meanShareChecked": 0.5095246362433862,
+     "medianShareChecked": 0.5092592592592593,
+     "foundInFirst10": 0.19049272486772484
+    }
+   },
+   "vs": {
+    "none - influence": {
+     "diff": 0.001575891443947003,
+     "lo": -0.1332486150680595,
+     "hi": 0.1109276556776557
+    },
+    "none - outlier": {
+     "diff": 0.007499019242074802,
+     "lo": -0.06917818138651471,
+     "hi": 0.06762683150183152
+    },
+    "none - weight": {
+     "diff": -0.17145354825215936,
+     "lo": -0.31071110319721434,
+     "hi": -0.012502461787184033
+    },
+    "none - asListed": {
+     "diff": -0.45768971362999133,
+     "lo": -0.5364443432596211,
+     "hi": -0.3935452380952381
+    },
+    "cap - influence": {
+     "diff": -0.03258608736942071,
+     "lo": -0.15043850902184236,
+     "hi": 0.057278525641025625
+    },
+    "cap - outlier": {
+     "diff": -0.0266629595712929,
+     "lo": -0.07991009530592863,
+     "hi": 0.019025557929724598
+    },
+    "cap - weight": {
+     "diff": -0.20561552706552705,
+     "lo": -0.3380532712657713,
+     "hi": -0.07258939255189253
+    },
+    "cap - asListed": {
+     "diff": -0.491851692443359,
+     "lo": -0.5425820716320716,
+     "hi": -0.4417936677520011
+    },
+    "lr - influence": {
+     "diff": -0.06837760508524396,
+     "lo": -0.17193732730746616,
+     "hi": 0.011329166666666666
+    },
+    "lr - outlier": {
+     "diff": -0.06245447728711617,
+     "lo": -0.11939840534979422,
+     "hi": -0.01501778846153846
+    },
+    "lr - weight": {
+     "diff": -0.24140704478135033,
+     "lo": -0.3584119047619047,
+     "hi": -0.12343695931126483
+    },
+    "lr - asListed": {
+     "diff": -0.5276432101591825,
+     "lo": -0.595864755743228,
+     "hi": -0.46941521503188166
+    }
+   }
+  },
+  "test/other": {
+   "datasets": 10,
+   "errors": 224,
+   "listed": 0.9508928571428571,
+   "decisiveShare": 0.5104896916699373,
+   "orders": {
+    "none": {
+     "meanShareChecked": 0.25848707773707774,
+     "medianShareChecked": 0.12962962962962962,
+     "foundInFirst10": 0.5780000000000001
+    },
+    "cap": {
+     "meanShareChecked": 0.23880956450956448,
+     "medianShareChecked": 0.10714285714285714,
+     "foundInFirst10": 0.5740000000000001
+    },
+    "lr": {
+     "meanShareChecked": 0.19029577228327227,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.6739999999999999
+    },
+    "influence": {
+     "meanShareChecked": 0.209771861009361,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.7230000000000001
+    },
+    "outlier": {
+     "meanShareChecked": 0.19911374135124135,
+     "medianShareChecked": 0.0625,
+     "foundInFirst10": 0.7230000000000001
+    },
+    "weight": {
+     "meanShareChecked": 0.38758150691900695,
+     "medianShareChecked": 0.35714285714285715,
+     "foundInFirst10": 0.34800000000000003
+    },
+    "asListed": {
+     "meanShareChecked": 0.7075586131461129,
+     "medianShareChecked": 0.7857142857142857,
+     "foundInFirst10": 0.07999999999999999
+    },
+    "random": {
+     "meanShareChecked": 0.5095246362433862,
+     "medianShareChecked": 0.5092592592592593,
+     "foundInFirst10": 0.1904927248677248
+    }
+   },
+   "vs": {
+    "none - influence": {
+     "diff": 0.04871521672771673,
+     "lo": -0.045084615384615376,
+     "hi": 0.12999271978021978
+    },
+    "none - outlier": {
+     "diff": 0.059373336385836396,
+     "lo": -0.017668727106227102,
+     "hi": 0.12299925213675214
+    },
+    "none - weight": {
+     "diff": -0.1290944291819292,
+     "lo": -0.2574318376068376,
+     "hi": 0.015541101953601968
+    },
+    "none - asListed": {
+     "diff": -0.4490715354090353,
+     "lo": -0.5367629273504273,
+     "hi": -0.37008402014652014
+    },
+    "cap - influence": {
+     "diff": 0.029037703500203495,
+     "lo": -0.048014265364265354,
+     "hi": 0.09643257529507529
+    },
+    "cap - outlier": {
+     "diff": 0.039695823158323165,
+     "lo": -0.01886144179894179,
+     "hi": 0.0938207264957265
+    },
+    "cap - weight": {
+     "diff": -0.14877194240944241,
+     "lo": -0.265433658933659,
+     "hi": -0.024234661172161175
+    },
+    "cap - asListed": {
+     "diff": -0.4687490486365487,
+     "lo": -0.5326694393569393,
+     "hi": -0.41154912494912493
+    },
+    "lr - influence": {
+     "diff": -0.019476088726088726,
+     "lo": -0.08644230769230768,
+     "hi": 0.03812545787545788
+    },
+    "lr - outlier": {
+     "diff": -0.008817969067969073,
+     "lo": -0.06801343101343102,
+     "hi": 0.050046703296703285
+    },
+    "lr - weight": {
+     "diff": -0.19728573463573468,
+     "lo": -0.3009320512820513,
+     "hi": -0.10028901098901095
+    },
+    "lr - asListed": {
+     "diff": -0.5172628408628409,
+     "lo": -0.6094307285307285,
+     "hi": -0.4398849002849003
+    }
+   }
+  }
+ },
+ "datasets": [
+  {
+   "id": "dat.anand1999",
+   "type": "binary",
+   "k": 34,
+   "half": "dev",
+   "side": -1,
+   "cells": 136,
+   "decisive": 67,
+   "errors": 50
+  },
+  {
+   "id": "dat.bcg",
+   "type": "binary",
+   "k": 13,
+   "half": "test",
+   "side": -1,
+   "cells": 52,
+   "decisive": 29,
+   "errors": 50
+  },
+  {
+   "id": "dat.egger2001",
+   "type": "binary",
+   "k": 16,
+   "half": "dev",
+   "side": -1,
+   "cells": 64,
+   "decisive": 22,
+   "errors": 40
+  },
+  {
+   "id": "dat.gibson2002",
+   "type": "continuous",
+   "k": 13,
+   "half": "test",
+   "side": -1,
+   "cells": 78,
+   "decisive": 32,
+   "errors": 50
+  },
+  {
+   "id": "dat.graves2010",
+   "type": "binary",
+   "k": 17,
+   "half": "dev",
+   "side": -1,
+   "cells": 68,
+   "decisive": 2,
+   "errors": 2
+  },
+  {
+   "id": "dat.hahn2001",
+   "type": "binary",
+   "k": 12,
+   "half": "test",
+   "side": -1,
+   "cells": 48,
+   "decisive": 27,
+   "errors": 50
+  },
+  {
+   "id": "dat.hine1989",
+   "type": "binary",
+   "k": 6,
+   "half": "dev",
+   "side": 1,
+   "cells": 24,
+   "decisive": 24,
+   "errors": 50
+  },
+  {
+   "id": "dat.laopaiboon2015",
+   "type": "binary",
+   "k": 15,
+   "half": "test",
+   "side": 0,
+   "cells": 60,
+   "decisive": 0,
+   "errors": 0
+  },
+  {
+   "id": "dat.lau1992",
+   "type": "binary",
+   "k": 33,
+   "half": "dev",
+   "side": -1,
+   "cells": 132,
+   "decisive": 43,
+   "errors": 50
+  },
+  {
+   "id": "dat.lee2004",
+   "type": "binary",
+   "k": 16,
+   "half": "test",
+   "side": -1,
+   "cells": 64,
+   "decisive": 25,
+   "errors": 50
+  },
+  {
+   "id": "dat.li2007",
+   "type": "binary",
+   "k": 22,
+   "half": "dev",
+   "side": -1,
+   "cells": 88,
+   "decisive": 28,
+   "errors": 45
+  },
+  {
+   "id": "dat.linde2005",
+   "type": "binary",
+   "k": 24,
+   "half": "test",
+   "side": 1,
+   "cells": 96,
+   "decisive": 0,
+   "errors": 0
+  },
+  {
+   "id": "dat.nielweise2007",
+   "type": "binary",
+   "k": 18,
+   "half": "dev",
+   "side": -1,
+   "cells": 72,
+   "decisive": 19,
+   "errors": 0
+  },
+  {
+   "id": "dat.normand1999",
+   "type": "continuous",
+   "k": 9,
+   "half": "test",
+   "side": 0,
+   "cells": 54,
+   "decisive": 6,
+   "errors": 29
+  },
+  {
+   "id": "dat.yusuf1985-6",
+   "type": "binary",
+   "k": 21,
+   "half": "dev",
+   "side": 0,
+   "cells": 84,
+   "decisive": 2,
+   "errors": 11
+  },
+  {
+   "id": "dat.yusuf1985-9",
+   "type": "binary",
+   "k": 26,
+   "half": "test",
+   "side": 0,
+   "cells": 104,
+   "decisive": 2,
+   "errors": 6
+  },
+  {
+   "id": "dat.yusuf1985-10",
+   "type": "binary",
+   "k": 23,
+   "half": "dev",
+   "side": -1,
+   "cells": 92,
+   "decisive": 61,
+   "errors": 50
+  },
+  {
+   "id": "dat.yusuf1985-11",
+   "type": "binary",
+   "k": 20,
+   "half": "test",
+   "side": -1,
+   "cells": 80,
+   "decisive": 41,
+   "errors": 50
+  },
+  {
+   "id": "dat.yusuf1985-12a",
+   "type": "binary",
+   "k": 14,
+   "half": "dev",
+   "side": -1,
+   "cells": 56,
+   "decisive": 48,
+   "errors": 50
+  },
+  {
+   "id": "dat.yusuf1985-12b",
+   "type": "binary",
+   "k": 14,
+   "half": "test",
+   "side": 0,
+   "cells": 56,
+   "decisive": 9,
+   "errors": 41
+  },
+  {
+   "id": "dat.michael2013",
+   "type": "continuous",
+   "k": 12,
+   "half": "dev",
+   "side": 0,
+   "cells": 72,
+   "decisive": 14,
+   "errors": 50
+  },
+  {
+   "id": "meta.Fleiss1993bin",
+   "type": "binary",
+   "k": 7,
+   "half": "test",
+   "side": 0,
+   "cells": 28,
+   "decisive": 9,
+   "errors": 50
+  },
+  {
+   "id": "meta.Fleiss1993cont",
+   "type": "continuous",
+   "k": 5,
+   "half": "dev",
+   "side": 0,
+   "cells": 30,
+   "decisive": 13,
+   "errors": 50
+  },
+  {
+   "id": "meta.Pagliaro1992-Betablocker",
+   "type": "binary",
+   "k": 9,
+   "half": "test",
+   "side": 0,
+   "cells": 36,
+   "decisive": 5,
+   "errors": 49
+  },
+  {
+   "id": "meta.Pagliaro1992-Sclerotherapy",
+   "type": "binary",
+   "k": 19,
+   "half": "dev",
+   "side": 0,
+   "cells": 76,
+   "decisive": 55,
+   "errors": 50
+  },
+  {
+   "id": "meta.cisapride",
+   "type": "binary",
+   "k": 13,
+   "half": "test",
+   "side": 1,
+   "cells": 52,
+   "decisive": 3,
+   "errors": 0
+  },
+  {
+   "id": "meta.caffeine",
+   "type": "binary",
+   "k": 7,
+   "half": "dev",
+   "side": 0,
+   "cells": 28,
+   "decisive": 3,
+   "errors": 32
+  }
+ ]
+}
