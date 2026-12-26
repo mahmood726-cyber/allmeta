@@ -321,7 +321,11 @@
         }
         var new_tau2_within = dfw > 0 ? Math.max(0, (Qw - dfw) / (sumWw - sumW2w / sumWw)) : 0;
 
-        if (Math.abs(new_tau2_study - tau2_study) < 1e-6 && Math.abs(new_tau2_within - tau2_within) < 1e-6) {
+        // Relative stopping rule: an absolute one (change < 1e-6) stopped after the first pass
+        // whenever the outcome is in small units, leaving tau2_study computed from the
+        // starting tau2_within, so the table depended on the unit of the outcome.
+        var tolMom = 1e-10 * Math.max(new_tau2_study, tau2_study, new_tau2_within, tau2_within);
+        if (Math.abs(new_tau2_study - tau2_study) <= tolMom && Math.abs(new_tau2_within - tau2_within) <= tolMom) {
           tau2_study = new_tau2_study; tau2_within = new_tau2_within; break;
         }
         tau2_study = new_tau2_study; tau2_within = new_tau2_within;
