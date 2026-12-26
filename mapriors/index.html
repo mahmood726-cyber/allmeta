@@ -2389,6 +2389,8 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
   };
 }
 
+// d decimals, or three significant digits for a value that would show as 0.0000 (an outcome in a very small unit)
+function ocShow(x, d) { return x !== 0 && Math.abs(x) < 10 * 10 ** -d ? String(Number(x.toPrecision(3))) : x.toFixed(d); }
 function finishOC(results) {
   document.getElementById('ocRunBtn').disabled = false;
   document.getElementById('ocProgress').style.display = 'none';
@@ -2429,11 +2431,11 @@ function finishOC(results) {
     <tbody>
       <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${ocFixed(trueEff, 2)}; ${lowerBetter ? 'lower' : 'higher'} is better)</td>
           <td>${power_map.toFixed(1)}%</td><td>${power_v.toFixed(1)}%</td></tr>
-      <tr><td>Bias</td><td>${bias_map.toFixed(4)}</td><td>${bias_v.toFixed(4)}</td></tr>
-      <tr><td>Mean Estimate</td><td>${meanEst_map.toFixed(4)}</td><td>${meanEst_v.toFixed(4)}</td></tr>
-      <tr><td>Mean CI Width</td><td>${meanCI_map.toFixed(4)}</td><td>${meanCI_v.toFixed(4)}</td></tr>
+      <tr><td>Bias</td><td>${ocShow(bias_map, 4)}</td><td>${ocShow(bias_v, 4)}</td></tr>
+      <tr><td>Mean Estimate</td><td>${ocShow(meanEst_map, 4)}</td><td>${ocShow(meanEst_v, 4)}</td></tr>
+      <tr><td>Mean CI Width</td><td>${ocShow(meanCI_map, 4)}</td><td>${ocShow(meanCI_v, 4)}</td></tr>
       <tr><td>${pctStr}% Coverage</td><td>${coverage_map.toFixed(1)}%</td><td>${coverage_v.toFixed(1)}%</td></tr>
-      <tr><td>MSE</td><td>${mse_map.toFixed(6)}</td><td>${mse_v.toFixed(6)}</td></tr>
+      <tr><td>MSE</td><td>${ocShow(mse_map, 6)}</td><td>${ocShow(mse_v, 6)}</td></tr>
     </tbody>
   </table>`;
 
@@ -3843,7 +3845,7 @@ function runPDC() {
   // Under a mixture model: what posterior weight would the MAP component get?
   // P(MAP | data) proportional to w * m(data | MAP), P(vague | data) to (1-w) * m(data | vague), with m the prior
   // predictive probability: binomial for events, N(obs | mu, var + se_new^2) for a mean.
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
+  const vague_var = parseFloat(r.vague_se) ** 2;   // of the robust prior in use: SD 10 in the quick model, 3.14 in the full one
   let se_new_sq;
   if (isBin) {
     const p = Math.max(0.01, Math.min(0.99, obsRaw));

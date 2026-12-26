@@ -14,6 +14,8 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..', '..', '..', '..');
 function Phi(z) { if (z < -12) return 0; if (z > 12) return 1; const n = 20000, a = -12, h = (z - a) / n; let s = 0; const f = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
   for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * f(a + i * h); return s * h / 3; }
+// two-sided z test: both rejection regions
+const twoSided = (z) => Phi(z - Z975) + Phi(-z - Z975);
 const Z975 = 1.959963984540054, Z80 = 0.8416212335729143;
 function load(file) {
   const src = readFileSync(join(root, file), 'utf8');
@@ -34,17 +36,17 @@ for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/
     const ctx = load(file); set(ctx, { pwrEffect: -0.5, pwrStudies: 10, pwrN: 200, pwrTau2: 0.1, pwrAlpha: 0.05, pwrTest: 'two-sided' });
     vm.runInContext('calculatePower()', ctx);
     // SE = sqrt((4 / 200 + 0.1) / 10) = 0.1095, z = 4.564, power = Phi(4.564 - 1.960) = 0.9954
-    const want = Phi(0.5 / Math.sqrt((4 / 200 + 0.1) / 10) - Z975);
+    const want = twoSided(0.5 / Math.sqrt((4 / 200 + 0.1) / 10));
     assert.ok(Math.abs(want - 0.9954) < 0.0005); assert.ok(Math.abs(shownPower(ctx) - want) < 0.001, 'shown ' + shownPower(ctx));
   });
   test(`${file} Power Calculator: power rises towards 100% with the number of studies when tau2 > 0`, () => {
     const ctx = load(file); let prev = 0;
     for (const k of [2, 5, 10, 50, 200, 1000]) { set(ctx, { pwrEffect: 0.2, pwrStudies: k, pwrN: 200, pwrTau2: 0.1, pwrAlpha: 0.05, pwrTest: 'two-sided' }); vm.runInContext('calculatePower()', ctx);
-      const p = shownPower(ctx), want = Phi(0.2 / Math.sqrt((0.02 + 0.1) / k) - Z975); assert.ok(p >= prev); assert.ok(Math.abs(p - want) < 0.001, `k = ${k}: shown ${p}, by hand ${want}`); prev = p; }
+      const p = shownPower(ctx), want = twoSided(0.2 / Math.sqrt((0.02 + 0.1) / k)); assert.ok(p >= prev); assert.ok(Math.abs(p - want) < 0.001, `k = ${k}: shown ${p}, by hand ${want}`); prev = p; }
     assert.ok(prev > 0.99);
     // no heterogeneity: unchanged, SE = sqrt(4 / (n k))
     set(ctx, { pwrEffect: 0.2, pwrStudies: 10, pwrN: 200, pwrTau2: 0 }); vm.runInContext('calculatePower()', ctx);
-    assert.ok(Math.abs(shownPower(ctx) - Phi(0.2 / Math.sqrt(0.002) - Z975)) < 0.001);
+    assert.ok(Math.abs(shownPower(ctx) - twoSided(0.2 / Math.sqrt(0.002))) < 0.001);
   });
   test(`${file} required studies: effect -0.3, tau2 0.1, within-study variance 0.05, 80% power: 14 studies, not 50`, () => {
     const ctx = load(file); set(ctx, { ssDesiredPower: 0.8, ssEffect: -0.3, ssTau2: 0.1, ssWithinVar: 0.05 });
